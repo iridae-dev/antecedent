@@ -17,7 +17,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import calibration_status
+import measurement_status
 import generate_support_matrix_docs as generator
 
 write_generated = generator.write_text  # the generator's own writer, not pathlib's
@@ -89,7 +89,7 @@ class SnapshotAttestationTests(unittest.TestCase):
             ("an unreadable tree attests nothing", {"side_effect": OSError("no cargo")}, []),
         ]
         for name, behaviour, expected in cases:
-            with self.subTest(name), patch.object(calibration_status, "current_ids", **behaviour):
+            with self.subTest(name), patch.object(measurement_status, "current_ids", **behaviour):
                 self.assertEqual(generator.attesting_record_ids(), expected, name)
 
 

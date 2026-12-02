@@ -27,7 +27,7 @@ papers = []
 # The credible set is not computed by a function of this crate: it is the smallest set of atoms of
 # GraphPosterior (see discovery.class_posterior and discovery.dbn_posterior for the atoms) whose
 # weights sum to at least the stated mass, read by the consumer from the published atoms and
-# weights; the measurement of its coverage is in crates/antecedent/tests/fitted_model_calibration.rs
+# weights; the measurement of its coverage is in crates/antecedent/tests/fitted_model_measurement.rs
 # and is not part of this record's review.
 
 implementation_deviations = [

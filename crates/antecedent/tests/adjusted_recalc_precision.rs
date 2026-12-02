@@ -15,8 +15,8 @@ use antecedent::analysis::recalc_receipt::{TargetWeights, UtilitySpec};
 use antecedent_core::ExecutionContext;
 use antecedent_estimate::vector_treatment::VectorCovariance;
 use antecedent_stats::{GlmFamily, GlmOptions};
-use common::calibration;
-use common::calibration::{grid_n, grid_seed, n_sim};
+use common::measurement;
+use common::measurement::{grid_n, grid_seed, n_sim};
 
 fn inverse(m: [f64; 9]) -> [f64; 9] {
     let [a, b, c, _, d, e, _, _, f] = m;
@@ -153,12 +153,12 @@ fn measure(test: &str, logistic: bool) {
     }
 }
 #[test]
-#[ignore = "calibration: final measurement only"]
+#[ignore = "measurement: final measurement only"]
 fn adjusted_ols_retained_covariance_precision() {
     measure("adjusted_ols_retained_covariance_precision", false);
 }
 #[test]
-#[ignore = "calibration: final measurement only"]
+#[ignore = "measurement: final measurement only"]
 fn adjusted_logit_fixed_target_delta_precision() {
     measure("adjusted_logit_fixed_target_delta_precision", true);
 }

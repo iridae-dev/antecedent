@@ -12,19 +12,19 @@ Every reported answer rests on one small model. Five terms carry it. Other pages
 
 | Term | Meaning | Effect |
 | --- | --- | --- |
-| **Supported** | A unit has a provenance record and an executed independent scientific check (known truth, an analytic value, or a reference implementation) with a current passing record in the scientific-records ledger. A change to anything a check depends on makes its record owed and the unit `not_supported` until it is re-earned on a development machine (see [Earning and checking the records](#earning-and-checking-the-records)). A unit that reports an interval also has an independent construction check of that interval. A unit is a support-matrix cell, a graphless design-family row, or a capability outside the matrix. | The route runs. |
+| **Supported** | A unit has a provenance record and an executed independent verification check (known truth, an analytic value, or a reference implementation) with a current passing record in the verification-records ledger. A change to anything a check depends on makes its record owed and the unit `not_supported` until it is re-earned on a development machine (see [Earning and checking the records](#earning-and-checking-the-records)). A unit that reports an interval also has an independent construction check of that interval. A unit is a support-matrix cell, a graphless design-family row, or a capability outside the matrix. | The route runs. |
 | **`not_supported`** | A unit lacks that evidence, including a current passing record of a check it cites (the missing evidence reads `flagged: <selector>`). A failing check is never recorded, so it leaves the unit here. | A release build refuses with reason `not_supported`, a detail, and the missing evidence. |
-| **Scientific refusal** | The question is not identified, is a typed n/a, has an invalid declaration or input, names no such method, or is numerically impossible. A run that exceeds a resource limit or is cancelled is an operational failure, not a scientific statement, but it is likewise never `not_supported`. | Refuses in every build, with its own reason code, never `not_supported`. |
+| **Scientific refusal** | The question is not identified, is a typed n/a, has an invalid declaration or input, names no such method, or is numerically impossible. A run that exceeds a resource limit or is cancelled is an operational failure, not a verification statement, but it is likewise never `not_supported`. | Refuses in every build, with its own reason code, never `not_supported`. |
 | **Calibration status** | `calibrated`, `outside_measured_scope`, `measured_below_nominal` or `not_measured`, derived from coverage records. | Attached to every reported interval. It never refuses and never changes support; `measured_below_nominal` only annotates the result. |
 | **Development build** | Cargo feature `development`. In Python, build with `scripts/dev_python.sh` and read `antecedent.build_flavor()`. | Runs `not_supported` routes. A unit with an admitted compile recipe is supported whatever the currency of its records. Results carry `would_refuse` (the code, the detail and the missing evidence) for everything a release build would refuse, owed or flagged records included. Release consumers refuse development-stamped artifacts. |
 
 The machinery behind the model:
 
 - `antecedent_core::support_gate::require_supported` is the only place a `not_supported` refusal is built. `scripts/gate_refusal_sites.py` enforces that.
-- `scripts/gate_support.py` applies the one support rule to every unit and prints the one support count: supported units, with the not-supported units split into those owed only scientific records and those missing other evidence. It reads the ledger through `assurance/verification/scientific_records.py`. It does not fingerprint or record anything itself. Route counts are never a support count.
+- `scripts/gate_support.py` applies the one support rule to every unit and prints the one support count: supported units, with the not-supported units split into those owed only verification records and those missing other evidence. It reads the ledger through `assurance/verification/verification_records.py`. It does not fingerprint or record anything itself. Route counts are never a support count.
 - Estimator declarations (`crates/antecedent/src/strategy_table/targets.rs`) list the estimators valid for a cell. An explicit `estimator=` may choose any estimator listed for the cell. The listed set equals the declared-valid set (the `assurance/support/estimator_validity.toml` snapshot).
-- Calibration records (`assurance/measurement/records.toml`) are measured by a separate calibration flow. A record is current while its dependency manifest matches. A changed input makes it owed. A probe (`assurance/measurement/calibration_probe.py`) decides whether the measured numbers still reproduce. A calibration record never changes support and never refuses a route. CI fails while one is owed (see [Earning and checking the records](#earning-and-checking-the-records)).
-- Scientific-test records (`assurance/verification/records.toml`, managed by `assurance/verification/scientific_records.py`) record passes of the scientific assertions with their dependency manifests. Only owed tests rerun. A recorded pass is evidence for support. It is never a calibration measurement. A unit is supported only while every scientific check it cites has a current record. The embedded support data (`crates/antecedent/data/support_matrix.json`, `crates/antecedent-io-core/data/unit_support_status.json`) carries each unit's `status` and `missing_evidence`, derived from the evidence registries and the ledger by `scripts/generate_support_matrix_docs.py`. The release build refuses an owed unit like any other `not_supported` route.
+- Measurement records (`assurance/measurement/records.toml`) are measured by a separate measurement flow. A record is current while its dependency manifest matches. A changed input makes it owed. A probe (`assurance/measurement/measurement_probe.py`) decides whether the measured numbers still reproduce. A measurement record never changes support and never refuses a route. CI fails while one is owed (see [Earning and checking the records](#earning-and-checking-the-records)).
+- Verification-test records (`assurance/verification/records.toml`, managed by `assurance/verification/verification_records.py`) record passes of the verification assertions with their dependency manifests. Only owed tests rerun. A recorded pass is evidence for support. It is never a measurement. A unit is supported only while every verification check it cites has a current record. The embedded support data (`crates/antecedent/data/support_matrix.json`, `crates/antecedent-io-core/data/unit_support_status.json`) carries each unit's `status` and `missing_evidence`, derived from the evidence registries and the ledger by `scripts/generate_support_matrix_docs.py`. The release build refuses an owed unit like any other `not_supported` route.
 
 ## Earning and checking the records
 
@@ -32,9 +32,9 @@ Supported means provenance plus an independent check with a current passing reco
 
 ### What a record depends on
 
-Every scientific pass, calibration measurement and probe attestation references a content-addressed dependency manifest, stored in `assurance/evidence_objects/` (a pass by its `assurance/passes.json` entry), written when the evidence is earned (`scripts/evidence_earning.py`). A manifest binds the exact record (the assertion, or the measurement and its numbers) and lists everything it depended on:
+Every verification pass, measurement and probe attestation references a content-addressed dependency manifest, stored in `assurance/evidence_objects/` (a pass by its `assurance/passes.json` entry), written when the evidence is earned (`scripts/evidence_earning.py`). A manifest binds the exact record (the assertion, or the measurement and its numbers) and lists everything it depended on:
 
-- The sources and manifests of every workspace crate in the test crate's dependency closure, plus the test file, its module directory and shared helpers. Scientific assertions are Rust tests. A Python test checks that the binding returns the Rust result and runs in the engineering lane.
+- The sources and manifests of every workspace crate in the test crate's dependency closure, plus the test file, its module directory and shared helpers. Verification assertions are Rust tests. A Python test checks that the binding returns the Rust result and runs in the engineering lane.
 - The membership of each source and input directory (every file git does not ignore), so an added, removed or renamed file is a change. Ignored build products and host files are never inputs.
 - Embedded include files (`include_str!`, `include_bytes!`, `include!`) and the files and directories read at run time by literal path.
 - Inputs a site builds at run time, which cannot be followed statically, declared in `assurance/fingerprint_inputs.toml`. A source with an undeclared dynamic input fails. It is never skipped. The same file declares fixtures and oracle files the citing claims name.
@@ -45,7 +45,7 @@ Evidence is earned in the canonical environment only: the default build configur
 
 Earning builds every owed test target in one audited Nix derivation from the committed source (`assurance/nix/`), with coverage instrumentation and a compiler inventory of every workspace item (`tools/evidence-analyzer/driver.rs`). A Rust assertion's sources are then reduced to the items it depends on (`scripts/evidence_items.py`): the whole text of every function coverage shows it executed, the signature of every function those name, the whole text of every type, constant, static, trait, alias and macro they use (and what those use in turn), the header of each impl it runs in, and the `mod` declarations and crate attributes that compile each file. How names and methods resolve is guarded: the items and imports of a used name in its module, glob imports, same-named inherent methods of a receiver type, the impls of in-scope traits that an earlier method-probe step could find, and every `macro_rules!` of a used macro's name. An edit to anything else, such as an unexecuted body, a new file, estimator, variant, impl or import elsewhere, or a comment or layout change, leaves the record current. An edit to anything it depends on owes it. Items are hashed by their tokens, so comments and whitespace never count. Doc comments count only under a macro that may read them. Positions are not inputs unless the executed code reads them (`file!`, `line!`, `column!`, `Location`, panic hooks or backtraces). Such an assertion keeps its files whole. So do files read as data, files the item parser cannot read, and compilations with unreviewed compile-time code. A data file is an input only when a selected item reads it. Each file's item table is stored once by content. A manifest entry names the table and selects items by index. A file whose bytes are unchanged is current without being parsed. Tables, inputs and every large part of a manifest are objects in `assurance/evidence_objects/`, one line per object in 256 shards (`assurance/evidence_objects/README.md`), so what many records share is stored once.
 
-A calibration measurement runs its replicates on the uninstrumented build and a slice of them under coverage, so a function its executed code names may run in a replicate the slice did not. It is bound to the whole text of every such function, transitively, except what the measurement cannot enter (`scripts/evidence_reach.py`): a `match` arm, an `if let` block or the statements after a `let … else` whose pattern names an enum variant no code that can run builds, and a function with a parameter of a struct no code that can run builds. An enum or struct that anything but a constructor written in source could build (a derive that builds values, a `#[repr]`, a default variant) is never treated this way. An executed position the analysis did not expect withdraws it for that record. A file compiled in place by `include!` is selected by item like any other.
+A measurement runs its replicates on the uninstrumented build and a slice of them under coverage, so a function its executed code names may run in a replicate the slice did not. It is bound to the whole text of every such function, transitively, except what the measurement cannot enter (`scripts/evidence_reach.py`): a `match` arm, an `if let` block or the statements after a `let … else` whose pattern names an enum variant no code that can run builds, and a function with a parameter of a struct no code that can run builds. An enum or struct that anything but a constructor written in source could build (a derive that builds values, a `#[repr]`, a default variant) is never treated this way. An executed position the analysis did not expect withdraws it for that record. A file compiled in place by `include!` is selected by item like any other.
 
 The build's Nix recipes, the flake lock and the policy code are inputs by what they say (`scripts/evidence_recipes.py`): a Nix expression by its tokens, the lock by the locked entries the recipes read, Python by its syntax tree without docstrings. A comment or a layout change in one owes nothing. The contents of a string, a builder script included, count exactly.
 
@@ -59,20 +59,20 @@ A record is **current** while its manifest still matches the tree, and **owed** 
 
 | Record | Owed means | Effect |
 | --- | --- | --- |
-| Scientific (`assurance/verification/records.toml`) | The assertion changed or something it depends on changed, or it was never recorded. | The unit that cites it is `not_supported` (`flagged: <selector>`) until the assertion is rerun and its pass recorded. CI fails. |
-| Calibration (`assurance/measurement/records.toml`) | An input of the measurement changed and no current probe covers it, or an interval route has no record. | No effect on support and no refusal. CI fails until it is measured. |
+| Verification (`assurance/verification/records.toml`) | The assertion changed or something it depends on changed, or it was never recorded. | The unit that cites it is `not_supported` (`flagged: <selector>`) until the assertion is rerun and its pass recorded. CI fails. |
+| Measurement (`assurance/measurement/records.toml`) | An input of the measurement changed and no current probe covers it, or an interval route has no record. | No effect on support and no refusal. CI fails until it is measured. |
 
-`measured_below_nominal` is a calibration *status*, not an owed state. A record can be current and show that the measured coverage fell below nominal. The result carries that annotation. It changes neither support nor routing.
+`measured_below_nominal` is a measurement *status*, not an owed state. A record can be current and show that the measured coverage fell below nominal. The result carries that annotation. It changes neither support nor routing.
 
 A test is a verification test because it declares a unit with `evidence_unit!` (in its body or a function it reaches) or because the evidence trace records it returning a unit's result. No list of them is written by hand: `scripts/verification_tests.py` derives them into `assurance/verification/generated/verification_tests.toml`, reading each test's statement from its doc comment and its fixtures from the paths its source names. They are excluded from the engineering lane and recorded exactly like cited ones.
 
 ### Earning locally, checking in CI
 
-Scientific tests and calibration are **earned on development machines**, rerunning only what is owed. Every run includes engineering.
+Verification tests and measurement are **earned on development machines**, rerunning only what is owed. Every run includes engineering.
 
 | Command | What runs |
 | --- | --- |
-| `bash scripts/test.sh` | Engineering, then the owed scientific assertions, then the owed calibration measurements. Stops at the first failure and prints what it reran. |
+| `bash scripts/test.sh` | Engineering, then the owed verification assertions, then the owed measurements. Stops at the first failure and prints what it reran. |
 | `bash scripts/test.sh engineering` | Engineering only. |
 | `python3 scripts/earning_plan.py` | Read-only JSON for the checked unit index. Exact selectors are grouped by Cargo target and features. Obligations lacking a schedulable Rust definition are listed separately. |
 | `bash scripts/test.sh verification` | Only the owed verification assertions. Passes are recorded as each Rust test target finishes, so an interrupted run keeps its progress. |
@@ -81,17 +81,17 @@ Scientific tests and calibration are **earned on development machines**, rerunni
 | `bash scripts/test.sh measurement --only PATTERN` | Owed work whose group label, record id or test, or route matches `PATTERN`. |
 | `bash scripts/test.sh verification --all`, `measurement --all` | Rerun everything. Manual; no CI job or release runs them. |
 
-After a run, commit `assurance/verification/records.toml` and the coverage records (and the files the collector regenerates). `bash assurance/verification.sh status` and `python3 assurance/measurement/calibration_status.py status` list what is owed without running anything. A run deletes the stored evidence (manifests, input groups, item tables) that no record reaches any more as it finishes. `bash assurance/verification.sh prune` does so on demand. Git history keeps every superseded file.
+After a run, commit `assurance/verification/records.toml` and the coverage records (and the files the collector regenerates). `bash assurance/verification.sh status` and `python3 assurance/measurement/measurement_status.py status` list what is owed without running anything. A run deletes the stored evidence (manifests, input groups, item tables) that no record reaches any more as it finishes. `bash assurance/verification.sh prune` does so on demand. Git history keeps every superseded file.
 
 CI and releases **never execute either lane and never record anything**. They only check that every record is current:
 
 ```bash
-bash assurance/verification.sh status --check   # exit 1 while any scientific record is owed,
+bash assurance/verification.sh status --check   # exit 1 while any verification record is owed,
                                                       # or stored evidence no record reaches remains
-python3 assurance/measurement/calibration_status.py --check          # exit 1 while any calibration record is owed
+python3 assurance/measurement/measurement_status.py --check          # exit 1 while any measurement record is owed
 ```
 
-The `static` job runs both, and the `scientific` job runs the same pair alone. The release candidate requires them to pass. It re-runs nothing.
+The `static` job runs both, and the `verification` job runs the same pair alone. The release candidate requires them to pass. It re-runs nothing.
 
 A supported route can report an interval whose calibration status is `not_measured`, and the result says so. A model-conditional response can be useful without a design that identifies the real-world effect. Successful execution preserves that status.
 
@@ -103,7 +103,7 @@ An estimand is the quantity a scientific question asks for: an average effect in
 | --- | --- | --- |
 | Method provenance | Which method is implemented, under which assumptions and deviations? | [Algorithm provenance](https://github.com/iridae-dev/antecedent/blob/v3.1.0/assurance/verification/provenance/README.md), and `result.method_provenance` on each result |
 | Independent numerical checks | Does a named calculation agree with a reference derived separately? | [Oracle closure](https://github.com/iridae-dev/antecedent/blob/v3.1.0/assurance/verification/oracle_closure.toml) |
-| Supported | Which combination of question, structure, inference and estimator has provenance and a currently passing independent scientific check, so it runs? | [Support matrix](../support-matrix.md) |
+| Supported | Which combination of question, structure, inference and estimator has provenance and a currently passing independent verification check, so it runs? | [Support matrix](../support-matrix.md) |
 | Calibration status (annotation) | How did the uncertainty procedure behave across repeated simulated datasets in a measured setting? | [Coverage records](../development.md#coverage-records) |
 
 These checks have different scopes. Agreement on a coefficient does not establish an entire workflow's interval coverage. A supported average effect does not automatically support a derivative or a decision built from it. The evidence needs to follow the operation that produces the claim.
@@ -187,24 +187,24 @@ Evidence can become stale when an implementation, a reference or an assertion ch
 
 For example, [the provenance checker](https://github.com/iridae-dev/antecedent/blob/v3.1.0/scripts/provenance_links.py) compares a method review's stored artifact digests with the files currently present. Source and test artifacts bind the named items the review read, so editing one of those items without updating its review produces a stale-artifact problem, and editing another function in the same file does not. Changing citation or deviation content can also invalidate the recorded review.
 
-A digest establishes which bytes were reviewed. A reviewer must still determine whether the reference is independent, the assertion exercises the claimed behavior, and the scientific correspondence is justified. Updating a hash alone does not perform that review.
+A digest establishes which bytes were reviewed. A reviewer must still determine whether the reference is independent, the assertion exercises the claimed behavior, and the verification correspondence is justified. Updating a hash alone does not perform that review.
 
 ## Measure uncertainty as a complete procedure
 
-A numerical reference checks selected calculations. Calibration asks how an uncertainty procedure behaves over repeated datasets from specified generating processes: how often an interval covers its target, how often the procedure reports an answer, and how useful the reported intervals are.
+A numerical reference checks selected calculations. Measurement asks how an uncertainty procedure behaves over repeated datasets from specified generating processes: how often an interval covers its target, how often the procedure reports an answer, and how useful the reported intervals are.
 
 The measured procedure needs to include the operations that affect its answer, such as fitting, sample splitting, selection and resampling. Evidence for individual components does not establish coverage for their composition. Monte Carlo error also matters: an observed coverage fraction is itself an estimate.
 
 Antecedent retains measurement records with their settings and source revision. [Development's coverage documentation](../development.md#coverage-records) explains how code dependencies are assigned to facets and how attestation checks whether a measurement still applies. Relevant changes require affected measurements or the reviewed replay evidence permitted by that process. CI checks applicability. It does not rerun every simulation on every commit.
 
-[Calibration runtime and evidence reuse](../../assurance/measurement/calibration-runtime.md) explains the operational side: frozen measurement sources, seed domains, retained tallies, producer executables and partial-run recovery. Historical measurements and successful component checks do not automatically confer current calibration. Read the matching status for the procedure and build in use.
+[Measurement runtime and evidence reuse](../../assurance/measurement/measurement-runtime.md) explains the operational side: frozen measurement sources, seed domains, retained tallies, producer executables and partial-run recovery. Historical measurements and successful component checks do not automatically confer current measurement. Read the matching status for the procedure and build in use.
 
 ## Read the evidence in the result
 
-A result reports identification, support, uncertainty, assumptions and calibration separately. [Results are claims](../concepts/results-are-claims.md) explains those fields, and [reading a result](../start/reading-a-result.md) shows how to inspect them.
+A result reports identification, support, uncertainty, assumptions and measurement separately. [Results are claims](../concepts/results-are-claims.md) explains those fields, and [reading a result](../start/reading-a-result.md) shows how to inspect them.
 
 The result carries the pieces of the model above. It says whether its route is supported. In a development build, it also says `would_refuse`. It carries the identification, the calibration status of each interval, and the provenance records behind its route (`result.method_provenance`). See [citing a study](citing-a-study.md).
 
-Loading an exported result checks that the artifact is intact and recomputes nothing. Opt-in replay recomputes the published numbers and reports any part that is not intact, not replayable or a mismatch. Neither checks the scientific assumptions about the real system. Those remain the researcher's responsibility.
+Loading an exported result checks that the artifact is intact and recomputes nothing. Opt-in replay recomputes the published numbers and reports any part that is not intact, not replayable or a mismatch. Neither checks the verification assumptions about the real system. Those remain the researcher's responsibility.
 
 To assess a capability, follow the target through its method record, the independent calculation, the executing assertion and the applicable measurement. Each link should state what it establishes and leave its limits visible to the next person or program using the answer.

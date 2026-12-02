@@ -38,7 +38,7 @@ upstream_implementations_observed = []
 test_sources = [
  "crates/antecedent-estimate/tests/bayesian_robust_ate_reference.rs (eight tables of 12 to 60 rows against a 50-digit weighted cross-fitted score: fold-held-out weighted ridge-logistic propensity, per-arm weighted ridge outcomes, clip, orthogonal score, for the first three row-weight vectors of each case; covariate offset 1000, near-collinear covariates, 20 percent treated, binding clip, weak ridge penalty; every declared option used or refused)",
  "crates/antecedent/tests/bayesian_robust_ate.rs (bayesian_robust_ate_all_observed_staged_known_truth)",
- "crates/antecedent-estimate/tests/bayesian_robust_ate_calibration.rs (repeated_sampling_is_scoped_to_one_correct_linear_nuisance: bounded misspecification and overlap scenarios)",
+ "crates/antecedent-estimate/tests/bayesian_robust_ate_measurement.rs (repeated_sampling_is_scoped_to_one_correct_linear_nuisance: bounded misspecification and overlap scenarios)",
  "assurance/verification/conformance/estimate/bayesian_robust_ate (synthetic known-truth fixture: truth with a correctly specified logistic propensity and a misspecified linear outcome nuisance)",
  "python/tests/test_bayesian_estimator_lifecycle.py",
 ]

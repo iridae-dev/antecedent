@@ -721,7 +721,7 @@ mod choice {
     }
 
     /// Respondents of one prior-predictive choice study.
-    #[cfg(all(feature = "calibration-internal", feature = "development"))]
+    #[cfg(all(feature = "measurement-internal", feature = "development"))]
     const DRAWN_RESPONDENTS: usize = 30;
 
     /// One prior-predictive draw of the choice study: the option shares are drawn from the
@@ -730,7 +730,7 @@ mod choice {
     /// option's published credible interval is returned beside its drawn share. Averaged over
     /// the prior, an exact posterior's equal-tailed 95% interval covers the drawn share with
     /// probability 0.95, so the truth is the generating draw, not the posterior mean.
-    #[cfg(all(feature = "calibration-internal", feature = "development"))]
+    #[cfg(all(feature = "measurement-internal", feature = "development"))]
     pub(super) fn drawn_choice_share_interval(seed: u64) -> Option<(f64, f64, f64)> {
         let mut state = seed | 1;
         let mut uniform = move || {
@@ -868,16 +868,16 @@ mod temporal {
     }
 }
 
-#[cfg(feature = "calibration-internal")]
-#[path = "common/calibration.rs"]
-mod calibration;
+#[cfg(feature = "measurement-internal")]
+#[path = "common/measurement.rs"]
+mod measurement;
 
-#[cfg(all(feature = "calibration-internal", feature = "development"))]
+#[cfg(all(feature = "measurement-internal", feature = "development"))]
 fn score_choice_point(label: &'static str, product: Option<&'static str>, truth: f64, point: f64) {
-    use calibration::{CoverageTally, RecordKey};
+    use measurement::{CoverageTally, RecordKey};
     let mut tally = CoverageTally::for_record(
         RecordKey { test: "choice_point_table", dgp: label, interval: "none" },
-        calibration::REPORTED_LEVEL,
+        measurement::REPORTED_LEVEL,
     )
     .labelled(label);
     // Every label names the choice capability that publishes the point.
@@ -885,7 +885,7 @@ fn score_choice_point(label: &'static str, product: Option<&'static str>, truth:
     tally = tally.measures("capability", &unit).for_product(product.unwrap_or("point_accuracy"));
     // One execution of fixed inputs: an exact fixture, not a success rate over copies.
     tally.bind_validation(
-        &calibration::Construction {
+        &measurement::Construction {
             query: "Choice".to_owned(),
             graph_class: "NotApplicable".to_owned(),
             structure: "fixed".to_owned(),
@@ -898,10 +898,10 @@ fn score_choice_point(label: &'static str, product: Option<&'static str>, truth:
             posterior: String::new(),
             functional: "point_accuracy".to_owned(),
             identification: "point".to_owned(),
-            reported_level: calibration::REPORTED_LEVEL,
+            reported_level: measurement::REPORTED_LEVEL,
             unit: Some(format!("capability\t{unit}")),
         },
-        calibration::ScopeFacts {
+        measurement::ScopeFacts {
             row_count: 1,
             replicates_ok: None,
             posterior_draws: None,
@@ -913,15 +913,15 @@ fn score_choice_point(label: &'static str, product: Option<&'static str>, truth:
     tally.assert_exact_fixture("fixture point");
 }
 
-#[cfg(all(feature = "calibration-internal", feature = "development"))]
-#[doc = "antecedent-calibration-group 1967 once"]
-#[doc = "antecedent-calibration-assay capability:choice_inference.pooled_posterior point_accuracy cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.pooled_posterior"]
-#[doc = "antecedent-calibration-assay capability:choice_inference.pooled_stopping point_accuracy cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.pooled_stopping"]
-#[doc = "antecedent-calibration-assay capability:choice_inference.hierarchical_posterior point_accuracy cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.hierarchical_posterior"]
-#[doc = "antecedent-calibration-assay capability:choice_inference.hierarchical_stopping point_accuracy cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.hierarchical_stopping"]
-#[doc = "antecedent-calibration-assay capability:choice_inference.operating_characteristics choice_inference.operating_characteristics.product.1 cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.operating_characteristics"]
-#[doc = "antecedent-calibration-assay capability:choice_inference.pooled_study_ranking choice_inference.pooled_study_ranking.product.1 cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.pooled_study_ranking"]
-#[doc = "antecedent-calibration-assay capability:choice_inference.hierarchical_study_ranking choice_inference.hierarchical_study_ranking.product.1 cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.hierarchical_study_ranking"]
+#[cfg(all(feature = "measurement-internal", feature = "development"))]
+#[doc = "antecedent-measurement-group 1967 once"]
+#[doc = "antecedent-measurement-assay capability:choice_inference.pooled_posterior point_accuracy cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.pooled_posterior"]
+#[doc = "antecedent-measurement-assay capability:choice_inference.pooled_stopping point_accuracy cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.pooled_stopping"]
+#[doc = "antecedent-measurement-assay capability:choice_inference.hierarchical_posterior point_accuracy cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.hierarchical_posterior"]
+#[doc = "antecedent-measurement-assay capability:choice_inference.hierarchical_stopping point_accuracy cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.hierarchical_stopping"]
+#[doc = "antecedent-measurement-assay capability:choice_inference.operating_characteristics choice_inference.operating_characteristics.product.1 cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.operating_characteristics"]
+#[doc = "antecedent-measurement-assay capability:choice_inference.pooled_study_ranking choice_inference.pooled_study_ranking.product.1 cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.pooled_study_ranking"]
+#[doc = "antecedent-measurement-assay capability:choice_inference.hierarchical_study_ranking choice_inference.hierarchical_study_ranking.product.1 cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.hierarchical_study_ranking"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn choice_point_table() {
@@ -937,13 +937,13 @@ fn choice_point_table() {
 /// against a generating truth that varies with the replicate, two-sided at its reported level.
 /// The count-fitted, cohort-mean, Thompson and dependent temporal intervals are measured by their
 /// allocated studies; a fixed fixture repeated is not a coverage measurement of any of them.
-#[cfg(all(feature = "calibration-internal", feature = "development"))]
-#[doc = "antecedent-calibration-group 1968 grid"]
-#[doc = "antecedent-calibration-assay capability:choice_inference.interval_candidates ~ cov.choice.not_applicable.bayesian.posterior_quantile.l95.compiled_interval_table.v2_validation_not_applicable.choice_share"]
+#[cfg(all(feature = "measurement-internal", feature = "development"))]
+#[doc = "antecedent-measurement-group 1968 grid"]
+#[doc = "antecedent-measurement-assay capability:choice_inference.interval_candidates ~ cov.choice.not_applicable.bayesian.posterior_quantile.l95.compiled_interval_table.v2_validation_not_applicable.choice_share"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn compiled_interval_table() {
-    use calibration::{CoverageTally, RecordKey, grid_seed, map_replicates, n_sim, stream_seed};
+    use measurement::{CoverageTally, RecordKey, grid_seed, map_replicates, n_sim, stream_seed};
     const UNIT: &str = "choice_inference.interval_candidates";
     let mut tally = CoverageTally::for_record(
         RecordKey {
@@ -951,7 +951,7 @@ fn compiled_interval_table() {
             dgp: "dirichlet_prior_predictive_choice_shares",
             interval: "posterior_quantile",
         },
-        calibration::REPORTED_LEVEL,
+        measurement::REPORTED_LEVEL,
     )
     .labelled("choice_share")
     .measures("capability", UNIT);
@@ -964,7 +964,7 @@ fn compiled_interval_table() {
             continue;
         };
         tally.bind_validation(
-            &calibration::Construction {
+            &measurement::Construction {
                 query: "Choice".to_owned(),
                 graph_class: "NotApplicable".to_owned(),
                 structure: "fixed".to_owned(),
@@ -977,10 +977,10 @@ fn compiled_interval_table() {
                 posterior: String::new(),
                 functional: String::new(),
                 identification: "point".to_owned(),
-                reported_level: calibration::REPORTED_LEVEL,
+                reported_level: measurement::REPORTED_LEVEL,
                 unit: Some(format!("capability\t{UNIT}")),
             },
-            calibration::ScopeFacts {
+            measurement::ScopeFacts {
                 row_count: 30,
                 replicates_ok: None,
                 posterior_draws: None,

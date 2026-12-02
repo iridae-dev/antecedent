@@ -83,7 +83,7 @@ class ObservationalPolicyExecutionTests(unittest.TestCase):
             body = original(root, source, method)
             if method == "matches_policy_archive":
                 self.assertIn(before, body)
-                return body.replace(before, "report.calibration = observational_policy_calibration().into();")
+                return body.replace(before, "report.calibration = observational_policy_measurement().into();")
             return body
 
         with patch.object(policy, "_free_item", side_effect=raising):

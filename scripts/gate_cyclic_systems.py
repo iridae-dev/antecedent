@@ -314,7 +314,7 @@ def main() -> None:
             " raise SystemExit('cyclic fixture report mismatch')"
         )
         run([args.python, "-c", code], cwd=directory, env=env)
-    print("Cyclic implementation gate PASSED; calibration and attestation were not run.")
+    print("Cyclic implementation gate PASSED; measurement and attestation were not run.")
 
 
 if __name__ == "__main__":

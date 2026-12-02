@@ -396,7 +396,7 @@ def build(tmp: Path) -> None:
         )
     fixture = tmp / "assurance/verification/conformance" / "demo" / "truth"
     fixture.mkdir(parents=True)
-    # A synthetic origin declaration for reader controls, never scientific evidence.
+    # A synthetic origin declaration for reader controls, never verification evidence.
     # The behavioral-parity controls require an external origin; known-truth rows
     # can also consume it. Origin/field falsification has separate fault controls.
     (fixture / "expected.json").write_text(

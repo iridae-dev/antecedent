@@ -5,8 +5,8 @@
 #
 # Every [[conformance]] row is resolved by the shared row runner (--static) to an exact,
 # non-ignored test. The engineering lane runs them (the tree-provider rows with the
-# optional-feature step of scripts/test.sh); scientific rows run through
-# assurance/verification/scientific_records.py run (owed only).
+# optional-feature step of scripts/test.sh); verification rows run through
+# assurance/verification/verification_records.py run (owed only).
 #
 # The registry contract (every clause cited, every cited test and benchmark present, every
 # owned acceptance case bound to a test the lanes run) is the static check

@@ -6,8 +6,8 @@
 
 #[path = "linear_adjustment_reference.rs"]
 mod linear_adjustment_reference;
-#[path = "local_polynomial_ratio_calibration_engineering.rs"]
-mod local_polynomial_ratio_calibration_engineering;
+#[path = "local_polynomial_ratio_measurement_engineering.rs"]
+mod local_polynomial_ratio_measurement_engineering;
 #[path = "local_ratio_row_weights.rs"]
 mod local_ratio_row_weights;
 #[path = "marginal_structural_model_reference_engineering.rs"]
@@ -22,8 +22,8 @@ mod matching_ties;
 mod measurement_exposure_reference;
 #[path = "measurement_models_engineering.rs"]
 mod measurement_models_engineering;
-#[path = "mechanism_discrepancy_calibration_engineering.rs"]
-mod mechanism_discrepancy_calibration_engineering;
+#[path = "mechanism_discrepancy_measurement_engineering.rs"]
+mod mechanism_discrepancy_measurement_engineering;
 #[path = "mechanism_discrepancy_engineering.rs"]
 mod mechanism_discrepancy_engineering;
 #[path = "mechanism_discrepancy_reference.rs"]
@@ -102,8 +102,8 @@ mod recovery_held_out_regimes_engineering;
 mod recovery_sampled_engineering;
 #[path = "recovery_sampled_observation_reference.rs"]
 mod recovery_sampled_observation_reference;
-#[path = "recovery_whole_method_calibration_engineering.rs"]
-mod recovery_whole_method_calibration_engineering;
+#[path = "recovery_whole_method_measurement_engineering.rs"]
+mod recovery_whole_method_measurement_engineering;
 #[path = "refusal_fields_existing_sites.rs"]
 mod refusal_fields_existing_sites;
 #[path = "responder_weighted_reference.rs"]
@@ -132,8 +132,8 @@ mod stratification_reference;
 mod support_coordinate_ess_exact;
 #[path = "support_coordinate_ess_exact_engineering.rs"]
 mod support_coordinate_ess_exact_engineering;
-#[path = "switchback_calibration.rs"]
-mod switchback_calibration;
+#[path = "switchback_measurement.rs"]
+mod switchback_measurement;
 #[path = "switchback_posterior.rs"]
 mod switchback_posterior;
 #[path = "temporal_conditional_effect_reference.rs"]

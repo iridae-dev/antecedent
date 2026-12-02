@@ -716,7 +716,7 @@ def _terminal_test_observer(
 
 
 def _reviewed_test_lint(path, old, new, old_sources, new_sources):
-    if path != "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs":
+    if path != "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs":
         return "lint-only test path is not independently reviewed"
     before, after = tokens(old), tokens(new)
     if hashlib.sha256("\0".join(before).encode()).hexdigest() != (

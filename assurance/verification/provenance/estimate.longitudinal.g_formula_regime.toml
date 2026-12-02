@@ -21,7 +21,7 @@ upstream_implementations_observed = []
 test_sources = [
  "crates/antecedent-stats/src/longitudinal_regime.rs",
  "crates/antecedent/tests/longitudinal_regime_route.rs",
- "crates/antecedent/tests/longitudinal_regime_calibration.rs (separate coverage designs for internal and external fitted Q)",
+ "crates/antecedent/tests/longitudinal_regime_measurement.rs (separate coverage designs for internal and external fitted Q)",
   "crates/antecedent-stats/tests/longitudinal_regime_reference.rs (exact rational IPW, g-formula and telescoped sequential doubly robust values on five histories)",
 ]
 
@@ -72,6 +72,6 @@ sha256 = "ac917fb5e6924256e91a65ac5274801a594489a31b12cae054390ceb4eee32ef"
 
 [[method_review.artifacts]]
 role = "assertion"
-path = "crates/antecedent/tests/longitudinal_regime_calibration.rs"
+path = "crates/antecedent/tests/longitudinal_regime_measurement.rs"
 items = ["fn fitted_q_coverage", "fn two_period_fitted_q_internal_crossfit_coverage", "fn two_period_fitted_q_external_split_coverage"]
 sha256 = "e86c8f8ec225f0d5c4653b3324ce1248e87c6ffd16521892fa1e482b24251b59"

@@ -17,7 +17,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import calibration_probe as probe
+import measurement_probe as probe
 import evidence_manifests as em
 import evidence_platforms as platforms
 import nix_evidence_policy as darwin_policy
@@ -28,7 +28,7 @@ NAR = "sha256-" + "A" * 43 + "="
 
 
 def receipt(target: str, *, policy: str | None = None, host: str | None = None, recipes=None) -> tuple[dict, list]:
-    """A well-formed scientific receipt earned on `target`, and the inputs that bind it."""
+    """A well-formed verification receipt earned on `target`, and the inputs that bind it."""
     platform = platforms.PLATFORMS[target]
     recipe = {rel: "1" * 64 for rel in (recipes or platform.recipes)}
     source = {"commit": "c" * 40, "store_path": "/nix/store/" + "a" * 32 + "-source", "nar_hash": NAR}
@@ -45,7 +45,7 @@ def receipt(target: str, *, policy: str | None = None, host: str | None = None, 
     return built, [{"kind": "evidence_file", "path": rel, "digest": digest} for rel, digest in recipe.items()]
 
 
-BINDING = {"kind": "scientific", "key": "c::t::x"}
+BINDING = {"kind": "verification", "key": "c::t::x"}
 
 
 class SelectionTests(unittest.TestCase):
@@ -330,7 +330,7 @@ class ReplayTests(unittest.TestCase):
         self.assertNotIn("mismatch", text)
 
     def test_a_probe_speaks_only_for_a_measurement_of_its_own_platform(self):
-        import calibration_status as status
+        import measurement_status as status
         earned = {"m": MAC, "p-mac": MAC, "p-linux": LINUX}
         with patch.object(platforms, "stored_platform", side_effect=lambda root, ref: earned.get(ref)):
             record = {"dependency_manifest": "m"}
@@ -619,7 +619,7 @@ class CrossPlatformCurrencyTests(unittest.TestCase):
                  for rel in (*platforms.DARWIN.recipes, platforms.DARWIN.registry, *platforms.DARWIN.policy_sources)}
         cls.stored = []
         for name in ("one", "two", "three"):
-            binding = {"kind": "scientific", "key": f"c::t::{name}", "fingerprint": name, "measurement": None}
+            binding = {"kind": "verification", "key": f"c::t::{name}", "fingerprint": name, "measurement": None}
             built, _ = receipt(MAC)
             built["artifact"]["recipe_sha256"] = {rel: bound[rel] for rel in platforms.DARWIN.recipes}
             built["policy"].update(selected_unit_ids=sorted(selected), source_projection="reviewed-safe",
@@ -722,7 +722,7 @@ class CrossPlatformCurrencyTests(unittest.TestCase):
                         self.assertIn("audit changed", owed["reasons"][0])
 
     def test_replay_follows_the_platform_that_earned_not_the_gates(self):
-        import calibration_status as status
+        import measurement_status as status
         binding, ref = self.stored[0]
         linux = self.as_earned_on(self.checker.load(ref), LINUX)
         self.assertEqual(platforms.manifest_platform(linux), LINUX)

@@ -36,14 +36,14 @@ fn observed_score_matches_direct_missing_cell_oracle() {
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn observed_score_six_variable_per_edge_reliability() {
     let n = RELIABILITY_VARIABLES;
     validate_observed("per_edge_observed", &per_edge_prior(n, MAX_PARENTS), 0x7158_0000);
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn observed_score_six_variable_soft_tier_reliability() {
     let n = RELIABILITY_VARIABLES;
     validate_observed(

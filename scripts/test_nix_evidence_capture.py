@@ -1,4 +1,4 @@
-"""Mocked Nix capture checks: no scientific assertion is executed."""
+"""Mocked Nix capture checks: no verification assertion is executed."""
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
@@ -15,7 +15,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import nix_evidence_capture as nix_capture
-import scientific_records
+import verification_records
 
 
 class NixCaptureTest(unittest.TestCase):
@@ -29,32 +29,32 @@ class NixCaptureTest(unittest.TestCase):
 
     def test_cli_earns_owed_rust_rows_from_the_nix_build(self):
         row = {"selector": "crates/toy/src/lib.rs::t", "evidence_test": "crates/toy/src/lib.rs"}
-        with patch.object(scientific_records, "require_compile_environment", create=True), \
+        with patch.object(verification_records, "require_compile_environment", create=True), \
              patch("evidence_earning.require_compile_environment"), \
-             patch.object(scientific_records, "all_scientific_rows", return_value=[row]), \
-             patch.object(scientific_records, "classify", return_value=([row], [])), \
-             patch.object(scientific_records, "earn_rust", return_value=0) as earn:
+             patch.object(verification_records, "all_verification_rows", return_value=[row]), \
+             patch.object(verification_records, "classify", return_value=([row], [])), \
+             patch.object(verification_records, "earn_rust", return_value=0) as earn:
             args = argparse.Namespace(only=None, all=False)
-            self.assertEqual(scientific_records.cmd_run(self.root, args), 0)
+            self.assertEqual(verification_records.cmd_run(self.root, args), 0)
         earn.assert_called_once()
         self.assertNotIn("backend", earn.call_args.kwargs)
 
     def test_binding_assertion_is_refused_before_any_earning(self):
         direct = {"selector": "tests/test_toy.py::test_toy", "evidence_test": "python/tests/test_toy.py"}
         with (patch("evidence_earning.require_compile_environment"),
-              patch.object(scientific_records, "all_scientific_rows", return_value=[direct]),
-              patch.object(scientific_records, "classify", return_value=([direct], [])),
-              patch.object(scientific_records, "earn_rust") as earn,
+              patch.object(verification_records, "all_verification_rows", return_value=[direct]),
+              patch.object(verification_records, "classify", return_value=([direct], [])),
+              patch.object(verification_records, "earn_rust") as earn,
               self.assertRaisesRegex(ValueError, "Rust test")):
-            scientific_records.cmd_run(self.root, argparse.Namespace())
+            verification_records.cmd_run(self.root, argparse.Namespace())
         earn.assert_not_called()
 
     def test_capture_uses_exact_artifact_binary_and_rechecks_before_after(self):
         capture = {"/nix/store/source/crates/toy/src/lib.rs": {1}}
         mapped = {"/tmp/nix-capture-fixture/crates/toy/src/lib.rs": {1}}
-        with patch.object(scientific_records, "locate", return_value=self.info), \
-             patch.object(scientific_records, "exact_test_name", return_value="toy"), \
-             patch.object(scientific_records, "capture_one", return_value=capture) as execute, \
+        with patch.object(verification_records, "locate", return_value=self.info), \
+             patch.object(verification_records, "exact_test_name", return_value="toy"), \
+             patch.object(verification_records, "capture_one", return_value=capture) as execute, \
              patch.object(nix_capture, "materialize_committed_source", return_value={"commit": "abc"}), \
              patch.object(nix_capture, "import_committed_snapshot", return_value=self.source), \
              patch.object(nix_capture, "verify_committed_snapshot") as verify, \
@@ -73,10 +73,10 @@ class NixCaptureTest(unittest.TestCase):
 
     def test_capture_rechecks_on_exception_and_never_publishes(self):
         with (
-            patch.object(scientific_records, "locate", return_value=self.info),
-            patch.object(scientific_records, "exact_test_name", return_value="toy"),
-            patch.object(scientific_records, "capture_one", side_effect=RuntimeError("fixture failure")),
-            patch.object(scientific_records, "record_passes") as record,
+            patch.object(verification_records, "locate", return_value=self.info),
+            patch.object(verification_records, "exact_test_name", return_value="toy"),
+            patch.object(verification_records, "capture_one", side_effect=RuntimeError("fixture failure")),
+            patch.object(verification_records, "record_passes") as record,
             patch.object(nix_capture, "materialize_committed_source", return_value={"commit": "abc"}),
             patch.object(nix_capture, "import_committed_snapshot", return_value=self.source),
             patch.object(nix_capture, "verify_committed_snapshot") as verify,
@@ -91,9 +91,9 @@ class NixCaptureTest(unittest.TestCase):
     def test_unexpected_evidence_authorization_is_refused(self):
         built = {**self.built, "evidence_authorized": True}
         with (
-            patch.object(scientific_records, "locate", return_value=self.info),
-            patch.object(scientific_records, "exact_test_name", return_value="toy"),
-            patch.object(scientific_records, "capture_one") as execute,
+            patch.object(verification_records, "locate", return_value=self.info),
+            patch.object(verification_records, "exact_test_name", return_value="toy"),
+            patch.object(verification_records, "capture_one") as execute,
             self.assertRaisesRegex(ValueError, "authorize"),
         ):
             nix_capture.capture_built_target(self.root, [self.row], built)
@@ -102,15 +102,15 @@ class NixCaptureTest(unittest.TestCase):
     def test_python_and_mixed_targets_refuse_before_capture(self):
         python = {"lang": "python", "crate": None, "target": [], "selector": "test_a.py::test_a"}
         other = {"lang": "rust", "crate": "other", "target": ["--lib"], "selector": "other::lib::toy"}
-        with patch.object(scientific_records, "locate", return_value=python), \
-             patch.object(scientific_records, "exact_test_name", return_value="toy"), \
-             patch.object(scientific_records, "capture_one") as execute:
+        with patch.object(verification_records, "locate", return_value=python), \
+             patch.object(verification_records, "exact_test_name", return_value="toy"), \
+             patch.object(verification_records, "capture_one") as execute:
             with self.assertRaisesRegex(ValueError, "Python"):
                 nix_capture.capture_built_target(self.root, [self.row], self.built)
             execute.assert_not_called()
-        with patch.object(scientific_records, "locate", side_effect=[self.info, other]), \
-             patch.object(scientific_records, "exact_test_name", return_value="toy"), \
-             patch.object(scientific_records, "capture_one") as execute:
+        with patch.object(verification_records, "locate", side_effect=[self.info, other]), \
+             patch.object(verification_records, "exact_test_name", return_value="toy"), \
+             patch.object(verification_records, "capture_one") as execute:
             with self.assertRaisesRegex(ValueError, "one Cargo target"):
                 nix_capture.capture_built_target(self.root, [self.row, self.row], self.built)
             execute.assert_not_called()

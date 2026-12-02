@@ -11,7 +11,7 @@
 //! exactly the failure worth removing.
 //!
 //! Every uniform draw goes through [`STREAM_TAG`] and every normal draw through
-//! [`super::calibration::gaussian`], so a caller passing the same replicate
+//! [`super::measurement::gaussian`], so a caller passing the same replicate
 //! seed gets the same data it got when these bodies lived in the suites.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -27,16 +27,16 @@ use antecedent_core::CausalRng;
 use antecedent_data::TabularData;
 use antecedent_graph::{DenseNodeId, Pag};
 
-use super::calibration::gaussian;
+use super::measurement::gaussian;
 
 /// Stream tag of every uniform draw in this module: the tag the static
 /// suite used, so folding these generators together changed no replicate.
 pub const STREAM_TAG: u64 = 0x0F0F_F0F0_1234_5678;
 
 /// U(0, 1) stream of the replicate keyed by `seed`, decorrelated from
-/// [`super::calibration::gaussian`] by the tag.
+/// [`super::measurement::gaussian`] by the tag.
 pub fn uniform(seed: u64) -> impl FnMut() -> f64 {
-    super::calibration::uniform(seed, STREAM_TAG)
+    super::measurement::uniform(seed, STREAM_TAG)
 }
 
 /// One Bernoulli(`p`) draw as `0.0` / `1.0`.
@@ -64,7 +64,7 @@ fn d(i: u32) -> DenseNodeId {
     DenseNodeId::from_raw(i)
 }
 
-/// `static_calibration::misspecified_data` at `q = h = 0` (columns `t, y, z`):
+/// `static_measurement::misspecified_data` at `q = h = 0` (columns `t, y, z`):
 /// `z ~ N(0,1)`, `t ~ Bern(σ(−0.8 + z))`, `y = 2t + z + e`; ATE 2. The ordinary
 /// binary-treatment adjustment law both the facade's default Frequentist and
 /// default Bayesian `AverageEffect` records are measured on.
@@ -86,7 +86,7 @@ pub fn linear_ate_data(n: usize, seed: u64) -> TabularData {
 /// error is an independent sum of two scaled standard normals.
 pub fn estimator_level_linear_columns(n: usize, seed: u64) -> [Vec<f64>; 3] {
     use antecedent_kernels::standard_normal;
-    let mut rng = CausalRng::from_seed(super::calibration::grid_seed(seed));
+    let mut rng = CausalRng::from_seed(super::measurement::grid_seed(seed));
     let [mut t, mut y, mut z] = std::array::from_fn(|_| Vec::with_capacity(n));
     for _ in 0..n {
         let zi = standard_normal(&mut rng);
@@ -207,9 +207,9 @@ pub fn response_data(n: usize, seed: u64) -> TabularData {
 /// `FNV-1a` over the IEEE bits of every value, column by column: it changes if
 /// a value changes, if two values swap, or if a column is added or dropped.
 ///
-/// [`super::calibration::gaussian`] is Box–Muller through host `ln`/`sqrt`/`cos`.
+/// [`super::measurement::gaussian`] is Box–Muller through host `ln`/`sqrt`/`cos`.
 /// The LCG uniforms are identical across platforms; glibc and Apple libm are
-/// not. The pin in `static_calibration` was taken on macOS. The two
+/// not. The pin in `static_measurement` was taken on macOS. The two
 /// gaussian laws (`counterfactual_data`, `response_data`) therefore have one
 /// known Linux image of that same n=64 / `0x19A0_0000` draw; mapping it back
 /// to the pin is that libm disagreement, not a law change. Any other hash

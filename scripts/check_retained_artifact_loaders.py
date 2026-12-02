@@ -87,8 +87,8 @@ EXEMPT = {
     "read_metadata": "stream metadata probe; admits nothing",
     "accept_claim": "deprecated; accept_claim_expecting binds the retained claim id",
     "accept_claim_expecting": "binds the retained claim id (acceptance.retained_expected_identity)",
-    "replicate_source": "calibration resampling of a source already admitted by its caller",
-    "calibration_candidate": "calibration replay of a source already admitted by its caller",
+    "replicate_source": "measurement resampling of a source already admitted by its caller",
+    "calibration_candidate": "measurement replay of a source already admitted by its caller",
     "describe_artifact": "describes a node for display; admits nothing",
     "detect_node_kind": "kind sniffing; admits nothing",
     "mean_decision_bytes": "produces bytes from an admitted contract",
@@ -107,7 +107,7 @@ EXEMPT = {
     "accept_source_body": "checks a catalog content digest the study opener already required",
     "decode_identification_product": "checks canonical identification-product bytes; the digest is identification_product_digest_wire, not an artifact admission",
 }
-# Calibration replays of a measured source, called on bytes the measured consumer admitted.
+# Measurement replays of a measured source, called on bytes the measured consumer admitted.
 EXEMPT_PREFIX = {
     ("measured_inference/graph_candidate.rs", "replay_"),
     # The rollout producer binds the source and ranking bytes it is given to its declared

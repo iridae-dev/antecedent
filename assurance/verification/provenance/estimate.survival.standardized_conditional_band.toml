@@ -19,7 +19,7 @@ upstream_implementations_observed = []
 test_sources = [
   "crates/antecedent-stats/src/survival/conditional_observation.rs",
   "crates/antecedent/tests/common/conditional_survival_fixture.rs (four factorial entry and censoring mechanisms with an analytic pre-entry population curve)",
-  "crates/antecedent/tests/delayed_entry_incidence_calibration.rs (jointly_conditional_entry_and_censoring_survival_band_coverage scores whole-band hits against the analytic target)",
+  "crates/antecedent/tests/delayed_entry_incidence_measurement.rs (jointly_conditional_entry_and_censoring_survival_band_coverage scores whole-band hits against the analytic target)",
   "crates/antecedent/tests/survival_route.rs (fitted_conditional_survival_identifies_the_pre_entry_population varies each mechanism and checks omitted-mechanism bias)",
   "python/tests/test_survival_combined_observation.py",
 ]

@@ -35,7 +35,7 @@ use antecedent_core::{
 use antecedent_data::TimeSeriesData;
 use antecedent_graph::{TemporalDag, ensure_lagged};
 
-use super::calibration::{ar1_noise, gaussian};
+use super::measurement::{ar1_noise, gaussian};
 
 /// Driver weights: `x_t = Σ_k W[k]·z_{t-k} + U_SD·u_t` (lag-1 autocorrelation ≈ 0.5).
 pub const W: [f64; 4] = [0.75, 0.375, 0.1875, 0.094];

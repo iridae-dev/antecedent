@@ -53,5 +53,5 @@ test_sources = [
  "crates/antecedent-estimate/src/local_ratio_design/tests.rs (selected-bandwidth recovery, density test, estimator weights against the fit, trend-corrected autocorrelation)",
  "crates/antecedent/tests/quasi_rollout_routes.rs (independent cubic-fit reference of the estimate and HC0 standard error at the selected bandwidth; the calendar-time standard error and posterior spread against the analytic AR(1) standard deviation of the reference jump weights)",
  "crates/antecedent/tests/local_design_support_routes.rs (the kink in calendar time against the analytic AR(1) standard deviation of independently computed quartic slope weights; support statement, artifact round trip and forged-support refusal of each route)",
- "crates/antecedent/tests/local_designs_calibration.rs (repeated-sampling coverage: calibration evidence, not an independent check)",
+ "crates/antecedent/tests/local_designs_measurement.rs (repeated-sampling coverage: calibration evidence, not an independent check)",
 ]

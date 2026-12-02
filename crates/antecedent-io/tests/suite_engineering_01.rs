@@ -72,8 +72,8 @@ mod native_contract_identity;
 mod nested_markov_artifact;
 #[path = "nested_markov_bayesian_artifact.rs"]
 mod nested_markov_bayesian_artifact;
-#[path = "nested_markov_bayesian_calibration_engineering.rs"]
-mod nested_markov_bayesian_calibration_engineering;
+#[path = "nested_markov_bayesian_measurement_engineering.rs"]
+mod nested_markov_bayesian_measurement_engineering;
 #[path = "nonlinear_mediation_artifact.rs"]
 mod nonlinear_mediation_artifact;
 #[path = "period_refresh_summary_artifact.rs"]

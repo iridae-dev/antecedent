@@ -46,11 +46,11 @@ const N_SIM: u64 = 100;
 /// The release verdict always uses the registered budget. The runner separately
 /// captures executed code on an instrumented prefix whose verdict is discarded.
 fn calibration_replicates(registered: u64) -> u64 {
-    if std::env::var("ANTECEDENT_CALIBRATION_SMOKE").as_deref() != Ok("1") {
+    if std::env::var("ANTECEDENT_MEASUREMENT_SMOKE").as_deref() != Ok("1") {
         return registered;
     }
-    eprintln!("calibration-smoke graph discovery coverage slice; no measurement verdict");
-    std::env::var("ANTECEDENT_CALIBRATION_NSIM")
+    eprintln!("measurement-smoke graph discovery coverage slice; no measurement verdict");
+    std::env::var("ANTECEDENT_MEASUREMENT_NSIM")
         .ok()
         .and_then(|count| count.parse::<u64>().ok())
         .filter(|count| *count > 0)
@@ -240,7 +240,7 @@ fn assert_marginals_match_the_exact_posterior_under(
     let mut truth_bins: Vec<BinCells> = Vec::new();
     let mut failures: Vec<String> = Vec::new();
     let replicates = calibration_replicates(N_SIM);
-    let threads = std::env::var("ANTECEDENT_CALIBRATION_THREADS")
+    let threads = std::env::var("ANTECEDENT_MEASUREMENT_THREADS")
         .ok()
         .and_then(|value| value.parse::<u32>().ok())
         .unwrap_or(1)
@@ -430,7 +430,7 @@ fn order_sampler_scheduled(
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn structure_mcmc_marginals_match_the_exact_posterior_at_ten_variables() {
     assert_marginals_match_the_exact_posterior(
         "structure_mcmc",
@@ -441,7 +441,7 @@ fn structure_mcmc_marginals_match_the_exact_posterior_at_ten_variables() {
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn structure_mcmc_marginals_match_the_exact_posterior_at_twelve_variables() {
     assert_marginals_match_the_exact_posterior(
         "structure_mcmc",
@@ -452,19 +452,19 @@ fn structure_mcmc_marginals_match_the_exact_posterior_at_twelve_variables() {
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn order_mcmc_marginals_match_the_exact_posterior_at_ten_variables() {
     assert_marginals_match_the_exact_posterior("order_mcmc", 10, MAX_PARENTS, order_sampler_gated);
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn order_mcmc_marginals_match_the_exact_posterior_at_twelve_variables() {
     assert_marginals_match_the_exact_posterior("order_mcmc", 12, MAX_PARENTS, order_sampler_gated);
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn structure_mcmc_marginals_match_the_exact_posterior_at_other_parent_caps() {
     for max_parents in OTHER_MAX_PARENTS {
         assert_marginals_match_the_exact_posterior(
@@ -477,7 +477,7 @@ fn structure_mcmc_marginals_match_the_exact_posterior_at_other_parent_caps() {
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn order_mcmc_marginals_match_the_exact_posterior_at_other_parent_caps() {
     for max_parents in OTHER_MAX_PARENTS {
         assert_marginals_match_the_exact_posterior(
@@ -547,7 +547,7 @@ fn per_edge_and_soft_tier_prior(n: usize, max_parents: usize) -> GraphPrior {
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn structure_mcmc_marginals_match_the_exact_posterior_under_per_edge_priors() {
     assert_marginals_match_the_exact_posterior_under(
         "structure_mcmc per_edge",
@@ -558,7 +558,7 @@ fn structure_mcmc_marginals_match_the_exact_posterior_under_per_edge_priors() {
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn order_mcmc_marginals_match_the_exact_posterior_under_per_edge_priors() {
     assert_marginals_match_the_exact_posterior_under(
         "order_mcmc per_edge",
@@ -758,7 +758,7 @@ fn check_complete_edge_reliability(
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn signed_uniform_per_edge_edge_probabilities_match_generating_frequencies() {
     check_complete_edge_reliability(
         "per_edge",
@@ -769,7 +769,7 @@ fn signed_uniform_per_edge_edge_probabilities_match_generating_frequencies() {
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn signed_uniform_soft_tiers_edge_probabilities_match_generating_frequencies() {
     check_complete_edge_reliability(
         "soft_tiers",
@@ -780,7 +780,7 @@ fn signed_uniform_soft_tiers_edge_probabilities_match_generating_frequencies() {
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn signed_uniform_per_edge_and_soft_tiers_edge_probabilities_match_generating_frequencies() {
     check_complete_edge_reliability(
         "per_edge_and_soft_tiers",

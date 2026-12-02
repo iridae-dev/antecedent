@@ -18,8 +18,8 @@
 //! replicates are scored as withheld mass, never as a filled-in answer.
 #![allow(clippy::cast_precision_loss, reason = "bounded row and draw counts")]
 
-#[path = "../../antecedent/tests/common/calibration.rs"]
-mod calibration;
+#[path = "../../antecedent/tests/common/measurement.rs"]
+mod measurement;
 
 use antecedent_core::{
     CausalRng, DeclaredSamplingDesign, ExecutionContext, ResamplingRule, Value, VariableId,
@@ -39,7 +39,7 @@ use antecedent_identify::experiment_regime::{
 };
 use antecedent_identify::experimental_recovery::RecoveredCoefficientUncertainty;
 use antecedent_kernels::standard_normal;
-use calibration::{CoverageTally, grid_n, grid_seed, map_replicates, n_sim, quantile_interval};
+use measurement::{CoverageTally, grid_n, grid_seed, map_replicates, n_sim, quantile_interval};
 
 const EVIDENCE: &str = "held-out-regime-evidence";
 const SOURCE: &str = "clamp-experiment-recovery";
@@ -344,7 +344,7 @@ fn held_out_coverage(name: &str, law: Law, seed_base: u64, clamped: &[usize], ou
 }
 
 #[test]
-#[ignore = "calibration: run only at the final measurement step"]
+#[ignore = "measurement: run only at the final measurement step"]
 fn held_out_joint_regime_mean_covers_with_asymptotic_normal_draws_l95() {
     held_out_coverage(
         "recovery_held_out_joint_asymptotic_normal",
@@ -356,13 +356,13 @@ fn held_out_joint_regime_mean_covers_with_asymptotic_normal_draws_l95() {
 }
 
 #[test]
-#[ignore = "calibration: run only at the final measurement step"]
+#[ignore = "measurement: run only at the final measurement step"]
 fn held_out_joint_regime_mean_covers_with_the_whole_procedure_bootstrap_l95() {
     held_out_coverage("recovery_held_out_joint_bootstrap", Law::Bootstrap, 0x72_0000, &[0, 2], 1);
 }
 
 #[test]
-#[ignore = "calibration: run only at the final measurement step"]
+#[ignore = "measurement: run only at the final measurement step"]
 fn held_out_joint_regime_mean_of_a_cycle_member_covers_l95() {
     // Clamping nodes 1 and 2 leaves node 0 free, so the outcome is the one unit that
     // the two-way feedback with node 1 feeds back into.

@@ -19,6 +19,6 @@ upstream_implementations_observed = []
 test_sources = [
   "crates/antecedent/tests/events.rs",
   "crates/antecedent/tests/events_support/cluster_oracle.rs",
-  "crates/antecedent/tests/event_count_calibration.rs",
+  "crates/antecedent/tests/event_count_measurement.rs",
   "crates/antecedent-model/src/nonlinear_sde/event_inputs.rs",
 ]

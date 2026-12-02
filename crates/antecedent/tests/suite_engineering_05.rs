@@ -18,8 +18,8 @@ mod continuous_program_search_reliability;
 mod continuous_treatment_routing;
 #[path = "cost_expansion_cells_engineering.rs"]
 mod cost_expansion_cells_engineering;
-#[path = "count_conjugate_calibration_engineering.rs"]
-mod count_conjugate_calibration_engineering;
+#[path = "count_conjugate_measurement_engineering.rs"]
+mod count_conjugate_measurement_engineering;
 #[path = "count_fitted_observation_facade_engineering.rs"]
 mod count_fitted_observation_facade_engineering;
 #[path = "counterfactual_class_route.rs"]
@@ -46,7 +46,7 @@ mod cross_surface_retention_refresh;
 mod cross_world_class_truth_engineering;
 #[path = "cross_world_dag_validation_truth_engineering.rs"]
 mod cross_world_dag_validation_truth_engineering;
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 #[path = "cross_world_edge_contrast_engineering.rs"]
 mod cross_world_edge_contrast_engineering;
 #[path = "cross_world_execution_facade.rs"]
@@ -87,8 +87,8 @@ mod decision_reliability_facade;
 mod dense_prior_hydration;
 #[path = "dependence_aware_estimators.rs"]
 mod dependence_aware_estimators;
-#[path = "derivative_calibration_engineering.rs"]
-mod derivative_calibration_engineering;
+#[path = "derivative_measurement_engineering.rs"]
+mod derivative_measurement_engineering;
 #[path = "derivative_refuter_known_truth_engineering.rs"]
 mod derivative_refuter_known_truth_engineering;
 #[path = "derivative_validation_on_classes.rs"]
@@ -97,16 +97,16 @@ mod derivative_validation_on_classes;
 mod derived_treatment_engineering;
 #[path = "descriptive_fallback_engineering.rs"]
 mod descriptive_fallback_engineering;
-#[path = "design_ar_precision_calibration_engineering.rs"]
-mod design_ar_precision_calibration_engineering;
+#[path = "design_ar_precision_measurement_engineering.rs"]
+mod design_ar_precision_measurement_engineering;
 #[path = "design_facade_truth_engineering.rs"]
 mod design_facade_truth_engineering;
 #[path = "design_state.rs"]
 mod design_state;
 #[path = "dirichlet_update_exact_engineering.rs"]
 mod dirichlet_update_exact_engineering;
-#[path = "discovered_transport_calibration_engineering.rs"]
-mod discovered_transport_calibration_engineering;
+#[path = "discovered_transport_measurement_engineering.rs"]
+mod discovered_transport_measurement_engineering;
 #[path = "discovered_transport_facade_engineering.rs"]
 mod discovered_transport_facade_engineering;
 #[path = "discovery_admission.rs"]

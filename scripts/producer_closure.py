@@ -24,8 +24,8 @@ What each record kind needs, and where its producer is found:
                 trace projection `assurance/evidence_links.json`; a unit that publishes no
                 result is also backed by an execution or citation below the facade). A trace
                 producer counts only while its test still exists in source.
-  measurement   a calibration group declared on a Rust test (`antecedent-calibration-assay`,
-                read by `assurance/measurement/calibration_source_groups.py`) with an assay
+  measurement   a measurement group declared on a Rust test (`antecedent-measurement-assay`,
+                read by `assurance/measurement/measurement_source_groups.py`) with an assay
                 owned by the unit. Owed by a unit that publishes a product
                 (`publishes_product` in the unit index); a unit that publishes none owes none.
   claim         exactly one claim of `assurance/support/claims.toml` selects the unit
@@ -83,7 +83,7 @@ UNIT_KINDS = ("matrix", "construction", "graphless", "capability")
 RECORD_KINDS = ("verification", "measurement", "claim", "fuzz", "adversarial", "operation")
 FACADE = "antecedent"
 # Ignore classes (scripts/check_ignored_tests.py) whose tests a lane runs as checks.
-RUN_CLASSES = frozenset({"calibration", "verification"})
+RUN_CLASSES = frozenset({"measurement", "verification"})
 # Where lanes name the Cargo features they build with.
 LANE_SOURCES = (".github/workflows", "scripts", "assurance", "engineering", ".config")
 
@@ -468,8 +468,8 @@ def declarations(root: Path, units: set[tuple[str, str]] | None = None) -> tuple
 @cache
 def lane_features(root: Path) -> frozenset[str]:
     """Every Cargo feature some lane builds with: features named on a lane's command line, a
-    crate's defaults and scientific-test features, the development and trace features the
-    scientific build adds, calibration groups' features (the calibration runner enables them),
+    crate's defaults and verification-test features, the development and trace features the
+    verification build adds, measurement groups' features (the measurement runner enables them),
     and features dependency declarations enable, closed under each crate's feature table.
     Feature names are compared across crates."""
     tables: dict[str, list[str]] = defaultdict(list)
@@ -485,7 +485,7 @@ def lane_features(root: Path) -> frozenset[str]:
         for name, members in cargo.get("features", {}).items():
             tables[name].extend(members)
             every.add(name)
-        for values in cargo.get("package", {}).get("metadata", {}).get("scientific-test-features", {}).values():
+        for values in cargo.get("package", {}).get("metadata", {}).get("verification-test-features", {}).values():
             enabled.update(values)
         sections = [cargo.get(k, {}) for k in ("dependencies", "dev-dependencies", "build-dependencies")]
         sections += [cargo.get("workspace", {}).get("dependencies", {})]
@@ -530,7 +530,7 @@ def lane_features(root: Path) -> frozenset[str]:
 
 @cache
 def _source_groups(root: Path) -> dict[int, dict]:
-    from calibration_source_groups import source_groups
+    from measurement_source_groups import source_groups
 
     return source_groups(root)
 
@@ -795,7 +795,7 @@ _TRUTH_WORDS = re.compile(r"known_truth|known truth|truth|reference|oracle|hand|
 _KERNEL_CALL = re.compile(r"\bantecedent_(?!core\b|data\b|graph\b)\w+::(?:\w+::)*[a-z_]\w*\s*\(")
 _REFERENCE_CALL = re.compile(r"::\w*(?:_ppf|_cdf|_pdf|_quantile|_sf)\s*\($")
 _FACADE_RUN = re.compile(r"\.(?:run|estimate|execute|analyze|run_retained)\s*\(|\bStudy::|\bcompile_\w+\s*\(")
-_CALIBRATION_IGNORE = re.compile(r'#\[\s*ignore\s*=\s*"(?:calibration|coverage:|measurement|performance:|probe:|diagnostic:|writes |timing)')
+_MEASUREMENT_IGNORE = re.compile(r'#\[\s*ignore\s*=\s*"(?:measurement|coverage:|measurement|performance:|probe:|diagnostic:|writes |timing)')
 
 
 def unhoused_known_truth(root: Path, producers: dict[tuple[str, str], list[Producer]]) -> list[dict]:
@@ -803,7 +803,7 @@ def unhoused_known_truth(root: Path, producers: dict[tuple[str, str], list[Produ
     unit: the test (or a same-file function it reaches) compares within a tolerance, its name,
     file or doc comment says what truth it checks, it computes the checked value by calling a
     kernel crate directly and runs no facade route, and it neither declares a unit nor is
-    credited one by the trace. Such a check is scientific evidence that reaches no compiled family: either the
+    credited one by the trace. Such a check is verification evidence that reaches no compiled family: either the
     code it checks publishes without being lowered, or it belongs to engineering and should say
     so by not claiming a truth."""
     from test_evidence import rust_items
@@ -822,7 +822,7 @@ def unhoused_known_truth(root: Path, producers: dict[tuple[str, str], list[Produ
         fns = [it for it in items if it.kind == "fn"]
         for test in (it for it in fns if _is_test(it)):
             key = f"{rel}::{test.name}"
-            if key in credited or any(_CALIBRATION_IGNORE.match(re.sub(r"\s+", " ", a)) for a in test.attrs):
+            if key in credited or any(_MEASUREMENT_IGNORE.match(re.sub(r"\s+", " ", a)) for a in test.attrs):
                 continue
             doc = " ".join(a for a in test.attrs if a.lstrip().startswith("#[doc"))
             start = text.rfind("\n\n", 0, test.start)
@@ -1031,7 +1031,7 @@ def closure(facts: Facts) -> tuple[list[Gap], dict]:
         if facts.publishes.get(key, True):
             if not facts.measurement.get(key):
                 gaps.append(Gap("measurement", kind, ident, "no_producer",
-                                "publishes a product and no calibration group declares an assay it owns"))
+                                "publishes a product and no measurement group declares an assay it owns"))
         else:
             reasoned["no_measurement_owed"].append(f"{kind}:{ident}")
         claimed = facts.claims.get(key, [])

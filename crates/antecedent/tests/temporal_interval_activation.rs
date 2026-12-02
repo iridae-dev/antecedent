@@ -1,6 +1,6 @@
 //! Internal preparation of the real facade producer and portable independent consumer.
 //! Neither test measures coverage nor activates a released interval route.
-#![cfg(feature = "calibration-internal")]
+#![cfg(feature = "measurement-internal")]
 
 use antecedent::{IntervalEstimand, temporal_dependent_interval_candidate};
 use antecedent_core::ExecutionContext;

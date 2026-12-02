@@ -1,7 +1,7 @@
-# Ignored Rust tests that are not calibration, writer or timing probes.
+# Ignored Rust tests that are not measurement, writer or timing probes.
 #
 # Read by scripts/check_ignored_tests.py (CI: Test-suite controls) and by
-# `bash scripts/test.sh slow`. Calibration, fixture-writer and timing tests are
+# `bash scripts/test.sh slow`. Measurement, fixture-writer and timing tests are
 # classified from the reason on their #[ignore]; every other ignored test must be
 # listed here, with a reason, or the checker fails. A row whose test no longer
 # exists or is no longer #[ignore]d also fails: delete the row when the test
@@ -165,7 +165,7 @@ name = "emit"
 reason = "Regenerates a frozen input of its reference script from the library's own streams; run by hand when the cases change, and it asserts nothing."
 
 [[other]]
-path = "crates/antecedent/tests/practitioner_scale_calibration.rs"
+path = "crates/antecedent/tests/practitioner_scale_measurement.rs"
 name = "practitioner_bootstrap_reuses_prepared_solver"
 reason = "Full-size bootstrap solver traffic regression reserved for an explicit practitioner-scale performance run; it does not measure coverage."
 
@@ -175,19 +175,19 @@ name = "practitioner_pairs_bootstrap_matches_full_qr"
 reason = "Full-size prepared-solver versus QR performance comparison reserved for an explicit practitioner-scale run."
 
 [[slow]]
-path = "crates/antecedent/tests/joint_panel_calibration.rs"
+path = "crates/antecedent/tests/joint_panel_measurement.rs"
 name = "joint_panel_warp_speed_validation_time_varying_contrast"
 reason = "Warp-speed validation: the nested and pooled-draw coverage of the time-varying contrast agree on 100 paired replicates."
 expected_seconds = 900
 
 [[slow]]
-path = "crates/antecedent/tests/joint_panel_calibration.rs"
+path = "crates/antecedent/tests/joint_panel_measurement.rs"
 name = "joint_panel_warp_speed_validation_time_varying_contrast_broader"
 reason = "Warp-speed validation: the nested and pooled-draw coverage of the broader time-varying contrast agree on 100 paired replicates."
 expected_seconds = 1100
 
 [[slow]]
-path = "crates/antecedent/tests/joint_panel_calibration.rs"
+path = "crates/antecedent/tests/joint_panel_measurement.rs"
 name = "joint_panel_warp_speed_validation_false_change"
 reason = "Screen validation: the screened false-change verdicts equal the nested ones on 100 paired replicates."
 expected_seconds = 1300

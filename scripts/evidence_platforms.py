@@ -75,7 +75,7 @@ class Platform:
     nix_system: str
     registry: str  # reviewed compile-time registry
     recipes: tuple[str, ...]  # the evidence build, its recipe first
-    release_recipes: tuple[str, ...]  # the uninstrumented calibration build, its recipe first
+    release_recipes: tuple[str, ...]  # the uninstrumented measurement build, its recipe first
     toolchain_pins: str | None  # archive hashes a recipe reads; None when the recipe holds them
     policy_sources: tuple[str, ...]  # policy code a record binds
     # Host paths the daemon may expose inside a build. A build must also be
@@ -102,7 +102,7 @@ DARWIN = Platform(
     registry=darwin_policy.REGISTRY,
     recipes=("assurance/nix/evidence-target.nix", "assurance/nix/evidence-deps.nix", "assurance/nix/evidence-common.nix",
              "assurance/nix/evidence-driver.nix", "assurance/nix/evidence-toolchain.nix", "assurance/nix/evidence-discovery.nix", "flake.lock"),
-    release_recipes=("assurance/measurement/calibration-release.nix", "assurance/nix/evidence-common.nix",
+    release_recipes=("assurance/measurement/measurement-release.nix", "assurance/nix/evidence-common.nix",
                      "assurance/nix/evidence-toolchain.nix", "flake.lock"),
     toolchain_pins=None,
     policy_sources=("scripts/nix_evidence_policy.py", "scripts/nix_evidence_deps.py"),
@@ -114,7 +114,7 @@ LINUX_PINS = "assurance/nix/linux/evidence-toolchain.json"
 _LINUX_RECIPES = ("assurance/nix/linux/evidence-target.nix", "assurance/nix/linux/evidence-deps.nix",
                   "assurance/nix/linux/evidence-common.nix", "assurance/nix/linux/evidence-driver.nix",
                   "assurance/nix/linux/evidence-toolchain.nix", LINUX_PINS, "assurance/nix/evidence-discovery.nix", "flake.lock")
-_LINUX_RELEASE = ("assurance/nix/linux/calibration-release.nix", "assurance/nix/linux/evidence-common.nix",
+_LINUX_RELEASE = ("assurance/nix/linux/measurement-release.nix", "assurance/nix/linux/evidence-common.nix",
                   "assurance/nix/linux/evidence-toolchain.nix", LINUX_PINS, "flake.lock")
 _LINUX_SCOPE = ("Scoped source audit of compile-time units built in the Linux Nix sandbox (private "
                 "mount, network and process namespaces; no host path but the store shell); trusted "
@@ -638,13 +638,13 @@ def _resolving_as(target: str):
 
 def _evidence_graphs(root: Path, platform: Platform | None = None) -> list[dict]:
     """The compiler graph, as `platform`'s host resolves it (this host's by default), of
-    every scientific and calibration target and of the extension."""
-    import calibration_runner
-    import scientific_records
+    every verification and measurement target and of the extension."""
+    import measurement_runner
+    import verification_records
     targets = {(info["crate"], tuple(info["target"]))
-               for info in (scientific_records.locate(root, row) for row in scientific_records.all_scientific_rows(root))
+               for info in (verification_records.locate(root, row) for row in verification_records.all_verification_rows(root))
                if info["lang"] == "rust"}
-    for group in calibration_runner.load_groups(root):
+    for group in measurement_runner.load_groups(root):
         crate, kind, name = group.build_target
         targets.add((crate, ("--lib",) if kind == "lib" else ("--test", name)))
     with _resolving_as(platform.target if platform else host_target()):

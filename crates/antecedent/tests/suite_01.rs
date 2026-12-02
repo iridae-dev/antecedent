@@ -30,7 +30,7 @@ mod bayesian_iv_rd_staged;
 mod bayesian_randomized_routes;
 #[path = "bayesian_trial_transport.rs"]
 mod bayesian_trial_transport;
-#[path = "calibration_binding.rs"]
+#[path = "measurement_binding.rs"]
 mod calibration_binding;
 #[path = "joint_panel_workflow.rs"]
 mod joint_panel_workflow;

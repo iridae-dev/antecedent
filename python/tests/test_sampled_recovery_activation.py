@@ -1,6 +1,6 @@
 """Prepared public candidate lifecycle, with independent whole-row recovery algebra.
 
-These are release-acceptance preparations in a calibration-internal wheel. They
+These are release-acceptance preparations in a measurement-internal wheel. They
 do not measure coverage or activate a default release route.
 """
 

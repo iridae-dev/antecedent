@@ -194,7 +194,7 @@ cancelled frontier is not exported, because it does not replay.
 
 Record `sensitivity.joint_uncertainty` covers the Rust and Python functions that
 return the endpoint interval. Its coverage records are measured by
-the calibration gate (`assurance/measurement/calibration_groups.toml`, over the sample-size grid). The
+the calibration gate (`assurance/measurement/measurement_groups.toml`, over the sample-size grid). The
 interval's calibration status reports whether a record matches the current
 construction. This section states the composition and its measured scope.
 
@@ -253,8 +253,8 @@ extremal-vertex truth:
 The `one_sided` role is defined in three places:
 
 - `CoverageTally::assert_one_sided` in
-  `crates/antecedent/tests/common/calibration.rs`;
-- `assurance/measurement/calibration_status.py --check`, which requires each `one_sided` record to
+  `crates/antecedent/tests/common/measurement.rs`;
+- `assurance/measurement/measurement_status.py --check`, which requires each `one_sided` record to
   state `one_sided = { side, target }` and checks each grid point against the
   floor;
 - `scripts/collect_coverage_records.py`, which keeps the side and target when

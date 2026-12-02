@@ -33,7 +33,7 @@ class Currency(unittest.TestCase):
 
     def test_current_assertions_are_written_only_when_all_are_current(self):
         records = check_records.verification_ledger()
-        rows = "all_verification_rows" if hasattr(records, "all_verification_rows") else "all_scientific_rows"
+        rows = "all_verification_rows" if hasattr(records, "all_verification_rows") else "all_verification_rows"
         row = {"evidence_test": "crates/c/tests/t.rs", "evidence_assertion": "a"}
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "current.json"

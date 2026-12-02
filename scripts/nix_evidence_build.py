@@ -62,7 +62,7 @@ def _target_features(root: Path, crate: str, target_kind: str, target_name: str)
 
 
 # Recipe and lock combinations whose builds a `--rebuild` reproduced, on this machine.
-# The check is requested explicitly (`scientific_records.py run --check-reproducible`);
+# The check is requested explicitly (`verification_records.py run --check-reproducible`);
 # evidence validity never depends on it, since a manifest binds the executed binary.
 # Reproducibility is a property of the recipe: once checked for given recipe bytes
 # and lock, rebuilding every run proves nothing new. The record is local state.
@@ -212,7 +212,7 @@ def build_committed_targets(root: Path, targets: list[tuple[str, str, str]], *,
 
     `targets` are (crate, kind, name) with kind "lib" (name "") or "test". A target is
     built with its declared required features, plus any `features` names for it (a
-    calibration target built with a feature its manifest does not require). The result
+    measurement target built with a feature its manifest does not require). The result
     maps each target to its own build record: shared source and tools, its own
     artifact identity, executable and compile-time unit graph."""
     root = root.resolve()
@@ -303,10 +303,10 @@ def build_committed_targets(root: Path, targets: list[tuple[str, str, str]], *,
 
 def attach_release_builds(root: Path, built: dict[tuple[str, str, str], dict]) -> None:
     """Build the uninstrumented, optimized binaries of `built`'s targets from the same
-    committed source and dependency snapshot (`assurance/measurement/calibration-release.nix`), and add each
+    committed source and dependency snapshot (`assurance/measurement/measurement-release.nix`), and add each
     to its build record as `release`: its output, binary path, digest and recipe digests.
 
-    A calibration measurement runs its replicates on that binary and a slice of them on
+    A measurement runs its replicates on that binary and a slice of them on
     the instrumented one, whose coverage says what the measurement depends on."""
     root = root.resolve()
     if not built:

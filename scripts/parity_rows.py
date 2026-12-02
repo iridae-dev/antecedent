@@ -17,7 +17,7 @@ support is `assurance/support`.
 Evidence is the file (or fixture directory) that carries a row's behaviour. A test
 file or a fixture directory must actually hold tests or fixtures, so deleting every
 test in the cited file turns the gate red instead of leaving a path that merely
-exists. The tests themselves run in the engineering and scientific lanes (`scripts/test.sh`).
+exists. The tests themselves run in the engineering and verification lanes (`scripts/test.sh`).
 """
 
 from __future__ import annotations
@@ -63,7 +63,7 @@ ROOT = Path.cwd()
 RETIRED = ("intentional_deviation",)
 
 # These schemas use `reason` for explanatory prose. Their explicitly typed
-# calibration_reason/reason_code fields still consume the closed vocabulary.
+# measurement_reason/reason_code fields still consume the closed vocabulary.
 REASON_PROSE_SCHEMAS = frozenset({
     "support_axes.toml", "python_facade_surface.toml",
     "compiled_path.toml",
@@ -72,8 +72,8 @@ REASON_PROSE_SCHEMAS = frozenset({
 
 
 def reason_obligation(path: Path, key: str) -> str | None:
-    if key == "calibration_reason":
-        return "calibration"
+    if key == "measurement_reason":
+        return "measurement"
     if key == "reason_code":
         return "runtime_refusal"
     if key == "reason" and path.name not in REASON_PROSE_SCHEMAS:

@@ -28,14 +28,14 @@ mod sample_split_analysis_facade_engineering;
 mod sample_split_analysis_reference;
 #[path = "sample_split_effect_facade_engineering.rs"]
 mod sample_split_effect_facade_engineering;
-#[path = "sample_split_parent_set_effect_calibration_engineering.rs"]
-mod sample_split_parent_set_effect_calibration_engineering;
+#[path = "sample_split_parent_set_effect_measurement_engineering.rs"]
+mod sample_split_parent_set_effect_measurement_engineering;
 #[path = "sample_split_parent_set_effect_facade_engineering.rs"]
 mod sample_split_parent_set_effect_facade_engineering;
 #[path = "sample_split_weighted_acceptance.rs"]
 mod sample_split_weighted_acceptance;
-#[path = "sample_split_weighted_effect_calibration_engineering.rs"]
-mod sample_split_weighted_effect_calibration_engineering;
+#[path = "sample_split_weighted_effect_measurement_engineering.rs"]
+mod sample_split_weighted_effect_measurement_engineering;
 #[path = "sampling_assumption_union_cancellation.rs"]
 mod sampling_assumption_union_cancellation;
 #[path = "sampling_design_declaration.rs"]
@@ -64,16 +64,16 @@ mod scenario_treatment_levels;
 mod schema_binding;
 #[path = "scientific_bridge_facade_engineering.rs"]
 mod scientific_bridge_facade_engineering;
-#[path = "scientific_bridge_interval_calibration_engineering.rs"]
-mod scientific_bridge_interval_calibration_engineering;
+#[path = "scientific_bridge_interval_measurement_engineering.rs"]
+mod scientific_bridge_interval_measurement_engineering;
 #[path = "scientific_bridge_interval_facade_engineering.rs"]
 mod scientific_bridge_interval_facade_engineering;
 #[path = "scientific_bridge_interval_reference.rs"]
 mod scientific_bridge_interval_reference;
 #[path = "selective_discovery_facade_engineering.rs"]
 mod selective_discovery_facade_engineering;
-#[path = "sensitivity_capability_calibration_engineering.rs"]
-mod sensitivity_capability_calibration_engineering;
+#[path = "sensitivity_capability_measurement_engineering.rs"]
+mod sensitivity_capability_measurement_engineering;
 #[path = "sequential_evaluation_facade.rs"]
 mod sequential_evaluation_facade;
 #[path = "shared_workspace.rs"]
@@ -102,11 +102,11 @@ mod staleness_facade_engineering;
 mod standing_claim_attested;
 #[path = "standing_demand.rs"]
 mod standing_demand;
-#[path = "standing_route_calibration.rs"]
-mod standing_route_calibration;
+#[path = "standing_route_measurement.rs"]
+mod standing_route_measurement;
 #[path = "standing_support_transport.rs"]
 mod standing_support_transport;
 #[path = "static_adjustment_known_truth.rs"]
 mod static_adjustment_known_truth;
-#[path = "static_calibration_engineering.rs"]
-mod static_calibration_engineering;
+#[path = "static_measurement_engineering.rs"]
+mod static_measurement_engineering;

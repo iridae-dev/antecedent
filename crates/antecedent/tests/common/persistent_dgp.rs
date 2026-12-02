@@ -18,7 +18,7 @@ use antecedent_core::{Lag, TemporalEffectQuery, TemporalPolicy, VariableId};
 use antecedent_data::TimeSeriesData;
 use antecedent_graph::{TemporalDag, ensure_lagged};
 
-use super::calibration::{ar1_noise, gaussian, stream_seed};
+use super::measurement::{ar1_noise, gaussian, stream_seed};
 use super::driven_dgp::{A, B, C};
 use super::fixtures::{B1, B2};
 

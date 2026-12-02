@@ -618,6 +618,6 @@ mod temporal {
     }
 }
 
-#[cfg(feature = "calibration-internal")]
-#[path = "common/calibration.rs"]
-mod calibration;
+#[cfg(feature = "measurement-internal")]
+#[path = "common/measurement.rs"]
+mod measurement;

@@ -12,7 +12,7 @@ use antecedent_core::{
 };
 use antecedent_data::TimeSeriesData;
 use antecedent_graph::{TemporalDag, ensure_lagged};
-use common::calibration::ar1_noise;
+use common::measurement::ar1_noise;
 
 /// Effect of `x_{t-1}` on `y_t`.
 const BETA1: f64 = 0.8;
@@ -110,7 +110,7 @@ fn arma_noise(n: usize, phi: &[f64], theta: &[f64], sd: f64, seed: u64) -> Vec<f
         ma_inf.push(v);
     }
     let scale = sd / ma_inf.iter().map(|w| w * w).sum::<f64>().sqrt();
-    let mut z = common::calibration::gaussian(seed);
+    let mut z = common::measurement::gaussian(seed);
     let burn = 500;
     let mut innovations = Vec::with_capacity(n + burn);
     let mut series: Vec<f64> = Vec::with_capacity(n + burn);

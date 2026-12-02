@@ -14,9 +14,9 @@ keywords.workspace = true
 categories.workspace = true
 autotests = false
 
-[package.metadata.scientific-test-features]
-suite_01 = ["calibration-internal"]
-suite_06 = ["calibration-internal"]
+[package.metadata.verification-test-features]
+suite_01 = ["measurement-internal"]
+suite_06 = ["measurement-internal"]
 
 [lints]
 workspace = true
@@ -27,7 +27,8 @@ development = ["antecedent-core/development", "antecedent-contract/development",
 default = ["file-source"]
 # Parquet and Arrow IPC table files (`analysis::file_table`).
 file-source = ["antecedent-data/parquet", "antecedent-data/ipc"]
-calibration-internal = ["antecedent-estimate/calibration-internal", "antecedent-io/calibration-internal", "antecedent-validate/calibration-internal"]
+measurement-internal = ["antecedent-estimate/measurement-internal", "antecedent-io/measurement-internal", "antecedent-validate/measurement-internal"]
+calibration-internal = ["measurement-internal"]  # deprecated-name: former name of measurement-internal
 # Test-only: `ANTECEDENT_EVIDENCE_TRACE=<file>` appends every support decision to `<file>`.
 evidence-trace = []
 # Fuzz-only: `analysis::fuzzing` exposes crate-private lowering and execution modules to the
@@ -72,69 +73,69 @@ antecedent-core = { workspace = true, features = ["test-support"] }
 antecedent-test-support = { workspace = true }
 criterion.workspace = true
 antecedent-identify = { workspace = true, features = ["test-util"] }
-# The calibration harness and lifecycle tests measure the closed X4 interval estimator.
-antecedent-estimate = { workspace = true, features = ["calibration-internal"] }
-antecedent-io = { workspace = true, features = ["calibration-internal", "test-util"] }
-# The X3 joint-sensitivity calibration harness measures the closed endpoint bootstrap.
-antecedent-validate = { workspace = true, features = ["calibration-internal"] }
+# The measurement harness and lifecycle tests measure the closed X4 interval estimator.
+antecedent-estimate = { workspace = true, features = ["measurement-internal"] }
+antecedent-io = { workspace = true, features = ["measurement-internal", "test-util"] }
+# The X3 joint-sensitivity measurement harness measures the closed endpoint bootstrap.
+antecedent-validate = { workspace = true, features = ["measurement-internal"] }
 arrow-array = { workspace = true }
 arrow-schema = { workspace = true }
 
 [[test]]
-name = "grid_functional_effect_calibration"
-required-features = ["calibration-internal"]
+name = "grid_functional_effect_measurement"
+required-features = ["measurement-internal"]
 
 [[test]]
-name = "grid_functional_posterior_calibration"
-required-features = ["calibration-internal"]
+name = "grid_functional_posterior_measurement"
+required-features = ["measurement-internal"]
 
 [[test]]
-name = "grid_mechanism_design_calibration"
-required-features = ["calibration-internal"]
+name = "grid_mechanism_design_measurement"
+required-features = ["measurement-internal"]
 
 [[test]]
-name = "grid_response_calibration"
-required-features = ["calibration-internal"]
+name = "grid_response_measurement"
+required-features = ["measurement-internal"]
 
 [[test]]
-name = "grid_static_calibration"
-required-features = ["calibration-internal"]
+name = "grid_static_measurement"
+required-features = ["measurement-internal"]
 
 [[test]]
-name = "grid_temporal_effect_calibration"
-required-features = ["calibration-internal"]
+name = "grid_temporal_effect_measurement"
+required-features = ["measurement-internal"]
 
 [[test]]
-name = "grid_temporal_response_bayesian_calibration"
-required-features = ["calibration-internal"]
+name = "grid_temporal_response_bayesian_measurement"
+required-features = ["measurement-internal"]
 
 [[test]]
-name = "grid_temporal_response_calibration"
-required-features = ["calibration-internal"]
+name = "grid_temporal_response_measurement"
+required-features = ["measurement-internal"]
 
 [[test]]
 name = "recalc_joint_bayesian"
-required-features = ["calibration-internal"]
+required-features = ["measurement-internal"]
 
 [[test]]
-name = "choice_inference_calibration"
-required-features = ["calibration-internal"]
+name = "choice_inference_measurement"
+required-features = ["measurement-internal"]
 
 [[test]]
-name = "mnar_interval_calibration"
-required-features = ["calibration-internal"]
+name = "mnar_interval_measurement"
+required-features = ["measurement-internal"]
 
 [[test]]
-name = "graph_imputation_interval_calibration"
-required-features = ["calibration-internal"]
+name = "graph_imputation_interval_measurement"
+required-features = ["measurement-internal"]
 
 [[test]]
-name = "categorical_posterior_calibration"
-required-features = ["calibration-internal"]
+name = "categorical_posterior_measurement"
+required-features = ["measurement-internal"]
 
 [[test]]
-name = "temporal_recalc_calibration"
-required-features = ["calibration-internal"]
+name = "temporal_recalc_measurement"
+required-features = ["measurement-internal"]
 
 [[example]]
 name = "ate_quickstart"
@@ -259,12 +260,12 @@ name = "transport"
 harness = false
 
 [[test]]
-name = "missing_outcome_calibration"
-path = "tests/missing_outcome_calibration.rs"
+name = "missing_outcome_measurement"
+path = "tests/missing_outcome_measurement.rs"
 
 [[test]]
-name = "weighted_interval_calibration"
-path = "tests/weighted_interval_calibration.rs"
+name = "weighted_interval_measurement"
+path = "tests/weighted_interval_measurement.rs"
 
 [[test]]
 name = "observational_survival_policy_routes"
@@ -275,16 +276,16 @@ name = "adjusted_recalc_precision"
 path = "tests/adjusted_recalc_precision.rs"
 
 [[test]]
-name = "batch_retarget_calibration"
-path = "tests/batch_retarget_calibration.rs"
+name = "batch_retarget_measurement"
+path = "tests/batch_retarget_measurement.rs"
 
 [[test]]
 name = "bayesian_basis_prior_precision"
 path = "tests/bayesian_basis_prior_precision.rs"
 
 [[test]]
-name = "bayesian_recalc_calibration"
-path = "tests/bayesian_recalc_calibration.rs"
+name = "bayesian_recalc_measurement"
+path = "tests/bayesian_recalc_measurement.rs"
 
 [[test]]
 name = "bayesian_temporal"
@@ -295,60 +296,60 @@ name = "temporal_graph_posterior_product_routes"
 path = "tests/temporal_graph_posterior_product_routes.rs"
 
 [[test]]
-name = "calibration_admg"
-path = "tests/calibration_admg.rs"
+name = "measurement_admg"
+path = "tests/measurement_admg.rs"
 
 [[test]]
-name = "calibration_anomaly_bayesian"
-path = "tests/calibration_anomaly_bayesian.rs"
+name = "measurement_anomaly_bayesian"
+path = "tests/measurement_anomaly_bayesian.rs"
 
 [[test]]
-name = "calibration_attribution_bayesian"
-path = "tests/calibration_attribution_bayesian.rs"
+name = "measurement_attribution_bayesian"
+path = "tests/measurement_attribution_bayesian.rs"
 
 [[test]]
-name = "calibration_backlog"
-path = "tests/calibration_backlog.rs"
+name = "measurement_backlog"
+path = "tests/measurement_backlog.rs"
 
 [[test]]
-name = "calibration_bayesian_static"
-path = "tests/calibration_bayesian_static.rs"
+name = "measurement_bayesian_static"
+path = "tests/measurement_bayesian_static.rs"
 
 [[test]]
-name = "calibration_posterior_draws"
-path = "tests/calibration_posterior_draws.rs"
+name = "measurement_posterior_draws"
+path = "tests/measurement_posterior_draws.rs"
 
 [[test]]
-name = "calibration_counterfactual"
-path = "tests/calibration_counterfactual.rs"
+name = "measurement_counterfactual"
+path = "tests/measurement_counterfactual.rs"
 
 [[test]]
-name = "calibration_design"
-path = "tests/calibration_design.rs"
+name = "measurement_design"
+path = "tests/measurement_design.rs"
 
 [[test]]
-name = "calibration_design_bayesian"
-path = "tests/calibration_design_bayesian.rs"
+name = "measurement_design_bayesian"
+path = "tests/measurement_design_bayesian.rs"
 
 [[test]]
-name = "calibration_distribution_admg"
-path = "tests/calibration_distribution_admg.rs"
+name = "measurement_distribution_admg"
+path = "tests/measurement_distribution_admg.rs"
 
 [[test]]
-name = "calibration_estimate"
-path = "tests/calibration_estimate.rs"
+name = "measurement_estimate"
+path = "tests/measurement_estimate.rs"
 
 [[test]]
-name = "calibration_response"
-path = "tests/calibration_response.rs"
+name = "measurement_response"
+path = "tests/measurement_response.rs"
 
 [[test]]
-name = "calibration_temporal"
-path = "tests/calibration_temporal.rs"
+name = "measurement_temporal"
+path = "tests/measurement_temporal.rs"
 
 [[test]]
-name = "calibration_temporal_class"
-path = "tests/calibration_temporal_class.rs"
+name = "measurement_temporal_class"
+path = "tests/measurement_temporal_class.rs"
 
 [[test]]
 name = "checked_bayesian_temporal_class_effect_route_evidence"
@@ -363,16 +364,16 @@ name = "checked_temporal_graph_posterior_effect_route_evidence"
 path = "tests/checked_temporal_graph_posterior_effect_route_evidence.rs"
 
 [[test]]
-name = "class_posterior_calibration"
-path = "tests/class_posterior_calibration.rs"
+name = "class_posterior_measurement"
+path = "tests/class_posterior_measurement.rs"
 
 [[test]]
-name = "cluster_dml_calibration"
-path = "tests/cluster_dml_calibration.rs"
+name = "cluster_dml_measurement"
+path = "tests/cluster_dml_measurement.rs"
 
 [[test]]
-name = "dml_outcome_prior_calibration"
-path = "tests/dml_outcome_prior_calibration.rs"
+name = "dml_outcome_prior_measurement"
+path = "tests/dml_outcome_prior_measurement.rs"
 
 [[test]]
 name = "composition_exit_gate"
@@ -383,336 +384,336 @@ name = "counterfactual_transport_lifecycle"
 path = "tests/counterfactual_transport_lifecycle.rs"
 
 [[test]]
-name = "cross_world_interval_calibration"
-path = "tests/cross_world_interval_calibration.rs"
+name = "cross_world_interval_measurement"
+path = "tests/cross_world_interval_measurement.rs"
 
 [[test]]
-name = "derivative_calibration"
-path = "tests/derivative_calibration.rs"
+name = "derivative_measurement"
+path = "tests/derivative_measurement.rs"
 
 [[test]]
-name = "design_ar_precision_calibration"
-path = "tests/design_ar_precision_calibration.rs"
+name = "design_ar_precision_measurement"
+path = "tests/design_ar_precision_measurement.rs"
 
 [[test]]
-name = "design_bound_ranking_calibration"
-path = "tests/design_bound_ranking_calibration.rs"
+name = "design_bound_ranking_measurement"
+path = "tests/design_bound_ranking_measurement.rs"
 
 [[test]]
-name = "chain_decision_calibration"
-path = "tests/chain_decision_calibration.rs"
+name = "chain_decision_measurement"
+path = "tests/chain_decision_measurement.rs"
 
 [[test]]
-name = "compiled_design_planning_calibration"
-path = "tests/compiled_design_planning_calibration.rs"
+name = "compiled_design_planning_measurement"
+path = "tests/compiled_design_planning_measurement.rs"
 
 [[test]]
-name = "joint_bayesian_candidate_calibration"
-path = "tests/joint_bayesian_candidate_calibration.rs"
+name = "joint_bayesian_candidate_measurement"
+path = "tests/joint_bayesian_candidate_measurement.rs"
 
 [[test]]
-name = "chain_recovery_calibration"
-path = "tests/chain_recovery_calibration.rs"
+name = "chain_recovery_measurement"
+path = "tests/chain_recovery_measurement.rs"
 
 [[test]]
-name = "binary_recovery_calibration"
-path = "tests/binary_recovery_calibration.rs"
+name = "binary_recovery_measurement"
+path = "tests/binary_recovery_measurement.rs"
 
 [[test]]
-name = "counterfactual_transport_point_calibration"
-path = "tests/counterfactual_transport_point_calibration.rs"
+name = "counterfactual_transport_point_measurement"
+path = "tests/counterfactual_transport_point_measurement.rs"
 
 [[test]]
-name = "mechanism_selection_calibration"
-path = "tests/mechanism_selection_calibration.rs"
+name = "mechanism_selection_measurement"
+path = "tests/mechanism_selection_measurement.rs"
 
 [[test]]
-name = "mnar_sensitivity_calibration"
-path = "tests/mnar_sensitivity_calibration.rs"
+name = "mnar_sensitivity_measurement"
+path = "tests/mnar_sensitivity_measurement.rs"
 
 [[test]]
-name = "evidence_plan_calibration"
-path = "tests/evidence_plan_calibration.rs"
+name = "evidence_plan_measurement"
+path = "tests/evidence_plan_measurement.rs"
 
 [[test]]
-name = "generalized_propensity_calibration"
-path = "tests/generalized_propensity_calibration.rs"
+name = "generalized_propensity_measurement"
+path = "tests/generalized_propensity_measurement.rs"
 
 [[test]]
-name = "target_refutation_retained_calibration"
-path = "tests/target_refutation_retained_calibration.rs"
+name = "target_refutation_retained_measurement"
+path = "tests/target_refutation_retained_measurement.rs"
 
 [[test]]
-name = "repair_ranking_calibration"
-path = "tests/repair_ranking_calibration.rs"
+name = "repair_ranking_measurement"
+path = "tests/repair_ranking_measurement.rs"
 
 [[test]]
-name = "observational_survival_calibration"
-path = "tests/observational_survival_calibration.rs"
+name = "observational_survival_measurement"
+path = "tests/observational_survival_measurement.rs"
 
 [[test]]
-name = "temporal_counterfactual_calibration"
-path = "tests/temporal_counterfactual_calibration.rs"
+name = "temporal_counterfactual_measurement"
+path = "tests/temporal_counterfactual_measurement.rs"
 
 [[test]]
-name = "dose_grid_functional_calibration"
-path = "tests/dose_grid_functional_calibration.rs"
+name = "dose_grid_functional_measurement"
+path = "tests/dose_grid_functional_measurement.rs"
 
 [[test]]
-name = "proposal_arrival_calibration"
-path = "tests/proposal_arrival_calibration.rs"
+name = "proposal_arrival_measurement"
+path = "tests/proposal_arrival_measurement.rs"
 
 [[test]]
-name = "off_policy_calibration"
-path = "tests/off_policy_calibration.rs"
+name = "off_policy_measurement"
+path = "tests/off_policy_measurement.rs"
 
 [[test]]
-name = "observational_policy_calibration"
-path = "tests/observational_policy_calibration.rs"
+name = "observational_policy_measurement"
+path = "tests/observational_policy_measurement.rs"
 
 [[test]]
-name = "observation_query_calibration"
-path = "tests/observation_query_calibration.rs"
+name = "observation_query_measurement"
+path = "tests/observation_query_measurement.rs"
 
 [[test]]
-name = "raw_native_calibration"
-path = "tests/raw_native_calibration.rs"
+name = "raw_native_measurement"
+path = "tests/raw_native_measurement.rs"
 
 [[test]]
-name = "exact_point_calibration"
-path = "tests/exact_point_calibration.rs"
+name = "exact_point_measurement"
+path = "tests/exact_point_measurement.rs"
 
 [[test]]
-name = "hand_enumeration_calibration"
-path = "tests/hand_enumeration_calibration.rs"
+name = "hand_enumeration_measurement"
+path = "tests/hand_enumeration_measurement.rs"
 
 [[test]]
-name = "joint_law_readings_calibration"
-path = "tests/joint_law_readings_calibration.rs"
+name = "joint_law_readings_measurement"
+path = "tests/joint_law_readings_measurement.rs"
 
 [[test]]
-name = "transported_constructor_calibration"
-path = "tests/transported_constructor_calibration.rs"
+name = "transported_constructor_measurement"
+path = "tests/transported_constructor_measurement.rs"
 
 [[test]]
-name = "decision_evidence_calibration"
-path = "tests/decision_evidence_calibration.rs"
+name = "decision_evidence_measurement"
+path = "tests/decision_evidence_measurement.rs"
 
 [[test]]
-name = "published_hand_calibration"
-path = "tests/published_hand_calibration.rs"
+name = "published_hand_measurement"
+path = "tests/published_hand_measurement.rs"
 
 [[test]]
-name = "composed_forward_calibration"
-path = "tests/composed_forward_calibration.rs"
+name = "composed_forward_measurement"
+path = "tests/composed_forward_measurement.rs"
 
 [[test]]
-name = "typed_mechanism_moment_calibration"
-path = "tests/typed_mechanism_moment_calibration.rs"
+name = "typed_mechanism_moment_measurement"
+path = "tests/typed_mechanism_moment_measurement.rs"
 
 [[test]]
-name = "enumerated_law_calibration"
-path = "tests/enumerated_law_calibration.rs"
+name = "enumerated_law_measurement"
+path = "tests/enumerated_law_measurement.rs"
 
 [[test]]
-name = "prior_composition_calibration"
-path = "tests/prior_composition_calibration.rs"
+name = "prior_composition_measurement"
+path = "tests/prior_composition_measurement.rs"
 
 [[test]]
-name = "finite_scm_calibration"
-path = "tests/finite_scm_calibration.rs"
+name = "finite_scm_measurement"
+path = "tests/finite_scm_measurement.rs"
 
 [[test]]
-name = "discretized_scm_calibration"
-path = "tests/discretized_scm_calibration.rs"
+name = "discretized_scm_measurement"
+path = "tests/discretized_scm_measurement.rs"
 
 [[test]]
-name = "z_transport_point_calibration"
-path = "tests/z_transport_point_calibration.rs"
+name = "z_transport_point_measurement"
+path = "tests/z_transport_point_measurement.rs"
 
 [[test]]
-name = "preference_decision_calibration"
-path = "tests/preference_decision_calibration.rs"
+name = "preference_decision_measurement"
+path = "tests/preference_decision_measurement.rs"
 
 [[test]]
-name = "preference_set_calibration"
-path = "tests/preference_set_calibration.rs"
+name = "preference_set_measurement"
+path = "tests/preference_set_measurement.rs"
 
 [[test]]
-name = "admg_conditional_calibration"
-path = "tests/admg_conditional_calibration.rs"
+name = "admg_conditional_measurement"
+path = "tests/admg_conditional_measurement.rs"
 
 [[test]]
-name = "factorized_joint_calibration"
-path = "tests/factorized_joint_calibration.rs"
+name = "factorized_joint_measurement"
+path = "tests/factorized_joint_measurement.rs"
 
 [[test]]
-name = "observation_recovery_calibration"
-path = "tests/observation_recovery_calibration.rs"
+name = "observation_recovery_measurement"
+path = "tests/observation_recovery_measurement.rs"
 
 [[test]]
-name = "two_step_temporal_calibration"
-path = "tests/two_step_temporal_calibration.rs"
+name = "two_step_temporal_measurement"
+path = "tests/two_step_temporal_measurement.rs"
 
 [[test]]
-name = "mixed_source_calibration"
-path = "tests/mixed_source_calibration.rs"
+name = "mixed_source_measurement"
+path = "tests/mixed_source_measurement.rs"
 
 [[test]]
-name = "z_transport_composition_calibration"
-path = "tests/z_transport_composition_calibration.rs"
+name = "z_transport_composition_measurement"
+path = "tests/z_transport_composition_measurement.rs"
 
 [[test]]
-name = "closed_form_publishers_calibration"
-path = "tests/closed_form_publishers_calibration.rs"
+name = "closed_form_publishers_measurement"
+path = "tests/closed_form_publishers_measurement.rs"
 
 [[test]]
-name = "hand_law_calibration"
-path = "tests/hand_law_calibration.rs"
+name = "hand_law_measurement"
+path = "tests/hand_law_measurement.rs"
 
 [[test]]
-name = "image_and_chain_calibration"
-path = "tests/image_and_chain_calibration.rs"
+name = "image_and_chain_measurement"
+path = "tests/image_and_chain_measurement.rs"
 
 [[test]]
-name = "likelihood_correction_calibration"
-path = "tests/likelihood_correction_calibration.rs"
+name = "likelihood_correction_measurement"
+path = "tests/likelihood_correction_measurement.rs"
 
 [[test]]
-name = "supplied_formula_calibration"
-path = "tests/supplied_formula_calibration.rs"
+name = "supplied_formula_measurement"
+path = "tests/supplied_formula_measurement.rs"
 
 [[test]]
-name = "trial_aipw_caller_calibration"
-path = "tests/trial_aipw_caller_calibration.rs"
+name = "trial_aipw_caller_measurement"
+path = "tests/trial_aipw_caller_measurement.rs"
 
 [[test]]
-name = "external_gain_calibration"
-path = "tests/external_gain_calibration.rs"
+name = "external_gain_measurement"
+path = "tests/external_gain_measurement.rs"
 
 [[test]]
-name = "smoothed_dose_caller_calibration"
-path = "tests/smoothed_dose_caller_calibration.rs"
+name = "smoothed_dose_caller_measurement"
+path = "tests/smoothed_dose_caller_measurement.rs"
 
 [[test]]
-name = "linear_equilibrium_calibration"
-path = "tests/linear_equilibrium_calibration.rs"
+name = "linear_equilibrium_measurement"
+path = "tests/linear_equilibrium_measurement.rs"
 
 [[test]]
-name = "transported_additive_calibration"
-path = "tests/transported_additive_calibration.rs"
+name = "transported_additive_measurement"
+path = "tests/transported_additive_measurement.rs"
 
 [[test]]
-name = "plugin_scenario_calibration"
-path = "tests/plugin_scenario_calibration.rs"
+name = "plugin_scenario_measurement"
+path = "tests/plugin_scenario_measurement.rs"
 
 [[test]]
-name = "sealed_report_calibration"
-path = "tests/sealed_report_calibration.rs"
+name = "sealed_report_measurement"
+path = "tests/sealed_report_measurement.rs"
 
 [[test]]
-name = "typed_functional_calibration"
-path = "tests/typed_functional_calibration.rs"
+name = "typed_functional_measurement"
+path = "tests/typed_functional_measurement.rs"
 
 [[test]]
-name = "structural_robustness_calibration"
-path = "tests/structural_robustness_calibration.rs"
+name = "structural_robustness_measurement"
+path = "tests/structural_robustness_measurement.rs"
 
 [[test]]
-name = "composition_boundary_calibration"
-path = "tests/composition_boundary_calibration.rs"
+name = "composition_boundary_measurement"
+path = "tests/composition_boundary_measurement.rs"
 
 [[test]]
-name = "inverse_ranking_calibration"
-path = "tests/inverse_ranking_calibration.rs"
+name = "inverse_ranking_measurement"
+path = "tests/inverse_ranking_measurement.rs"
 
 [[test]]
-name = "sensitivity_composition_calibration"
-path = "tests/sensitivity_composition_calibration.rs"
+name = "sensitivity_composition_measurement"
+path = "tests/sensitivity_composition_measurement.rs"
 
 [[test]]
-name = "bridge_premise_calibration"
-path = "tests/bridge_premise_calibration.rs"
+name = "bridge_premise_measurement"
+path = "tests/bridge_premise_measurement.rs"
 
 [[test]]
-name = "patient_surrogate_calibration"
-path = "tests/patient_surrogate_calibration.rs"
+name = "patient_surrogate_measurement"
+path = "tests/patient_surrogate_measurement.rs"
 
 [[test]]
-name = "assessed_bridge_calibration"
-path = "tests/assessed_bridge_calibration.rs"
+name = "assessed_bridge_measurement"
+path = "tests/assessed_bridge_measurement.rs"
 
 [[test]]
-name = "propagation_chain_calibration"
-path = "tests/propagation_chain_calibration.rs"
+name = "propagation_chain_measurement"
+path = "tests/propagation_chain_measurement.rs"
 
 [[test]]
-name = "procedure_law_calibration"
-path = "tests/procedure_law_calibration.rs"
+name = "procedure_law_measurement"
+path = "tests/procedure_law_measurement.rs"
 
 [[test]]
-name = "grid_exact_calibration"
-path = "tests/grid_exact_calibration.rs"
+name = "grid_exact_measurement"
+path = "tests/grid_exact_measurement.rs"
 
 [[test]]
-name = "msm_bounds_calibration"
-path = "tests/msm_bounds_calibration.rs"
+name = "msm_bounds_measurement"
+path = "tests/msm_bounds_measurement.rs"
 
 [[test]]
-name = "mechanism_discrepancy_calibration"
-path = "tests/mechanism_discrepancy_calibration.rs"
+name = "mechanism_discrepancy_measurement"
+path = "tests/mechanism_discrepancy_measurement.rs"
 
 [[test]]
-name = "effect_constancy_consumers_calibration"
-path = "tests/effect_constancy_consumers_calibration.rs"
+name = "effect_constancy_consumers_measurement"
+path = "tests/effect_constancy_consumers_measurement.rs"
 
 [[test]]
-name = "structure_stability_calibration"
-path = "tests/structure_stability_calibration.rs"
+name = "structure_stability_measurement"
+path = "tests/structure_stability_measurement.rs"
 
 [[test]]
-name = "nested_markov_pilot_calibration"
-path = "tests/nested_markov_pilot_calibration.rs"
+name = "nested_markov_pilot_measurement"
+path = "tests/nested_markov_pilot_measurement.rs"
 
 [[test]]
-name = "temporal_path_specific_calibration"
-path = "tests/temporal_path_specific_calibration.rs"
+name = "temporal_path_specific_measurement"
+path = "tests/temporal_path_specific_measurement.rs"
 
 [[test]]
-name = "pag_direct_calibration"
-path = "tests/pag_direct_calibration.rs"
+name = "pag_direct_measurement"
+path = "tests/pag_direct_measurement.rs"
 
 [[test]]
-name = "joint_alignment_calibration"
-path = "tests/joint_alignment_calibration.rs"
+name = "joint_alignment_measurement"
+path = "tests/joint_alignment_measurement.rs"
 
 [[test]]
-name = "randomized_quantile_hand_calibration"
-path = "tests/randomized_quantile_hand_calibration.rs"
+name = "randomized_quantile_hand_measurement"
+path = "tests/randomized_quantile_hand_measurement.rs"
 
 [[test]]
-name = "recalc_exact_calibration"
-path = "tests/recalc_exact_calibration.rs"
+name = "recalc_exact_measurement"
+path = "tests/recalc_exact_measurement.rs"
 
 [[test]]
-name = "evidence_synthesis_calibration"
-path = "tests/evidence_synthesis_calibration.rs"
+name = "evidence_synthesis_measurement"
+path = "tests/evidence_synthesis_measurement.rs"
 
 [[test]]
 name = "generic_aipw_precision"
 path = "tests/generic_aipw_precision.rs"
 
 [[test]]
-name = "joint_law_composed_interval_calibration"
-path = "tests/joint_law_composed_interval_calibration.rs"
+name = "joint_law_composed_interval_measurement"
+path = "tests/joint_law_composed_interval_measurement.rs"
 
 [[test]]
-name = "joint_sensitivity_calibration"
-path = "tests/joint_sensitivity_calibration.rs"
+name = "joint_sensitivity_measurement"
+path = "tests/joint_sensitivity_measurement.rs"
 
 [[test]]
-name = "learned_continuous_calibration"
-path = "tests/learned_continuous_calibration.rs"
+name = "learned_continuous_measurement"
+path = "tests/learned_continuous_measurement.rs"
 
 [[test]]
 name = "supported_compiler"
@@ -727,35 +728,35 @@ name = "mixed_source_lifecycle"
 path = "tests/mixed_source_lifecycle.rs"
 
 [[test]]
-name = "mixture_interval_calibration"
-path = "tests/mixture_interval_calibration.rs"
+name = "mixture_interval_measurement"
+path = "tests/mixture_interval_measurement.rs"
 
 [[test]]
-name = "multilevel_interval_calibration"
-path = "tests/multilevel_interval_calibration.rs"
+name = "multilevel_interval_measurement"
+path = "tests/multilevel_interval_measurement.rs"
 
 [[test]]
-name = "randomized_interval_calibration"
-path = "tests/randomized_interval_calibration.rs"
+name = "randomized_interval_measurement"
+path = "tests/randomized_interval_measurement.rs"
 
 [[test]]
 name = "mz_transport_point_reference"
 
 [[test]]
-name = "mz_transport_calibration"
-path = "tests/mz_transport_calibration.rs"
+name = "mz_transport_measurement"
+path = "tests/mz_transport_measurement.rs"
 
 [[test]]
-name = "panel_calibration"
-path = "tests/panel_calibration.rs"
+name = "panel_measurement"
+path = "tests/panel_measurement.rs"
 
 [[test]]
-name = "predictive_score_interval_calibration"
-path = "tests/predictive_score_interval_calibration.rs"
+name = "predictive_score_interval_measurement"
+path = "tests/predictive_score_interval_measurement.rs"
 
 [[test]]
-name = "practitioner_scale_calibration"
-path = "tests/practitioner_scale_calibration.rs"
+name = "practitioner_scale_measurement"
+path = "tests/practitioner_scale_measurement.rs"
 
 [[test]]
 name = "prepared_analysis"
@@ -770,44 +771,44 @@ name = "retained_score_precision"
 path = "tests/retained_score_precision.rs"
 
 [[test]]
-name = "sample_split_effect_calibration"
-path = "tests/sample_split_effect_calibration.rs"
+name = "sample_split_effect_measurement"
+path = "tests/sample_split_effect_measurement.rs"
 
 [[test]]
-name = "sample_split_parent_set_effect_calibration"
-path = "tests/sample_split_parent_set_effect_calibration.rs"
+name = "sample_split_parent_set_effect_measurement"
+path = "tests/sample_split_parent_set_effect_measurement.rs"
 
 [[test]]
-name = "sample_split_weighted_effect_calibration"
-path = "tests/sample_split_weighted_effect_calibration.rs"
+name = "sample_split_weighted_effect_measurement"
+path = "tests/sample_split_weighted_effect_measurement.rs"
 
 [[test]]
-name = "scientific_bridge_interval_calibration"
-path = "tests/scientific_bridge_interval_calibration.rs"
+name = "scientific_bridge_interval_measurement"
+path = "tests/scientific_bridge_interval_measurement.rs"
 
 [[test]]
-name = "smoothed_dose_calibration"
-path = "tests/smoothed_dose_calibration.rs"
+name = "smoothed_dose_measurement"
+path = "tests/smoothed_dose_measurement.rs"
 
 [[test]]
-name = "learned_continuous_bootstrap_calibration"
-path = "tests/learned_continuous_bootstrap_calibration.rs"
+name = "learned_continuous_bootstrap_measurement"
+path = "tests/learned_continuous_bootstrap_measurement.rs"
 
 [[test]]
-name = "randomized_quantile_interval_calibration"
-path = "tests/randomized_quantile_interval_calibration.rs"
+name = "randomized_quantile_interval_measurement"
+path = "tests/randomized_quantile_interval_measurement.rs"
 
 [[test]]
-name = "mechanism_composition_interval_calibration"
-path = "tests/mechanism_composition_interval_calibration.rs"
+name = "mechanism_composition_interval_measurement"
+path = "tests/mechanism_composition_interval_measurement.rs"
 
 [[test]]
-name = "mechanism_composition_point_calibration"
-path = "tests/mechanism_composition_point_calibration.rs"
+name = "mechanism_composition_point_measurement"
+path = "tests/mechanism_composition_point_measurement.rs"
 
 [[test]]
-name = "typed_transported_mechanism_interval_calibration"
-path = "tests/typed_transported_mechanism_interval_calibration.rs"
+name = "typed_transported_mechanism_interval_measurement"
+path = "tests/typed_transported_mechanism_interval_measurement.rs"
 
 [[test]]
 name = "typed_transported_mechanism_facade"
@@ -866,44 +867,44 @@ name = "staged_static_kinds"
 path = "tests/staged_static_kinds.rs"
 
 [[test]]
-name = "static_calibration"
-path = "tests/static_calibration.rs"
+name = "static_measurement"
+path = "tests/static_measurement.rs"
 
 [[test]]
-name = "static_envelope_calibration"
-path = "tests/static_envelope_calibration.rs"
+name = "static_envelope_measurement"
+path = "tests/static_envelope_measurement.rs"
 
 [[test]]
-name = "static_mixture_calibration"
-path = "tests/static_mixture_calibration.rs"
+name = "static_mixture_measurement"
+path = "tests/static_mixture_measurement.rs"
 
 [[test]]
 name = "study_planning_lifecycle"
 path = "tests/study_planning_lifecycle.rs"
 
 [[test]]
-name = "temporal_class_calibration"
-path = "tests/temporal_class_calibration.rs"
+name = "temporal_class_measurement"
+path = "tests/temporal_class_measurement.rs"
 
 [[test]]
 name = "temporal_frequentist"
 path = "tests/temporal_frequentist.rs"
 
 [[test]]
-name = "temporal_response_calibration"
-path = "tests/temporal_response_calibration.rs"
+name = "temporal_response_measurement"
+path = "tests/temporal_response_measurement.rs"
 
 [[test]]
 name = "temporal_response_facade"
 path = "tests/temporal_response_facade.rs"
 
 [[test]]
-name = "transport_statistical_calibration"
-path = "tests/transport_statistical_calibration.rs"
+name = "transport_statistical_measurement"
+path = "tests/transport_statistical_measurement.rs"
 
 [[test]]
-name = "discovered_transport_calibration"
-path = "tests/discovered_transport_calibration.rs"
+name = "discovered_transport_measurement"
+path = "tests/discovered_transport_measurement.rs"
 
 [[test]]
 name = "development_build"
@@ -1000,8 +1001,8 @@ name = "association_count_conjugate"
 path = "tests/association_count_conjugate.rs"
 
 [[test]]
-name = "count_conjugate_calibration"
-path = "tests/count_conjugate_calibration.rs"
+name = "count_conjugate_measurement"
+path = "tests/count_conjugate_measurement.rs"
 
 [[test]]
 name = "named_composed_prior"
@@ -1220,8 +1221,8 @@ name = "prepared_adjusted_retarget"
 path = "tests/prepared_adjusted_retarget.rs"
 
 [[test]]
-name = "prepared_adjusted_retarget_calibration"
-path = "tests/prepared_adjusted_retarget_calibration.rs"
+name = "prepared_adjusted_retarget_measurement"
+path = "tests/prepared_adjusted_retarget_measurement.rs"
 
 [[test]]
 name = "compiled_robust_decisions"
@@ -1282,28 +1283,28 @@ name = "rpcmci_regime_learning"
 path = "tests/rpcmci_regime_learning.rs"
 
 [[test]]
-name = "bayesian_randomized_calibration"
+name = "bayesian_randomized_measurement"
 
 [[test]]
-name = "bounds_association_calibration"
+name = "bounds_association_measurement"
 
 [[test]]
-name = "local_designs_calibration"
+name = "local_designs_measurement"
 
 [[test]]
 name = "local_design_support_routes"
 
 [[test]]
-name = "measurement_composition_calibration"
+name = "measurement_composition_measurement"
 
 [[test]]
-name = "measurement_composition_horizon_calibration"
+name = "measurement_composition_horizon_measurement"
 
 [[test]]
-name = "measurement_exposure_calibration"
+name = "measurement_exposure_measurement"
 
 [[test]]
-name = "measured_exposure_calibration"
+name = "measured_exposure_measurement"
 
 [[test]]
 name = "measured_exposure_known_truth"
@@ -1329,8 +1330,8 @@ name = "pag_direct_identification"
 path = "tests/pag_direct_identification.rs"
 
 [[test]]
-name = "weighted_target_effect_calibration"
-path = "tests/weighted_target_effect_calibration.rs"
+name = "weighted_target_effect_measurement"
+path = "tests/weighted_target_effect_measurement.rs"
 
 [[test]]
 name = "weighted_target_trial_transport"
@@ -1341,106 +1342,106 @@ name = "graph_posterior_weighted_target"
 path = "tests/graph_posterior_weighted_target.rs"
 
 [[test]]
-name = "graph_posterior_weighted_target_calibration"
-path = "tests/graph_posterior_weighted_target_calibration.rs"
+name = "graph_posterior_weighted_target_measurement"
+path = "tests/graph_posterior_weighted_target_measurement.rs"
 
 [[test]]
 name = "pooled_structure_and_prior_selection"
 path = "tests/pooled_structure_and_prior_selection.rs"
 
 [[test]]
-name = "weighted_target_transport_calibration"
-path = "tests/weighted_target_transport_calibration.rs"
+name = "weighted_target_transport_measurement"
+path = "tests/weighted_target_transport_measurement.rs"
 
 [[test]]
-name = "panel_did_calibration"
+name = "panel_did_measurement"
 
 [[test]]
-name = "synthetic_control_calibration"
+name = "synthetic_control_measurement"
 
 [[test]]
-name = "temporal_design_calibration"
+name = "temporal_design_measurement"
 
 [[test]]
-name = "temporal_routes_calibration"
+name = "temporal_routes_measurement"
 
 [[test]]
-name = "fitted_model_calibration"
-required-features = ["calibration-internal"]
+name = "fitted_model_measurement"
+required-features = ["measurement-internal"]
 
 [[test]]
-name = "joint_response_calibration"
+name = "joint_response_measurement"
 
 [[test]]
-name = "temporal_design_statements_calibration"
+name = "temporal_design_statements_measurement"
 
 [[test]]
-name = "panel_did_statements_calibration"
+name = "panel_did_statements_measurement"
 
 [[test]]
-name = "local_designs_statements_calibration"
+name = "local_designs_statements_measurement"
 
 [[test]]
-name = "measurement_composition_statements_calibration"
+name = "measurement_composition_statements_measurement"
 
 [[test]]
-name = "bayesian_randomized_statements_calibration"
+name = "bayesian_randomized_statements_measurement"
 
 [[test]]
-name = "bounds_association_statements_calibration"
+name = "bounds_association_statements_measurement"
 
 [[test]]
-name = "discovery_statements_calibration"
+name = "discovery_statements_measurement"
 
 [[test]]
-name = "dose_grid_statements_calibration"
+name = "dose_grid_statements_measurement"
 
 [[test]]
-name = "temporal_routes_statements_calibration"
+name = "temporal_routes_statements_measurement"
 
 [[test]]
-name = "fitted_model_statements_calibration"
+name = "fitted_model_statements_measurement"
 
 [[test]]
-name = "temporal_transport_calibration"
-required-features = ["calibration-internal"]
+name = "temporal_transport_measurement"
+required-features = ["measurement-internal"]
 
 [[test]]
-name = "refuter_error_rates_calibration"
+name = "refuter_error_rates_measurement"
 
 [[test]]
-name = "static_mechanism_bootstrap_calibration"
-required-features = ["calibration-internal"]
+name = "static_mechanism_bootstrap_measurement"
+required-features = ["measurement-internal"]
 
 [[test]]
-name = "joint_panel_calibration"
+name = "joint_panel_measurement"
 
 [[test]]
-name = "panel_did_range_calibration"
+name = "panel_did_range_measurement"
 
 [[test]]
-name = "synthetic_control_range_calibration"
+name = "synthetic_control_range_measurement"
 
 [[test]]
-name = "delayed_entry_incidence_calibration"
+name = "delayed_entry_incidence_measurement"
 
 [[test]]
-name = "temporal_design_range_calibration"
+name = "temporal_design_range_measurement"
 
 [[test]]
-name = "temporal_routes_range_calibration"
+name = "temporal_routes_range_measurement"
 
 [[test]]
-name = "bounds_association_range_calibration"
+name = "bounds_association_range_measurement"
 
 [[test]]
-name = "conjugate_routes_calibration"
+name = "conjugate_routes_measurement"
 
 [[test]]
-name = "temporal_wider_range_calibration"
+name = "temporal_wider_range_measurement"
 
 [[test]]
-name = "graphless_wider_range_calibration"
+name = "graphless_wider_range_measurement"
 
 [[test]]
 name = "latent_soft_intervention"
@@ -1458,9 +1459,9 @@ path = "tests/hawkes_marks.rs"
 required-features = ["development"]
 
 [[test]]
-name = "event_count_calibration"
-path = "tests/event_count_calibration.rs"
-required-features = ["calibration-internal"]
+name = "event_count_measurement"
+path = "tests/event_count_measurement.rs"
+required-features = ["measurement-internal"]
 
 [[test]]
 name = "composition_posterior_decision_bundle"
@@ -1479,64 +1480,64 @@ name = "temporal_path_transport_reference"
 path = "tests/temporal_path_transport_reference.rs"
 
 [[test]]
-name = "bridge_transport_premise_calibration"
+name = "bridge_transport_premise_measurement"
 
 [[test]]
-name = "cluster_sampling_assumption_union_calibration"
+name = "cluster_sampling_assumption_union_measurement"
 
 [[test]]
-name = "resampled_sampling_assumption_union_calibration"
+name = "resampled_sampling_assumption_union_measurement"
 
 [[test]]
-name = "continuous_chain_transport_calibration"
+name = "continuous_chain_transport_measurement"
 
 [[test]]
 name = "cyclic_action_world_reference"
 
 [[test]]
-name = "cyclic_posterior_predictive_calibration"
+name = "cyclic_posterior_predictive_measurement"
 
 [[test]]
-name = "cyclic_target_feedback_choice_calibration"
+name = "cyclic_target_feedback_choice_measurement"
 
 [[test]]
-name = "fitted_dependent_measurement_calibration"
+name = "fitted_dependent_measurement_measurement"
 [[test]]
 name = "observation_structural_support"
 path = "tests/observation_structural_support.rs"
 
 [[test]]
-name = "graph_imputation_binary_cluster_calibration"
+name = "graph_imputation_binary_cluster_measurement"
 
 [[test]]
-name = "graph_imputation_kernel_cluster_calibration"
+name = "graph_imputation_kernel_cluster_measurement"
 
 [[test]]
-name = "graph_imputation_kernel_transport_calibration"
+name = "graph_imputation_kernel_transport_measurement"
 
 [[test]]
-name = "graph_imputation_mar_cluster_calibration"
+name = "graph_imputation_mar_cluster_measurement"
 
 [[test]]
-name = "graph_imputation_predictive_calibration"
+name = "graph_imputation_predictive_measurement"
 
 [[test]]
-name = "graph_imputation_predictive_cluster_calibration"
+name = "graph_imputation_predictive_cluster_measurement"
 
 [[test]]
-name = "graph_imputation_transport_calibration"
+name = "graph_imputation_transport_measurement"
 
 [[test]]
-name = "graph_narrow_cross_fitted_policy_calibration"
+name = "graph_narrow_cross_fitted_policy_measurement"
 
 [[test]]
-name = "graph_narrow_cross_fitted_subsampling_policy_calibration"
+name = "graph_narrow_cross_fitted_subsampling_policy_measurement"
 
 [[test]]
-name = "graph_narrow_policy_calibration"
+name = "graph_narrow_policy_measurement"
 
 [[test]]
-name = "iid_sampling_assumption_union_calibration"
+name = "iid_sampling_assumption_union_measurement"
 
 [[test]]
 name = "sampling_assumption_union_known_truth"
@@ -1547,16 +1548,16 @@ name = "propagation_chain_known_truth"
 name = "planning_known_truth"
 
 [[test]]
-name = "joint_transport_predictive_calibration"
+name = "joint_transport_predictive_measurement"
 
 [[test]]
-name = "sampled_temporal_path_transport_calibration"
+name = "sampled_temporal_path_transport_measurement"
 
 [[test]]
-name = "sequential_policy_choice_calibration"
+name = "sequential_policy_choice_measurement"
 
 [[test]]
-name = "trial_ipw_predictive_calibration"
+name = "trial_ipw_predictive_measurement"
 
 [[example]]
 name = "fitted_feedback_decision"
@@ -1610,93 +1611,93 @@ name = "longitudinal_joint_sensitivity"
 path = "tests/longitudinal_joint_sensitivity.rs"
 
 [[test]]
-name = "longitudinal_joint_sensitivity_calibration"
-path = "tests/longitudinal_joint_sensitivity_calibration.rs"
+name = "longitudinal_joint_sensitivity_measurement"
+path = "tests/longitudinal_joint_sensitivity_measurement.rs"
 
 [[test]]
 name = "patient_surrogate"
 path = "tests/patient_surrogate.rs"
 
 [[test]]
-name = "longitudinal_regime_calibration"
-path = "tests/longitudinal_regime_calibration.rs"
+name = "longitudinal_regime_measurement"
+path = "tests/longitudinal_regime_measurement.rs"
 
 [[test]]
 name = "longitudinal_schedule_route"
 path = "tests/longitudinal_schedule_route.rs"
 
 [[test]]
-name = "longitudinal_schedule_calibration"
-path = "tests/longitudinal_schedule_calibration.rs"
+name = "longitudinal_schedule_measurement"
+path = "tests/longitudinal_schedule_measurement.rs"
 
 [[test]]
 name = "integrated_schedule_decision"
 path = "tests/integrated_schedule_decision.rs"
 
 [[test]]
-name = "validated_linear_adjustment_calibration"
-path = "tests/validated_linear_adjustment_calibration.rs"
+name = "validated_linear_adjustment_measurement"
+path = "tests/validated_linear_adjustment_measurement.rs"
 
 [[test]]
-name = "temporal_modality_calibration"
-path = "tests/temporal_modality_calibration.rs"
+name = "temporal_modality_measurement"
+path = "tests/temporal_modality_measurement.rs"
 
 [[test]]
-name = "transport_exact_calibration"
-path = "tests/transport_exact_calibration.rs"
+name = "transport_exact_measurement"
+path = "tests/transport_exact_measurement.rs"
 
 [[test]]
 name = "assessed_bridge_posterior_decision_reference"
 path = "tests/assessed_bridge_posterior_decision_reference.rs"
 
 [[test]]
-name = "posterior_mean_calibration"
-path = "tests/posterior_mean_calibration.rs"
+name = "posterior_mean_measurement"
+path = "tests/posterior_mean_measurement.rs"
 
 [[test]]
-name = "adaptive_inference_calibration"
-path = "tests/adaptive_inference_calibration.rs"
+name = "adaptive_inference_measurement"
+path = "tests/adaptive_inference_measurement.rs"
 
 [[test]]
-name = "measurement_calibration"
-path = "tests/measurement_calibration.rs"
+name = "measurement_measurement"
+path = "tests/measurement_measurement.rs"
 
 [[test]]
-name = "flagship_calibration"
-path = "tests/flagship_calibration.rs"
+name = "flagship_measurement"
+path = "tests/flagship_measurement.rs"
 
 [[test]]
-name = "predictive_assessment_calibration"
-path = "tests/predictive_assessment_calibration.rs"
+name = "predictive_assessment_measurement"
+path = "tests/predictive_assessment_measurement.rs"
 
 [[test]]
-name = "sample_split_calibration"
-path = "tests/sample_split_calibration.rs"
+name = "sample_split_measurement"
+path = "tests/sample_split_measurement.rs"
 required-features = ["development"]
 
 [[test]]
-name = "decision_reliability_calibration"
-path = "tests/decision_reliability_calibration.rs"
+name = "decision_reliability_measurement"
+path = "tests/decision_reliability_measurement.rs"
 
 [[test]]
-name = "sequential_policy_calibration"
-path = "tests/sequential_policy_calibration.rs"
+name = "sequential_policy_measurement"
+path = "tests/sequential_policy_measurement.rs"
 
 [[test]]
-name = "adaptive_procedure_calibration"
-path = "tests/adaptive_procedure_calibration.rs"
+name = "adaptive_procedure_measurement"
+path = "tests/adaptive_procedure_measurement.rs"
 
 [[test]]
-name = "closed_form_calibration"
-path = "tests/closed_form_calibration.rs"
+name = "closed_form_measurement"
+path = "tests/closed_form_measurement.rs"
 
 [[test]]
-name = "diagnostic_fixture_calibration"
-path = "tests/diagnostic_fixture_calibration.rs"
+name = "diagnostic_fixture_measurement"
+path = "tests/diagnostic_fixture_measurement.rs"
 
 [[test]]
-name = "estimate_capability_calibration"
-path = "tests/estimate_capability_calibration.rs"
+name = "estimate_capability_measurement"
+path = "tests/estimate_capability_measurement.rs"
 
 [[test]]
 name = "attribution_facade_truth"
@@ -1827,80 +1828,80 @@ name = "transport_facade_truth"
 path = "tests/transport_facade_truth.rs"
 
 [[test]]
-name = "adaptive_whole_procedure_calibration"
-path = "tests/adaptive_whole_procedure_calibration.rs"
+name = "adaptive_whole_procedure_measurement"
+path = "tests/adaptive_whole_procedure_measurement.rs"
 
 [[test]]
-name = "descriptive_comparison_interval_calibration"
-path = "tests/descriptive_comparison_interval_calibration.rs"
+name = "descriptive_comparison_interval_measurement"
+path = "tests/descriptive_comparison_interval_measurement.rs"
 
 [[test]]
 name = "graph_falsification_reference_facade"
 path = "tests/graph_falsification_reference_facade.rs"
 
 [[test]]
-name = "transport_capability_calibration"
-path = "tests/transport_capability_calibration.rs"
+name = "transport_capability_measurement"
+path = "tests/transport_capability_measurement.rs"
 
 [[test]]
-name = "sensitivity_capability_calibration"
-path = "tests/sensitivity_capability_calibration.rs"
+name = "sensitivity_capability_measurement"
+path = "tests/sensitivity_capability_measurement.rs"
 
 [[test]]
-name = "recalculation_capability_calibration"
-path = "tests/recalculation_capability_calibration.rs"
+name = "recalculation_capability_measurement"
+path = "tests/recalculation_capability_measurement.rs"
 
 [[test]]
-name = "composition_capability_calibration"
-path = "tests/composition_capability_calibration.rs"
+name = "composition_capability_measurement"
+path = "tests/composition_capability_measurement.rs"
 
 [[test]]
-name = "design_capability_calibration"
-path = "tests/design_capability_calibration.rs"
+name = "design_capability_measurement"
+path = "tests/design_capability_measurement.rs"
 
 [[test]]
-name = "gcm_capability_calibration"
-path = "tests/gcm_capability_calibration.rs"
+name = "gcm_capability_measurement"
+path = "tests/gcm_capability_measurement.rs"
 
 [[test]]
-name = "remaining_capability_calibration"
-path = "tests/remaining_capability_calibration.rs"
+name = "remaining_capability_measurement"
+path = "tests/remaining_capability_measurement.rs"
 
 [[test]]
-name = "provider_callback_calibration"
-path = "tests/provider_callback_calibration.rs"
+name = "provider_callback_measurement"
+path = "tests/provider_callback_measurement.rs"
 
 [[test]]
-name = "association_iv_bounds_calibration"
-path = "tests/association_iv_bounds_calibration.rs"
+name = "association_iv_bounds_measurement"
+path = "tests/association_iv_bounds_measurement.rs"
 
 [[test]]
-name = "joint_law_pairing_calibration"
-path = "tests/joint_law_pairing_calibration.rs"
+name = "joint_law_pairing_measurement"
+path = "tests/joint_law_pairing_measurement.rs"
 
 [[test]]
-name = "retained_sensitivity_capability_calibration"
-path = "tests/retained_sensitivity_capability_calibration.rs"
+name = "retained_sensitivity_capability_measurement"
+path = "tests/retained_sensitivity_capability_measurement.rs"
 
 [[test]]
-name = "discovery_capability_calibration"
-path = "tests/discovery_capability_calibration.rs"
+name = "discovery_capability_measurement"
+path = "tests/discovery_capability_measurement.rs"
 
 [[test]]
-name = "counterfactual_capability_calibration"
-path = "tests/counterfactual_capability_calibration.rs"
+name = "counterfactual_capability_measurement"
+path = "tests/counterfactual_capability_measurement.rs"
 
 [[test]]
-name = "decision_capability_calibration"
-path = "tests/decision_capability_calibration.rs"
+name = "decision_capability_measurement"
+path = "tests/decision_capability_measurement.rs"
 
 [[test]]
-name = "measurement_capability_calibration"
-path = "tests/measurement_capability_calibration.rs"
+name = "measurement_capability_measurement"
+path = "tests/measurement_capability_measurement.rs"
 
 [[test]]
-name = "preference_capability_calibration"
-path = "tests/preference_capability_calibration.rs"
+name = "preference_capability_measurement"
+path = "tests/preference_capability_measurement.rs"
 
 [[example]]
 name = "compare_intervention_schedules"

@@ -1,6 +1,6 @@
 """Which of the functions a measurement's code names can run in it at all.
 
-A calibration measurement runs its replicates on an uninstrumented binary and a
+A measurement runs its replicates on an uninstrumented binary and a
 slice of them on an instrumented one, so its record binds the whole body of every
 function the executed code names, transitively (`evidence_items.Selection`,
 `callee_bodies`). Through a dispatcher (`match route { A => run_a(), B => run_b() }`)

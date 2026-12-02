@@ -1685,7 +1685,7 @@ def typed_input_exception_problems(entry: dict, root: Path) -> list[str]:
 
 def ignored_test_literals(path: Path) -> dict[str, list[str]]:
     """Test name -> string literals in the body of every `#[ignore]`d fn of a Rust
-    test file, comments excluded (the coverage-record ids a calibration test emits)."""
+    test file, comments excluded (the coverage-record ids a measurement test emits)."""
     masked, items = rust_items(path.resolve())
     out: dict[str, list[str]] = {}
     for it in items:

@@ -1,4 +1,4 @@
-# The Linux form of ../evidence-deps.nix: third-party dependencies of the scientific
+# The Linux form of ../evidence-deps.nix: third-party dependencies of the verification
 # test targets, compiled once and reused.
 #
 # `depsSrc` holds only the workspace manifests, Cargo.lock, the Cargo configuration

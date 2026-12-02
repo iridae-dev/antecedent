@@ -14,8 +14,8 @@ class CollectionDecisionRequired(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             log = Path(tmp) / "family.p0.log"
             def write(record, context=True):
-                log.write_text(("calibration-decision-context {}\n" if context else "") +
-                               "calibration-record " + json.dumps(record) + "\n", encoding="utf-8")
+                log.write_text(("measurement-decision-context {}\n" if context else "") +
+                               "measurement-record " + json.dumps(record) + "\n", encoding="utf-8")
             write({"id":"x"}, False)
             with self.assertRaises(SystemExit):
                 collector.require_frozen_collection_decisions([log])
@@ -37,20 +37,20 @@ class CollectionDecisionRequired(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             log = Path(tmp) / "gate.p0.log"
             passed = "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured\n"
-            log.write_text("calibration-decision-context {}\n" + passed, encoding="utf-8")
+            log.write_text("measurement-decision-context {}\n" + passed, encoding="utf-8")
             collector.require_frozen_collection_decisions([log])
             log.write_text(passed, encoding="utf-8")
             with self.assertRaises(SystemExit):
                 collector.require_frozen_collection_decisions([log])
-            log.write_text("calibration-decision-context {}\n"
+            log.write_text("measurement-decision-context {}\n"
                            "test result: FAILED. 1 passed; 1 failed; 0 ignored\n", encoding="utf-8")
             with self.assertRaises(SystemExit):
                 collector.require_frozen_collection_decisions([log])
-            log.write_text("calibration-decision-context {}\n"
+            log.write_text("measurement-decision-context {}\n"
                            "test result: ok. 0 passed; 0 failed; 1 ignored\n", encoding="utf-8")
             with self.assertRaises(SystemExit):
                 collector.require_frozen_collection_decisions([log])
-            log.write_text("calibration-decision-context {}\n", encoding="utf-8")
+            log.write_text("measurement-decision-context {}\n", encoding="utf-8")
             with self.assertRaises(SystemExit):
                 collector.require_frozen_collection_decisions([log])
 

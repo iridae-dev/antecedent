@@ -574,7 +574,7 @@ class ReleasePasses:
     """Exact assertions proved executable by the candidate's successful prerequisite lanes."""
 
     def __init__(self, directory: Path) -> None:
-        self.scientific = {tuple(row) for row in json.loads((directory / "current.json").read_text(encoding="utf-8"))}
+        self.verification = {tuple(row) for row in json.loads((directory / "current.json").read_text(encoding="utf-8"))}
         self.binaries: dict[str, list[str]] = {}
         for metadata in sorted(directory.glob("binaries-*.json")):
             for binary, row in json.loads(metadata.read_text(encoding="utf-8"))["rust-binaries"].items():
@@ -587,7 +587,7 @@ class ReleasePasses:
                     if all(case.find(tag) is None for tag in ("error", "failure", "skipped")):
                         self.engineering.add((suite.attrib["name"], case.attrib["name"]))
         self.python_nodes: set[tuple[str, str]] | None = None
-        self.used: dict[str, set] = {"scientific": set(), "engineering": set(), "engineering binary listings": set()}
+        self.used: dict[str, set] = {"verification": set(), "engineering": set(), "engineering binary listings": set()}
 
     @staticmethod
     def runnable_names(executable: str) -> set[str]:
@@ -621,8 +621,8 @@ class ReleasePasses:
 
     def contains(self, path: Path, name: str) -> bool:
         relative = path.relative_to(ROOT).as_posix()
-        if (relative, name) in self.scientific:
-            self.used["scientific"].add((relative, name))
+        if (relative, name) in self.verification:
+            self.used["verification"].add((relative, name))
             return True
         owner = target_root(path) if path.suffix == ".rs" else None
         if owner:
@@ -786,10 +786,10 @@ def libtest_name(path: Path, name: str, root_file: Path) -> str:
 
 
 def resolve_rust_test(
-    path: Path, name: str, cwd: Path = ROOT, *, scientific: bool = False,
+    path: Path, name: str, cwd: Path = ROOT, *, verification: bool = False,
 ) -> tuple[str | None, list[str]]:
     """Full libtest name of a cited Rust test, or the reasons it is not executing evidence."""
-    problems = static_rust_test(path, name, features=scientific, allow_ignored=scientific).problems
+    problems = static_rust_test(path, name, features=verification, allow_ignored=verification).problems
     root = target_root(path)
     if root is None:
         return None, problems + [f"{path} is not under a cargo test or library target"]
@@ -808,27 +808,27 @@ def resolve_rust_test(
         return None, problems + [
             f"cargo does not list the test {full} in {crate} {' '.join(target)}"
         ]
-    if full in ignored and not scientific:
+    if full in ignored and not verification:
         return None, problems + [f"cargo lists {full} as ignored"]
     return full, problems
 
 
-def registered_calibration_acceptance(root: Path = ROOT) -> list[dict]:
+def registered_measurement_acceptance(root: Path = ROOT) -> list[dict]:
     """Exact Rust acceptance assertions from the existing source registry.
 
     Classification does not grant support or verify execution. Ordinary
-    nextest runs exclude these assertions; the explicit calibration-acceptance
+    nextest runs exclude these assertions; the explicit measurement-acceptance
     lane runs them after the required records exist.
     """
-    return _registered_calibration_assertions(root, "calibration_acceptance_assertions")
+    return _registered_measurement_assertions(root, "calibration_acceptance_assertions")
 
 
-def registered_calibration_simulations(root: Path = ROOT) -> list[dict]:
-    """Repeated-sampling calibration checks, available via explicit opt-in."""
-    return _registered_calibration_assertions(root, "calibration_simulation_assertions")
+def registered_measurement_simulations(root: Path = ROOT) -> list[dict]:
+    """Repeated-sampling measurement checks, available via explicit opt-in."""
+    return _registered_measurement_assertions(root, "measurement_simulation_assertions")
 
 
-def _registered_calibration_assertions(root: Path, field: str) -> list[dict]:
+def _registered_measurement_assertions(root: Path, field: str) -> list[dict]:
     registry = root / "engineering/test_registry.toml"
     rows = load_toml(registry).get("test", [])
     found = []
@@ -836,7 +836,7 @@ def _registered_calibration_assertions(root: Path, field: str) -> list[dict]:
     for row in rows:
         names = row.get(field, [])
         if not isinstance(names, list) or any(not isinstance(n, str) for n in names):
-            raise ValueError(f"invalid calibration acceptance assertions: {row['path']}")
+            raise ValueError(f"invalid measurement acceptance assertions: {row['path']}")
         if not names:
             continue
         path = root / row["path"]
@@ -855,11 +855,11 @@ def _registered_calibration_assertions(root: Path, field: str) -> list[dict]:
             key = (row["path"], name)
             problems = rust_test_declaration_problems(path, name)
             if key in seen or problems:
-                raise ValueError(f"invalid calibration acceptance assertion {key}: {problems or 'duplicate'}")
+                raise ValueError(f"invalid measurement acceptance assertion {key}: {problems or 'duplicate'}")
             seen.add(key)
             libtest = libtest_name(path, name, target_source)
-            if field == "calibration_simulation_assertions" and "calibration_simulation_module" in row:
-                libtest = f"{row['calibration_simulation_module']}::{name}"
+            if field == "measurement_simulation_assertions" and "measurement_simulation_module" in row:
+                libtest = f"{row['measurement_simulation_module']}::{name}"
             found.append({"evidence_test": row["path"], "evidence_assertion": name,
                           "crate": row["crate"], "cargo_target": target,
                           "libtest_name": libtest})
@@ -903,9 +903,9 @@ def registered_rust_assertions(
     target's compiled files and declare exactly one runnable test `name`
     (a test gated only on Cargo features is accepted and names them in
     `features`); anything else raises. The result has the shape
-    `calibration_discovery_problems` and `nextest_selection` consume, so a lane
+    `measurement_discovery_problems` and `nextest_selection` consume, so a lane
     built from these rows is discovered and run the same way as the
-    calibration-acceptance lane.
+    measurement-acceptance lane.
     """
     by_path = _registry_rows(root)
     manifests: dict[str, dict] = {}
@@ -962,7 +962,7 @@ def nextest_selection(rows: list[dict]) -> str:
     return " or ".join(expressions)
 
 
-def calibration_discovery_problems(rows: list[dict], listing: dict) -> list[str]:
+def measurement_discovery_problems(rows: list[dict], listing: dict) -> list[str]:
     """Require each classified assertion in its exact, non-ignored binary."""
     problems = []
     for row in rows:
@@ -1026,7 +1026,7 @@ def python_test_declarations(path: Path) -> list[dict]:
     """Source declarations for pytest and imported unittest TestCase methods.
 
     This supports software inventory/dispositions. It does not certify runtime
-    discovery, inherited tests, assertion quality or scientific propositions.
+    discovery, inherited tests, assertion quality or verification propositions.
     """
     tree = ast.parse(path.read_text(encoding="utf-8"))
     unittest_names = {
@@ -1163,7 +1163,7 @@ def _python_collection(path: Path, cwd: Path) -> tuple[int, str]:
     rel = path.resolve().relative_to((cwd / "python").resolve())
     # Evidence collection is read-only. CI and local release gates install the
     # project environment first; resolving one test must not fetch packages.
-    # Override marker filters only while collecting: excluded calibration tests
+    # Override marker filters only while collecting: excluded measurement tests
     # can be cited as evidence without executing them or creating records.
     proc = subprocess.run(
         [
@@ -1456,7 +1456,7 @@ def definite_vacuity_problems(body: str) -> list[str]:
     """Reject only provably trivial Rust assertions, not general semantic claims.
 
     Parsing a fixture and asserting `true` or `x == x` cannot demonstrate its
-    truth. Other assertions still require scientific review; this is not a
+    truth. Other assertions still require verification review; this is not a
     general data-flow or independence proof.
     """
     masked = mask_rust(body)

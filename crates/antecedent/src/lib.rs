@@ -156,7 +156,7 @@
 //! | `ml-neural` | no | The neural learner on the CPU backend. |
 //! | `ml-neural-wgpu` | no | `ml-neural` with the WGPU accelerator backend. |
 //! | `development` | no | Runs `not_supported` routes and lists what they would refuse. Never for release use. |
-//! | `calibration-internal` | no | Exposes engines to the calibration suites. Not a user feature. |
+//! | `measurement-internal` | no | Exposes engines to the calibration suites. Not a user feature. |
 //!
 //! The learner features add estimators; they grant no new scientific claims.
 //!

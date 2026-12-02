@@ -42,8 +42,8 @@ from _repo import REPO_ROOT as ROOT
 from _repo import load_toml
 from test_evidence import (
     mask_rust,
-    registered_calibration_acceptance,
-    registered_calibration_simulations,
+    registered_measurement_acceptance,
+    registered_measurement_simulations,
     source_masked,
     target_files,
 )
@@ -259,7 +259,7 @@ def unregistered(root: Path, registered: set[str]) -> list[str]:
 
 def source_inventory(root: Path, registered: set[str]) -> list[dict]:
     """Discover direct Cargo targets, source-owned assays and audit unit tests."""
-    from calibration_source_groups import source_groups
+    from measurement_source_groups import source_groups
 
     generated = {}
     for group in source_groups(root).values():
@@ -452,12 +452,12 @@ def problems(root: Path, head: str | None) -> list[str]:
     registered = {e.get("path") for e in entries if isinstance(e, dict)}
     for rel in unregistered(root, registered):
         errors.append(f"FAIL: {rel}: test file has no registry row")
-    if any(entry.get("calibration_acceptance_assertions") or entry.get("calibration_simulation_assertions") for entry in entries if isinstance(entry, dict)):
+    if any(entry.get("calibration_acceptance_assertions") or entry.get("measurement_simulation_assertions") for entry in entries if isinstance(entry, dict)):
         try:
-            registered_calibration_acceptance(root)
-            registered_calibration_simulations(root)
+            registered_measurement_acceptance(root)
+            registered_measurement_simulations(root)
         except (ValueError, OSError, KeyError) as exc:
-            errors.append(f"FAIL: calibration registration: {exc}")
+            errors.append(f"FAIL: measurement registration: {exc}")
     return errors
 
 
@@ -782,7 +782,7 @@ autotests = false
                 "gates": ["inventory"],
             }],
         )
-        _expect_ok("ignored calibration test inventoried without named gate", root)
+        _expect_ok("ignored measurement test inventoried without named gate", root)
 
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)

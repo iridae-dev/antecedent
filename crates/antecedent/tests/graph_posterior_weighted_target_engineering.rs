@@ -21,7 +21,7 @@ use antecedent_discovery::adjacency_mask::{AdjacencyMask, set_edge};
 use antecedent_discovery::{GraphPosterior, SamplingSummary};
 use antecedent_estimate::AipwAte;
 use antecedent_prob::InferenceDiagnostics;
-use common::calibration::{gaussian, uniform};
+use common::measurement::{gaussian, uniform};
 
 const ROWS: usize = 3_000;
 const Z: usize = 0;

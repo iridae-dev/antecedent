@@ -23,7 +23,7 @@ test_sources = [
  "crates/antecedent-estimate/tests/ancova_reference.rs (exact rational HC0, HC2 and degrees of freedom on seven tables)",
  "crates/antecedent-stats/src/covariance.rs",
  "crates/antecedent-estimate/src/ancova.rs",
- "crates/antecedent/tests/randomized_interval_calibration.rs",
+ "crates/antecedent/tests/randomized_interval_measurement.rs",
  "crates/antecedent/tests/randomized_precision_intervals.rs",
 ]
 

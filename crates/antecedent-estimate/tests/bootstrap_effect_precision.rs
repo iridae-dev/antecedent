@@ -12,8 +12,8 @@
 //! must match independent full-fit empirical variance within20%, bias<=5MCSE.
 //! No intervals or general latent-class identification guarantees are created.
 #![allow(clippy::cast_precision_loss, reason = "bounded simulation dimensions")]
-#[path = "../../antecedent/tests/common/calibration.rs"]
-mod calibration;
+#[path = "../../antecedent/tests/common/measurement.rs"]
+mod measurement;
 #[path = "common/candidate_calibration.rs"]
 mod candidate;
 #[path = "common/bootstrap_precision.rs"]
@@ -26,7 +26,7 @@ use antecedent_estimate::nonlinear_mediation::{
     NonlinearMediationConfig, NonlinearMediationInput, NonlinearMediationPremises,
     estimate_nonlinear_mediation,
 };
-use calibration::{SampleGrid, grid_seed, map_replicates, n_sim};
+use measurement::{SampleGrid, grid_seed, map_replicates, n_sim};
 use metrics::Fit;
 fn mediation(n: usize, seed: u64) -> Option<Fit> {
     let mut rng = candidate::Generator::new(seed);
@@ -145,7 +145,7 @@ fn mixture(n: usize, seed: u64) -> Option<Fit> {
     })
 }
 #[test]
-#[ignore = "calibration final only"]
+#[ignore = "measurement final only"]
 fn nonlinear_mediation_whole_method_bootstrap_se() {
     let n = SampleGrid::HEAVY.n(500);
     let seed = grid_seed(0xB44D_0001);
@@ -159,7 +159,7 @@ fn nonlinear_mediation_whole_method_bootstrap_se() {
     );
 }
 #[test]
-#[ignore = "calibration final only"]
+#[ignore = "measurement final only"]
 fn latent_class_whole_method_bootstrap_se() {
     let n = SampleGrid::HEAVY.n(400);
     let seed = grid_seed(0xB44C_0001);

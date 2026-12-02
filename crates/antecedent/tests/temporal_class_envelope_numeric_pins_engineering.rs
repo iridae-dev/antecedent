@@ -391,7 +391,7 @@ fn class_response_queries() -> Vec<(&'static str, CausalQuery, Vec<Eval>)> {
 fn temporal_class_response_identified_set_contains_the_structural_level() {
     const N: usize = 300;
     let mut columns = class_response_columns(N);
-    let mut noise = common::calibration::gaussian(0x20_2609);
+    let mut noise = common::measurement::gaussian(0x20_2609);
     for i in 1..N {
         columns[1][i] = 1.0 + 2.0 * columns[0][i - 1] + 0.6 * columns[2][i - 1] + 0.3 * noise();
     }

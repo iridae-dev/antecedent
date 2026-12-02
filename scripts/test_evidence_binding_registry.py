@@ -26,7 +26,7 @@ import evidence_manifests as manifests
 from test_evidence_reach import LIB, ROUTES, TEST, Workspace
 
 RECIPES = ("assurance/nix/evidence-target.nix", "assurance/nix/evidence-common.nix",
-           "assurance/measurement/calibration-release.nix")
+           "assurance/measurement/measurement-release.nix")
 POLICY = ("scripts/nix_evidence_policy.py", "scripts/compile_time_environment.py")
 PIN = {"release": "1.0.0", "commit": "0" * 40}
 ALPHA = (("measures_alpha", TEST, "assert!"), ("run", LIB, "match classify"),
@@ -57,7 +57,7 @@ class RegistryTests(Workspace):
 
     def record(self, key: str, executed) -> tuple[dict, str]:
         _, entries = self.earn(narrow=True, executed=executed)
-        binding = dict(kind="scientific", key=key, fingerprint="f" * 64, measurement=None)
+        binding = dict(kind="verification", key=key, fingerprint="f" * 64, measurement=None)
         manifest = dict(schema=manifests.SCHEMA, normalization=manifests.NORMALIZATION, record=binding,
                         compiler=PIN, analyzer="compiler-items-v1", inputs=entries, fallbacks=[],
                         whole_sources=[], declarations={})

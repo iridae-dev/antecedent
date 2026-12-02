@@ -11,7 +11,7 @@
 A record's manifest lists the inputs its measurement was bound to. Three of them bind
 more than the measurement can depend on:
 
-* a calibration measurement binds the whole body of every function its executed code
+* a measurement binds the whole body of every function its executed code
   names, transitively, through every dispatcher (`evidence_reach` says which of those
   it can enter);
 * a file an `include!` compiles in place, and the module file that includes it, were
@@ -84,9 +84,9 @@ from evidence_manifests import ANALYZER, Checker, canonical, digest, manifest_id
 from rust_items import ParseError, scope_entries
 
 ROOT = Path(__file__).resolve().parents[1]
-REGISTRIES = {"calibration": ("assurance/measurement/records.toml", "record"),
-              "scientific": ("assurance/verification/records.toml", "record"),
-              "probe": ("assurance/measurement/calibration_probe_attestations.toml", "attestation")}
+REGISTRIES = {"measurement": ("assurance/measurement/records.toml", "record"),
+              "verification": ("assurance/verification/records.toml", "record"),
+              "probe": ("assurance/measurement/measurement_probe_attestations.toml", "attestation")}
 # Whole-file reasons that mean "compiled in place", not "read as data".
 _COMPILED_WHOLE = ("no compiler module for this file", "module declaration of ")
 
@@ -515,9 +515,9 @@ def recipes_by_content(root: Path, checker: Checker, manifest: dict, inputs: lis
 
 def _sliced(kind: str, manifest: dict) -> bool:
     """Whether the record's executed regions came from a slice of its runs, so that it
-    binds the whole of every function its code names (a calibration measurement whose
+    binds the whole of every function its code names (a measurement whose
     replicates ran on the uninstrumented build)."""
-    return kind != "scientific" and "release" in (manifest.get("nix_build") or {})
+    return kind != "verification" and "release" in (manifest.get("nix_build") or {})
 
 
 def _plan(root: Path, checker: Checker, build: Build, bound: Bound, manifest: dict, test: str, sliced: bool):
@@ -610,9 +610,9 @@ def records(root: Path, kind: str) -> list[tuple[str, dict, str, str]]:
             ref = row.get("dependency_manifest")
             if not isinstance(ref, str):
                 continue
-            if category == "scientific":
-                bound = binding("scientific", row.get("test"), row.get("fingerprint"))
-            elif category == "calibration":
+            if category == "verification":
+                bound = binding("verification", row.get("test"), row.get("fingerprint"))
+            elif category == "measurement":
                 bound = measurement_binding(row)
             else:
                 bound = probe_binding(row)
@@ -622,7 +622,7 @@ def records(root: Path, kind: str) -> list[tuple[str, dict, str, str]]:
 
 def retained_regions(root: Path, log_dirs: list[Path]) -> dict[str, tuple[str, dict]]:
     """Record id -> (build output, executed regions) from retained measurement logs."""
-    from calibration_runner import BUILDS, record_runs
+    from measurement_runner import BUILDS, record_runs
     found: dict[str, tuple[str, dict]] = {}
     for log_dir in log_dirs:
         if not (log_dir / BUILDS).is_file():

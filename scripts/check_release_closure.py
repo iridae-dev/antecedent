@@ -11,8 +11,8 @@ failing fixture by scripts/test_check_release_closure.py:
     replay_identity_problems     replay identity holds for each artifact consumer
     attestation_problems         the candidate runs the inventory, which binds every manifest case
 
-Calibration is not a receipt: a measured coverage record annotates an interval and never
-closes or blocks a case (assurance/measurement/calibration_status.py lists what is owed). The rest of the
+Measurement is not a receipt: a measured coverage record annotates an interval and never
+closes or blocks a case (assurance/measurement/measurement_status.py lists what is owed). The rest of the
 closure receipts live beside what they enforce: the manifest checker owns "no planned case"
 and "no audit, limit, failed measurement or deferral closes a case"
 (scripts/check_acceptance_manifest.py), and scripts/ci_workflow.py owns the CI attestation.

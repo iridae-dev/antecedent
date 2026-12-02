@@ -89,7 +89,7 @@ fn cohort_of(population: &str) -> CohortBinding {
 }
 
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_published_cohort_mean_is_the_hand_weighted_mean() {
     const UNIT: &str = "cohort_decision.mean_contrast";
     antecedent::evidence_unit!("capability", UNIT);
@@ -121,7 +121,7 @@ fn the_published_cohort_mean_is_the_hand_weighted_mean() {
 }
 
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn a_cohort_of_another_population_is_published_only_under_a_declared_shift() {
     const UNIT: &str = "cohort_decision.declared_shift";
     antecedent::evidence_unit!("capability", UNIT);

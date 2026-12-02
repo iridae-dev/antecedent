@@ -21,7 +21,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import _temporal_capture_transfer as transfer
-import calibration_key_aliases as aliases
+import measurement_key_aliases as aliases
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -195,7 +195,7 @@ class TemporalTransfer(unittest.TestCase):
                 load(altered)
             (path / "build.json").write_bytes(raw)
             original_log = (path / "ordinary.log").read_bytes()
-            wrong_log = original_log + b'calibration-record {"measured_at":"old-source"}\n'
+            wrong_log = original_log + b'measurement-record {"measured_at":"old-source"}\n'
             (path / "ordinary.log").write_bytes(wrong_log)
             altered = copy.deepcopy(capture)
             altered["ordinary_capture"]["logs"]["ordinary.log"] = hashlib.sha256(
@@ -256,7 +256,7 @@ class TemporalTransfer(unittest.TestCase):
                 }
                 (path / name).write_text(
                     transfer.ORIGINAL_BINARY
-                    + "\ncalibration-record "
+                    + "\nmeasurement-record "
                     + json.dumps(value)
                     + "\ntest result: ok. 1 passed;\n",
                     encoding="utf-8",

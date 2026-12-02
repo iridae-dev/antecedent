@@ -48,7 +48,7 @@ def binding(kind: str, key: str, fingerprint: str, measurement=None) -> dict:
 
 
 def probe_binding(row: dict) -> dict:
-    result = binding('probe', row.get('record_id'), row.get('fingerprint'), row.get('calibration_sha'))
+    result = binding('probe', row.get('record_id'), row.get('fingerprint'), row.get('measurement_sha'))
     result.update({k: row.get(k) for k in ('sha', 'k', 'bound', 'result')})
     if 'measurement_digest' in row:
         result['measurement_digest'] = row['measurement_digest']
@@ -67,8 +67,8 @@ def python_measurement(record: dict) -> bool:
 
 def measurement_binding(record: dict) -> dict:
     if python_measurement(record):
-        raise ValueError("calibration requires a Rust assay")
-    return {**binding('calibration', record.get('id'), record.get('fingerprint'), record.get('calibration_sha')),
+        raise ValueError("measurement requires a Rust assay")
+    return {**binding('measurement', record.get('id'), record.get('fingerprint'), record.get('measurement_sha')),
             'measurement_digest': measurement_digest(record)}
 
 
@@ -192,7 +192,7 @@ class Snapshot:
         self.allowed_outputs = allowed_outputs if allowed_outputs is not None else {}
         self.nix_executed = False
         require_compile_environment(root)
-        fp = fp or Fingerprinter(root, platform=False, scientific_build=record.get('kind') == 'scientific')
+        fp = fp or Fingerprinter(root, platform=False, verification_build=record.get('kind') == 'verification')
         with fp.tracking() as used:
             parts = fp.parts(row)
         if record.get('fingerprint') is None:
@@ -214,7 +214,7 @@ class Snapshot:
         # names: another test's data, hashed with the directory, never an input of this target.
         self.unread_members = {p.resolve() for p in used.shared_tree_files
                                - used.declared_files - used.data_reads(test_crate)}
-        env_names = {'ANTECEDENT_SCIENTIFIC_FEATURES', *parts.get('env', {}).get('hashed', {})}
+        env_names = {'ANTECEDENT_VERIFICATION_FEATURES', *parts.get('env', {}).get('hashed', {})}
         wrong = noncanonical_environment(os.environ, env_names)
         if wrong:
             raise RuntimeError('evidence is earned in the canonical environment only; unset or reset: '
@@ -229,7 +229,7 @@ class Snapshot:
                 raise RuntimeError('the compiler does not match tools/evidence-analyzer/pin.toml')
         else:
             tools = nix_build['tools']
-            if (record.get('kind') not in ('scientific', 'calibration', 'probe')
+            if (record.get('kind') not in ('verification', 'measurement', 'probe')
                     or tools['rustc'] != checker.pin['release']
                     or tools['rustc_commit'] != checker.pin['commit']
                     or tools.get('host') not in PLATFORMS):
@@ -501,7 +501,7 @@ class Snapshot:
         objects.update(self.item_tables)
         record = self.manifest.get("record") or {}
         kind, key = record.get("kind"), record.get("key")
-        if kind in ("scientific", "calibration", "probe") and isinstance(key, str) and key:
+        if kind in ("verification", "measurement", "probe") and isinstance(key, str) and key:
             # The standing copy. A later run updates this file; the content address is only
             # the Nix output check.
             from claim_passes import pass_ref, write_pass
@@ -521,7 +521,7 @@ def build_analyzer(root: Path, output: Path) -> Path | None:
                             '-C', 'rpath=yes', '-o', str(driver)], cwd=root,
                            env={**os.environ, 'RUSTC_BOOTSTRAP': '1'}, capture_output=True, text=True)
     if built.returncode != 0:
-        print('scientific records: compiler inventory unavailable (rustup component add rustc-dev); '
+        print('verification records: compiler inventory unavailable (rustup component add rustc-dev); '
               'manifests keep complete source', flush=True)
         return None
     return driver
@@ -549,7 +549,7 @@ def _validated_build(root: Path, nix_build: dict) -> dict:
 def publish_executed(snapshot: Snapshot, built: dict, coverage: dict[str, set[tuple[int, int]]]) -> str:
     """Publish an evidence record that ran the Nix-built executable of `built`: bind it to
     that executable, keep only the items its run executed and what they depend on
-    (`coverage`), and store its manifest. Shared by scientific assertions and calibration
+    (`coverage`), and store its manifest. Shared by verification assertions and measurement
     measurements; returns the manifest's address."""
     from nix_artifact_identity import target_binary
     snapshot.mark_nix_executed(str(target_binary(built["artifact"])))

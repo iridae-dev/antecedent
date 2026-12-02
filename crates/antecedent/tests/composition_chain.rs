@@ -55,7 +55,7 @@ use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_prob::{
     ExternalPriorSource, ExternalPriorWeight, GaussianCoefficientPrior, PriorSet, PriorSpec,
 };
-use common::calibration::{
+use common::measurement::{
     Construction, CoverageSide, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, gaussian,
     grid_n, map_replicates, n_sim, stream_seed, uniform,
 };
@@ -508,8 +508,8 @@ const STRUCTURE_EFFECT_UNIT: &str = "measurement.measured_exposure_structure_eff
 /// interval is the measured-exposure structure-effect unit's product; the pooled structure
 /// posterior it is built on is a separate unit with its own assay.
 #[cfg(feature = "development")]
-#[doc = "antecedent-calibration-group 1970 grid"]
-#[doc = "antecedent-calibration-assay capability:measurement.measured_exposure_structure_effect measurement.measured_exposure_structure_effect.interval cov.average_effect.dag.bayesian.student_analytic.l95.pooled_imputation_posterior_interval.v2_validation_not_applicable.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-group 1970 grid"]
+#[doc = "antecedent-measurement-assay capability:measurement.measured_exposure_structure_effect measurement.measured_exposure_structure_effect.interval cov.average_effect.dag.bayesian.student_analytic.l95.pooled_imputation_posterior_interval.v2_validation_not_applicable.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn pooled_imputation_posterior_interval() {

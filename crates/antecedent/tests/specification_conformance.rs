@@ -100,7 +100,7 @@ fn estimator_contract() -> InterfaceContract {
             )
             .with_uncertainty(DistributionMeaning::CausalFunctionalPosterior)
             .with_calibration(CalibrationStatus::Measured {
-                record_id: "calibration-record-0001".into(),
+                record_id: "measurement-record-0001".into(),
             })
             .with_measurement_models([model_identity()])
             .with_evidence([source(2), source(3)])

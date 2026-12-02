@@ -36,5 +36,5 @@ test_sources = [
   "crates/antecedent/tests/temporal_path_transport_reference.rs (the sampled route against the same enumerated truth, the time-order refusal and the support unit)",
   "crates/antecedent/src/analysis/temporal_path_transport.rs (in-module test: the continuous chain recovers the planted path contrasts 2 and 7)",
   "python/tests/test_temporal_path_transport.py",
-  "crates/antecedent/tests/sampled_temporal_path_transport_calibration.rs",
+  "crates/antecedent/tests/sampled_temporal_path_transport_measurement.rs",
 ]

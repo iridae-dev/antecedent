@@ -3,8 +3,8 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![allow(clippy::cast_precision_loss, reason = "bounded diagnostic dimensions")]
-#[path = "common/calibration.rs"]
-mod calibration;
+#[path = "common/measurement.rs"]
+mod measurement;
 #[path = "../../antecedent-estimate/tests/common/candidate_calibration.rs"]
 mod candidate;
 use antecedent::analysis::recalc_cell::{

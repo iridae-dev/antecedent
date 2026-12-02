@@ -235,6 +235,6 @@ fn the_z_mechanism_program_identity_is_its_declared_inputs() {
     assert_ne!(base, identity(0.05, 0.2, Some(0.45)));
 }
 
-#[cfg(feature = "calibration-internal")]
-#[path = "common/calibration.rs"]
-mod calibration;
+#[cfg(feature = "measurement-internal")]
+#[path = "common/measurement.rs"]
+mod measurement;

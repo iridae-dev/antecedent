@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CLI regressions: the decision-exit report reads the one scientific registry."""
+"""CLI regressions: the decision-exit report reads the one verification registry."""
 
 from __future__ import annotations
 

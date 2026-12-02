@@ -1,4 +1,4 @@
-"""A pass/fail calibration gate pass is carried while nothing it executed changed."""
+"""A pass/fail measurement gate pass is carried while nothing it executed changed."""
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
@@ -14,7 +14,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import calibration_groups as groups
+import measurement_groups as groups
 import gate_carry as carry
 
 SHA = "a" * 40
@@ -25,7 +25,7 @@ FILES = [
 
 
 def row(name="g", files=FILES, passed=1, sha=SHA):
-    out = {"group": name, "passed": passed, "calibration_sha": sha}
+    out = {"group": name, "passed": passed, "measurement_sha": sha}
     if files is not None:
         out["executed_files"] = files
     return out
@@ -103,7 +103,7 @@ class GroupCarried(unittest.TestCase):
             patch.object(carry, "reviewed_receipts", return_value=reviews),
         ):
             self.assertTrue(carry.group_carried(receipt, changes)[0])
-            for path in (FILES[0], "Cargo.lock", fixture, "assurance/measurement/calibration_family_manifest.json"):
+            for path in (FILES[0], "Cargo.lock", fixture, "assurance/measurement/measurement_family_manifest.json"):
                 self.assertFalse(carry.group_carried(receipt, changes | {sha: frozenset({path})})[0])
             self.assertFalse(carry.group_carried(receipt[:1], changes)[0])
             self.assertFalse(carry.group_carried([receipt[0], row("g.p1", passed=2)], changes)[0])
@@ -116,12 +116,12 @@ class SelectSkipsCarriedGates(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             ledger = Path(tmp) / "gates.toml"
             ledger.write_text(
-                f'[[gate]]\ngroup = "crate__t"\npassed = 1\ncalibration_sha = "{SHA}"\nexecuted_files = ["x/y.rs"]\n',
+                f'[[gate]]\ngroup = "crate__t"\npassed = 1\nmeasurement_sha = "{SHA}"\nexecuted_files = ["x/y.rs"]\n',
                 encoding="utf-8",
             )
             unbound = groups.Group(2, "crate: other", False, False)
             carried = groups.Group(3, "crate: t", False, False)
-            suite = groups.Group(1, "suite_calibration: s", False, False)
+            suite = groups.Group(1, "suite_measurement: s", False, False)
             for group in [unbound, carried]:
                 group.evidence = "gate"
             with (

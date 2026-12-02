@@ -6,10 +6,10 @@
 
 #[path = "compiled_twins_randomized.rs"]
 mod compiled_twins_randomized;
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 #[path = "cross_world_edge_contrast.rs"]
 mod cross_world_edge_contrast;
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 #[path = "policy_python_parity.rs"]
 mod policy_python_parity;
 #[path = "posterior_boundaries_facade.rs"]

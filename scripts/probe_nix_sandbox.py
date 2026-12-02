@@ -3,7 +3,7 @@
 
 Negative results are not proof of a complete sandbox or daemon policy. The
 program creates and reads only its own temporary sentinel and uses a temporary
-loopback listener. It does not execute the project's scientific tests.
+loopback listener. It does not execute the project's verification tests.
 """
 from __future__ import annotations
 

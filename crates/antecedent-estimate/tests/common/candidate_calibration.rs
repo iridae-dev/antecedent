@@ -1,6 +1,6 @@
 //! Binding and independent sampling shared only by closed-candidate measurement suites.
 #![allow(dead_code, reason = "shared by several test binaries, each of which uses a subset")]
-use super::calibration::{Construction, CoverageTally, ScopeFacts};
+use super::measurement::{Construction, CoverageTally, ScopeFacts};
 use antecedent_core::CalibrationBasis;
 
 /// Read the candidate engine's own construction; no hand-declared test key.

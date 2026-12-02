@@ -58,7 +58,7 @@ use crate::support::units_generated;
 
 /// Calibration standing of the reported standard errors: the state of the policy-value unit.
 #[must_use]
-fn observational_policy_calibration() -> &'static str {
+fn observational_policy_measurement() -> &'static str {
     crate::support::unit_calibration(&crate::support::UnitRef::Capability(POLICY_UNIT))
 }
 
@@ -71,7 +71,7 @@ enum PolicyReadout {
 impl PolicyReadout {
     fn report_calibration(self) -> &'static str {
         match self {
-            Self::Live => observational_policy_calibration(),
+            Self::Live => observational_policy_measurement(),
             Self::Historical => LEGACY_WIRE_STATUS,
         }
     }

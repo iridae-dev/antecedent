@@ -5,8 +5,8 @@
 //! five-fold propensity/outcome fit sets, actual frozen-score consumer, no new CI.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![allow(clippy::cast_precision_loss, reason = "bounded diagnostic dimensions")]
-#[path = "common/calibration.rs"]
-mod calibration;
+#[path = "common/measurement.rs"]
+mod measurement;
 #[path = "../../antecedent-estimate/tests/common/candidate_calibration.rs"]
 mod candidate;
 use antecedent::analysis::recalc_cell::{
@@ -130,11 +130,11 @@ fn fit(n: usize, seed: u64) -> Option<Sample> {
 }
 
 #[test]
-#[ignore = "calibration: final measurement only"]
+#[ignore = "measurement: final measurement only"]
 fn generic_aipw_five_fold_known_target_score_precision() {
-    let n = calibration::grid_n(1000);
-    let seed = calibration::grid_seed(0xC2A5_0001);
-    let attempts: Vec<_> = (0..calibration::n_sim().max(2000))
+    let n = measurement::grid_n(1000);
+    let seed = measurement::grid_seed(0xC2A5_0001);
+    let attempts: Vec<_> = (0..measurement::n_sim().max(2000))
         .map(|rep| fit(n, seed.wrapping_add(u64::from(rep))))
         .collect();
     let failed = attempts.iter().filter(|a| a.is_none()).count();

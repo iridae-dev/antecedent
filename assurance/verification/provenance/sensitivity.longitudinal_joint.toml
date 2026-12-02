@@ -22,7 +22,7 @@ upstream_implementations_observed = []
 test_sources = [
   "crates/antecedent/tests/longitudinal_joint_sensitivity.rs",
   "python/tests/test_longitudinal_joint_sensitivity.py",
-  "crates/antecedent/tests/longitudinal_joint_sensitivity_calibration.rs",
+  "crates/antecedent/tests/longitudinal_joint_sensitivity_measurement.rs",
 ]
 
 [method_review]
@@ -70,6 +70,6 @@ sha256 = "f0b0927fb67987e094e4a342800895132827823c5feeab5d9febd58ca13a683d"
 
 [[method_review.artifacts]]
 role = "assertion"
-path = "crates/antecedent/tests/longitudinal_joint_sensitivity_calibration.rs"
+path = "crates/antecedent/tests/longitudinal_joint_sensitivity_measurement.rs"
 items = ["fn measure", "fn bind", "fn longitudinal_two_decision_joint_box_and_extrema_l95"]
 sha256 = "444c1e19d78205d4cd9ec4f02e698ceb07714f526a1c6a9540c3075d31246706"

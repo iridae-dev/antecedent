@@ -1,4 +1,4 @@
-//! Independently replayed, calibration-internal continuous Verma posterior candidate.
+//! Independently replayed, measurement-internal continuous Verma posterior candidate.
 //!
 //! The original point artifact supplies graph/count/checked general-ID binding.
 //! This additive envelope binds the raw-coordinate truncated Beta-kernel prior,

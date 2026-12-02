@@ -24,10 +24,10 @@ mod joint_law_propagation_facade_engineering;
 mod joint_panel_compiled;
 #[path = "joint_panel_workflow_engineering.rs"]
 mod joint_panel_workflow_engineering;
-#[path = "joint_response_calibration_engineering.rs"]
-mod joint_response_calibration_engineering;
-#[path = "joint_sensitivity_calibration_engineering.rs"]
-mod joint_sensitivity_calibration_engineering;
+#[path = "joint_response_measurement_engineering.rs"]
+mod joint_response_measurement_engineering;
+#[path = "joint_sensitivity_measurement_engineering.rs"]
+mod joint_sensitivity_measurement_engineering;
 #[path = "joint_sensitivity_lifecycle_engineering.rs"]
 mod joint_sensitivity_lifecycle_engineering;
 #[path = "joint_sensitivity_source_exact_engineering.rs"]
@@ -43,8 +43,8 @@ mod latency_tiers;
 #[cfg(feature = "development")]
 #[path = "latent_soft_intervention_engineering.rs"]
 mod latent_soft_intervention_engineering;
-#[path = "learned_continuous_bootstrap_calibration_engineering.rs"]
-mod learned_continuous_bootstrap_calibration_engineering;
+#[path = "learned_continuous_bootstrap_measurement_engineering.rs"]
+mod learned_continuous_bootstrap_measurement_engineering;
 #[path = "learned_continuous_lifecycle_engineering.rs"]
 mod learned_continuous_lifecycle_engineering;
 #[path = "linear_adjustment_route_evidence.rs"]
@@ -75,8 +75,8 @@ mod measured_exposure_known_truth_engineering;
 mod measurement_model_facade;
 #[path = "mechanism_composition_facade.rs"]
 mod mechanism_composition_facade;
-#[path = "mechanism_composition_interval_calibration_engineering.rs"]
-mod mechanism_composition_interval_calibration_engineering;
+#[path = "mechanism_composition_interval_measurement_engineering.rs"]
+mod mechanism_composition_interval_measurement_engineering;
 #[path = "mechanism_refit_bootstrap_construction_engineering.rs"]
 mod mechanism_refit_bootstrap_construction_engineering;
 #[path = "mediation_decomposition_validation_engineering.rs"]
@@ -93,22 +93,22 @@ mod missing_imputation_aipw_weighting;
 mod missing_imputation_estimator_families_engineering;
 #[path = "missing_imputation_routes.rs"]
 mod missing_imputation_routes;
-#[path = "missing_outcome_calibration_engineering.rs"]
-mod missing_outcome_calibration_engineering;
+#[path = "missing_outcome_measurement_engineering.rs"]
+mod missing_outcome_measurement_engineering;
 #[path = "missing_policy_support.rs"]
 mod missing_policy_support;
 #[path = "missing_policy_unmodelled_routes.rs"]
 mod missing_policy_unmodelled_routes;
-#[path = "mixture_interval_calibration_engineering.rs"]
-mod mixture_interval_calibration_engineering;
+#[path = "mixture_interval_measurement_engineering.rs"]
+mod mixture_interval_measurement_engineering;
 #[path = "mnar_sensitivity_facade.rs"]
 mod mnar_sensitivity_facade;
 #[path = "msm_sensitivity_decision.rs"]
 mod msm_sensitivity_decision;
 #[path = "multi_source_acceptance_engineering.rs"]
 mod multi_source_acceptance_engineering;
-#[path = "multilevel_interval_calibration_engineering.rs"]
-mod multilevel_interval_calibration_engineering;
+#[path = "multilevel_interval_measurement_engineering.rs"]
+mod multilevel_interval_measurement_engineering;
 #[path = "mz_transport_lifecycle.rs"]
 mod mz_transport_lifecycle;
 #[path = "named_composed_prior_engineering.rs"]

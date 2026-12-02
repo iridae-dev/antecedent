@@ -17,7 +17,7 @@ The test lanes are derived from the registries, never listed by hand:
                             cannot drift; --junit REPORT fails when a target that ran a test
                             in that nextest report would be dropped.
 
-Verification assertions run only through `assurance/verification/scientific_records.py run` (owed
+Verification assertions run only through `assurance/verification/verification_records.py run` (owed
 only); this module executes nothing. No command runs a measurement, a replay or
 a performance acceptance measurement.
 """
@@ -62,12 +62,12 @@ from evidence_kinds import (
 from provenance_links import method_review_problems, non_algorithm_review_problems
 from route_behaviour import load_stage_routes
 from test_evidence import (
-    calibration_discovery_problems,
+    measurement_discovery_problems,
     nextest_selection,
     python_test_declarations,
     python_test_markers,
-    registered_calibration_acceptance,
-    registered_calibration_simulations,
+    registered_measurement_acceptance,
+    registered_measurement_simulations,
     registered_rust_assertions,
     rust_test_declaration_problems,
     static_python_test,
@@ -126,7 +126,7 @@ def fixture_report(root: Path, path: Path) -> dict:
         not isinstance(roles, list)
         or not roles
         or any(
-            role not in ("software", "scientific", "statistical_smoke", "process")
+            role not in ("software", "verification", "statistical_smoke", "process")
             for role in roles
         )
     ):
@@ -221,9 +221,9 @@ def claim_rows(root: Path) -> list[dict]:
                             "external_oracle",
                             "limitations",
                             "coverage_records",
-                            "calibration",
-                            "calibration_reason",
-                            "calibration_evidence",
+                            "measurement",
+                            "measurement_reason",
+                            "measurement_evidence",
                             "known_truth_reference",
                             "evidence_fields",
                             "evidence_activity",
@@ -237,35 +237,35 @@ def claim_rows(root: Path) -> list[dict]:
                     ),
                 }
             )
-    calibration_acceptance = {
+    measurement_acceptance = {
         (path.relative_to(root).as_posix(), name)
         for path in root.glob("python/tests/test_*.py")
         for name, markers in python_test_markers(path).items()
         if "requires_measurement" in markers
     }
-    calibration_acceptance.update(
+    measurement_acceptance.update(
         (r["evidence_test"], r["evidence_assertion"])
-        for r in registered_calibration_acceptance(root)
+        for r in registered_measurement_acceptance(root)
     )
-    calibration_simulations = {
+    measurement_simulations = {
         (r["evidence_test"], r["evidence_assertion"])
-        for r in registered_calibration_simulations(root)
+        for r in registered_measurement_simulations(root)
     }
-    calibration_simulations.update(
+    measurement_simulations.update(
         (path.relative_to(root).as_posix(), name)
         for path in root.glob("python/tests/test_*.py")
         for name, markers in python_test_markers(path).items()
         if "measurement_simulation" in markers
     )
     for claim in claims:
-        if (claim.get("evidence_test"), claim.get("evidence_assertion")) in calibration_simulations:
-            claim["calibration_simulation"] = True
+        if (claim.get("evidence_test"), claim.get("evidence_assertion")) in measurement_simulations:
+            claim["measurement_simulation"] = True
         if (
             claim.get("evidence_test"),
             claim.get("evidence_assertion"),
-        ) in calibration_acceptance:
-            claim["evidence_activity"] = "calibration_acceptance"
-            claim["roles"] = evidence_roles(claim["evidence_kind"], "calibration_acceptance")
+        ) in measurement_acceptance:
+            claim["evidence_activity"] = "measurement_acceptance"
+            claim["roles"] = evidence_roles(claim["evidence_kind"], "measurement_acceptance")
     return claims
 
 
@@ -300,9 +300,9 @@ def fixture_load_problems(root: Path, claim: dict) -> list[str]:
 
 
 def software_claim_problems(claim: dict) -> list[str]:
-    """A claim without a scientific role must say what its evidence does not show."""
+    """A claim without a verification role must say what its evidence does not show."""
     if (
-        "scientific" not in claim["roles"]
+        "verification" not in claim["roles"]
         and claim["evidence_kind"] != "process_attested"
         and not str(claim.get("limitations", "")).strip()
     ):
@@ -325,7 +325,7 @@ MATRIX_CLAIMS = "assurance/support/claims.toml"
 def axis_coverage(claims: list[dict]) -> dict[str, dict[str, int]]:
     """Supported rows per graph class and inference, split by evidence role.
 
-    A cell with no scientific row is software coverage only; this is a map of
+    A cell with no verification row is software coverage only; this is a map of
     where evidence is thin, not a verdict on any row."""
     table: dict[str, dict[str, int]] = {}
     for claim in claims:
@@ -338,24 +338,24 @@ def axis_coverage(claims: list[dict]) -> dict[str, dict[str, int]]:
             for inference in selector.get("inference", ["*"])
         }
         for key in sorted(keys):
-            row = table.setdefault(key, {"rows": 0, "scientific": 0, "software_only": 0})
+            row = table.setdefault(key, {"rows": 0, "verification": 0, "software_only": 0})
             row["rows"] += 1
-            row["scientific" if "scientific" in claim["roles"] else "software_only"] += 1
+            row["verification" if "verification" in claim["roles"] else "software_only"] += 1
     return dict(sorted(table.items()))
 
 
 def build_report(root: Path) -> dict:
     root = root.resolve()
     claims = claim_rows(root)
-    calibration_acceptance = {
+    measurement_acceptance = {
         (path.relative_to(root).as_posix(), name)
         for path in root.glob("python/tests/test_*.py")
         for name, markers in python_test_markers(path).items()
         if "requires_measurement" in markers
     }
-    calibration_acceptance.update(
+    measurement_acceptance.update(
         (r["evidence_test"], r["evidence_assertion"])
-        for r in registered_calibration_acceptance(root)
+        for r in registered_measurement_acceptance(root)
     )
     fixture_paths = set(root.glob("assurance/verification/conformance/**/expected.json"))
     for claim in claims:
@@ -395,7 +395,7 @@ def build_report(root: Path) -> dict:
             )
         elif claim["evidence_kind"] not in EVIDENCE_KINDS:
             problems.append("unknown_evidence_kind")
-        if "scientific" in claim["roles"]:
+        if "verification" in claim["roles"]:
             for field in ("evidence_test", "evidence_assertion"):
                 if not claim.get(field):
                     problems.append(f"missing_{field}")
@@ -552,12 +552,12 @@ def build_report(root: Path) -> dict:
         text=True,
         check=False,
     )
-    def scientific_assertions():
+    def verification_assertions():
         return {
             (c.get("evidence_test"), c.get("evidence_assertion"))
             for c in claims
-            if "scientific" in c["roles"]
-            and c.get("evidence_activity") != "calibration_acceptance"
+            if "verification" in c["roles"]
+            and c.get("evidence_activity") != "measurement_acceptance"
             and c.get("evidence_test")
             and c.get("evidence_assertion")
         }
@@ -570,11 +570,11 @@ def build_report(root: Path) -> dict:
                 software_only_roles(f.get("evidence_roles")) for f in fixtures
             ),
         },
-        "scientific_propositions": {
-            "distinct_cited_assertions": len(scientific_assertions()),
-            "claims_with_scientific_role": sum(
-                "scientific" in c["roles"]
-                and c.get("evidence_activity") != "calibration_acceptance"
+        "verification_propositions": {
+            "distinct_cited_assertions": len(verification_assertions()),
+            "claims_with_verification_role": sum(
+                "verification" in c["roles"]
+                and c.get("evidence_activity") != "measurement_acceptance"
                 for c in claims
             ),
         },
@@ -583,8 +583,8 @@ def build_report(root: Path) -> dict:
             "claims": sum(c["registry"] == MATRIX_CLAIMS for c in claims),
         },
         "supported_axis_coverage": axis_coverage(claims),
-        "pending_calibration": {
-            "acceptance_assertions": len(calibration_acceptance),
+        "pending_measurement": {
+            "acceptance_assertions": len(measurement_acceptance),
             "status": "pending_frozen_candidate",
         },
         "evidence_gaps": {
@@ -602,7 +602,7 @@ def build_report(root: Path) -> dict:
         "commit": proc.stdout.strip(),
         "worktree_changes": status.stdout.splitlines(),
         "execution_verified": False,
-        "calibration": {
+        "measurement": {
             "branch_measurement": "pending_frozen_candidate",
             "measurements_run": False,
             "attestation_verified": False,
@@ -614,7 +614,7 @@ def build_report(root: Path) -> dict:
                 "evidence_assertion": name,
                 "status": "requires_attesting_frozen_branch_measurements",
             }
-            for path, name in sorted(calibration_acceptance)
+            for path, name in sorted(measurement_acceptance)
         ],
         "tests": tests,
         "claims": claims,
@@ -622,7 +622,7 @@ def build_report(root: Path) -> dict:
         "provenance": provenance,
         "route_registry": route_rows,
         "doctest_sources": doctests,
-        "scientific_test_registry_findings": scientific_test_problems(root),
+        "verification_test_registry_findings": scientific_test_problems(root),
         "route_evidence_ledger_findings": (
             check_evidence_ledger.problems(
                 load_toml(root / "assurance/verification/evidence_ledger.toml").get("cell", []),
@@ -640,7 +640,7 @@ def render(report: dict) -> str:
         "# Evidence and provenance audit",
         "",
         (
-            "Source inventory only: execution, source independence, citations and calibration "
+            "Source inventory only: execution, source independence, citations and measurement "
             "are not certified by this report."
         ),
         "",
@@ -651,7 +651,7 @@ def render(report: dict) -> str:
             f"fixtures: {len(report['fixtures'])}; provenance records: {len(report['provenance'])}."
         ),
         "",
-        "Calibration is pending the frozen candidate. No measurements or replays run.",
+        "Measurement is pending the frozen candidate. No measurements or replays run.",
         "",
         "## Evidence kinds (registry declarations; execution is separate)",
         "",
@@ -678,11 +678,11 @@ def render(report: dict) -> str:
         "",
         f"- Software coverage: {partition['software_coverage']['claims_with_software_role']} claims with a software role; "
         f"{partition['software_coverage']['software_only_fixtures']} software-only fixtures.",
-        f"- Scientific propositions: {partition['scientific_propositions']['distinct_cited_assertions']} distinct cited assertions "
-        f"({partition['scientific_propositions']['claims_with_scientific_role']} claims); declarations, not verified execution or independence.",
-        f"- Supported claims: {partition['supported_claims']['claims']} rows in {partition['supported_claims']['registry']}; a supported row is not calibration.",
-        f"- Pending calibration: {partition['pending_calibration']['acceptance_assertions']} acceptance assertions; "
-        f"{partition['pending_calibration']['status']}; no measurements or attestations are made here.",
+        f"- Verification propositions: {partition['verification_propositions']['distinct_cited_assertions']} distinct cited assertions "
+        f"({partition['verification_propositions']['claims_with_verification_role']} claims); declarations, not verified execution or independence.",
+        f"- Supported claims: {partition['supported_claims']['claims']} rows in {partition['supported_claims']['registry']}; a supported row is not measurement.",
+        f"- Pending measurement: {partition['pending_measurement']['acceptance_assertions']} acceptance assertions; "
+        f"{partition['pending_measurement']['status']}; no measurements or attestations are made here.",
         f"- Evidence gaps: {partition['evidence_gaps']['claims_with_gaps']} claims and "
         f"{partition['evidence_gaps']['fixtures_with_gaps']} fixtures with gaps; "
         f"{partition['evidence_gaps']['oracle_origin_unrecorded']} with unrecorded oracle origin.",
@@ -690,10 +690,10 @@ def render(report: dict) -> str:
     thin = [
         f"{key} ({v['software_only']} of {v['rows']})"
         for key, v in partition["supported_axis_coverage"].items()
-        if v["scientific"] == 0
+        if v["verification"] == 0
     ]
     lines.append(
-        "- Supported graph-class/inference cells with no scientific row: "
+        "- Supported graph-class/inference cells with no verification row: "
         + (", ".join(thin) if thin else "none")
         + "."
     )
@@ -709,7 +709,7 @@ def render(report: dict) -> str:
         "",
         "## Software-only fixture propositions",
         "",
-        "These declarations supply no independent numerical truth or calibration support.",
+        "These declarations supply no independent numerical truth or measurement support.",
         "",
     ]
     for f in software_fixtures:
@@ -765,21 +765,21 @@ def render(report: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-SCIENTIFIC_TESTS = "assurance/verification/generated/verification_tests.toml"
+VERIFICATION_TESTS = "assurance/verification/generated/verification_tests.toml"
 VERIFICATION_BASES = ("declares", "returns")
 
 
-PYTHON_NOT_SCIENTIFIC = "scientific assertions must exercise the Rust producer in a Rust test"
+PYTHON_NOT_VERIFICATION = "verification assertions must exercise the Rust producer in a Rust test"
 
 
 def scientific_test_problems(root: Path) -> list[str]:
     """Findings in the derived verification tests (scripts/verification_tests.py)."""
-    path = root / SCIENTIFIC_TESTS
+    path = root / VERIFICATION_TESTS
     if not path.is_file():
         return []
     problems, seen = [], set()
     for i, row in enumerate(_repo.load_toml(path).get("test", [])):
-        where = f"{SCIENTIFIC_TESTS}[{i}]"
+        where = f"{VERIFICATION_TESTS}[{i}]"
         test, name = row.get("evidence_test"), row.get("evidence_assertion")
         if not isinstance(test, str) or not test or not isinstance(name, str) or not name:
             problems.append(f"{where}: evidence_test and evidence_assertion are required")
@@ -808,26 +808,26 @@ def scientific_test_problems(root: Path) -> list[str]:
             problems.extend(f"{where}: {p}" for p in rust_test_declaration_problems(
                 source, name, True, allow_ignored=True))
         elif source.suffix == ".py":
-            problems.append(f"{where}: {PYTHON_NOT_SCIENTIFIC}")
+            problems.append(f"{where}: {PYTHON_NOT_VERIFICATION}")
         else:
-            problems.append(f"{where}: only Rust tests can be scientific")
+            problems.append(f"{where}: only Rust tests can be verification")
     return problems
 
 
-def registered_scientific_tests(root: Path) -> list[dict]:
+def registered_verification_tests(root: Path) -> list[dict]:
     """The derived verification tests; any finding raises."""
     problems = scientific_test_problems(root)
     if problems:
         raise ValueError("invalid derived verification tests:\n" + "\n".join(problems))
-    path = root / SCIENTIFIC_TESTS
+    path = root / VERIFICATION_TESTS
     if not path.is_file():
         return []
     return [
         {
-            "id": f"{SCIENTIFIC_TESTS}::{row['evidence_test']}::{row['evidence_assertion']}",
+            "id": f"{VERIFICATION_TESTS}::{row['evidence_test']}::{row['evidence_assertion']}",
             "evidence_test": row["evidence_test"],
             "evidence_assertion": row["evidence_assertion"],
-            "roles": ["scientific"],
+            "roles": ["verification"],
             "fixtures": sorted(set(row.get("fixtures", []))),
             "basis": list(row["basis"]),
         }
@@ -835,29 +835,29 @@ def registered_scientific_tests(root: Path) -> list[dict]:
     ]
 
 
-def scientific_rows(claims: list[dict], registered: list[dict] | tuple = ()) -> list[dict]:
+def verification_rows(claims: list[dict], registered: list[dict] | tuple = ()) -> list[dict]:
     """Deduplicate assertions, not claims; each claim retains its own audit links.
 
-    `registered` are the derived verification tests: scientific exactly like a cited
+    `registered` are the derived verification tests: verification exactly like a cited
     assertion, with the fixtures their sources name."""
     found = {}
     incomplete, python = [], []
     for row in registered:
         if not row["evidence_test"].endswith(".rs"):
-            raise ValueError(f"{PYTHON_NOT_SCIENTIFIC}: {row['evidence_test']}")
+            raise ValueError(f"{PYTHON_NOT_VERIFICATION}: {row['evidence_test']}")
         entry = found.setdefault(
             (row["evidence_test"], row["evidence_assertion"]),
             {**row, "roles": [], "fixtures": []},
         )
-        entry["roles"] = sorted(set(entry["roles"]) | {"scientific"})
+        entry["roles"] = sorted(set(entry["roles"]) | {"verification"})
         entry["fixtures"] = sorted(set(entry["fixtures"]) | set(row.get("fixtures", [])))
     for row in claims:
-        if "scientific" not in row["roles"]:
+        if "verification" not in row["roles"]:
             continue
-        if row.get("calibration_simulation"):
+        if row.get("measurement_simulation"):
             incomplete.append(f"{row.get('evidence_test')}::{row.get('evidence_assertion')}")
             continue
-        if row.get("evidence_activity") == "calibration_acceptance":
+        if row.get("evidence_activity") == "measurement_acceptance":
             continue
         path, assertion = row.get("evidence_test"), row.get("evidence_assertion")
         if path and assertion and not path.endswith(".rs"):
@@ -875,7 +875,7 @@ def scientific_rows(claims: list[dict], registered: list[dict] | tuple = ()) -> 
                 },
             )
             # Every claim citing the assertion contributes its roles and its
-            # declared fixtures/oracles; scientific_records fingerprints them.
+            # declared fixtures/oracles; verification_records fingerprints them.
             entry["roles"] = sorted(set(entry["roles"]) | set(row["roles"]))
             declared = {
                 f for f in (row.get("known_truth_fixture"), row.get("external_oracle"))
@@ -883,12 +883,12 @@ def scientific_rows(claims: list[dict], registered: list[dict] | tuple = ()) -> 
             }
             entry["fixtures"] = sorted(set(entry["fixtures"]) | declared)
     if python:
-        raise ValueError(f"{PYTHON_NOT_SCIENTIFIC}: " + ", ".join(sorted(python)))
+        raise ValueError(f"{PYTHON_NOT_VERIFICATION}: " + ", ".join(sorted(python)))
     if incomplete:
-        raise ValueError("scientific evidence incomplete: calibration simulations were not run: "
+        raise ValueError("verification evidence incomplete: measurement simulations were not run: "
                          + ", ".join(sorted(set(incomplete))))
     if not found:
-        raise ValueError("scientific selection is empty")
+        raise ValueError("verification selection is empty")
     return list(found.values())
 
 
@@ -913,39 +913,39 @@ def grouped_selection(rows: list[dict]) -> list[str]:
 
 
 def calibration_rows(root: Path) -> list[dict]:
-    from calibration_source_groups import source_groups
+    from measurement_source_groups import source_groups
 
     source_rows = [
         {"crate": group["package"], "cargo_target": group["target"], "libtest_name": test}
         for group in source_groups(root).values()
         for test in group["tests"]
     ]
-    return registered_calibration_acceptance(root) + registered_calibration_simulations(root) + source_rows
+    return registered_measurement_acceptance(root) + registered_measurement_simulations(root) + source_rows
 
 
-def all_scientific_rows(root: Path) -> list[dict]:
+def all_verification_rows(root: Path) -> list[dict]:
     """The deduplicated Rust assertions eligible for scientific standing."""
     import gate_support
 
     cited = [row for row in gate_support.cited_checks(root.resolve()) if row["evidence_test"].endswith(".rs")]
-    registered = registered_scientific_tests(root) + cited
-    return scientific_rows(claim_rows(root.resolve()), registered)
+    registered = registered_verification_tests(root) + cited
+    return verification_rows(claim_rows(root.resolve()), registered)
 
 
-def scientific_rust_rows(root: Path) -> list[dict]:
-    rows = all_scientific_rows(root)
+def verification_rust_rows(root: Path) -> list[dict]:
+    rows = all_verification_rows(root)
     selected = [(r["evidence_test"], r["evidence_assertion"])
                 for r in rows if r["evidence_test"].endswith(".rs")]
     rust = registered_rust_assertions(selected, root, isolated=frozenset(selected))
     if not rust:
-        raise ValueError("scientific Rust selection is empty")
+        raise ValueError("verification Rust selection is empty")
     return rust
 
 
-def recorded_scientific_rows(root: Path) -> list[dict]:
-    """Every Rust test that holds a scientific record, from its `crate::target::path` selector.
+def recorded_verification_rows(root: Path) -> list[dict]:
+    """Every Rust test that holds a verification record, from its `crate::target::path` selector.
 
-    A recorded pass is scientific evidence whether or not a claim currently cites the test."""
+    A recorded pass is verification evidence whether or not a claim currently cites the test."""
     path = root / "assurance" / "verification" / "records.toml"
     rows = []
     for record in (_repo.load_toml(path).get("record", []) if path.is_file() else []):
@@ -1024,20 +1024,20 @@ def _recorded_lib_libtest_name(root: Path, crate: str, parts: list[str]) -> str 
 
 
 def engineering_filter_lines(root: Path) -> list[str]:
-    """The nextest default-filter: every Rust test that is neither calibration nor scientific.
+    """The nextest default-filter: every Rust test that is neither measurement nor verification.
 
-    Scientific covers the cited and registered assertions and every test holding a scientific record."""
-    calibration = grouped_selection(calibration_rows(root))
-    scientific = grouped_selection(scientific_rust_rows(root) + recorded_scientific_rows(root))
-    if not calibration:
-        raise ValueError("calibration selection is empty")
+    Verification covers the cited and registered assertions and every test holding a verification record."""
+    measurement = grouped_selection(calibration_rows(root))
+    verification = grouped_selection(verification_rust_rows(root) + recorded_verification_rows(root))
+    if not measurement:
+        raise ValueError("measurement selection is empty")
 
     def block(clauses: list[str]) -> list[str]:
         return ["not ("] + [f"  {c}{' or' if i < len(clauses) - 1 else ''}" for i, c in enumerate(clauses)] + [")"]
 
-    lines = block(calibration)
+    lines = block(measurement)
     lines[-1] = ") and"
-    return lines + block(scientific)
+    return lines + block(verification)
 
 
 def engineering_filter(root: Path) -> str:
@@ -1473,23 +1473,23 @@ def main() -> int:
         return 0
     if args.command in ("rust-measurement-filter", "rust-measurement-simulation-filter"):
         rows = (
-            registered_calibration_acceptance(REPO_ROOT)
+            registered_measurement_acceptance(REPO_ROOT)
             if args.command == "rust-measurement-filter"
-            else registered_calibration_simulations(REPO_ROOT)
+            else registered_measurement_simulations(REPO_ROOT)
         )
         if not rows:
-            raise ValueError("calibration selection is empty")
+            raise ValueError("measurement selection is empty")
         if args.listing:
-            problems = calibration_discovery_problems(rows, json.loads(args.listing.read_text(encoding="utf-8")))
+            problems = measurement_discovery_problems(rows, json.loads(args.listing.read_text(encoding="utf-8")))
             if problems:
                 print("\n".join(problems), file=sys.stderr)
                 return 1
         print(nextest_selection(rows))
         return 0
     if args.command == "verification-filter":
-        rust_rows = scientific_rust_rows(REPO_ROOT)
+        rust_rows = verification_rust_rows(REPO_ROOT)
         if args.listing:
-            problems = calibration_discovery_problems(rust_rows, json.loads(args.listing.read_text(encoding="utf-8")))
+            problems = measurement_discovery_problems(rust_rows, json.loads(args.listing.read_text(encoding="utf-8")))
             if problems:
                 print("\n".join(problems), file=sys.stderr)
                 return 1
@@ -1508,7 +1508,7 @@ def main() -> int:
                 for p in report["provenance"]
             )
             or bool(report["route_evidence_ledger_findings"])
-            or bool(report["scientific_test_registry_findings"])
+            or bool(report["verification_test_registry_findings"])
         )
     )
 

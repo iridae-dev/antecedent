@@ -1,6 +1,6 @@
 # Development
 
-This page is the contributor and maintainer reference for the checks that guard the repository: what CI runs, which gate to run locally for which change, how scientific and calibration records are earned, and how a release is cut. Read [CONTRIBUTING.md](https://github.com/iridae-dev/antecedent/blob/v3.1.0/CONTRIBUTING.md) first for the clone-to-pull-request path. [How Antecedent checks its scientific methods](guides/scientific-verification.md) explains how provenance, independent references, executing assertions and calibration support a claim; this page describes the procedures that maintain that evidence.
+This page is the contributor and maintainer reference for the checks that guard the repository: what CI runs, which gate to run locally for which change, how verification and measurement records are earned, and how a release is cut. Read [CONTRIBUTING.md](https://github.com/iridae-dev/antecedent/blob/v3.1.0/CONTRIBUTING.md) first for the clone-to-pull-request path. [How Antecedent checks its scientific methods](guides/scientific-verification.md) explains how provenance, independent references, executing assertions and measurement support a claim; this page describes the procedures that maintain that evidence.
 
 Names: the product is **Antecedent**. The Python distribution and import name is `antecedent`. The Rust
 facade crate is `antecedent` (`cargo add antecedent`); the supporting crates are `antecedent-*` on
@@ -12,7 +12,7 @@ crates.io.
 | Understand what CI runs and in what order | [CI vs local gates](#ci-vs-local-gates) |
 | Run one gate for a focused change | [Gates (local)](#gates-local), [Public API snapshots](#public-api-snapshots), [Python lint / types](#python-lint-types), [Native extension builds](#native-extension-builds) |
 | Choose the kind of test, or check the performance, feature and dependency rules | [Tests that matter](#tests-that-matter), [Performance rules](#performance-rules-merge-blockers), [Feature flags](#feature-flags), [Unsafe / deps](#unsafe-deps) |
-| Earn or check a scientific record | [Recorded scientific tests](#recorded-scientific-tests), [Earning platforms](#earning-platforms) |
+| Earn or check a verification record | [Recorded verification tests](#recorded-scientific-tests), [Earning platforms](#earning-platforms) |
 | Measure, probe or check a coverage record | [Coverage records](#coverage-records) |
 | Bump the version, cut and publish a release | [Versions](#versions), [Release candidates](#release-candidates), [Releases](#releases), [crates.io (Rust)](#cratesio-rust) |
 
@@ -33,7 +33,7 @@ python scripts/build_python_api_docs.py site/python
 mkdocs serve
 ```
 
-These are the checks the `docs` workflow (`.github/workflows/docs.yml`) runs on every pull request, against a wheel it builds from the commit; it then verifies the built HTML with `python scripts/check_docs_site.py site`. `scripts/run_doc_examples.py` executes the documented Python snippets and embedded examples against the installed package. Notebook rendering executes setup cells and code in real isolated kernels. It produces HTML in `target/doc-notebook-previews`; source notebooks keep no saved outputs. Avoid running calibration or release-registry generators just to preview prose. The publication manifest (`scripts/docs_publication.toml`) keeps evidence-linked sources at their paths and out of the published site. See [documentation sources](https://github.com/iridae-dev/antecedent/blob/v3.1.0/docs/README.md) for editorial conventions.
+These are the checks the `docs` workflow (`.github/workflows/docs.yml`) runs on every pull request, against a wheel it builds from the commit; it then verifies the built HTML with `python scripts/check_docs_site.py site`. `scripts/run_doc_examples.py` executes the documented Python snippets and embedded examples against the installed package. Notebook rendering executes setup cells and code in real isolated kernels. It produces HTML in `target/doc-notebook-previews`; source notebooks keep no saved outputs. Avoid running measurement or release-registry generators just to preview prose. The publication manifest (`scripts/docs_publication.toml`) keeps evidence-linked sources at their paths and out of the published site. See [documentation sources](https://github.com/iridae-dev/antecedent/blob/v3.1.0/docs/README.md) for editorial conventions.
 
 `scripts/example_coverage.py` prints, for every example-catalog entry, whether each of its Python, Rust and notebook sources is executed, compiled only, or skipped and why. It reads what the runners select (the Python suite, the documentation build and the Rust example suite) and runs nothing; `--check` fails on a source no runner selects unless its catalog entry states the reason in an `unexecuted` table.
 
@@ -50,7 +50,7 @@ the rows of `engineering/gates.toml`, run in parallel, with every failure report
 `python3 scripts/gates.py check-ci` (a static check) fails unless every section has a CI job that runs
 exactly that command. The other jobs run the build and test sections of `scripts/gate_release.sh`.
 Cheap checks come first and the record-currency job last. CI executes no verification assertion and no
-calibration measurement:
+measurement:
 
 0. **`static`** — engineering checks that read source; no build and no test: the DCO sign-off of every
    commit (a step of the CI job, not of the gate), rustfmt, lint allows, crate ownership, the test
@@ -64,7 +64,7 @@ calibration measurement:
    and the crates.io publish dry-run on a pull request that changes a crate manifest or the
    publish scripts). The fuzz targets are built and run on a development machine with
    `bash scripts/fuzz.sh`, not in CI.
-2. **Engineering tests** — tests of the software with no scientific claim. **`rust`** (the
+2. **Engineering tests** — tests of the software with no verification claim. **`rust`** (the
    engineering nextest selection and doctests; the facade and remaining packages run in parallel on
    Ubuntu, both also on macOS after merge), **`development`** (the development build that runs
    `not_supported` routes), **`python-lint`** (Ruff, mypy, script tests, then pytest without the
@@ -77,7 +77,7 @@ calibration measurement:
    (`bash scripts/test.sh`) and committed with it.
 4. **Release candidate** — `scripts/gate_release_candidate.sh`, run locally (below): the CI-run
    check, the record-currency checks, scale cases and the installed wheel. It re-runs no
-   scientific assertion.
+   verification assertion.
 
 Running `scripts/gate_release.sh` without `--section` executes tiers 0 to 3 locally in order.
 
@@ -99,7 +99,7 @@ on its own (its command is in `engineering/gates.toml`). The remaining steps of
 
 ```bash
 bash scripts/gate_public_api.sh   # published crates' public items match release/public_api/*.txt
-bash scripts/test.sh                  # engineering, then owed verification and owed calibration
+bash scripts/test.sh                  # engineering, then owed verification and owed measurement
 bash assurance/measurement.sh   # coverage / CI Type I: measure what is not current, collect, print the status
 bash scripts/gate_release.sh       # every section in tier order
 bash scripts/gate_python_lint.sh   # local equivalent of the CI lint/type checks
@@ -165,7 +165,7 @@ unoptimized (`ANTECEDENT_ALLOW_DEBUG_NATIVE=1` opts out deliberately).
 |------|------|
 | Unit / property | Algorithm invariants, graph witnesses, numeric edge cases |
 | Conformance | Frozen fixtures vs expected outputs (`assurance/verification/conformance/`) |
-| Measurement | Coverage / Type I / null FPR (`assurance/measurement/calibration_groups.toml`, measured locally by `assurance/measurement.sh`) |
+| Measurement | Coverage / Type I / null FPR (`assurance/measurement/measurement_groups.toml`, measured locally by `assurance/measurement.sh`) |
 | Cross-language | Python bindings exercise the same semantics |
 | Criterion benches | Designated hot paths; release gate locally and in CI |
 | Fuzz | Parsers / graph / artifact surfaces under `assurance/fuzz/`, run locally by `scripts/fuzz.sh` |
@@ -203,7 +203,7 @@ Ingest and exchange adapters are optional features and never reshape core types.
 The `development` feature (and `scripts/dev_python.sh` for Python, which
 installs a development build and checks `antecedent.build_flavor()`) turns the
 support gate into a recorder: a route that lacks provenance or an independent
-scientific check runs instead of refusing, and its result carries `would_refuse`
+verification check runs instead of refusing, and its result carries `would_refuse`
 (the `not_supported` code, the detail and the missing evidence). A unit with an
 admitted compile recipe is supported in a development build whatever the
 currency of its records, for status, lookups and every gate; while its records
@@ -227,7 +227,7 @@ New `unsafe` needs justification in review. Dependency and license policy: ADR 0
 
 ## Recorded verification tests
 
-The verification assertions (those whose claims carry the `scientific` role, plus the tests that declare
+The verification assertions (those whose claims carry the `verification` role, plus the tests that declare
 or return a unit, derived into `assurance/verification/generated/verification_tests.toml`; measurement simulations and acceptance measurements are excluded)
 are recorded in `assurance/verification/records.toml`: per assertion, its exact selector, roles, the
 commit it passed at, a fingerprint of its dependencies and the time. While the fingerprint still
@@ -267,7 +267,7 @@ policy id, Nix system, build recipes, sandbox rule and reviewed compile-time reg
 | `aarch64-unknown-linux-gnu` | `aarch64-linux` | `nix-linux-sandbox-audit-v1` | `assurance/nix/compile-time-reviewed.aarch64-unknown-linux-gnu.json` |
 
 **Earning.** The commands are the same on every platform (`bash scripts/test.sh`,
-`bash assurance/measurement.sh`, `python3 assurance/measurement/calibration_probe.py`), and the tree holds
+`bash assurance/measurement.sh`, `python3 assurance/measurement/measurement_probe.py`), and the tree holds
 each platform's whole policy: pinned toolchain archives, recipes and reviewed registry. Earning
 selects the policy of the host it runs on and refuses, before building, on a host with no
 reviewed policy. `python3 scripts/evidence_platforms.py status` prints the host's policy and
@@ -308,9 +308,9 @@ refuses a receipt whose fields disagree.
 **On a machine of another platform.** You can check that the record is current: currency compares
 source fingerprints, the compiler pin, `Cargo.lock` and the record's own platform registry, all
 read from the repository, so the answer is the same on every host
-(`scientific_records.py status --check`, `calibration_status.py --check`). You cannot replay it. A
+(`verification_records.py status --check`, `measurement_status.py --check`). You cannot replay it. A
 coverage record's replicate digests are bit-exact and depend on the platform's math library, so
-`calibration_probe.py` does not run a record earned elsewhere and reports
+`measurement_probe.py` does not run a record earned elsewhere and reports
 `earned on <platform>; this host (<host>) cannot replay its digests`, never a mismatch; a probe
 attestation covers only a measurement of its own platform. A record that a change makes owed is
 re-earned on the platform of whoever makes the change, and then names that platform.
@@ -318,8 +318,8 @@ re-earned on the platform of whoever makes the change, and then names that platf
 ## Coverage records
 
 `assurance/measurement/records.toml` holds only measurements. Each row is a
-`calibration-record` line a coverage test emitted through
-`CoverageTally::for_record` (`crates/antecedent/tests/common/calibration.rs`),
+`measurement-record` line a coverage test emitted through
+`CoverageTally::for_record` (`crates/antecedent/tests/common/measurement.rs`),
 keyed with the construction the runtime reports for the execution it scored,
 and stamped with the commit it was measured at. The runtime claim and the
 independent consumer both match a reported interval against these rows through
@@ -330,9 +330,9 @@ interval `calibrated`.
 
 A record's scope is a measured range of row counts, not one row count. Every
 record-keyed design draws its sample size through `SampleGrid`
-(`crates/antecedent/tests/common/calibration.rs`), and the gate runs each
+(`crates/antecedent/tests/common/measurement.rs`), and the gate runs each
 record-emitting group once per grid point with
-`ANTECEDENT_CALIBRATION_GRID_POINT=0|1|2`:
+`ANTECEDENT_MEASUREMENT_GRID_POINT=0|1|2`:
 
 | grid | points | used for |
 | --- | --- | --- |
@@ -359,9 +359,9 @@ coverage; outside the range it is `outside_measured_scope` /
 `sample_size_outside_measured_range`. Nothing is extrapolated.
 
 A boundary record can recover the passing part of its range, but only from an
-independent confirmation. `ANTECEDENT_CALIBRATION_CONFIRMATION=1` (the gate's
+independent confirmation. `ANTECEDENT_MEASUREMENT_CONFIRMATION=1` (the gate's
 confirmation mode, run at the grid points that passed, for example with
-`ANTECEDENT_CALIBRATION_GRID_POINTS="1 2"`) measures the same designs again
+`ANTECEDENT_MEASUREMENT_GRID_POINTS="1 2"`) measures the same designs again
 with a second fixed seed salt, so no replicate is shared with the first
 measurement, and writes `<group>.p<k>.confirm.log` (and `.confirm.recheck.log`)
 whose lines carry `"confirmation": true`. The collector keeps those tallies
@@ -377,7 +377,7 @@ axis, the attestation and the scope checks unchanged), governed by the lowest
 coverage over those points in the measurement and the confirmation, and it
 reports that range as the scope. A row count in the failing region, or between
 it and the range, is still `measured_below_nominal` / `boundary_record`.
-`assurance/measurement/calibration_status.py --check` checks that the stated range is exactly what the
+`assurance/measurement/measurement_status.py --check` checks that the stated range is exactly what the
 grid and the confirmation establish.
 
 `antecedent_io_core::calibration::resolve_passing_range(record, rows)` says why a
@@ -401,16 +401,16 @@ from the gate's own deterministic seeds: the band is a change detector around
 the measured level, not a claim about the true coverage. A gated design that
 fails at one point is named the boundary it measures the same way.
 
-A wiring smoke run (`ANTECEDENT_CALIBRATION_SMOKE=1` with a small
-`ANTECEDENT_CALIBRATION_NSIM`) never gates and flags its lines
+A wiring smoke run (`ANTECEDENT_MEASUREMENT_SMOKE=1` with a small
+`ANTECEDENT_MEASUREMENT_NSIM`) never gates and flags its lines
 `"smoke": true`. The collector refuses them except with
 `--smoke --log-dir <dir> --out <scratch.toml>`, which writes a scratch registry
 and never touches `assurance/measurement/records.toml`.
 
-### Two flows: engineering and calibration
+### Two flows: engineering and measurement
 
-Engineering and calibration are separate flows. A measurement is made on a development machine
-and never in CI; CI fails while a coverage record is owed (`calibration_status.py --check`), but
+Engineering and measurement are separate flows. A measurement is made on a development machine
+and never in CI; CI fails while a coverage record is owed (`measurement_status.py --check`), but
 calibration status never changes support or refuses a route. See [Earning and checking the records](guides/scientific-verification.md#earning-and-checking-the-records).
 
 The measurement is deterministic: every replicate's data and resamples come
@@ -424,10 +424,10 @@ everything the test depends on: the sources of the workspace crates in its
 dependency closure, the test file with its helpers and the DGP file, `Cargo.lock`
 and the workspace manifest, the toolchain and compiler, embedded and declared
 inputs (`assurance/fingerprint_inputs.toml`), build scripts, the build configuration
-and `ANTECEDENT_*` values. The scientific records use the same manifests; the full
+and `ANTECEDENT_*` values. The verification records use the same manifests; the full
 list is in [Earning and checking the records](guides/scientific-verification.md#earning-and-checking-the-records).
 
-**Status.** `python3 assurance/measurement/calibration_status.py status` classifies every
+**Status.** `python3 assurance/measurement/measurement_status.py status` classifies every
 record in `assurance/measurement/records.toml`:
 
 - `current` — the record's dependency manifest (written by the collector when it
@@ -441,13 +441,13 @@ record in `assurance/measurement/records.toml`:
 
 A record without a dependency manifest is never current through its
 measurement. `status --owed` prints the ids that are not current, `status --json`
-the counts and per-record status. `status` always exits 0; `calibration_status.py --check`
+the counts and per-record status. `status` always exits 0; `measurement_status.py --check`
 exits 1 while any item is flagged and is what CI and the release candidate run. The runtime snapshot of attesting record ids is the
 `current` set.
 
 ### Measuring
 
-See [calibration runtime and evidence reuse](../assurance/measurement/calibration-runtime.md) for the
+See [measurement runtime and evidence reuse](../assurance/measurement/measurement-runtime.md) for the
 measured runtime audit, scheduling fixes, prefix-extension limits and shared
 resource budgeting.
 
@@ -458,41 +458,41 @@ bash assurance/measurement.sh --dry-run   # the groups it would run
 bash assurance/measurement.sh --pilot     # 8-replicate smoke timings; no coverage evidence
 bash assurance/measurement.sh --dry-run   # projection from this commit's pilot
 bash assurance/measurement.sh             # measure what is not current, collect, print the status
-bash assurance/measurement.sh --owed      # the same set, spelled out (`calibration_status.py status --owed`)
+bash assurance/measurement.sh --owed      # the same set, spelled out (`measurement_status.py status --owed`)
 bash assurance/measurement.sh --owed --only PATTERN  # owed work whose group, record id/test or route matches
 bash assurance/measurement.sh --all       # re-measure every group
 bash assurance/measurement.sh --missing-only # fill missing evidence; keep prior evidence
-bash assurance/measurement.sh --missing-only --group 'weighted_interval_calibration:*'
+bash assurance/measurement.sh --missing-only --group 'weighted_interval_measurement:*'
 bash assurance/measurement.sh --jobs 6    # parallel groups (default: the core count)
 ```
 
 It refuses a dirty working tree, because a measurement must correspond to a real
 commit. It then works in four steps:
 
-1. It asks `assurance/measurement/calibration_status.py status` which records are not current;
-   probe first, so a record whose digests reproduce is not measured again. `assurance/measurement/calibration_groups.py` maps
+1. It asks `assurance/measurement/measurement_status.py status` which records are not current;
+   probe first, so a record whose digests reproduce is not measured again. `assurance/measurement/measurement_groups.py` maps
    those records to the gate groups that measure them.
 2. It builds the selected test binaries in one Nix derivation, coverage-instrumented,
-   then runs each group's test binary (`assurance/measurement/calibration_groups.toml` names it) through
-   the shared evidence runner (`assurance/measurement/calibration_runner.py`), several at a time; a
+   then runs each group's test binary (`assurance/measurement/measurement_groups.toml` names it) through
+   the shared evidence runner (`assurance/measurement/measurement_runner.py`), several at a time; a
    record-emitting group runs as one job per sample-size grid point, so the points of a
    long group run side by side. The run includes the gate's inline 2000-replicate rechecks, per
    point. It prints each job's start and its result with elapsed time. The gate's logs go to
-   `target/calibration-records/`, where the collector reads them, and earlier
+   `target/measurement-records/`, where the collector reads them, and earlier
    logs move to durable, SHA-scoped run directories under
    `target/calibration-archives/`. Beside each log the runner stores the code regions
    the job executed (`<stem>.coverage.json`) and, once, the Nix build records
    (`evidence-builds.json`): the collector binds each record to the items its
    measurement ran. Each job's wall time is appended to
-   `target/calibration-timings.tsv` for post-run review.
+   `target/measurement-timings.tsv` for post-run review.
 3. It runs `scripts/collect_coverage_records.py --keep-not_measured` (without the
    flag under `--all`). Each record is stamped with the commit it was measured
    at and the fingerprint of its test there. Records the logs do not re-measure
-   keep their own `calibration_sha` and `fingerprint`.
+   keep their own `measurement_sha` and `fingerprint`.
 4. It prints the calibration status of the result.
 
 Source-owned tests declare an exact Rust publisher, product, and record in
-`antecedent-calibration-assay` attributes. A group declared `once` measures one
+`antecedent-measurement-assay` attributes. A group declared `once` measures one
 fixed sample design. A `grid` group measures all three sizes. The same test can
 score a returned point and interval separately from one synthetic replicate.
 The full score runs on the optimized Nix-built test executable and records
@@ -514,23 +514,23 @@ study needs a record from its own test and current protocol. A sibling study
 on the same route can measure a different range or interval. The checker also
 includes missing routes, open ledger rows and stale coverage records.
 
-`assurance/measurement/calibration_obligations.toml` maps the range studies to their graphless
+`assurance/measurement/measurement_obligations.toml` maps the range studies to their graphless
 support row (family, design and method) or prepared joint-response construction.
 It names pass/fail groups explicitly. A gate owes a run when any configured grid
 point lacks a passing receipt for its protocol or the earlier pass can no longer
 be carried against its executed inputs. A prospective study outside published
 support remains runnable with `--all`.
 
-A reviewed pass/fail carry in `assurance/measurement/calibration_gate_carries.toml` records the
+A reviewed pass/fail carry in `assurance/measurement/measurement_gate_carries.toml` records the
 source revision reviewed and the reason the changes preserve those gates. Each
 digest binds the exact group definition and the complete original grid receipts.
 The checker compares the reviewed tree with the working tree on subsequent
-runs, including the listed fixtures and calibration protocol inputs. The gate
+runs, including the listed fixtures and measurement protocol inputs. The gate
 ledger retains the measurement revision, counts and decisions.
 
 Formal runner measurements use `suite_coverage_fwer.v1` after the complete source
-family and hypothesis audit are frozen in `assurance/measurement/calibration_family_manifest.json`
-and `assurance/measurement/calibration_family_labels.json`. Its exact binomial coverage decisions
+family and hypothesis audit are frozen in `assurance/measurement/measurement_family_manifest.json`
+and `assurance/measurement/measurement_family_labels.json`. Its exact binomial coverage decisions
 allocate total risk 0.05 across every source gate group, three grid slots, 256
 source-possible coverage cells per group/grid, and predetermined 400/2,000/20,000
 attempt looks with weights 1/2, 1/4, 1/4. Selection and sharding never shrink this
@@ -545,7 +545,7 @@ purpose, independently of the package release. A method revision may have its ow
 version when its definition changes. Package versions belong in packaging,
 release materials and explicit historical-compatibility fixtures.
 
-New calibration seed domains must describe the statistical procedure and its
+New measurement seed domains must describe the statistical procedure and its
 revision, for example `pag_bounded_outcome_confidence_set_validation_v1`.
 Existing domain strings, their derived salts, allocations and collected evidence
 are immutable historical identities, including experiments already reserved before
@@ -554,7 +554,7 @@ explicit review of every reference, seed stream and cumulative risk allocation.
 
 A method revision informed by earlier results needs a new independent validation
 domain and an unused cumulative hypothesis slot before new outcomes are observed.
-`assurance/measurement/calibration_decision_allocations.json` records the risk budget and every spent
+`assurance/measurement/measurement_decision_allocations.json` records the risk budget and every spent
 or reserved slot; for example, it keeps the spent HC1 slot and reserves the HC3
 construction, chosen after the HC1 results were seen, under its own domain
 `release_2_4_1_weighted_hc3_validation_v1`. The family manifest binds that file's
@@ -564,13 +564,13 @@ recycles an earlier slot. Unknown slot reuse and changed constructions fail clos
 
 This controls false rejections of coverage compatibility for that frozen validation
 family. It does not establish exact nominal coverage or control every usefulness,
-reporting, width or other scientific check. Record counts and all intermediate raw
+reporting, width or other verification check. Record counts and all intermediate raw
 decisions remain durable, including a first look superseded by its registered
 recheck. Earlier collected evidence retains its original decision protocol.
 
 Use `--missing-only` to finish an incomplete collection while existing evidence awaits
 a probe or a re-measurement. It selects groups with neither matching coverage records nor a
-complete passed entry in `assurance/measurement/calibration_gates.toml`, irrespective of status.
+complete passed entry in `assurance/measurement/measurement_gates.toml`, irrespective of status.
 The collector uses `--keep-existing`: it preserves every old record, its original SHA,
 and earlier gate evidence, and refuses collisions with existing record IDs.
 For incremental evidence-only batches, `--no-cells --defer-generated` also leaves
@@ -622,7 +622,7 @@ The collector refuses to stamp HEAD while the sources a manifest reads
 (`crates/`, `python/`, the manifests and the toolchain file) differ from HEAD. It keeps a rechecked point's more precise run and regenerates
 `crates/antecedent-io-core/data/coverage_records.json` (the snapshot `coverage_records_data`
 loads). A cell names no records: the unit index links the records whose test executed it,
-and derives the cell's calibration reason (`no_interval_reported` for `interval = ["none"]`,
+and derives the cell's measurement reason (`no_interval_reported` for `interval = ["none"]`,
 `estimator_grid_not_measured` when no record measures it).
 To collect
 logs measured at another commit, pass `--sha <commit>`; those records carry no
@@ -635,7 +635,7 @@ A measurement stores, for every grid point, the chained digests of its first
 `k` is a deterministic function of `k`, and the harness folds each replicate's
 interval endpoints, truth and bound scope facts, as raw bits in a fixed order,
 into a fingerprint (`CoverageTally::record`, `ReplicateDigest`). Re-running the
-record's test at `ANTECEDENT_CALIBRATION_NSIM=k` therefore reproduces the stored
+record's test at `ANTECEDENT_MEASUREMENT_NSIM=k` therefore reproduces the stored
 prefix digest exactly when the first `k` replicates are bit-identical. A match
 for `k` replicates bounds the per-replicate rate of any undetected change at
 `3/k`; the bound has to fit inside the record's margin, the observed coverage
@@ -643,16 +643,16 @@ minus the acceptance floor at its worst grid point (3 MCSE for a boundary
 record).
 
 ```bash
-python3 assurance/measurement/calibration_probe.py quick   --dry-run   # k = 10 per grid point; the commands only
-python3 assurance/measurement/calibration_probe.py bounded             # k = smallest stored prefix >= 3/margin
-python3 assurance/measurement/calibration_probe.py bounded --record <id>
+python3 assurance/measurement/measurement_probe.py quick   --dry-run   # k = 10 per grid point; the commands only
+python3 assurance/measurement/measurement_probe.py bounded             # k = smallest stored prefix >= 3/margin
+python3 assurance/measurement/measurement_probe.py bounded --record <id>
 ```
 
-Each probe runs the record's group through the shared calibration runner under
+Each probe runs the record's group through the shared measurement runner under
 the measurement's frozen decision environment, in smoke mode (never gated), on a
-clean commit, with logs in `target/calibration-probe/`. It writes
-`assurance/measurement/calibration_probe_attestations.toml`, one row per record and
-measurement: `record_id`, `calibration_sha`, `sha` (the probed commit),
+clean commit, with logs in `target/measurement-probe/`. It writes
+`assurance/measurement/measurement_probe_attestations.toml`, one row per record and
+measurement: `record_id`, `measurement_sha`, `sha` (the probed commit),
 `fingerprint` (the record's dependency-closure identity at that commit), `k`,
 `bound = 3/k`, `result`, and for a pass its `dependency_manifest` and
 `measurement_digest`. A mismatch leaves the record owed. A record whose
@@ -661,7 +661,7 @@ digests, is reported `owed`; only a
 re-measurement makes it current. `quick` is a cheap detector: a record stands on a row
 only when `k` is at least what its margin needs.
 
-`calibration_status.py status` counts a record as current when a passing row
+`measurement_status.py status` counts a record as current when a passing row
 covers its measurement and the row's manifest still matches the tree.
 Commit the attestation file with the change it attests; re-measuring a record
 drops its rows.
@@ -719,7 +719,7 @@ CI_RUN_ID=<GitHub Actions ci run on this exact HEAD> \
   `scripts/ci_workflow.py` parses `ci.yml` as YAML and expands every matrix
   combination, so a missing or failed wheel leg fails the cut.
 - The gate then runs every other section of `gate_release.sh` with `cargo-deny` required (its
-  `static` section requires zero owed scientific records and zero owed calibration records;
+  `static` section requires zero owed verification records and zero owed measurement records;
   nothing is re-run or re-recorded), runs the release inventory with no unresolved row,
   the composition and decision exit stories, the release-only scale cases and the release-closure
   receipts, and builds one wheel into a fresh directory, installs it into a fresh venv and runs
@@ -751,12 +751,12 @@ Before merging the release PR:
    Python/Rust agreement. Remove temporary cut notes and provisional wording.
 2. Run the relevant tests, formatters, linters, and documentation checks locally.
    Open a PR and require the CI jobs on the committed HEAD, including
-   every job in `release/release.toml` `required_jobs` (`static`, `scientific`,
+   every job in `release/release.toml` `required_jobs` (`static`, `verification`,
    `python-lint`, `python-wheels` and the rest). The pull-request gate runs in CI; a local full run
    is optional.
 3. For an actual release cut, run
    `CI_RUN_ID=<run> bash scripts/gate_release_candidate.sh`. Like CI, it fails while
-   any scientific or calibration record is owed and re-runs neither lane; earn owed
+   any verification or measurement record is owed and re-runs neither lane; earn owed
    records on a development machine (`bash scripts/test.sh`) and commit them first.
 4. Run `cargo deny check` with a freshly fetched advisory database. A cached
    offline audit is useful evidence, but does not establish current advisory status.

@@ -11,7 +11,7 @@ use antecedent_data::{TableView, TabularData};
 use antecedent_graph::{TieredBackground, WithinTier};
 
 mod common;
-use common::calibration::gaussian;
+use common::measurement::gaussian;
 
 fn unknown_data(n: usize, seed: u64, shift: f64) -> TabularData {
     let mut g = gaussian(seed);

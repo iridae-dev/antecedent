@@ -9,14 +9,14 @@ use crate::error::CausalError;
 use crate::planner::lowered::LoweredProgram;
 use antecedent_core::ExecutionContext;
 use antecedent_core::mnar_fixed_shift::{FixedShiftProgram, FixedShiftSource};
-#[cfg(any(test, feature = "calibration-internal"))]
+#[cfg(any(test, feature = "measurement-internal"))]
 use antecedent_validate::mnar_sensitivity::{
     ArmLoading, MnarData, MnarMechanism, MnarModel, MnarPoint, MnarSensitivityResult,
     MnarSensitivitySpec, mnar_sensitivity,
 };
 use std::sync::Arc;
 
-#[cfg(any(test, feature = "calibration-internal"))]
+#[cfg(any(test, feature = "measurement-internal"))]
 fn source_error(error: antecedent_io::IoError) -> CausalError {
     match error {
         antecedent_io::IoError::Refused { code: "execution_cancelled", .. } => {
@@ -35,7 +35,7 @@ fn source_error(error: antecedent_io::IoError) -> CausalError {
 pub struct PreparedMnarFixedShift {
     source: Arc<FixedShiftSource>,
     #[cfg_attr(
-        not(any(test, feature = "calibration-internal")),
+        not(any(test, feature = "measurement-internal")),
         allow(dead_code, reason = "only native replay and the calibration harness read it")
     )]
     program: FixedShiftProgram,
@@ -120,7 +120,7 @@ impl PreparedMnarFixedShift {
     ///
     /// # Errors
     /// Source or program mismatch, cancellation, a resource limit, or native refusal.
-    #[cfg(feature = "calibration-internal")]
+    #[cfg(feature = "measurement-internal")]
     #[doc(hidden)]
     pub fn interval_calibration_candidate(
         &self,
@@ -169,7 +169,7 @@ impl PreparedMnarFixedShift {
     }
 
     /// Execute only for native review, replay and the calibration harness.
-    #[cfg(any(test, feature = "calibration-internal"))]
+    #[cfg(any(test, feature = "measurement-internal"))]
     #[doc(hidden)]
     fn estimate_candidate(
         &self,
@@ -210,7 +210,7 @@ impl PreparedMnarFixedShift {
 
 // The validate-side range whose evaluated point is the declared shift: the treated
 // arm alone loads the parameter, and the range is symmetric about missing-at-random.
-#[cfg(any(test, feature = "calibration-internal"))]
+#[cfg(any(test, feature = "measurement-internal"))]
 fn shift_spec(shift: f64) -> MnarSensitivitySpec {
     let (reach, grid_points) =
         if shift.total_cmp(&0.0).is_eq() { (1.0, 3) } else { (shift.abs(), 2) };
@@ -227,7 +227,7 @@ fn shift_spec(shift: f64) -> MnarSensitivitySpec {
 }
 
 // The point of `shift_spec` at the declared shift.
-#[cfg(any(test, feature = "calibration-internal"))]
+#[cfg(any(test, feature = "measurement-internal"))]
 fn declared_point(result: &MnarSensitivityResult, shift: f64) -> Option<&MnarPoint> {
     match shift.total_cmp(&0.0) {
         std::cmp::Ordering::Greater => result.grid.last(),
@@ -238,7 +238,7 @@ fn declared_point(result: &MnarSensitivityResult, shift: f64) -> Option<&MnarPoi
 
 // Bind every public field of the point-only result. The consumer recomputes
 // this from actual execution; a digest alone never constructs an authority.
-#[cfg(any(test, feature = "calibration-internal"))]
+#[cfg(any(test, feature = "measurement-internal"))]
 fn result_digest(result: &MnarSensitivityResult) -> [u8; 32] {
     use antecedent_core::CanonicalWriter;
     use antecedent_validate::mnar_sensitivity::{MnarPoint, MnarTipping, MnarTippingSide};
@@ -337,13 +337,13 @@ pub struct ExpectedMnarFixedShift {
 }
 
 /// Source-bound point candidate plus its retained resource admission.
-#[cfg(any(test, feature = "calibration-internal"))]
+#[cfg(any(test, feature = "measurement-internal"))]
 #[doc(hidden)]
 pub struct MnarFixedShiftArtifact {
     source: antecedent_io::mnar_candidate_source::EncodedMnarSource,
     expected: ExpectedMnarFixedShift,
 }
-#[cfg(any(test, feature = "calibration-internal"))]
+#[cfg(any(test, feature = "measurement-internal"))]
 impl MnarFixedShiftArtifact {
     /// Original native source bytes.
     pub fn bytes(&self) -> &[u8] {
@@ -361,7 +361,7 @@ impl PreparedMnarFixedShift {
     ///
     /// # Errors
     /// A resource, cancellation or source encoding refusal.
-    #[cfg(any(test, feature = "calibration-internal"))]
+    #[cfg(any(test, feature = "measurement-internal"))]
     #[doc(hidden)]
     pub fn export_source(
         &self,
@@ -385,7 +385,7 @@ impl PreparedMnarFixedShift {
 ///
 /// # Errors
 /// Corrupt source, a changed expectation, resource/cancellation refusal, or lowering failure.
-#[cfg(any(test, feature = "calibration-internal"))]
+#[cfg(any(test, feature = "measurement-internal"))]
 #[doc(hidden)]
 pub fn consume_source(
     bytes: &[u8],

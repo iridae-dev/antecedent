@@ -32,7 +32,7 @@ use crate::planner::lowered::ProgramCell;
 /// Calibration standing of the reported standard errors: the state of the observational
 /// survival unit.
 #[must_use]
-fn observational_survival_calibration() -> &'static str {
+fn observational_survival_measurement() -> &'static str {
     crate::support::capability_calibration("estimate.observational_survival_effect")
 }
 
@@ -275,7 +275,7 @@ impl ObservationalSurvivalEffect {
             row_index: estimate.row_index.iter().map(|id| id.get()).collect(),
             survival_difference_scores: estimate.survival_difference_scores,
             rmst_difference_scores: estimate.rmst_difference_scores,
-            calibration: observational_survival_calibration().into(),
+            calibration: observational_survival_measurement().into(),
         })
     }
 }

@@ -56,7 +56,7 @@ class NarrowingTests(Workspace):
         (self.build_dir / "output" / "compiler-inventory" / "items.jsonl").write_text(
             "\n".join(json.dumps(record) for record in _inventory_records()), encoding="utf-8")
         _, entries = self.earn(narrow=False)
-        binding = dict(kind="scientific", key=TEST_KEY, fingerprint="f" * 64, measurement=None)
+        binding = dict(kind="verification", key=TEST_KEY, fingerprint="f" * 64, measurement=None)
         manifest = dict(schema=em.SCHEMA, normalization=em.NORMALIZATION, record=binding, compiler=PIN,
                         analyzer="compiler-items-v1", inputs=entries, fallbacks=[], whole_sources=[],
                         declarations={})
@@ -67,14 +67,14 @@ class NarrowingTests(Workspace):
 
     def run_tool(self, *, apply: bool) -> dict:
         em._FILE_DIGESTS.clear()
-        return narrowing.run(self.root, "scientific", apply=apply, log_dirs=[], jobs=1, out=io.StringIO())
+        return narrowing.run(self.root, "verification", apply=apply, log_dirs=[], jobs=1, out=io.StringIO())
 
     def cited(self) -> str:
         return load_toml(self.root / REGISTRY)["record"][0]["dependency_manifest"]
 
     def status(self) -> dict:
         em._FILE_DIGESTS.clear()
-        return em.Checker(self.root, {}).report(em.inventory(self.root, "scientific"))["records"][0]
+        return em.Checker(self.root, {}).report(em.inventory(self.root, "verification"))["records"][0]
 
     def selected(self, ref: str) -> dict[str, dict[str, set]]:
         checker = em.Checker(self.root, {})
@@ -83,7 +83,7 @@ class NarrowingTests(Workspace):
     def test_a_dry_run_counts_and_writes_nothing(self):
         before = (self.root / REGISTRY).read_text(encoding="utf-8")
         stored = eo.Store(self.root).addresses()
-        summary = self.run_tool(apply=False)["by_kind"]["scientific"]
+        summary = self.run_tool(apply=False)["by_kind"]["verification"]
         self.assertEqual((summary["current"], summary["migrated"], summary["selection_narrowed"]), (1, 1, 1))
         self.assertLess(summary["mean_items_after"], summary["mean_items_before"])
         self.assertEqual(summary["left_broad"], {})
@@ -116,7 +116,7 @@ class NarrowingTests(Workspace):
         stage = self.root / "stage"
         before = (self.root / REGISTRY).read_text(encoding="utf-8")
         em._FILE_DIGESTS.clear()
-        narrowing.run(self.root, "scientific", apply=False, log_dirs=[], jobs=1, stage=stage, out=io.StringIO())
+        narrowing.run(self.root, "verification", apply=False, log_dirs=[], jobs=1, stage=stage, out=io.StringIO())
         self.assertEqual((self.root / REGISTRY).read_text(encoding="utf-8"), before)
         summary = narrowing.apply_staged(self.root, stage, out=io.StringIO())
         self.assertEqual((summary["rebound"], summary["staged"]), (1, 1))
@@ -127,7 +127,7 @@ class NarrowingTests(Workspace):
     def test_a_staged_manifest_that_is_no_longer_current_rebinds_nothing(self):
         stage = self.root / "stage"
         em._FILE_DIGESTS.clear()
-        narrowing.run(self.root, "scientific", apply=False, log_dirs=[], jobs=1, stage=stage, out=io.StringIO())
+        narrowing.run(self.root, "verification", apply=False, log_dirs=[], jobs=1, stage=stage, out=io.StringIO())
         self.edit(ROUTES, "q.x + shared(1.0)", "q.x - shared(1.0)")
         summary = narrowing.apply_staged(self.root, stage, out=io.StringIO())
         self.assertEqual(summary["rebound"], 0)
@@ -135,8 +135,8 @@ class NarrowingTests(Workspace):
 
     def test_rebinding_recipes_only_leaves_the_rust_selection_as_it_is(self):
         before = (self.root / REGISTRY).read_text(encoding="utf-8")
-        summary = narrowing.run(self.root, "scientific", apply=True, log_dirs=[], jobs=1, out=io.StringIO(),
-                                recipes_only=True)["by_kind"]["scientific"]
+        summary = narrowing.run(self.root, "verification", apply=True, log_dirs=[], jobs=1, out=io.StringIO(),
+                                recipes_only=True)["by_kind"]["verification"]
         self.assertEqual((summary["current"], summary["migrated"], summary["selection_narrowed"]), (1, 0, 0))
         self.assertEqual(summary["left_broad"], {})
         self.assertEqual((self.root / REGISTRY).read_text(encoding="utf-8"), before)
@@ -164,7 +164,7 @@ class NarrowingTests(Workspace):
     def test_a_narrowed_record_is_left_as_it_is(self):
         self.run_tool(apply=True)
         cited = self.cited()
-        summary = self.run_tool(apply=True)["by_kind"]["scientific"]
+        summary = self.run_tool(apply=True)["by_kind"]["verification"]
         self.assertEqual((summary["current"], summary["migrated"]), (1, 0))
         self.assertEqual(self.cited(), cited)
 
@@ -193,7 +193,7 @@ class NarrowingTests(Workspace):
         path = self.build_dir / "source" / ROUTES
         path.write_text(path.read_text(encoding="utf-8").replace("q.x + shared(1.0)", "q.x * shared(1.0)"), encoding="utf-8")
         ei._PARSED.clear()
-        summary = self.run_tool(apply=True)["by_kind"]["scientific"]
+        summary = self.run_tool(apply=True)["by_kind"]["verification"]
         self.assertEqual(summary["keeping_items_rebound_since_earning"], 1)
         self.assertTrue(self.status()["current"])
         self.edit(ROUTES, "q.x + shared(1.0)", "q.x * shared(1.0)")
@@ -206,7 +206,7 @@ class NarrowingTests(Workspace):
         path.write_text(path.read_text(encoding="utf-8").replace("pub fn alpha", "#[cfg(any())]\nfn alpha() {}\n\npub fn alpha"),
                         encoding="utf-8")
         ei._PARSED.clear()
-        summary = self.run_tool(apply=True)["by_kind"]["scientific"]
+        summary = self.run_tool(apply=True)["by_kind"]["verification"]
         self.assertEqual(summary["selection_narrowed"], 0)
         self.assertEqual(summary["left_broad"],
                          {"the build's source does not hold the bound items under the bound names": 1})
@@ -214,14 +214,14 @@ class NarrowingTests(Workspace):
 
     def test_a_retained_run_that_contradicts_the_analysis_keeps_the_record_broad(self):
         checker = em.Checker(self.root, {})
-        binding = dict(kind="scientific", key=TEST_KEY, fingerprint="f" * 64, measurement=None)
+        binding = dict(kind="verification", key=TEST_KEY, fingerprint="f" * 64, measurement=None)
         line = SOURCES[ROUTES][:SOURCES[ROUTES].index("invert(q.y)")].count("\n") + 1
-        result = narrowing.narrow(self.root, checker, binding, self.old, f"{TEST}::measures_alpha", kind="scientific",
+        result = narrowing.narrow(self.root, checker, binding, self.old, f"{TEST}::measures_alpha", kind="verification",
                                   regions={f"/sandbox/{ROUTES}": {(line, 5)}})
         self.assertEqual(result["kept"], "a retained run executed code the analysis closed")
         self.assertEqual(result["new"], self.old)
         agreeing = narrowing.narrow(self.root, checker, binding, self.old, f"{TEST}::measures_alpha",
-                                    kind="scientific", regions={f"/sandbox/{LIB}": {(11, 5)}})
+                                    kind="verification", regions={f"/sandbox/{LIB}": {(11, 5)}})
         self.assertIsNone(agreeing["kept"])
         self.assertEqual(agreeing["compared"], 1)
 
@@ -278,7 +278,7 @@ class IncludedFileTests(unittest.TestCase):
         entries.append(dict(kind="evidence_file", path=self.HELPERS, role="compile", text="rust",
                             digest=checker.rust_text(self.HELPERS)))
         eo.write(self.root, tables)
-        self.binding = dict(kind="scientific", key=TEST_KEY, fingerprint="f" * 64, measurement=None)
+        self.binding = dict(kind="verification", key=TEST_KEY, fingerprint="f" * 64, measurement=None)
         manifest = dict(schema=em.SCHEMA, normalization=em.NORMALIZATION, record=self.binding, compiler=PIN,
                         analyzer="compiler-items-v1", inputs=entries, fallbacks=[], declarations={},
                         whole_sources=[f"{self.HELPERS}: no compiler module for this file"])
@@ -302,7 +302,7 @@ class IncludedFileTests(unittest.TestCase):
 
     def rebind(self) -> dict:
         em._FILE_DIGESTS.clear()
-        narrowing.run(self.root, "scientific", apply=True, log_dirs=[], jobs=1, out=io.StringIO())
+        narrowing.run(self.root, "verification", apply=True, log_dirs=[], jobs=1, out=io.StringIO())
         em._FILE_DIGESTS.clear()
         checker = em.Checker(self.root, {})
         ref = load_toml(self.root / REGISTRY)["record"][0]["dependency_manifest"]
@@ -310,7 +310,7 @@ class IncludedFileTests(unittest.TestCase):
 
     def current(self) -> bool:
         em._FILE_DIGESTS.clear()
-        return em.Checker(self.root, {}).report(em.inventory(self.root, "scientific"))["records"][0]["current"]
+        return em.Checker(self.root, {}).report(em.inventory(self.root, "verification"))["records"][0]["current"]
 
     def test_the_included_file_is_bound_by_the_items_the_record_uses(self):
         entry = self.rebind()

@@ -18,5 +18,5 @@ mod preference_decision_compiled_joint_law;
 mod preference_decision_compiled_unit_keys;
 #[path = "z_transport_repair.rs"]
 mod z_transport_repair;
-#[path = "z_transport_surrogate_calibration.rs"]
-mod z_transport_surrogate_calibration;
+#[path = "z_transport_surrogate_measurement.rs"]
+mod z_transport_surrogate_measurement;

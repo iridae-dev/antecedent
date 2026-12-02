@@ -32,7 +32,7 @@ class ManifestTests(unittest.TestCase):
         self.write("tools/evidence-analyzer/pin.toml",
                    'release = "1.85.1"\ncommit = "abc"\n')
         self.write("src/a.rs", "fn a() { 1; }\n")
-        self.binding = {"kind": "scientific", "key": "crate::test", "fingerprint": "old", "measurement": None}
+        self.binding = {"kind": "verification", "key": "crate::test", "fingerprint": "old", "measurement": None}
 
     def write(self, path, value):
         target = self.root / path
@@ -97,7 +97,7 @@ class ManifestTests(unittest.TestCase):
         return em.Checker(self.root, {}).check(binding or self.binding, self.store(manifest))
 
     def test_binding_receipts_cannot_be_written_or_replayed(self):
-        for kind in ("scientific", "calibration"):
+        for kind in ("verification", "measurement"):
             with self.subTest(kind=kind):
                 manifest = self.manifest()
                 manifest["record"] = {**self.binding, "kind": kind}
@@ -116,7 +116,7 @@ class ManifestTests(unittest.TestCase):
         from claim_passes import pass_ref, read_index, read_pass, write_pass
 
         manifest = self.manifest()
-        ref = pass_ref("scientific", self.binding["key"])
+        ref = pass_ref("verification", self.binding["key"])
         write_pass(self.root, ref, manifest)
         self.assertTrue(em.Checker(self.root, {}).check(self.binding, ref)["current"])
         self.write("src/a.rs", "fn a() { 2; }\n")
@@ -131,7 +131,7 @@ class ManifestTests(unittest.TestCase):
         from claim_passes import pass_ref, read_pass, read_stored_pass, write_pass
 
         manifest = self.manifest()
-        refs = [pass_ref("scientific", key) for key in ("crate::one", "crate::two")]
+        refs = [pass_ref("verification", key) for key in ("crate::one", "crate::two")]
         write_pass(self.root, refs[0], manifest)
         first = len(eo.Store(self.root).addresses())
         write_pass(self.root, refs[1], manifest)
@@ -146,9 +146,9 @@ class ManifestTests(unittest.TestCase):
         from claim_passes import pass_ref, read_index, read_pass, write_pass
 
         key = "cov." + ("segment_" * 40)
-        ref = pass_ref("calibration", key)
+        ref = pass_ref("measurement", key)
         manifest = self.manifest()
-        manifest["record"] = {**self.binding, "kind": "calibration", "key": key}
+        manifest["record"] = {**self.binding, "kind": "measurement", "key": key}
         write_pass(self.root, ref, manifest)
         write_pass(self.root, ref, manifest)
         self.assertEqual([r for r in read_index(self.root) if r.endswith(key)], [ref])
@@ -161,7 +161,7 @@ class ManifestTests(unittest.TestCase):
         self.write("src/a.rs", source)
         manifest = self.manifest()
         manifest["inputs"] = self.item_entries("src/a.rs", [source.index("{ 1 }")])
-        ref = pass_ref("scientific", self.binding["key"])
+        ref = pass_ref("verification", self.binding["key"])
         write_pass(self.root, ref, manifest)
         self.write(
             "assurance/verification/records.toml",
@@ -204,13 +204,13 @@ class ManifestTests(unittest.TestCase):
                 self.assertFalse(result["current"])
                 self.assertIn("manifest_owed:Nix build provenance is not yet supported", result["reasons"])
 
-    def test_a_release_binary_is_bound_only_for_a_calibration_measurement(self):
+    def test_a_release_binary_is_bound_only_for_a_measurement_measurement(self):
         from evidence_platforms import DARWIN
 
         nar = "sha256-" + "A" * 43 + "="
         recipe = {rel: "1" * 64 for rel in DARWIN.recipes}
-        release_recipe = {rel: "2" * 64 if rel == "assurance/measurement/calibration-release.nix" else "1" * 64
-                          for rel in ("assurance/measurement/calibration-release.nix", "assurance/nix/evidence-common.nix",
+        release_recipe = {rel: "2" * 64 if rel == "assurance/measurement/measurement-release.nix" else "1" * 64
+                          for rel in ("assurance/measurement/measurement-release.nix", "assurance/nix/evidence-common.nix",
                                       "assurance/nix/evidence-toolchain.nix", "flake.lock")}
         source = {"commit": "c" * 40, "store_path": "/nix/store/" + "a" * 32 + "-source", "nar_hash": nar}
         artifact = {"schema": 2, "crate": "c", "target_kind": "test", "target_name": "t",
@@ -228,22 +228,22 @@ class ManifestTests(unittest.TestCase):
                                "recipe_sha256": release_recipe}}
         inputs = [{"kind": "evidence_file", "path": rel, "digest": digest}
                   for rel, digest in {**recipe, **release_recipe}.items()]
-        calibration = {"kind": "calibration", "key": "record-id"}
-        em.validate_nix_receipt(receipt, calibration, inputs)
+        measurement = {"kind": "measurement", "key": "record-id"}
+        em.validate_nix_receipt(receipt, measurement, inputs)
         previous = {**receipt, "artifact": {**artifact, "recipe_sha256": {
             rel: digest for rel, digest in recipe.items() if rel != "assurance/nix/evidence-discovery.nix"
         }}}
-        em.validate_nix_receipt(previous, calibration, inputs, prior=True)
+        em.validate_nix_receipt(previous, measurement, inputs, prior=True)
         with self.assertRaisesRegex(em.InvalidManifest, "recipe set changed"):
-            em.validate_nix_receipt(previous, calibration, inputs)
-        with self.assertRaises(em.InvalidManifest):  # a scientific assertion never runs it
-            em.validate_nix_receipt(receipt, {"kind": "scientific", "key": "c::t::x"}, inputs)
-        unbound = [i for i in inputs if i["path"] != "assurance/measurement/calibration-release.nix"]
+            em.validate_nix_receipt(previous, measurement, inputs)
+        with self.assertRaises(em.InvalidManifest):  # a verification assertion never runs it
+            em.validate_nix_receipt(receipt, {"kind": "verification", "key": "c::t::x"}, inputs)
+        unbound = [i for i in inputs if i["path"] != "assurance/measurement/measurement-release.nix"]
         with self.assertRaises(em.InvalidManifest):  # its recipe must be an input
-            em.validate_nix_receipt(receipt, calibration, unbound)
+            em.validate_nix_receipt(receipt, measurement, unbound)
         other = {**receipt, "release": {**receipt["release"], "binary": "targets/c/test/u/bin/test"}}
         with self.assertRaises(em.InvalidManifest):  # the same target as the instrumented build
-            em.validate_nix_receipt(other, calibration, inputs)
+            em.validate_nix_receipt(other, measurement, inputs)
 
     def test_body_edit_detected_even_with_preserved_timestamp_and_size(self):
         manifest = self.manifest()
@@ -384,10 +384,10 @@ class ManifestTests(unittest.TestCase):
 
     def test_record_inventory_binds_probes_to_exact_measurement(self):
         self.write("assurance/verification/records.toml", '[[record]]\ntest="t"\nfingerprint="f"\n')
-        self.write("assurance/measurement/records.toml", '[[record]]\nid="c"\ncalibration_sha="m"\nfingerprint="f"\n')
-        self.write("assurance/measurement/calibration_probe_attestations.toml", '[[attestation]]\nrecord_id="c"\ncalibration_sha="m"\nsha="p"\nk=100\nbound=0.03\nresult="pass"\nfingerprint="f"\n')
+        self.write("assurance/measurement/records.toml", '[[record]]\nid="c"\nmeasurement_sha="m"\nfingerprint="f"\n')
+        self.write("assurance/measurement/measurement_probe_attestations.toml", '[[attestation]]\nrecord_id="c"\nmeasurement_sha="m"\nsha="p"\nk=100\nbound=0.03\nresult="pass"\nfingerprint="f"\n')
         rows = em.inventory(self.root)
-        self.assertEqual([binding["kind"] for binding, _ in rows], ["scientific", "calibration", "probe"])
+        self.assertEqual([binding["kind"] for binding, _ in rows], ["verification", "measurement", "probe"])
         self.assertEqual(rows[-1][0]["measurement"], "m")
         self.assertEqual(rows[-1][0]["sha"], "p")
         self.assertEqual(rows[-1][0]["k"], 100)

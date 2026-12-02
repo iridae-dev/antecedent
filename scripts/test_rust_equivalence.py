@@ -380,7 +380,7 @@ class ReviewedLintTests(unittest.TestCase):
         repo = Repo()
         cls.old = repo.rust_sources("70a71dd33")
         cls.new = repo.rust_sources("48da497f4")
-        cls.path = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs"
+        cls.path = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs"
 
     def check(self, *, after=None, path=None, extra=None):
         path = path or self.path
@@ -414,7 +414,7 @@ class ReviewedLintTests(unittest.TestCase):
             ("crates/antecedent/src/other.rs", "#![register_tool(clippy)]"),
             (
                 "crates/other/src/other.rs",
-                'fn f(){std::fs::read_to_string("sample_split_parent_set_effect_calibration.rs");}',
+                'fn f(){std::fs::read_to_string("sample_split_parent_set_effect_measurement.rs");}',
             ),
         ):
             self.assertIsNotNone(self.check(extra={path: source}))

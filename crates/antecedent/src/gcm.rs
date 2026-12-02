@@ -12,7 +12,7 @@
 //! engine's answer with a [`crate::CausalContract`] and a claim. The `sample_do`,
 //! `policy_value`, `counterfactual_ite`, `anomaly_attribution*`, `attribute_*`,
 //! noise-replay and policy functions are the engines those routes run; they are
-//! crate-private, and public only under the `calibration-internal` feature for the suites
+//! crate-private, and public only under the `measurement-internal` feature for the suites
 //! that compare an engine with its route.
 //!
 //! # Specialized model operations outside the central compiler
@@ -57,16 +57,16 @@ use crate::error::CausalError;
 /// A route in the central compiler (`CausalQuery::Simulate`, `CausalQuery::Attribute`) answers
 /// every operation declared through this macro, with a contract and a claim; the raw engine is
 /// what that route runs, so it is crate-private. It is public only under the
-/// `calibration-internal` feature, for the suites that compare an engine's output with the
+/// `measurement-internal` feature, for the suites that compare an engine's output with the
 /// route's.
 macro_rules! internal_engine {
     ($(#[$meta:meta])* pub fn $name:ident $($rest:tt)*) => {
         $(#[$meta])*
-        #[cfg(feature = "calibration-internal")]
+        #[cfg(feature = "measurement-internal")]
         pub fn $name $($rest)*
 
         $(#[$meta])*
-        #[cfg(not(feature = "calibration-internal"))]
+        #[cfg(not(feature = "measurement-internal"))]
         #[allow(dead_code, reason = "reached only through a compiled route or a calibration suite")]
         pub(crate) fn $name $($rest)*
     };
@@ -74,7 +74,7 @@ macro_rules! internal_engine {
 
 mod attribution_routes;
 pub use attribution_routes::rank_root_causes;
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 pub use attribution_routes::{
     anomaly_attribution, anomaly_attribution_query_with, attribute_distribution_change,
     attribute_distribution_change_robust, attribute_feature_relevance,
@@ -82,7 +82,7 @@ pub use attribution_routes::{
     attribute_paths, attribute_structure_change, attribute_unit_change, mechanism_change_detection,
     sample_interventional_distribution,
 };
-#[cfg(not(feature = "calibration-internal"))]
+#[cfg(not(feature = "measurement-internal"))]
 #[allow(unused_imports, reason = "some engines are used only by calibration suites")]
 pub(crate) use attribution_routes::{
     anomaly_attribution, anomaly_attribution_query_with, attribute_distribution_change,
@@ -93,9 +93,9 @@ pub(crate) use attribution_routes::{
 };
 
 mod policy_value;
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 pub use policy_value::policy_value;
-#[cfg(not(feature = "calibration-internal"))]
+#[cfg(not(feature = "measurement-internal"))]
 pub(crate) use policy_value::policy_value;
 pub use policy_value::{PolicyValue, PreparedPolicy};
 
@@ -112,9 +112,9 @@ pub(crate) use counterfactual_operations::{
 };
 
 mod counterfactual_engine;
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 pub use counterfactual_engine::counterfactual_ite;
-#[cfg(not(feature = "calibration-internal"))]
+#[cfg(not(feature = "measurement-internal"))]
 pub(crate) use counterfactual_engine::counterfactual_ite;
 use counterfactual_engine::{ContrastRequest, contrasts_from_abduction, ite_from_abduction};
 pub use counterfactual_engine::{

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The shared test fingerprint: one implementation for scientific and calibration records."""
+"""The shared test fingerprint: one implementation for verification and measurement records."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ from _repo import ensure_scripts_on_path
 
 ensure_scripts_on_path()
 import evidence_fingerprint as ef  # noqa: E402
-import scientific_records as sr  # noqa: E402
+import verification_records as sr  # noqa: E402
 
 
 def package(root: Path, name: str, deps=()):
@@ -91,11 +91,11 @@ class SharedFingerprintTests(_TreeCase):
         self.assertEqual(scan.dynamic, [])
         self.assertEqual(scan.env, {"ANTECEDENT_EVIDENCE_TRACE"})
 
-    def test_scientific_records_use_the_same_fingerprinter(self):
+    def test_verification_records_use_the_same_fingerprinter(self):
         self.assertIs(sr.Fingerprinter, ef.Fingerprinter)
         self.assertIs(sr.locate, ef.locate)
 
-    def test_a_coverage_record_fingerprints_like_the_scientific_row_of_its_test(self):
+    def test_a_coverage_record_fingerprints_like_the_verification_row_of_its_test(self):
         fp = ef.Fingerprinter(self.root, self.metadata, "")
         row = {
             "evidence_test": "crates/top/tests/cov.rs",
@@ -543,7 +543,7 @@ class CycleGuardTests(_InputCase):
     def setUp(self):
         super().setUp()
         self.coverage = {
-            "records": [{"id": "cov.a", "observed": "0.95", "mcse": "0.01", "calibration_sha": "a" * 40}],
+            "records": [{"id": "cov.a", "observed": "0.95", "mcse": "0.01", "measurement_sha": "a" * 40}],
             "attesting_record_ids": ["cov.a"],
             "publication_owners": {"graphless:a": ["cov.a"]},
         }
@@ -554,7 +554,7 @@ class CycleGuardTests(_InputCase):
                     "estimators": ["aipw"],
                     "route_estimator": "aipw",
                     "status": "unsupported",
-                    "missing_evidence": ["scientific_test"],
+                    "missing_evidence": ["verification_test"],
                 }
             ],
         }
@@ -562,7 +562,7 @@ class CycleGuardTests(_InputCase):
             "graphless": [{"id": "g", "status": "unsupported", "missing_evidence": ["x"]}],
             "capabilities": [{"id": "c", "status": "unsupported", "missing_evidence": ["y"]}],
             "constructions": [{"id": "k", "status": "unsupported", "missing_evidence": ["z"]}],
-            "calibration": {"graphless:g": "calibrated"},
+            "measurement": {"graphless:g": "calibrated"},
             "performance_evidence": {"graphless:g": "current"},
         }
         self.write_json()
@@ -608,7 +608,7 @@ class CycleGuardTests(_InputCase):
         for array in ("graphless", "capabilities", "constructions"):
             self.unit[array][0]["status"] = "supported"
             self.unit[array][0]["missing_evidence"] = []
-        self.unit["calibration"]["graphless:g"] = "flagged"
+        self.unit["measurement"]["graphless:g"] = "flagged"
         self.unit["performance_evidence"]["graphless:g"] = "owed"
         self.write_json()
         self.assertEqual(before, self.closure_fp())
@@ -616,7 +616,7 @@ class CycleGuardTests(_InputCase):
     def test_a_repeated_measurement_leaves_fingerprints_unchanged(self):
         before = self.closure_fp()
         self.coverage["records"][0].update(
-            observed="0.90", mcse="0.02", replicates=7, calibration_sha="other",
+            observed="0.90", mcse="0.02", replicates=7, measurement_sha="other",
             grid=[{"point": 0, "n_min": 1, "n_max": 1, "observed": "0.90", "mcse": "0.02",
                    "replicates": 7, "boundary": False}],
         )

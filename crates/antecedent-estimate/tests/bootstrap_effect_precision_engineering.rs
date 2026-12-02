@@ -2,8 +2,8 @@
 //! registered verification assertions and measurement tests of that surface.
 //!
 #![allow(clippy::cast_precision_loss, reason = "bounded simulation dimensions")]
-#[path = "../../antecedent/tests/common/calibration.rs"]
-mod calibration;
+#[path = "../../antecedent/tests/common/measurement.rs"]
+mod measurement;
 #[path = "common/candidate_calibration.rs"]
 mod candidate;
 use antecedent_core::ExecutionContext;

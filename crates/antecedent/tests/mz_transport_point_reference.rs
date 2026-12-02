@@ -18,7 +18,7 @@ use antecedent_identify::{
 use antecedent_io::mz_transport_artifact::{
     MZ_NOMINAL_INTERVAL, MzTransportConsumeLimits, MzUncertaintyWire,
 };
-use common::calibration::{
+use common::measurement::{
     Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim, stream_seed,
 };
 use transport_fixture::mz_fixture::{
@@ -231,8 +231,8 @@ fn degenerate_counted_mz_outcomes_have_exact_joint_bootstrap_endpoints() {
     assert_eq!(interval.contrast_intervals, vec![(1, vid(Y).raw(), 0.0, 0.0)]);
 }
 
-#[doc = "antecedent-calibration-group 1850 once"]
-#[doc = "antecedent-calibration-assay capability:transport.mz_exact_point mz_exact_target_distribution_and_contrast cov.classical_transport.admg.exact.none.l99.complementary_mz_exact_point_accuracy.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-group 1850 once"]
+#[doc = "antecedent-measurement-assay capability:transport.mz_exact_point mz_exact_target_distribution_and_contrast cov.classical_transport.admg.exact.none.l99.complementary_mz_exact_point_accuracy.v2_validation_not_applicable"]
 #[test]
 #[ignore = "performance: measure with assurance/measurement.sh"]
 fn complementary_mz_exact_point_accuracy() {

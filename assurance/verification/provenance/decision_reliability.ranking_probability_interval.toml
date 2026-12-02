@@ -21,7 +21,7 @@ test_sources = [
   "crates/antecedent-design/tests/decision_reliability_reference.rs (ranking probabilities and their Wilson intervals against direct enumeration)",
   "crates/antecedent-design/tests/decision_reliability.rs",
   "crates/antecedent-design/tests/decision_reliability_intervals.rs",
-  "crates/antecedent-design/tests/decision_reliability_interval_calibration.rs",
+  "crates/antecedent-design/tests/decision_reliability_interval_measurement.rs",
   "crates/antecedent/tests/decision_reliability_facade.rs",
 ]
 

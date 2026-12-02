@@ -2,8 +2,8 @@
 //! registered verification assertions and measurement tests of that surface.
 //!
 #![allow(clippy::cast_precision_loss, reason = "bounded diagnostic dimensions")]
-#[path = "common/calibration.rs"]
-mod calibration;
+#[path = "common/measurement.rs"]
+mod measurement;
 #[path = "../../antecedent-estimate/tests/common/candidate_calibration.rs"]
 mod candidate;
 use antecedent::analysis::recalc_cell::{

@@ -1,0 +1,225 @@
+# At 6c6373db33 the runner recognizes a recheck request attached to libtest progress, and collection requires the requested extension.
+# For the 129 reviewed gates, 63 original grid logs contain every requested extension, 38 captures never executed a recheck reporter,
+# and the remaining 144 grid receipts came from ca73504c62 or 2e3e9ce22b. At both revisions every recheck reporter printed a coverage
+# or decision line before its request. The progress prefix therefore could not hide a request. All saved decisions were replayed.
+# At 981307dfc5 the change for the 129 re-reviewed gates is the JSON import for parsing a build target selection option. Their checks, inputs, seeds and decisions stay the same. Every stored decision was replayed.
+# At 2641833b43 the change for the 129 re-reviewed gates is the parent-process lookup of a build target selection option. Their checks, inputs, seeds and decisions stay the same. Every stored decision was replayed.
+# At c7027d8747 the change for the 129 re-reviewed gates is a build target selection option. Their checks, inputs, seeds and decisions stay the same. Every stored decision was replayed.
+# At 627bfe1465 the four prospective held-out panel checks changed only the source-label audit digest for the 129 gate groups reviewed at that commit. Their source, selection, family size and risk allocation are unchanged. Every original decision was replayed.
+# Follow-up review: the two panel matchers moved intact and existing interval method ordinals were restored.
+# The ordinary tally again has its original behavior. These gates never called the panel-specific count assertions.
+# Every stored decision was replayed against the refreshed family with the same verdict.
+# The independent 400-row overlap-bound script runs separately from the 67 Rust gate
+# footprints in its crate. All 115 receipt sets and 267 release decisions were rechecked.
+# The follow-up review checked that all three regrouped seed literals encode exactly
+# the same integers. Five retained gate footprints include the containing source file.
+# The two observed-data studies extend the family from 1817 to 1819 groups.
+# All 267 stored decisions retained their verdict under the new allocation. The
+# three new independent Python references are outside the recorded gate paths.
+# The only change in the existing discovery test module declares a new sibling
+# study. The 115 original receipt digests, counts and measurement SHAs are retained.
+# Follow-up: the three new graph-score studies extend the family from 1814 to 1817 groups.
+# The previous gate selections and receipts are unchanged. Replaying every original decision
+# at the larger family size returned its original verdict. Gaussian-BIC comparisons retain the
+# same score, seeds, publication rule and replicate-ordered aggregation; only their discarded
+# instrumented slice can shorten. The new oracle fixture is read only by its dedicated tests.
+# Existing accepted posteriors keep their original bounds and provenance: the extra score
+# label is specific to the newly introduced engine tag. No existing record exercised it.
+# Follow-up review: the temporal wider-range study retains its original coverage assertion.
+# Its source hash changed in the frozen label audit. The group roster, constructors, labels,
+# family size and decision rule are identical. Every original coverage decision was replayed.
+# The synthetic-control provenance change describes a sampler none of these gates executed.
+# Discovery diagnostics add logging only in five different, previously unmeasured tests.
+# Reviewed pass/fail carries. Each digest binds the group definition and every original
+# grid receipt (source SHA, passes, protocol, raw decisions and executed files).
+# The original ledger is retained. Reviewed changes include unrelated Cargo targets,
+# README files and oracle fixtures for other tests. Outside-crate includes are pinned
+# alongside the executed inputs. All historical binomial decisions were replayed
+# from their recorded counts at the reviewed family size and retained their verdict.
+
+[[review]]
+reviewed_at = "c8fe81b656472c3fba12ac16d4432caf4e552f48"
+basis = "These adapters use Gaussian or normal-inverse-gamma fits, fixed design targets and, for the native source case, explicit artifact hydration. Weighted target-moment draws, count priors and named external-composition reindexing are outside these requests. Gaussian prior hydration, draw budgets, coefficient mapping and precision checks are preserved."
+inputs = ["assurance/verification/conformance/data_diagnostics/basic/fixture.json", "assurance/verification/conformance/estimate/temporal_adjustment/expected.json", "assurance/verification/conformance/identify/general_id_backdoor_chain/expected.json", "assurance/verification/conformance/response/observation_primitives/expected.json", "contract/identity.toml", "engineering/polars_decision/decision.toml"]
+[review.receipts]
+"bayesian_basis_prior_precision: quadratic_basis_nig_adapter_summary_precision" = "b1a176d04f4456e3bc18a72006a966a642b256ff0abb92240da779e50cdfbc40"
+"bayesian_basis_prior_precision: mapped_native_source_prior_adapter_summary_precision" = "cadf4cd4a3b22e80867c86389267899de9be9759682f205fd82f3a6601c3615a"
+
+[[review]]
+reviewed_at = "c8fe81b656472c3fba12ac16d4432caf4e552f48"
+basis = "The gate uses IV 2SLS and checks the Anderson-Rubin set, refusals, solve counts and fresh artifact replay. The AR fixture and underlying solver are unchanged. Added artifact checks concern other designs, count priors and serial transport. The registry changes do not replace the IV construction."
+inputs = ["assurance/verification/conformance/data_diagnostics/basic/fixture.json", "assurance/verification/conformance/identify/general_id_backdoor_chain/expected.json", "assurance/verification/conformance/recalculation/design_ar/expected.json", "assurance/verification/conformance/response/observation_primitives/expected.json", "contract/identity.toml", "engineering/polars_decision/decision.toml"]
+[review.receipts]
+"design_ar_precision_measurement: checked_design_iv_ar_full_method_error_rate_and_weak_boundaries" = "132d787af0651a9cddf24a46a63ab7dd0b65e1af668c706afae4036c79258569"
+
+[[review]]
+reviewed_at = "6c6373db33f852d968f472cda37db5665e85384f"
+basis = "Only the embedded coverage and method-provenance registry snapshots differ. The gate scores the decided policy ID against its known optimum. Its executed-file capture omits both registry readers; model, logging law, bootstrap and decision assertion are unchanged. The additional optional wire field reports returned interval counts for scoped panel studies. This gate compiles and executes logged policy-choice evaluations, checks that at least one evaluation returns, and checks scope identity. Its assertions do not read the coverage registry or the interval serialization. Runner target selection and the optional tally preserve this study’s inputs and decisions."
+inputs = []
+[review.receipts]
+"sequential_policy_choice_measurement: sequential_logged_bootstrap_action_choice" = "83a4b031e6a8d9cc2d81a7664f14d50047386a3a799e81faebf2629bb793c739"
+
+[[review]]
+reviewed_at = "6c6373db33f852d968f472cda37db5665e85384f"
+basis = "The ordinary replicate loop, seeds, tallies and assertions are unchanged. Added replicate-end handling and per-shard length storage are conditional on sharding. Any beta-function diff is visibility only. The sole Rust reader of the embedded registry is absent from these captured footprints. The new interval variant and quantile helper apply to the sequential contrast, and the new panel key applies to Bayesian synthetic-control averages. These groups use neither construction. The signed-uniform import list and seed separators preserve their values and computations. At integration the changed runner only selects the build targets. The optional overlap tally and shard merge are inactive for these tests. The new reference scripts are separate studies. Changes in the discovery harness regroup identical seed literals and declare a sibling module. Stored coverage decisions replayed with identical verdicts under the integrated family."
+inputs = ["assurance/verification/conformance/response/conditional_ipcw/expected.json"]
+[review.receipts]
+"posterior_summary_measurement: posterior_type7_quantile_precision" = "388defe3000ab841aa177b86251abd9a4baa4c3274e11a61227b6ed6f671e175"
+"evsi_precision_measurement: evsi_finite_and_conjugate_exact_precision" = "62fe36bcc3377a39d8d856ab5bf95d1cdf43b46030ef340b96726839103204c7"
+"evsi_precision_measurement: evsi_monte_carlo_score_error_and_net_value_precision" = "572ebb2ad5714d2e504fee3507dd919b4586dad0315acb39700d08a59f9427bc"
+
+[[review]]
+reviewed_at = "6c6373db33f852d968f472cda37db5665e85384f"
+basis = "These adapters use Gaussian or normal-inverse-gamma fits, fixed design targets and, for the native source case, explicit artifact hydration. Weighted target-moment draws, count priors and named external-composition reindexing are outside these requests. Gaussian prior hydration, draw budgets, coefficient mapping and precision checks are preserved. The sole Rust reader of the embedded registry is absent from these captured footprints. The new interval variant and quantile helper apply to the sequential contrast, and the new panel key applies to Bayesian synthetic-control averages. These groups use neither construction. The signed-uniform import list and seed separators preserve their values and computations. At integration the changed runner only selects the build targets. The optional overlap tally and shard merge are inactive for these tests. The new reference scripts are separate studies. Changes in the discovery harness regroup identical seed literals and declare a sibling module. Stored coverage decisions replayed with identical verdicts under the integrated family."
+inputs = ["assurance/verification/conformance/data_diagnostics/basic/fixture.json", "assurance/verification/conformance/estimate/temporal_adjustment/expected.json", "assurance/verification/conformance/identify/general_id_backdoor_chain/expected.json", "assurance/verification/conformance/response/observation_primitives/expected.json", "contract/identity.toml", "engineering/polars_decision/decision.toml"]
+[review.receipts]
+"bayesian_recalc_measurement: gaussian_adapter_posterior_summary_precision" = "b34c74e44d092f5119300db5511ded035835fde4c0a31c246d35b20c3a0ad639"
+
+[[review]]
+reviewed_at = "6c6373db33f852d968f472cda37db5665e85384f"
+basis = "The tests use the existing learner, matching, cell or adjusted fit with no outcome-nuisance prior. The new propensity influence term requires the prior-regularized DML branch. The ordinary DML path still disables it. Cross-fit folds, score construction and frozen retargets retain their inputs. Propensity design column names and unrelated cache tests do not change the numerical design. The sole Rust reader of the embedded registry is absent from these captured footprints. The new interval variant and quantile helper apply to the sequential contrast, and the new panel key applies to Bayesian synthetic-control averages. These groups use neither construction. The signed-uniform import list and seed separators preserve their values and computations. At integration the changed runner only selects the build targets. The optional overlap tally and shard merge are inactive for these tests. The new reference scripts are separate studies. Changes in the discovery harness regroup identical seed literals and declare a sibling module. Stored coverage decisions replayed with identical verdicts under the integrated family."
+inputs = ["assurance/verification/conformance/data_diagnostics/basic/fixture.json", "assurance/verification/conformance/estimate/learner_ate/fixture.json", "assurance/verification/conformance/identify/general_id_backdoor_chain/expected.json", "assurance/verification/conformance/response/observation_primitives/expected.json", "contract/identity.toml", "engineering/polars_decision/decision.toml"]
+[review.receipts]
+"generic_aipw_precision: generic_aipw_five_fold_known_target_score_precision" = "0cb0b9cbd68f37697326368b6b59d0d5ed21e7437ffaa0db88213ab00a3e65a9"
+"retained_score_precision: retained_dml_weighted_score_precision" = "29c2bfc3bfea46420d3033d65959727a9f527d20cfa2ec429bb412b6a50ee4b9"
+"retained_score_precision: retained_dr_weighted_score_precision" = "935f89f5e145d2d7f96e6fe325484e70dc4f2555d9ed2bd9039a451351feb56d"
+"retained_score_precision: retained_cell_weighted_score_precision" = "af12847c419a689f8aee7026253df4ee8d45d539f9f0edc0b1618e7762f32339"
+"adjusted_recalc_precision: adjusted_logit_fixed_target_delta_precision" = "cce75426365b0424a10f532beb331f520b65e60272646dd5910478a153aa1e2a"
+
+[[review]]
+reviewed_at = "6c6373db33f852d968f472cda37db5665e85384f"
+basis = "The tests use ordinary response, mediation and structural-envelope routes. They do not request a custom population, pooled discovery posterior, count prior or outcome-nuisance prior. The original envelope agreement rule and Gaussian preparations are retained. The new temporal regime-survival declarations concern another query. The sole Rust reader of the embedded registry is absent from these captured footprints. The new interval variant and quantile helper apply to the sequential contrast, and the new panel key applies to Bayesian synthetic-control averages. These groups use neither construction. The signed-uniform import list and seed separators preserve their values and computations. At integration the changed runner only selects the build targets. The optional overlap tally and shard merge are inactive for these tests. The new reference scripts are separate studies. Changes in the discovery harness regroup identical seed literals and declare a sibling module. Stored coverage decisions replayed with identical verdicts under the integrated family."
+inputs = ["assurance/verification/conformance/data_diagnostics/basic/fixture.json", "assurance/verification/conformance/estimate/temporal_adjustment/expected.json", "assurance/verification/conformance/estimate/temporal_mediation_grid/expected.json", "assurance/verification/conformance/identify/general_id_backdoor_chain/expected.json", "assurance/verification/conformance/identify/path_specific/expected.json", "assurance/verification/conformance/response/observation_primitives/expected.json", "contract/identity.toml", "engineering/polars_decision/decision.toml"]
+[review.receipts]
+"mixture_interval_measurement: bayesian_temporal_cpdag_mediation_envelope_nominal_90_coverage" = "843a2424619aab1ec51e9edf780911c87ac8c34afed11d019141d702d2c7d3d2"
+"mixture_interval_measurement: bayesian_temporal_cpdag_mediation_unconfounded_nominal_90_coverage" = "3c816334559c0508d94629672de3db254b6e2357b3e156ecb4d6bdf5f1342b4b"
+"temporal_class_measurement: frequentist_temporal_cpdag_heterogeneous_se_identified_set_interval_covers_noisy_completion" = "47e6f800815ffbdd0e016ab9fbdebc0177f3f6494c19f8428244f2b14bae2307"
+"temporal_class_measurement: bayesian_temporal_cpdag_heterogeneous_se_identified_set_covers_noisy_completion" = "862797c9a20efe46dbbe13c4ed2be5d70ea47e277811a2732375dc974fea5754"
+"derivative_measurement: ade_skewed_heteroskedastic_treatment_probe" = "657a2b842a633accc613603c20ce0882988edc7269c5891bb43c4cbcb3dfae11"
+"static_envelope_measurement: unknown_two_scenario_joint_band_nominal_95_coverage" = "45a71fb39b3dd85b22d7bb9ec68ae1cbf2fb9a1989a348b67fd0b8b4beaac447"
+"static_measurement: response_curve_dag_frequentist_weak_overlap_probe" = "ad6dfdd932102bd8a26431c02e224c96cabdd1c6bd519518745c3b8d5842e0b6"
+"static_measurement: mediation_confounded_mediator_probe" = "41de388ee049327aef936fc06f69fb552e4244f3fafc9cb87d21ccf6a01c4529"
+
+[[review]]
+reviewed_at = "6c6373db33f852d968f472cda37db5665e85384f"
+basis = "Only the embedded coverage and method-provenance registry snapshots differ. The gate scores the decided policy ID against its known optimum. Its executed-file capture omits both registry readers; model, logging law, bootstrap and decision assertion are unchanged. The sole Rust reader of the embedded registry is absent from these captured footprints. The new interval variant and quantile helper apply to the sequential contrast, and the new panel key applies to Bayesian synthetic-control averages. These groups use neither construction. The signed-uniform import list and seed separators preserve their values and computations. At integration the changed runner only selects the build targets. The optional overlap tally and shard merge are inactive for these tests. The new reference scripts are separate studies. Changes in the discovery harness regroup identical seed literals and declare a sibling module. Stored coverage decisions replayed with identical verdicts under the integrated family."
+inputs = []
+[review.receipts]
+"sequential_policy_choice_measurement: sequential_known_law_action_choice" = "09010b51ce2e36c3ab99bff91857be1ac223a6fa73d2b717b938051813abb8f5"
+
+[[review]]
+reviewed_at = "6c6373db33f852d968f472cda37db5665e85384f"
+basis = "The primary run supplied complete passing grid receipts. The sole Rust reader of the embedded registry is absent from these captured footprints. The new interval variant and quantile helper apply to the sequential contrast, and the new panel key applies to Bayesian synthetic-control averages. These groups use neither construction. The signed-uniform import list and seed separators preserve their values and computations. At integration the changed runner only selects the build targets. The optional overlap tally and shard merge are inactive for these tests. The new reference scripts are separate studies. Changes in the discovery harness regroup identical seed literals and declare a sibling module. Stored coverage decisions replayed with identical verdicts under the integrated family."
+inputs = []
+[review.receipts]
+"joint_panel_measurement: joint_panel_selection_false_change_frequentist" = "7b77879494bb70a56d9d97e0ac92eecccd4f411da4b0158dde59357ad4f9541a"
+"count_conjugate_measurement: exceedance_route_covers_under_the_stated_prior" = "773ce043222c5dbfc755e4c0c9f787df368e8905f1c7a99fb1a0f5c3f32dfb47"
+"count_conjugate_measurement: count_rate_route_covers_under_the_stated_prior" = "002cb524df4a3185a7462aae358c4018d72bd6a26b220ff4d75906d2aa15436f"
+"cyclic_target_feedback_choice_measurement: cyclic_target_feedback_action_choice" = "3c59a23a235b726e3d6d5cd93d812f35c3be7367bb45c458e40bbb2d14cd8983"
+
+
+[[review]]
+reviewed_at = "de6ebc5a0ce2904eaaea4677634e0ee7e02206dd"
+basis = "The beta routines gained public visibility and must_use. The formulas, input samples, p-values and assertions are identical. At integration the changed runner only selects the build targets. The optional overlap tally and shard merge are inactive for these tests. The new reference scripts are separate studies. Changes in the discovery harness regroup identical seed literals and declare a sibling module. Stored coverage decisions replayed with identical verdicts under the integrated family. Reviewed again after the single-unit Bayesian panel correction. Only the label-audit digest changed in the family manifest. No changed estimator or test source was executed by these receipts; the original verdicts replay under the unchanged family allocation and risk limits. Verified every active task retains its label, index, binary, selector, grid, and family risk limits. Retained discovery Rust items have identical normalized bodies. The five active probability reports were independently replayed from their saved datasets. At 39414ab1ac the executed-file changes are comments, lint attributes and package metadata only, token-identical once those are removed. At de6ebc5a0c the executed-file changes are comments, lint attributes and package metadata only, token-identical once those are removed; the refreshed label audit records only new source digests and shifted constructor-call lines."
+inputs = ["assurance/measurement/measurement_groups.toml", "assurance/measurement/measurement_family.py", "assurance/measurement/measurement_family_manifest.json", "assurance/measurement/measurement_groups.py"]
+[review.receipts]
+"antecedent-stats: gsquared_calibration_gate" = "cd31fcbca9ed63179f410c45d2edbd4874ae62e772f04bb9b6206269743f6bd8"
+"antecedent-stats: gsquared_conditional_null_gate" = "0c3c4d96321beafdd480e6cc9b4ee00f57989b32b2a35b36b2c4d34ee809661e"
+"antecedent-stats: multivariate_block_calibration_gate" = "41981994736cf7e517e1614fae034ddd3039602c6a2792baa65b7c560ee4f5b8"
+"antecedent-stats: multivariate_block_shuffle_calibration_gate" = "05643f5e5f8b38c652112f3c2d7dcfc00b743ae4b2d51d6855f63311d3cbdecd"
+"antecedent-stats: parcorr_block_shuffle_conditional_autocorrelated_type_i_gate" = "3cdceab03fc79edd4846fa052173e18e8f4191033b107023ca728e07299ccc64"
+"antecedent-stats: parcorr_conditional_null_gate" = "717b96498a2ff2e79a9c1ff5cac0b321aa405b43c30b302f5454a343018df3a4"
+"antecedent-stats: parcorr_perm_pvalue_uniformity_gate" = "c80a011a6e5b1965b2e977a94af7f5503ad6bc09d240c13d2cecfaecdf12b064"
+"antecedent-stats: robust_parcorr_calibration_gate" = "6a80dd37baab16b2645c298799dbdcf84becd12b277c7ba20aba5359ef611a99"
+"antecedent-stats: robust_parcorr_conditional_null_gate" = "569b2bbdb990c9c518d2c5cf96f84c913f4ef94f0b67171d89d1d6fc5617427d"
+"antecedent-stats: symbolic_cmi_conditional_null_gate" = "c3b4df30250cffc84f55c5492b49e88b3ab34c044a345e3d40a18da2343f58a0"
+"antecedent-stats: weighted_parcorr_block_shuffle_conditional_autocorrelated_type_i_gate" = "5bfa587ac4abd781d9bff487b2fb3885490731079b78ed8c15e21901ce93c18f"
+"antecedent-stats: weighted_parcorr_calibration_gate" = "3f4fe2fd82186343faa9c85ff49de01ff63bb9627b43cfac17fbf944baa0f4d7"
+"antecedent-stats: weighted_parcorr_conditional_null_gate" = "9bcb7bcaa59dd2a08b3013af36a65e6eacacf0e3dfca7f66890e3e79c7020550"
+
+[[review]]
+reviewed_at = "de6ebc5a0ce2904eaaea4677634e0ee7e02206dd"
+basis = "The changed constraints text describes parent limits. The active PC/PCMCI and split-effect computations and seed schedules are unchanged. The cancellation boundary still measures reported/refused outcomes. At integration the changed runner only selects the build targets. The optional overlap tally and shard merge are inactive for these tests. The new reference scripts are separate studies. Changes in the discovery harness regroup identical seed literals and declare a sibling module. Stored coverage decisions replayed with identical verdicts under the integrated family. Reviewed again after the single-unit Bayesian panel correction. Only the label-audit digest changed in the family manifest. No changed estimator or test source was executed by these receipts; the original verdicts replay under the unchanged family allocation and risk limits. Verified every active task retains its label, index, binary, selector, grid, and family risk limits. Retained discovery Rust items have identical normalized bodies. The five active probability reports were independently replayed from their saved datasets. At 39414ab1ac the executed-file changes are comments, lint attributes and package metadata only, token-identical once those are removed. At de6ebc5a0c the executed-file changes are comments, lint attributes and package metadata only, token-identical once those are removed; the refreshed label audit records only new source digests and shifted constructor-call lines."
+inputs = ["assurance/measurement/measurement_groups.toml", "assurance/measurement/measurement_family.py", "assurance/measurement/measurement_family_manifest.json", "assurance/measurement/measurement_groups.py"]
+[review.receipts]
+"antecedent-discovery: pc_null_fpr_near_alpha" = "4c459406224818d5a0a79ee6892acbc89bacb23a84ddd57088c71fda8da0acde"
+"antecedent-discovery: pcmci_null_fpr_near_alpha" = "c83408ab707c432d31a3ac88efbce77b2c985785990488d42a38264543dd5e7e"
+"antecedent-discovery: pcmci_planted_lag1_power" = "8440dad2e9a3255ec9bcf446175f5cf54328f4930d5f2357c2796fbbe90beb35"
+
+[[review]]
+reviewed_at = "de6ebc5a0ce2904eaaea4677634e0ee7e02206dd"
+basis = "The original design_prior sets neither per-edge priors nor soft tiers. validate_for uses the original validation and the prior table retains its scalar edge_logs arithmetic. The extracted comparison helper receives the same prior, parent caps and sampler seeds; imputation pooling is unused. At integration the changed runner only selects the build targets. The optional overlap tally and shard merge are inactive for these tests. The new reference scripts are separate studies. Changes in the discovery harness regroup identical seed literals and declare a sibling module. Stored coverage decisions replayed with identical verdicts under the integrated family. Reviewed again after the single-unit Bayesian panel correction. Only the label-audit digest changed in the family manifest. No changed estimator or test source was executed by these receipts; the original verdicts replay under the unchanged family allocation and risk limits. Verified every active task retains its label, index, binary, selector, grid, and family risk limits. Retained discovery Rust items have identical normalized bodies. The five active probability reports were independently replayed from their saved datasets. At 1bb5b63c0a the only executed-file change respells a reference moment in an antecedent-state unit test with digits that parse to the identical f64; these gates neither compile nor run that test. At 39414ab1ac the executed-file changes are comments, lint attributes and package metadata only, token-identical once those are removed. At de6ebc5a0c the executed-file changes are comments, lint attributes and package metadata only, token-identical once those are removed; the refreshed label audit records only new source digests and shifted constructor-call lines."
+inputs = ["assurance/measurement/measurement_groups.toml", "assurance/measurement/measurement_family.py", "assurance/measurement/measurement_family_manifest.json", "assurance/measurement/measurement_groups.py"]
+[review.receipts]
+"antecedent-discovery: order_mcmc_marginals_match_the_exact_posterior_at_ten_variables" = "5bf01c00fe94f464112e0a6904805e6c3e376123bb9ee358834bc7124a68be7e"
+"antecedent-discovery: order_mcmc_marginals_match_the_exact_posterior_at_twelve_variables" = "8769923ce3dc596aa365526e4319c0bacbaf39e32875e215aef968fbfe38ff34"
+"antecedent-discovery: structure_mcmc_marginals_match_the_exact_posterior_at_other_parent_caps" = "ee2f9eda63fd5ddf7040d4c9cb423c8ead25d8c8b2acf2e5f0c6b6571c4295c0"
+"antecedent-discovery: structure_mcmc_marginals_match_the_exact_posterior_at_ten_variables" = "cddc078c5a9c8c894610dc1469de4862c33ce8c0842122002e6d18e02c569083"
+"antecedent-discovery: structure_mcmc_marginals_match_the_exact_posterior_at_twelve_variables" = "49fbdc04f5336b12d65a443fe75d2dea261c6a42f42b3465fde985b5ae51fec4"
+
+[[review]]
+reviewed_at = "de6ebc5a0ce2904eaaea4677634e0ee7e02206dd"
+basis = "The primary run supplied complete passing grid receipts. At integration the changed runner only selects the build targets. The optional overlap tally and shard merge are inactive for these tests. The new reference scripts are separate studies. Changes in the discovery harness regroup identical seed literals and declare a sibling module. Stored coverage decisions replayed with identical verdicts under the integrated family. Reviewed again after the single-unit Bayesian panel correction. Only the label-audit digest changed in the family manifest. No changed estimator or test source was executed by these receipts; the original verdicts replay under the unchanged family allocation and risk limits. Verified every active task retains its label, index, binary, selector, grid, and family risk limits. Retained discovery Rust items have identical normalized bodies. The five active probability reports were independently replayed from their saved datasets. At 1bb5b63c0a the only executed-file change respells a reference moment in an antecedent-state unit test with digits that parse to the identical f64; these gates neither compile nor run that test. At 39414ab1ac the executed-file changes are comments, lint attributes and package metadata only, token-identical once those are removed. At de6ebc5a0c the executed-file changes are comments, lint attributes and package metadata only, token-identical once those are removed; the refreshed label audit records only new source digests and shifted constructor-call lines."
+inputs = ["assurance/measurement/measurement_groups.toml", "assurance/measurement/measurement_family.py", "assurance/measurement/measurement_family_manifest.json", "assurance/measurement/measurement_groups.py"]
+[review.receipts]
+"antecedent-discovery: order_mcmc_marginals_match_the_exact_posterior_at_other_parent_caps" = "2bd27fac79a85cf478d2d6a692395fcb70b7100df9a9b6321882e59fa4e37a21"
+"antecedent-discovery: order_mcmc_marginals_match_the_exact_posterior_under_per_edge_priors" = "5f98e047190a56645329b87f0de9bb0250b8fe6b0ef3aac0ff362adda9e38a0c"
+"antecedent-discovery: structure_mcmc_marginals_match_the_exact_posterior_under_per_edge_priors" = "c4f444f90a51124a2a75a6d160699973a57ba3f4543dc10faebe82967c59722d"
+
+[[review]]
+reviewed_at = "de6ebc5a0ce2904eaaea4677634e0ee7e02206dd"
+basis = "The primary run supplied complete passing grid receipts. The sole Rust reader of the embedded registry is absent from these captured footprints. The new interval variant and quantile helper apply to the sequential contrast, and the new panel key applies to Bayesian synthetic-control averages. These groups use neither construction. The signed-uniform import list and seed separators preserve their values and computations. At integration the changed runner only selects the build targets. The optional overlap tally and shard merge are inactive for these tests. The new reference scripts are separate studies. Changes in the discovery harness regroup identical seed literals and declare a sibling module. Stored coverage decisions replayed with identical verdicts under the integrated family. Reviewed again after the single-unit Bayesian panel correction. Only the label-audit digest changed in the family manifest. No changed estimator or test source was executed by these receipts; the original verdicts replay under the unchanged family allocation and risk limits. Verified every active task retains its label, index, binary, selector, grid, and family risk limits. Retained discovery Rust items have identical normalized bodies. The five active probability reports were independently replayed from their saved datasets. At 1bb5b63c0a the only executed-file change respells a reference moment in an antecedent-state unit test with digits that parse to the identical f64; these gates neither compile nor run that test. At 39414ab1ac the executed-file changes are comments, lint attributes and package metadata only, token-identical once those are removed. At de6ebc5a0c the executed-file changes are comments, lint attributes and package metadata only, token-identical once those are removed; the refreshed label audit records only new source digests and shifted constructor-call lines."
+inputs = ["assurance/measurement/measurement_groups.toml", "assurance/measurement/measurement_family.py", "assurance/measurement/measurement_family_manifest.json", "assurance/measurement/measurement_groups.py"]
+[review.receipts]
+"antecedent-discovery: signed_uniform_per_edge_and_soft_tiers_edge_probabilities_match_generating_frequencies" = "c7a8ca8c05b00c5e52ab4f45335c072b82fd0c6f7bc47cfc0368a6d7adcd7c12"
+"antecedent-discovery: signed_uniform_per_edge_edge_probabilities_match_generating_frequencies" = "1109abd015ce47c7d4b181b1c077164d27a3e890f4a5dc5818ce5f90a92f5440"
+"antecedent-discovery: signed_uniform_soft_tiers_edge_probabilities_match_generating_frequencies" = "d1c9f662726f2054e35be249f2ae948d0056d36d400e6f4fd810a0ff2fc4b279"
+
+[[review]]
+reviewed_at = "de6ebc5a0ce2904eaaea4677634e0ee7e02206dd"
+basis = "Verified every active task retains its label, index, binary, selector, grid, and family risk limits. Retained discovery Rust items have identical normalized bodies. The five active probability reports were independently replayed from their saved datasets. At 1bb5b63c0a the only executed-file change respells a reference moment in an antecedent-state unit test with digits that parse to the identical f64; these gates neither compile nor run that test. At 39414ab1ac the executed-file changes are comments, lint attributes and package metadata only, token-identical once those are removed. At de6ebc5a0c the executed-file changes are comments, lint attributes and package metadata only, token-identical once those are removed; the refreshed label audit records only new source digests and shifted constructor-call lines."
+inputs = ["assurance/measurement/measurement_groups.toml", "assurance/measurement/measurement_family.py"]
+[review.receipts]
+"antecedent-discovery: observed_score_six_variable_per_edge_reliability" = "f054f69b5f4e473e0478b39fcafb65680880b8ea4d6dceaf34386dc0d215bb78"
+"antecedent-discovery: observed_score_six_variable_soft_tier_reliability" = "4b7f254e8ed75600af21589ab933e7e0e2370bc1a92bc563ab7110eea93dc08e"
+
+[[review]]
+reviewed_at = "de6ebc5a0ce2904eaaea4677634e0ee7e02206dd"
+basis = "Replayed the recorded decisions at every grid point. The sole changed gate dependency was matching.rs, where the unused deprecated EXACT_MATCHING_ROW_LIMIT declaration and its documentation were deleted. The matching computation, inputs and acceptance rules are unchanged. At 39414ab1ac the executed-file changes are comments, lint attributes and package metadata only, token-identical once those are removed. At de6ebc5a0c the executed-file changes are comments, lint attributes and package metadata only, token-identical once those are removed; the refreshed label audit records only new source digests and shifted constructor-call lines."
+inputs = ["crates/antecedent-stats/src/matching.rs", "assurance/measurement/measurement_groups.toml", "engineering/polars_decision/decision.toml", "assurance/measurement/measurement_family.py", "assurance/measurement/measurement_family_manifest.json", "assurance/measurement/measurement_groups.py"]
+[review.receipts]
+"antecedent-stats: conditional_gpdc_beyond_4k_20000_rows" = "8fb07e8ced5915aeb0bff6dc0377033b700ceee5c8c4fa7c1266172cdcff744b"
+"antecedent-stats: conditional_gpdc_beyond_4k_8000_rows" = "9791cda6e0bab0addd04ae094353eef9d5fd6a12528921fc4d1e7adcbe1904cd"
+"antecedent-stats: gpdc_block_shuffle_autocorrelated_type_i_gate" = "09db9aa5222f05b626893d11a29ea170fbf9b7d00c91fa34c825f9c08b0f57c9"
+"antecedent-stats: gpdc_conditional_null_gate" = "e74387b365af3c839dd0178de4f155017be838b1aca30618988ad581e323c264"
+"antecedent-stats: gpdc_nystrom_conditional_null_gate" = "dfb3b71ed3f6e4115f4a7a9cfd9f29473bfba17b6a482a6325ab5e09a4ae4c05"
+"antecedent-stats: gpdc_nystrom_conditional_null_large_n_gate" = "580fe068bcd5cc326ea9b83fd1416b88ec0d1dfbf760e2a0e7abd7cfa19315e0"
+"antecedent-stats: gpdc_nystrom_conditional_power_gate" = "8caa9a29a860c1723f95866b2c5ce1fb96e1f1c4571835c2e7f6b345edde29d8"
+"antecedent-stats: knn_conditional_null_gate" = "88ea6b291d902d1d75faae01df28da1a06a782bf4a2b928134c957d231d3d17f"
+"antecedent-stats: knn_dependence_calibration_gate" = "269b112b2e7986083b05ad9c1721f49147b1d3554e8ef928c0c2c9baf8afc836"
+"antecedent-stats: knn_perm_pvalue_uniformity_gate" = "765f465d9d629c417d2189570e6e0111a646bc12f3655566bd71d8e49c40ab10"
+"antecedent-stats: knn_unconditional_block_shuffle_autocorrelated_type_i_gate" = "523846bb53ea3be06b60a1fb232263b107f6b4eb6a6a8c318b1302cc093531f7"
+"antecedent-stats: scalable_gpdc_replacement_validated_separately" = "0bb0db24e6367db16a25b6f53fed620e714c1e8734f3802e053ff4aba5a2b497"
+
+
+[[review]]
+reviewed_at = "de6ebc5a0ce2904eaaea4677634e0ee7e02206dd"
+basis = "Only integration-test target declarations and suite inventories changed among the reviewed gate inputs. Each recorded gate retains its target, exact test selection, features, source and acceptance rule. Replayed the original grid decisions against the current policy. At 39414ab1ac the executed-file changes are comments, lint attributes and package metadata only, token-identical once those are removed. At de6ebc5a0c the executed-file changes are comments, lint attributes and package metadata only, token-identical once those are removed; the refreshed label audit records only new source digests and shifted constructor-call lines."
+inputs = ["assurance/verification/conformance/estimate/panel_hierarchical_vs_stacked/expected.json", "assurance/verification/conformance/estimate/temporal_adjustment/expected.json", "assurance/verification/conformance/identify/general_id_backdoor_chain/expected.json", "assurance/verification/conformance/validate/bayesian_checks/expected.json", "crates/antecedent-estimate/Cargo.toml", "crates/antecedent-estimate/tests/suite_map.txt", "assurance/measurement/measurement_groups.toml", "engineering/polars_decision/decision.toml", "assurance/measurement/measurement_family.py", "assurance/measurement/measurement_family_manifest.json", "assurance/measurement/measurement_groups.py"]
+[review.receipts]
+"antecedent-validate: bayesian_checks::tests::calibration_gate::sbc_conjugate_gaussian_ranks_are_uniform" = "a209f75d72c88cd0844d174ac78ab749c43110ef8d49d18a01dee2fec6fdb920"
+
+[[review]]
+reviewed_at = "de6ebc5a0ce2904eaaea4677634e0ee7e02206dd"
+basis = "Only integration-test target declarations and suite inventories changed among the reviewed gate inputs. Each recorded gate retains its target, exact test selection, features, source and acceptance rule. Replayed the original grid decisions against the current policy. At 39414ab1ac the executed-file changes are comments, lint attributes and package metadata only, token-identical once those are removed. At de6ebc5a0c the executed-file changes are comments, lint attributes and package metadata only, token-identical once those are removed; the refreshed label audit records only new source digests and shifted constructor-call lines."
+inputs = ["crates/antecedent-estimate/Cargo.toml", "crates/antecedent-estimate/tests/suite_map.txt", "crates/antecedent-stats/src/matching.rs", "assurance/measurement/measurement_groups.toml", "engineering/polars_decision/decision.toml", "assurance/measurement/measurement_family.py", "assurance/measurement/measurement_family_manifest.json", "assurance/measurement/measurement_groups.py"]
+[review.receipts]
+"antecedent-validate: nonparametric_sensitivity_beyond_20k_100000_rows" = "eb9915d3e6c4a5421f090654ac9c179b7a29046d9eef32d53dc85f06be9f7c51"
+"antecedent-validate: scalable_sensitivity_replacement_validated_separately" = "a20921062fa441b161e7227bdccd1f8d24d9be1360caf4903a09ba50577225ab"
+
+[[review]]
+reviewed_at = "de6ebc5a0ce2904eaaea4677634e0ee7e02206dd"
+basis = "Only integration-test target declarations and suite inventories changed among the reviewed gate inputs. Each recorded gate retains its target, exact test selection, features, source and acceptance rule. Replayed the original grid decisions against the current policy. At 39414ab1ac the executed-file changes are comments, lint attributes and package metadata only, token-identical once those are removed. At de6ebc5a0c the executed-file changes are comments, lint attributes and package metadata only, token-identical once those are removed; the refreshed label audit records only new source digests and shifted constructor-call lines."
+inputs = ["crates/antecedent-estimate/Cargo.toml", "crates/antecedent-estimate/tests/suite_map.txt", "assurance/measurement/measurement_groups.toml", "assurance/measurement/measurement_family.py", "assurance/measurement/measurement_family_manifest.json", "assurance/measurement/measurement_groups.py"]
+[review.receipts]
+"effect_constancy_measurement: known_gaussian_null_power_and_holm" = "240f409ed4d06a7a6f0cc548989984644148edc0cb43046602a26ed64f4862ff"

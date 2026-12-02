@@ -1,5 +1,5 @@
 # Sources retained for engineering/evidence references, excluded from public output.
 excluded = [
   "README.md",
-  "nested-markov-bayesian-calibration.md",
+  "nested-markov-bayesian-measurement.md",
 ]

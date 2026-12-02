@@ -195,7 +195,7 @@ single unit under `independent_sample` (`uncertainty_representation_insufficient
 `whole_path_uncertainty(unit_sampling)` returns the spread itself, labelled
 `uncalibrated_spread`, with every source of uncertainty listed.
 
-Measured design (`cross_world_interval_calibration.rs`): response-type finite
+Measured design (`cross_world_interval_measurement.rs`): response-type finite
 Markovian SCMs with unit-level evidence of the observed treatment and outcome, the
 quantity `P(Y_{do(X=0)} = 0 | evidence)`, truth by exact population probability
 (independent sample) and by the realized counterfactual outcome (fixed units).

@@ -34,5 +34,5 @@ upstream_implementations_observed = []
 test_sources = [
  "crates/antecedent-estimate/src/synthetic_rollout/tests.rs (the conformal p-value and the ends of a published set against the two-donor closed form; the placebo standard error against the enumerated placebo effects of a three-donor panel; recovery on simulated panels)",
  "crates/antecedent/tests/quasi_rollout_routes.rs and crates/antecedent/tests/rollout_design_support_rows.rs (route recovery, artifact round trip, support statement and forged-support refusal)",
- "crates/antecedent/tests/synthetic_control_calibration.rs (repeated-sampling coverage: calibration evidence, not an independent check)",
+ "crates/antecedent/tests/synthetic_control_measurement.rs (repeated-sampling coverage: calibration evidence, not an independent check)",
 ]

@@ -4,7 +4,7 @@
 //! caller uses the same data-generating processes and calibration seed streams.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#[path = "../common/calibration.rs"]
-pub mod calibration;
+#[path = "../common/measurement.rs"]
+pub mod measurement;
 #[path = "../common/fixtures.rs"]
 pub mod fixtures;

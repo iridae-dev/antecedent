@@ -17,7 +17,7 @@ implementation_deviations = [
 upstream_implementations_observed = []
 test_sources = [
   "crates/antecedent/tests/evidence_ledger_facade.rs",
-  "crates/antecedent/tests/evidence_synthesis_calibration.rs",
+  "crates/antecedent/tests/evidence_synthesis_measurement.rs",
   "crates/antecedent-contract/tests/evidence_ledger.rs",
   "crates/antecedent-io-core/tests/evidence_ledger_artifact.rs",
 ]

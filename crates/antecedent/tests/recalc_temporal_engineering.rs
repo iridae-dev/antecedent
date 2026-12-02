@@ -448,7 +448,7 @@ fn temporal_history_uncertainty_rejects_not_measured_scope_and_checks_graph() {
     assert_eq!(run(&mut session, &r).recalc.receipt.totals().total(), 0);
 }
 
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 #[test]
 #[allow(
     clippy::cast_precision_loss,
@@ -510,7 +510,7 @@ fn temporal_history_closed_candidate_replays_whole_unit_identities_without_cover
     assert_eq!(reported.report().calibration, "not_measured");
 }
 
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 #[test]
 fn checked_response_retired_intervals_refuse_before_resampling() {
     use antecedent_estimate::temporal_dependent_interval::{

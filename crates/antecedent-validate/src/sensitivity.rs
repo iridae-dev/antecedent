@@ -2433,7 +2433,7 @@ mod scalable_cases {
     /// the time, is reported for at least 90% of samples, and is at most 1.5 times the
     /// treatment effect (0.5) wide at the median.
     #[test]
-    #[ignore = "calibration: run via assurance/measurement.sh"]
+    #[ignore = "measurement: run via assurance/measurement.sh"]
     fn scalable_sensitivity_replacement_validated_separately() {
         let record = |id: &str| {
             let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -2452,9 +2452,9 @@ mod scalable_cases {
 
         // A smoke run (the instrumented coverage slice) asks for a few replicates through the
         // environment; the measured run is the frozen 2,000.
-        let smoke = std::env::var("ANTECEDENT_CALIBRATION_SMOKE").is_ok_and(|v| v == "1");
+        let smoke = std::env::var("ANTECEDENT_MEASUREMENT_SMOKE").is_ok_and(|v| v == "1");
         let replicates = if smoke {
-            std::env::var("ANTECEDENT_CALIBRATION_NSIM")
+            std::env::var("ANTECEDENT_MEASUREMENT_NSIM")
                 .ok()
                 .and_then(|v| v.parse::<u64>().ok())
                 .unwrap_or(16)

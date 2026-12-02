@@ -102,7 +102,7 @@ pub const REASON_CODES: [&str; 11] = [
 ///
 /// A `calibrated` slot requires this to be true for the governing record. The
 /// answer is generated with the registry ([`ATTESTING_RECORD_IDS`], from
-/// `assurance/measurement/calibration_status.py`), so it changes when a record is re-measured,
+/// `assurance/measurement/measurement_status.py`), so it changes when a record is re-measured,
 /// probed or its dependency fingerprint changes, and never by hand. Stale or otherwise
 /// non-attesting records may still be reported as `outside_measured_scope` with
 /// [`RECORD_NOT_ATTESTING`].

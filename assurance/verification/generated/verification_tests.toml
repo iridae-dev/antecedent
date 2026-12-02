@@ -1564,7 +1564,7 @@ basis = ["declares", "returns"]
 fixtures = ["assurance/verification/conformance/estimate/path_specific_edge_gformula", "assurance/verification/conformance/response/temporal_soft_mean_mechanisms", "assurance/verification/cyclic/recovered-asymptotic-normal/request.json", "crates/antecedent/tests/oracle_data/temporal_response_observation_adjusted_streams.json"]
 
 [[test]]
-evidence_test = "crates/antecedent/tests/continuous_chain_transport_calibration.rs"
+evidence_test = "crates/antecedent/tests/continuous_chain_transport_measurement.rs"
 evidence_assertion = "the_continuous_chain_contrast_is_the_structural_edge_effect"
 basis = ["declares"]
 fixtures = []
@@ -2233,14 +2233,14 @@ basis = ["declares"]
 fixtures = []
 
 [[test]]
-evidence_test = "crates/antecedent/tests/discovered_transport_calibration.rs"
+evidence_test = "crates/antecedent/tests/discovered_transport_measurement.rs"
 evidence_assertion = "a_trial_confidence_set_is_the_exact_effect_or_the_declared_support_difference"
 basis = ["declares"]
 fixtures = []
 why = "deterministic arms give effect +-1; rejected class gives the declared-support difference"
 
 [[test]]
-evidence_test = "crates/antecedent/tests/discovered_transport_calibration.rs"
+evidence_test = "crates/antecedent/tests/discovered_transport_measurement.rs"
 evidence_assertion = "a_trial_refined_class_publishes_the_exact_arm_means_and_contrast"
 basis = ["declares"]
 fixtures = []
@@ -3300,7 +3300,7 @@ basis = ["declares"]
 fixtures = []
 
 [[test]]
-evidence_test = "crates/antecedent/tests/joint_sensitivity_calibration_engineering.rs"
+evidence_test = "crates/antecedent/tests/joint_sensitivity_measurement_engineering.rs"
 evidence_assertion = "the_calibration_truths_are_the_extremal_vertex_of_the_true_law"
 basis = ["declares"]
 fixtures = []
@@ -3469,7 +3469,7 @@ basis = ["returns"]
 fixtures = []
 
 [[test]]
-evidence_test = "crates/antecedent/tests/longitudinal_regime_calibration.rs"
+evidence_test = "crates/antecedent/tests/longitudinal_regime_measurement.rs"
 evidence_assertion = "four_period_sequential_dr_coverage_and_publication"
 basis = ["returns"]
 fixtures = []
@@ -4161,7 +4161,7 @@ basis = ["declares"]
 fixtures = []
 
 [[test]]
-evidence_test = "crates/antecedent/tests/multilevel_interval_calibration.rs"
+evidence_test = "crates/antecedent/tests/multilevel_interval_measurement.rs"
 evidence_assertion = "a_published_interval_is_the_estimate_plus_or_minus_z_standard_errors_or_withheld"
 basis = ["declares"]
 fixtures = []
@@ -5543,7 +5543,7 @@ basis = ["declares"]
 fixtures = []
 
 [[test]]
-evidence_test = "crates/antecedent/tests/sensitivity_capability_calibration_engineering.rs"
+evidence_test = "crates/antecedent/tests/sensitivity_capability_measurement_engineering.rs"
 evidence_assertion = "the_public_range_maximum_is_the_extremal_vertex"
 basis = ["declares"]
 fixtures = []
@@ -8572,14 +8572,14 @@ fixtures = ["assurance/verification/conformance/estimate/tiered_average_effect_t
 why = "`AverageEffect x Unknown x explicit x {Frequentist, Bayesian}`: one value per tier-order scenario, the pretreatment total effect 1 and the closure direct effect -1; no scalar."
 
 [[test]]
-evidence_test = "crates/antecedent/tests/transport_capability_calibration.rs"
+evidence_test = "crates/antecedent/tests/transport_capability_measurement.rs"
 evidence_assertion = "the_empirical_grid_publishes_the_hand_sample_means_per_world"
 basis = ["declares"]
 fixtures = []
 why = "empirical grid points equal hand sample means 3/8 and 7/10"
 
 [[test]]
-evidence_test = "crates/antecedent/tests/transport_exact_calibration.rs"
+evidence_test = "crates/antecedent/tests/transport_exact_measurement.rs"
 evidence_assertion = "the_exact_transport_publishes_the_analytic_target_law"
 basis = ["declares"]
 fixtures = []
@@ -8854,28 +8854,28 @@ fixtures = ["assurance/verification/conformance/estimate/bayesian_trial_transpor
 why = "Independent check previously cited by the claim of matrix `TransportQuery/TemporalAdmg/graph_posterior/Bayesian/cheap`, matrix `TransportQuery/TemporalAdmg/graph_posterior/Bayesian/full`, matrix `TransportQuery/TemporalAdmg/graph_posterior/Bayesian/none`, matrix `TransportQuery/TemporalAdmg/graph_posterior/Frequentist/cheap`, matrix `TransportQuery/TemporalAdmg/graph_posterior/Frequentist/full`, matrix `TransportQuery/TemporalAdmg/graph_posterior/Frequentist/none`; kept a scientific row after the per-unit citation fields were removed."
 
 [[test]]
-evidence_test = "crates/antecedent/tests/transport_statistical_calibration.rs"
+evidence_test = "crates/antecedent/tests/transport_statistical_measurement.rs"
 evidence_assertion = "the_empirical_support_posterior_interval_is_the_hand_conjugate_interval"
 basis = ["declares"]
 fixtures = []
 why = "development-gated; 700/1000 events: hand Beta interval 0.7 +- 1.96 sd (tolerance 0.006)"
 
 [[test]]
-evidence_test = "crates/antecedent/tests/transport_statistical_calibration.rs"
+evidence_test = "crates/antecedent/tests/transport_statistical_measurement.rs"
 evidence_assertion = "the_plugin_table_publishes_the_group_proportion"
 basis = ["declares"]
 fixtures = []
 why = "plug-in table equals the group proportion 3/4"
 
 [[test]]
-evidence_test = "crates/antecedent/tests/transport_statistical_calibration.rs"
+evidence_test = "crates/antecedent/tests/transport_statistical_measurement.rs"
 evidence_assertion = "the_saturated_logistic_table_publishes_the_group_proportion"
 basis = ["declares"]
 fixtures = []
 why = "saturated logistic equals the group proportion 3/4"
 
 [[test]]
-evidence_test = "crates/antecedent/tests/transport_statistical_calibration.rs"
+evidence_test = "crates/antecedent/tests/transport_statistical_measurement.rs"
 evidence_assertion = "the_state_space_posterior_interval_is_the_hand_conjugate_interval"
 basis = ["declares"]
 fixtures = []
@@ -8960,14 +8960,14 @@ basis = ["declares"]
 fixtures = []
 
 [[test]]
-evidence_test = "crates/antecedent/tests/z_transport_composition_calibration.rs"
+evidence_test = "crates/antecedent/tests/z_transport_composition_measurement.rs"
 evidence_assertion = "factorized_components_publish_the_product_of_their_laws"
 basis = ["declares"]
 fixtures = []
 why = "hand product of 0.3 and 0.6"
 
 [[test]]
-evidence_test = "crates/antecedent/tests/z_transport_composition_calibration.rs"
+evidence_test = "crates/antecedent/tests/z_transport_composition_measurement.rs"
 evidence_assertion = "independent_components_publish_the_product_of_their_laws"
 basis = ["declares"]
 fixtures = []

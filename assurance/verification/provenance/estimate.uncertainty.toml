@@ -25,8 +25,8 @@ test_sources = [
   "crates/antecedent/tests/estimate_uncertainty_reference.rs (every combination of analytic SE, bootstrap SE and first-stage state against the stated rule, and the normal and Student-t critical values and interval against 50-digit quantiles)",
   "crates/antecedent/src/result.rs::published_scalar_uncertainty_tests (analytic/bootstrap selection and weak-IV withholding)",
   "crates/antecedent/tests/sampling_weight_routes.rs (public weighted trial result, independent Hajek variance and artifact round trip)",
-  "crates/antecedent/tests/weighted_interval_calibration.rs (exact informative-sampling construction records)",
-  "crates/antecedent/tests/missing_outcome_calibration.rs (exact randomized responder construction records)",
+  "crates/antecedent/tests/weighted_interval_measurement.rs (exact informative-sampling construction records)",
+  "crates/antecedent/tests/missing_outcome_measurement.rs (exact randomized responder construction records)",
 ]
 
 [non_algorithm_review]

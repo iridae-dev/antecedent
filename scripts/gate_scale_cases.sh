@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Release-only scale cases: the bound `#[ignore]` acceptance tests that are not calibration
+# Release-only scale cases: the bound `#[ignore]` acceptance tests that are not measurement
 # designs (100,000-row fits, 14-million-state enumerations). Each runs in release mode under
 # its case's frozen runtime and peak-memory budget; scripts/gate_release_candidate.sh runs
 # this gate, and scripts/check_acceptance_manifest.py refuses an ignored bound test unless it

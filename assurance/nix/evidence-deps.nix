@@ -1,4 +1,4 @@
-# Third-party dependencies of the scientific test targets, compiled once and reused.
+# Third-party dependencies of the verification test targets, compiled once and reused.
 #
 # `depsSrc` holds only the workspace manifests, Cargo.lock, the Cargo configuration
 # and a stub for every workspace target (`nix_evidence_deps.py` derives it from the

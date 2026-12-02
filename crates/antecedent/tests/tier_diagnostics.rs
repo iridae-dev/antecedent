@@ -18,7 +18,7 @@ use antecedent_data::{TableView, TabularData};
 use antecedent_estimate::Availability;
 use antecedent_graph::{TieredBackground, WithinTier};
 
-use common::calibration::gaussian;
+use common::measurement::gaussian;
 use common::fixtures::confounded_scm;
 
 /// `CoDetermined` tiers `{z, u} | {t} | {y}` with binary `t`, `y = 2 t + z - 0.5 u + e`.

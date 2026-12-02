@@ -14,12 +14,12 @@ import subprocess
 import unittest
 from unittest.mock import patch
 
-import calibration_status as calibration
-import scientific_records as scientific
+import measurement_status as measurement
+import verification_records as verification
 from evidence_earning import Snapshot, binding, measurement_binding, probe_binding
 from evidence_fingerprint import Fingerprinter
 from evidence_manifests import Checker
-from test_scientific_records import Fixture
+from test_verification_records import Fixture
 
 
 class EarningTests(Fixture):
@@ -31,23 +31,23 @@ class EarningTests(Fixture):
         self.addCleanup(ambient.stop)
         self.write('tools/evidence-analyzer/pin.toml', 'release="1.85.1"\ncommit="abc"\nanalyzer="diagnostic"\n')
 
-    def snapshot(self, kind='scientific', key='top::t::check_top', measurement=None, record_binding=None):
+    def snapshot(self, kind='verification', key='top::t::check_top', measurement=None, record_binding=None):
         row = self.row('top')
         fp = Fingerprinter(self.root, self.metadata, '', platform=False, environ={})
         record_binding = record_binding or binding(kind, key, 'recorded-fingerprint', measurement)
         with patch('subprocess.check_output', return_value='release: 1.85.1\ncommit-hash: abc\n'):
             return Snapshot(self.root, row, record_binding, fp)
 
-    def test_earned_scientific_manifest_classifies_without_cargo_or_fingerprinting(self):
+    def test_earned_verification_manifest_classifies_without_cargo_or_fingerprinting(self):
         snapshot = self.snapshot()
         ref = snapshot.publish()
-        scientific.record_passes(self.root, [{**self.row('top'), 'selector':'top::t::check_top',
+        verification.record_passes(self.root, [{**self.row('top'), 'selector':'top::t::check_top',
             'fingerprint':'recorded-fingerprint', 'dependency_manifest':ref}])
-        with patch.object(scientific, 'Fingerprinter', side_effect=AssertionError('compiler discovery')):
-            owed, current = scientific.classify(self.root, [self.row('top')])
+        with patch.object(verification, 'Fingerprinter', side_effect=AssertionError('compiler discovery')):
+            owed, current = verification.classify(self.root, [self.row('top')])
         self.assertEqual((len(owed),len(current)), (0,1))
         self.write('crates/leaf/src/lib.rs', 'pub fn leaf()->u8 { 9 }')
-        owed, current = scientific.classify(self.root, [self.row('top')])
+        owed, current = verification.classify(self.root, [self.row('top')])
         self.assertEqual((len(owed),len(current)), (1,0))
 
     def test_changed_input_cannot_be_published_as_a_pass(self):
@@ -61,7 +61,7 @@ class EarningTests(Fixture):
             row = self.row('top', fixtures=['assurance/verification/conformance/new'])
             fp = Fingerprinter(self.root, self.metadata, '', environ={})
             with patch('subprocess.check_output', return_value='release: 1.85.1\ncommit-hash: abc\n'):
-                return Snapshot(self.root, row, binding('scientific', 't', 'f'), fp)
+                return Snapshot(self.root, row, binding('verification', 't', 'f'), fp)
 
         # (name, snapshot factory, unrelated writes that keep it current, new inputs that stale it,
         #  whether publishing again must then refuse)
@@ -104,22 +104,22 @@ class EarningTests(Fixture):
                         snapshot.publish()
 
     def test_calibration_and_probe_share_production_checker(self):
-        rec = dict(id='c', fingerprint='recorded-fingerprint', calibration_sha='measured')
+        rec = dict(id='c', fingerprint='recorded-fingerprint', measurement_sha='measured')
         measurement = self.snapshot(record_binding=measurement_binding(rec))
         ref = measurement.publish()
         rec['dependency_manifest']=ref
-        with patch.object(calibration, 'tree_fingerprinter', side_effect=AssertionError('compiler discovery')):
-            now = calibration.tree_fingerprints([rec], root=self.root)
-        self.assertEqual(calibration.classify([rec], [], now)['c'].status, calibration.CURRENT)
+        with patch.object(measurement, 'tree_fingerprinter', side_effect=AssertionError('compiler discovery')):
+            now = measurement.tree_fingerprints([rec], root=self.root)
+        self.assertEqual(measurement.classify([rec], [], now)['c'].status, measurement.CURRENT)
         changed_measurement = {**rec, 'observed':0.01}
-        changed_now = calibration.tree_fingerprints([changed_measurement], root=self.root)
-        self.assertNotEqual(calibration.classify([changed_measurement],[],changed_now)['c'].status,calibration.CURRENT)
+        changed_now = measurement.tree_fingerprints([changed_measurement], root=self.root)
+        self.assertNotEqual(measurement.classify([changed_measurement],[],changed_now)['c'].status,measurement.CURRENT)
         self.write('crates/top/src/lib.rs', 'pub fn top()->u8 { 99 }')
-        now = calibration.tree_fingerprints([rec], root=self.root)
-        self.assertNotEqual(calibration.classify([rec], [], now)['c'].status, calibration.CURRENT)
+        now = measurement.tree_fingerprints([rec], root=self.root)
+        self.assertNotEqual(measurement.classify([rec], [], now)['c'].status, measurement.CURRENT)
 
     def test_probe_binding_preserves_exact_measurement_and_prefix(self):
-        row = dict(record_id='c',fingerprint='f',calibration_sha='measured',sha='probed',k=100,bound=.03,result='pass')
+        row = dict(record_id='c',fingerprint='f',measurement_sha='measured',sha='probed',k=100,bound=.03,result='pass')
         snapshot = self.snapshot(record_binding=probe_binding(row))
         ref = snapshot.publish()
         self.assertTrue(Checker(self.root).check(probe_binding(row),ref)['current'])
@@ -131,11 +131,11 @@ class EarningTests(Fixture):
             patch('subprocess.check_output', return_value='release: 9\ncommit-hash: wrong\n'),
             self.assertRaises(RuntimeError),
         ):
-            Snapshot(self.root,self.row('top'),binding('scientific','t','f'),fp)
+            Snapshot(self.root,self.row('top'),binding('verification','t','f'),fp)
 
     def test_earning_refuses_a_noncanonical_build_environment(self):
-        for env in ({'RUSTFLAGS': '--cfg changed_scientific_path'}, {'CARGO_PROFILE_TEST_OPT_LEVEL': '0'},
-                    {'ANTECEDENT_SCIENTIFIC_FEATURES': 'x'}):
+        for env in ({'RUSTFLAGS': '--cfg changed_verification_path'}, {'CARGO_PROFILE_TEST_OPT_LEVEL': '0'},
+                    {'ANTECEDENT_VERIFICATION_FEATURES': 'x'}):
             with patch.dict('os.environ', env), self.assertRaises(RuntimeError, msg=env):
                 self.snapshot()
 
@@ -149,9 +149,9 @@ class EarningTests(Fixture):
     def test_a_shared_fingerprinter_keeps_each_rows_inputs_its_own(self):
         fp = Fingerprinter(self.root, self.metadata, '', platform=False, environ={})
         with patch('subprocess.check_output', return_value='release: 1.85.1\ncommit-hash: abc\n'):
-            Snapshot(self.root, self.row('other'), binding('scientific', 'o', 'f'), fp)
-            shared = Snapshot(self.root, self.row('leaf'), binding('scientific', 'l', 'f'), fp)
-            alone = Snapshot(self.root, self.row('leaf'), binding('scientific', 'l', 'f'))
+            Snapshot(self.root, self.row('other'), binding('verification', 'o', 'f'), fp)
+            shared = Snapshot(self.root, self.row('leaf'), binding('verification', 'l', 'f'), fp)
+            alone = Snapshot(self.root, self.row('leaf'), binding('verification', 'l', 'f'))
         paths = lambda snap: sorted(i.get('path', i.get('name')) for i in snap.manifest['inputs'])  # noqa: E731
         self.assertEqual(paths(shared), paths(alone))
         self.assertFalse(any('crates/other' in p for p in paths(shared)))
@@ -262,14 +262,14 @@ why="reader macro reads the consumer inputs"
         (self.root / 'crates/leaf/src/native.so').unlink()
         self.assertTrue(Checker(self.root).check(self.snapshot().manifest['record'], ref)['current'])
 
-    def test_changed_scientific_fixture_declaration_cannot_reuse_old_pass(self):
+    def test_changed_verification_fixture_declaration_cannot_reuse_old_pass(self):
         snapshot=self.snapshot()
         ref=snapshot.publish()
-        scientific.record_passes(self.root,[{**self.row('top'),'selector':'top::t::check_top',
+        verification.record_passes(self.root,[{**self.row('top'),'selector':'top::t::check_top',
             'fingerprint':'recorded-fingerprint','dependency_manifest':ref}])
-        owed,current=scientific.classify(self.root,[self.row('top',fixtures=['assurance/verification/conformance/new'])])
+        owed,current=verification.classify(self.root,[self.row('top',fixtures=['assurance/verification/conformance/new'])])
         self.assertEqual((len(owed),len(current)),(1,0))
-        self.assertIn('scientific_declarations_changed',owed[0]['manifest_reasons'])
+        self.assertIn('verification_declarations_changed',owed[0]['manifest_reasons'])
 
 
 

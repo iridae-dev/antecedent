@@ -12,7 +12,7 @@ class DuplicateRecords(unittest.TestCase):
             root = Path(tmp)
             first, second = root / "a.p0.log", root / "b.p0.log"
             def line(n):
-                return "calibration-record " + json.dumps({"id":"x.v2_validation_none", "grid_point":0, "test":"t", "replicates":n,
+                return "measurement-record " + json.dumps({"id":"x.v2_validation_none", "grid_point":0, "test":"t", "replicates":n,
                                                                  "validation_schema":2, "validation":"none"}) + "\n"
             first.write_text(line(100), encoding="utf-8")
             second.write_text(line(200), encoding="utf-8")

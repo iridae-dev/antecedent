@@ -37,12 +37,12 @@
     "replacement_or_new_identities": 15,
     "shared_control_occurrences_consolidated": 756,
     "shared_control_replacements": [
-      "antecedent::calibration_decision_contract::tests::binomial_tails_match_independent_integer_enumeration",
-      "antecedent::calibration_decision_contract::tests::malformed_families_and_unregistered_looks_fail_closed",
-      "antecedent::calibration_decision_contract::tests::one_cell_cannot_test_conflicting_prefixes_at_the_same_look",
-      "antecedent::calibration_decision_contract::tests::registered_domains_keep_distinct_fixed_streams_and_unknown_domains_fail_closed",
-      "antecedent::calibration_decision_contract::tests::reported_denominator_does_not_choose_the_spending_look",
-      "antecedent::calibration_decision_contract::tests::tiny_prefix_misses_are_distinct_from_clear_miscalibration"
+      "antecedent::measurement_decision_contract::tests::binomial_tails_match_independent_integer_enumeration",
+      "antecedent::measurement_decision_contract::tests::malformed_families_and_unregistered_looks_fail_closed",
+      "antecedent::measurement_decision_contract::tests::one_cell_cannot_test_conflicting_prefixes_at_the_same_look",
+      "antecedent::measurement_decision_contract::tests::registered_domains_keep_distinct_fixed_streams_and_unknown_domains_fail_closed",
+      "antecedent::measurement_decision_contract::tests::reported_denominator_does_not_choose_the_spending_look",
+      "antecedent::measurement_decision_contract::tests::tiny_prefix_misses_are_distinct_from_clear_miscalibration"
     ],
     "duplicate_executions_removed": 750,
     "explicit_pending_calibration_deselections": [

@@ -24,7 +24,7 @@ for another, and an empty selection fails.
 | (none), `all` | The development-machine run: `engineering`, then the owed `scientific` assertions, then the owed `calibration` measurements; stops at the first failure. See [Earning and checking the records](scientific-verification.md#earning-and-checking-the-records). |
 | `rust-measurement-acceptance` | Only those retained acceptance assertions; no measurement is performed. |
 | `integration` | Integration targets, without library unit tests. |
-| `scientific` | Only the owed scientific assertions (cited by the evidence registries or derived into `assurance/verification/generated/verification_tests.toml`). Scientific assertions are Rust tests; each owed test target is built once and its passes are recorded as it finishes (`assurance/verification/scientific_records.py run`). `--only PATTERN` limits it to matching owed rows; `--all` (manual) reruns every one. No engineering run. |
+| `scientific` | Only the owed scientific assertions (cited by the evidence registries or derived into `assurance/verification/generated/verification_tests.toml`). Scientific assertions are Rust tests; each owed test target is built once and its passes are recorded as it finishes (`assurance/verification/verification_records.py run`). `--only PATTERN` limits it to matching owed rows; `--all` (manual) reruns every one. No engineering run. |
 | `calibration` | Only the owed coverage records (`assurance/measurement.sh --owed`); `--only PATTERN` narrows by group, record id/test or route; `--all` (manual) measures every group. |
 | `scripts` | Discovered script unit tests in their locked environment; skips, empty discovery and failures fail. |
 | `python`, `python-test` | pytest without scientific, measured-record acceptance and calibration-simulation assertions (with or without sync and native rebuild). |
@@ -51,7 +51,7 @@ target, when a registry row names a missing file and when a suite-map line is st
 
 ## Lanes
 
-Software, scientific-evidence and calibration-acceptance assertions run
+Software, scientific-evidence and measurement-acceptance assertions run
 separately. A test may be in the software and scientific lanes at once. Every
 ordinary test is in the software lane, so none falls between lanes.
 
@@ -300,6 +300,6 @@ fault controls in `scripts/test_evidence_audit.py` and
 `scripts/test_cost_report.py`, for: a stale native extension, a deleted one
 with a fresh stamp, or one built for another interpreter ABI,
 an empty scientific or calibration selection, an unregistered or undiscovered
-calibration-acceptance test, a script test that is failed, skipped, expected to
+measurement-acceptance test, a script test that is failed, skipped, expected to
 fail, deselected unknown or discovered as nothing, a Python session that skips
 more than 5% of its tests, and a Python selection that collects nothing.

@@ -28,7 +28,7 @@ test_sources = [
  "crates/antecedent-stats/tests/adaptive_participant_family.rs",
  "crates/antecedent/tests/adaptive_participant_acceptance.rs",
  "crates/antecedent-io-core/tests/artifact_compat_golden.rs",
- "crates/antecedent-estimate/tests/adaptive_whole_procedure_calibration.rs",
+ "crates/antecedent-estimate/tests/adaptive_whole_procedure_measurement.rs",
  "python/tests/test_adaptive_binary_family.py",
 ]
 

@@ -164,8 +164,8 @@ mod intervention_support;
 mod ipw_weighting_reference;
 #[path = "iv_reference.rs"]
 mod iv_reference;
-#[path = "joint_bayesian_transport_calibration_engineering.rs"]
-mod joint_bayesian_transport_calibration_engineering;
+#[path = "joint_bayesian_transport_measurement_engineering.rs"]
+mod joint_bayesian_transport_measurement_engineering;
 #[path = "joint_bayesian_transport_engineering.rs"]
 mod joint_bayesian_transport_engineering;
 #[path = "joint_bayesian_transport_reference.rs"]
@@ -178,8 +178,8 @@ mod joint_design_reference;
 mod joint_if_reference;
 #[path = "knn_distance_matching_reference.rs"]
 mod knn_distance_matching_reference;
-#[path = "knn_matching_calibration_engineering.rs"]
-mod knn_matching_calibration_engineering;
+#[path = "knn_matching_measurement_engineering.rs"]
+mod knn_matching_measurement_engineering;
 #[path = "lagged_instrument_ratio_reference.rs"]
 mod lagged_instrument_ratio_reference;
 #[path = "lagged_instrument_wald_reference.rs"]
@@ -190,8 +190,8 @@ mod latent_class_effects;
 mod latent_class_reference;
 #[path = "learned_continuous_interval_construction.rs"]
 mod learned_continuous_interval_construction;
-#[path = "learned_joint_calibration_engineering.rs"]
-mod learned_joint_calibration_engineering;
+#[path = "learned_joint_measurement_engineering.rs"]
+mod learned_joint_measurement_engineering;
 #[path = "learned_joint_transport_engineering.rs"]
 mod learned_joint_transport_engineering;
 #[path = "learned_joint_transport_reference.rs"]

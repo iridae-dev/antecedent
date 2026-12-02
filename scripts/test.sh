@@ -152,7 +152,7 @@ export CARGO_INCREMENTAL="${CARGO_INCREMENTAL:-0}"
 if [[ "${ANTECEDENT_TEST_RECEIPT_ACTIVE:-0}" != 1 ]]; then
   exec python3 "$ROOT/scripts/test_run_receipt.py" -- bash "$ROOT/scripts/test.sh" ${original_args[@]+"${original_args[@]}"}
 fi
-workspace=(--workspace --features antecedent/development,antecedent/calibration-internal,antecedent-identify/test-util,antecedent-io/calibration-internal,antecedent-validate/calibration-internal,antecedent-learn/ml-full,antecedent-learn/ml-neural,antecedent-learn/development,antecedent-model/gaussian-process,antecedent-model/ml-full,antecedent-model/development)
+workspace=(--workspace --features antecedent/development,antecedent/measurement-internal,antecedent-identify/test-util,antecedent-io/measurement-internal,antecedent-validate/measurement-internal,antecedent-learn/ml-full,antecedent-learn/ml-neural,antecedent-learn/development,antecedent-model/gaussian-process,antecedent-model/ml-full,antecedent-model/development)
 rust_run_index=0
 report_directory="$ROOT/target/test-performance/$(date -u +%Y%m%dT%H%M%SZ)-$$"
 
@@ -332,12 +332,12 @@ case "$suite" in
     rust_tests "$@" -E 'kind(test)'
     ;;
   verification)
-    # One entry point: scientific_records.py builds every owed Rust target in one audited
+    # One entry point: verification_records.py builds every owed Rust target in one audited
     # Nix derivation (third-party dependencies come from a cached derivation), runs each
     # exact assertion, and records each target's passes as it finishes. Current records are skipped, and with
     # nothing owed nothing is built; --all (manual) reruns and re-records all.
     # A recorded pass is support evidence, never a measurement. CI never runs this lane:
-    # it checks `scientific_records.py status --check`.
+    # it checks `verification_records.py status --check`.
     bash "$ROOT/assurance/verification.sh" run ${verification_args[@]+"${verification_args[@]}"}
     ;;
   measurement)
@@ -366,7 +366,7 @@ case "$suite" in
     echo "== verification: owed assertions =="
     bash "$ROOT/assurance/verification.sh" run
     echo "== measurement: owed records =="
-    owed_measurement="$(python3 "$ROOT/assurance/measurement/calibration_status.py" status --owed | wc -l | tr -d ' ')"
+    owed_measurement="$(python3 "$ROOT/assurance/measurement/measurement_status.py" status --owed | wc -l | tr -d ' ')"
     if [[ "$owed_measurement" == 0 ]]; then
       echo "measurement: nothing owed"
     else

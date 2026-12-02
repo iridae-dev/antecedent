@@ -12,7 +12,7 @@
 //! committed in `docs/short-series-thresholds.md`:
 //!
 //! ```text
-//! ANTECEDENT_CALIBRATION_NSIM=2000 cargo test --release -p antecedent \
+//! ANTECEDENT_MEASUREMENT_NSIM=2000 cargo test --release -p antecedent \
 //!   --test short_series_measurement -- --ignored --nocapture
 //! ```
 //!
@@ -55,7 +55,7 @@ use antecedent::estimate::TemporalMediationUncertainty;
 use antecedent::{InferenceMode, RefuteSuite, Study, StudyResult};
 use antecedent_core::{CausalQuery, ExecutionContext, MediationContrast};
 use antecedent_data::TimeSeriesData;
-use common::calibration::{Z90, coverage_band, n_sim, normal_interval, smoke, smoke_budget};
+use common::measurement::{Z90, coverage_band, n_sim, normal_interval, smoke, smoke_budget};
 use common::driven_dgp::{self, Scenario};
 use common::{fixtures, persistent_dgp};
 

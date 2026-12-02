@@ -66,12 +66,12 @@ mod plan_view;
 mod plan_view_stages;
 #[path = "point_only_routes.rs"]
 mod point_only_routes;
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 #[path = "policy_python_parity_engineering.rs"]
 mod policy_python_parity_engineering;
-#[cfg(feature = "calibration-internal")]
-#[path = "policy_value_error_calibration.rs"]
-mod policy_value_error_calibration;
+#[cfg(feature = "measurement-internal")]
+#[path = "policy_value_error_measurement.rs"]
+mod policy_value_error_measurement;
 #[path = "policy_value_route.rs"]
 mod policy_value_route;
 #[path = "pooled_structure_and_prior_selection_engineering.rs"]
@@ -86,8 +86,8 @@ mod posterior_boundaries_facade_engineering;
 mod posterior_mean_decision;
 #[path = "practitioner_facade.rs"]
 mod practitioner_facade;
-#[path = "practitioner_scale_calibration_engineering.rs"]
-mod practitioner_scale_calibration_engineering;
+#[path = "practitioner_scale_measurement_engineering.rs"]
+mod practitioner_scale_measurement_engineering;
 #[path = "predictive_assessment_facade_engineering.rs"]
 mod predictive_assessment_facade_engineering;
 #[path = "predictive_score_interval_facade_engineering.rs"]

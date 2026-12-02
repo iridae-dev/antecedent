@@ -33,7 +33,7 @@ pub struct MetricDesign<'a> {
 /// The suite's family decision on an error rate scored as coverage of `1 − α` (`held`
 /// of `attempts` replicates did not reject); `None` without the runner's frozen context.
 fn rate_decision(name: String, held: usize, attempts: usize, lower_only: bool) -> Option<bool> {
-    let mut tally = crate::calibration::CoverageTally::new(name, 0.95);
+    let mut tally = crate::measurement::CoverageTally::new(name, 0.95);
     for replicate in 0..attempts {
         let truth = if replicate < held { 0.5 } else { 2.0 };
         tally.record(Some((0., 1.)), truth);

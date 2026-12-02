@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Currency checker for content-addressed evidence dependency manifests.
 
-Scientific passes, calibration measurements and probe attestations reference a
+Verification passes, measurements and probe attestations reference a
 standing pass (`claim_passes`) or a content-addressed manifest in the object store
 (`evidence_objects`). A record is current when
 its manifest binds exactly that record, was written under an accepted analyzer
@@ -12,7 +12,7 @@ environment inputs are compared with the canonical build environment, never
 the environment of the process running the check. No compiler, Cargo metadata,
 network or persistent cache is used.
 
-    python3 scripts/evidence_manifests.py [--kind all|scientific|calibration|probe]
+    python3 scripts/evidence_manifests.py [--kind all|verification|measurement|probe]
 
 prints each record's status and reasons, the input-to-record index and timings.
 """
@@ -77,8 +77,8 @@ def input_group_key(entry: dict) -> str:
 def reject_python_receipt(manifest: dict) -> None:
     binding = manifest.get("record") or {}
     selector = str(binding.get("key", "")).partition("::")[0]
-    if "direct_python" in manifest or binding.get("kind") == "scientific" and selector.endswith(".py"):
-        raise InvalidManifest("scientific and calibration records require a Rust producer")
+    if "direct_python" in manifest or binding.get("kind") == "verification" and selector.endswith(".py"):
+        raise InvalidManifest("verification and measurement records require a Rust producer")
 
 
 def stored_form(manifest: dict) -> tuple[dict, dict[str, bytes]]:
@@ -404,13 +404,13 @@ def validate_nix_receipt(receipt: object, binding: dict, inputs: list[dict], *, 
         raise InvalidManifest("Nix build provenance is not yet supported")
     try:
         artifact, source, policy, tools = (receipt[k] for k in ("artifact", "source", "policy", "tools"))
-        if binding.get("kind") not in ("scientific", "calibration", "probe") or receipt.get("execution") != "exact-binary":
+        if binding.get("kind") not in ("verification", "measurement", "probe") or receipt.get("execution") != "exact-binary":
             raise ValueError("invalid execution binding")
         crate = artifact["crate"]
         if artifact["target_kind"] not in ("lib", "test"):
             raise ValueError("target mismatch")
-        if binding["kind"] == "scientific":
-            # A scientific record names its test target; a calibration record names its
+        if binding["kind"] == "verification":
+            # A verification record names its test target; a measurement record names its
             # measurement, whose binary the collector binds from the run that emitted it.
             key_crate, target, _ = binding["key"].split("::", 2)
             expected = "lib" if artifact["target_kind"] == "lib" else artifact["target_name"]
@@ -456,10 +456,10 @@ def validate_nix_receipt(receipt: object, binding: dict, inputs: list[dict], *, 
             raise ValueError("unbound recipe or audit registry")
         if "release" in receipt:
             # Replicates ran on the uninstrumented build of the same targets; only a
-            # calibration measurement does that, and its recipe is bound like the other.
+            # measurement does that, and its recipe is bound like the other.
             release = receipt["release"]
-            if binding["kind"] not in ("calibration", "probe"):
-                raise ValueError("release binary outside a calibration measurement")
+            if binding["kind"] not in ("measurement", "probe"):
+                raise ValueError("release binary outside a measurement")
             if release["binary"] != artifact["binary"] or not HEX.fullmatch(release["binary_sha256"]):
                 raise ValueError("invalid release binary")
             if set(release["recipe_sha256"]) != set(platform.release_recipes):
@@ -930,18 +930,18 @@ def inventory(root: Path, kind: str = "all") -> list[tuple[dict, object]]:
     from evidence_earning import binding, measurement_binding, probe_binding
     records = []
     for category, relative, table in (
-        ("scientific", "assurance/verification/records.toml", "record"),
-        ("calibration", "assurance/measurement/records.toml", "record"),
-        ("probe", "assurance/measurement/calibration_probe_attestations.toml", "attestation"),
+        ("verification", "assurance/verification/records.toml", "record"),
+        ("measurement", "assurance/measurement/records.toml", "record"),
+        ("probe", "assurance/measurement/measurement_probe_attestations.toml", "attestation"),
     ):
         if kind != "all" and category != kind:
             continue
         path = root / relative
         rows = _repo.load_toml(path).get(table, []) if path.exists() else []
         for row in rows:
-            if category == "scientific":
-                bound = binding("scientific", row.get("test"), row.get("fingerprint"))
-            elif category == "calibration":
+            if category == "verification":
+                bound = binding("verification", row.get("test"), row.get("fingerprint"))
+            elif category == "measurement":
                 bound = measurement_binding(row)
             else:
                 bound = probe_binding(row)
@@ -959,10 +959,10 @@ def reachable_evidence(root: Path) -> set[str]:
     """Stored evidence a record still reaches: its pass or manifest and every object they
     name. Every ledger that cites manifests counts."""
     from claim_passes import PASS_INDEX, pass_ref
-    from calibration_judgments import references as calibration_judgment_references
+    from measurement_judgments import references as measurement_judgment_references
     checker = Checker(root)
     reached: set[str] = set()
-    references = {ref for _, ref in inventory(root) if isinstance(ref, str)} | calibration_judgment_references(root)
+    references = {ref for _, ref in inventory(root) if isinstance(ref, str)} | measurement_judgment_references(root)
     from formal_receipts import campaign_record
 
     formal_records = root / "assurance/proof_records.toml"
@@ -1023,7 +1023,7 @@ def report(root: Path = ROOT, kind: str = "all") -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--kind", choices=("all", "scientific", "calibration", "probe"), default="all")
+    parser.add_argument("--kind", choices=("all", "verification", "measurement", "probe"), default="all")
     parser.add_argument("--show", metavar="REF", help="print the manifest a pass or address names")
     args = parser.parse_args()
     if args.show:

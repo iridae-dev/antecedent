@@ -53,20 +53,20 @@ name = "inverse_evsi"
 harness = false
 
 [[test]]
-name = "decision_reliability_calibration"
-path = "tests/decision_reliability_calibration.rs"
+name = "decision_reliability_measurement"
+path = "tests/decision_reliability_measurement.rs"
 
 [[test]]
-name = "decision_reliability_interval_calibration"
-path = "tests/decision_reliability_interval_calibration.rs"
+name = "decision_reliability_interval_measurement"
+path = "tests/decision_reliability_interval_measurement.rs"
 
 [[test]]
-name = "evsi_precision_calibration"
-path = "tests/evsi_precision_calibration.rs"
+name = "evsi_precision_measurement"
+path = "tests/evsi_precision_measurement.rs"
 
 [[test]]
-name = "sequential_off_policy_interval_calibration"
-path = "tests/sequential_off_policy_interval_calibration.rs"
+name = "sequential_off_policy_interval_measurement"
+path = "tests/sequential_off_policy_interval_measurement.rs"
 
 [[test]]
 name = "suite_01"

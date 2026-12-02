@@ -1885,7 +1885,7 @@ mod tests {
     use super::calibration_harness as calibration;
 
     #[test]
-    #[ignore = "calibration: run the complete learner ATE coverage measurement on the frozen candidate"]
+    #[ignore = "measurement: run the complete learner ATE coverage measurement on the frozen candidate"]
     fn learner_ate_known_truth_coverage() {
         // Independent SCM draws; population ATE=2, Gaussian outcome noise,
         // logistic confounding. Each replicate's seed is the fixture's start plus
@@ -1989,7 +1989,7 @@ mod tests {
 
 // The shared calibration harness is compiled once per crate, in `calibration_coverage`.
 #[cfg(test)]
-pub(crate) use crate::calibration_coverage::calibration as calibration_harness;
+pub(crate) use crate::calibration_coverage::measurement as calibration_harness;
 
 thread_local! { static AIPW_SCORE_BUILDS:std::cell::Cell<u64>=const {std::cell::Cell::new(0)}; }
 /// Observe actual successful AIPW score table constructions, including nested scopes.

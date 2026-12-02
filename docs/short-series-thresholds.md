@@ -118,15 +118,15 @@ warned on fewer than 90% of its replicates at 35.
 
 The failure line 0.855 is the lower edge of the calibration gate's
 400-replicate band, not a coverage target. The gate's rule
-(`crates/antecedent/tests/common/calibration.rs`) has three parts:
+(`crates/antecedent/tests/common/measurement.rs`) has three parts:
 
 1. **Band.** The empirical coverage must be within ±3 Monte Carlo SEs of the
    level at the replicate count: at 400 replicates and a 90% level ±4.5
    points, [0.855, 0.945]; at 95%, [0.917, 0.983].
 2. **Recheck.** A cell that passes the band at fewer than 1000 replicates but
-   measures more than 2 points under its level prints a `calibration-recheck`
-   line, and the calibration runner (`assurance/measurement/calibration_runner.py`) re-runs that group at 2000
-   replicates (`ANTECEDENT_CALIBRATION_NSIM=2000`); the re-run's verdict
+   measures more than 2 points under its level prints a `measurement-recheck`
+   line, and the calibration runner (`assurance/measurement/measurement_runner.py`) re-runs that group at 2000
+   replicates (`ANTECEDENT_MEASUREMENT_NSIM=2000`); the re-run's verdict
    stands. Under exactly nominal coverage about 9% of 90% cells and 4% of 95%
    cells are rechecked.
 3. **Precision floor.** At 1000 replicates or more the coverage must also
@@ -230,7 +230,7 @@ reported SE by the Monte-Carlo SD of the estimate; `blocks` is the median
 short-series warning at the thresholds above.
 
 ```text
-ANTECEDENT_CALIBRATION_NSIM=2000 cargo test --release -p antecedent \
+ANTECEDENT_MEASUREMENT_NSIM=2000 cargo test --release -p antecedent \
   --test short_series_measurement -- --ignored --nocapture
 ```
 

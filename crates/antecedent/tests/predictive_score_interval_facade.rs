@@ -1,7 +1,7 @@
 //! The interval of an expected predictive score through the facade: published inside a
 //! measured coverage record and refused, with a typed reason, everywhere else.
 //!
-//! The measured designs (see `predictive_score_interval_calibration.rs`) are fixed
+//! The measured designs (see `predictive_score_interval_measurement.rs`) are fixed
 //! Gaussian forecasts against iid outcomes (400 to 1600 cases), clustered outcomes in
 //! clusters of five (800 to 3200 cases) and a stationary AR(1) series (1600 to 6400
 //! cases), at level 0.95, for the CRPS, the log score and the CRPS difference of two

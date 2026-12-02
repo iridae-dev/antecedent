@@ -25,7 +25,7 @@ use antecedent_core::{AverageEffectQuery, CausalQuery, ExecutionContext, Variabl
 use antecedent_data::TabularData;
 use antecedent_graph::{Dag, DenseNodeId};
 
-use super::calibration::{gaussian, uniform};
+use super::measurement::{gaussian, uniform};
 
 /// Which declaration a scenario plants.
 #[derive(Clone, Copy, Debug)]

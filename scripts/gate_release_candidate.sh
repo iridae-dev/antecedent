@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Release-candidate gate: tier 4, the release-only checks on top of the pull-request gate.
 # `gate_release.sh` is the pull-request gate (static checks, builds, engineering tests, the
-# currency of the scientific and calibration records); a green local run of that script alone is not a release candidate.
+# currency of the verification and measurement records); a green local run of that script alone is not a release candidate.
 #
 # This script:
 #   1. requires CI_RUN_ID: a GitHub Actions `ci` run on this exact HEAD in which every
@@ -17,7 +17,7 @@
 #      documented examples, the cyclic-systems gate and the full Python test suite against the
 #      installed wheel
 #
-# Scientific and calibration records are earned on development machines and committed; a
+# Verification and measurement records are earned on development machines and committed; a
 # candidate with any record owed fails the checks above. Calibration status (including
 # measured_below_nominal) still never changes support.
 #
@@ -174,7 +174,7 @@ python3 scripts/check_release_claims.py --self-test
 python3 scripts/check_python_surface.py --self-test
 python3 scripts/verify_release_selftest.py
 python3 scripts/verify_wheel_matrix_selftest.py
-python3 scripts/selftest_cases.py calibration
+python3 scripts/selftest_cases.py measurement
 
 # The composition and decision exit stories are ordinary engineering tests (tier 2 runs them and
 # fails on any failing story); here only the verdict logic that joins their per-story tables is checked.

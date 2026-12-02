@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run the release-only scale cases of the acceptance manifest inside their frozen budgets.
 
-A bound `#[ignore]` test that is not a calibration design closes its case only when it
+A bound `#[ignore]` test that is not a measurement design closes its case only when it
 runs here, in release mode, under the case's `runtime_seconds` wall-clock budget and
 `memory_bytes` peak-resident budget. The test binary is built first so compilation is
 not charged to the case.

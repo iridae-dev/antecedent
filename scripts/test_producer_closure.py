@@ -257,7 +257,7 @@ class ScannerMutationTest(unittest.TestCase):
             }
 
             #[test]
-            #[ignore = "scientific assertion"]
+            #[ignore = "verification assertion"]
             fn earned_by_the_verification_lane() {
                 ok().unwrap();
                 antecedent::evidence_unit!("matrix", "AverageEffect/Dag/explicit/Frequentist/none");

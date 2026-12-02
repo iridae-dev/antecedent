@@ -26,7 +26,7 @@ upstream_implementations_observed = []
 test_sources = [
  "crates/antecedent-estimate/src/joint_panel/time_varying.rs (unit test specification_sampler_recovers_posterior_masses_across_whitenings: three Gaussian specifications of different location, scale and prior weight; the sampled specification frequencies equal the exact masses 1/6, 2/6, 3/6 within 0.04)",
  "crates/antecedent-estimate/src/joint_panel/time_varying.rs (unit tests of the temporal fit with Bayesian inference: every retained draw records its specification, no-change draws have equal per-period parameters)",
- "crates/antecedent/tests/joint_panel_calibration.rs (ignored measurement groups; not yet run for this sampler: joint_panel_posterior_calibration_time_varying_l95, joint_panel_posterior_calibration_time_varying_broader_l95, joint_panel_experiment_update_weights_time_varying_bayesian_l95, joint_panel_future_sample_value_standard_error_time_varying_bayesian_l95)",
+ "crates/antecedent/tests/joint_panel_measurement.rs (ignored measurement groups; not yet run for this sampler: joint_panel_posterior_calibration_time_varying_l95, joint_panel_posterior_calibration_time_varying_broader_l95, joint_panel_experiment_update_weights_time_varying_bayesian_l95, joint_panel_future_sample_value_standard_error_time_varying_bayesian_l95)",
 ]
 
 [method_review]
@@ -48,6 +48,6 @@ sha256 = "8240bcd36ac2e6368cb4b20e0268c4951889e36bfb798fe5b30b4f1f71ff89a8"
 
 [[method_review.artifacts]]
 role = "assertion"
-path = "crates/antecedent/tests/joint_panel_calibration.rs"
+path = "crates/antecedent/tests/joint_panel_measurement.rs"
 items = ["fn calibration_reading", "fn measure_calibration", "macro calibration_test", "fn joint_panel_experiment_update_weights_time_varying_bayesian_l95", "fn joint_panel_future_sample_value_standard_error_time_varying_bayesian_l95"]
 sha256 = "ce241c867ee375b96b9d29b98b068e03234083adc8113c59649fd78c3d89fc82"

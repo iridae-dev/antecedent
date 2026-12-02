@@ -192,7 +192,7 @@ class Selection:
                  narrow: bool = False, within=None):
         self.root = root
         self.inventory = inventory
-        # Coverage from a sample of the runs (a calibration slice): a function that
+        # Coverage from a sample of the runs (a measurement slice): a function that
         # executed code names may run in a replicate the sample did not, so it is kept
         # whole, transitively, rather than by its signature.
         self.callee_bodies = callee_bodies

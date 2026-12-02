@@ -40,46 +40,46 @@ PREFIXES: tuple[tuple[str, str], ...] = (
     ("parity/passes.json", "assurance/passes.json"),
     ("formal/identity_sites.toml", "assurance/identity/identity_sites.toml"),
     ("scripts/identity_sites.py", "assurance/identity/identity_sites.py"),
-    ("scripts/scientific_records.py", "assurance/verification/scientific_records.py"),
+    ("scripts/scientific_records.py", "assurance/verification/verification_records.py"),
     ("scripts/measure_calibration.sh", "assurance/measurement.sh"),
-    ("docs/calibration-runtime.md", "assurance/measurement/calibration-runtime.md"),
-    ("nix/calibration-release.nix", "assurance/measurement/calibration-release.nix"),
-    ("../calibration-release.nix", "../../assurance/measurement/calibration-release.nix"),
+    ("docs/calibration-runtime.md", "assurance/measurement/measurement-runtime.md"),
+    ("nix/calibration-release.nix", "assurance/measurement/measurement-release.nix"),
+    ("../measurement-release.nix", "../../assurance/measurement/measurement-release.nix"),
     ("scripts/assurance.py", "assurance/proofs.py"),
     ("scripts/formal_receipts.py", "assurance/formal_receipts.py"),
     ("scripts/standing_sites.py", "assurance/standing_sites.py"),
-    ("scripts/calibration_family_manifest.json", "assurance/measurement/calibration_family_manifest.json"),
-    ("scripts/calibration_family_labels.json", "assurance/measurement/calibration_family_labels.json"),
-    ("scripts/test_calibration_acceptance_counts.py", "assurance/measurement/test_calibration_acceptance_counts.py"),
-    ("scripts/test_calibration_build_cache.py", "assurance/measurement/test_calibration_build_cache.py"),
-    ("scripts/test_calibration_decision_logs.py", "assurance/measurement/test_calibration_decision_logs.py"),
-    ("scripts/test_calibration_decision.py", "assurance/measurement/test_calibration_decision.py"),
-    ("scripts/test_calibration_exact_filters.py", "assurance/measurement/test_calibration_exact_filters.py"),
-    ("scripts/test_calibration_family.py", "assurance/measurement/test_calibration_family.py"),
-    ("scripts/test_calibration_groups.py", "assurance/measurement/test_calibration_groups.py"),
-    ("scripts/test_calibration_key_aliases.py", "assurance/measurement/test_calibration_key_aliases.py"),
-    ("scripts/test_calibration_preflight.py", "assurance/measurement/test_calibration_preflight.py"),
-    ("scripts/test_calibration_probe.py", "assurance/measurement/test_calibration_probe.py"),
-    ("scripts/test_calibration_readiness_parsing.py", "assurance/measurement/test_calibration_readiness_parsing.py"),
-    ("scripts/test_calibration_runner.py", "assurance/measurement/test_calibration_runner.py"),
-    ("scripts/test_calibration_shards.py", "assurance/measurement/test_calibration_shards.py"),
-    ("scripts/test_calibration_source_groups.py", "assurance/measurement/test_calibration_source_groups.py"),
-    ("scripts/test_calibration_status.py", "assurance/measurement/test_calibration_status.py"),
-    ("scripts/calibration_allocations.py", "assurance/measurement/calibration_allocations.py"),
-    ("scripts/calibration_case_audit.py", "assurance/measurement/calibration_case_audit.py"),
-    ("scripts/calibration_decision_logs.py", "assurance/measurement/calibration_decision_logs.py"),
-    ("scripts/calibration_decision.py", "assurance/measurement/calibration_decision.py"),
-    ("scripts/calibration_estimates.py", "assurance/measurement/calibration_estimates.py"),
-    ("scripts/calibration_family.py", "assurance/measurement/calibration_family.py"),
-    ("scripts/calibration_groups.py", "assurance/measurement/calibration_groups.py"),
-    ("scripts/calibration_judgments.py", "assurance/measurement/calibration_judgments.py"),
-    ("scripts/calibration_key_aliases.py", "assurance/measurement/calibration_key_aliases.py"),
-    ("scripts/calibration_preflight.py", "assurance/measurement/calibration_preflight.py"),
-    ("scripts/calibration_probe.py", "assurance/measurement/calibration_probe.py"),
-    ("scripts/calibration_runner.py", "assurance/measurement/calibration_runner.py"),
-    ("scripts/calibration_shards.py", "assurance/measurement/calibration_shards.py"),
-    ("scripts/calibration_source_groups.py", "assurance/measurement/calibration_source_groups.py"),
-    ("scripts/calibration_status.py", "assurance/measurement/calibration_status.py"),
+    ("scripts/calibration_family_manifest.json", "assurance/measurement/measurement_family_manifest.json"),
+    ("scripts/calibration_family_labels.json", "assurance/measurement/measurement_family_labels.json"),
+    ("scripts/test_calibration_acceptance_counts.py", "assurance/measurement/test_measurement_acceptance_counts.py"),
+    ("scripts/test_calibration_build_cache.py", "assurance/measurement/test_measurement_build_cache.py"),
+    ("scripts/test_calibration_decision_logs.py", "assurance/measurement/test_measurement_decision_logs.py"),
+    ("scripts/test_calibration_decision.py", "assurance/measurement/test_measurement_decision.py"),
+    ("scripts/test_calibration_exact_filters.py", "assurance/measurement/test_measurement_exact_filters.py"),
+    ("scripts/test_calibration_family.py", "assurance/measurement/test_measurement_family.py"),
+    ("scripts/test_calibration_groups.py", "assurance/measurement/test_measurement_groups.py"),
+    ("scripts/test_calibration_key_aliases.py", "assurance/measurement/test_measurement_key_aliases.py"),
+    ("scripts/test_calibration_preflight.py", "assurance/measurement/test_measurement_preflight.py"),
+    ("scripts/test_calibration_probe.py", "assurance/measurement/test_measurement_probe.py"),
+    ("scripts/test_calibration_readiness_parsing.py", "assurance/measurement/test_measurement_readiness_parsing.py"),
+    ("scripts/test_calibration_runner.py", "assurance/measurement/test_measurement_runner.py"),
+    ("scripts/test_calibration_shards.py", "assurance/measurement/test_measurement_shards.py"),
+    ("scripts/test_calibration_source_groups.py", "assurance/measurement/test_measurement_source_groups.py"),
+    ("scripts/test_calibration_status.py", "assurance/measurement/test_measurement_status.py"),
+    ("scripts/calibration_allocations.py", "assurance/measurement/measurement_allocations.py"),
+    ("scripts/calibration_case_audit.py", "assurance/measurement/measurement_case_audit.py"),
+    ("scripts/calibration_decision_logs.py", "assurance/measurement/measurement_decision_logs.py"),
+    ("scripts/calibration_decision.py", "assurance/measurement/measurement_decision.py"),
+    ("scripts/calibration_estimates.py", "assurance/measurement/measurement_estimates.py"),
+    ("scripts/calibration_family.py", "assurance/measurement/measurement_family.py"),
+    ("scripts/calibration_groups.py", "assurance/measurement/measurement_groups.py"),
+    ("scripts/calibration_judgments.py", "assurance/measurement/measurement_judgments.py"),
+    ("scripts/calibration_key_aliases.py", "assurance/measurement/measurement_key_aliases.py"),
+    ("scripts/calibration_preflight.py", "assurance/measurement/measurement_preflight.py"),
+    ("scripts/calibration_probe.py", "assurance/measurement/measurement_probe.py"),
+    ("scripts/calibration_runner.py", "assurance/measurement/measurement_runner.py"),
+    ("scripts/calibration_shards.py", "assurance/measurement/measurement_shards.py"),
+    ("scripts/calibration_source_groups.py", "assurance/measurement/measurement_source_groups.py"),
+    ("scripts/calibration_status.py", "assurance/measurement/measurement_status.py"),
     ("provenance/", "assurance/verification/provenance/"),
     ("parity/support_refusal_reasons.toml", "assurance/support/support_refusal_reasons.toml"),
     ("parity/support_graphless.toml", "assurance/support/support_graphless.toml"),
@@ -88,20 +88,20 @@ PREFIXES: tuple[tuple[str, str], ...] = (
     ("parity/support_n_a.toml", "assurance/support/support_n_a.toml"),
     ("parity/capability_records.toml", "assurance/support/capability_records.toml"),
     ("parity/supported_routes.toml", "assurance/support/supported_routes.toml"),
-    ("parity/scientific_records.toml", "assurance/verification/records.toml"),
-    ("parity/scientific_tests.toml", "assurance/verification/scientific_tests.toml"),
+    ("parity/verification_records.toml", "assurance/verification/records.toml"),
+    ("parity/verification_tests.toml", "assurance/verification/verification_tests.toml"),
     ("parity/coverage_records.toml", "assurance/measurement/records.toml"),
     ("parity/assurance_records.toml", "assurance/proof_records.toml"),
     ("parity/operation_records.toml", "assurance/operation_records.toml"),
     ("parity/evidence_resolutions.toml", "assurance/evidence_resolutions.toml"),
-    ("parity/calibration_decision_allocations.json", "assurance/measurement/calibration_decision_allocations.json"),
-    ("parity/calibration_gate_carries.toml", "assurance/measurement/calibration_gate_carries.toml"),
-    ("parity/calibration_gates.toml", "assurance/measurement/calibration_gates.toml"),
-    ("parity/calibration_groups.toml", "assurance/measurement/calibration_groups.toml"),
-    ("parity/calibration_key_alias_native.json", "assurance/measurement/calibration_key_alias_native.json"),
-    ("parity/calibration_key_aliases.toml", "assurance/measurement/calibration_key_aliases.toml"),
-    ("parity/calibration_obligations.toml", "assurance/measurement/calibration_obligations.toml"),
-    ("parity/calibration_probe_attestations.toml", "assurance/measurement/calibration_probe_attestations.toml"),
+    ("parity/calibration_decision_allocations.json", "assurance/measurement/measurement_decision_allocations.json"),
+    ("parity/calibration_gate_carries.toml", "assurance/measurement/measurement_gate_carries.toml"),
+    ("parity/calibration_gates.toml", "assurance/measurement/measurement_gates.toml"),
+    ("parity/calibration_groups.toml", "assurance/measurement/measurement_groups.toml"),
+    ("parity/calibration_key_alias_native.json", "assurance/measurement/measurement_key_alias_native.json"),
+    ("parity/calibration_key_aliases.toml", "assurance/measurement/measurement_key_aliases.toml"),
+    ("parity/calibration_obligations.toml", "assurance/measurement/measurement_obligations.toml"),
+    ("parity/calibration_probe_attestations.toml", "assurance/measurement/measurement_probe_attestations.toml"),
     ("parity/pending_measurement.toml", "assurance/measurement/pending_measurement.toml"),
     ("parity/unmeasured_statements.toml", "assurance/measurement/unmeasured_statements.toml"),
     ("parity/unit_index.json", "assurance/unit_index.json"),
@@ -161,11 +161,11 @@ PREFIXES: tuple[tuple[str, str], ...] = (
 
 # Relocations that also retarget a relative reference inside the moved file.
 FILE_FIXES: dict[str, tuple[tuple[str, str], ...]] = {
-    "assurance/measurement/calibration-release.nix": (
+    "assurance/measurement/measurement-release.nix": (
         ("readFile ../flake.lock", "readFile ../../flake.lock"),
         ("./evidence-common.nix", "../nix/evidence-common.nix"),
     ),
-    "assurance/measurement/test_calibration_acceptance_counts.py": (
+    "assurance/measurement/test_measurement_acceptance_counts.py": (
         ("Path(__file__).resolve().parents[1]", "Path(__file__).resolve().parents[2]"),
     ),
 }
@@ -500,7 +500,7 @@ def rewrite_objects() -> int:
             keep |= reachable(store, address)
     sys.path.insert(0, str(ROOT / "assurance" / "measurement"))
     try:
-        import calibration_judgments as judgments
+        import measurement_judgments as judgments
         for address in judgments.references(ROOT):
             if store.has(address):
                 keep |= reachable(store, address)
@@ -564,11 +564,11 @@ def _carry_eligible(manifest: dict, reasons: list[str], cache: dict[tuple[str, s
     return all(_input_prefix_only(path, commit, cache) for path in _manifest_paths(manifest))
 
 
-def carry_scientific() -> int:
+def carry_verification() -> int:
     from evidence_manifests import Checker
-    import scientific_records as records
+    import verification_records as records
 
-    owed, _ = records.classify(ROOT, records.all_scientific_rows(ROOT))
+    owed, _ = records.classify(ROOT, records.all_verification_rows(ROOT))
     checker = Checker(ROOT)
     cache: dict[tuple[str, str], bool] = {}
     fp = None
@@ -594,7 +594,7 @@ def carry_scientific() -> int:
             reviewed = records.reviewed_fingerprint(checker, selector, record, row, fp)
         except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:
             refused += 1
-            print(f"scientific {selector}: {error}")
+            print(f"verification {selector}: {error}")
             continue
         previous = records.carried_from(record)
         if previous == reviewed:
@@ -604,20 +604,20 @@ def carry_scientific() -> int:
         carried += 1
     if carried:
         records.write_records(ROOT, ledger)
-    print(f"scientific judgments carried {carried}; refused {refused}")
+    print(f"verification judgments carried {carried}; refused {refused}")
     return 1 if refused else 0
 
 
-def carry_calibration() -> int:
-    import calibration_judgments as judgments
-    import calibration_status as status
+def carry_measurement() -> int:
+    import measurement_judgments as judgments
+    import measurement_status as status
     from evidence_earning import measurement_binding, measurement_digest
     from evidence_manifests import Checker
 
     records = list(status.load_records())
     ledger, problems = judgments.load(ROOT)
     if problems:
-        print("calibration judgments are malformed")
+        print("measurement judgments are malformed")
         return 1
     attestations = judgments.by_record(status.load_attestations())
     checker = Checker(ROOT)
@@ -644,7 +644,7 @@ def carry_calibration() -> int:
             start, reviewed = judgments.review(checker, record, row, fp, prior)
         except judgments.REVIEW_ERRORS as error:
             refused += 1
-            print(f"calibration {record['id']}: {error}")
+            print(f"measurement {record['id']}: {error}")
             continue
         chain = row["chain"]
         predecessor = chain[-1]["to_fingerprint"] if chain else start
@@ -654,7 +654,7 @@ def carry_calibration() -> int:
         updates[key] = {**row, "chain": [*chain, entry]}
     if updates:
         judgments.write(ROOT, updates)
-    print(f"calibration judgments carried {len(updates)}; refused {refused}")
+    print(f"measurement judgments carried {len(updates)}; refused {refused}")
     return 1 if refused else 0
 
 
@@ -779,9 +779,9 @@ def main(argv: list[str]) -> int:
     if command == "rebind-membership":
         return rebind_membership_paths()
     if command == "carry-scientific":
-        return carry_scientific()
+        return carry_verification()
     if command == "carry-calibration":
-        return carry_calibration()
+        return carry_measurement()
     print("usage: path_rebind.py snapshot|rewrite-files|rewrite-objects|rebind-proofs|"
           "rebind-formal|rebind-membership|carry-scientific|carry-calibration",
           file=sys.stderr)

@@ -15,7 +15,7 @@ use antecedent_core::{
 use antecedent_data::{TabularData, TimeSeriesData};
 use antecedent_graph::{Dag, DenseNodeId, TemporalCpdag, TemporalDag, ensure_lagged};
 use antecedent_prob::{GaussianCoefficientPrior, PriorSensitivityFamily, PriorSet, PriorSpec};
-use common::calibration::{ar1_noise, gaussian};
+use common::measurement::{ar1_noise, gaussian};
 
 const RESOLVED_GRID: [f64; 6] = [0.25, 0.5, 1.0, 2.0, 4.0, 10.0];
 

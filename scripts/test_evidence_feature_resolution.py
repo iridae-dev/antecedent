@@ -11,15 +11,15 @@ import test_evidence  # noqa: E402
 
 
 class IncludedModuleFeatures(unittest.TestCase):
-    def test_ignored_assertion_requires_explicit_scientific_selection(self):
-        source = REPO_ROOT / "crates/antecedent/tests/sample_split_weighted_effect_calibration.rs"
+    def test_ignored_assertion_requires_explicit_verification_selection(self):
+        source = REPO_ROOT / "crates/antecedent/tests/sample_split_weighted_effect_measurement.rs"
         name = "weighted_split_effect_interval_calibrated"
         self.assertTrue(any("#[ignore]" in p for p in test_evidence.static_rust_test(source, name).problems))
         self.assertEqual(test_evidence.static_rust_test(
             source, name, allow_ignored=True,
         ).problems, [])
         with patch.object(test_evidence, "cargo_listed", return_value=({name}, {name}, None)):
-            self.assertEqual(test_evidence.resolve_rust_test(source, name, scientific=True), (name, []))
+            self.assertEqual(test_evidence.resolve_rust_test(source, name, verification=True), (name, []))
 
     def test_suite_cross_world_evidence_resolves_its_module_feature(self):
         source = REPO_ROOT / "crates/antecedent/tests/cross_world_edge_contrast_engineering.rs"
@@ -27,7 +27,7 @@ class IncludedModuleFeatures(unittest.TestCase):
             test_evidence.rust_test_features(
                 source, "exact_linear_scm_truth_for_every_edge_set"
             ),
-            ["calibration-internal"],
+            ["measurement-internal"],
         )
 
     def test_cargo_listing_enables_features_resolved_from_the_module(self):
@@ -50,7 +50,7 @@ class IncludedModuleFeatures(unittest.TestCase):
         self.assertEqual(len(commands), 2)
         self.assertTrue(all(
             "--features" in command
-            and "calibration-internal" in command[command.index("--features") + 1]
+            and "measurement-internal" in command[command.index("--features") + 1]
             for command in commands
         ))
 

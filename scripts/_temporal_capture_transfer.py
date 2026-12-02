@@ -21,7 +21,7 @@ import json
 import subprocess
 from pathlib import Path
 
-PATH = "crates/antecedent/tests/discovered_transport_calibration.rs"
+PATH = "crates/antecedent/tests/discovered_transport_measurement.rs"
 ORIGINAL_SOURCE = "70f19b82ccb1d18cf94c1e288e0d802fc447e4c4"
 CORRECTION_SOURCE = "9689bb696"
 OLD_FILE_SHA256 = "26e26a01b86687749ce8113dcfc32762cb892befffd703c1e584d9600d330aa9"
@@ -34,7 +34,7 @@ RECORD = (
 OLD_KIND = "percentile_or_logical_support"
 NEW_KIND = "percentile"
 ORIGINAL_BUILD_SHA256 = "2661b69c9dbec8d0e42dd35d392736b4d3e960127c7906145d5f4063979affc8"
-ORIGINAL_BINARY = "/private/tmp/antecedent-attestation-target/release/deps/discovered_transport_calibration-397c96eab9b36b60"
+ORIGINAL_BINARY = "/private/tmp/antecedent-attestation-target/release/deps/discovered_transport_measurement-397c96eab9b36b60"
 ORIGINAL_BINARY_SHA256 = "097498e6575af596ad4964f23733a1237785e372f1200223d1220661cf173d35"
 ORIGINAL_GATE_SHA256 = "0cdaec33770e46ffd1d07abaca81a7bf1e8c2fcf8d33bce5a2b4d6ede736588d"
 
@@ -158,9 +158,9 @@ def verify_execution(out_dir: Path, capture: dict, logs: dict) -> None:
         if ORIGINAL_BINARY not in text or "test result: ok. 1 passed;" not in text:
             raise ValueError("temporal grid point lacks the original executable and terminal pass")
         for line in text.splitlines():
-            if not line.startswith("calibration-record "):
+            if not line.startswith("measurement-record "):
                 continue
-            value = json.loads(line.removeprefix("calibration-record "))
+            value = json.loads(line.removeprefix("measurement-record "))
             if value.get("id") != RECORD or value.get("measured_at") != ORIGINAL_SOURCE:
                 raise ValueError("unexpected original temporal producer identity")
             point = value["grid_point"]
@@ -309,8 +309,8 @@ def load_composite(
                 )
             for line in text.splitlines():
                 if (
-                    line.startswith("calibration-record ")
-                    and json.loads(line.removeprefix("calibration-record ")).get("measured_at")
+                    line.startswith("measurement-record ")
+                    and json.loads(line.removeprefix("measurement-record ")).get("measured_at")
                     != source_sha
                 ):
                     raise ValueError("ordinary raw producer source differs from its final source")

@@ -8,8 +8,8 @@
 mod distribution_route_evidence;
 #[path = "distribution_validation_route_evidence_engineering.rs"]
 mod distribution_validation_route_evidence_engineering;
-#[path = "dml_outcome_prior_calibration_engineering.rs"]
-mod dml_outcome_prior_calibration_engineering;
+#[path = "dml_outcome_prior_measurement_engineering.rs"]
+mod dml_outcome_prior_measurement_engineering;
 #[path = "effect_constancy_consumers_engineering.rs"]
 mod effect_constancy_consumers_engineering;
 #[path = "envelope_prior_anchor.rs"]
@@ -34,8 +34,8 @@ mod events_engineering;
 mod evidence_ledger_facade_engineering;
 #[path = "evidence_plan_study.rs"]
 mod evidence_plan_study;
-#[path = "evidence_synthesis_calibration_engineering.rs"]
-mod evidence_synthesis_calibration_engineering;
+#[path = "evidence_synthesis_measurement_engineering.rs"]
+mod evidence_synthesis_measurement_engineering;
 #[path = "examples_run_engineering.rs"]
 mod examples_run_engineering;
 #[path = "experiment_planning_engineering.rs"]
@@ -66,7 +66,7 @@ mod functional_effect_average_dag_known_truth;
 mod functional_graph_posterior_mixture_truth_engineering;
 #[path = "functional_validation.rs"]
 mod functional_validation;
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 #[path = "gcm.rs"]
 mod gcm;
 #[path = "gcm_bayesian_refit_reference.rs"]
@@ -91,8 +91,8 @@ mod graph_posterior_functional_routes;
 mod graph_posterior_repeated_atoms;
 #[path = "graph_posterior_temporal_pag_mediation.rs"]
 mod graph_posterior_temporal_pag_mediation;
-#[path = "graph_posterior_weighted_target_calibration_engineering.rs"]
-mod graph_posterior_weighted_target_calibration_engineering;
+#[path = "graph_posterior_weighted_target_measurement_engineering.rs"]
+mod graph_posterior_weighted_target_measurement_engineering;
 #[path = "graph_posterior_weighted_target_engineering.rs"]
 mod graph_posterior_weighted_target_engineering;
 #[path = "graph_typed_inputs.rs"]

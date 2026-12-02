@@ -14,7 +14,7 @@ description = "Structural causal models, mechanisms, and interventional sampling
 readme = "README.md"
 autotests = false
 
-[package.metadata.scientific-test-features]
+[package.metadata.verification-test-features]
 mechanism_selection = ["ml-forest", "ml-gbdt"]
 
 [lints]

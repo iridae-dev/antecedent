@@ -32,7 +32,7 @@
 //! counted; and the Kish effective sample size is reported beside the row count. The interval
 //! it supports ([`SplitAnalysisEffect::interval`]) is a Student interval at the effective sample
 //! size, a computed value whose whole-method coverage is a separate claim that stays `not_measured`
-//! until `tests/sample_split_weighted_effect_calibration.rs` has been measured.
+//! until `tests/sample_split_weighted_effect_measurement.rs` has been measured.
 //!
 //! # What the binding supports
 //!
@@ -448,7 +448,7 @@ pub struct SplitEffectInterval {
     /// (the row count when unweighted) less the regression's coefficients.
     pub degrees_of_freedom: f64,
     /// Standing of the whole-method calibration: [`whole_method_calibration`]. The
-    /// design that measures it is `tests/sample_split_weighted_effect_calibration.rs`.
+    /// design that measures it is `tests/sample_split_weighted_effect_measurement.rs`.
     pub calibration: &'static str,
 }
 

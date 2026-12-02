@@ -11,18 +11,18 @@ capability route's unit. A record no compiled route runs under is not a unit; it
 operation assurance. A unit's record is a straight join, computed and never edited:
 
   claim        digest of the unit's claim source: its derived row and the text of its claim
-  scientific   the recorded passes whose test returned the unit or declared it
+  verification   the recorded passes whose test returned the unit or declared it
                (assurance/evidence_links.json), and a construction's exact check
-  calibration  the coverage records whose test executed the unit
-  calibration_reason
-               why the unit states no calibration, derived for cells and constructions:
+  measurement  the coverage records whose test executed the unit
+  measurement_reason
+               why the unit states no measurement, derived for cells and constructions:
                `no_interval_reported` when every traced run of the cell reported no interval,
                `estimator_grid_not_measured` when it publishes an interval and no record
                measures it; the same for a graphless route. Capability records still declare
                theirs.
-  state        derived support status (embedded snapshot) and calibration state
+  state        derived support status (embedded snapshot) and measurement state
 
-Support reads only `scientific`; `calibration` annotates. A coverage record whose test ran
+Support reads only `verification`; `measurement` annotates. A coverage record whose test ran
 under trace but reached no supported unit is `unadmitted`, with the units its test refused:
 it measures a construction no unit admits and backs no claim.
 """
@@ -129,7 +129,7 @@ def construction_binding(cell: dict, key: str, *, root: Path = ROOT) -> dict | N
                      if construction_axes_match(cell, reference)), None)
     check, reference = matching or references[0]
     return {"route": route, "scope": axes, "estimator": method,
-            "scientific_check_scope": reference, "scientific_assertion": check,
+            "verification_check_scope": reference, "verification_assertion": check,
             "exact_check": check if matching else None}
 
 
@@ -189,7 +189,7 @@ def candidate_states() -> dict[tuple[str, str], str]:
 
 
 def calibration_state(records: list[str], by_id: dict[str, dict], current: set[str]) -> str:
-    import calibration_status as cs
+    import measurement_status as cs
 
     state = cs.interval_state(records, by_id, current)
     return NOT_MEASURED if state == cs.MEASUREMENT_OWED else state
@@ -220,36 +220,36 @@ def cited_passes() -> dict[tuple[str, str], set[str]]:
     return out
 
 
-def calibration_states(attesting_ids: list[str] | None = None) -> dict[str, str]:
-    """`<kind>:<id>` -> calibration state of every unit; it reads no support status, so the
+def measurement_states(attesting_ids: list[str] | None = None) -> dict[str, str]:
+    """`<kind>:<id>` -> measurement state of every unit; it reads no support status, so the
     embedded status snapshot can carry it."""
-    return {f"{u['kind']}:{u['id']}": u["state"]["calibration"]
+    return {f"{u['kind']}:{u['id']}": u["state"]["measurement"]
             for u in build(support=False, attesting_ids=attesting_ids)["units"]}
 
 
 @cache
-def recorded_scientific_passes() -> set[str]:
+def recorded_verification_passes() -> set[str]:
     """Selectors with an actual passing record."""
-    import scientific_records as sr
+    import verification_records as sr
 
     return {name for name, record in sr.load_records(ROOT).items() if record.get("passed") is True}
 
 
-def current_scientific_passes(linked: set[str]) -> set[str]:
+def current_verification_passes(linked: set[str]) -> set[str]:
     """Check currency for the selectors that could support a unit in this projection."""
-    import scientific_records as sr
+    import verification_records as sr
 
     if not linked:
         return set()
     rows = [
-        row for row in sr.all_scientific_rows(ROOT)
+        row for row in sr.all_verification_rows(ROOT)
         if selector(row["evidence_test"], row["evidence_assertion"]) in linked
     ]
     _, current = sr.classify(ROOT, rows)
     return {row["selector"] for row in current}
 
 
-def scientific_state(required: set[str], recorded: set[str], current: set[str],
+def verification_state(required: set[str], recorded: set[str], current: set[str],
                      executed: set[str]) -> tuple[str, set[str]]:
     missing = required - current
     if executed & current and not missing:
@@ -261,9 +261,9 @@ def earned_publication_links(required: dict[tuple[str, str], set[str]]) -> dict[
     """Credit the claim from its own exact Nix pass."""
     from claim_passes import pass_ref, read_index
     from evidence_earning import binding
-    from evidence_links import scientific_link
+    from evidence_links import verification_link
     from evidence_objects import Decoded, Store, decode
-    from scientific_records import FACADE, load_records
+    from verification_records import FACADE, load_records
 
     cited = defaultdict(set)
     for (kind, unit), checks in required.items():
@@ -279,17 +279,17 @@ def earned_publication_links(required: dict[tuple[str, str], set[str]]) -> dict[
         facade = name.startswith(FACADE + "::")
         if not facade and name not in cited:
             continue
-        ref = pass_ref("scientific", name)
+        ref = pass_ref("verification", name)
         if record.get("dependency_manifest") != ref or ref not in index:
             continue
         try:
             manifest = json.loads(store.get(index[ref]))
-            if facade and "scientific_publication" not in manifest:
+            if facade and "verification_publication" not in manifest:
                 continue
             links[name] = {}
             identity = decode(manifest["record"], read)
             build = decode(manifest["nix_build"], read)
-            if (identity != binding("scientific", name, record["fingerprint"])
+            if (identity != binding("verification", name, record["fingerprint"])
                     or build.get("schema") != "nix-build-v1" or build.get("execution") != "exact-binary"):
                 continue
             if not facade:
@@ -298,10 +298,10 @@ def earned_publication_links(required: dict[tuple[str, str], set[str]]) -> dict[
                 continue
             if name not in cited:
                 continue
-            facts = decode(manifest["scientific_publication"], read)
+            facts = decode(manifest["verification_publication"], read)
             executed = set(facts.get("executed", ()))
             facts["returned"] = sorted(set(facts.get("returned", ())) & executed)
-            scoped = scientific_link(facts, cited[name])
+            scoped = verification_link(facts, cited[name])
             links[name] = {field: [unit.split("\t", 1) for unit in sorted(scoped[field])]
                            for field in ("returned", "declared") if scoped.get(field)}
         except (AttributeError, OSError, TypeError, ValueError, KeyError):
@@ -315,7 +315,7 @@ def current_citations(passes: dict[str, dict], required: dict[tuple[str, str], s
     A citation is the claim source's, not the trace's: a retained projection keeps the
     units that cited a check when it was linked, and a moved citation must not keep the
     pass on the unit that dropped it. Only a check below the facade is linked by citation."""
-    from scientific_records import FACADE
+    from verification_records import FACADE
 
     cited: dict[str, set[tuple[str, str]]] = defaultdict(set)
     for key, checks in required.items():
@@ -330,7 +330,7 @@ def current_citations(passes: dict[str, dict], required: dict[tuple[str, str], s
     return out
 
 
-def earned_calibration_links(records: dict[str, dict], definitions: dict[str, dict]) -> dict[str, dict]:
+def earned_measurement_links(records: dict[str, dict], definitions: dict[str, dict]) -> dict[str, dict]:
     """Credit a source-declared product from its exact, scored Nix publication."""
     from claim_passes import pass_ref
     from collect_coverage_records import measurement_points, measurement_product
@@ -344,7 +344,7 @@ def earned_calibration_links(records: dict[str, dict], definitions: dict[str, di
     links = {}
     for rid in wanted:
         record, definition = records[rid], definitions[rid]
-        ref = pass_ref("calibration", rid)
+        ref = pass_ref("measurement", rid)
         if record.get("dependency_manifest") != ref:
             continue
         try:
@@ -353,7 +353,7 @@ def earned_calibration_links(records: dict[str, dict], definitions: dict[str, di
             artifact = build["artifact"]
             target = [artifact["crate"], artifact["target_kind"], artifact["target_name"]]
             required = {key: definition[key] for key in ("unit", "product", "test", "target", "points")}
-            if ("release" not in build or receipt.get("calibration_publication") != required
+            if ("release" not in build or receipt.get("measurement_publication") != required
                     or target != definition["target"] or record.get("result_unit") != definition["unit"]
                     or measurement_product(record) != definition["product"] or record["test"] != definition["test"]
                     or measurement_points(record) != definition["points"]):
@@ -399,9 +399,9 @@ def not_a_measured_claim(row: dict | None) -> bool:
     return bool(row) and row.get("measured_claim") is False
 
 
-def calibration_reason(kind: str, row: dict | None, calibration: list[str],
+def measurement_reason(kind: str, row: dict | None, measurement: list[str],
                        intervals: list[str] | None = None) -> str | None:
-    """Why a unit states no calibration.
+    """Why a unit states no measurement.
 
     A cell or graphless route whose every traced run reported no interval
     (`intervals == ["none"]`, from the evidence links) reports no interval. A cell, construction
@@ -410,8 +410,8 @@ def calibration_reason(kind: str, row: dict | None, calibration: list[str],
     if kind in ("matrix", "graphless") and intervals == ["none"]:
         return NO_INTERVAL
     if kind in ("matrix", "construction", "graphless"):
-        return None if calibration else UNMEASURED
-    return row.get("calibration_reason") if row else None
+        return None if measurement else UNMEASURED
+    return row.get("measurement_reason") if row else None
 
 
 def publishes_product(kind: str, row: dict | None) -> bool:
@@ -433,7 +433,7 @@ def publishes_product(kind: str, row: dict | None) -> bool:
     return bool(row.get("rust_publication")) or row.get("id") in compiled_capability_publishers()
 
 
-def has_scientific_claim(row: dict | None, *, publishes: bool,
+def has_verification_claim(row: dict | None, *, publishes: bool,
                          required: set[str]) -> bool:
     """Every unit owes verification: a unit is what the compiler lowers (ADR 0032). A record
     that publishes no result and that the compiler does not lower is not a unit, and its checks
@@ -519,17 +519,17 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
           candidates: dict[tuple[str, str], str] | None = None, *,
           links: dict | None = None, verified_links: dict | None = None,
           ledger_current: set[str] | None = None) -> dict:
-    import calibration_status as cs
-    from calibration_source_groups import source_groups
+    import measurement_status as cs
+    from measurement_source_groups import source_groups
     from collect_coverage_records import active_measurements, source_assays
     import evidence_links as el
     import unit_sources as us
-    from scientific_records import FACADE
+    from verification_records import FACADE
     sources = us.claim_sources()
     aliases = {key for key, row in sources.items() if us.is_alias(key, row)}
     constructions = construction_units(sources)
     units: dict[tuple[str, str], dict] = {
-        key: {"scientific": set(), "calibration": set()}
+        key: {"verification": set(), "measurement": set()}
         for key in sources.keys() | constructions.keys() if key not in aliases
     }
     registered_assays = defaultdict(dict)
@@ -545,8 +545,8 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
     required = dict(cited_passes()) if support else {}
     if support:
         for key, row in sources.items():
-            if row.get("scientific_debt"):
-                required[key] = {f"{key[1]}: {row['scientific_debt']}"}
+            if row.get("verification_debt"):
+                required[key] = {f"{key[1]}: {row['verification_debt']}"}
         for key, check in constructions.items():
             if check is None:
                 required[key] = {f"{key[1]}: {CONSTRUCTION_CHECK_OWED}"}
@@ -559,34 +559,34 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
         verified_links, _ = el.verified_projection(links)
     _, current_record_links = el.current_link_ids(links, verified_links)
     current_pass_links: set[str] = set()
-    recorded_passes = recorded_scientific_passes() if support else set()
-    scientific_links = links["passes"]
+    recorded_passes = recorded_verification_passes() if support else set()
+    verification_links = links["passes"]
     if support:
-        scientific_links = current_citations(scientific_links, required)
+        verification_links = current_citations(verification_links, required)
         earned = earned_publication_links(required)
-        scientific_links = {**scientific_links, **earned}
+        verification_links = {**verification_links, **earned}
         current_pass_links = {name for name, entry in earned.items() if entry}
     coverage = {str(r["id"]): r for r in read("assurance/measurement/records.toml").get("record", [])}
     definitions = source_assays(ROOT)
     active = {record["id"] for record in active_measurements(list(coverage.values()), definitions)}
-    earned_measurements = earned_calibration_links(coverage, definitions)
-    calibration_links = {**links["records"], **earned_measurements}
+    earned_measurements = earned_measurement_links(coverage, definitions)
+    measurement_links = {**links["records"], **earned_measurements}
     current_record_links = ((current_record_links & active) - definitions.keys()) | earned_measurements.keys()
     refused = refused_interval_units(links, units)
     traced_science: dict[tuple[str, str], set[str]] = {}
     executed_science: dict[tuple[str, str], set[str]] = {}
     traced_measurements: dict[tuple[str, str], set[str]] = {}
     returned_measurements: dict[tuple[str, str], set[str]] = {}
-    for table, half in (("passes", "scientific"), ("records", "calibration")):
-        if half == "scientific" and not support:
+    for table, half in (("passes", "verification"), ("records", "measurement")):
+        if half == "verification" and not support:
             continue
-        entries = scientific_links if half == "scientific" else calibration_links
+        entries = verification_links if half == "verification" else measurement_links
         for ident, entry in entries.items():
-            if half == "scientific" and ident not in recorded_passes:
+            if half == "verification" and ident not in recorded_passes:
                 continue
             returned = {tuple(u) for u in entry.get("returned", [])}
             decided = {tuple(u) for field in ("declared", "executed") for u in entry.get(field, [])}
-            if half == "scientific" and not ident.startswith(FACADE + "::"):
+            if half == "verification" and not ident.startswith(FACADE + "::"):
                 # A unit that publishes no result has none to carry its id: the kernel
                 # assertion its claim cites is the execution that backs it. A publisher
                 # still needs a facade test handed its result.
@@ -597,28 +597,28 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
                     # A source-owned assay measures the unit its declaration names. A stale
                     # declared link does not keep the record on a sibling.
                     target = key
-                    if half == "calibration" and (owner := assay_owners.get(ident)) not in (None, key):
+                    if half == "measurement" and (owner := assay_owners.get(ident)) not in (None, key):
                         if owner not in units:
                             continue
                         target = owner
                     units[target][half].add(ident)
                     if target != key:
                         continue
-                    if half == "scientific" and ident in current_pass_links:
+                    if half == "verification" and ident in current_pass_links:
                         traced_science.setdefault(key, set()).add(ident)
                         if key in returned or key in decided and not publishes_product(kind, sources.get(key)):
                             executed_science.setdefault(key, set()).add(ident)
-                    elif half == "calibration" and key in returned and ident in active:
+                    elif half == "measurement" and key in returned and ident in active:
                         returned_measurements.setdefault(key, set()).add(ident)
                         if ident in current_record_links:
                             traced_measurements.setdefault(key, set()).add(ident)
-    measurement_claims = read("assurance/measurement/calibration_obligations.toml").get("claims", {})
+    measurement_claims = read("assurance/measurement/measurement_obligations.toml").get("claims", {})
 
-    held_passes = {selector for unit in units.values() for selector in unit["scientific"]}
+    held_passes = {selector for unit in units.values() for selector in unit["verification"]}
     possible_science = current_pass_links
     current_passes = set()
     if support:
-        current_passes = (current_scientific_passes(possible_science) if ledger_current is None
+        current_passes = (current_verification_passes(possible_science) if ledger_current is None
                           else possible_science & ledger_current)
     if attesting_ids is None:
         to_check = [coverage[name] for name in sorted(current_record_links & coverage.keys())]
@@ -626,7 +626,7 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
     attesting = set(attesting_ids)
     states = (candidate_states() if candidates is None else candidates) if support else {}
     passes = sorted(held_passes)
-    records = sorted({r for u in units.values() for r in u["calibration"]})
+    records = sorted({r for u in units.values() for r in u["measurement"]})
     pass_at = {p: i for i, p in enumerate(passes)}
     record_at = {r: i for i, r in enumerate(records)}
     out = []
@@ -634,25 +634,25 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
         kind, ident = key
         unit = units[key]
         row = sources.get(key) if kind != "construction" else None
-        calibration = sorted(r for r in unit["calibration"] if r in coverage)
-        reason = calibration_reason(kind, row, calibration,
+        measurement = sorted(r for r in unit["measurement"] if r in coverage)
+        reason = measurement_reason(kind, row, measurement,
                                     sorted(links.get("intervals", {}).get(f"{kind}\t{ident}", ())) or None)
-        eligible = measurements_for_unit(calibration, assay_owners, key)
+        eligible = measurements_for_unit(measurement, assay_owners, key)
         valid_measurements = sorted(traced_measurements.get(key, set()) & attesting & eligible)
         current = traced_science.get(key, set()) & current_passes
         executed = executed_science.get(key, set()) & current
         emits_product = publishes_product(kind, row)
         assertions = required.get(key, set())
-        evidence, owed = scientific_state(assertions, unit["scientific"], current, executed)
-        if not current and not has_scientific_claim(row, publishes=emits_product, required=assertions):
+        evidence, owed = verification_state(assertions, unit["verification"], current, executed)
+        if not current and not has_verification_claim(row, publishes=emits_product, required=assertions):
             evidence = "not_applicable"
         parent = ("matrix", ident.partition("#")[0]) if kind == "construction" else key
         candidate = states.get(key, "not_supported")
         support_status = candidate if support and evidence == "current" else "not_supported"
         if kind == "construction" and support_status == "supported":
-            parent_recorded = units[parent]["scientific"]
+            parent_recorded = units[parent]["verification"]
             parent_current = traced_science.get(parent, set()) & current_passes
-            parent_evidence, _ = scientific_state(
+            parent_evidence, _ = verification_state(
                 required.get(parent, set()), parent_recorded, parent_current, executed_science.get(parent, set()),
             )
             if parent_evidence != "current":
@@ -671,20 +671,20 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
             "publishes_product": emits_product,
             "measurement_groups": sorted(set(measurement_groups(key, measurement_claims))
                                          | registered_groups.get(key, set())),
-            "scientific": [pass_at[p] for p in sorted(unit["scientific"])],
-            "scientific_current": [pass_at[p] for p in sorted(current)],
-            "scientific_executed": [pass_at[p] for p in sorted(executed)],
-            "scientific_owed": sorted(owed),
-            "calibration": [record_at[r] for r in calibration],
-            "calibration_current": [record_at[r] for r in valid_measurements],
-            "calibration_reason": reason,
+            "verification": [pass_at[p] for p in sorted(unit["verification"])],
+            "verification_current": [pass_at[p] for p in sorted(current)],
+            "verification_executed": [pass_at[p] for p in sorted(executed)],
+            "verification_owed": sorted(owed),
+            "measurement": [record_at[r] for r in measurement],
+            "measurement_current": [record_at[r] for r in valid_measurements],
+            "measurement_reason": reason,
             "performance_assays": assays,
             "performance_products": products,
             "state": {
                 "support": support_status,
-                "scientific": evidence,
-                "calibration": calibration_state(interval_records, coverage, set(valid_measurements)),
-                "calibration_evidence": measurement_state,
+                "verification": evidence,
+                "measurement": calibration_state(interval_records, coverage, set(valid_measurements)),
+                "measurement_evidence": measurement_state,
             },
         })
     for (kind, ident), detail in refused.items():
@@ -693,16 +693,16 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
             "id": ident,
             "claim": None,
             "publishes_product": False,
-            "scientific": [],
-            "scientific_current": [],
-            "scientific_executed": [],
-            "scientific_owed": [],
-            "calibration": [],
-            "calibration_current": [],
-            "calibration_reason": "support_not_admitted",
+            "verification": [],
+            "verification_current": [],
+            "verification_executed": [],
+            "verification_owed": [],
+            "measurement": [],
+            "measurement_current": [],
+            "measurement_reason": "support_not_admitted",
             "support_reason": detail,
-            "state": {"support": "not_supported", "scientific": "owed",
-                      "calibration": NOT_MEASURED, "calibration_evidence": "not_applicable"},
+            "state": {"support": "not_supported", "verification": "owed",
+                      "measurement": NOT_MEASURED, "measurement_evidence": "not_applicable"},
         })
     out.sort(key=lambda row: (row["kind"], row["id"]))
     held = set(records)
@@ -722,24 +722,24 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
     }
 
 
-def require_scientific(unit, indexed: dict | None) -> None:
+def require_verification(unit, indexed: dict | None) -> None:
     """Record the evidence a supported publisher still needs in the publication snapshot."""
     if not indexed or indexed["state"]["support"] != "supported":
-        missing = indexed["scientific_owed"] if indexed else []
+        missing = indexed["verification_owed"] if indexed else []
         for selector in missing or [unit.ident]:
             if selector not in unit.owed:
                 unit.owed.append(selector)
-                unit.problems.append(f"flagged: {selector}: current scientific execution link owed")
+                unit.problems.append(f"flagged: {selector}: current verification execution link owed")
 
 
-def scientific_support(result: dict, index: dict[tuple[str, str], dict]) -> None:
+def verification_support(result: dict, index: dict[tuple[str, str], dict]) -> None:
     """Require credited current passes for every unit in a publication snapshot."""
     from gate_support import UNIT_GROUPS
 
     for group in UNIT_GROUPS:
         for unit in result.get(group, []):
             if unit.supported:
-                require_scientific(unit, index.get((unit.kind, unit.ident)))
+                require_verification(unit, index.get((unit.kind, unit.ident)))
     result["evidence_only"] = False
 
 
@@ -757,7 +757,7 @@ def construction_support_states(result: dict, index: dict[tuple[str, str], dict]
         cell, _, key = ident.partition("#")
         unit = gs.Unit(kind, ident, list(parents[cell].problems))
         if unit.supported:
-            require_scientific(unit, indexed)
+            require_verification(unit, indexed)
             if not unit.supported:
                 unit.problems.insert(0, f"construction_evidence:{key}")
         out.append({"id": ident, **gs.derived_status(unit)})
@@ -780,7 +780,7 @@ def matrix_records(root: Path = ROOT) -> dict[str, list[str]]:
         return {}
     for (kind, ident), unit in load(root).items():
         if kind in ("matrix", "construction"):
-            out.setdefault(ident.partition("#")[0], set()).update(unit["calibration"])
+            out.setdefault(ident.partition("#")[0], set()).update(unit["measurement"])
     return {cell: sorted(records) for cell, records in out.items()}
 
 
@@ -790,11 +790,11 @@ def resolve(data: dict) -> dict[tuple[str, str], dict]:
     for unit in data["units"]:
         out[(unit["kind"], unit["id"])] = {
             **unit,
-            "scientific": [data["passes"][i] for i in unit["scientific"]],
-            "scientific_current": [data["passes"][i] for i in unit.get("scientific_current", [])],
-            "scientific_executed": [data["passes"][i] for i in unit.get("scientific_executed", [])],
-            "calibration": [data["records"][i] for i in unit["calibration"]],
-            "calibration_current": [data["records"][i] for i in unit.get("calibration_current", [])],
+            "verification": [data["passes"][i] for i in unit["verification"]],
+            "verification_current": [data["passes"][i] for i in unit.get("verification_current", [])],
+            "verification_executed": [data["passes"][i] for i in unit.get("verification_executed", [])],
+            "measurement": [data["records"][i] for i in unit["measurement"]],
+            "measurement_current": [data["records"][i] for i in unit.get("measurement_current", [])],
         }
     return out
 
@@ -806,9 +806,9 @@ def main() -> int:
     text = render(build())
     OUT.write_text(text, encoding="utf-8")
     data = json.loads(text)
-    measured = sum(1 for u in data["units"] if u["calibration"])
+    measured = sum(1 for u in data["units"] if u["measurement"])
     print(f"wrote {OUT.relative_to(ROOT)}: {len(data['units'])} units, {len(data['passes'])} passes, "
-          f"{len(data['records'])} records, {measured} units with calibration records")
+          f"{len(data['records'])} records, {measured} units with measurement records")
     return 0
 
 
