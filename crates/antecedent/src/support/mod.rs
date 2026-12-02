@@ -65,6 +65,7 @@ pub(crate) use trace::interval_reported as trace_interval;
 pub(crate) use trace::output_produced as trace_output;
 pub(crate) use trace::route_ran as trace_route;
 pub use trace::{TRACE_ENV, binary_name, caller_thread, declare_unit};
+pub(crate) use unit::release_record_refusals;
 pub use unit::{UnitId, UnitRef};
 
 #[cfg(test)]

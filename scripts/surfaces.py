@@ -1,0 +1,973 @@
+#!/usr/bin/env python3
+"""Surface elements, their fuzz and adversarial records, and their release standing (ADR 0033).
+
+    python3 scripts/surfaces.py generate [--write]   # derive the surfaces; compare or write
+    python3 scripts/surfaces.py check                # generated files current, records closed
+    python3 scripts/surfaces.py report [--owed]      # surfaces by kind, units, evidence, standing
+    python3 scripts/surfaces.py earn [--evidence fuzz|adversarial] [--seconds N] SURFACE ...
+
+A surface element is one way into a unit. Each is computed from code, never listed by hand:
+
+* `entry:<path>`: a facade or Python entry point that lowers to a unit. The entry points are the
+  owner and forwarder rows of the compiled-path classification (assurance/support/
+  compiled_path.toml); the units behind each are those of the route or capability unit the row
+  names, read from the compiler's generated unit tables (assurance/support/generated/).
+* `format:<kind>`: an artifact format, by the manifest kind production code seals it under. The
+  units behind it are those of the entry points whose returned result type converts to or from
+  a type the format's module defines, through a production function signature or a `From`
+  implementation.
+* `boundary:<module>`: an operation boundary an adversarial case probes: a production module a
+  campaign mutation plants a defect in, or one whose items a case calls. Every unit is compiled
+  by the facade crate, whose dependency closure holds every such module, so every unit is
+  reachable through a boundary.
+
+The relation between surfaces and units is computed on every run and never stored in records.
+assurance/support/generated/surfaces.toml lists the surfaces with what they lower to and the
+fuzz targets, adversarial cases and mutations that reach them. Fuzz targets and adversarial
+cases are attached to a surface by the items their sources call; a mutation reaches the
+boundary of its file and every surface a case that must catch it reaches.
+
+Records (assurance/surfaces/records.toml) are kept per surface element and kind of evidence,
+never per unit. A record binds the code of its surface and of the units reachable through it
+(the dependency closure of both crates, and the Python package for a Python entry point) and
+the evidence it ran, with the same fingerprint as verification records (ADR 0031). A changed
+unit flags every surface that reaches it. A flagged record is cleared by re-running with an
+unchanged outcome, by a reviewed `[[carry]]`, or by a new run. `[[reason]]` states why a
+surface has no record of a kind.
+
+Closure: every surface element some unit is reachable through has current fuzz and adversarial
+records or a stated reason; every other one is owed. `check` fails while any is owed or a
+generated file is stale; it executes nothing and earns nothing.
+
+Standing is generated into the build (crates/antecedent-io-core/data/surface_standing.rs): a
+release build refuses to decode a format whose records are not current and refuses a unit
+that an entry point with records not current reaches; a development build runs both and
+records what a release build would refuse. The run-time check reads constants only.
+
+`earn` runs on a development machine only (never under CI): fuzz runs each target attached to
+the surface for `--seconds` (scripts/fuzz.sh), adversarial runs the surface's cases and then
+each of its mutations (scripts/adversarial.py); a pass is recorded with the surface's current
+fingerprint.
+"""
+
+from __future__ import annotations
+
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
+import argparse
+import datetime
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+from collections import defaultdict
+from dataclasses import dataclass, field
+from functools import cache
+from pathlib import Path
+
+from _repo import REPO_ROOT, load_toml
+
+COMPILED_PATH = Path("assurance/support/compiled_path.toml")
+GENERATED_DIR = Path("assurance/support/generated")
+GENERATED = GENERATED_DIR / "surfaces.toml"
+RECORDS = Path("assurance/surfaces/records.toml")
+STANDING_RS = Path("crates/antecedent-io-core/data/surface_standing.rs")
+CAMPAIGN = Path("assurance/adversarial/adversarial_campaign.toml")
+FUZZ_DIR = Path("assurance/fuzz")
+FACADE = "antecedent"
+EVIDENCE = ("fuzz", "adversarial")
+KINDS = ("entry", "format", "boundary")
+# The crate that compiles and runs every unit: the lowering registry and the programs live here.
+UNIT_CRATE = FACADE
+# Built-in manifest kinds of `antecedent_io_core::wire::ArtifactKind`, by their wire spelling.
+BUILTIN_KINDS = {
+    "SchemaGraph": "schema_graph",
+    "AnalysisTrace": "analysis_trace",
+    "CausalPosterior": "causal_posterior",
+    "ModelBundle": "model_bundle",
+}
+# How many entry points a release refusal names before it counts the rest.
+NAMED_IN_REFUSAL = 5
+REGENERATE = "python3 scripts/surfaces.py generate --write"
+
+
+@dataclass
+class Surface:
+    id: str
+    kind: str
+    crate: str
+    files: list[str] = field(default_factory=list)
+    lowers_to: list[str] = field(default_factory=list)
+    units: frozenset = frozenset()
+    fuzz: list[str] = field(default_factory=list)
+    cases: list[str] = field(default_factory=list)
+    mutations: list[str] = field(default_factory=list)
+    names: frozenset = frozenset()  # identifiers a fuzz target or case calls the surface by
+
+    @property
+    def in_closure(self) -> bool:
+        return bool(self.units)
+
+
+# -- the compiler's unit tables ----------------------------------------------------------------
+
+
+def route_units(root: Path) -> tuple[dict[str, set[tuple[str, str]]], set[str]]:
+    """Route (PlanRoute name) -> the units it compiles, and the capability unit ids."""
+    generated = root / GENERATED_DIR
+    recipes = load_toml(generated / "matrix_recipes.toml").get("recipes", {})
+    capabilities = load_toml(generated / "capability_units.toml")
+    graphless = load_toml(generated / "graphless_units.toml").get("unit", [])
+    constructions = load_toml(generated / "construction_units.toml").get("units", [])
+    routes: dict[str, set[tuple[str, str]]] = defaultdict(set)
+    for coordinate, recipe in recipes.items():
+        routes[recipe["route"]].add(("matrix", coordinate))
+    for unit in constructions:
+        cell = unit.split("#", 1)[0]
+        if cell in recipes:
+            routes[recipes[cell]["route"]].add(("construction", unit))
+    for unit in graphless:
+        key = ":".join(unit[k] for k in ("family", "design", "method", "inference_claim"))
+        routes[unit["route"]].add(("graphless", key))
+    for route, unit in capabilities.get("routes", {}).items():
+        routes[route].add(("capability", unit))
+    return routes, set(capabilities.get("units", []))
+
+
+# -- source scanning ---------------------------------------------------------------------------
+
+_TEST_MODULE = re.compile(r"#\[cfg\(test\)\]\s*(?:#\[[^\]]*\]\s*)*mod\s+\w+\s*\{")
+_SIGNATURE = re.compile(
+    r"\bfn\s+\w+\s*(?:<[^{;]*?>)?\s*\(([^{;]*?)\)\s*(?:->\s*([^{;]*?))?\s*(?:where[^{;]*)?[{;]", re.S)
+_IMPL = re.compile(r"^\s*impl\b([^{;]*)\{", re.M)
+_FROM_IMPL = re.compile(r"impl\b[^{;]*?\b(?:Try)?From<([^{;]*?)>\s+for\s+([^{;\s]+)")
+_TYPE_DEF = re.compile(r"\bpub(?:\([^)]*\))?\s+(?:struct|enum|type|trait)\s+(\w+)")
+_PUB_FN = re.compile(r"\bpub(?:\([^)]*\))?\s+(?:const\s+)?(?:async\s+)?fn\s+(\w+)")
+_TYPE_WORD = re.compile(r"\b[A-Z]\w*")
+_KIND_CONST = re.compile(r"\bconst\s+(\w*KIND\w*)\s*:\s*&(?:'static\s+)?str\s*=\s*\"([a-z][a-z0-9_]*)\"\s*;")
+_KIND_LITERAL = re.compile(r"ArtifactKind::Other\(\s*\"([a-z][a-z0-9_]*)\"")
+_KINDS_TABLE = re.compile(r"\bconst\s+(\w+)\s*:\s*&str\s*=\s*\"([a-z][a-z0-9_]*)\"\s*;")
+_SEALS = re.compile(r"artifact_kind|ArtifactKind|ArtifactContainer|artifact_codec")
+# Types every signature names; they carry no result.
+_GENERIC_TYPES = frozenset({
+    "Result", "Option", "Vec", "Box", "Arc", "Rc", "String", "Self", "Iterator", "IntoIterator",
+    "BTreeMap", "HashMap", "BTreeSet", "HashSet", "Cow", "Into", "From", "TryFrom", "AsRef",
+    "ExecutionContext", "EncodedArtifact", "NotSupported", "Sized", "Send", "Sync", "Clone",
+    "Debug", "Path", "PathBuf", "Fn", "FnOnce", "FnMut", "Ok", "Err", "Some", "None",
+    "PhantomData", "Default", "Read", "Write", "Seek", "Formatter", "Display", "Ordering",
+})
+
+
+def _types(text: str) -> set[str]:
+    return {w for w in _TYPE_WORD.findall(text) if w not in _GENERIC_TYPES and not w.endswith("Error")}
+
+
+def production_text(path: Path) -> str:
+    """A source file without its inline test module."""
+    text = path.read_text(encoding="utf-8", errors="replace")
+    match = _TEST_MODULE.search(text)
+    return text if match is None else text[: match.start()]
+
+
+@cache
+def production_files(root: Path) -> tuple[Path, ...]:
+    return tuple(
+        path for path in sorted((root / "crates").glob("*/src/**/*.rs"))
+        if not path.name.endswith("tests.rs") and "tests" not in path.relative_to(root).parts[3:-1]
+    )
+
+
+def crate_of(root: Path, path: Path) -> str:
+    return path.relative_to(root).parts[1]
+
+
+def module_of(root: Path, path: Path) -> str:
+    parts = path.relative_to(root).parts
+    crate = parts[1].replace("-", "_")
+    segments = [p.removesuffix(".rs") for p in parts[3:]]
+    if segments and segments[-1] in ("mod", "lib"):
+        segments = segments[:-1]
+    return "::".join([crate, *segments])
+
+
+def distinctive(index: "SourceIndex", path: Path) -> set[str]:
+    """The public functions of `path` no other production file defines, of ten characters or
+    more: a source naming one calls this module."""
+    return {name for name in index.functions[path] if len(name) >= 10 and index.definers[name] == 1}
+
+
+@dataclass
+class SourceIndex:
+    texts: dict[Path, str]
+    defined: dict[Path, set[str]]          # types a file defines
+    functions: dict[Path, set[str]]        # public functions a file defines
+    conversions: dict[str, set[str]]       # type -> types a signature or From impl joins it to
+    definers: dict[str, int]               # public function name -> how many files define it
+
+
+@cache
+def source_index(root: Path) -> SourceIndex:
+    texts: dict[Path, str] = {}
+    defined: dict[Path, set[str]] = {}
+    functions: dict[Path, set[str]] = {}
+    conversions: dict[str, set[str]] = defaultdict(set)
+    for path in production_files(root):
+        text = production_text(path)
+        texts[path] = text
+        defined[path] = set(_TYPE_DEF.findall(text))
+        functions[path] = set(_PUB_FN.findall(text))
+        impls = [(match.start(), match.group(1)) for match in _IMPL.finditer(text)]
+        for match in _SIGNATURE.finditer(text):
+            params = match.group(1) or ""
+            joined = _types(params + " " + (match.group(2) or ""))
+            if re.search(r"\bself\b", params):
+                owners = [header for start, header in impls if start < match.start()]
+                if owners:
+                    joined |= _types(owners[-1].split(" for ")[-1])
+            for name in joined:
+                conversions[name] |= joined
+        for match in _FROM_IMPL.finditer(text):
+            joined = _types(match.group(1)) | _types(match.group(2))
+            for name in joined:
+                conversions[name] |= joined
+    definers: dict[str, int] = defaultdict(int)
+    for names in functions.values():
+        for name in names:
+            definers[name] += 1
+    return SourceIndex(texts, defined, functions, conversions, definers)
+
+
+# -- entry points ------------------------------------------------------------------------------
+
+
+def _resolve_unit(name: str, rows: dict[str, dict], routes: dict, capabilities: set[str]) -> list[str]:
+    """The routes or capability units an entry's `unit` reaches, following forwarder rows."""
+    seen: set[str] = set()
+    while name in rows and name not in seen:
+        seen.add(name)
+        name = rows[name].get("unit", "")
+    return [name] if name in routes or name in capabilities else []
+
+
+def entries(root: Path) -> list[Surface]:
+    from evidence_fingerprint import load_metadata, native_crates, workspace_graph
+
+    manifest = load_toml(root / COMPILED_PATH)
+    routes, capabilities = route_units(root)
+    rows = {row["path"]: row for row in manifest.get("row", [])}
+    found: list[Surface] = []
+    python_crate = None
+    for section in ("row", "python"):
+        for row in manifest.get(section, []):
+            if row.get("disposition") not in ("owner", "forwarder"):
+                continue
+            targets = _resolve_unit(row.get("unit", ""), rows, routes, capabilities)
+            units: set[tuple[str, str]] = set()
+            for target in targets:
+                units |= routes.get(target, set())
+                if target in capabilities:
+                    units.add(("capability", target))
+            path = row["path"]
+            if section == "python":
+                if python_crate is None:
+                    graph = workspace_graph(load_metadata(root), root)
+                    roots = [n for n, g in graph.items() if g["dir"] == "python"]
+                    python_crate = roots[0] if roots else native_crates(graph)[0]
+                module, _, qualified = path.partition("::")
+                crate, files = python_crate, [module]
+                names = {qualified.split(".")[-1], qualified.split(".")[0]}
+            else:
+                crate = path.split("::", 1)[0].replace("_", "-")
+                files = []
+                segments = path.split("::")
+                names = {segments[-1]} | ({segments[-2]} if len(segments) > 2 else set())
+            found.append(Surface(
+                id=f"entry:{path}", kind="entry", crate=crate, files=files,
+                lowers_to=sorted(targets), units=frozenset(units), names=frozenset(names),
+            ))
+    merged: dict[str, Surface] = {}
+    for surface in found + audited_entries(root, manifest, routes, capabilities):
+        if surface.id in merged:
+            # One path rowed twice (a specialization, or both tables) is one entry point.
+            kept = merged[surface.id]
+            kept.lowers_to = sorted(set(kept.lowers_to) | set(surface.lowers_to))
+            kept.files = sorted(set(kept.files) | set(surface.files))
+            kept.units = kept.units | surface.units
+        else:
+            merged[surface.id] = surface
+    return list(merged.values())
+
+
+STUDY_RESULT = "StudyResult"
+_FAMILY_REFERENCE = re.compile(r"\b(?:PlanRoute|ProgramCell)::(\w+)")
+_UNIT_CONSTANT = re.compile(r"\bunits_generated::(\w+)")
+_UNIT_CONSTANT_DEF = re.compile(r"const (\w+): UnitId =\s*UnitId::new\(\"([^\"]+)\"\)")
+
+
+def audited_entries(root: Path, manifest: dict, routes: dict, capabilities: set[str]) -> list[Surface]:
+    """The computing and forwarding rows of the Rust publication audit (`[[rust_result]]`).
+
+    A row on the study path (it returns a StudyResult, or its type has a method that does)
+    reaches every unit the study compiler lowers: the matrix cells, their constructions and the
+    graphless rows. Any other row reaches the routes and unit constants its source names."""
+    import gate_compiled_path
+
+    snapshots = gate_compiled_path.Snapshots(root)
+    study_types = {fn.owner.rsplit("::", 1)[-1] for fn in snapshots.fns
+                   if fn.owner and STUDY_RESULT in _types(fn.ret)}
+    returns = {fn.key: _types(fn.ret) for fn in snapshots.fns}
+    study_units: set[tuple[str, str]] = set()
+    for units in routes.values():
+        study_units |= {unit for unit in units if unit[0] != "capability"}
+    generated = (root / "crates/antecedent/src/support/units_generated.rs").read_text(encoding="utf-8")
+    constants = dict(_UNIT_CONSTANT_DEF.findall(generated))
+    found = []
+    for row in manifest.get("rust_result", []):
+        if row.get("disposition") not in ("computed", "forwarded"):
+            continue
+        path = row["path"]
+        segments = path.split("::")
+        owner = segments[-2] if len(segments) > 2 else ""
+        if owner in study_types or STUDY_RESULT in returns.get(path, set()):
+            targets, units = ["study"], set(study_units)
+        else:
+            text = production_text(root / row["source"])
+            named = {name for name in _FAMILY_REFERENCE.findall(text) if name in routes}
+            named |= {constants[name] for name in _UNIT_CONSTANT.findall(text)
+                      if constants.get(name) in capabilities}
+            targets = sorted(named)
+            units = set()
+            for target in targets:
+                units |= routes.get(target, set())
+                if target in capabilities:
+                    units.add(("capability", target))
+        found.append(Surface(
+            id=f"entry:{path}", kind="entry", crate=segments[0].replace("_", "-"),
+            files=[row["source"]], lowers_to=targets, units=frozenset(units),
+            names=frozenset({segments[-1]} | ({owner} if owner else set())),
+        ))
+    return found
+
+
+# -- artifact formats --------------------------------------------------------------------------
+
+
+def format_kinds(root: Path) -> dict[str, set[Path]]:
+    """Manifest kind -> production files that seal or read it."""
+    index = source_index(root)
+    tables: dict[str, str] = {}
+    for path in index.texts:
+        if path.name == "artifact_kinds.rs":
+            tables.update(dict(_KINDS_TABLE.findall(index.texts[path])))
+    kinds: dict[str, set[Path]] = defaultdict(set)
+    for path, text in index.texts.items():
+        if path.name == "artifact_kinds.rs":
+            continue
+        if _SEALS.search(text):
+            for _, value in _KIND_CONST.findall(text):
+                kinds[value].add(path)
+            for value in _KIND_LITERAL.findall(text):
+                kinds[value].add(path)
+            for variant, value in BUILTIN_KINDS.items():
+                if re.search(rf"ArtifactKind::{variant}\b", text):
+                    kinds[value].add(path)
+        for name in set(re.findall(r"\bartifact_kinds::(\w+)", text)):
+            if name in tables:
+                kinds[tables[name]].add(path)
+    for value in tables.values():
+        kinds.setdefault(value, set())
+    # A format declared in a module directory is that whole module.
+    for value, paths in kinds.items():
+        for path in list(paths):
+            if path.name == "mod.rs":
+                paths |= {other for other in index.texts if other.parent == path.parent}
+    return kinds
+
+
+def formats(root: Path, entry_surfaces: list[Surface]) -> list[Surface]:
+    import gate_compiled_path
+
+    index = source_index(root)
+    snapshots = gate_compiled_path.Snapshots(root)
+    functions = {}
+    for fn in snapshots.fns:
+        functions.setdefault(fn.key, fn)
+    returned: dict[str, set[str]] = {}
+    for surface in entry_surfaces:
+        path = surface.id.removeprefix("entry:")
+        fn = functions.get(path)
+        if fn is not None:
+            returned[surface.id] = _types(fn.ret)
+    by_id = {surface.id: surface for surface in entry_surfaces}
+    found: list[Surface] = []
+    for kind, paths in sorted(format_kinds(root).items()):
+        defined: set[str] = set()
+        names: set[str] = {kind}
+        for path in paths:
+            defined |= index.defined[path]
+            names |= distinctive(index, path)
+            names.add(module_of(root, path) + "::")
+        carried = set(defined)
+        for name in defined:
+            carried |= index.conversions.get(name, set())
+
+        units: set[tuple[str, str]] = set()
+        through: list[str] = []
+        for entry_id, types in returned.items():
+            if types & carried:
+                units |= by_id[entry_id].units
+                through.append(entry_id)
+        crates = sorted({crate_of(root, path) for path in paths}) or ["antecedent-io-core"]
+        found.append(Surface(
+            id=f"format:{kind}", kind="format", crate=crates[0],
+            files=sorted(path.relative_to(root).as_posix() for path in paths),
+            lowers_to=sorted(through), units=frozenset(units), names=frozenset(names),
+        ))
+    return found
+
+
+# -- adversarial cases, mutations and fuzz targets ---------------------------------------------
+
+
+def _body(text: str, name: str, pattern: str) -> str:
+    match = re.search(pattern.format(name=re.escape(name)), text, re.S)
+    if match is None:
+        return ""
+    start = text.find("{", match.end() - 1) if "fn" in pattern else match.start()
+    if start < 0:
+        return text[match.start():]
+    depth = 0
+    for index in range(start, len(text)):
+        if text[index] == "{":
+            depth += 1
+        elif text[index] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[match.start(): index + 1]
+    return text[match.start():]
+
+
+def case_text(root: Path, case: dict) -> str:
+    """The source of a case's test: its function body, or its Lean module."""
+    import adversarial
+
+    files = adversarial._case_files(root, case["runner"], case["test"])
+    if case["runner"] in adversarial.LEAN_MODULES:
+        return "\n".join(path.read_text(encoding="utf-8") for path in files)
+    pattern = r"def\s+{name}\b[^\n]*:" if case["runner"] == "python" else r"\bfn\s+{name}\b"
+    parts = []
+    for path in files:
+        text = path.read_text(encoding="utf-8")
+        if case["runner"] == "python":
+            match = re.search(pattern.format(name=re.escape(case["test"])), text)
+            if match:
+                following = re.search(r"\n(?:def |class |@)", text[match.end():])
+                parts.append(text[match.start(): match.end() + (following.start() if following else len(text))])
+        else:
+            parts.append(_body(text, case["test"], pattern))
+    return "\n".join(parts)
+
+
+def _named(text: str, name: str) -> bool:
+    if name.endswith("::"):
+        return re.search(rf"\b{re.escape(name)}", text) is not None
+    return re.search(rf"\b{re.escape(name)}\b", text) is not None
+
+
+def _calls(text: str, surface: Surface) -> bool:
+    """Whether a fuzz target or case source calls the surface: an entry point by its function and
+    its owner (or module) together, a format or boundary by its module path, a distinctive public
+    function of its module, or (a format) its quoted manifest kind."""
+    if surface.kind == "entry":
+        return all(re.search(rf"\b{re.escape(name)}\b", text) for name in surface.names)
+    kind = surface.id.removeprefix("format:")
+    for name in surface.names:
+        if name.endswith("::"):
+            if re.search(rf"\b{re.escape(name)}", text):
+                return True
+        elif surface.kind == "format" and name == kind:
+            if f'"{name}"' in text:
+                return True
+        elif re.search(rf"\b{re.escape(name)}\b", text):
+            return True
+    return False
+
+
+def boundaries(root: Path, campaign: dict) -> list[Surface]:
+    index = source_index(root)
+    files: set[Path] = set()
+    for mutation in campaign.get("mutations", []):
+        path = root / mutation["file"]
+        if path in index.texts:
+            files.add(path)
+    found = []
+    for path in sorted(files):
+        module = module_of(root, path)
+        names = {module + "::"} | distinctive(index, path)
+        found.append(Surface(
+            id=f"boundary:{module}", kind="boundary", crate=crate_of(root, path),
+            files=[path.relative_to(root).as_posix()], names=frozenset(names),
+        ))
+    return found
+
+
+def fuzz_targets(root: Path) -> dict[str, str]:
+    """Fuzz target name -> its source."""
+    manifest = load_toml(root / FUZZ_DIR / "Cargo.toml")
+    targets = {}
+    for binary in manifest.get("bin", []):
+        path = root / FUZZ_DIR / binary["path"]
+        if path.is_file():
+            targets[binary["name"]] = path.read_text(encoding="utf-8")
+    return targets
+
+
+def attach(root: Path, surfaces: list[Surface], campaign: dict) -> None:
+    """Attach fuzz targets, cases and mutations to the surfaces their sources call."""
+    targets = fuzz_targets(root)
+    cases = {case["id"]: case_text(root, case) for case in campaign.get("cases", [])}
+    case_surfaces: dict[str, set[str]] = defaultdict(set)
+    for surface in surfaces:
+        for target, text in targets.items():
+            if _calls(text, surface):
+                surface.fuzz.append(target)
+        for case_id, text in cases.items():
+            if text and _calls(text, surface):
+                surface.cases.append(case_id)
+                case_surfaces[case_id].add(surface.id)
+    by_id = {surface.id: surface for surface in surfaces}
+    for mutation in campaign.get("mutations", []):
+        reached = {f"boundary:{module_of(root, root / mutation['file'])}"}
+        for case_id in mutation.get("caught_by", []):
+            reached |= case_surfaces.get(case_id, set())
+        for surface_id in reached:
+            if surface_id in by_id:
+                by_id[surface_id].mutations.append(mutation["id"])
+                for case_id in mutation.get("caught_by", []):
+                    if case_id not in by_id[surface_id].cases:
+                        by_id[surface_id].cases.append(case_id)
+    for surface in surfaces:
+        surface.fuzz.sort()
+        surface.cases.sort()
+        surface.mutations.sort()
+
+
+def derive(root: Path = REPO_ROOT) -> list[Surface]:
+    """Every surface element, the units reachable through it and the evidence that reaches it."""
+    campaign = load_toml(root / CAMPAIGN)
+    entry_surfaces = entries(root)
+    found = entry_surfaces + formats(root, entry_surfaces) + boundaries(root, campaign)
+    every_unit = frozenset(unit for surface in entry_surfaces for unit in surface.units)
+    for surface in found:
+        if surface.kind == "boundary":
+            surface.units = every_unit
+    attach(root, found, campaign)
+    ids = [surface.id for surface in found]
+    duplicates = sorted({sid for sid in ids if ids.count(sid) > 1})
+    if duplicates:
+        raise ValueError(f"duplicate surface ids: {duplicates[:5]}")
+    return sorted(found, key=lambda surface: surface.id)
+
+
+# -- generated listing -------------------------------------------------------------------------
+
+
+def _toml_list(values: list[str]) -> str:
+    return "[" + ", ".join(json.dumps(value) for value in values) + "]"
+
+
+def render_generated(surfaces: list[Surface]) -> str:
+    out = [
+        "# Generated by scripts/surfaces.py from code; never edited. Regenerate:",
+        f"#   {REGENERATE}",
+        "#",
+        "# One [[surface]] per surface element (ADR 0033): an entry point, an artifact format or an",
+        "# operation boundary. lowers_to: the routes or units an entry point lowers to, or the entry",
+        "# points whose results a format carries. units: how many units are reachable through it",
+        "# (the relation itself is computed on every run, never stored). fuzz, cases, mutations: the",
+        "# fuzz targets, adversarial cases and mutations attached to it.",
+    ]
+    for surface in surfaces:
+        out += [
+            "",
+            "[[surface]]",
+            f"id = {json.dumps(surface.id)}",
+            f"kind = {json.dumps(surface.kind)}",
+            f"crate = {json.dumps(surface.crate)}",
+        ]
+        if surface.files:
+            out.append(f"files = {_toml_list(surface.files)}")
+        if surface.lowers_to:
+            out.append(f"lowers_to = {_toml_list(surface.lowers_to)}")
+        out.append(f"units = {len(surface.units)}")
+        for name in ("fuzz", "cases", "mutations"):
+            values = getattr(surface, name)
+            if values:
+                out.append(f"{name} = {_toml_list(values)}")
+    return "\n".join(out) + "\n"
+
+
+# -- records and standing ----------------------------------------------------------------------
+
+
+def load_records(root: Path) -> dict:
+    path = root / RECORDS
+    data = load_toml(path) if path.is_file() else {}
+    return {
+        "record": data.get("record", []),
+        "reason": data.get("reason", []),
+        "carry": data.get("carry", []),
+    }
+
+
+class Fingerprints:
+    """The fingerprint of a surface: its code, the code of the units behind it, its evidence."""
+
+    def __init__(self, root: Path):
+        from evidence_fingerprint import Fingerprinter, closure, tree_files
+
+        self.root = root
+        self.fp = Fingerprinter(root, features="")
+        self.closure = closure
+        self.tree_files = tree_files
+
+    def parts(self, surface: Surface, evidence: str) -> dict:
+        root = self.root
+        crates = set(self.closure(self.fp.graph, surface.crate, with_dev=False))
+        if surface.units:
+            crates |= set(self.closure(self.fp.graph, UNIT_CRATE, with_dev=False))
+        parts = {
+            "surface": surface.id,
+            "evidence": evidence,
+            "shared": self.fp.shared(),
+            "crates": {name: self.fp.crate_digest(name) for name in sorted(crates)},
+        }
+        if surface.id.startswith("entry:python/"):
+            parts["python"] = self.fp._tree(self.tree_files(root / "python" / "antecedent"))
+        if evidence == "fuzz":
+            files = [root / FUZZ_DIR / "Cargo.toml", root / FUZZ_DIR / "Cargo.lock"]
+            files += [root / FUZZ_DIR / "fuzz_targets" / f"{target}.rs" for target in surface.fuzz]
+            parts["targets"] = surface.fuzz
+        else:
+            import adversarial
+
+            campaign = load_toml(root / CAMPAIGN)
+            cases = [case for case in campaign["cases"] if case["id"] in set(surface.cases)]
+            mutations = [m for m in campaign["mutations"] if m["id"] in set(surface.mutations)]
+            files = sorted({path for case in cases
+                            for path in adversarial._case_files(root, case["runner"], case["test"])})
+            parts["cases"] = cases
+            parts["mutations"] = mutations
+        parts["files"] = self.fp._tree([path for path in files if path.is_file()])
+        return parts
+
+    def of(self, surface: Surface, evidence: str) -> str:
+        payload = json.dumps(self.parts(surface, evidence), sort_keys=True, default=str)
+        return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def standing(root: Path, surfaces: list[Surface], records: dict | None = None) -> dict[str, dict[str, str]]:
+    """Surface id -> {evidence: current | flagged | owed | reason}. Surfaces outside the closure
+    owe nothing and are left out. Fingerprints are computed only where a record exists."""
+    records = load_records(root) if records is None else records
+    stored = {(row["surface"], row["evidence"]): row for row in records["record"]}
+    reasons = {(row["surface"], row["evidence"]) for row in records["reason"]}
+    carries = defaultdict(list)
+    for row in records["carry"]:
+        carries[(row["surface"], row["evidence"])].append(row)
+    fingerprints: Fingerprints | None = None
+    states: dict[str, dict[str, str]] = {}
+    for surface in surfaces:
+        if not surface.in_closure:
+            continue
+        state = {}
+        for evidence in EVIDENCE:
+            key = (surface.id, evidence)
+            if key in stored:
+                fingerprints = fingerprints or Fingerprints(root)
+                current = fingerprints.of(surface, evidence)
+                recorded = stored[key].get("fingerprint")
+                carried = any(row.get("from_fingerprint") == recorded and row.get("to_fingerprint") == current
+                              for row in carries[key])
+                state[evidence] = "current" if recorded == current or carried else "flagged"
+            elif key in reasons:
+                state[evidence] = "reason"
+            else:
+                state[evidence] = "owed"
+        states[surface.id] = state
+    return states
+
+
+def missing(state: dict[str, str]) -> list[str]:
+    return [f"{evidence} {value}" for evidence, value in state.items() if value in ("owed", "flagged")]
+
+
+def _rust(value: str) -> str:
+    return json.dumps(value, ensure_ascii=False)
+
+
+def render_standing(surfaces: list[Surface], states: dict[str, dict[str, str]]) -> str:
+    """The release standing of formats and of the units entry points reach, as Rust constants."""
+    out = [
+        "// Generated by scripts/surfaces.py from the surfaces and their records. Do not edit.",
+        f"// Regenerate: {REGENERATE}",
+        "",
+        "const FORMATS: &[FormatStanding] = &[",
+    ]
+    for surface in surfaces:
+        if surface.kind != "format" or surface.id not in states:
+            continue
+        lacking = missing(states[surface.id])
+        if lacking:
+            kind = surface.id.removeprefix("format:")
+            items = ", ".join(_rust(f"surface {surface.id}: {item}") for item in lacking)
+            out.append(f"    FormatStanding {{ kind: {_rust(kind)}, surface: {_rust(surface.id)}, missing: &[{items}] }},")
+    out.append("];")
+    # Units reached by an entry point whose records are not current, grouped by that set.
+    lacking_by_unit: dict[tuple[str, str], set[str]] = defaultdict(set)
+    reach: dict[tuple[str, str], int] = defaultdict(int)
+    for surface in surfaces:
+        if surface.kind != "entry":
+            continue
+        not_current = surface.id in states and bool(missing(states[surface.id]))
+        for unit in surface.units:
+            reach[unit] += 1
+            if not_current:
+                lacking_by_unit[unit].add(surface.id)
+    groups: dict[tuple[str, ...], int] = {}
+    messages: list[str] = []
+    rows: list[tuple[str, int]] = []
+    for unit in sorted(lacking_by_unit):
+        key = tuple(sorted(lacking_by_unit[unit]))
+        if key not in groups:
+            named = ", ".join(key[:NAMED_IN_REFUSAL])
+            rest = len(key) - NAMED_IN_REFUSAL
+            more = f" and {rest} more" if rest > 0 else ""
+            groups[key] = len(messages)
+            messages.append(
+                f"surface records not current for {len(key)} entry point(s) reaching this unit: "
+                f"{named}{more} (python3 scripts/surfaces.py report --owed)")
+        rows.append((f"{unit[0]}:{unit[1]}", groups[key]))
+    out += ["", "const ENTRY_GROUPS: &[&str] = &["]
+    out += [f"    {_rust(message)}," for message in messages]
+    out += ["];", "", "const UNIT_ENTRIES: &[UnitEntries] = &["]
+    out += [f"    UnitEntries {{ unit: {_rust(unit)}, group: {group} }}," for unit, group in sorted(rows)]
+    out.append("];")
+    return "\n".join(out) + "\n"
+
+
+# -- commands ----------------------------------------------------------------------------------
+
+
+def _compare_or_write(root: Path, path: Path, text: str, write: bool) -> bool:
+    target = root / path
+    current = target.read_text(encoding="utf-8") if target.is_file() else None
+    if current == text:
+        return True
+    if write:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+        print(f"wrote {path}")
+        return True
+    print(f"surfaces: {path} is stale; regenerate with {REGENERATE}", file=sys.stderr)
+    return False
+
+
+def generate(root: Path = REPO_ROOT, write: bool = False) -> int:
+    surfaces = derive(root)
+    states = standing(root, surfaces)
+    fresh = _compare_or_write(root, GENERATED, render_generated(surfaces), write)
+    fresh &= _compare_or_write(root, STANDING_RS, render_standing(surfaces, states), write)
+    return 0 if fresh else 1
+
+
+def counts(surfaces: list[Surface], states: dict[str, dict[str, str]]) -> dict[str, dict[str, int]]:
+    table: dict[str, dict[str, int]] = {}
+    for kind in KINDS:
+        of_kind = [surface for surface in surfaces if surface.kind == kind]
+        closed = [surface for surface in of_kind if surface.in_closure]
+        row = {"surfaces": len(of_kind), "reaching units": len(closed),
+               "no fuzz target": sum(1 for s in closed if not s.fuzz),
+               "no adversarial case": sum(1 for s in closed if not s.cases)}
+        for evidence in EVIDENCE:
+            for value in ("current", "flagged", "owed", "reason"):
+                row[f"{evidence} {value}"] = sum(
+                    1 for s in closed if states.get(s.id, {}).get(evidence) == value)
+        table[kind] = row
+    return table
+
+
+def check(root: Path = REPO_ROOT) -> int:
+    """Generated files current; every surface in the closure has current records or a reason."""
+    from _source_cache import verified_source_snapshot
+
+    with verified_source_snapshot():
+        surfaces = derive(root)
+        states = standing(root, surfaces)
+        status = 0
+        status |= not _compare_or_write(root, GENERATED, render_generated(surfaces), False)
+        status |= not _compare_or_write(root, STANDING_RS, render_standing(surfaces, states), False)
+        records = load_records(root)
+        known = {surface.id for surface in surfaces}
+        for table in ("record", "reason", "carry"):
+            for row in records[table]:
+                if row.get("surface") not in known or row.get("evidence") not in EVIDENCE:
+                    print(f"surfaces: {table} for {row.get('surface')} ({row.get('evidence')}) names no "
+                          "surface element or kind of evidence", file=sys.stderr)
+                    status = 1
+        for row in records["reason"]:
+            if not str(row.get("reason", "")).strip() or not str(row.get("author", "")).strip():
+                print(f"surfaces: the reason for {row['surface']} states no reason or author", file=sys.stderr)
+                status = 1
+        owed = {sid: missing(state) for sid, state in states.items() if missing(state)}
+        for kind, row in counts(surfaces, states).items():
+            print(f"surfaces: {kind}: " + ", ".join(f"{name} {value}" for name, value in row.items()))
+        if owed:
+            status = 1
+            print(f"surfaces: {len(owed)} surface element(s) owe fuzz or adversarial records; earn on a "
+                  "development machine with: python3 scripts/surfaces.py earn SURFACE", file=sys.stderr)
+        else:
+            print("surfaces: every surface element in the closure has current records or a reason")
+    return status
+
+
+def report(root: Path = REPO_ROOT, owed_only: bool = False) -> int:
+    surfaces = derive(root)
+    states = standing(root, surfaces)
+    for surface in surfaces:
+        state = states.get(surface.id)
+        if owed_only and not (state and missing(state)):
+            continue
+        standing_text = "outside the closure" if state is None else ", ".join(
+            f"{evidence} {value}" for evidence, value in state.items())
+        print(f"{surface.id}: {len(surface.units)} unit(s); fuzz {len(surface.fuzz)}, cases "
+              f"{len(surface.cases)}, mutations {len(surface.mutations)}; {standing_text}")
+    return 0
+
+
+# -- earning (development machines only) -------------------------------------------------------
+
+
+def _git(root: Path, *args: str) -> str:
+    return subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True).stdout.strip()
+
+
+def _earn_fuzz(root: Path, surface: Surface, seconds: int) -> dict | None:
+    if not surface.fuzz:
+        print(f"surfaces: {surface.id} has no fuzz target; write one or state a [[reason]]", file=sys.stderr)
+        return None
+    for target in surface.fuzz:
+        result = subprocess.run(["bash", "scripts/fuzz.sh", "run", str(seconds), target], cwd=root)
+        if result.returncode:
+            print(f"surfaces: fuzz target {target} failed for {surface.id}", file=sys.stderr)
+            return None
+    return {"targets": surface.fuzz, "seconds": seconds, "outcome": "no crash"}
+
+
+def _earn_adversarial(root: Path, surface: Surface) -> dict | None:
+    import adversarial
+
+    if not surface.cases:
+        print(f"surfaces: {surface.id} has no adversarial case; write one or state a [[reason]]",
+              file=sys.stderr)
+        return None
+    campaign = load_toml(root / CAMPAIGN)
+    outcome = adversarial.run_surface(root, campaign, set(surface.cases), set(surface.mutations))
+    if outcome is None:
+        return None
+    return outcome
+
+
+def _write_record(root: Path, row: dict) -> None:
+    path = root / RECORDS
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    records = load_records(root)
+    kept = [r for r in records["record"] if (r["surface"], r["evidence"]) != (row["surface"], row["evidence"])]
+    kept.append(row)
+    header = "".join(line + "\n" for line in text.splitlines() if line.startswith("#"))
+    body = []
+    for table in ("record", "reason", "carry"):
+        rows = kept if table == "record" else records[table]
+        for entry in sorted(rows, key=lambda r: (r["surface"], r["evidence"])):
+            body.append(f"\n[[{table}]]")
+            for key, value in entry.items():
+                body.append(f"{key} = {json.dumps(value, sort_keys=True)}")
+    path.write_text(header + "\n".join(body) + "\n", encoding="utf-8")
+
+
+def earn(root: Path, surface_ids: list[str], evidence: list[str], seconds: int) -> int:
+    if os.environ.get("CI"):
+        print("surfaces: records are earned on a development machine, never under CI", file=sys.stderr)
+        return 2
+    if _git(root, "status", "--porcelain", "--untracked-files=no"):
+        print("surfaces: earning binds the committed code; commit or stash first", file=sys.stderr)
+        return 2
+    surfaces = {surface.id: surface for surface in derive(root)}
+    unknown = [sid for sid in surface_ids if sid not in surfaces]
+    if unknown:
+        print(f"surfaces: unknown surface element(s): {unknown}", file=sys.stderr)
+        return 2
+    fingerprints = Fingerprints(root)
+    status = 0
+    for sid in surface_ids:
+        surface = surfaces[sid]
+        for kind in evidence:
+            before = fingerprints.of(surface, kind)
+            ran = _earn_fuzz(root, surface, seconds) if kind == "fuzz" else _earn_adversarial(root, surface)
+            if ran is None:
+                status = 1
+                continue
+            if Fingerprints(root).of(surface, kind) != before:
+                print(f"surfaces: the code changed while {sid} ran; nothing recorded", file=sys.stderr)
+                status = 1
+                continue
+            outcome = hashlib.sha256(json.dumps(ran, sort_keys=True).encode("utf-8")).hexdigest()
+            _write_record(root, {
+                "surface": sid,
+                "evidence": kind,
+                "fingerprint": before,
+                "outcome": outcome,
+                "ran": json.dumps(ran, sort_keys=True),
+                "commit": _git(root, "rev-parse", "HEAD"),
+                "recorded_at": datetime.datetime.now(datetime.UTC).replace(microsecond=0).isoformat(),
+            })
+            print(f"surfaces: recorded {kind} for {sid}")
+    if status == 0:
+        print(f"surfaces: regenerate the standing with {REGENERATE}")
+    return status
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = parser.add_subparsers(dest="command", required=True)
+    gen = sub.add_parser("generate")
+    gen.add_argument("--write", action="store_true")
+    sub.add_parser("check")
+    rep = sub.add_parser("report")
+    rep.add_argument("--owed", action="store_true")
+    ern = sub.add_parser("earn")
+    ern.add_argument("surfaces", nargs="+")
+    ern.add_argument("--evidence", choices=EVIDENCE, action="append")
+    ern.add_argument("--seconds", type=int, default=600)
+    args = parser.parse_args(argv)
+    if args.command == "generate":
+        return generate(write=args.write)
+    if args.command == "check":
+        return check()
+    if args.command == "report":
+        return report(owed_only=args.owed)
+    return earn(REPO_ROOT, args.surfaces, args.evidence or list(EVIDENCE), args.seconds)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

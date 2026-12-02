@@ -324,9 +324,11 @@ fn refuse_cell(
         }
         CellStatus::Supported => {
             // Empty in a release build; in a development build, what a release build lacks.
-            let missing = release_missing_evidence(cell);
+            // The cell's missing measurement and surface records refuse a release build too.
+            let mut missing = release_missing_evidence(cell).to_vec();
+            missing.extend(super::unit::release_record_refusals(&super::UnitRef::Matrix(cell)));
             if !missing.is_empty() {
-                gate(refused_message(cell), missing)?;
+                gate(refused_message(cell), &missing)?;
             }
             Ok(CellStatus::Supported)
         }

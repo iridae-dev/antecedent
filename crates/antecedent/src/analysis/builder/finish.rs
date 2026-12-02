@@ -1880,8 +1880,13 @@ fn classify_support(settled: SettledRefute) -> Result<ClassifiedSupport, CausalE
                 &support_status.unwrap_or(CellStatus::NotSupported),
             );
         }
-        if !carry.inspect_only && !missing_evidence.is_empty() {
-            let missing: Vec<&str> = missing_evidence.iter().map(String::as_str).collect();
+        // The unit's missing measurement and surface records refuse a release build too; they
+        // never change the support status.
+        let records =
+            support_unit.as_ref().map(crate::support::release_record_refusals).unwrap_or_default();
+        if !carry.inspect_only && (!missing_evidence.is_empty() || !records.is_empty()) {
+            let mut missing: Vec<&str> = missing_evidence.iter().map(String::as_str).collect();
+            missing.extend(records);
             antecedent_core::support_gate::require_supported_unscoped(
                 "the selected route has no current verification pass",
                 &missing,

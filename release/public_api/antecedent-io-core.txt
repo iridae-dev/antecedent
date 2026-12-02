@@ -17641,6 +17641,7 @@ pub fn antecedent_io_core::unit_calibration::unqualified_performance_evidence(ki
 pub fn antecedent_io_core::unit_support::capability_status(id: &str) -> core::option::Option<(bool, alloc::vec::Vec<&'static str>)>
 pub fn antecedent_io_core::unit_support::construction_status(id: &str) -> core::option::Option<(bool, alloc::vec::Vec<&'static str>)>
 pub fn antecedent_io_core::unit_support::require_capability(ctx: &antecedent_core::execution::context::ExecutionContext, capability: &'static str, detail: &'static str) -> core::result::Result<(), antecedent_core::support_gate::NotSupported>
+pub fn antecedent_io_core::unit_support::unit_release_refusals(kind: &str, record_id: &str) -> alloc::vec::Vec<&'static str>
 pub mod antecedent_io_core::adaptive_monitoring_contract_artifact
 pub mod antecedent_io_core::admitted_json
 pub mod antecedent_io_core::analysis_result_artifact
