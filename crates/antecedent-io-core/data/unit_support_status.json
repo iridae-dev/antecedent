@@ -6737,9 +6737,9 @@
   ],
   "calibration": {},
   "performance_evidence": {
-    "capability:adaptive_inference.adaptive_weighting": "flagged",
-    "capability:adaptive_inference.anytime_valid_sequence": "flagged",
-    "capability:adaptive_inference.bayesian_posterior": "flagged",
+    "capability:adaptive_inference.adaptive_weighting": "owed",
+    "capability:adaptive_inference.anytime_valid_sequence": "owed",
+    "capability:adaptive_inference.bayesian_posterior": "owed",
     "capability:adaptive_inference.decision_theoretic_stopping": "owed",
     "capability:adaptive_inference.group_sequential": "flagged",
     "capability:adaptive_inference.participant_family": "owed",
@@ -6750,7 +6750,7 @@
     "capability:adaptive_inference.procedure_ordered_p_value": "owed",
     "capability:adaptive_inference.procedure_repeated_measures": "owed",
     "capability:adaptive_inference.procedure_weighting_simulation": "owed",
-    "capability:adaptive_inference.repeated_measures_weighting": "flagged",
+    "capability:adaptive_inference.repeated_measures_weighting": "owed",
     "capability:adaptive_inference.unsupported_guarantees": "flagged",
     "capability:association.conjugate_count_posterior": "flagged",
     "capability:attribution.mechanism_change_detection": "flagged",
@@ -6869,7 +6869,7 @@
     "capability:estimate.batch_retarget_covariance.bayesian": "owed",
     "capability:estimate.categorical_treatment": "owed",
     "capability:estimate.categorical_treatment.bayesian": "owed",
-    "capability:estimate.clustered_dml_aipw": "owed",
+    "capability:estimate.clustered_dml_aipw": "flagged",
     "capability:estimate.clustered_dml_aipw.bayesian": "owed",
     "capability:estimate.compact_runtime_export": "owed",
     "capability:estimate.descriptive_comparison": "owed",
@@ -6927,7 +6927,7 @@
     "capability:gcm.root_cause_ranking": "owed",
     "capability:gcm.simulate.mechanism_refit": "flagged",
     "capability:graph_imputation.compiled_candidate": "flagged",
-    "capability:graph_imputation.compiled_decision": "owed",
+    "capability:graph_imputation.compiled_decision": "flagged",
     "capability:identify.binary_nested_markov": "flagged",
     "capability:identify.binary_nested_markov_fisher": "flagged",
     "capability:identify.mixed_source_proof_search": "owed",
@@ -10533,7 +10533,8 @@
     "capability:counterfactual.transport_sampled": {
       "cov.counterfactual_transport.admg.frequentist.delta_method_wald.l95.sampled_latent_district.v2_validation_not_applicable": "owed",
       "cov.counterfactual_transport.admg.frequentist.delta_method_wald.l95.sampled_mediation_covariate_shift.v2_validation_not_applicable": "owed",
-      "cov.counterfactual_transport.admg.frequentist.delta_method_wald.l95.sampled_two_source_joint.v2_validation_not_applicable": "owed"
+      "cov.counterfactual_transport.admg.frequentist.delta_method_wald.l95.sampled_two_source_joint.v2_validation_not_applicable": "owed",
+      "cov.counterfactual_transport.admg.frequentist.none.l95.sampled_latent_district_point.v2_validation_not_applicable": "owed"
     },
     "capability:counterfactual.transport_sampled_interval": {
       "cov.counterfactual_transport.admg.frequentist.delta_method_wald.l95.sampled_latent_district.v2_validation_not_applicable": "owed",
@@ -11446,32 +11447,32 @@
       "cov.simulate.temporal_dag.bayesian.posterior_quantile.l95.rollout_posterior_covers_the_held_mean.v2_validation_not_applicable.step3_y": "owed"
     },
     "capability:graph_imputation.compiled_candidate": {
-      "cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_binary_cluster_target_l95.v2_validation_none.v2_structure_graph_posterior": "flagged",
-      "cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_confounded_binary_cluster_target_l95.v2_validation_none.v2_structure_graph_posterior": "flagged",
-      "cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_confounded_kernel_cluster_target_l95.v2_validation_none.v2_structure_graph_posterior": "flagged",
-      "cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_kernel_cluster_target_l95.v2_validation_none.v2_structure_graph_posterior": "flagged",
-      "cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_mar_binary_cluster_l95.v2_validation_none.v2_structure_graph_posterior": "flagged",
-      "cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_mar_confounded_binary_cluster_l95.v2_validation_none.v2_structure_graph_posterior": "flagged",
-      "cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_mar_confounded_kernel_cluster_l95.v2_validation_none.v2_structure_graph_posterior": "flagged",
-      "cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_mar_kernel_cluster_l95.v2_validation_none.v2_structure_graph_posterior": "flagged",
-      "cov.average_effect.dag.bayesian.rubin_barnard_t_95.l95.graph_imputation_kernel_target_frame_l95.v2_validation_none.v2_structure_graph_posterior": "flagged",
-      "cov.average_effect.dag.bayesian.rubin_barnard_t_95.l95.graph_imputation_transport_target_frame_l95.v2_validation_none.v2_structure_graph_posterior": "flagged",
       "cov.average_effect.dag.graphimputationcompositev2.nearest_rank_95.l95.graph_imputation_mar_bic_nearest_rank_candidate.v2_validation_none.v2_structure_graph_posterior": "flagged",
       "cov.average_effect.dag.graphimputationcompositev3.nearest_rank_95.l95.graph_imputation_prior_predictive_confounded_candidate.v2_validation_none.v2_structure_graph_posterior": "flagged",
       "cov.average_effect.dag.graphimputationcompositev3.nearest_rank_95.l95.graph_imputation_prior_predictive_four_variable_candidate.v2_validation_none.v2_structure_graph_posterior": "flagged",
       "cov.average_effect.dag.graphimputationcompositev3.nearest_rank_95.l95.graph_imputation_prior_predictive_four_variable_confounded_candidate.v2_validation_none.v2_structure_graph_posterior": "flagged",
-      "cov.average_effect.dag.graphimputationcompositev3.nearest_rank_95.l95.graph_imputation_prior_predictive_uniform_effect_candidate.v2_validation_none.v2_structure_graph_posterior": "flagged",
-      "cov.predictive_outcome.dag.bayesian.predictive_binary_success_probability.l95.graph_imputation_bernoulli_predictive_cluster_active_l95.v2_validation_none.v2_structure_graph_posterior": "flagged",
-      "cov.predictive_outcome.dag.bayesian.predictive_binary_success_probability.l95.graph_imputation_bernoulli_predictive_cluster_control_l95.v2_validation_none.v2_structure_graph_posterior": "flagged",
-      "cov.predictive_outcome.dag.bayesian.predictive_binary_success_probability_rubin_logit.l95.graph_imputation_bernoulli_predictive_active_l95.v2_validation_none.v2_structure_graph_posterior": "flagged",
-      "cov.predictive_outcome.dag.bayesian.predictive_binary_success_probability_rubin_logit.l95.graph_imputation_bernoulli_predictive_control_l95.v2_validation_none.v2_structure_graph_posterior": "flagged",
-      "cov.predictive_outcome.dag.bayesian.predictive_gaussian_worlds.l95.graph_imputation_gaussian_predictive_active_l95.v2_validation_none.v2_structure_graph_posterior": "flagged",
-      "cov.predictive_outcome.dag.bayesian.predictive_gaussian_worlds.l95.graph_imputation_gaussian_predictive_cluster_active_l95.v2_validation_none.v2_structure_graph_posterior": "flagged",
-      "cov.predictive_outcome.dag.bayesian.predictive_gaussian_worlds.l95.graph_imputation_gaussian_predictive_cluster_control_l95.v2_validation_none.v2_structure_graph_posterior": "flagged",
-      "cov.predictive_outcome.dag.bayesian.predictive_gaussian_worlds.l95.graph_imputation_gaussian_predictive_control_l95.v2_validation_none.v2_structure_graph_posterior": "flagged"
+      "cov.average_effect.dag.graphimputationcompositev3.nearest_rank_95.l95.graph_imputation_prior_predictive_uniform_effect_candidate.v2_validation_none.v2_structure_graph_posterior": "flagged"
     },
     "capability:graph_imputation.compiled_decision": {
-      "cov.graph_imputation_decision.not_applicable.bayesian.none.l95.imputation_effect_decision_reads_the_generating_effect.v2_validation_not_applicable.source_effect": "owed"
+      "cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_binary_cluster_target_l95.v2_validation_none.v2_structure_graph_posterior": "owed",
+      "cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_confounded_binary_cluster_target_l95.v2_validation_none.v2_structure_graph_posterior": "owed",
+      "cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_confounded_kernel_cluster_target_l95.v2_validation_none.v2_structure_graph_posterior": "owed",
+      "cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_kernel_cluster_target_l95.v2_validation_none.v2_structure_graph_posterior": "owed",
+      "cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_mar_binary_cluster_l95.v2_validation_none.v2_structure_graph_posterior": "owed",
+      "cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_mar_confounded_binary_cluster_l95.v2_validation_none.v2_structure_graph_posterior": "owed",
+      "cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_mar_confounded_kernel_cluster_l95.v2_validation_none.v2_structure_graph_posterior": "owed",
+      "cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_mar_kernel_cluster_l95.v2_validation_none.v2_structure_graph_posterior": "owed",
+      "cov.average_effect.dag.bayesian.rubin_barnard_t_95.l95.graph_imputation_kernel_target_frame_l95.v2_validation_none.v2_structure_graph_posterior": "owed",
+      "cov.average_effect.dag.bayesian.rubin_barnard_t_95.l95.graph_imputation_transport_target_frame_l95.v2_validation_none.v2_structure_graph_posterior": "owed",
+      "cov.graph_imputation_decision.not_applicable.bayesian.none.l95.imputation_effect_decision_reads_the_generating_effect.v2_validation_not_applicable.source_effect": "owed",
+      "cov.predictive_outcome.dag.bayesian.predictive_binary_success_probability.l95.graph_imputation_bernoulli_predictive_cluster_active_l95.v2_validation_none.v2_structure_graph_posterior": "owed",
+      "cov.predictive_outcome.dag.bayesian.predictive_binary_success_probability.l95.graph_imputation_bernoulli_predictive_cluster_control_l95.v2_validation_none.v2_structure_graph_posterior": "owed",
+      "cov.predictive_outcome.dag.bayesian.predictive_binary_success_probability_rubin_logit.l95.graph_imputation_bernoulli_predictive_active_l95.v2_validation_none.v2_structure_graph_posterior": "owed",
+      "cov.predictive_outcome.dag.bayesian.predictive_binary_success_probability_rubin_logit.l95.graph_imputation_bernoulli_predictive_control_l95.v2_validation_none.v2_structure_graph_posterior": "owed",
+      "cov.predictive_outcome.dag.bayesian.predictive_gaussian_worlds.l95.graph_imputation_gaussian_predictive_active_l95.v2_validation_none.v2_structure_graph_posterior": "owed",
+      "cov.predictive_outcome.dag.bayesian.predictive_gaussian_worlds.l95.graph_imputation_gaussian_predictive_cluster_active_l95.v2_validation_none.v2_structure_graph_posterior": "owed",
+      "cov.predictive_outcome.dag.bayesian.predictive_gaussian_worlds.l95.graph_imputation_gaussian_predictive_cluster_control_l95.v2_validation_none.v2_structure_graph_posterior": "owed",
+      "cov.predictive_outcome.dag.bayesian.predictive_gaussian_worlds.l95.graph_imputation_gaussian_predictive_control_l95.v2_validation_none.v2_structure_graph_posterior": "owed"
     },
     "capability:identify.binary_nested_markov": {
       "cov.average_effect.admg.bayesian.posterior_eti.l95.nested_bayesian_full11d_beta2_l95.v2_validation_not_applicable.contrast": "owed",
@@ -15413,7 +15414,6 @@
       "cov.average_effect.dag.frequentist.none.l95.validated_linear_adjustment_full_l95.v2_validation_full": "owed"
     },
     "matrix:AverageEffect/Dag/explicit/Frequentist/none": {
-      "cov.average_effect.dag.frequentist.analytic_se.l95.cluster_dml_t_wald_interval.v2_validation_not_applicable": "flagged",
       "cov.average_effect.dag.frequentist.analytic_se.l95.explicit_linear_adjustment_none_l95.v2_validation_none": "owed",
       "cov.average_effect.dag.frequentist.analytic_wald.l95.graph_posterior_weighted_target_interval_covers_across_bandwidths.v2_validation_not_applicable.v2_structure_graph_posterior.centre_0_5_bandwidth_0_5": "flagged",
       "cov.average_effect.dag.frequentist.analytic_wald.l95.graph_posterior_weighted_target_interval_covers_across_bandwidths.v2_validation_not_applicable.v2_structure_graph_posterior.centre_0_5_bandwidth_1": "flagged",
@@ -18459,16 +18459,16 @@
       "cov.interference_query.admg.frequentist.analytic_se.l95.interference_temporal_admg_graph_posterior_ht_hajek_coverage.v2_validation_none": "owed"
     },
     "matrix:InterferenceQuery/Admg/graph_posterior/Bayesian/cheap": {
-      "cov.interference_query.admg.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
-      "cov.interference_query.admg.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+      "cov.interference_query.admg.bayesian.none.l95.interference_admg_graph_posterior_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
+      "cov.interference_query.admg.bayesian.posterior_quantile.l95.interference_admg_graph_posterior_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
     },
     "matrix:InterferenceQuery/Admg/graph_posterior/Bayesian/full": {
-      "cov.interference_query.admg.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published": "owed",
-      "cov.interference_query.admg.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published": "owed"
+      "cov.interference_query.admg.bayesian.none.l95.interference_admg_graph_posterior_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published": "owed",
+      "cov.interference_query.admg.bayesian.posterior_quantile.l95.interference_admg_graph_posterior_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published": "owed"
     },
     "matrix:InterferenceQuery/Admg/graph_posterior/Bayesian/none": {
-      "cov.interference_query.admg.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed",
-      "cov.interference_query.admg.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed"
+      "cov.interference_query.admg.bayesian.none.l95.interference_admg_graph_posterior_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed",
+      "cov.interference_query.admg.bayesian.posterior_quantile.l95.interference_admg_graph_posterior_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed"
     },
     "matrix:InterferenceQuery/Admg/graph_posterior/Frequentist/cheap": {
       "cov.interference_query.admg.frequentist.analytic_se.l95.interference_temporal_admg_graph_posterior_ht_hajek_coverage.v2_validation_cheap.v2_structure_graph_posterior": "owed"
@@ -18522,16 +18522,16 @@
       "cov.interference_query.cpdag.frequentist.analytic_se.l95.interference_temporal_admg_graph_posterior_ht_hajek_coverage.v2_validation_none": "owed"
     },
     "matrix:InterferenceQuery/Cpdag/graph_posterior/Bayesian/cheap": {
-      "cov.interference_query.cpdag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
-      "cov.interference_query.cpdag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+      "cov.interference_query.cpdag.bayesian.none.l95.interference_cpdag_graph_posterior_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
+      "cov.interference_query.cpdag.bayesian.posterior_quantile.l95.interference_cpdag_graph_posterior_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
     },
     "matrix:InterferenceQuery/Cpdag/graph_posterior/Bayesian/full": {
-      "cov.interference_query.cpdag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published": "owed",
-      "cov.interference_query.cpdag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published": "owed"
+      "cov.interference_query.cpdag.bayesian.none.l95.interference_cpdag_graph_posterior_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published": "owed",
+      "cov.interference_query.cpdag.bayesian.posterior_quantile.l95.interference_cpdag_graph_posterior_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published": "owed"
     },
     "matrix:InterferenceQuery/Cpdag/graph_posterior/Bayesian/none": {
-      "cov.interference_query.cpdag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed",
-      "cov.interference_query.cpdag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed"
+      "cov.interference_query.cpdag.bayesian.none.l95.interference_cpdag_graph_posterior_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed",
+      "cov.interference_query.cpdag.bayesian.posterior_quantile.l95.interference_cpdag_graph_posterior_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed"
     },
     "matrix:InterferenceQuery/Cpdag/graph_posterior/Frequentist/cheap": {
       "cov.interference_query.cpdag.frequentist.analytic_se.l95.interference_temporal_admg_graph_posterior_ht_hajek_coverage.v2_validation_cheap.v2_structure_graph_posterior": "owed"
@@ -18584,16 +18584,16 @@
       "cov.interference_query.dag.frequentist.analytic_se.l95.interference_dag_bernoulli_neighbor_count_conservative_bound_boundary.v2_validation_none": "owed"
     },
     "matrix:InterferenceQuery/Dag/graph_posterior/Bayesian/cheap": {
-      "cov.interference_query.dag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
-      "cov.interference_query.dag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+      "cov.interference_query.dag.bayesian.none.l95.interference_dag_graph_posterior_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
+      "cov.interference_query.dag.bayesian.posterior_quantile.l95.interference_dag_graph_posterior_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
     },
     "matrix:InterferenceQuery/Dag/graph_posterior/Bayesian/full": {
-      "cov.interference_query.dag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published": "owed",
-      "cov.interference_query.dag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published": "owed"
+      "cov.interference_query.dag.bayesian.none.l95.interference_dag_graph_posterior_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published": "owed",
+      "cov.interference_query.dag.bayesian.posterior_quantile.l95.interference_dag_graph_posterior_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published": "owed"
     },
     "matrix:InterferenceQuery/Dag/graph_posterior/Bayesian/none": {
-      "cov.interference_query.dag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed",
-      "cov.interference_query.dag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed"
+      "cov.interference_query.dag.bayesian.none.l95.interference_dag_graph_posterior_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed",
+      "cov.interference_query.dag.bayesian.posterior_quantile.l95.interference_dag_graph_posterior_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed"
     },
     "matrix:InterferenceQuery/Dag/graph_posterior/Frequentist/cheap": {
       "cov.interference_query.dag.frequentist.analytic_se.l95.interference_temporal_admg_graph_posterior_ht_hajek_coverage.v2_validation_cheap.v2_structure_graph_posterior": "owed"
@@ -18647,16 +18647,16 @@
       "cov.interference_query.pag.frequentist.analytic_se.l95.interference_temporal_admg_graph_posterior_ht_hajek_coverage.v2_validation_none": "owed"
     },
     "matrix:InterferenceQuery/Pag/graph_posterior/Bayesian/cheap": {
-      "cov.interference_query.pag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
-      "cov.interference_query.pag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+      "cov.interference_query.pag.bayesian.none.l95.interference_pag_graph_posterior_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
+      "cov.interference_query.pag.bayesian.posterior_quantile.l95.interference_pag_graph_posterior_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
     },
     "matrix:InterferenceQuery/Pag/graph_posterior/Bayesian/full": {
-      "cov.interference_query.pag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published": "owed",
-      "cov.interference_query.pag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published": "owed"
+      "cov.interference_query.pag.bayesian.none.l95.interference_pag_graph_posterior_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published": "owed",
+      "cov.interference_query.pag.bayesian.posterior_quantile.l95.interference_pag_graph_posterior_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published": "owed"
     },
     "matrix:InterferenceQuery/Pag/graph_posterior/Bayesian/none": {
-      "cov.interference_query.pag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed",
-      "cov.interference_query.pag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed"
+      "cov.interference_query.pag.bayesian.none.l95.interference_pag_graph_posterior_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed",
+      "cov.interference_query.pag.bayesian.posterior_quantile.l95.interference_pag_graph_posterior_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed"
     },
     "matrix:InterferenceQuery/Pag/graph_posterior/Frequentist/cheap": {
       "cov.interference_query.pag.frequentist.analytic_se.l95.interference_temporal_admg_graph_posterior_ht_hajek_coverage.v2_validation_cheap.v2_structure_graph_posterior": "owed"
@@ -18710,16 +18710,16 @@
       "cov.interference_query.temporal_admg.frequentist.analytic_se.l95.interference_temporal_admg_graph_posterior_ht_hajek_coverage.v2_validation_none": "owed"
     },
     "matrix:InterferenceQuery/TemporalAdmg/graph_posterior/Bayesian/cheap": {
-      "cov.interference_query.temporal_admg.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
-      "cov.interference_query.temporal_admg.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+      "cov.interference_query.temporal_admg.bayesian.none.l95.interference_temporal_admg_graph_posterior_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
+      "cov.interference_query.temporal_admg.bayesian.posterior_quantile.l95.interference_temporal_admg_graph_posterior_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
     },
     "matrix:InterferenceQuery/TemporalAdmg/graph_posterior/Bayesian/full": {
-      "cov.interference_query.temporal_admg.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published": "owed",
-      "cov.interference_query.temporal_admg.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published": "owed"
+      "cov.interference_query.temporal_admg.bayesian.none.l95.interference_temporal_admg_graph_posterior_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published": "owed",
+      "cov.interference_query.temporal_admg.bayesian.posterior_quantile.l95.interference_temporal_admg_graph_posterior_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published": "owed"
     },
     "matrix:InterferenceQuery/TemporalAdmg/graph_posterior/Bayesian/none": {
-      "cov.interference_query.temporal_admg.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed",
-      "cov.interference_query.temporal_admg.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed"
+      "cov.interference_query.temporal_admg.bayesian.none.l95.interference_temporal_admg_graph_posterior_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed",
+      "cov.interference_query.temporal_admg.bayesian.posterior_quantile.l95.interference_temporal_admg_graph_posterior_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed"
     },
     "matrix:InterferenceQuery/TemporalAdmg/graph_posterior/Frequentist/cheap": {
       "cov.interference_query.temporal_admg.frequentist.analytic_se.l95.interference_temporal_admg_graph_posterior_ht_hajek_coverage.v2_validation_cheap.v2_structure_graph_posterior": "owed"
@@ -26555,16 +26555,16 @@
       "cov.transport_query.temporal_admg.bayesian.posterior_quantile.l95.transport_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed"
     },
     "matrix:TransportQuery/TemporalAdmg/graph_posterior/Frequentist/cheap": {
-      "cov.transport_query.temporal_admg.frequentist.analytic_se.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
-      "cov.transport_query.temporal_admg.frequentist.none.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
+      "cov.transport_query.temporal_admg.frequentist.analytic_se.l95.transport_temporal_admg_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior.published": "owed",
+      "cov.transport_query.temporal_admg.frequentist.none.l95.transport_temporal_admg_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior.published": "owed"
     },
     "matrix:TransportQuery/TemporalAdmg/graph_posterior/Frequentist/full": {
-      "cov.transport_query.temporal_admg.frequentist.analytic_se.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior.published": "owed",
-      "cov.transport_query.temporal_admg.frequentist.none.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior.published": "owed"
+      "cov.transport_query.temporal_admg.frequentist.analytic_se.l95.transport_temporal_admg_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior.published": "owed",
+      "cov.transport_query.temporal_admg.frequentist.none.l95.transport_temporal_admg_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior.published": "owed"
     },
     "matrix:TransportQuery/TemporalAdmg/graph_posterior/Frequentist/none": {
-      "cov.transport_query.temporal_admg.frequentist.analytic_se.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed",
-      "cov.transport_query.temporal_admg.frequentist.none.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed"
+      "cov.transport_query.temporal_admg.frequentist.analytic_se.l95.transport_temporal_admg_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed",
+      "cov.transport_query.temporal_admg.frequentist.none.l95.transport_temporal_admg_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published": "owed"
     }
   }
 }
