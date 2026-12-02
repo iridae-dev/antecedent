@@ -1702,6 +1702,7 @@ mod tests {
 
     #[test]
     fn one_claim_is_the_two_sided_normal_quantile() {
+        crate::evidence_unit!("capability", "estimate.batch_retarget_covariance");
         let one = equicorrelation(1, 1.0);
         for level in [0.80, 0.90, 0.95, 0.99] {
             let c = critical(&one, level, 11);
@@ -1713,6 +1714,7 @@ mod tests {
     /// Independent claims: `P(max |Z_j| <= c) = (2 Φ(c) − 1)^k = level`.
     #[test]
     fn independent_claims_solve_the_product_equation() {
+        crate::evidence_unit!("capability", "estimate.batch_retarget_covariance");
         for k in 1..=5_usize {
             for level in [0.90, 0.95] {
                 let c = critical(&equicorrelation(k, 0.0), level, 21);
@@ -1854,6 +1856,7 @@ mod tests {
 
     #[test]
     fn a_cluster_family_uses_the_declared_student_t_reference() {
+        crate::evidence_unit!("capability", "estimate.batch_retarget_covariance");
         let corr = equicorrelation(1, 0.0);
         let level = 0.95;
         let draws = 100_000;
@@ -1893,6 +1896,7 @@ mod tests {
 
     #[test]
     fn the_band_half_widths_are_the_critical_value_times_each_standard_error() {
+        crate::evidence_unit!("capability", "estimate.batch_retarget_covariance");
         let report = two_claim_report();
         let band = report.simultaneous_interval(0.95, 17, DRAWS, &ctx()).unwrap();
         // The critical value is the evaluator's value on the hand-computed correlation 0.2.

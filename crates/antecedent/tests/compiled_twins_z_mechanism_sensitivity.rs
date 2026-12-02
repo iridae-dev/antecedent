@@ -171,6 +171,7 @@ fn functional() -> BoundZTransportFunctional {
 
 #[test]
 fn the_compiled_one_factor_range_is_the_joint_route_with_only_the_kernel_factor() {
+    antecedent::evidence_unit!("capability", "sensitivity.joint_mechanism");
     let program = compile_z_transport_mechanism_sensitivity(
         diagram(),
         functional(),

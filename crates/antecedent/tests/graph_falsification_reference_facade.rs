@@ -72,6 +72,7 @@ fn falsified(
 
 #[test]
 fn published_falsification_matches_the_exact_reference() {
+    antecedent::evidence_unit!("capability", "gcm.model.graph_falsification");
     let designs: Json = serde_json::from_str(include_str!(
         "../../antecedent-model/tests/oracle_data/graph_falsification_reference.json"
     ))

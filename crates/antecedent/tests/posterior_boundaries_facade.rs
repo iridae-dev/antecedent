@@ -68,6 +68,7 @@ impl OnePeriod {
 
 #[test]
 fn trajectory_bootstrap_interval_matches_the_binomial_standard_error() {
+    antecedent::evidence_unit!("capability", "estimate.trajectory_survival");
     let data = OnePeriod::new(600);
     let intervals = trajectory_survival_bootstrap(
         &data.rows(),

@@ -1550,6 +1550,7 @@ mod tests {
 
     #[test]
     fn the_facade_entry_reports_the_plug_in_and_the_posterior_of_a_supplied_table() {
+        crate::evidence_unit!("capability", "estimate.finite_discrete_contrast");
         use super::finite_discrete_contrast;
         let ctx = ExecutionContext::for_tests(1);
         let report =

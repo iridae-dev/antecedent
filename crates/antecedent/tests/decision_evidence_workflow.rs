@@ -1001,6 +1001,7 @@ fn pinned_expression(value: &serde_json::Value) -> UtilityExpr {
     reason = "each design's evidence and its pinned interval are checked in one pass"
 )]
 fn the_margin_interval_equals_the_independent_delta_method_truth() {
+    antecedent::evidence_unit!("capability", "decision.experimental_margin.interval_candidates");
     let pin: serde_json::Value = serde_json::from_str(include_str!(
         "../../../assurance/verification/conformance/design/decision_margin_interval/expected.json"
     ))

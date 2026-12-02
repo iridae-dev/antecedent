@@ -112,7 +112,7 @@ pub fn query_axis(query: &CausalQuery, graph_class: GraphClass) -> Option<Suppor
         // shadow this table is gone — a consumer reads the `query_kind` the
         // producer stamped from here — so there is no second table to drift
         // from; what is left is that a new query kind lands off-axis silently.
-        // `assurance/support/support_axes.toml` is the list that says which names the
+        // `assurance/support/generated/support_axes.toml` is the list that says which names the
         // matrix expects, and `gate_parity_schema.sh` checks it.
         _ => None,
     }

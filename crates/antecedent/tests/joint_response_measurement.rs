@@ -1914,6 +1914,7 @@ fn switchback_history_result(
 /// 3 -/+ t(0.975, 7) sqrt(328 / 56) with t(0.975, 7) = 2.364624.
 #[test]
 fn native_contrast_reading_is_the_hand_computed_interval_and_is_keyed_by_its_support() {
+    antecedent::evidence_unit!("capability", "joint_response.interval_readings");
     let ctx = ExecutionContext::for_tests(901);
     let (result, contrast) = eight_unit_geo_result(&ctx);
     let reading = result.contrast_interval_reading(&contrast, LEVEL).unwrap();
@@ -1945,6 +1946,7 @@ fn native_contrast_reading_is_the_hand_computed_interval_and_is_keyed_by_its_sup
 /// keyed by the smaller of the two samples, and replay.
 #[test]
 fn selected_value_readings_are_the_heldout_normal_interval() {
+    antecedent::evidence_unit!("capability", "joint_response.interval_readings");
     use antecedent::analysis::joint_panel::selection::instrumented::replay_instrumented_selection;
     let ctx = ExecutionContext::for_tests(903);
     let prepared = randomized_selection(7, 240, 0.2);
@@ -1985,6 +1987,7 @@ fn selected_value_readings_are_the_heldout_normal_interval() {
 /// tail of each contribution.
 #[test]
 fn population_reference_region_is_the_bonferroni_region_of_each_mode() {
+    antecedent::evidence_unit!("capability", "joint_response.interval_readings");
     let ctx = ExecutionContext::for_tests(904);
     let (posterior, bindings) = reference_decomposition_design(false, 0x0028_F100, 512);
     let (population, diagram) = population_change(&bindings);
@@ -2033,6 +2036,7 @@ fn population_reference_region_is_the_bonferroni_region_of_each_mode() {
 /// draws of the updated law, recomputed here from the law.
 #[test]
 fn updated_contrast_reading_is_the_weighted_equal_tailed_interval() {
+    antecedent::evidence_unit!("capability", "joint_response.interval_readings");
     let chain = experiment_update_replicate(3, 64);
     let reading = chain
         .fit

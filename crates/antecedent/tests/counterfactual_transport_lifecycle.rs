@@ -252,6 +252,7 @@ fn joint_case() -> Exported {
     reason = "the fixture has finite dyadic masses; multiplying maps them to whole counts"
 )]
 fn counterfactual_bundle_replays_exact_and_sampled_affine_decisions() {
+    antecedent::evidence_unit!("capability", "composition.bundle");
     use antecedent::analysis::composition::{
         BundleBuilder, BundleStage, NodeKind, SuppliedSources, consume, describe_artifact,
         export_bundle, mean_decision_bytes,

@@ -379,6 +379,8 @@ fn coordinate(result: &StudyResult, label: &str) -> RefutationTarget {
 
 #[test]
 fn compiled_mediation_components_and_paths_equal_the_direct_vector_ranges() {
+    antecedent::evidence_unit!("capability", "sensitivity.retained_mediation_correlation");
+    antecedent::evidence_unit!("capability", "sensitivity.retained_mediation_path_ovb");
     on_large_stack(|| {
         let fixture = Mediated::new(500, 14);
         let (study, result) = fixture.study();
@@ -433,6 +435,7 @@ fn compiled_mediation_components_and_paths_equal_the_direct_vector_ranges() {
 
 #[test]
 fn compiled_marginal_sensitivity_equals_the_direct_bounds_on_the_empirical_strata() {
+    antecedent::evidence_unit!("capability", "sensitivity.retained_empirical_msm");
     on_large_stack(|| {
         let fixture = Stratified::new(600, 15);
         let (study, result) = fixture.study();
@@ -468,6 +471,7 @@ fn compiled_marginal_sensitivity_equals_the_direct_bounds_on_the_empirical_strat
 
 #[test]
 fn compiled_prior_sensitivity_equals_the_direct_check_on_the_refit_posteriors() {
+    antecedent::evidence_unit!("capability", "validate.target_refutation_retained");
     on_large_stack(|| {
         let fixture = Confounded::new(300, 16);
         let data = fixture.table();
