@@ -1340,8 +1340,10 @@ mod compiled_tests {
         // passes silently; otherwise a development build records what a release build refuses
         // and runs, and a release build refuses.
         let release_supported = |route| {
-            crate::support::unit::route_decision(route)
-                .is_some_and(|decision| decision.missing_evidence.is_empty())
+            crate::support::unit::route_decision(route).is_some_and(|decision| {
+                decision.missing_evidence.is_empty()
+                    && crate::support::release_record_refusals(&decision.unit).is_empty()
+            })
         };
         let gated = require_route_support(&ctx, "GraphImputationEffectDecision");
         if release_supported("GraphImputationEffectDecision") {

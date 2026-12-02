@@ -420,3 +420,6 @@ pub mod unit_calibration;
 
 #[doc(hidden)]
 pub mod unit_support;
+
+/// Measurement and surface standing generated into the build.
+mod release_standing;

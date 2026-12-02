@@ -92,7 +92,13 @@ fn a_supported_route_lists_only_what_a_release_build_lacks() {
     let ctx = ExecutionContext::for_tests(3);
     let result = supported_route().build().unwrap().run(&ctx).unwrap();
     assert_eq!(result.support_status(), Some(antecedent::CellStatus::Supported));
-    let release = release_supports(["AverageEffect", "Dag", "explicit", "Frequentist", "none"]);
+    // A release build also needs the cell's measurement and surface records current.
+    let release = release_supports(["AverageEffect", "Dag", "explicit", "Frequentist", "none"])
+        && antecedent_io_core::unit_support::unit_release_refusals(
+            "matrix",
+            "AverageEffect/Dag/explicit/Frequentist/none",
+        )
+        .is_empty();
     assert_eq!(result.would_refuse().is_empty(), release, "{:?}", result.would_refuse());
     assert!(
         result

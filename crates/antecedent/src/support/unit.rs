@@ -372,23 +372,42 @@ fn program_gate(
     decided_gate(&decide(key), gate)
 }
 
-/// Pass a supported decision whose evidence is complete. Otherwise the gate refuses (release)
-/// or records the would-refuse entry and passes (development). A development build supports a
-/// unit on its admitted compile recipe alone, so it passes through the gate whenever a release
-/// build would refuse; a release build supports a unit only with no evidence missing.
+/// What a release build lacks, besides verification, to run `unit`: its missing or flagged
+/// measurement record, and the entry points reaching it whose fuzz or adversarial records are
+/// not current. Read from constants generated into the build; these never decide support, they
+/// only refuse in a release build at the gate.
+pub(crate) fn release_record_refusals(unit: &UnitRef) -> Vec<&'static str> {
+    antecedent_io_core::unit_support::unit_release_refusals(unit.kind(), &unit.record_id())
+}
+
+/// Pass a supported decision whose evidence is complete and whose unit lacks no measurement or
+/// surface record. Otherwise the gate refuses (release) or records the would-refuse entry and
+/// passes (development). A development build supports a unit on its admitted compile recipe
+/// alone, so it passes through the gate whenever a release build would refuse; a release build
+/// supports a unit only with no evidence missing, and runs it only with its measurement and
+/// surface records current.
 fn decided_gate(
     decision: &UnitDecision,
     gate: impl FnOnce(&[&str]) -> Result<(), NotSupported>,
 ) -> Result<(), NotSupported> {
-    if decision.status == CellStatus::Supported && decision.missing_evidence.is_empty() {
+    let records = release_record_refusals(&decision.unit);
+    if decision.status == CellStatus::Supported
+        && decision.missing_evidence.is_empty()
+        && records.is_empty()
+    {
         return Ok(());
     }
-    if decision.missing_evidence.is_empty() {
-        let label = decision.unit.label();
-        gate(&[label.as_str()])
-    } else {
-        gate(&decision.missing_evidence)
-    }
+    let label = decision.unit.label();
+    let mut missing: Vec<&str> =
+        if decision.status == CellStatus::Supported && decision.missing_evidence.is_empty() {
+            Vec::new()
+        } else if decision.missing_evidence.is_empty() {
+            vec![label.as_str()]
+        } else {
+            decision.missing_evidence.clone()
+        };
+    missing.extend(records);
+    gate(&missing)
 }
 
 #[cfg(test)]
