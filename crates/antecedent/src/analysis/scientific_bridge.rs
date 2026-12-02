@@ -340,14 +340,32 @@ impl PreparedScientificBridge {
         standard_error: Option<f64>,
         nonlinear: Option<NonlinearMap>,
     ) -> Result<ScientificBridgeResult, ScientificBridgeRefusal> {
-        let bridged =
-            derive_bridged_claim_propagating(&self.contract, source, standard_error, nonlinear)
-                .map_err(|refusal| ScientificBridgeRefusal::from_contract(&refusal))?;
-        Ok(ScientificBridgeResult {
-            bridged,
-            source: source.claim.clone(),
-            source_standard_error: standard_error,
-        })
+        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+            crate::planner::lowered::ProgramCell::ScientificBridgeClaim,
+            "antecedent.scientific_bridge.derive",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.scientific_bridge.derive.v1",
+                &[&self.contract, source, &standard_error, &nonlinear],
+            ),
+        )
+        .map_err(publication_refusal)?;
+        publication.finish(self.derive_within(source, standard_error, nonlinear))
+    }
+
+    /// [`Self::derive_propagating`] inside a program that already entered its family.
+    pub(crate) fn derive_within(
+        &self,
+        source: &BridgeSource<'_>,
+        standard_error: Option<f64>,
+        nonlinear: Option<NonlinearMap>,
+    ) -> Result<ScientificBridgeResult, ScientificBridgeRefusal> {
+        derive_bridged_claim_propagating(&self.contract, source, standard_error, nonlinear)
+            .map_err(|refusal| ScientificBridgeRefusal::from_contract(&refusal))
+            .map(|bridged| ScientificBridgeResult {
+                bridged,
+                source: source.claim.clone(),
+                source_standard_error: standard_error,
+            })
     }
 
     /// A prepared bridge for a replacement contract, re-checked in full.
@@ -740,12 +758,23 @@ impl PreparedScientificBridgeDistribution {
         draws: usize,
         seed: u64,
     ) -> Result<DistributionArtifact, ScientificBridgeRefusal> {
-        antecedent_io::bridge_distribution::shared_trial_bootstrap_source(
-            &self.contract,
-            draws,
-            seed,
+        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+            crate::planner::lowered::ProgramCell::SamplingDistributionBridge,
+            "antecedent.scientific_bridge.shared_trial_bootstrap_source",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.scientific_bridge.shared_trial_bootstrap_source.v1",
+                &[&self.contract, &draws, &seed],
+            ),
         )
-        .map_err(|refusal| ScientificBridgeRefusal::from_contract(&refusal))
+        .map_err(publication_refusal)?;
+        publication.finish(
+            antecedent_io::bridge_distribution::shared_trial_bootstrap_source(
+                &self.contract,
+                draws,
+                seed,
+            )
+            .map_err(|refusal| ScientificBridgeRefusal::from_contract(&refusal)),
+        )
     }
 
     /// Bridge the draws in `source`.
@@ -1087,6 +1116,17 @@ pub fn scientific_bridge_artifact_shape(
     bytes: &[u8],
 ) -> Result<&'static str, ScientificBridgeRefusal> {
     ScientificBridgeAny::shape(bytes).map_err(|e| ScientificBridgeRefusal::from_artifact(&e))
+}
+
+/// The refusal of a bridge family a release build does not support.
+fn publication_refusal(refusal: antecedent_core::NotSupported) -> ScientificBridgeRefusal {
+    ScientificBridgeRefusal {
+        code: refusal.code(),
+        detail: antecedent_core::reason_details::scientific_bridge::PUBLICATION_NOT_SUPPORTED
+            .to_owned(),
+        message: refusal.to_string(),
+        remedy: None,
+    }
 }
 
 #[cfg(test)]

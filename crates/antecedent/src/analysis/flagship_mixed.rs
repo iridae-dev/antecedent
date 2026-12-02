@@ -1232,7 +1232,8 @@ fn margin_of(
     let quantity = contract.source.quantity.clone();
     let prepared = PreparedScientificBridge::prepare(contract)?;
     let claim = source_claim(cluster.effect);
-    let derived = prepared.derive(&BridgeSource { claim: &claim, quantity: &quantity })?;
+    let derived =
+        prepared.derive_within(&BridgeSource { claim: &claim, quantity: &quantity }, None, None)?;
     let margin =
         prepared.contract().propagate_affine_uncertainty(cluster.effect, cluster.variance)?;
     Ok((margin, derived.value()))

@@ -216,6 +216,24 @@ pub fn transport_measurement(
     structure: Option<&PopulationErrorStructure>,
     binding: &MeasurementAnalysisBinding,
 ) -> Result<TransportedMeasurementModel, MeasurementModelRefusal> {
+    let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        crate::planner::lowered::ProgramCell::MeasurementModelTransport,
+        "transport_measurement",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.transported_measurement.model.v1",
+            &[&models, &structure, binding],
+        ),
+    )
+    .map_err(MeasurementModelRefusal::from_support)?;
+    publication.finish(transport_measurement_within(models, structure, binding))
+}
+
+/// [`transport_measurement`] inside a program that already entered its family.
+pub(crate) fn transport_measurement_within(
+    models: &[MeasurementModel],
+    structure: Option<&PopulationErrorStructure>,
+    binding: &MeasurementAnalysisBinding,
+) -> Result<TransportedMeasurementModel, MeasurementModelRefusal> {
     antecedent_estimate::measurement_transport::transport_measurement_model(
         models,
         structure,
@@ -239,7 +257,7 @@ pub fn verify_measurement_transport(
     binding: &MeasurementAnalysisBinding,
     expected_identity_hex: &str,
 ) -> Result<TransportReceipt, MeasurementModelRefusal> {
-    let transported = transport_measurement(models, structure, binding)?;
+    let transported = transport_measurement_within(models, structure, binding)?;
     let receipt = transported.receipt().clone();
     if receipt.identity.to_hex() != expected_identity_hex {
         return Err(MeasurementModelRefusal {
@@ -458,7 +476,7 @@ pub(super) fn evaluate_transported_measurement(
             remedy: None,
         });
     }
-    let transported = transport_measurement(models, structure, &binding)?;
+    let transported = transport_measurement_within(models, structure, &binding)?;
     let receipt = transported.receipt().clone();
     let prepared = StudyBuilder::measurement_model(
         transported.model().clone(),

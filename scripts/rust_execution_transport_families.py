@@ -114,8 +114,8 @@ _ENTRIES = {
         'Selects the unit for SIMEX, regression calibration, or the unadjusted outcome-error result.',
     ),
     ('compiled_measurement_transport.rs', 'antecedent::Study', 'compile_measurement_transport'): (
-        '7a5eda76317ea59136cdd331eea589d7b6229607b9619bcbd91516986be69c0c', (
-            ('transported_measurement.rs', None, 'transport_measurement', '08f3c9c0b56f3770f404c24fb6358463e27bdda59072188e3a8d159542937aec'),
+        '0d96d1dc8292c179691246327e54c04f5f0982a4d0a2ef3ad39c61f4d856fd96', (
+            ('transported_measurement.rs', None, 'transport_measurement_within', '08f3c9c0b56f3770f404c24fb6358463e27bdda59072188e3a8d159542937aec'),
         ), (), 'prepared',
         'Checks the population binding and lowers the question without correcting the retained data.',
     ),
@@ -123,7 +123,7 @@ _ENTRIES = {
         'de242616be651c99daecfec890262ee33b02bbaed18f8bc1c1344cd83d03d784', (
             ('crates/antecedent/src/analysis/supplied_terminal.rs', None, 'enter_family', '4e6b8ba4a20ba362e36067f22fcb187d6cb35cb25dfbc49802bd5355376c45ff'),
             ('crates/antecedent/src/analysis/supplied_terminal.rs', 'FamilyPublication', 'finish', 'efe0ebf6bf5b6977b475e8f3da0cefb9cf8b6494512e0cf0de6ceee6cb128ae0'),
-            ('transported_measurement.rs', None, 'evaluate_transported_measurement', 'df9abe557beccb26ea0d067e9d3d500b693ada96a0dbefd76042a751fcf2aec6'),
+            ('transported_measurement.rs', None, 'evaluate_transported_measurement', 'e2512d490e13604235c80d6385363bd1c33a490d2b9bc2b363f38ab9509329c0'),
             ('measurement_model.rs', 'PreparedMeasurementModel', 'evaluate_retained', '70b8be31389ec30efa8200fead005b1ad4191c98ad8c7c1e9ee51663c41562e8'),
         ), (), 'computed',
         'Publishes the rebound measurement correction and its transport receipt as a single Rust result.',
@@ -332,7 +332,7 @@ _ENTRIES = {
     ('compiled_measurement_transport.rs', 'antecedent::analysis::compiled_measurement_transport::CompiledMeasurementTransport', 'execute'): (
         '5e7229fcd4103f01f73ab54c6791802e059fa451934bd481e3660960f4f69b04', (
             ('crates/antecedent/src/analysis/supplied_terminal.rs', 'FamilyPublication', 'finish', 'efe0ebf6bf5b6977b475e8f3da0cefb9cf8b6494512e0cf0de6ceee6cb128ae0'),
-            ('transported_measurement.rs', None, 'evaluate_transported_measurement', 'df9abe557beccb26ea0d067e9d3d500b693ada96a0dbefd76042a751fcf2aec6'),
+            ('transported_measurement.rs', None, 'evaluate_transported_measurement', 'e2512d490e13604235c80d6385363bd1c33a490d2b9bc2b363f38ab9509329c0'),
             ('measurement_model.rs', 'PreparedMeasurementModel', 'evaluate_retained', '70b8be31389ec30efa8200fead005b1ad4191c98ad8c7c1e9ee51663c41562e8'),
         ), (), 'computed',
         'Finishes the compiled measurement transport once the rebound-model estimate succeeds without a nested receipt.',

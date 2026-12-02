@@ -1989,6 +1989,14 @@
       "candidate": true
     },
     {
+      "id": "cyclic.cyclic_family",
+      "status": "not_supported",
+      "missing_evidence": [
+        "no provenance: no provenance record names this capability or its modules"
+      ],
+      "candidate": true
+    },
+    {
       "id": "cyclic.external_mechanisms",
       "status": "not_supported",
       "missing_evidence": [
@@ -3233,6 +3241,14 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: joint_law.known_weight_mixture: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "joint_law.ledger_overlap_and_row_pairing",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: joint_law.ledger_overlap_and_row_pairing: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -6783,6 +6799,7 @@
     "capability:cross_world_execution.temporal_selective": "owed",
     "capability:cross_world_execution.whole_path_spread": "owed",
     "capability:cyclic.action_world_decisions": "flagged",
+    "capability:cyclic.cyclic_family": "owed",
     "capability:cyclic.external_mechanisms": "owed",
     "capability:cyclic.general_systems": "owed",
     "capability:data.diagnostics": "owed",
@@ -6926,6 +6943,7 @@
     "capability:joint_law.composed_spread_transported": "owed",
     "capability:joint_law.dependence_envelope": "owed",
     "capability:joint_law.known_weight_mixture": "owed",
+    "capability:joint_law.ledger_overlap_and_row_pairing": "owed",
     "capability:joint_law.linear_moment_propagation": "owed",
     "capability:joint_law.transported_composition": "owed",
     "capability:joint_response.interval_readings": "flagged",

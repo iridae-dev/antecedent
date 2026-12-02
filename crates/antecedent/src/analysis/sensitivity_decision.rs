@@ -134,7 +134,22 @@ pub fn decide(
     artifact: &SensitivityArtifact,
     spec: &SensitivityDecisionSpec,
 ) -> Result<SensitivityDecisionResult, SensitivityDecisionError> {
-    antecedent_design::sensitivity_decision::evaluate_sensitivity_decision(contract, artifact, spec)
+    let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        crate::planner::lowered::ProgramCell::SensitivityDecision,
+        "sensitivity_decision::decide",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.sensitivity_decision.decide.v1",
+            &[contract, artifact, spec],
+        ),
+    )
+    .map_err(|error| SensitivityDecisionError {
+        code: error.code(),
+        detail: error.detail,
+        message: error.to_string(),
+    })?;
+    publication.finish(antecedent_design::sensitivity_decision::evaluate_sensitivity_decision(
+        contract, artifact, spec,
+    ))
 }
 
 /// Serialize an artifact through the bounded sectioned container.

@@ -200,6 +200,22 @@ impl WeightedTargetDeclaration {
         &self,
         table: &T,
     ) -> Result<ResolvedWeightedTarget, CausalError> {
+        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+            crate::planner::lowered::ProgramCell::WeightedTargetEffect,
+            "WeightedTargetDeclaration::resolve",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.weighted_target.resolve.v1",
+                &[self],
+            ),
+        )?;
+        publication.finish(self.resolve_declared(table))
+    }
+
+    /// [`Self::resolve`] inside a study the compiler already lowered.
+    pub(crate) fn resolve_declared<T: TableView + ?Sized>(
+        &self,
+        table: &T,
+    ) -> Result<ResolvedWeightedTarget, CausalError> {
         let weights = self.weights(table)?;
         let overlap =
             check_weights_overlap(&weights, self.min_ess_fraction).map_err(
@@ -261,6 +277,24 @@ impl WeightedTargetDeclaration {
     /// the weights, or with a non-finite entry; or `transport_target_overlap_failed` from
     /// either gate.
     pub fn resolve_for_transport<T: TableView + ?Sized>(
+        &self,
+        table: &T,
+        trial: VariableId,
+        selection_probability: VariableId,
+    ) -> Result<ResolvedWeightedTarget, CausalError> {
+        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+            crate::planner::lowered::ProgramCell::WeightedTargetEffect,
+            "WeightedTargetDeclaration::resolve_for_transport",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.weighted_target.resolve_for_transport.v1",
+                &[self, &trial, &selection_probability],
+            ),
+        )?;
+        publication.finish(self.resolve_declared_for_transport(table, trial, selection_probability))
+    }
+
+    /// [`Self::resolve_for_transport`] inside a study the compiler already lowered.
+    pub(crate) fn resolve_declared_for_transport<T: TableView + ?Sized>(
         &self,
         table: &T,
         trial: VariableId,

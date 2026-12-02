@@ -2313,6 +2313,19 @@ const PINNED: &[(C, R, &str, F)] = &[
         "RecalculationComposite",
         F::PropagationChain,
     ),
+    (
+        C::ScientificBridgeClaim,
+        R::ScientificBridgeClaim,
+        "ScientificBridgeClaim",
+        F::PropagationChain,
+    ),
+    (C::JointLawRowPairing, R::JointLawRowPairing, "JointLawRowPairing", F::PropagationChain),
+    (
+        C::CyclicEvidenceJointLaw,
+        R::CyclicEvidenceJointLaw,
+        "CyclicEvidenceJointLaw",
+        F::PropagationChain,
+    ),
 ];
 
 #[test]

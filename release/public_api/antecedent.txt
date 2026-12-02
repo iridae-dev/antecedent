@@ -34276,6 +34276,7 @@ pub variant antecedent::planner::PlanRoute::CrossWorldFiniteScmResume
 pub variant antecedent::planner::PlanRoute::CrossWorldSampledAndIntervalReadings
 pub variant antecedent::planner::PlanRoute::CrossWorldWholePathSpread
 pub variant antecedent::planner::PlanRoute::CyclicActionWorldDecision
+pub variant antecedent::planner::PlanRoute::CyclicEvidenceJointLaw
 pub variant antecedent::planner::PlanRoute::CyclicFamily(&'static str)
 pub variant antecedent::planner::PlanRoute::CyclicPosteriorActionDecision
 pub variant antecedent::planner::PlanRoute::CyclicPosteriorBundleRecomputation
@@ -34429,6 +34430,7 @@ pub variant antecedent::planner::PlanRoute::JointLawFunctionalSpread
 pub variant antecedent::planner::PlanRoute::JointLawLinearMoments
 pub variant antecedent::planner::PlanRoute::JointLawLinearSpread
 pub variant antecedent::planner::PlanRoute::JointLawMixture
+pub variant antecedent::planner::PlanRoute::JointLawRowPairing
 pub variant antecedent::planner::PlanRoute::JointLawTransported
 pub variant antecedent::planner::PlanRoute::JointLawTransportedSpread
 pub variant antecedent::planner::PlanRoute::JointLinearResponseWorlds
@@ -34622,6 +34624,7 @@ pub variant antecedent::planner::PlanRoute::SamplingDistributionBridge
 pub variant antecedent::planner::PlanRoute::SamplingWeightsEstimate
 pub variant antecedent::planner::PlanRoute::ScenarioEnvelopeEstimate
 pub variant antecedent::planner::PlanRoute::ScenarioInvarianceReport
+pub variant antecedent::planner::PlanRoute::ScientificBridgeClaim
 pub variant antecedent::planner::PlanRoute::ScientificBridgeInterval
 pub variant antecedent::planner::PlanRoute::SensitivityDecision
 pub variant antecedent::planner::PlanRoute::SequentialContrast

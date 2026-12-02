@@ -178,6 +178,32 @@ impl CyclicEvidence {
         others: &[&Self],
         dependence: Option<&str>,
     ) -> Result<DistributionArtifact, CyclicArtifactError> {
+        let sources: Vec<&String> = std::iter::once(self)
+            .chain(others.iter().copied())
+            .map(|evidence| &evidence.report.source_identity)
+            .collect();
+        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+            crate::planner::lowered::ProgramCell::CyclicEvidenceJointLaw,
+            "CyclicEvidence::joint_law_with",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.cyclic_evidence.joint_law_with.v1",
+                &[&sources, &dependence],
+            ),
+        )
+        .map_err(|refusal| CyclicArtifactError::ScientificRefusal {
+            code: refusal.code(),
+            detail: refusal.detail,
+            message: refusal.to_string(),
+            next_attempt: "use a build whose cyclic family unit is supported".to_owned(),
+        })?;
+        publication.finish(self.joint_law_with_unpublished(others, dependence))
+    }
+
+    fn joint_law_with_unpublished(
+        &self,
+        others: &[&Self],
+        dependence: Option<&str>,
+    ) -> Result<DistributionArtifact, CyclicArtifactError> {
         if others.len() > 256 {
             return Err(invalid("at most 256 additional evidence products"));
         }

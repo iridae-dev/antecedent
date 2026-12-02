@@ -1510,8 +1510,11 @@ impl StudyBuilder {
                      transport_trial"
                 ));
             };
-            let resolved =
-                declaration.resolve_for_transport(table, spec.trial, spec.selection_probability)?;
+            let resolved = declaration.resolve_declared_for_transport(
+                table,
+                spec.trial,
+                spec.selection_probability,
+            )?;
             let target = declaration.transport_target(&resolved.weights);
             if let Some(CausalQuery::Transport(query)) = self.query.as_mut() {
                 // The target enters the query's own identity, wire and digest.
@@ -1528,7 +1531,7 @@ impl StudyBuilder {
             self.declared.weighted_target = Some(Arc::new(resolved.report));
             return Ok(());
         }
-        let resolved = declaration.resolve(table)?;
+        let resolved = declaration.resolve_declared(table)?;
         let Some(population) = self.query.as_mut().and_then(CausalQuery::target_population_mut)
         else {
             return Err(crate::unsupported_reason!(

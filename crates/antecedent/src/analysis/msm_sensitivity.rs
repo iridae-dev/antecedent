@@ -121,7 +121,20 @@ pub fn msm_sensitivity(
     strata: &[MsmStratum],
     spec: &MsmSensitivitySpec,
 ) -> Result<MsmSensitivityResult, MsmSensitivityError> {
-    antecedent_validate::msm_ate_sensitivity(strata, spec)
+    let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        crate::planner::lowered::ProgramCell::MsmBoundsEstimate,
+        "msm_sensitivity",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.msm_sensitivity.grid.v1",
+            &[&strata, spec],
+        ),
+    )
+    .map_err(|error| MsmSensitivityError {
+        code: error.code(),
+        detail: error.detail,
+        message: error.to_string(),
+    })?;
+    publication.finish(antecedent_validate::msm_ate_sensitivity(strata, spec))
 }
 
 /// The sensitivity artifact of a result.

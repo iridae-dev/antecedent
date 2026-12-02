@@ -18,9 +18,6 @@
 #              access). reason says what it does.
 # A candidate with no row owes a claim.
 
-[result_types]
-seed = ["NativeCohortFit", "EffectEstimate", "InterferenceEstimate", "TransportEffectEstimate", "MeasuredInference", "ZTransportResult", "StaticCpdagDiscoveryResult", "StaticDagDiscoveryResult", "StaticPagDiscoveryResult", "PagDiscoveryResult", "CpdagDiscoveryResult", "NotearsDiscoveryResult", "RpcmciDiscoveryResult", "CyclicFciResult", "GraphPosterior", "ExactDagMarginals", "TemporalIntervalArtifactWire", "PooledIntervalCandidate", "GraphFalsificationReport", "EventLaw", "ExcitationOffspring", "MarkedOffspring", "MarkedFit", "ExcitationReading", "ExcitationSubject", "ReleaseComparison", "AcceptedExcitation", "LagCountQuery", "ReleaseQuestionOutcome", "MemberReleaseStudy", "PreferenceEvaluation", "StructuralPreferenceEvaluation", "SampledStructuralEvaluation", "PreferenceDecisionResult", "CertifiedPreferenceResult", "SetLearningResult", "ChoiceModelResult", "CompiledPreferenceEvaluation"]
-
 [[row]]
 path = "antecedent::AcceptedPosterior::posterior"
 disposition = "consumer"
@@ -30,15 +27,54 @@ disposition = "forwarder"
 unit = "TransportedSourceDecision"
 direct = true
 [[row]]
+path = "antecedent::accept_discovered_posterior"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::FamilyTable::draft"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::PropagationChain::draft"
+disposition = "consumer"
+[[row]]
 path = "antecedent::analysis::api::classify_inverse_outcome"
 disposition = "forwarder"
 unit = "FiniteActionInverse"
 direct = true
 [[row]]
+path = "antecedent::analysis::decision_claims::envelope_identified_utilities"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::decision_claims::interval_identified_utilities"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::decision_claims::report_identified_utilities"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::decision_claims::weighted_identified_utilities"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::effect_constancy_consumers::ConstancyConsumers::policy_review"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::effect_constancy_consumers::ConstancyConsumers::rank_prior_sources"
+disposition = "consumer"
+[[row]]
 path = "antecedent::analysis::evaluate_transported_decision"
 disposition = "forwarder"
 unit = "TransportedSourceDecision"
 direct = true
+[[row]]
+path = "antecedent::analysis::graph_imputation::GraphImputationPoint::effect_law"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::inverse_query::seal"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::inverse_sources::cohort_source"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::inverse_sources::composed_source"
+disposition = "consumer"
 [[row]]
 path = "antecedent::analysis::inverse_sources::evaluate"
 disposition = "forwarder"
@@ -59,6 +95,36 @@ path = "antecedent::analysis::inverse_sources::seal_per_action"
 disposition = "forwarder"
 unit = "TransportedSourceInverse"
 direct = true
+[[row]]
+path = "antecedent::analysis::inverse_sources::transported_source"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::joint_panel::JointPanelResult::numerical_project_law_source"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::legacy_posterior::convert_legacy_posterior"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::mechanism_discrepancy::run_mechanism_discrepancy"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::preference_decision::chain_joint_law"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::preference_decision::structure_claims"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::propagation_chain::DeferredFamilyTable::draft"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::repair::unresolved_obligations"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::score_decision"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::transported_mechanism::TransportedMechanismComposition::interval"
+disposition = "consumer"
 [[row]]
 path = "antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition::interval"
 disposition = "forwarder"
@@ -827,6 +893,21 @@ path = "antecedent::decision_evidence::complete_cluster_joint_contrast"
 disposition = "forwarder"
 unit = "JointDesign"
 direct = true
+[[row]]
+path = "antecedent::decision_evidence::evidence_from_compiled_adaptive_regime"
+disposition = "consumer"
+[[row]]
+path = "antecedent::decision_evidence::evidence_from_compiled_cluster"
+disposition = "consumer"
+[[row]]
+path = "antecedent::decision_evidence::evidence_from_compiled_excursion"
+disposition = "consumer"
+[[row]]
+path = "antecedent::decision_evidence::evidence_from_compiled_experiment"
+disposition = "consumer"
+[[row]]
+path = "antecedent::decision_evidence::evidence_from_compiled_static_regime"
+disposition = "consumer"
 [[row]]
 path = "antecedent::design::composition_boundary::evaluate_functional_on_input"
 disposition = "forwarder"
@@ -1632,10 +1713,19 @@ disposition = "forwarder"
 unit = "ExternalPriorTransport"
 direct = true
 [[row]]
+path = "antecedent::inference::declared_design_baseline"
+disposition = "consumer"
+[[row]]
 path = "antecedent::inference::kernel_bandwidth_sensitivity"
 disposition = "forwarder"
 unit = "ExternalPriorTransport"
 direct = true
+[[row]]
+path = "antecedent::inference::map_named_composed"
+disposition = "consumer"
+[[row]]
+path = "antecedent::inference::project_external_sources"
+disposition = "consumer"
 [[row]]
 path = "antecedent::inference::select_beta_power_prior"
 disposition = "forwarder"
@@ -2228,14 +2318,6 @@ reason = "restates evidence obligations as unfinished study templates; computes 
 path = "antecedent_design::candidate_generation::verified_unlocks"
 disposition = "consumer"
 [[row]]
-path = "antecedent_design::cohort_decision_input::cohort_decision_input"
-disposition = "not_scientific"
-reason = "builds a decision input, mean source, forward claim or trust record from a cohort source whose estimate the compiled CohortMeanInterval program produced; computes no estimate, identification or ranking"
-[[row]]
-path = "antecedent_design::cohort_decision_input::cohort_forward_claim"
-disposition = "not_scientific"
-reason = "builds a decision input, mean source, forward claim or trust record from a cohort source whose estimate the compiled CohortMeanInterval program produced; computes no estimate, identification or ranking"
-[[row]]
 path = "antecedent_design::cohort_decision_input::cohort_mean_source"
 disposition = "not_scientific"
 reason = "builds a decision input, mean source, forward claim or trust record from a cohort source whose estimate the compiled CohortMeanInterval program produced; computes no estimate, identification or ranking"
@@ -2405,10 +2487,6 @@ path = "antecedent_design::design_ranking_artifact::design_ranking_calibration"
 disposition = "not_scientific"
 reason = "Reads the calibration annotation of a named evidence unit."
 [[row]]
-path = "antecedent_design::failure_routes"
-disposition = "not_scientific"
-reason = "construction, serialization, identity or gating helper; computes no estimate, identification or ranking"
-[[row]]
 path = "antecedent_design::identification_repair::latent_expansion"
 disposition = "not_scientific"
 reason = "graph construction helper: adds one latent node per bidirected edge; computes no estimate, identification or ranking"
@@ -2440,12 +2518,6 @@ path = "antecedent_design::preference_artifact::PreferenceDecisionArtifact::eval
 disposition = "consumer"
 [[row]]
 path = "antecedent_design::preference_artifact::PreferenceDecisionArtifact::replay_with_context"
-disposition = "consumer"
-[[row]]
-path = "antecedent_design::preference_evaluation::PreferenceEvaluation::certified"
-disposition = "consumer"
-[[row]]
-path = "antecedent_design::preference_evaluation::PreferenceEvaluation::exact"
 disposition = "consumer"
 [[row]]
 path = "antecedent_design::preference_evaluation::preference_route"
@@ -2646,8 +2718,8 @@ disposition = "forwarder"
 unit = "DiscoverStatic"
 [[row]]
 path = "antecedent_discovery::selective::StaticSelectiveDiscovery::resume_with_limits"
-disposition = "not_scientific"
-reason = "construction, serialization, identity or gating helper; computes no estimate, identification or ranking"
+disposition = "forwarder"
+unit = "DiscoverStatic"
 [[row]]
 path = "antecedent_discovery::selective::StaticSelectiveDiscovery::run"
 disposition = "forwarder"
@@ -2668,8 +2740,8 @@ disposition = "forwarder"
 unit = "DiscoverTemporal"
 [[row]]
 path = "antecedent_discovery::selective::TemporalSelectiveDiscovery::resume_with_limits"
-disposition = "not_scientific"
-reason = "construction, serialization, identity or gating helper; computes no estimate, identification or ranking"
+disposition = "forwarder"
+unit = "DiscoverTemporal"
 [[row]]
 path = "antecedent_discovery::selective::TemporalSelectiveDiscovery::run"
 disposition = "forwarder"
@@ -2751,18 +2823,6 @@ path = "antecedent_estimate::AipwAte::population_linear_interval"
 disposition = "forwarder"
 unit = "StaticAteDag"
 [[row]]
-path = "antecedent_estimate::AipwAte::prepare"
-disposition = "not_scientific"
-reason = "configures the compiled estimator: builds the preparation receipt the compiled static route consumes and computes no estimate"
-[[row]]
-path = "antecedent_estimate::AipwAte::prepare_checked"
-disposition = "not_scientific"
-reason = "configures the compiled estimator: builds the preparation receipt the compiled static route consumes and computes no estimate"
-[[row]]
-path = "antecedent_estimate::AipwAte::rebind_checked"
-disposition = "not_scientific"
-reason = "configures the compiled estimator: builds the preparation receipt the compiled static route consumes and computes no estimate"
-[[row]]
 path = "antecedent_estimate::CausalForest::fit"
 disposition = "forwarder"
 unit = "StaticAteDag"
@@ -2770,10 +2830,6 @@ unit = "StaticAteDag"
 path = "antecedent_estimate::CausalForest::fit_with_factories"
 disposition = "forwarder"
 unit = "StaticAteDag"
-[[row]]
-path = "antecedent_estimate::CausalForest::prepare"
-disposition = "not_scientific"
-reason = "configures the compiled estimator: builds the preparation receipt the compiled static route consumes and computes no estimate"
 [[row]]
 path = "antecedent_estimate::CausalForest::score_table"
 disposition = "forwarder"
@@ -2819,10 +2875,6 @@ path = "antecedent_estimate::DistanceMatching::fit"
 disposition = "forwarder"
 unit = "StaticAteDag"
 [[row]]
-path = "antecedent_estimate::DistanceMatching::prepare"
-disposition = "not_scientific"
-reason = "configures the compiled estimator: builds the preparation receipt the compiled static route consumes and computes no estimate"
-[[row]]
 path = "antecedent_estimate::DmlAte::fit"
 disposition = "forwarder"
 unit = "StaticAteDag"
@@ -2834,10 +2886,6 @@ unit = "StaticAteDag"
 path = "antecedent_estimate::DmlAte::population_linear_interval"
 disposition = "forwarder"
 unit = "StaticAteDag"
-[[row]]
-path = "antecedent_estimate::DmlAte::prepare"
-disposition = "not_scientific"
-reason = "configures the compiled estimator: builds the preparation receipt the compiled static route consumes and computes no estimate"
 [[row]]
 path = "antecedent_estimate::DmlAte::score_table"
 disposition = "forwarder"
@@ -2859,10 +2907,6 @@ path = "antecedent_estimate::DrLearner::population_linear_interval"
 disposition = "forwarder"
 unit = "StaticAteDag"
 [[row]]
-path = "antecedent_estimate::DrLearner::prepare"
-disposition = "not_scientific"
-reason = "configures the compiled estimator: builds the preparation receipt the compiled static route consumes and computes no estimate"
-[[row]]
 path = "antecedent_estimate::DrLearner::score_table"
 disposition = "forwarder"
 unit = "StaticAteDag"
@@ -2883,14 +2927,6 @@ path = "antecedent_estimate::FrontDoorTwoStage::prepare"
 disposition = "not_scientific"
 reason = "configures the compiled estimator: builds the preparation receipt the compiled static route consumes and computes no estimate"
 [[row]]
-path = "antecedent_estimate::FrontDoorTwoStage::prepare_checked"
-disposition = "not_scientific"
-reason = "configures the compiled estimator: builds the preparation receipt the compiled static route consumes and computes no estimate"
-[[row]]
-path = "antecedent_estimate::FrontDoorTwoStage::rebind_checked"
-disposition = "not_scientific"
-reason = "configures the compiled estimator: builds the preparation receipt the compiled static route consumes and computes no estimate"
-[[row]]
 path = "antecedent_estimate::GlmAdjustmentAte::attach_bootstrap"
 disposition = "forwarder"
 unit = "StaticAteDag"
@@ -2898,10 +2934,6 @@ unit = "StaticAteDag"
 path = "antecedent_estimate::GlmAdjustmentAte::fit"
 disposition = "forwarder"
 unit = "StaticAteDag"
-[[row]]
-path = "antecedent_estimate::GlmAdjustmentAte::prepare"
-disposition = "not_scientific"
-reason = "configures the compiled estimator: builds the preparation receipt the compiled static route consumes and computes no estimate"
 [[row]]
 path = "antecedent_estimate::LearnedContinuousOptions::analytic_interval_internal"
 disposition = "not_scientific"
@@ -2935,21 +2967,13 @@ path = "antecedent_estimate::LinearAdjustmentAte::prepare"
 disposition = "not_scientific"
 reason = "configures the compiled estimator: builds the preparation receipt the compiled static route consumes and computes no estimate"
 [[row]]
-path = "antecedent_estimate::LinearAdjustmentAte::prepare_checked"
-disposition = "not_scientific"
-reason = "configures the compiled estimator: builds the preparation receipt the compiled static route consumes and computes no estimate"
-[[row]]
 path = "antecedent_estimate::LinearAdjustmentAte::prepare_checked_with_backend"
-disposition = "not_scientific"
-reason = "configures the compiled estimator: builds the preparation receipt the compiled static route consumes and computes no estimate"
-[[row]]
-path = "antecedent_estimate::LinearAdjustmentAte::rebind_checked"
-disposition = "not_scientific"
-reason = "configures the compiled estimator: builds the preparation receipt the compiled static route consumes and computes no estimate"
+disposition = "forwarder"
+unit = "StaticAteDag"
 [[row]]
 path = "antecedent_estimate::LinearAdjustmentAte::rebind_checked_with_backend"
-disposition = "not_scientific"
-reason = "configures the compiled estimator: builds the preparation receipt the compiled static route consumes and computes no estimate"
+disposition = "forwarder"
+unit = "StaticAteDag"
 [[row]]
 path = "antecedent_estimate::ObservationMechanismEstimator::adjust_temporal_anchors"
 disposition = "forwarder"
@@ -2975,10 +2999,6 @@ path = "antecedent_estimate::PropensityMatching::fit"
 disposition = "forwarder"
 unit = "StaticAteDag"
 [[row]]
-path = "antecedent_estimate::PropensityMatching::prepare"
-disposition = "not_scientific"
-reason = "configures the compiled estimator: builds the preparation receipt the compiled static route consumes and computes no estimate"
-[[row]]
 path = "antecedent_estimate::PropensityStratification::attach_bootstrap"
 disposition = "forwarder"
 unit = "StaticAteDag"
@@ -2988,8 +3008,8 @@ disposition = "forwarder"
 unit = "StaticAteDag"
 [[row]]
 path = "antecedent_estimate::PropensityStratification::prepare"
-disposition = "not_scientific"
-reason = "configures the compiled estimator: builds the preparation receipt the compiled static route consumes and computes no estimate"
+disposition = "forwarder"
+unit = "StaticAteDag"
 [[row]]
 path = "antecedent_estimate::PropensityWeighting::attach_bootstrap"
 disposition = "forwarder"
@@ -3011,13 +3031,13 @@ path = "antecedent_estimate::PropensityWeighting::population_score_interval"
 disposition = "forwarder"
 unit = "StaticAteDag"
 [[row]]
-path = "antecedent_estimate::PropensityWeighting::prepare"
-disposition = "not_scientific"
-reason = "configures the compiled estimator: builds the preparation receipt the compiled static route consumes and computes no estimate"
-[[row]]
 path = "antecedent_estimate::RegimeSample::from_tabular"
 disposition = "not_scientific"
 reason = "construction, serialization, identity or gating helper; computes no estimate, identification or ranking"
+[[row]]
+path = "antecedent_estimate::SamplingWeights::retained"
+disposition = "forwarder"
+unit = "StaticAteDag"
 [[row]]
 path = "antecedent_estimate::TemporalLinearPredictor::fit"
 disposition = "forwarder"
@@ -3071,14 +3091,6 @@ path = "antecedent_estimate::TwoStageLeastSquares::prepare"
 disposition = "not_scientific"
 reason = "configures the compiled estimator: builds the preparation receipt the compiled static route consumes and computes no estimate"
 [[row]]
-path = "antecedent_estimate::TwoStageLeastSquares::prepare_checked"
-disposition = "not_scientific"
-reason = "configures the compiled estimator: builds the preparation receipt the compiled static route consumes and computes no estimate"
-[[row]]
-path = "antecedent_estimate::TwoStageLeastSquares::rebind_checked"
-disposition = "not_scientific"
-reason = "configures the compiled estimator: builds the preparation receipt the compiled static route consumes and computes no estimate"
-[[row]]
 path = "antecedent_estimate::WaldIv::fit"
 disposition = "forwarder"
 unit = "StaticAteDag"
@@ -3088,14 +3100,6 @@ disposition = "forwarder"
 unit = "StaticAteDag"
 [[row]]
 path = "antecedent_estimate::WaldIv::prepare"
-disposition = "not_scientific"
-reason = "configures the compiled estimator: builds the preparation receipt the compiled static route consumes and computes no estimate"
-[[row]]
-path = "antecedent_estimate::WaldIv::prepare_checked"
-disposition = "not_scientific"
-reason = "configures the compiled estimator: builds the preparation receipt the compiled static route consumes and computes no estimate"
-[[row]]
-path = "antecedent_estimate::WaldIv::rebind_checked"
 disposition = "not_scientific"
 reason = "configures the compiled estimator: builds the preparation receipt the compiled static route consumes and computes no estimate"
 [[row]]
@@ -3240,6 +3244,10 @@ disposition = "consumer"
 [[row]]
 path = "antecedent_identify::MixedSourceDerivation::from_record_checked"
 disposition = "consumer"
+[[row]]
+path = "antecedent_identify::TemporalMediationIdentifier::adjustment_nodes"
+disposition = "forwarder"
+unit = "TemporalMediationDag"
 [[row]]
 path = "antecedent_identify::TemporalMediationIdentifier::adjustment_nodes_within"
 disposition = "forwarder"
@@ -3454,8 +3462,8 @@ disposition = "forwarder"
 unit = "CyclicFamily"
 [[row]]
 path = "antecedent_io::cyclic_family_artifact::CyclicFamilyRequest::export"
-disposition = "not_scientific"
-reason = "construction, serialization, identity or gating helper; computes no estimate, identification or ranking"
+disposition = "forwarder"
+unit = "CyclicFamily"
 [[row]]
 path = "antecedent_io::cyclic_family_artifact::consume_cyclic_family"
 disposition = "consumer"
@@ -3466,10 +3474,6 @@ disposition = "consumer"
 path = "antecedent_io::cyclic_system_artifact::CyclicExecutionRequest::execute"
 disposition = "forwarder"
 unit = "CyclicActionWorldDecision"
-[[row]]
-path = "antecedent_io::cyclic_system_artifact::CyclicExecutionRequest::export"
-disposition = "not_scientific"
-reason = "construction, serialization, identity or gating helper; computes no estimate, identification or ranking"
 [[row]]
 path = "antecedent_io::cyclic_system_artifact::consume_cyclic_artifact"
 disposition = "consumer"
@@ -3511,8 +3515,8 @@ disposition = "forwarder"
 unit = "ExternalFeedbackEquilibrium"
 [[row]]
 path = "antecedent_io::external_cyclic_artifact::ExternalCyclicRequest::export"
-disposition = "not_scientific"
-reason = "construction, serialization, identity or gating helper; computes no estimate, identification or ranking"
+disposition = "forwarder"
+unit = "ExternalFeedbackEquilibrium"
 [[row]]
 path = "antecedent_io::external_cyclic_artifact::consume_external_cyclic_artifact"
 disposition = "consumer"
@@ -4715,9 +4719,37 @@ path = "antecedent_model::typed_mechanism_transport::typed_refusal_code"
 disposition = "not_scientific"
 reason = "construction, serialization, identity or gating helper; computes no estimate, identification or ranking"
 [[row]]
-path = "antecedent_prob::check_weights_overlap"
-disposition = "not_scientific"
-reason = "overlap diagnostic of a declared row weighting (positivity, Kish effective sample size, largest single-row share against the absolute and fractional ESS floors); the compiled weighted-target routes run it as their gate (analysis::weighted_target, analysis::targeted_refit, antecedent_estimate::transport_weighted_target) and it computes no estimate"
+path = "antecedent_prob::BetaBinomialPosterior::posterior"
+disposition = "forwarder"
+unit = "MappedPosteriorTransfer"
+[[row]]
+path = "antecedent_prob::BetaBinomialPosterior::prior"
+disposition = "forwarder"
+unit = "MappedPosteriorTransfer"
+[[row]]
+path = "antecedent_prob::BetaSource::power_prior"
+disposition = "forwarder"
+unit = "PowerPriorLinearSelection"
+[[row]]
+path = "antecedent_prob::GammaPoissonPosterior::posterior"
+disposition = "forwarder"
+unit = "MappedPosteriorTransfer"
+[[row]]
+path = "antecedent_prob::GammaPoissonPosterior::prior"
+disposition = "forwarder"
+unit = "MappedPosteriorTransfer"
+[[row]]
+path = "antecedent_prob::GammaSource::power_prior"
+disposition = "forwarder"
+unit = "PowerPriorLinearSelection"
+[[row]]
+path = "antecedent_prob::WeightedTarget::check_overlap"
+disposition = "forwarder"
+unit = "ExternalPriorComposition"
+[[row]]
+path = "antecedent_prob::WeightedTarget::overlap"
+disposition = "forwarder"
+unit = "ExternalPriorComposition"
 [[row]]
 path = "antecedent_prob::compose_external_priors_with_alphas"
 disposition = "forwarder"
@@ -4820,12 +4852,8 @@ disposition = "not_scientific"
 reason = "Rosenbaum and Silber's amplification: the algebraic map (Gamma, Lambda) -> Delta = (Gamma Lambda - 1) / (Lambda - Gamma) between two parameterizations of one sensitivity assumption. It reads no data, estimate or interval and computes no estimate, test, identification or ranking."
 [[row]]
 path = "antecedent_validate::apply_conflict_and_compose"
-disposition = "not_scientific"
-reason = "prior construction: shrinks each external source's weight by caller-supplied conflict signals and composes the prior an estimator is configured with; reads no data and returns no estimate, posterior, test or ranking (the compiled Bayesian routes compose through compose_with_conflict_policy on the study's own design)"
-[[row]]
-path = "antecedent_validate::predictive_assessment::distribution_drift"
-disposition = "not_scientific"
-reason = "a labelled descriptive diagnostic: the two-sample Kolmogorov-Smirnov distance and population stability index of two caller-supplied PIT samples, with no significance level; estimates, identifies or ranks nothing"
+disposition = "forwarder"
+unit = "ExternalPriorComposition"
 [[row]]
 path = "antecedent_validate::predictive_assessment::exact_expected_score"
 disposition = "not_scientific"
