@@ -1447,7 +1447,55 @@ impl StudyResult {
         unit: Option<crate::support::UnitRef>,
     ) {
         self.support_status = status;
+        self.set_unit(unit);
+    }
+
+    /// Set the unit that decided this result, recording its graphless route when it is one.
+    pub(crate) fn set_unit(&mut self, unit: Option<crate::support::UnitRef>) {
+        if let Some(unit) = &unit {
+            self.record_graphless_route(unit);
+        }
         self.extras.unit = unit;
+    }
+
+    /// Record the graphless route `unit` names, when it names one, in a coded diagnostic: the
+    /// artifact check verifies the output through that route and the compiler's route table.
+    /// A route is recorded once.
+    pub(crate) fn record_graphless_route(&mut self, unit: &crate::support::UnitRef) {
+        use antecedent_io::graphless_support::{GRAPHLESS_ROUTE_CODE, ROUTE_FIELD};
+        let crate::support::UnitRef::Graphless { family, design, method, inference_claim } = unit
+        else {
+            return;
+        };
+        let Some(route) = crate::support::GraphlessRoute::of_key(
+            antecedent_io::graphless_support::GraphlessSupportKey {
+                family,
+                design,
+                method,
+                inference_claim,
+            },
+        ) else {
+            return;
+        };
+        let id = route.id();
+        let recorded = self.diagnostics.iter().any(|diagnostic| {
+            diagnostic.code.as_ref() == GRAPHLESS_ROUTE_CODE
+                && diagnostic
+                    .fields
+                    .iter()
+                    .any(|(name, value)| name.as_ref() == ROUTE_FIELD && value.as_ref() == id)
+        });
+        if !recorded {
+            self.diagnostics.push(
+                antecedent_core::Diagnostic::new(
+                    GRAPHLESS_ROUTE_CODE,
+                    antecedent_core::DiagnosticKind::Scientific,
+                    antecedent_core::DiagnosticSeverity::Info,
+                    format!("graphless route {id}"),
+                )
+                .with_fields([(ROUTE_FIELD, id.as_str())]),
+            );
+        }
     }
 
     /// Stamp a supported status decided by the unit `unit`.

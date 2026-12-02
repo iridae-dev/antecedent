@@ -8,6 +8,13 @@
 //! the stored query and section for every such diagnostic and refuses a statement the section
 //! does not meet, so a statement is never taken from the producer.
 //!
+//! Route keys read from sections. A result records each graphless route it ran under
+//! ([`crate::graphless_support::GRAPHLESS_ROUTE_CODE`]); verification decides the output
+//! through that recorded route, with the thresholds of the compiler's route table. The keys
+//! built here from the stored query and sections are the legacy fallback for an artifact
+//! written before results recorded their routes, and for a recorded artifact the agreement
+//! check: a recorded route the sections do not state is refused.
+//!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::{

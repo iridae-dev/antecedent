@@ -945,8 +945,9 @@ impl CheckedPanelDidOperation {
         {
             // The row is stated in a coded diagnostic the artifact check recomputes; the
             // section's own support status stays absent, as on every augmented panel.
+            result.record_graphless_route(&unit);
             if result.extras.unit.is_none() {
-                result.extras.unit = Some(unit);
+                result.set_unit(Some(unit));
             }
             result.diagnostics.push(Diagnostic::new(
                 antecedent_io::graphless_support::AUGMENTED_DID_ROW_CODE,

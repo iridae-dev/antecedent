@@ -296,7 +296,7 @@ impl CheckedSequentialContrastOperation {
             .and_then(|route| crate::support::graphless_supported_unit(route, row_observed));
         let supported = row.is_some();
         if result.extras.unit.is_none() {
-            result.extras.unit = row;
+            result.set_unit(row);
         }
         if result.posterior.is_some()
             && let Some(route) = route("crossfit_augmented_scores_bayesian_bootstrap")

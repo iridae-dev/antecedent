@@ -212,8 +212,11 @@ impl CheckedSurvivalOperation {
         ));
         self.support_survival_intervals(&mut result, intervals.as_ref());
         // A band-only result is decided by its band row.
+        if let Some(unit) = &band_unit {
+            result.record_graphless_route(unit);
+        }
         if result.extras.unit.is_none() {
-            result.extras.unit = band_unit;
+            result.set_unit(band_unit);
         }
         result.rebind_interval(false);
         Ok(result)

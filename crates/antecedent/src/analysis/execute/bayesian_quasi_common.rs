@@ -267,7 +267,7 @@ pub(super) fn state_row_with_resamples(
         return;
     }
     let key = route.key();
-    result.extras.unit = Some(crate::support::graphless_unit(route));
+    result.set_unit(Some(crate::support::graphless_unit(route)));
     result
         .diagnostics
         .retain(|diagnostic| diagnostic.code.as_ref() != "estimate.quasi.bayesian.unsupported");

@@ -239,7 +239,7 @@ impl Study {
         );
         // The section's row decides the slope's interval when the study decided no unit.
         if result.extras.unit.is_none() {
-            result.extras.unit = row;
+            result.set_unit(row);
         }
         Ok(result)
     }

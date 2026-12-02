@@ -69,12 +69,26 @@ fn distribution_atom_counts(
     counts
 }
 
+pub(super) fn validate_result(
+    result: &AnalysisResultWire,
+    variable_names: &[String],
+    allow_legacy_graphless_missing: bool,
+) -> Result<(), IoError> {
+    // Each graphless output verifies through the route the result recorded; a recorded id the
+    // compiler's route table does not hold is refused.
+    let routes = crate::graphless_support::recorded_routes(&result.diagnostics)
+        .map_err(IoError::Convert)?;
+    crate::graphless_support::with_recorded_routes(routes, || {
+        validate_result_body(result, variable_names, allow_legacy_graphless_missing)
+    })
+}
+
 // allow(too_many_lines): single dispatch over every result-variant validator; splitting hides the total contract
 #[allow(
     clippy::too_many_lines,
     reason = "flat field-by-field wire check or conversion; the arms are independent and splitting would only scatter the list"
 )]
-pub(super) fn validate_result(
+fn validate_result_body(
     result: &AnalysisResultWire,
     variable_names: &[String],
     allow_legacy_graphless_missing: bool,
@@ -105,12 +119,25 @@ pub(super) fn validate_result(
                 "interference inference is attached to a different query".into(),
             ));
         };
-        let expected = match &query.assignment {
-            crate::AssignmentDesignWire::ClusterRandomization { .. } => "cluster_total_neyman_welch",
-            crate::AssignmentDesignWire::TwoStageSaturation { .. } => "saturation_cluster_neyman_welch",
-            crate::AssignmentDesignWire::ObservedExposure { .. } => "observational_known_exposure_cluster_t",
+        let (design, expected) = match &query.assignment {
+            crate::AssignmentDesignWire::ClusterRandomization { .. } => ("cluster_randomization_total", "cluster_total_neyman_welch"),
+            crate::AssignmentDesignWire::TwoStageSaturation { .. } => ("two_stage_saturation", "saturation_cluster_neyman_welch"),
+            crate::AssignmentDesignWire::ObservedExposure { .. } => ("observational_known_exposure", "observational_known_exposure_cluster_t"),
             _ => return Err(IoError::Convert("independent-cluster inference requires a cluster or supplied-exposure interference design".into())),
         };
+        // A recorded interval route must be the one the stored design states.
+        if !crate::graphless_support::recorded_route_agrees(
+            crate::graphless_support::GraphlessSupportKey {
+                family: "interference",
+                design,
+                method: expected,
+                inference_claim: "exposure_contrast_pointwise_95_student_interval",
+            },
+        ) {
+            return Err(IoError::Convert(
+                "interference records a graphless route its sections do not state".into(),
+            ));
+        }
         let minimum_first_stage_clusters = if matches!(
             &query.assignment,
             crate::AssignmentDesignWire::TwoStageSaturation { .. }
