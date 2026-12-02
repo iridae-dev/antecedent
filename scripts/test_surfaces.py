@@ -116,6 +116,52 @@ class AttachTest(unittest.TestCase):
         self.assertFalse(surfaces._calls("design_ranking_v1_reader", fmt))
 
 
+class CreditTest(unittest.TestCase):
+    def test_building_an_input_type_credits_an_entry_and_a_turbofish_alone_does_not(self):
+        entry = surfaces.Surface(id="entry:a::Fit::run", kind="entry", crate="antecedent",
+                                 names=frozenset({"Fit", "run"}),
+                                 inputs=frozenset({"TabularData"}))
+        named: dict = {}
+        for text in ("let t = TabularData::from_f64_columns(cols);",
+                     "let t: TabularData = serde_json::from_slice::<TabularData>(data)?;",
+                     "let t = TabularData { columns };"):
+            self.assertTrue(surfaces.exercises(REPO_ROOT, text, entry, set(), named), text)
+        for text in ("let _ = size_of::<TabularData>();", "let _: Vec<TabularData> = v;"):
+            self.assertFalse(surfaces.exercises(REPO_ROOT, text, entry, set(), named), text)
+
+    def test_a_boundary_is_credited_one_hop_through_a_file_the_source_enters(self):
+        boundary = surface("boundary:x::private_step", "boundary",
+                           names=("x::private_step::", "run_private_step_now"))
+        boundary.files = ["crates/x/src/private_step.rs"]
+        entered_file = REPO_ROOT / "crates/x/src/public_api.rs"
+        index = surfaces.source_index(REPO_ROOT)
+        with mock.patch.dict(index.texts, {entered_file: "fn api() { run_private_step_now() }"}):
+            self.assertTrue(surfaces.exercises(REPO_ROOT, "public_api_call()", boundary,
+                                               {entered_file}, {}))
+            self.assertFalse(surfaces.exercises(REPO_ROOT, "public_api_call()", boundary, set(), {}))
+
+
+class PublicationTest(unittest.TestCase):
+    def test_a_route_publishing_a_new_type_makes_it_a_result_type(self):
+        import publications
+
+        types = publications.publication_types(REPO_ROOT, public_only=True)
+        # A compiled family publishes its result through `publication.finish(..)`.
+        self.assertIn("VectorTreatment", types)
+        self.assertIn("VectorTreatmentFit", types["VectorTreatment"])
+        self.assertNotIn("TabularData", types)
+        self.assertEqual(publications.result_words("Result<impl Clone, Self::Item> "), set())
+
+    def test_the_bypass_audit_seed_holds_what_routes_publish(self):
+        import gate_compiled_path
+
+        manifest = surfaces.load_toml(REPO_ROOT / surfaces.COMPILED_PATH)
+        seed = gate_compiled_path.derived_result_seed(
+            REPO_ROOT, manifest, gate_compiled_path.Snapshots(REPO_ROOT))
+        self.assertTrue({"VectorTreatment", "StudyResult", "EffectEstimate"} <= seed)
+        self.assertFalse({"TabularData", "SemanticDigest"} & seed)
+
+
 class DerivedTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -134,6 +180,11 @@ class DerivedTest(unittest.TestCase):
         campaign = surfaces.load_toml(REPO_ROOT / surfaces.CAMPAIGN)
         attached = {m for item in self.surfaces if item.kind == "boundary" for m in item.mutations}
         self.assertEqual(attached, {m["id"] for m in campaign["mutations"]})
+
+    def test_every_format_reaches_a_unit_or_states_why_not(self):
+        for item in self.surfaces:
+            if item.kind == "format":
+                self.assertTrue(item.units or item.reason, item.id)
 
     def test_the_committed_files_are_what_the_generator_writes(self):
         self.assertEqual(surfaces.generate(REPO_ROOT, write=False), 0)
