@@ -194,10 +194,14 @@ def test_a_malformed_or_off_matrix_coordinate_is_refused():
         host.support_cell_report(None)  # type: ignore[arg-type]
 
 
-def test_an_estimator_targets_a_cell_exactly_as_the_validity_inventory_records():
+def test_an_estimator_targets_a_cell_exactly_as_the_recipe_inventory_records():
     from _repo_text import REPO_ROOT, load_toml
 
-    cells = load_toml(REPO_ROOT / "assurance" / "support" / "estimator_validity.toml")["cell"]
+    recipes = load_toml(REPO_ROOT / "assurance" / "support" / "generated" / "matrix_recipes.toml")["recipes"]
+    cells = [
+        {"coordinate": ident.replace("/", ":"), "valid": row["estimators"]}
+        for ident, row in recipes.items()
+    ]
     estimators = sorted({estimator for cell in cells for estimator in cell["valid"]})
     for cell in cells[::100]:
         for estimator in estimators:

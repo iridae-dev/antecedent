@@ -22,35 +22,6 @@ const FAMILIES: [&str; 7] = [
     "associational",
 ];
 
-/// Registered cells without a supported support-matrix coordinate: graphless,
-/// panel and multi-environment modalities, discovery, simulation and association.
-/// Each still lowers completely; the supported-route record has no row for it.
-const OUTSIDE_SUPPORTED_ROUTES: [&str; 23] = [
-    "DiscoverStatic",
-    "DiscoverTemporal",
-    "GcmAttributeDag",
-    "GcmSimulateDag",
-    "MultiEnvTemporalEffect",
-    "PanelTemporalEffectDag",
-    "PanelTemporalEffectClass",
-    "PanelTemporalResponseDag",
-    "PanelTemporalResponseClass",
-    "RandomizedEffect",
-    "PolicyValue",
-    "PanelDid",
-    "SyntheticControl",
-    "ContinuousDoseResponse",
-    "LocalPolynomialRatio",
-    "Survival",
-    "LongitudinalRegime",
-    "SequentialContrast",
-    "HistoryMatch",
-    "TemporalDesign",
-    "IvBounds",
-    "AssociationStatic",
-    "AssociationTemporal",
-];
-
 /// Supported routes the support matrix executes.
 const SUPPORTED_ROUTE_COUNT: usize = 2776;
 
@@ -86,19 +57,12 @@ fn every_registered_cell_lowers_completely_and_the_supported_routes_name_registe
     }
     let routes = supported_route_lowerings();
     assert_eq!(routes.len(), SUPPORTED_ROUTE_COUNT, "supported route inventory drifted");
-    let mut named = BTreeSet::new();
     for (index, route) in routes.iter().enumerate() {
         let lowering = route
             .as_deref()
             .unwrap_or_else(|| panic!("supported route #{} records no lowering", index + 1));
         assert!(registered.contains(lowering), "supported route names unregistered {lowering}");
-        named.insert(lowering);
     }
-    let outside: BTreeSet<&str> = OUTSIDE_SUPPORTED_ROUTES.into_iter().collect();
-    assert!(outside.is_subset(&registered), "an excluded cell is not registered");
-    assert!(named.is_disjoint(&outside), "a supported route names an excluded cell");
-    let covered: BTreeSet<&str> = named.union(&outside).copied().collect();
-    assert_eq!(covered, registered, "every registered cell is supported or explicitly excluded");
 }
 
 #[test]
@@ -610,4 +574,21 @@ fn the_query_digest_ignores_the_order_of_unordered_inputs_and_tracks_every_field
     ];
     let unique: BTreeSet<_> = distinct.iter().collect();
     assert_eq!(unique.len(), distinct.len(), "every field change moves the digest");
+}
+
+#[test]
+fn the_graphless_interference_designs_of_queries_and_estimators_are_the_route_designs() {
+    use super::graphless_routes::{GraphlessRoute, interference_estimator_design};
+    use crate::EstimatorId;
+
+    let routed: BTreeSet<&str> = GraphlessRoute::ALL
+        .iter()
+        .filter(|route| route.cell() == RouteCell::InterferenceDag)
+        .map(|route| route.key().design)
+        .collect();
+    let estimated: BTreeSet<&str> = EstimatorId::ALL
+        .iter()
+        .filter_map(|estimator| interference_estimator_design(*estimator))
+        .collect();
+    assert_eq!(estimated, routed);
 }

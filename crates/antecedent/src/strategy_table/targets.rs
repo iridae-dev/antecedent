@@ -13,7 +13,7 @@
 //!
 //! [`estimator_targets`] reads a built query, [`estimator_targets_cell`] reads a support-matrix
 //! cell; both evaluate the same declaration without executing anything, so the cell reading
-//! is the under-support inventory (`assurance/support/estimator_validity.toml`).
+//! is the estimators of each recipe in `assurance/support/generated/matrix_recipes.toml`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -1506,7 +1506,7 @@ fn cell_response_shapes(cell: SupportCell) -> Vec<ResponseShape> {
 
 /// [`estimator_targets`] for a support-matrix cell: whether `estimator` estimates the
 /// quantity the cell's query names under the cell's inference mode. Runs nothing; this is the
-/// reading the generated `assurance/support/estimator_validity.toml` records.
+/// reading the generated `matrix_recipes.toml` records as each recipe's estimators.
 ///
 /// A response cell is read at its functional's granularity (and as temporal on a temporal
 /// class); a temporal-effect cell is read at its window shape (a sustained cell covers both
@@ -1524,7 +1524,7 @@ pub fn estimator_targets_cell(
     cell: SupportCell,
     estimator: EstimatorId,
 ) -> Result<(), ScientificRefusal> {
-    if graphless_interference_design(estimator) {
+    if crate::analysis::lowering::interference_estimator_design(estimator).is_some() {
         return Err(mismatch(
             estimator,
             "estimates a cluster, saturation or observational-exposure interference design, \
@@ -1610,18 +1610,6 @@ pub(crate) const fn construction_selection(
         }),
         _ => None,
     }
-}
-
-/// The interference estimators whose design is not the individually randomized one a matrix
-/// cell reads: their units are the graphless rows of those designs.
-const fn graphless_interference_design(estimator: EstimatorId) -> bool {
-    matches!(
-        estimator,
-        EstimatorId::InterferenceClusterNeyman
-            | EstimatorId::InterferenceSaturationExact
-            | EstimatorId::InterferenceObservationalIpw
-            | EstimatorId::InterferenceClusterBayesianBootstrap
-    )
 }
 
 /// Whether the estimator's route implements the validation `suite`.
