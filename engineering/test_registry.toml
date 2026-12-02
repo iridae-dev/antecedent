@@ -33859,3 +33859,31 @@ cargo_target = "suite_engineering_06"
 suite_map_line = "suite_engineering_06: distribution_validation_route_evidence_engineering, dml_outcome_prior_calibration_engineering, dml_scores_retarget, effect_constancy_consumers_engineering, envelope_prior_anchor, envelope_refuter_targets, estimate_conformance, estimate_linear_gaussian_ate, estimate_noisy_estimators, estimate_response_kennedy_dr_declarations, estimate_uncertainty_reference_engineering, estimator_support_enumeration, estimator_validity_snapshot, events_engineering, evidence_ledger_facade_engineering, evidence_plan_study, evidence_synthesis_calibration_engineering, examples_run_engineering, experiment_planning_engineering, external_prior_composition_known_truth_engineering, facade_gaps, facade_route_replay, factorial_ipw_known_truth_engineering, family_contract_conformance, fitted_model_support_routes, flagship_decision_fixture, flagship_shared_parameter_engineering, frontdoor_iv_route_evidence, frontdoor_known_truth, functional_effect_average_dag_known_truth, functional_graph_posterior_mixture_truth_engineering, functional_validation, gcm, gcm_bayesian_refit_reference, generic_aipw_precision_engineering, graph_imputation_known_truth_engineering, graph_interchange, graph_posterior_attribution_routes, graph_posterior_cross_world_routes, graph_posterior_derivative_known_truth_engineering, graph_posterior_exposure_routes, graph_posterior_functional_routes, graph_posterior_repeated_atoms, graph_posterior_temporal_pag_mediation, graph_posterior_weighted_target_calibration_engineering, graph_posterior_weighted_target_engineering, graph_typed_inputs, graphless_route_selection_engineering, hawkes_marks_engineering, history_match_graphless_facade_truth, horizon_composition_engineering, horizon_one_equivalence, horizon_one_static, host_contract, identity_contract, integrated_schedule_decision_engineering, interface_contract_facade"
 path = "crates/antecedent/tests/graphless_route_selection_engineering.rs"
 gates = ["inventory"]
+
+[[test]]
+id = "antecedent-matrix-harness-cross-world"
+crate = "antecedent"
+cargo_target = "matrix_harness_cross_world"
+path = "crates/antecedent/tests/matrix_harness_cross_world.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-matrix-harness-effects"
+crate = "antecedent"
+cargo_target = "matrix_harness_effects"
+path = "crates/antecedent/tests/matrix_harness_effects.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-matrix-harness-responses"
+crate = "antecedent"
+cargo_target = "matrix_harness_responses"
+path = "crates/antecedent/tests/matrix_harness_responses.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-matrix-harness-temporal"
+crate = "antecedent"
+cargo_target = "matrix_harness_temporal"
+path = "crates/antecedent/tests/matrix_harness_temporal.rs"
+gates = ["inventory"]
