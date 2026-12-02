@@ -15,7 +15,7 @@ import unittest
 from unittest import mock
 
 import surfaces
-from _repo import REPO_ROOT
+from _repo import REPO_ROOT, load_toml
 
 
 def surface(sid, kind, units=(("matrix", "A/Dag/explicit/Frequentist/none"),), names=()):
@@ -131,7 +131,7 @@ class DerivedTest(unittest.TestCase):
         by_id = {item.id: item for item in self.surfaces}
         study = by_id["entry:antecedent::PreparedStudy::estimate"]
         self.assertTrue(any(kind == "matrix" for kind, _ in study.units))
-        campaign = surfaces.load_toml(REPO_ROOT / surfaces.CAMPAIGN)
+        campaign = load_toml(REPO_ROOT / surfaces.CAMPAIGN)
         attached = {m for item in self.surfaces if item.kind == "boundary" for m in item.mutations}
         self.assertEqual(attached, {m["id"] for m in campaign["mutations"]})
 

@@ -321,7 +321,7 @@ class ExecutionCaptureTests(Fixture):
 
 
 class EarnedPublicationTests(Fixture):
-    def test_a_publisher_always_owes_an_independent_assertion(self):
+    def test_every_unit_owes_an_independent_assertion(self):
         import unit_index as ui
 
         refusal = {
@@ -332,10 +332,10 @@ class EarnedPublicationTests(Fixture):
                           "evidence_assertion": "refuses_law"}],
         }
         with patch.object(ui, "selector", return_value="antecedent::fixture::refuses_law"):
-            self.assertFalse(ui.has_scientific_claim(refusal, publishes=False, required=set()))
+            self.assertTrue(ui.has_scientific_claim(refusal, publishes=False, required=set()))
             self.assertTrue(ui.has_scientific_claim(refusal, publishes=True, required=set()))
             self.assertTrue(ui.has_scientific_claim(refusal, publishes=False, required={"known_value"}))
-        self.assertFalse(ui.has_scientific_claim({"support_unit": False}, publishes=False, required=set()))
+        self.assertTrue(ui.has_scientific_claim({"support_unit": False}, publishes=False, required=set()))
 
     def test_nix_publication_trace_names_that_exact_test_and_installed_binary(self):
         name = "tests::reference"

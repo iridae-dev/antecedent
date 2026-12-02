@@ -419,7 +419,7 @@ def test_a_pag_counterfactual_under_validation_keeps_its_refusal(refute):
     raises.
     """
     _, data, graph, query, _ = _cross_world_case("pag_counterfactual")
-    reason = "placebo treatment permutes the treatment"
+    reason = "Cheap and full validation of a counterfactual on a PAG"
     study = ant.prepare(
         data,
         graph=graph,

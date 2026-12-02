@@ -1308,10 +1308,10 @@ file = "crates/antecedent-contract/src/adaptive_design/matrix.rs"
 item = "fn:procedure_status#0"
 tests = [
     "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::exactly_the_delivered_cells_are_supported_with_their_own_paradigms",
-    "unit:crates/antecedent-contract/tests/adaptive_design.rs::the_registry_table_and_the_executable_matrix_agree_cell_by_cell",
+    "unit:crates/antecedent-contract/tests/adaptive_design.rs::the_executable_matrix_lists_every_cell_once_and_classifies_each",
     "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::incoherent_undelivered_and_unpaired_cells_are_refused_with_their_own_details",
     "unit:crates/antecedent-io-core/tests/adaptive_monitoring_contract_artifact.rs::a_paradigm_the_design_may_not_use_is_refused_on_consumption",
-    "python:python/tests/test_adaptive_inference.py::test_the_procedure_matrix_lists_every_cell_once_and_agrees_with_the_registry_table",
+    "python:python/tests/test_adaptive_inference.py::test_the_procedure_matrix_lists_every_cell_once_and_is_classified_by_the_executable_matrix",
     "python:python/tests/test_adaptive_inference.py::test_group_sequential_with_adaptive_assignment_is_a_pairing_not_supported",
 ]
 generated = ["implementation", "justification"]
@@ -1321,10 +1321,10 @@ premises = []
 transformation = "antecedent_contract::adaptive_design::procedure_status and procedure_cells."
 justification = [
     { kind = "test", test = "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::exactly_the_delivered_cells_are_supported_with_their_own_paradigms" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/adaptive_design.rs::the_registry_table_and_the_executable_matrix_agree_cell_by_cell" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/adaptive_design.rs::the_executable_matrix_lists_every_cell_once_and_classifies_each" },
     { kind = "test", test = "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::incoherent_undelivered_and_unpaired_cells_are_refused_with_their_own_details" },
     { kind = "test", test = "unit:crates/antecedent-io-core/tests/adaptive_monitoring_contract_artifact.rs::a_paradigm_the_design_may_not_use_is_refused_on_consumption" },
-    { kind = "test", test = "python:python/tests/test_adaptive_inference.py::test_the_procedure_matrix_lists_every_cell_once_and_agrees_with_the_registry_table" },
+    { kind = "test", test = "python:python/tests/test_adaptive_inference.py::test_the_procedure_matrix_lists_every_cell_once_and_is_classified_by_the_executable_matrix" },
     { kind = "test", test = "python:python/tests/test_adaptive_inference.py::test_group_sequential_with_adaptive_assignment_is_a_pairing_not_supported" },
 ]
 implementation = { public_path = "antecedent_contract::adaptive_design::procedure_status", facade_paths = ["antecedent::analysis::adaptive_inference::procedure_status"], compiled_path = ["antecedent_contract::adaptive_design::procedure_status: not_scientific"], bound_by = [] }
