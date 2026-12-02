@@ -90,8 +90,12 @@ which target covers what.
 - `estimator_inputs`, `decision_inputs`, `handle_inputs_a`, `handle_inputs_b`, `tail_inputs_a`,
   `tail_inputs_b` — the requests, options and compiled handles the entry points take
 - `raw_numeric_entries` — entry points whose inputs are plain numbers, called directly
+- `entry_handles` — transport, bridge, typed-mechanism, excitation and batch entry points called on
+  inputs they build
 - `boundaries_kernel`, `boundaries_facade_a`, `boundaries_facade_b` — the public functions that run
   each operation boundary the adversarial campaign plants defects in
+- `boundaries_compiled` — the compiled handles (intervals, scenarios, chain recovery, nested
+  Markov, preference learning, propagation chains) that run the remaining boundaries
 
 ## Corpus and scope
 

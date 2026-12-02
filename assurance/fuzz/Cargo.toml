@@ -417,3 +417,17 @@ path = "fuzz_targets/boundaries_facade_b.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "entry_handles"
+path = "fuzz_targets/entry_handles.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "boundaries_compiled"
+path = "fuzz_targets/boundaries_compiled.rs"
+test = false
+doc = false
+bench = false
