@@ -133,6 +133,7 @@ fn published_beyond_adjustment_formula_replays_and_executes() {
         let expected = reference_eq_14(1, 0, &atom(i, 5));
         assert!((value - expected).abs() < 1e-12, "atom {i}: {value} != {expected}");
     }
+    antecedent::evidence_unit!("capability", "identify.pag_direct");
     let bytes = artifact.to_bytes().unwrap();
     let replay = consume_pag_identification(
         &bytes,

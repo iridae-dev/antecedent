@@ -16750,3 +16750,27 @@ units = [{ kind = "capability", id = "raw_native.randomized_survival_ipcw" }]
 estimand = "The value antecedent-stats::survival::randomized_survival_ipcw_summary::survival returns for the supplied rows."
 scope = "A raw native publication: the Python function randomized_survival_ipcw calls one Rust operation with no compiled route."
 limitations = "A point publication with no interval; the rows and design are taken as supplied, and no study premise is checked."
+
+[[claim]]
+units = [{ kind = "capability", id = "joint_law.ledger_overlap_and_row_pairing" }]
+estimand = "One aligned joint law over the coordinates of several distribution artifacts, their columns placed side by side row for row."
+scope = "Laws whose rows the joint-law rule accepts as realizations of one joint law (equal alignment identities, the same meaning, weights and calibration); a single law is returned unchanged."
+limitations = "Inference claim none: the result is the supplied draws rearranged, with no new estimate, interval or calibration. Separately produced laws are refused, never paired by index."
+theorem = "Rows of two laws can be paired only when they are draws of one joint law. The rule antecedent_contract::check_rows_pairable_across accepts the pairing exactly when the alignment identities are equal; otherwise it refuses with joint_law_required (alignment_mismatch, or index_pairing_refused for independent marginals). Accepted columns are concatenated in row order, so every marginal of the result is the corresponding input law and the joint law is the one the shared alignment realized."
+reference = "docs/joint-distributions.md"
+guarantee = "exact_rearrangement_of_aligned_rows_refuses_unaligned_pairing_no_interval"
+graph_class = "Not applicable: aligned draws of declared scientific quantities."
+question = "Can the laws of several separately named quantities be read as one joint law, and when must that be refused?"
+composes = [{ kind = "capability", id = "distribution.joint_alignment" }]
+
+[[claim]]
+units = [{ kind = "capability", id = "cyclic.cyclic_family" }]
+estimand = "One joint law over the recovered columns of several cyclic evidence products drawn from the same fitted cyclic family."
+scope = "Cyclic evidence products whose recovery origins name the same evidence, fit, draw alignment and law, declared aligned; one product without a declaration is its own joint law."
+limitations = "Inference claim none: the columns are the products' own draws and weights, model-conditional on the specified cyclic system. Independence is never established from labels, so a declared independence is refused, and products from other fits or alignments are refused."
+theorem = "World branches of one fitted cyclic family share the recovered posterior draws: each branch's evidence column is the equilibrium functional evaluated on the same ordered draws, so placing the columns side by side realizes their joint law. CyclicEvidence::joint_law_with requires equal recovery origins (evidence, fit, alignment, law) and an explicit aligned declaration, carries the exact recovery weights, and refuses shared evidence declared independent (evidence_double_counted), unestablished independence (evidence_overlap_unknown) and any origin mismatch (draw_alignment_mismatch)."
+reference = "assurance/verification/provenance/cyclic.general_systems.toml"
+guarantee = "aligned_columns_of_one_fitted_cyclic_family_refuses_unaligned_or_independent_declarations"
+graph_class = "Specified cyclic feedback systems; the graph and equilibrium assumptions are those of cyclic.general_systems."
+question = "Can evidence from several worlds of one fitted cyclic system be combined into one joint law without pairing unrelated draws?"
+composes = [{ kind = "capability", id = "cyclic.general_systems" }]
