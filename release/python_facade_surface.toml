@@ -3010,7 +3010,7 @@ python = "antecedent.mixed_decision.replay_decision"
 rust = "antecedent::analysis::api::route_missing_support"
 kind = "fn"
 status = "internal"
-reason = "Reads assurance/support/missing_policy_support.toml for the builder. Python reaches it through the `missing=` option of antecedent.analyze and the prepared builders, whose declarations the builder checks against the registry and refuses with missing_policy_not_applicable."
+reason = "Reads the missing-data support table for the builder. Python reaches it through the `missing=` option of antecedent.analyze and the prepared builders, whose declarations the builder checks against the registry and refuses with missing_policy_not_applicable."
 
 [[entry]]
 rust = "antecedent::analysis::api::missing_support_table"

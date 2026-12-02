@@ -23,7 +23,6 @@ import math
 import random
 import subprocess
 import sys
-from pathlib import Path
 
 import antecedent
 import pytest
@@ -34,9 +33,7 @@ from antecedent.adaptive_inference import AdaptiveInferenceRefusal
 from antecedent.outcomes import require_success
 
 from _refusal import assert_registered_refusal
-from _repo_text import load_toml
 
-REPO = Path(__file__).resolve().parents[2]
 TOL = 1e-9
 
 
@@ -674,24 +671,20 @@ AXES = {
 }
 
 
-def test_the_procedure_matrix_lists_every_cell_once_and_agrees_with_the_registry_table():
+def test_the_procedure_matrix_lists_every_cell_once_and_is_classified_by_the_executable_matrix():
     expected_ids = {"/".join(c) for c in itertools.product(*AXES.values())}
     assert len(expected_ids) == 600
     matrix = ai.procedure_matrix()
     assert {c.id for c in matrix} == expected_ids, "a cell is unlisted or invented"
     assert len(matrix) == len(expected_ids)
-    table = load_toml(REPO / "assurance" / "support" / "adaptive_procedures.toml")["cell"]
-    assert [row["id"] for row in table] == [c.id for c in matrix]
-    for row, cell in zip(table, matrix, strict=True):
-        assert row["status"] == cell.status, row["id"]
-        assert tuple(row.get("paradigms", ())) == cell.paradigms, row["id"]
-        assert row.get("owner") == cell.owner, row["id"]
-        assert row["status"] in {
+    for cell in matrix:
+        assert cell.status in {
             "supported",
             "incoherent",
             "pairing_not_supported",
             "not_delivered",
         }
+        assert bool(cell.paradigms) == (cell.status == "supported"), cell.id
     classes = [c.status for c in matrix]
     assert {s: classes.count(s) for s in set(classes)} == {
         "supported": 12,

@@ -219,7 +219,7 @@ pub(crate) struct DeclarationContext<'a> {
 
 /// Refuse a declaration the study's route cell cannot execute.
 ///
-/// The route cell's row of `assurance/support/missing_policy_support.toml` decides: a policy it does
+/// The route cell's row of the missing-data support table decides: a policy it does
 /// not list is refused naming the supported policies and the next attempt. A multiple
 /// imputation declaration is further refused when its specification is out of range or
 /// declares missingness not at random (next attempt: a sensitivity analysis), when the

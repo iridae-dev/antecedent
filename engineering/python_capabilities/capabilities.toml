@@ -8981,7 +8981,7 @@ rust = ["antecedent::analysis::api::route_missing_support", "antecedent::analysi
 rust_types = ["antecedent::result::MissingDataReport", "antecedent::result::ImputationReport", "antecedent::MissingRouteCell", "antecedent::MissingRouteSupport"]
 status = "plumbing"
 owner = "Python API integration: antecedent::analysis::api"
-behavior = "antecedent::analysis::api::route_missing_support: Reads assurance/support/missing_policy_support.toml for the builder. Python reaches it through the `missing=` option of antecedent.analyze and the prepared builders, whose declarations the builder checks against the registry and refuses with missing_policy_not_applicable."
+behavior = "antecedent::analysis::api::route_missing_support: Reads the missing-data support table for the builder. Python reaches it through the `missing=` option of antecedent.analyze and the prepared builders, whose declarations the builder checks against the registry and refuses with missing_policy_not_applicable."
 required_dimensions = ["success", "refusal"]
 python = "antecedent.analyze"
 composed_caller = "antecedent.analyze(missing=MissingPolicy) -> StudyBuilder missing_data::route_cell -> route_missing_support"

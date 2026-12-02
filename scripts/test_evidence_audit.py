@@ -54,7 +54,7 @@ class Classification(unittest.TestCase):
     def test_reason_namespaces_keep_prose_and_device_fallbacks_out_of_scientific_codes(self):
         from parity_rows import reason_obligation, runtime_code_literals
 
-        for name in ("support_graphless.toml", "estimator_route_residual.toml", "slow_correctness_tests.toml"):
+        for name in ("support_graphless.toml", "slow_correctness_tests.toml"):
             self.assertIsNone(reason_obligation(Path(name), "reason"))
             self.assertEqual(reason_obligation(Path(name), "calibration_reason"), "calibration")
             self.assertEqual(reason_obligation(Path(name), "reason_code"), "runtime_refusal")

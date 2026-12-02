@@ -13,59 +13,31 @@ use antecedent_contract::adaptive_design::{CellStatus, procedure_cells, procedur
 
 // -- the matrix ----------------------------------------------------------------------------
 
-/// Parse the `[[cell]]` rows of `assurance/support/adaptive_procedures.toml`:
-/// `(id, status, owner, paradigms)`.
-fn registry_rows() -> Vec<(String, String, Option<String>, Vec<String>)> {
-    let text = include_str!("../../../assurance/support/adaptive_procedures.toml");
-    let mut rows: Vec<(String, String, Option<String>, Vec<String>)> = Vec::new();
-    for line in text.lines() {
-        let line = line.trim();
-        let value = |key: &str| {
-            line.strip_prefix(key)
-                .and_then(|rest| rest.trim_start().strip_prefix('='))
-                .map(|rest| rest.trim().trim_matches('"').to_owned())
-        };
-        if let Some(id) = value("id") {
-            rows.push((id, String::new(), None, Vec::new()));
-        } else if let Some(status) = value("status") {
-            rows.last_mut().expect("status follows id").1 = status;
-        } else if let Some(owner) = value("owner") {
-            rows.last_mut().expect("owner follows id").2 = Some(owner);
-        } else if let Some(list) = line.strip_prefix("paradigms") {
-            let inner = list.trim_start().trim_start_matches('=').trim().trim_matches(['[', ']']);
-            rows.last_mut().expect("paradigms follow id").3 =
-                inner.split(',').map(|p| p.trim().trim_matches('"').to_owned()).collect();
-        }
-    }
-    rows
-}
-
 #[test]
-fn the_registry_table_and_the_executable_matrix_agree_cell_by_cell() {
-    let rows = registry_rows();
+fn the_executable_matrix_lists_every_cell_once_and_classifies_each() {
     let cells = procedure_cells();
-    assert_eq!(rows.len(), cells.len(), "every cell is in the registry, none unlisted");
-    for (row, cell) in rows.iter().zip(&cells) {
-        assert_eq!(row.0, cell.identifier(), "registry order is the matrix order");
+    assert_eq!(cells.len(), 600, "every combination of the four axes");
+    let mut ids: Vec<String> = cells.iter().map(|cell| cell.identifier()).collect();
+    ids.sort();
+    ids.dedup();
+    assert_eq!(ids.len(), cells.len(), "no cell is listed twice");
+    let (mut supported, mut incoherent, mut pairing, mut delivered) = (0, 0, 0, 0);
+    for cell in &cells {
         match procedure_status(cell) {
             CellStatus::Supported { paradigms } => {
-                assert_eq!(row.1, "supported", "{}", row.0);
-                let names: Vec<&str> = paradigms.iter().map(|p| p.as_str()).collect();
-                assert_eq!(row.3, names, "{}", row.0);
+                assert!(!paradigms.is_empty(), "{}", cell.identifier());
+                supported += 1;
             }
-            CellStatus::Incoherent { .. } => {
-                assert_eq!(row.1, "incoherent", "{}", row.0)
-            }
-            CellStatus::PairingNotSupported { .. } => {
-                assert_eq!(row.1, "pairing_not_supported", "{}", row.0)
-            }
+            CellStatus::Incoherent { .. } => incoherent += 1,
+            CellStatus::PairingNotSupported { .. } => pairing += 1,
             CellStatus::NotDelivered { owner, .. } => {
-                assert_eq!(row.1, "not_delivered", "{}", row.0);
-                assert_eq!(row.2.as_deref(), Some(owner), "{}", row.0);
+                assert!(!owner.is_empty(), "{}", cell.identifier());
+                delivered += 1;
             }
             _ => panic!("an unclassified cell"),
         }
     }
+    assert_eq!((supported, incoherent, pairing, delivered), (12, 360, 20, 208));
 }
 
 // -- the futility rule ----------------------------------------------------------------------
