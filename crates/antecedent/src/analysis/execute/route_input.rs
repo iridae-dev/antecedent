@@ -8,8 +8,9 @@
 
 use super::{
     AnalysisRoute, CausalError, CausalQuery, DataClassification, DataInput, GraphClass, GraphRef,
-    Study, classify_analysis_route, is_gcm_route,
+    Study, classify_analysis_route,
 };
+use crate::analysis::lowering::RouteCell;
 use crate::graph::{Admg, Cpdag, Dag, Pag, TemporalDag};
 use antecedent_core::{
     AssociationQuery, AverageEffectQuery, ConditionalEffectQuery, ContinuousDoseResponseQuery,
@@ -370,18 +371,236 @@ impl Study {
 
     /// Payload extraction without a second admission pass.
     ///
-    /// `None` is the logical ladder's previous catch-all: the data, query, and
-    /// graph class are not one of the compiled cells. One-shot dispatch uses
-    /// this so a sealed route is not refused early by compile admission.
+    /// A study on the support matrix runs the route cell its coordinate's recipe decides
+    /// (`support::route_for_data`); this only opens that cell's payload. `None` when the coordinate
+    /// has no route, or when the study's data cannot carry it. One-shot dispatch uses this so a
+    /// sealed route is not refused early by compile admission.
     pub(crate) fn route_input_classified(&self) -> Option<RouteInput<'_>> {
-        let route = classify_analysis_route(&self.data, &self.query)?;
-        let graph = self.graph.graph_ref();
-        static_route_input(self, route, graph)
-            .or_else(|| temporal_route_input(self, route, graph))
-            .or_else(|| design_route_input(self, route, graph))
-            .or_else(|| gcm_route_input(self, route, graph))
-            .or_else(|| structure_route_input(self, route, graph))
+        match self.matrix_route() {
+            Some(route) => bind_route(self, route.ok()?),
+            None => off_matrix_route_input(self),
+        }
     }
+
+    /// The route cell this study runs when it is on the support matrix: its coordinate's
+    /// recipe read on the study's data (`support::route_for_data`). `None` off the matrix.
+    pub(crate) fn matrix_route(&self) -> Option<Result<RouteCell, crate::support::RecipeRefusal>> {
+        let cell = self.route_coordinate()?;
+        let series = matches!(&self.data, DataInput::Temporal(_) | DataInput::Event(_));
+        Some(crate::support::route_for_data(cell, series))
+    }
+
+    /// The support-matrix coordinate whose recipe (`support::route_for_data`) decides the route this
+    /// study runs: its query on the class its structure is read under (a tier background by its
+    /// tier rule, every other structure by its own class, before the support cell's collapse of
+    /// an ADMG without latent confounding, which runs the mixed route), on a table or a series.
+    ///
+    /// `None` for a study off the matrix, whose route is not a coordinate's: a graphless design,
+    /// a structure search, a fitted-model attribution or simulation, a mechanism or unit change,
+    /// and every panel or multi-environment study.
+    pub(crate) fn route_coordinate(&self) -> Option<crate::support::SupportCell> {
+        let series = match &self.data {
+            DataInput::Tabular(_) => false,
+            DataInput::Temporal(_) | DataInput::Event(_) => true,
+            DataInput::Panel(_) | DataInput::MultiEnv(_) => return None,
+        };
+        let class = match self.declared.tiered.as_ref().map(|background| background.within_tier) {
+            Some(antecedent_graph::WithinTier::CoDetermined) => "CoDetermined",
+            Some(antecedent_graph::WithinTier::Unknown) => "Unknown",
+            None => self.graph.class().as_str(),
+        };
+        crate::support::support_cell_named_for_data(
+            &self.query,
+            class,
+            self.structure_source,
+            &self.settings.inference,
+            self.settings.refute,
+            series,
+        )
+    }
+}
+
+/// Open the payload of the cell `support::route_for_data` decided for `study`. Binding decides
+/// nothing: `None` only when the study's data or structure cannot carry the cell (a table under
+/// a coordinate that reads a series, or the reverse).
+#[allow(
+    clippy::too_many_lines,
+    reason = "one arm per route cell, each opening that cell's payload"
+)]
+fn bind_route(study: &Study, route: RouteCell) -> Option<RouteInput<'_>> {
+    use RouteCell as C;
+    macro_rules! query {
+        ($variant:ident) => {
+            match &study.query {
+                CausalQuery::$variant(query) => query,
+                _ => return None,
+            }
+        };
+    }
+    let graph = study.graph.graph_ref();
+    let class = graph.class();
+    let table = || match &study.data {
+        DataInput::Tabular(data) => Some(data),
+        _ => None,
+    };
+    let rows = || match &study.data {
+        DataInput::Temporal(data) | DataInput::Event(data) => Some(data),
+        _ => None,
+    };
+    let mixed = matches!(graph, GraphRef::Admg(_) | GraphRef::TemporalAdmg(_));
+    let path_source = || match &study.query {
+        CausalQuery::PathSpecific(query) => Some(PathSpecificMixedSource::PathSpecific(query)),
+        CausalQuery::NestedCounterfactual(query) => Some(PathSpecificMixedSource::Nested(query)),
+        CausalQuery::Mediation(query) => Some(PathSpecificMixedSource::Mediation(query)),
+        _ => None,
+    };
+    Some(match (route, graph) {
+        (C::StaticResponseDag, GraphRef::Dag(graph)) => {
+            RouteInput::StaticResponseDag { data: table()?, query: query!(Response), graph }
+        }
+        (C::StaticResponsePag, GraphRef::Pag(pag)) => {
+            RouteInput::StaticResponsePag { data: table()?, query: query!(Response), pag }
+        }
+        (C::StaticResponseCpdag, GraphRef::Cpdag(cpdag)) => {
+            RouteInput::StaticResponseCpdag { data: table()?, query: query!(Response), cpdag }
+        }
+        (C::CodeterminedJoint, GraphRef::Admg(admg)) => {
+            RouteInput::CodeterminedJoint { data: table()?, query: query!(Response), admg }
+        }
+        (C::MixedAdmgResponse, _) if mixed => {
+            RouteInput::MixedAdmgResponse { data: table()?, query: query!(Response) }
+        }
+        (C::StaticAteDag, GraphRef::Dag(graph)) => {
+            RouteInput::StaticAteDag { data: table()?, query: query!(AverageEffect), graph }
+        }
+        (C::StaticAtePag, GraphRef::Pag(pag)) => {
+            RouteInput::StaticAtePag { data: table()?, query: query!(AverageEffect), pag }
+        }
+        (C::StaticAteCpdag, GraphRef::Cpdag(cpdag)) => {
+            RouteInput::StaticAteCpdag { data: table()?, query: query!(AverageEffect), cpdag }
+        }
+        (C::StaticAteMixed, _) if mixed => {
+            RouteInput::StaticAteMixed { data: table()?, query: query!(AverageEffect) }
+        }
+        (C::ConditionalDag, GraphRef::Dag(graph)) => {
+            RouteInput::ConditionalDag { data: table()?, query: query!(ConditionalEffect), graph }
+        }
+        (C::ConditionalCpdag, GraphRef::Cpdag(cpdag)) => {
+            RouteInput::ConditionalCpdag { data: table()?, query: query!(ConditionalEffect), cpdag }
+        }
+        (C::ConditionalPag, GraphRef::Pag(pag)) => {
+            RouteInput::ConditionalPag { data: table()?, query: query!(ConditionalEffect), pag }
+        }
+        (C::ConditionalMixed, _) if mixed => {
+            RouteInput::ConditionalMixed { data: table()?, query: query!(ConditionalEffect) }
+        }
+        (C::DistributionDag, GraphRef::Dag(graph)) => {
+            RouteInput::DistributionDag { data: table()?, query: query!(Distribution), graph }
+        }
+        (C::DistributionMixed, _) => {
+            RouteInput::DistributionMixed { data: table()?, query: query!(Distribution) }
+        }
+        (C::PathSpecificDag, GraphRef::Dag(graph)) => {
+            RouteInput::PathSpecificDag { data: table()?, query: query!(PathSpecific), graph }
+        }
+        (C::PathSpecificMixed, _) if mixed => {
+            RouteInput::PathSpecificMixed { data: table()?, source: path_source()? }
+        }
+        (C::PathSpecificCpdag, GraphRef::Cpdag(_)) => {
+            RouteInput::PathSpecificCpdag { data: table()?, source: path_source()? }
+        }
+        (C::PathSpecificPag, GraphRef::Pag(_)) => {
+            RouteInput::PathSpecificPag { data: table()?, source: path_source()? }
+        }
+        (C::StaticMediationDag, GraphRef::Dag(graph)) => RouteInput::StaticMediationDag {
+            data: table()?,
+            graph,
+            source: match &study.query {
+                CausalQuery::Mediation(query) => StaticMediationSource::Mediation(query),
+                CausalQuery::NestedCounterfactual(query) => StaticMediationSource::Nested(query),
+                _ => return None,
+            },
+        },
+        (C::CounterfactualClass, _) => {
+            RouteInput::CounterfactualClass { data: table()?, query: query!(Counterfactual) }
+        }
+        (C::GcmDag, GraphRef::Dag(graph)) => RouteInput::GcmDag {
+            data: table()?,
+            route: match &study.query {
+                CausalQuery::Counterfactual(_) => AnalysisRoute::Counterfactual,
+                CausalQuery::AnomalyAttribution(_) => AnalysisRoute::Anomaly,
+                CausalQuery::ChangeAttribution(_) => AnalysisRoute::ChangeAttribution,
+                _ => return None,
+            },
+            graph,
+        },
+        (C::GcmTemporal, GraphRef::TemporalDag(_)) => RouteInput::GcmTemporal { data: rows()? },
+        (C::GcmClass, _) => RouteInput::GcmClass { data: table()? },
+        (C::GcmTemporalClass, _) => RouteInput::GcmTemporalClass { data: rows()? },
+        (C::TemporalEffectDag, GraphRef::TemporalDag(graph)) => RouteInput::TemporalEffectDag {
+            data: rows()?,
+            query: query!(TemporalEffect),
+            graph,
+            classification: series_classification(study),
+        },
+        (C::TemporalEffectClass, GraphRef::TemporalCpdag(_) | GraphRef::TemporalPag(_)) => {
+            RouteInput::TemporalEffectClass {
+                data: rows()?,
+                query: query!(TemporalEffect),
+                classification: series_classification(study),
+            }
+        }
+        (C::TemporalEffectAdmg, GraphRef::TemporalAdmg(graph)) => {
+            RouteInput::TemporalEffectAdmg { data: rows()?, query: query!(TemporalEffect), graph }
+        }
+        (C::TemporalResponseDag, GraphRef::TemporalDag(graph)) => {
+            RouteInput::TemporalResponseDag { data: rows()?, query: query!(Response), graph }
+        }
+        (C::TemporalResponseClass, GraphRef::TemporalCpdag(_) | GraphRef::TemporalPag(_)) => {
+            RouteInput::TemporalResponseClass { data: rows()?, query: query!(Response) }
+        }
+        (C::TemporalResponseAdmg, GraphRef::TemporalAdmg(graph)) => {
+            RouteInput::TemporalResponseAdmg { data: rows()?, query: query!(Response), graph }
+        }
+        (C::TemporalMediationDag, GraphRef::TemporalDag(graph)) => {
+            RouteInput::TemporalMediationDag { data: rows()?, query: query!(Mediation), graph }
+        }
+        (C::TemporalMediationCpdag, GraphRef::TemporalCpdag(_)) => {
+            RouteInput::TemporalMediationCpdag { data: rows()?, query: query!(Mediation) }
+        }
+        (C::TemporalMediationPag, GraphRef::TemporalPag(_)) => {
+            RouteInput::TemporalMediationPag { data: rows()?, query: query!(Mediation) }
+        }
+        (C::TemporalMediationAdmg, GraphRef::TemporalAdmg(_)) => {
+            RouteInput::TemporalMediationAdmg { data: rows()?, query: query!(Mediation) }
+        }
+        (C::TemporalCrossWorldDag, GraphRef::TemporalDag(graph)) => {
+            RouteInput::TemporalCrossWorldDag { data: rows()?, graph }
+        }
+        (C::TemporalCrossWorldClass, GraphRef::TemporalCpdag(_) | GraphRef::TemporalPag(_)) => {
+            RouteInput::TemporalCrossWorldClass { data: rows()?, class }
+        }
+        (C::TransportMixed, _) => {
+            RouteInput::TransportMixed { data: table()?, query: query!(Transport), class }
+        }
+        (C::InterferenceDag, _) => {
+            RouteInput::InterferenceDag { data: table()?, query: query!(Interference), class }
+        }
+        _ => return None,
+    })
+}
+
+/// The routes of studies off the matrix: graphless designs, structure search, fitted-model
+/// attribution and simulation, mechanism and unit change, and the panel and multi-environment
+/// temporal routes. None of them is a support-matrix coordinate; each is classified by its query
+/// kind and data modality ([`classify_analysis_route`]).
+fn off_matrix_route_input(study: &Study) -> Option<RouteInput<'_>> {
+    let route = classify_analysis_route(&study.data, &study.query)?;
+    let graph = study.graph.graph_ref();
+    design_route_input(study, route, graph)
+        .or_else(|| fitted_route_input(study, route, graph))
+        .or_else(|| modality_route_input(study, route, graph))
+        .or_else(|| structure_route_input(study, route, graph))
 }
 
 /// Structure-discovery cells and the fitted-model attribution and simulation cells.
@@ -421,219 +640,13 @@ fn structure_route_input<'a>(
     })
 }
 
-/// Tabular static-graph cells: response, average effect, distribution, path-specific, conditional.
-fn static_route_input<'a>(
-    study: &'a Study,
-    route: AnalysisRoute,
-    graph: GraphRef<'a>,
-) -> Option<RouteInput<'a>> {
-    if let Some(input) = static_adjustment_route_input(study, route, graph) {
-        return Some(input);
-    }
-    Some(match (route, graph) {
-        (AnalysisRoute::Distribution, GraphRef::Dag(dag)) => RouteInput::DistributionDag {
-            data: tabular(study),
-            query: distribution(study),
-            graph: dag,
-        },
-        (
-            AnalysisRoute::Distribution,
-            GraphRef::Admg(_) | GraphRef::TemporalAdmg(_) | GraphRef::Cpdag(_) | GraphRef::Pag(_),
-        ) => RouteInput::DistributionMixed { data: tabular(study), query: distribution(study) },
-        (AnalysisRoute::PathSpecific, GraphRef::Dag(dag)) => RouteInput::PathSpecificDag {
-            data: tabular(study),
-            query: path_specific(study),
-            graph: dag,
-        },
-        (AnalysisRoute::PathSpecific, GraphRef::Admg(_) | GraphRef::TemporalAdmg(_)) => {
-            RouteInput::PathSpecificMixed {
-                data: tabular(study),
-                source: PathSpecificMixedSource::PathSpecific(path_specific(study)),
-            }
-        }
-        (AnalysisRoute::StaticMediation, GraphRef::Admg(_) | GraphRef::TemporalAdmg(_))
-            if matches!(study.query, CausalQuery::NestedCounterfactual(_)) =>
-        {
-            let CausalQuery::NestedCounterfactual(query) = &study.query else { unreachable!() };
-            RouteInput::PathSpecificMixed {
-                data: tabular(study),
-                source: PathSpecificMixedSource::Nested(query),
-            }
-        }
-        (AnalysisRoute::StaticMediation, GraphRef::Admg(_) | GraphRef::TemporalAdmg(_))
-            if matches!(study.query, CausalQuery::Mediation(_)) =>
-        {
-            RouteInput::PathSpecificMixed {
-                data: tabular(study),
-                source: PathSpecificMixedSource::Mediation(mediation(study)),
-            }
-        }
-        (AnalysisRoute::StaticMediation, GraphRef::Cpdag(_))
-            if matches!(study.query, CausalQuery::Mediation(_)) =>
-        {
-            RouteInput::PathSpecificCpdag {
-                data: tabular(study),
-                source: PathSpecificMixedSource::Mediation(mediation(study)),
-            }
-        }
-        (AnalysisRoute::StaticMediation, GraphRef::Pag(_))
-            if matches!(study.query, CausalQuery::Mediation(_)) =>
-        {
-            RouteInput::PathSpecificPag {
-                data: tabular(study),
-                source: PathSpecificMixedSource::Mediation(mediation(study)),
-            }
-        }
-        (AnalysisRoute::PathSpecific, GraphRef::Cpdag(_)) => RouteInput::PathSpecificCpdag {
-            data: tabular(study),
-            source: PathSpecificMixedSource::PathSpecific(path_specific(study)),
-        },
-        (AnalysisRoute::PathSpecific, GraphRef::Pag(_)) => RouteInput::PathSpecificPag {
-            data: tabular(study),
-            source: PathSpecificMixedSource::PathSpecific(path_specific(study)),
-        },
-        (AnalysisRoute::StaticMediation, GraphRef::Pag(_))
-            if matches!(study.query, CausalQuery::NestedCounterfactual(_)) =>
-        {
-            let CausalQuery::NestedCounterfactual(query) = &study.query else { unreachable!() };
-            RouteInput::PathSpecificPag {
-                data: tabular(study),
-                source: PathSpecificMixedSource::Nested(query),
-            }
-        }
-        (AnalysisRoute::StaticMediation, GraphRef::Cpdag(_))
-            if matches!(study.query, CausalQuery::NestedCounterfactual(_)) =>
-        {
-            let CausalQuery::NestedCounterfactual(query) = &study.query else { unreachable!() };
-            RouteInput::PathSpecificCpdag {
-                data: tabular(study),
-                source: PathSpecificMixedSource::Nested(query),
-            }
-        }
-        _ => return None,
-    })
-}
-
-/// Static response, average and conditional adjustment cells share graph resolution.
-fn static_adjustment_route_input<'a>(
+/// The panel and multi-environment temporal cells.
+fn modality_route_input<'a>(
     study: &'a Study,
     route: AnalysisRoute,
     graph: GraphRef<'a>,
 ) -> Option<RouteInput<'a>> {
     Some(match (route, graph) {
-        (AnalysisRoute::Response, GraphRef::Dag(dag)) => RouteInput::StaticResponseDag {
-            data: tabular(study),
-            query: response_query(study),
-            graph: dag,
-        },
-        (AnalysisRoute::Response, GraphRef::Pag(pag)) => RouteInput::StaticResponsePag {
-            data: tabular(study),
-            query: response_query(study),
-            pag,
-        },
-        (AnalysisRoute::Response, GraphRef::Cpdag(cpdag)) => RouteInput::StaticResponseCpdag {
-            data: tabular(study),
-            query: response_query(study),
-            cpdag,
-        },
-        (AnalysisRoute::Response, GraphRef::Admg(admg))
-            if study.declared.tiered.as_ref().is_some_and(|background| {
-                background.within_tier == antecedent_graph::WithinTier::CoDetermined
-            }) =>
-        {
-            RouteInput::CodeterminedJoint {
-                data: tabular(study),
-                query: response_query(study),
-                admg,
-            }
-        }
-        (AnalysisRoute::Response, GraphRef::Admg(_) | GraphRef::TemporalAdmg(_)) => {
-            RouteInput::MixedAdmgResponse { data: tabular(study), query: response_query(study) }
-        }
-        (AnalysisRoute::StaticAte, GraphRef::Dag(dag)) => RouteInput::StaticAteDag {
-            data: tabular(study),
-            query: average_effect(study),
-            graph: dag,
-        },
-        (AnalysisRoute::StaticAte, GraphRef::Pag(pag)) => {
-            RouteInput::StaticAtePag { data: tabular(study), query: average_effect(study), pag }
-        }
-        (AnalysisRoute::StaticAte, GraphRef::Cpdag(cpdag)) => {
-            RouteInput::StaticAteCpdag { data: tabular(study), query: average_effect(study), cpdag }
-        }
-        (AnalysisRoute::StaticAte, GraphRef::Admg(_) | GraphRef::TemporalAdmg(_)) => {
-            RouteInput::StaticAteMixed { data: tabular(study), query: average_effect(study) }
-        }
-        (AnalysisRoute::Conditional, GraphRef::Dag(dag)) => RouteInput::ConditionalDag {
-            data: tabular(study),
-            query: conditional(study),
-            graph: dag,
-        },
-        (AnalysisRoute::Conditional, GraphRef::Cpdag(cpdag)) => {
-            RouteInput::ConditionalCpdag { data: tabular(study), query: conditional(study), cpdag }
-        }
-        (AnalysisRoute::Conditional, GraphRef::Pag(pag)) => {
-            RouteInput::ConditionalPag { data: tabular(study), query: conditional(study), pag }
-        }
-        (AnalysisRoute::Conditional, GraphRef::Admg(_) | GraphRef::TemporalAdmg(_)) => {
-            RouteInput::ConditionalMixed { data: tabular(study), query: conditional(study) }
-        }
-        _ => return None,
-    })
-}
-
-/// Series, panel, and multi-environment temporal cells, with temporal and static mediation.
-fn temporal_route_input<'a>(
-    study: &'a Study,
-    route: AnalysisRoute,
-    graph: GraphRef<'a>,
-) -> Option<RouteInput<'a>> {
-    if let Some(input) = mediation_route_input(study, route, graph) {
-        return Some(input);
-    }
-    Some(match (route, graph) {
-        (AnalysisRoute::TemporalEffect, GraphRef::TemporalCpdag(_) | GraphRef::TemporalPag(_)) => {
-            RouteInput::TemporalEffectClass {
-                data: series(study),
-                query: temporal_effect(study),
-                classification: series_classification(study),
-            }
-        }
-        (AnalysisRoute::TemporalEffect, GraphRef::TemporalDag(temporal_dag)) => {
-            RouteInput::TemporalEffectDag {
-                data: series(study),
-                query: temporal_effect(study),
-                graph: temporal_dag,
-                classification: series_classification(study),
-            }
-        }
-        (AnalysisRoute::TemporalEffect, GraphRef::TemporalAdmg(temporal_admg)) => {
-            RouteInput::TemporalEffectAdmg {
-                data: series(study),
-                query: temporal_effect(study),
-                graph: temporal_admg,
-            }
-        }
-        (AnalysisRoute::TemporalResponse, GraphRef::TemporalDag(temporal_dag)) => {
-            RouteInput::TemporalResponseDag {
-                data: series(study),
-                query: response_query(study),
-                graph: temporal_dag,
-            }
-        }
-        (AnalysisRoute::TemporalResponse, GraphRef::TemporalAdmg(temporal_admg)) => {
-            RouteInput::TemporalResponseAdmg {
-                data: series(study),
-                query: response_query(study),
-                graph: temporal_admg,
-            }
-        }
-        (
-            AnalysisRoute::TemporalResponse,
-            GraphRef::TemporalCpdag(_) | GraphRef::TemporalPag(_),
-        ) => {
-            RouteInput::TemporalResponseClass { data: series(study), query: response_query(study) }
-        }
         (AnalysisRoute::MultiEnvTemporalEffect, GraphRef::TemporalDag(temporal_dag)) => {
             RouteInput::MultiEnvTemporalEffect {
                 multi: multi_env(study),
@@ -673,113 +686,57 @@ fn temporal_route_input<'a>(
     })
 }
 
-/// Mediation selects its own static or temporal graph-family payload.
-fn mediation_route_input<'a>(
-    study: &'a Study,
-    route: AnalysisRoute,
-    graph: GraphRef<'a>,
-) -> Option<RouteInput<'a>> {
-    Some(match (route, graph) {
-        (AnalysisRoute::TemporalMediation, GraphRef::TemporalDag(temporal_dag)) => {
-            RouteInput::TemporalMediationDag {
-                data: series(study),
-                query: mediation(study),
-                graph: temporal_dag,
-            }
-        }
-        (AnalysisRoute::TemporalMediation, GraphRef::TemporalPag(_)) => {
-            RouteInput::TemporalMediationPag { data: series(study), query: mediation(study) }
-        }
-        (AnalysisRoute::TemporalMediation, GraphRef::TemporalAdmg(_)) => {
-            RouteInput::TemporalMediationAdmg { data: series(study), query: mediation(study) }
-        }
-        (AnalysisRoute::TemporalMediation, GraphRef::TemporalCpdag(_)) => {
-            RouteInput::TemporalMediationCpdag { data: series(study), query: mediation(study) }
-        }
-        (AnalysisRoute::StaticMediation, GraphRef::Dag(dag)) => RouteInput::StaticMediationDag {
-            data: tabular(study),
-            graph: dag,
-            source: static_mediation_source(study),
-        },
-        _ => return None,
-    })
-}
-
-/// Mixed-graph transport and the design-based (randomized, quasi-experimental) cells.
+/// The design-based (randomized, quasi-experimental) cells.
 fn design_route_input<'a>(
     study: &'a Study,
     route: AnalysisRoute,
     graph: GraphRef<'a>,
 ) -> Option<RouteInput<'a>> {
-    let class = graph.class();
-    Some(match (route, graph) {
-        (
-            AnalysisRoute::Transport,
-            GraphRef::Dag(_)
-            | GraphRef::Admg(_)
-            | GraphRef::TemporalAdmg(_)
-            | GraphRef::Cpdag(_)
-            | GraphRef::Pag(_),
-        ) => RouteInput::TransportMixed { data: tabular(study), query: transport(study), class },
-        (
-            AnalysisRoute::Interference,
-            GraphRef::Dag(_)
-            | GraphRef::Admg(_)
-            | GraphRef::Cpdag(_)
-            | GraphRef::Pag(_)
-            | GraphRef::TemporalAdmg(_),
-        ) => {
-            RouteInput::InterferenceDag { data: tabular(study), query: interference(study), class }
-        }
-        (AnalysisRoute::RandomizedEffect, GraphRef::RandomizedTrial) => {
+    if !matches!(graph, GraphRef::RandomizedTrial) {
+        return None;
+    }
+    Some(match route {
+        AnalysisRoute::RandomizedEffect => {
             RouteInput::RandomizedEffect { data: tabular(study), query: randomized_effect(study) }
         }
-        (AnalysisRoute::PolicyValue, GraphRef::RandomizedTrial) => {
+        AnalysisRoute::PolicyValue => {
             RouteInput::PolicyValue { data: tabular(study), query: policy_value(study) }
         }
-        (AnalysisRoute::PanelDid, GraphRef::RandomizedTrial) => {
+        AnalysisRoute::PanelDid => {
             RouteInput::PanelDid { data: tabular(study), query: panel_did(study) }
         }
-        (AnalysisRoute::SyntheticControl, GraphRef::RandomizedTrial) => {
+        AnalysisRoute::SyntheticControl => {
             RouteInput::SyntheticControl { data: tabular(study), query: synthetic_control(study) }
         }
-        (AnalysisRoute::ContinuousDoseResponse, GraphRef::RandomizedTrial) => {
-            RouteInput::ContinuousDoseResponse {
-                data: tabular(study),
-                query: continuous_dose(study),
-            }
-        }
-        (AnalysisRoute::LocalPolynomialRatio, GraphRef::RandomizedTrial) => {
-            RouteInput::LocalPolynomialRatio {
-                data: tabular(study),
-                query: local_polynomial_ratio(study),
-            }
-        }
-        (AnalysisRoute::Survival, GraphRef::RandomizedTrial) => {
+        AnalysisRoute::ContinuousDoseResponse => RouteInput::ContinuousDoseResponse {
+            data: tabular(study),
+            query: continuous_dose(study),
+        },
+        AnalysisRoute::LocalPolynomialRatio => RouteInput::LocalPolynomialRatio {
+            data: tabular(study),
+            query: local_polynomial_ratio(study),
+        },
+        AnalysisRoute::Survival => {
             RouteInput::Survival { data: tabular(study), query: survival(study) }
         }
-        (AnalysisRoute::LongitudinalRegime, GraphRef::RandomizedTrial) => {
-            RouteInput::LongitudinalRegime {
-                data: tabular(study),
-                query: longitudinal_regime(study),
-            }
-        }
-        (AnalysisRoute::HistoryMatch, GraphRef::RandomizedTrial) => {
+        AnalysisRoute::LongitudinalRegime => RouteInput::LongitudinalRegime {
+            data: tabular(study),
+            query: longitudinal_regime(study),
+        },
+        AnalysisRoute::HistoryMatch => {
             RouteInput::HistoryMatch { data: tabular(study), query: history_match(study) }
         }
-        (AnalysisRoute::SequentialContrast, GraphRef::RandomizedTrial) => {
-            RouteInput::SequentialContrast {
-                data: tabular(study),
-                query: sequential_contrast(study),
-            }
-        }
-        (AnalysisRoute::TemporalDesign, GraphRef::RandomizedTrial) => {
+        AnalysisRoute::SequentialContrast => RouteInput::SequentialContrast {
+            data: tabular(study),
+            query: sequential_contrast(study),
+        },
+        AnalysisRoute::TemporalDesign => {
             RouteInput::TemporalDesign { data: tabular(study), query: temporal_design(study) }
         }
-        (AnalysisRoute::IvBounds, GraphRef::RandomizedTrial) => {
+        AnalysisRoute::IvBounds => {
             RouteInput::IvBounds { data: tabular(study), query: iv_bounds(study) }
         }
-        (AnalysisRoute::Association, GraphRef::RandomizedTrial) => match &study.data {
+        AnalysisRoute::Association => match &study.data {
             DataInput::Tabular(data) => {
                 RouteInput::AssociationStatic { data, query: association(study) }
             }
@@ -792,60 +749,32 @@ fn design_route_input<'a>(
     })
 }
 
-/// Parametric SCM cells and temporal cross-world cells.
-fn gcm_route_input<'a>(
+/// The mechanism- and unit-change studies and the fitted-model routes on a `TemporalDag`.
+fn fitted_route_input<'a>(
     study: &'a Study,
     route: AnalysisRoute,
     graph: GraphRef<'a>,
 ) -> Option<RouteInput<'a>> {
-    let class = graph.class();
-    Some(match (route, graph) {
-        (route, GraphRef::Dag(dag)) if is_gcm_route(route) => {
-            RouteInput::GcmDag { data: tabular(study), route, graph: dag }
-        }
+    Some(match (route, graph, &study.data) {
         (
-            AnalysisRoute::Counterfactual,
-            GraphRef::Admg(_) | GraphRef::TemporalAdmg(_) | GraphRef::Pag(_) | GraphRef::Cpdag(_),
-        ) => RouteInput::CounterfactualClass { data: tabular(study), query: counterfactual(study) },
+            AnalysisRoute::MechanismChange | AnalysisRoute::UnitChange,
+            GraphRef::Dag(dag),
+            DataInput::Tabular(data),
+        ) => RouteInput::GcmDag { data, route, graph: dag },
         (
-            AnalysisRoute::Anomaly
-            | AnalysisRoute::ChangeAttribution
-            | AnalysisRoute::Attribute
+            AnalysisRoute::Attribute
             | AnalysisRoute::UnitChange
             | AnalysisRoute::MechanismChange
             | AnalysisRoute::Simulate,
             GraphRef::TemporalDag(_),
-        ) => RouteInput::GcmTemporal { data: series(study) },
-        (
-            AnalysisRoute::Anomaly | AnalysisRoute::ChangeAttribution,
-            GraphRef::Admg(_) | GraphRef::Cpdag(_) | GraphRef::Pag(_) | GraphRef::TemporalAdmg(_),
-        ) if matches!(study.data, DataInput::Tabular(_)) => {
-            RouteInput::GcmClass { data: tabular(study) }
-        }
-        (
-            AnalysisRoute::Anomaly | AnalysisRoute::ChangeAttribution,
-            GraphRef::TemporalAdmg(_) | GraphRef::TemporalCpdag(_) | GraphRef::TemporalPag(_),
-        ) if matches!(study.data, DataInput::Temporal(_) | DataInput::Event(_)) => {
-            RouteInput::GcmTemporalClass { data: series(study) }
-        }
-        (
-            AnalysisRoute::TemporalCrossWorld,
-            GraphRef::TemporalCpdag(_) | GraphRef::TemporalPag(_),
-        ) => RouteInput::TemporalCrossWorldClass { data: series(study), class },
-        (AnalysisRoute::TemporalCrossWorld, GraphRef::TemporalDag(temporal_dag)) => {
-            RouteInput::TemporalCrossWorldDag { data: series(study), graph: temporal_dag }
-        }
+            DataInput::Temporal(data) | DataInput::Event(data),
+        ) => RouteInput::GcmTemporal { data },
         _ => return None,
     })
 }
 
 fn tabular(study: &Study) -> &TabularData {
     let DataInput::Tabular(data) = &study.data else { unreachable!() };
-    data
-}
-
-fn series(study: &Study) -> &TimeSeriesData {
-    let (DataInput::Temporal(data) | DataInput::Event(data)) = &study.data else { unreachable!() };
     data
 }
 
@@ -871,48 +800,8 @@ fn response_query(study: &Study) -> &ResponseQuery {
     query
 }
 
-fn average_effect(study: &Study) -> &AverageEffectQuery {
-    let CausalQuery::AverageEffect(query) = &study.query else { unreachable!() };
-    query
-}
-
-fn distribution(study: &Study) -> &InterventionalDistributionQuery {
-    let CausalQuery::Distribution(query) = &study.query else { unreachable!() };
-    query
-}
-
-fn counterfactual(study: &Study) -> &CounterfactualQuery {
-    let CausalQuery::Counterfactual(query) = &study.query else { unreachable!() };
-    query
-}
-
-fn path_specific(study: &Study) -> &PathSpecificEffectQuery {
-    let CausalQuery::PathSpecific(query) = &study.query else { unreachable!() };
-    query
-}
-
-fn conditional(study: &Study) -> &ConditionalEffectQuery {
-    let CausalQuery::ConditionalEffect(query) = &study.query else { unreachable!() };
-    query
-}
-
 fn temporal_effect(study: &Study) -> &TemporalEffectQuery {
     let CausalQuery::TemporalEffect(query) = &study.query else { unreachable!() };
-    query
-}
-
-fn mediation(study: &Study) -> &MediationQuery {
-    let CausalQuery::Mediation(query) = &study.query else { unreachable!() };
-    query
-}
-
-fn transport(study: &Study) -> &TransportQuery {
-    let CausalQuery::Transport(query) = &study.query else { unreachable!() };
-    query
-}
-
-fn interference(study: &Study) -> &InterferenceQuery {
-    let CausalQuery::Interference(query) = &study.query else { unreachable!() };
     query
 }
 
@@ -979,12 +868,4 @@ fn temporal_design(study: &Study) -> &TemporalDesignQuery {
 fn longitudinal_regime(study: &Study) -> &LongitudinalRegimeQuery {
     let CausalQuery::LongitudinalRegime(query) = &study.query else { unreachable!() };
     query
-}
-
-fn static_mediation_source(study: &Study) -> StaticMediationSource<'_> {
-    match &study.query {
-        CausalQuery::Mediation(query) => StaticMediationSource::Mediation(query),
-        CausalQuery::NestedCounterfactual(query) => StaticMediationSource::Nested(query),
-        _ => unreachable!(),
-    }
 }

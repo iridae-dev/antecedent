@@ -4,6 +4,7 @@ use super::SupportedCell;
 
 struct MatrixRow {
     cell: SupportedCell,
+    #[cfg_attr(not(test), allow(dead_code, reason = "read by the recipe currency test"))]
     candidate: bool,
 }
 
@@ -46,6 +47,9 @@ pub(in crate::support) fn supported_cell(key: [&str; 5]) -> Option<&'static Supp
     STANDING[index].admitted().then_some(&MATRIX_ROWS[index].cell)
 }
 
+/// Whether the generated rows list the coordinate as a recipe: the generated data is current
+/// when this agrees with `support::recipe` (checked in the support tests).
+#[cfg(test)]
 pub(in crate::support) fn is_candidate(key: [&str; 5]) -> bool {
     row_index(key).is_some_and(|index| MATRIX_ROWS[index].candidate)
 }

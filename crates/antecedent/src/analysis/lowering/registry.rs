@@ -81,52 +81,31 @@ impl GraphPosteriorCell {
         }
     }
 
-    /// The cell a graph-posterior study compiles as; `None` for a study without a
-    /// graph posterior or a data and query pair graph-posterior compile refuses.
+    /// The cell a graph-posterior study compiles as: the route its coordinate's recipe decides
+    /// on the study's data (`support::route_for_data`). `None` for a study without a graph
+    /// posterior, a coordinate without a graph-posterior route on that data, or a series
+    /// cross-world query over atoms that are neither class atoms nor DBN atoms.
     pub(crate) fn classify(study: &Study) -> Option<Self> {
         let posterior = study.graph_posterior.as_ref()?;
-        Some(match (&study.data, &study.query) {
-            (DataInput::Tabular(_), CausalQuery::Response(_)) => Self::StaticResponse,
-            (DataInput::Tabular(_), CausalQuery::AverageEffect(_)) => Self::AverageEffect,
-            (DataInput::Tabular(_), CausalQuery::ConditionalEffect(_)) => Self::ConditionalEffect,
-            (DataInput::Tabular(_), CausalQuery::Transport(_)) => Self::Transport,
-            (DataInput::Tabular(_), CausalQuery::Interference(_)) => Self::Interference,
-            (DataInput::Temporal(_) | DataInput::Event(_), CausalQuery::TemporalEffect(_)) => {
-                Self::TemporalEffect
-            }
-            (DataInput::Temporal(_) | DataInput::Event(_), CausalQuery::Response(_)) => {
-                Self::TemporalResponse
-            }
-            (DataInput::Temporal(_) | DataInput::Event(_), CausalQuery::Mediation(_)) => {
-                Self::TemporalMediation
-            }
-            (
-                DataInput::Temporal(_) | DataInput::Event(_),
-                CausalQuery::NestedCounterfactual(_)
-                | CausalQuery::PathSpecific(_)
-                | CausalQuery::Counterfactual(_)
-                | CausalQuery::Distribution(_),
-            ) if is_class_atom(posterior.atom_kind())
-                || crate::analysis::execute::dbn_atoms(posterior) =>
-            {
-                Self::CrossWorld
-            }
-            (
-                DataInput::Tabular(_),
-                CausalQuery::Mediation(_)
-                | CausalQuery::NestedCounterfactual(_)
+        let RouteCell::GraphPosterior(cell) = study.matrix_route()?.ok()? else {
+            return None;
+        };
+        let series = matches!(&study.data, DataInput::Temporal(_) | DataInput::Event(_));
+        let cross_world_contrast = matches!(
+            &study.query,
+            CausalQuery::NestedCounterfactual(_)
                 | CausalQuery::PathSpecific(_)
                 | CausalQuery::Counterfactual(_)
                 | CausalQuery::Distribution(_)
-                | CausalQuery::AnomalyAttribution(_)
-                | CausalQuery::ChangeAttribution(_),
-            )
-            | (
-                DataInput::Temporal(_) | DataInput::Event(_),
-                CausalQuery::AnomalyAttribution(_) | CausalQuery::ChangeAttribution(_),
-            ) => Self::CrossWorld,
-            _ => return None,
-        })
+        );
+        if series
+            && cross_world_contrast
+            && !is_class_atom(posterior.atom_kind())
+            && !crate::analysis::execute::dbn_atoms(posterior)
+        {
+            return None;
+        }
+        Some(cell)
     }
 }
 

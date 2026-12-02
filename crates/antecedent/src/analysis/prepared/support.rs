@@ -195,42 +195,24 @@ pub(super) fn ensure_prepared_supported(analysis: &Study) -> Result<(), CausalEr
             }
             _ => {}
         }
-        return match (&analysis.data, &analysis.query) {
-            (
-                DataInput::Tabular(_),
-                CausalQuery::AverageEffect(_)
-                | CausalQuery::Response(_)
-                | CausalQuery::ConditionalEffect(_)
-                | CausalQuery::Transport(_)
-                | CausalQuery::Interference(_)
-                | CausalQuery::Mediation(_)
-                | CausalQuery::PathSpecific(_)
-                | CausalQuery::NestedCounterfactual(_)
-                | CausalQuery::Counterfactual(_)
-                | CausalQuery::Distribution(_)
-                | CausalQuery::AnomalyAttribution(_)
-                | CausalQuery::ChangeAttribution(_),
-            )
-            | (
-                DataInput::Temporal(_) | DataInput::Event(_),
-                CausalQuery::TemporalEffect(_)
-                | CausalQuery::Mediation(_)
-                | CausalQuery::Response(_)
-                | CausalQuery::NestedCounterfactual(_)
-                | CausalQuery::PathSpecific(_)
-                | CausalQuery::Counterfactual(_)
-                | CausalQuery::Distribution(_)
-                | CausalQuery::AnomalyAttribution(_)
-                | CausalQuery::ChangeAttribution(_),
-            ) => Ok(()),
-            _ => Err(crate::unsupported_reason!(
+        // The recipe of the study's coordinate decides its graph-posterior cell.
+        return if crate::analysis::lowering::GraphPosteriorCell::classify(analysis).is_some() {
+            Ok(())
+        } else {
+            Err(crate::unsupported_reason!(
                 "data_modality_not_supported",
-                "graph_posterior on the prepared handle is supported only for tabular \
-                 AverageEffect/Response/ConditionalEffect/Transport/Interference/Mediation/\
-                 PathSpecific/NestedCounterfactual/Counterfactual/Anomaly and Change \
-                 attribution and series \
-                 TemporalEffect, TemporalMediationEffect, or temporal Response"
-            )),
+                "graph_posterior on the prepared handle runs the graph-posterior route its \
+                 coordinate's compile recipe names, on the table or series that route reads"
+            ))
+        };
+    }
+    // A study on the support matrix is admitted by its coordinate's recipe, read on its data.
+    if let Some(route) = analysis.matrix_route() {
+        route.map_err(crate::support::recipe_refusal_error)?;
+        return if analysis.route_input_classified().is_some() {
+            Ok(())
+        } else {
+            Err(unsupported_combination())
         };
     }
     let modality = crate::analysis::execute::data_modality(&analysis.data);

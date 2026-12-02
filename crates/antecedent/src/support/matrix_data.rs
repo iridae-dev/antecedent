@@ -19,8 +19,10 @@ use compiled as backend;
 #[cfg(antecedent_trace_attribution)]
 use snapshot as backend;
 
+#[cfg(test)]
+pub(super) use backend::is_candidate;
 use backend::supported;
-pub(super) use backend::{is_candidate, missing_evidence, supported_cell};
+pub(super) use backend::{missing_evidence, supported_cell};
 
 /// Copy handle for a borrowed static slice.
 ///

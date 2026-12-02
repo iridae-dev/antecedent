@@ -6126,7 +6126,7 @@ evidence_test = "crates/antecedent/tests/supported_compiler.rs"
 evidence_assertion = "compiler_path_gcm_attribution_bayesian_gcm_parametric_gcm_class"
 basis = ["returns"]
 fixtures = ["assurance/verification/conformance/estimate/cross_world_class_truth", "assurance/verification/conformance/estimate/functional_graph_posterior_mixtures", "assurance/verification/conformance/estimate/pag_ate_envelope_identified", "assurance/verification/conformance/estimate/temporal_class_envelope/identified_pag.json", "assurance/verification/conformance/estimate/temporal_window_truth", "assurance/verification/conformance/response/class_aware_envelope/pag_identified.json", "assurance/verification/conformance/response/temporal_admg_derivative_states"]
-why = "The 8 supported cells of `gcm.parametric` / `gcm.attribution.bayesian` / `GcmClass` run the compiler path with real estimators and the route the committed route file records."
+why = "The 6 supported cells of `gcm.parametric` / `gcm.attribution.bayesian` / `GcmClass` run the compiler path with real estimators and the route the committed route file records."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/supported_compiler.rs"
@@ -6147,7 +6147,7 @@ evidence_test = "crates/antecedent/tests/supported_compiler.rs"
 evidence_assertion = "compiler_path_gcm_attribution_bayesian_gcm_parametric_gcm_temporal_class"
 basis = ["returns"]
 fixtures = ["assurance/verification/conformance/estimate/cross_world_class_truth", "assurance/verification/conformance/estimate/functional_graph_posterior_mixtures", "assurance/verification/conformance/estimate/pag_ate_envelope_identified", "assurance/verification/conformance/estimate/temporal_class_envelope/identified_pag.json", "assurance/verification/conformance/estimate/temporal_window_truth", "assurance/verification/conformance/response/class_aware_envelope/pag_identified.json", "assurance/verification/conformance/response/temporal_admg_derivative_states"]
-why = "The 4 supported cells of `gcm.parametric` / `gcm.attribution.bayesian` / `GcmTemporalClass` run the compiler path with real estimators and the route the committed route file records."
+why = "The 6 supported cells of `gcm.parametric` / `gcm.attribution.bayesian` / `GcmTemporalClass` run the compiler path with real estimators and the route the committed route file records."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/supported_compiler.rs"
@@ -6161,7 +6161,7 @@ evidence_test = "crates/antecedent/tests/supported_compiler.rs"
 evidence_assertion = "compiler_path_gcm_fit_bayesian_gcm_parametric_gcm_class"
 basis = ["returns"]
 fixtures = ["assurance/verification/conformance/estimate/cross_world_class_truth", "assurance/verification/conformance/estimate/functional_graph_posterior_mixtures", "assurance/verification/conformance/estimate/pag_ate_envelope_identified", "assurance/verification/conformance/estimate/temporal_class_envelope/identified_pag.json", "assurance/verification/conformance/estimate/temporal_window_truth", "assurance/verification/conformance/response/class_aware_envelope/pag_identified.json", "assurance/verification/conformance/response/temporal_admg_derivative_states"]
-why = "The 24 supported cells of `gcm.parametric` / `gcm.fit.bayesian` / `GcmClass` run the compiler path with real estimators and the route the committed route file records."
+why = "The 18 supported cells of `gcm.parametric` / `gcm.fit.bayesian` / `GcmClass` run the compiler path with real estimators and the route the committed route file records."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/supported_compiler.rs"
@@ -6182,7 +6182,7 @@ evidence_test = "crates/antecedent/tests/supported_compiler.rs"
 evidence_assertion = "compiler_path_gcm_fit_bayesian_gcm_parametric_gcm_temporal_class"
 basis = ["returns"]
 fixtures = ["assurance/verification/conformance/estimate/cross_world_class_truth", "assurance/verification/conformance/estimate/functional_graph_posterior_mixtures", "assurance/verification/conformance/estimate/pag_ate_envelope_identified", "assurance/verification/conformance/estimate/temporal_class_envelope/identified_pag.json", "assurance/verification/conformance/estimate/temporal_window_truth", "assurance/verification/conformance/response/class_aware_envelope/pag_identified.json", "assurance/verification/conformance/response/temporal_admg_derivative_states"]
-why = "The 12 supported cells of `gcm.parametric` / `gcm.fit.bayesian` / `GcmTemporalClass` run the compiler path with real estimators and the route the committed route file records."
+why = "The 18 supported cells of `gcm.parametric` / `gcm.fit.bayesian` / `GcmTemporalClass` run the compiler path with real estimators and the route the committed route file records."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/supported_compiler.rs"
@@ -6203,7 +6203,7 @@ evidence_test = "crates/antecedent/tests/supported_compiler.rs"
 evidence_assertion = "compiler_path_gcm_fit_gcm_parametric_gcm_class"
 basis = ["returns"]
 fixtures = ["assurance/verification/conformance/estimate/cross_world_class_truth", "assurance/verification/conformance/estimate/functional_graph_posterior_mixtures", "assurance/verification/conformance/estimate/pag_ate_envelope_identified", "assurance/verification/conformance/estimate/temporal_class_envelope/identified_pag.json", "assurance/verification/conformance/estimate/temporal_window_truth", "assurance/verification/conformance/response/class_aware_envelope/pag_identified.json", "assurance/verification/conformance/response/temporal_admg_derivative_states"]
-why = "The 32 supported cells of `gcm.parametric` / `gcm.fit` / `GcmClass` run the compiler path with real estimators and the route the committed route file records."
+why = "The 24 supported cells of `gcm.parametric` / `gcm.fit` / `GcmClass` run the compiler path with real estimators and the route the committed route file records."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/supported_compiler.rs"
@@ -6224,7 +6224,7 @@ evidence_test = "crates/antecedent/tests/supported_compiler.rs"
 evidence_assertion = "compiler_path_gcm_fit_gcm_parametric_gcm_temporal_class"
 basis = ["returns"]
 fixtures = ["assurance/verification/conformance/estimate/cross_world_class_truth", "assurance/verification/conformance/estimate/functional_graph_posterior_mixtures", "assurance/verification/conformance/estimate/pag_ate_envelope_identified", "assurance/verification/conformance/estimate/temporal_class_envelope/identified_pag.json", "assurance/verification/conformance/estimate/temporal_window_truth", "assurance/verification/conformance/response/class_aware_envelope/pag_identified.json", "assurance/verification/conformance/response/temporal_admg_derivative_states"]
-why = "The 16 supported cells of `gcm.parametric` / `gcm.fit` / `GcmTemporalClass` run the compiler path with real estimators and the route the committed route file records."
+why = "The 24 supported cells of `gcm.parametric` / `gcm.fit` / `GcmTemporalClass` run the compiler path with real estimators and the route the committed route file records."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/supported_compiler.rs"

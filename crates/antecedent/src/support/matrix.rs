@@ -44,25 +44,20 @@ fn key(cell: SupportCell) -> [&'static str; 5] {
 /// what a release build would still lack).
 #[must_use]
 pub fn classify(cell: SupportCell) -> CellStatus {
-    if matrix_data::is_candidate(key(cell)) {
-        return if supported_row(cell).is_some() {
-            CellStatus::Supported
-        } else {
-            CellStatus::NotSupported
-        };
-    }
     match recipe(cell) {
+        Ok(_) if supported_row(cell).is_some() => CellStatus::Supported,
+        Ok(_) => CellStatus::NotSupported,
         Err(refusal) if refusal.is_not_applicable() => {
             CellStatus::NotApplicable { reason: refusal_text(refusal) }
         }
-        _ => CellStatus::NotSupported,
+        Err(_) => CellStatus::NotSupported,
     }
 }
 
-/// Whether the declared compile recipe covers this coordinate. Evidence freshness changes the
-/// support of a recipe without changing which recipe a default invocation selects.
+/// Whether the coordinate has a compile recipe. Evidence freshness changes the support of a
+/// recipe without changing which recipe a default invocation selects.
 pub(crate) fn is_declared_candidate(cell: SupportCell) -> bool {
-    matrix_data::is_candidate(key(cell))
+    recipe(cell).is_ok()
 }
 
 /// Estimator wire-ids the cell's compile recipe admits.
@@ -107,7 +102,7 @@ pub fn classify_estimator(cell: SupportCell, estimator: EstimatorId) -> CellStat
     match classify(cell) {
         CellStatus::NotApplicable { reason } => CellStatus::NotApplicable { reason },
         CellStatus::Supported => {
-            if supported_estimators(cell).contains(&estimator.as_str()) {
+            if recipe(cell).is_ok_and(|found| found.estimators().contains(&estimator)) {
                 CellStatus::Supported
             } else {
                 CellStatus::NotSupported
@@ -149,6 +144,19 @@ pub(super) fn refusal_reason(cell: SupportCell) -> Option<&'static str> {
     match recipe(cell) {
         Err(refusal) if !refusal.is_not_applicable() => Some(refusal_text(refusal)),
         _ => None,
+    }
+}
+
+/// The refusal of a coordinate without a route: `not_applicable` for a typed impossibility,
+/// `not_supported` otherwise, with the recipe refusal's text from `contract/reason_details.toml`.
+pub(crate) fn recipe_refusal_error(refusal: RecipeRefusal) -> CausalError {
+    CausalError::Support {
+        id: if refusal.is_not_applicable() {
+            SupportRefusal::NotApplicable
+        } else {
+            SupportRefusal::NotSupported
+        },
+        message: refusal_text(refusal),
     }
 }
 
@@ -337,7 +345,19 @@ fn refuse_cell(
 
 #[cfg(test)]
 mod tests {
-    use super::{cell_coordinate, support_cell_from_coordinate};
+    use super::{cell_coordinate, key, support_cell_from_coordinate};
+
+    #[test]
+    fn the_generated_rows_list_exactly_the_coordinates_with_a_recipe() {
+        for cell in super::super::recipe::axis_product() {
+            assert_eq!(
+                super::matrix_data::is_candidate(key(cell)),
+                super::recipe(cell).is_ok(),
+                "{}: regenerate the support data",
+                cell_coordinate(cell)
+            );
+        }
+    }
 
     #[test]
     fn typed_coordinates_round_trip_without_published_support() {

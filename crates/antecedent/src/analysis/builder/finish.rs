@@ -1553,7 +1553,7 @@ fn settle_refute(mut chosen: ChosenEstimator) -> Result<SettledRefute, CausalErr
                 .clone()
                 .map_or_else(|| query.clone(), CausalQuery::AverageEffect);
             let query = &support_query;
-            let series = matches!(carry.data, DataInput::Temporal(_));
+            let series = matches!(carry.data, DataInput::Temporal(_) | DataInput::Event(_));
             let requested = crate::support::support_cell_named_for_data(
                 query,
                 matrix_class,
@@ -1674,7 +1674,7 @@ fn classify_support(settled: SettledRefute) -> Result<ClassifiedSupport, CausalE
             structure,
             &carry.settings.inference,
             carry.settings.refute,
-            matches!(carry.data, DataInput::Temporal(_)),
+            matches!(carry.data, DataInput::Temporal(_) | DataInput::Event(_)),
         ) {
             support_unit = Some(crate::support::UnitRef::Matrix(cell));
             // Geometric n/a / refused still refuse the build (except inspect).

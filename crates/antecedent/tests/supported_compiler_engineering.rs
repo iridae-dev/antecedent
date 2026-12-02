@@ -943,6 +943,11 @@ fn query_for(cell: antecedent::SupportCell) -> CausalQuery {
 fn needs_series(cell: antecedent::SupportCell) -> bool {
     matches!(cell.query.as_str(), "PulseEffect" | "SustainedEffect" | "TemporalMediationEffect")
         || matches!(cell.graph_class.as_str(), "TemporalDag" | "TemporalCpdag" | "TemporalPag")
+        // An attribution on a supplied or accepted TemporalAdmg reads the noise blocks of the
+        // template unrolled over its window; on a table it is the projection's (Admg) unit.
+        || (cell.graph_class.as_str() == "TemporalAdmg"
+            && matches!(cell.structure.as_str(), "explicit" | "accepted")
+            && matches!(cell.query.as_str(), "AnomalyAttribution" | "ChangeAttribution"))
 }
 
 fn point_family_query(cell: antecedent::SupportCell) -> bool {
@@ -994,6 +999,7 @@ fn n_vars(cell: antecedent::SupportCell) -> u32 {
         "ConditionalEffect" | "TemporalConditionalPulse" | "TemporalConditionalSustained" => 3,
         _ if needs_series(cell) && cell.query.as_str() == "TemporalMediationEffect" => 3,
         _ if needs_series(cell) && cell.graph_class.as_str() == "TemporalPag" => 3,
+        _ if needs_series(cell) && cell.graph_class.as_str() == "TemporalAdmg" => 3,
         _ if needs_series(cell) => 2,
         _ => 3,
     }

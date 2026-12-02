@@ -25,6 +25,7 @@ struct Matrix {
     /// lookup is one hash instead of a scan of every row.
     by_coordinate: HashMap<[&'static str; 5], &'static SupportedCell>,
     /// Coordinates with an admitted compile recipe regardless of their pass currency.
+    #[cfg_attr(not(test), allow(dead_code, reason = "read by the recipe currency test"))]
     candidates: HashSet<[&'static str; 5]>,
     /// `missing_evidence` of rows a release build refuses, keyed by coordinate. A development
     /// build can admit a row listed here.
@@ -38,7 +39,7 @@ pub(in crate::support) fn supported_cell(coordinate: [&str; 5]) -> Option<&'stat
     matrix().by_coordinate.get(&coordinate).copied()
 }
 
-#[cfg(antecedent_trace_attribution)]
+#[cfg(all(test, antecedent_trace_attribution))]
 pub(in crate::support) fn is_candidate(coordinate: [&str; 5]) -> bool {
     matrix().candidates.contains(&coordinate)
 }

@@ -6,16 +6,20 @@
 //! validation suite. Otherwise it returns the typed [`RecipeRefusal`] that says why the
 //! coordinate does not denote or has no honest recipe.
 //!
-//! The function composes the classifiers the builder runs on a study, read at the
-//! coordinate instead of at the data:
+//! This is the one runtime decision. The study builder projects a study onto its coordinate
+//! and asks [`recipe`] whether the coordinate is supported and which estimators it admits;
+//! `Study::route_input_classified`, the graph-posterior cell and the prepared handle ask
+//! [`route_for_data`], the route stage of the same function read on the study's data, which
+//! route cell the study runs, and only bind the study's data to it. No other table decides
+//! either.
+//!
+//! The decision, in order:
 //!
 //! 1. denotation: whether the query is defined on the graph class and structure (the
 //!    temporal attachment of `support::axis::query_axis`, and the tier-background rules),
 //!    then whether a denoting combination is built yet (transport and interference on a
 //!    temporal class, refuter suites on a tier background);
-//! 2. the data modality the coordinate reads and its route cell (`classify_route`, then
-//!    `Study::route_input_classified` for a fixed structure or `GraphPosteriorCell::classify`
-//!    for a graph posterior);
+//! 2. the data modality the coordinate reads and its route cell;
 //! 3. the validation suite's admission: the refuter states that would flag valid data on this
 //!    target;
 //! 4. estimator admissibility: every [`EstimatorId`] whose declared target
@@ -57,7 +61,7 @@ impl Recipe {
 
     /// The registered route cell.
     #[must_use]
-    #[allow(dead_code, reason = "the builder reads the recipe's route once it decides support")]
+    #[allow(dead_code, reason = "read by the in-crate tests; execution asks `route_of`")]
     pub(crate) const fn route_cell(&self) -> RouteCell {
         self.route
     }
@@ -171,9 +175,7 @@ impl std::fmt::Display for RecipeRefusal {
 /// The first [`RecipeRefusal`] that applies, in [`RecipeRefusal::ALL`] order.
 #[doc(hidden)]
 pub fn recipe(cell: SupportCell) -> Result<Recipe, RecipeRefusal> {
-    denotes(cell)?;
-    built(cell)?;
-    let route = route_cell(cell).ok_or(RecipeRefusal::NoRoute)?;
+    let route = route_of(cell)?;
     admit_validation(cell)?;
     let estimators: Vec<EstimatorId> = EstimatorId::ALL
         .iter()
@@ -184,6 +186,44 @@ pub fn recipe(cell: SupportCell) -> Result<Recipe, RecipeRefusal> {
         return Err(RecipeRefusal::NoAdmissibleEstimator);
     }
     Ok(Recipe { route, estimators })
+}
+
+/// The route stage of [`recipe`]: the route cell the coordinate's study runs, before the
+/// validation suite and the estimator are admitted. A coordinate whose recipe refuses only its
+/// suite or every estimator still has this route; a development build runs it and reports what
+/// a release build would refuse.
+///
+/// # Errors
+///
+/// The denotation, build and [`RecipeRefusal::NoRoute`] refusals of [`recipe`].
+pub(crate) fn route_of(cell: SupportCell) -> Result<RouteCell, RecipeRefusal> {
+    denotes(cell)?;
+    built(cell)?;
+    route_cell(cell).ok_or(RecipeRefusal::NoRoute)
+}
+
+/// The route cell a study of `cell` on `series` (or tabular) data runs: [`route_of`], read on
+/// the data the study holds.
+///
+/// A temporal ADMG carries both readings, its lagged template on a series and its
+/// contemporaneous projection on a table, and the coordinate's recipe admits estimators of
+/// both. A study of a `TemporalAdmg` coordinate on the other modality from its recipe's runs
+/// that reading's route under the same coordinate. Any other coordinate on the other modality
+/// has no route.
+///
+/// # Errors
+///
+/// The refusals of [`route_of`], and [`RecipeRefusal::NoRoute`] when the data cannot carry the
+/// coordinate.
+pub(crate) fn route_for_data(cell: SupportCell, series: bool) -> Result<RouteCell, RecipeRefusal> {
+    let route = route_of(cell)?;
+    if series == reads_series(cell) {
+        return Ok(route);
+    }
+    if cell.graph_class != SupportGraphClass::TemporalAdmg || is_temporal_contrast(cell.query) {
+        return Err(RecipeRefusal::NoRoute);
+    }
+    route_cell_reading(cell, series).ok_or(RecipeRefusal::NoRoute)
 }
 
 /// Every support-matrix coordinate: the product of the query, graph-class, matrix-structure
@@ -291,39 +331,48 @@ fn built(cell: SupportCell) -> Result<(), RecipeRefusal> {
     Ok(())
 }
 
-/// Whether the coordinate's study reads a series rather than a table (`classify_route`'s
-/// modality). A temporal contrast, and a query on a plain temporal class, reads a series; an
-/// average effect there is the lag-0 pulse. On a temporal ADMG a derivative of a fixed
-/// structure reads the lagged template on a series, and every other query reads the
-/// contemporaneous projection on a table; a graph posterior over temporal ADMG atoms is read on
-/// a table.
+/// Whether the coordinate's study reads a series rather than a table. A temporal contrast, and
+/// a query on a plain temporal class, reads a series; an average effect there is the lag-0
+/// pulse. On a temporal ADMG of a fixed structure a derivative reads the lagged template, and an
+/// anomaly or change attribution the noise blocks of the template unrolled over its longest
+/// lag, both on a series; every other query reads the contemporaneous projection on a table. A
+/// graph posterior over temporal ADMG atoms is read on a table.
 fn reads_series(cell: SupportCell) -> bool {
     is_temporal_contrast(cell.query)
         || is_plain_temporal(cell.graph_class)
         || (cell.graph_class == SupportGraphClass::TemporalAdmg
             && cell.structure != SupportStructure::GraphPosterior
-            && is_derivative(cell.query))
+            && (is_derivative(cell.query)
+                || matches!(
+                    cell.query,
+                    SupportQuery::AnomalyAttribution | SupportQuery::ChangeAttribution
+                )))
 }
 
 /// The route cell the coordinate compiles as.
 fn route_cell(cell: SupportCell) -> Option<RouteCell> {
+    route_cell_reading(cell, reads_series(cell))
+}
+
+/// The route cell of the coordinate read on a series (`series`) or a table.
+fn route_cell_reading(cell: SupportCell, series: bool) -> Option<RouteCell> {
     if !SupportStructure::MATRIX.contains(&cell.structure) {
         return None;
     }
     if cell.structure == SupportStructure::GraphPosterior {
-        return posterior_cell(cell).map(RouteCell::GraphPosterior);
+        return posterior_cell(cell, series).map(RouteCell::GraphPosterior);
     }
-    if reads_series(cell) { series_cell(cell) } else { table_cell(cell) }
+    if series { series_cell(cell) } else { table_cell(cell) }
 }
 
-/// `GraphPosteriorCell::classify` at the coordinate.
-fn posterior_cell(cell: SupportCell) -> Option<GraphPosteriorCell> {
+/// The graph-posterior cell of the coordinate.
+fn posterior_cell(cell: SupportCell, series: bool) -> Option<GraphPosteriorCell> {
     use SupportQuery as Q;
     if is_tier(cell.graph_class) {
         return None;
     }
     let query = cell.query;
-    Some(if reads_series(cell) {
+    Some(if series {
         match query {
             Q::PulseEffect
             | Q::SustainedEffect
@@ -359,8 +408,7 @@ fn posterior_cell(cell: SupportCell) -> Option<GraphPosteriorCell> {
     })
 }
 
-/// The table cells of `route_input_classified` (static, mediation, transport, interference and
-/// fitted-mechanism routes). A CoDetermined background is its closure ADMG and an Unknown
+/// The table cells: static, mediation, transport, interference and fitted-mechanism routes. A CoDetermined background is its closure ADMG and an Unknown
 /// background its two-scenario PAG envelope.
 fn table_cell(cell: SupportCell) -> Option<RouteCell> {
     use SupportGraphClass as G;
@@ -423,8 +471,8 @@ fn table_cell(cell: SupportCell) -> Option<RouteCell> {
     })
 }
 
-/// The series cells of `route_input_classified` (temporal effect, response, mediation,
-/// cross-world and fitted-mechanism routes).
+/// The series cells: temporal effect, response, mediation, cross-world and fitted-mechanism
+/// routes.
 fn series_cell(cell: SupportCell) -> Option<RouteCell> {
     use SupportGraphClass as G;
     use SupportQuery as Q;

@@ -57,6 +57,7 @@ pub(crate) use gate::construction_status;
 pub(crate) use matrix::is_declared_candidate;
 #[doc(hidden)]
 pub use raw_native::{RAW_PRODUCT_UNITS, RawNativeEvidence};
+pub(crate) use recipe::route_for_data;
 pub use recipe::{Recipe, RecipeRefusal, axis_product, recipe};
 pub(crate) use trace::DeferredPublications;
 pub(crate) use trace::executed as trace_executed;
@@ -93,7 +94,8 @@ pub use cell::{
 };
 pub(crate) use gate::{capability_release_supported, capability_supported};
 pub(crate) use matrix::{
-    UNSUPPORTED as UNSUPPORTED_CELL, release_missing_evidence, retarget_permitted,
+    UNSUPPORTED as UNSUPPORTED_CELL, recipe_refusal_error, release_missing_evidence,
+    retarget_permitted,
 };
 pub use matrix::{
     cell_coordinate, classify, classify_estimator, refuse_if_not_applicable,
