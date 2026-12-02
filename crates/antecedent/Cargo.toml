@@ -719,6 +719,22 @@ name = "supported_compiler"
 path = "tests/supported_compiler.rs"
 
 [[test]]
+name = "matrix_harness_cross_world"
+path = "tests/matrix_harness_cross_world.rs"
+
+[[test]]
+name = "matrix_harness_effects"
+path = "tests/matrix_harness_effects.rs"
+
+[[test]]
+name = "matrix_harness_responses"
+path = "tests/matrix_harness_responses.rs"
+
+[[test]]
+name = "matrix_harness_temporal"
+path = "tests/matrix_harness_temporal.rs"
+
+[[test]]
 name = "supported_static_cells"
 path = "tests/supported_static_cells.rs"
 

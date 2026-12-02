@@ -11904,33 +11904,26 @@ valid = [
 coordinate = "PulseEffect:TemporalDag:accepted:Bayesian:cheap"
 valid = [
   "bayesian.temporal.gcomp",
-  "bayesian.temporal.glm_link_contrast",
   "bayesian.temporal.lagged_instrument",
-  "bayesian.temporal.white_innovation_linear",
 ]
 
 [[cell]]
 coordinate = "PulseEffect:TemporalDag:accepted:Bayesian:full"
 valid = [
   "bayesian.temporal.gcomp",
-  "bayesian.temporal.glm_link_contrast",
   "bayesian.temporal.lagged_instrument",
-  "bayesian.temporal.white_innovation_linear",
 ]
 
 [[cell]]
 coordinate = "PulseEffect:TemporalDag:accepted:Bayesian:none"
 valid = [
   "bayesian.temporal.gcomp",
-  "bayesian.temporal.glm_link_contrast",
   "bayesian.temporal.lagged_instrument",
-  "bayesian.temporal.white_innovation_linear",
 ]
 
 [[cell]]
 coordinate = "PulseEffect:TemporalDag:accepted:Frequentist:cheap"
 valid = [
-  "temporal.glm_link_contrast",
   "temporal.lagged_instrument",
   "temporal.linear.adjustment",
 ]
@@ -11938,7 +11931,6 @@ valid = [
 [[cell]]
 coordinate = "PulseEffect:TemporalDag:accepted:Frequentist:full"
 valid = [
-  "temporal.glm_link_contrast",
   "temporal.lagged_instrument",
   "temporal.linear.adjustment",
 ]
@@ -11946,7 +11938,6 @@ valid = [
 [[cell]]
 coordinate = "PulseEffect:TemporalDag:accepted:Frequentist:none"
 valid = [
-  "temporal.glm_link_contrast",
   "temporal.lagged_instrument",
   "temporal.linear.adjustment",
 ]
@@ -11955,33 +11946,26 @@ valid = [
 coordinate = "PulseEffect:TemporalDag:explicit:Bayesian:cheap"
 valid = [
   "bayesian.temporal.gcomp",
-  "bayesian.temporal.glm_link_contrast",
   "bayesian.temporal.lagged_instrument",
-  "bayesian.temporal.white_innovation_linear",
 ]
 
 [[cell]]
 coordinate = "PulseEffect:TemporalDag:explicit:Bayesian:full"
 valid = [
   "bayesian.temporal.gcomp",
-  "bayesian.temporal.glm_link_contrast",
   "bayesian.temporal.lagged_instrument",
-  "bayesian.temporal.white_innovation_linear",
 ]
 
 [[cell]]
 coordinate = "PulseEffect:TemporalDag:explicit:Bayesian:none"
 valid = [
   "bayesian.temporal.gcomp",
-  "bayesian.temporal.glm_link_contrast",
   "bayesian.temporal.lagged_instrument",
-  "bayesian.temporal.white_innovation_linear",
 ]
 
 [[cell]]
 coordinate = "PulseEffect:TemporalDag:explicit:Frequentist:cheap"
 valid = [
-  "temporal.glm_link_contrast",
   "temporal.lagged_instrument",
   "temporal.linear.adjustment",
 ]
@@ -11989,7 +11973,6 @@ valid = [
 [[cell]]
 coordinate = "PulseEffect:TemporalDag:explicit:Frequentist:full"
 valid = [
-  "temporal.glm_link_contrast",
   "temporal.lagged_instrument",
   "temporal.linear.adjustment",
 ]
@@ -11997,7 +11980,6 @@ valid = [
 [[cell]]
 coordinate = "PulseEffect:TemporalDag:explicit:Frequentist:none"
 valid = [
-  "temporal.glm_link_contrast",
   "temporal.lagged_instrument",
   "temporal.linear.adjustment",
 ]
@@ -15024,9 +15006,7 @@ valid = [
 coordinate = "SustainedEffect:TemporalDag:accepted:Bayesian:cheap"
 valid = [
   "bayesian.temporal.gcomp",
-  "bayesian.temporal.glm_link_contrast",
   "bayesian.temporal.lagged_instrument",
-  "bayesian.temporal.white_innovation_linear",
   "temporal.sequential.gcomp",
 ]
 
@@ -15034,9 +15014,7 @@ valid = [
 coordinate = "SustainedEffect:TemporalDag:accepted:Bayesian:full"
 valid = [
   "bayesian.temporal.gcomp",
-  "bayesian.temporal.glm_link_contrast",
   "bayesian.temporal.lagged_instrument",
-  "bayesian.temporal.white_innovation_linear",
   "temporal.sequential.gcomp",
 ]
 
@@ -15044,16 +15022,13 @@ valid = [
 coordinate = "SustainedEffect:TemporalDag:accepted:Bayesian:none"
 valid = [
   "bayesian.temporal.gcomp",
-  "bayesian.temporal.glm_link_contrast",
   "bayesian.temporal.lagged_instrument",
-  "bayesian.temporal.white_innovation_linear",
   "temporal.sequential.gcomp",
 ]
 
 [[cell]]
 coordinate = "SustainedEffect:TemporalDag:accepted:Frequentist:cheap"
 valid = [
-  "temporal.glm_link_contrast",
   "temporal.lagged_instrument",
   "temporal.linear.adjustment",
   "temporal.sequential.gcomp",
@@ -15062,7 +15037,6 @@ valid = [
 [[cell]]
 coordinate = "SustainedEffect:TemporalDag:accepted:Frequentist:full"
 valid = [
-  "temporal.glm_link_contrast",
   "temporal.lagged_instrument",
   "temporal.linear.adjustment",
   "temporal.sequential.gcomp",
@@ -15071,7 +15045,6 @@ valid = [
 [[cell]]
 coordinate = "SustainedEffect:TemporalDag:accepted:Frequentist:none"
 valid = [
-  "temporal.glm_link_contrast",
   "temporal.lagged_instrument",
   "temporal.linear.adjustment",
   "temporal.sequential.gcomp",
@@ -15081,9 +15054,7 @@ valid = [
 coordinate = "SustainedEffect:TemporalDag:explicit:Bayesian:cheap"
 valid = [
   "bayesian.temporal.gcomp",
-  "bayesian.temporal.glm_link_contrast",
   "bayesian.temporal.lagged_instrument",
-  "bayesian.temporal.white_innovation_linear",
   "temporal.sequential.gcomp",
 ]
 
@@ -15091,9 +15062,7 @@ valid = [
 coordinate = "SustainedEffect:TemporalDag:explicit:Bayesian:full"
 valid = [
   "bayesian.temporal.gcomp",
-  "bayesian.temporal.glm_link_contrast",
   "bayesian.temporal.lagged_instrument",
-  "bayesian.temporal.white_innovation_linear",
   "temporal.sequential.gcomp",
 ]
 
@@ -15101,16 +15070,13 @@ valid = [
 coordinate = "SustainedEffect:TemporalDag:explicit:Bayesian:none"
 valid = [
   "bayesian.temporal.gcomp",
-  "bayesian.temporal.glm_link_contrast",
   "bayesian.temporal.lagged_instrument",
-  "bayesian.temporal.white_innovation_linear",
   "temporal.sequential.gcomp",
 ]
 
 [[cell]]
 coordinate = "SustainedEffect:TemporalDag:explicit:Frequentist:cheap"
 valid = [
-  "temporal.glm_link_contrast",
   "temporal.lagged_instrument",
   "temporal.linear.adjustment",
   "temporal.sequential.gcomp",
@@ -15119,7 +15085,6 @@ valid = [
 [[cell]]
 coordinate = "SustainedEffect:TemporalDag:explicit:Frequentist:full"
 valid = [
-  "temporal.glm_link_contrast",
   "temporal.lagged_instrument",
   "temporal.linear.adjustment",
   "temporal.sequential.gcomp",
@@ -15128,7 +15093,6 @@ valid = [
 [[cell]]
 coordinate = "SustainedEffect:TemporalDag:explicit:Frequentist:none"
 valid = [
-  "temporal.glm_link_contrast",
   "temporal.lagged_instrument",
   "temporal.linear.adjustment",
   "temporal.sequential.gcomp",

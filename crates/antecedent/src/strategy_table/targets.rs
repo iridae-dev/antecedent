@@ -1561,7 +1561,55 @@ pub fn estimator_targets_cell(
         posterior: cell.structure == SupportStructure::GraphPosterior,
     };
     check(estimator, kind, cell.inference == SupportInference::Bayesian, &facet, Some(site))?;
+    if let Some(selection) = construction_selection(estimator) {
+        return Err(mismatch(
+            estimator,
+            &format!(
+                "runs only as the {} construction of a coordinate ({}), never as the \
+                 coordinate's own route",
+                selection.key, selection.reason
+            ),
+        ));
+    }
     estimator_validation(estimator, cell.validation)
+}
+
+/// How an estimator that is never the plain route of a support-matrix coordinate is reached:
+/// the construction unit it runs as and what selects it.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) struct ConstructionSelection {
+    /// The construction key (`<cell>#<key>`) the estimator's results name.
+    pub(crate) key: &'static str,
+    /// What selects the estimator in place of the coordinate's route.
+    pub(crate) reason: &'static str,
+}
+
+/// The construction an estimator is reached through, or `None` when it runs as the route of
+/// the coordinates its target covers. A matrix coordinate reads its own data modality and
+/// settings, so an estimator that needs another modality or a declared premise is admitted to
+/// the construction that supplies it, not to the coordinate's recipe.
+#[must_use]
+pub(crate) const fn construction_selection(
+    estimator: EstimatorId,
+) -> Option<ConstructionSelection> {
+    match estimator {
+        // `refuse_unsupported_temporal_link`: the link contrast needs independent subjects, so
+        // it fits a panel, never the coordinate's single series.
+        EstimatorId::TemporalGlmLinkContrast | EstimatorId::BayesianTemporalGlmLinkContrast => {
+            Some(ConstructionSelection {
+                key: "panel_temporal_effect_dag",
+                reason: "a panel of independent subjects selects it; a single dependent series \
+                         has no independent-trajectory information matrix",
+            })
+        }
+        // The temporal dispatch guard refuses a bare selection: the declared white-innovation
+        // premise is the one way to reach the untempered posterior.
+        EstimatorId::BayesianTemporalWhiteInnovation => Some(ConstructionSelection {
+            key: "untempered_white_innovation_posterior",
+            reason: "the declared white-innovation premise selects it",
+        }),
+        _ => None,
+    }
 }
 
 /// The interference estimators whose design is not the individually randomized one a matrix

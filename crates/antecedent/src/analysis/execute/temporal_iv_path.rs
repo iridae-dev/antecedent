@@ -12,6 +12,12 @@
 //! and the contrast treats them as independent, so its homoskedastic standard error and the
 //! Bayesian reduced-form ratio posterior carry no serial-dependence correction; that premise is
 //! recorded on the result. Neither estimator is supported and calibration is `not_measured`.
+//!
+//! A cheap or full validation suite runs the temporal effect refuters of the series with every
+//! re-estimation through the same estimator ([`LaggedInstrumentRefit`]): the Wald contrast, or
+//! the reduced-form ratio posterior mean, of the perturbed lag-aligned rows. A refit does not
+//! refuse a weak first stage, since a placebo treatment is weak by construction; the original
+//! fit keeps the refusal.
 
 use antecedent_estimate::DrawSpec;
 use antecedent_estimate::lagged_instrument::{
@@ -20,12 +26,15 @@ use antecedent_estimate::lagged_instrument::{
 
 use super::panel_link_path::effect_draws_posterior;
 use super::{
-    Arc, CausalError, Diagnostic, DiagnosticKind, DiagnosticSeverity, EffectEstimate, EstimatorId,
-    ExecutionContext, IdentifiedExecuteExtras, IdentifiedExecuteFinish, IdentifierId,
-    InferenceMode, Instant, OverlapPolicy, PhysicalExecutionPlan, Strategy, StudyResult, TableView,
-    TemporalDag, TemporalEffectQuery, effect_from_posterior, elapsed_ns,
+    Arc, CausalError, Diagnostic, DiagnosticKind, DiagnosticSeverity, EffectEstimate,
+    EstimationWorkspace, EstimatorId, ExecutionContext, IdentifiedExecuteExtras,
+    IdentifiedExecuteFinish, IdentifierId, InferenceMode, Instant, OverlapPolicy,
+    PhysicalExecutionPlan, RefutationRun, RefuteSuite, Strategy, StudyResult, TableView,
+    TabularData, TemporalDag, TemporalEffectQuery, TemporalRefitContext, effect_from_posterior,
+    elapsed_ns, temporal_refuter_average,
 };
 use crate::analysis::temporal_iv_identification::identify_temporal_instrument;
+use antecedent_core::VariableId;
 use antecedent_data::TimeSeriesData;
 
 /// First-stage F below which the lagged instrument is refused as weak.
@@ -166,13 +175,53 @@ impl super::Study {
                 )
             }
         };
-        let diagnostic = Diagnostic::new(
+        let mut diagnostics = vec![Diagnostic::new(
             "estimate.temporal.lagged_instrument",
             DiagnosticKind::Scientific,
             DiagnosticSeverity::Info,
             note,
-        );
-        Ok(self.finish_identified_execute(
+        )];
+        let refutations = if self.settings.refute == RefuteSuite::None {
+            Vec::new()
+        } else {
+            let refit = LaggedInstrumentRefit {
+                instrument: instrument.variable,
+                treatment: query.treatment,
+                outcome: query.outcome,
+                lag,
+                horizon,
+                delta,
+                bayesian: match &self.settings.inference {
+                    InferenceMode::Bayesian(cfg) => Some((cfg.prior_scale, cfg.n_draws)),
+                    InferenceMode::Frequentist => None,
+                },
+            };
+            let tabular = TabularData::new(data.storage().clone());
+            let average = temporal_refuter_average(query);
+            let mut workspace = EstimationWorkspace::default();
+            let outcomes = RefutationRun {
+                data: &tabular,
+                estimand: &estimand,
+                query: &average,
+                estimate: &estimate,
+                suite: self.settings.refute,
+                estimator: estimator_id.as_str(),
+                custom: &self.declared.custom_validators,
+                temporal: Some(TemporalRefitContext {
+                    indexer: &indexer,
+                    temporal_query: query,
+                    split: self.declared.split.as_ref(),
+                    kernel_policy: &ctx.kernel_policy,
+                    time_index: Some(data.time_index()),
+                    panel: None,
+                    gaps: false,
+                }),
+            }
+            .outcomes_with(Some(&refit), &mut workspace, None, ctx)?;
+            diagnostics.extend(super::validator_not_applicable_diagnostics(&outcomes));
+            antecedent_validate::ValidationSuite::reports_only(&outcomes)
+        };
+        let mut result = self.finish_identified_execute(
             IdentifiedExecuteFinish::new(
                 physical,
                 identification,
@@ -188,14 +237,155 @@ impl super::Study {
             .extras(IdentifiedExecuteExtras {
                 posterior,
                 n_draws,
-                diagnostics: Some(vec![diagnostic]),
+                diagnostics: Some(diagnostics),
                 estimate_provenance: Some((
                     Arc::from("estimate.temporal_lagged_instrument"),
                     Arc::from("estimate.temporal.lagged_instrument"),
                 )),
                 ..Default::default()
             }),
-        ))
+        );
+        result.refutations = refutations;
+        Ok(result)
+    }
+}
+
+/// Re-estimation of the lagged-instrument contrast on perturbed series rows, through the
+/// estimator that produced the original: the Wald contrast, or the posterior mean of the
+/// reduced-form ratio under the same prior and draw count.
+#[derive(Clone, Copy, Debug)]
+struct LaggedInstrumentRefit {
+    instrument: VariableId,
+    treatment: VariableId,
+    outcome: VariableId,
+    lag: usize,
+    horizon: usize,
+    delta: f64,
+    /// Prior scale and draw count of the Bayesian estimator; `None` for the Wald contrast.
+    bayesian: Option<(f64, usize)>,
+}
+
+impl LaggedInstrumentRefit {
+    /// The lag-aligned columns of a table: instrument at `t - lag`, treatment at `t`, outcome
+    /// `horizon` steps after the treatment.
+    fn aligned(
+        &self,
+        data: &TabularData,
+    ) -> Result<(Vec<f64>, Vec<f64>, Vec<f64>), antecedent_validate::ValidationError> {
+        let column = |id| {
+            TableView::float64_values(data, id).map_err(antecedent_validate::ValidationError::from)
+        };
+        let (z, t, y) = (column(self.instrument)?, column(self.treatment)?, column(self.outcome)?);
+        let rows = z.len().saturating_sub(self.horizon + self.lag);
+        let z = z[..rows].to_vec();
+        let t = t[self.lag..self.lag + rows].to_vec();
+        let y = y[self.lag + self.horizon..self.lag + self.horizon + rows].to_vec();
+        Ok((z, t, y))
+    }
+
+    /// The effect of already aligned rows. The sample is shifted by one row so that the
+    /// estimator's lag-one alignment pairs each instrument with its own aligned treatment and
+    /// outcome.
+    fn effect_of(
+        &self,
+        (z, t, y): (&[f64], &[f64], &[f64]),
+        seed: u64,
+    ) -> Result<(f64, f64, usize), antecedent_validate::ValidationError> {
+        let pad = |values: &[f64], front: bool| {
+            let mut out = Vec::with_capacity(values.len() + 1);
+            if front {
+                out.push(0.0);
+            }
+            out.extend_from_slice(values);
+            if !front {
+                out.push(0.0);
+            }
+            out
+        };
+        let (instrument, treatment, outcome) = (pad(z, false), pad(t, true), pad(y, true));
+        let sample = LaggedInstrumentSample {
+            instrument: &instrument,
+            treatment: &treatment,
+            outcome: &outcome,
+            lag: 1,
+        };
+        let failed = |error: antecedent_estimate::EstimationError| {
+            antecedent_validate::ValidationError::estimation_msg(error.to_string())
+        };
+        match self.bayesian {
+            None => {
+                let fit = fit_lagged_instrument(&sample, 0.0).map_err(failed)?;
+                Ok((
+                    fit.effect * self.delta,
+                    fit.homoskedastic_se * self.delta.abs(),
+                    fit.aligned_rows,
+                ))
+            }
+            Some((prior_sd, draws)) => {
+                let fit = fit_lagged_instrument_posterior(
+                    &sample,
+                    prior_sd,
+                    DrawSpec::new(draws, seed),
+                    0.0,
+                )
+                .map_err(failed)?;
+                let n = fit.effect_draws.len() as f64;
+                let mean = fit.effect_draws.iter().sum::<f64>() / n;
+                let variance =
+                    fit.effect_draws.iter().map(|d| (d - mean).powi(2)).sum::<f64>() / (n - 1.0);
+                Ok((mean * self.delta, variance.sqrt() * self.delta.abs(), fit.aligned_rows))
+            }
+        }
+    }
+}
+
+impl antecedent_validate::common::EffectRefit for LaggedInstrumentRefit {
+    fn refit(
+        &self,
+        data: &TabularData,
+        _extra_contemporaneous: &[VariableId],
+        ctx: &ExecutionContext,
+    ) -> Result<EffectEstimate, antecedent_validate::ValidationError> {
+        // Added contemporaneous covariates do not enter a just-identified Wald contrast: the
+        // instrument's exclusion and exogeneity, not an adjustment set, identify the effect.
+        let (z, t, y) = self.aligned(data)?;
+        let (effect, se, rows) = self.effect_of((&z, &t, &y), ctx.rng.master_seed())?;
+        Ok(EffectEstimate::new(
+            effect,
+            se,
+            antecedent_core::AssumptionSet::default(),
+            OverlapPolicy::ExplicitOverride,
+        )
+        .with_n_obs(u64::try_from(rows).unwrap_or(u64::MAX)))
+    }
+
+    fn prepare_aligned(
+        &self,
+        data: &TabularData,
+        ctx: &ExecutionContext,
+    ) -> Option<
+        Result<antecedent_validate::common::AlignedRefit, antecedent_validate::ValidationError>,
+    > {
+        let (z, t, y) = match self.aligned(data) {
+            Ok(columns) => columns,
+            Err(error) => return Some(Err(error)),
+        };
+        let rows = z.len();
+        let refit = Self { ..*self };
+        let seed = ctx.rng.master_seed();
+        // A block of the cube root of the aligned rows: the series rows are serially dependent
+        // and the contrast carries no dependence model of its own.
+        let block_length = ((rows as f64).cbrt().ceil() as usize).max(1);
+        Some(Ok(antecedent_validate::common::AlignedRefit {
+            rows,
+            block_length,
+            stand_in: None,
+            estimate: Box::new(move |map: &[usize]| {
+                let pick = |values: &[f64]| map.iter().map(|&i| values[i]).collect::<Vec<f64>>();
+                let (zs, ts, ys) = (pick(&z), pick(&t), pick(&y));
+                refit.effect_of((&zs, &ts, &ys), seed).ok().map(|(effect, _, _)| effect)
+            }),
+        }))
     }
 }
 

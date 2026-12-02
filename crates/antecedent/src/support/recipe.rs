@@ -602,6 +602,28 @@ mod tests {
     }
 
     #[test]
+    fn an_estimator_reached_through_a_construction_is_in_no_recipe_and_its_construction_exists() {
+        let constructions = super::super::construction_units();
+        for estimator in crate::strategy_table::EstimatorId::ALL.iter().copied() {
+            let Some(selection) = crate::strategy_table::construction_selection(estimator) else {
+                continue;
+            };
+            assert!(
+                axis_product()
+                    .filter_map(|cell| recipe(cell).ok())
+                    .all(|found| !found.estimators().contains(&estimator)),
+                "{estimator:?} is in a recipe"
+            );
+            let suffix = format!("#{}", selection.key);
+            assert!(
+                constructions.iter().any(|unit| unit.ends_with(&suffix)),
+                "{estimator:?}: no construction unit {}",
+                selection.key
+            );
+        }
+    }
+
+    #[test]
     fn every_refusal_names_a_registered_detail() {
         for refusal in RecipeRefusal::ALL {
             assert!(

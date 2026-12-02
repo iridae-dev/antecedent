@@ -46,8 +46,8 @@ impl std::fmt::Debug for CheckedBayesianTemporalClassEffectOperation {
 
 impl CheckedBayesianTemporalClassEffectOperation {
     /// Whether `study` is a coordinate this operation seals: a series pulse or
-    /// sustained effect on a fixed `TemporalCpdag` or `TemporalPag` under Bayesian
-    /// inference with the default point-estimate settings. The one-shot facade
+    /// sustained effect without effect modifiers on a fixed `TemporalCpdag` or `TemporalPag`
+    /// under Bayesian inference with the default point-estimate settings. The one-shot facade
     /// and the prepared sealer share this predicate.
     #[must_use]
     pub(crate) fn admits(study: &Study) -> bool {
@@ -60,6 +60,10 @@ impl CheckedBayesianTemporalClassEffectOperation {
             && matches!(study.settings.inference, InferenceMode::Bayesian(_))
             && study.point_validation()
             && query.policy.is_pulse_or_sustained()
+            // An effect-modified window is the class linear adjustment's under either
+            // inference mode (its estimator target); the Bayesian g-computation this operation
+            // seals takes no modifier, so the plan never binds it and the seal would decline.
+            && query.effect_modifiers.is_empty()
             && study
                 .declared
                 .estimator

@@ -45,6 +45,8 @@ pub use ids::{
     validate_response_pair, validate_static_pair,
 };
 use ids::{estimator_data, identifier_data};
+#[cfg_attr(not(test), allow(unused_imports, reason = "read by the recipe tests"))]
+pub(crate) use targets::construction_selection;
 pub use targets::{
     DesignTarget, EstimatorTarget, GraphScope, InferenceTarget, PolicyShape, RandomizedShape,
     ResponseShape, ScientificRefusal, Site, TemporalAccept, TemporalDesignShape,
