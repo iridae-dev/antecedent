@@ -2463,7 +2463,9 @@ crate::support::statement! {
 crate::support::statement! {
     operation: super::RouteCell::TemporalMediationDag,
     when: [crate::support::SupportInference::Frequentist],
-    states: "With zero replicates no SE is published.",
+    states: "With zero replicates no SE is published. The frequentist decomposition is compared \
+        with a frozen external oracle grid.",
+    reference: "assurance/verification/conformance/estimate/temporal_mediation_grid",
 }
 
 crate::support::statement! {

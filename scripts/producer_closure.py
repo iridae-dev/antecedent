@@ -32,8 +32,8 @@ What each record kind needs, and where its producer is found:
                 read by `assurance/measurement/measurement_source_groups.py`) with an assay
                 owned by the unit. Owed by a unit that publishes a product
                 (`publishes_product` in the unit index); a unit that publishes none owes none.
-  claim         exactly one claim of `assurance/support/claims.toml` selects the unit
-                (`scripts/check_claims.py`).
+  claim         the unit's claim is composed, and every operation its recipe runs states
+                something (`support::statement!`, `scripts/check_claims.py`).
   fuzz          a fuzz target attached to the surface that exists in `assurance/fuzz`.
   adversarial   an adversarial case attached to the surface whose test exists.
   operation     a proof check (Lean theorem, Aeneas theorem, Kani harness) or a test selector
@@ -144,7 +144,8 @@ class Facts:
     harness_problems: list[str] = field(default_factory=list)
     measurement: dict[tuple[str, str], list[str]] = field(default_factory=dict)
     orphan_assays: list[dict] = field(default_factory=list)
-    claims: dict[tuple[str, str], list[int]] = field(default_factory=dict)
+    # Unit -> the operations its recipe runs that state nothing (empty when all state).
+    claims: dict[tuple[str, str], list[str]] = field(default_factory=dict)
     claim_problems: list[str] = field(default_factory=list)
     surfaces: list[dict] = field(default_factory=list)
     fuzz_targets: set[str] = field(default_factory=set)
@@ -1107,9 +1108,9 @@ def gather(root: Path = ROOT) -> Facts:
             if key not in units:
                 facts.orphan_assays.append({"assay": assay, "owner": owner, "group": group["label"]})
 
-    matched, problems = check_claims.match(check_claims.load(root), units)
-    facts.claims = matched
-    facts.claim_problems = [p for p in problems if "matches no claim" not in p and ": matches claims" not in p]
+    unstated = check_claims.unstated(root)
+    facts.claims = {key: list(unstated.get(key, ())) for key in check_claims.claim_of(root)}
+    facts.claim_problems = [p for p in check_claims.problems(root) if ": states nothing, and " not in p]
 
     facts.surfaces = _surfaces(root)
     facts.fuzz_targets = set(sf.fuzz_targets(root))
@@ -1147,12 +1148,11 @@ def closure(facts: Facts) -> tuple[list[Gap], dict]:
                                 "publishes a product and no measurement group declares an assay it owns"))
         else:
             reasoned["no_measurement_owed"].append(f"{kind}:{ident}")
-        claimed = facts.claims.get(key, [])
-        if not claimed:
-            gaps.append(Gap("claim", kind, ident, "no_claim", "no claim selects it"))
-        elif len(claimed) > 1:
-            gaps.append(Gap("claim", kind, ident, "several_claims",
-                            "claims " + ", ".join(str(i + 1) for i in claimed)))
+        if key not in facts.claims:
+            gaps.append(Gap("claim", kind, ident, "no_claim", "no claim is composed for it"))
+        elif facts.claims[key]:
+            gaps.append(Gap("claim", kind, ident, "operation_unstated",
+                            "runs " + ", ".join(facts.claims[key]) + ", which states nothing"))
     for key in sorted(facts.indexed - facts.units):
         gaps.append(Gap("verification", key[0], key[1], "indexed_not_derived",
                         "the unit index lists a unit the generated unit files do not derive"))

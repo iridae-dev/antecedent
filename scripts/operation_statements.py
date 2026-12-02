@@ -571,17 +571,18 @@ def capability_claim(ident: str, root: Path = ROOT) -> tuple[dict, list[str]]:
 
 
 @cache
-def composed(root: Path = ROOT) -> tuple[dict[tuple[str, str], dict], tuple[str, ...]]:
-    """(kind, id) -> the composed claim of every reachable unit, and every operation a unit's
-    recipe runs that states nothing."""
+def composition(root: Path = ROOT) -> tuple[dict[tuple[str, str], dict],
+                                             dict[tuple[str, str], tuple[str, ...]]]:
+    """(kind, id) -> the composed claim of every reachable unit, and (kind, id) -> the
+    operations its recipe runs that state nothing (only units that run one)."""
     claims: dict[tuple[str, str], dict] = {}
-    missing: dict[str, set[str]] = {}
+    unstated: dict[tuple[str, str], tuple[str, ...]] = {}
 
     def keep(key: tuple[str, str], built: tuple[dict, list[str]]) -> None:
         claim, absent = built
         claims[key] = claim
-        for op in absent:
-            missing.setdefault(op, set()).add(f"{key[0]}:{key[1]}")
+        if absent:
+            unstated[key] = tuple(absent)
 
     for ident, unit in du.matrix(root).items():
         keep(("matrix", ident), matrix_claim(ident, unit, root))
@@ -591,6 +592,17 @@ def composed(root: Path = ROOT) -> tuple[dict[tuple[str, str], dict], tuple[str,
         keep(("graphless", ident), graphless_claim(ident, row, root))
     for ident in du.capabilities(root):
         keep(("capability", ident), capability_claim(ident, root))
+    return claims, unstated
+
+
+def composed(root: Path = ROOT) -> tuple[dict[tuple[str, str], dict], tuple[str, ...]]:
+    """(kind, id) -> the composed claim of every reachable unit, and every operation a unit's
+    recipe runs that states nothing."""
+    claims, unstated = composition(root)
+    missing: dict[str, set[str]] = {}
+    for key, ops in unstated.items():
+        for op in ops:
+            missing.setdefault(op, set()).add(f"{key[0]}:{key[1]}")
     gaps = tuple(f"{op}: states nothing, and {len(units)} unit(s) run it"
                  for op, units in sorted(missing.items()))
     return claims, gaps

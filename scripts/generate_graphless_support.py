@@ -1,11 +1,11 @@
-"""Generate the graphless claim table for Rust and the graphless support documentation.
+"""Generate the graphless support documentation.
 
-The graphless claims of `assurance/support/claims.toml` (each one's limitations and the two
-tests the public `GraphlessSupportStatus::Supported` names) become
-`crates/antecedent-io-core/src/support_graphless_data.rs`. The claims are text: support is the
-route's recipe and a current verification pass. The routes, their route cells and their run-time
-thresholds are the compiler's: `assurance/support/generated/graphless_units.toml`, written by
-`crates/antecedent/tests/matrix_recipes.rs`, is read for the documentation.
+The routes, their route cells and their run-time thresholds are the compiler's:
+`assurance/support/generated/graphless_units.toml`, written by
+`crates/antecedent/tests/matrix_recipes.rs`. A route's limitations are its claim, composed from
+its operation statement (`scripts/check_claims.py`, ADR 0034), and its evidence is the tests
+that declare its unit with `evidence_unit!`. The claims are text: support is the route's recipe
+and a current verification pass.
 """
 
 from __future__ import annotations
@@ -21,14 +21,11 @@ for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assuran
 
 
 import argparse
-import json
 
 from _repo import REPO_ROOT as ROOT
 from _repo import load_toml, source_url
 
-SOURCE = ROOT / "assurance/support/claims.toml"
 ROUTES = ROOT / "assurance/support/generated/graphless_units.toml"
-RUST = ROOT / "crates/antecedent-io-core/src/support_graphless_data.rs"
 DOC = ROOT / "docs/graphless-support-matrix.md"
 KEYS = ("family", "design", "method", "inference_claim")
 INTEGER_LIMITS = (
@@ -57,7 +54,6 @@ FLOAT_LOWER_LIMITS = (
     "min_first_stage_t",
 )
 FLOAT_UPPER_LIMITS = ("max_normalized_weight",)
-TEXT = ("known_truth_test", "retained_route_test", "limitations")
 BOOLEAN_REQUIREMENTS = (
     "requires_uncoupled_constraints",
     "requires_disjoint_nuisance_training",
@@ -69,22 +65,23 @@ BOOLEAN_REQUIREMENTS = (
 
 
 def load_rows() -> list[dict]:
-    """One row per graphless claim: its route key and its text."""
+    """One row per graphless route: its key, its composed limitations and the tests that
+    declare its unit."""
+    import check_claims
+    import producer_closure
+
+    claims = check_claims.claim_of(ROOT)
+    units = {("graphless", ":".join(unit[field] for field in KEYS))
+             for unit in load_toml(ROUTES).get("unit", [])}
+    producers, _ = producer_closure.declared_producers(ROOT, units)
     rows = []
-    seen: set[tuple[str, ...]] = set()
-    for claim in load_toml(SOURCE).get("claim", []):
-        for selector in claim.get("units") or []:
-            if selector.get("kind") != "graphless":
-                continue
-            key = tuple(selector[field] for field in KEYS)
-            if key in seen:
-                raise ValueError(f"duplicate graphless claim key: {key}")
-            seen.add(key)
-            row = {**dict(zip(KEYS, key)), **{field: claim.get(field) for field in TEXT}}
-            for field in TEXT:
-                if not isinstance(row[field], str) or not row[field].strip():
-                    raise ValueError(f"{key}: graphless claim has no {field}")
-            rows.append(row)
+    for _, ident in sorted(units):
+        claim = claims.get(("graphless", ident))
+        if claim is None or not claim.get("limitations"):
+            raise ValueError(f"{ident}: the graphless route has no composed claim")
+        tests = sorted({p.test for p in producers.get(("graphless", ident), []) if not p.unrunnable})
+        rows.append({**dict(zip(KEYS, ident.split(":"))), "limitations": claim["limitations"],
+                     "tests": tests})
     return sorted(rows, key=lambda row: tuple(row[field] for field in KEYS))
 
 
@@ -94,24 +91,6 @@ def load_routes() -> dict[tuple[str, ...], dict]:
         tuple(unit[field] for field in KEYS): unit
         for unit in load_toml(ROUTES).get("unit", [])
     }
-
-
-def rust(rows: list[dict]) -> str:
-    fields = (*KEYS, "known_truth_test", "retained_route_test", "limitations")
-    lines = [
-        "//! Generated from the graphless claims of `assurance/support/claims.toml`; do not edit by hand.",
-        "pub(crate) struct GraphlessClaimRow {",
-        *(f"    pub(crate) {field}: &'static str," for field in fields),
-        "}",
-        "pub(crate) const CLAIMS: &[GraphlessClaimRow] = &[",
-    ]
-    for row in rows:
-        lines.append("    GraphlessClaimRow {")
-        lines.extend(
-            f"        {field}: {json.dumps(row[field], ensure_ascii=False)}," for field in fields
-        )
-        lines.append("    },")
-    return "\n".join([*lines, "];", ""])
 
 
 def docs(rows: list[dict]) -> str:
@@ -136,9 +115,9 @@ def docs(rows: list[dict]) -> str:
     for claim in rows:
         row = {**claim, **routes.get(tuple(claim[field] for field in KEYS), {})}
         evidence = ", ".join(
-            f"[`{row[field].split('::')[-1]}`]({source_url(row[field].split('::')[0])})"
-            for field in ("known_truth_test", "retained_route_test")
-        )
+            f"[`{test.split('::')[-1]}`]({source_url(test.split('::')[0])})"
+            for test in row["tests"]
+        ) or "none declared"
         lines.append(
             "| "
             + " | ".join(
@@ -197,15 +176,12 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    rows = load_rows()
-    for target, expected in ((RUST, rust(rows)), (DOC, docs(rows))):
-        if args.check:
-            if not target.exists() or target.read_text(encoding="utf-8") != expected:
-                raise SystemExit(
-                    f"{target.relative_to(ROOT)} is stale; regenerate graphless support"
-                )
-        else:
-            target.write_text(expected, encoding="utf-8", newline="\n")
+    expected = docs(load_rows())
+    if args.check:
+        if not DOC.exists() or DOC.read_text(encoding="utf-8") != expected:
+            raise SystemExit(f"{DOC.relative_to(ROOT)} is stale; regenerate graphless support")
+    else:
+        DOC.write_text(expected, encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

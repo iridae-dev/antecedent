@@ -91,7 +91,7 @@ class MethodAssertions(unittest.TestCase):
                        "limitations": "One integer input.",
                    }}
             with patch("test_evidence.ROOT", root), patch.object(methods, "claim_rows", return_value=[
-                row, {**row, "registry": "assurance/support/claims.toml"},
+                row, {**row, "registry": "operation statements"},
                 {**row, "registry": "assurance/verification/records.toml", "known_truth_reference": {
                     **row["known_truth_reference"], "source": source + "::another_test",
                 }},

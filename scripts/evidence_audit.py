@@ -237,6 +237,7 @@ def claim_rows(root: Path) -> list[dict]:
                     ),
                 }
             )
+    claims.extend(composed_claim_rows(root))
     measurement_acceptance = {
         (path.relative_to(root).as_posix(), name)
         for path in root.glob("python/tests/test_*.py")
@@ -319,7 +320,32 @@ def software_fixture_claim_problems(claim: dict, fixture: dict) -> list[str]:
     return []
 
 
-MATRIX_CLAIMS = "assurance/support/claims.toml"
+# The claims composed from operation statements (ADR 0034) are audited under this registry name.
+MATRIX_CLAIMS = "operation statements"
+
+
+def composed_claim_rows(root: Path) -> list[dict]:
+    """A row per matrix unit's composed claim, keyed by the unit and carrying its cell."""
+    import check_claims
+    import derived_units as du
+
+    if not (root / du.RECIPES).is_file():
+        return []
+    rows = []
+    for (kind, ident), claim in sorted(check_claims.claim_of(root).items()):
+        if kind != "matrix" or "evidence_kind" not in claim:
+            continue
+        rows.append({
+            "key": f"{MATRIX_CLAIMS}::{kind}:{ident}",
+            "registry": MATRIX_CLAIMS,
+            "table": f"{kind}:{ident}",
+            "id": ident,
+            "evidence_kind": claim["evidence_kind"],
+            "limitations": claim.get("limitations", ""),
+            "cell": du.cell_of(ident),
+            "roles": evidence_roles(claim["evidence_kind"], None),
+        })
+    return rows
 
 
 def axis_coverage(claims: list[dict]) -> dict[str, dict[str, int]]:
@@ -331,12 +357,8 @@ def axis_coverage(claims: list[dict]) -> dict[str, dict[str, int]]:
     for claim in claims:
         if claim["registry"] != MATRIX_CLAIMS:
             continue
-        keys = {
-            f"{graph}/{inference}"
-            for selector in claim.get("units") or [] if selector.get("kind") == "matrix"
-            for graph in selector.get("graph_class", ["*"])
-            for inference in selector.get("inference", ["*"])
-        }
+        cell = claim.get("cell") or {}
+        keys = {f"{cell.get('graph_class', '*')}/{cell.get('inference', '*')}"}
         for key in sorted(keys):
             row = table.setdefault(key, {"rows": 0, "verification": 0, "software_only": 0})
             row["rows"] += 1

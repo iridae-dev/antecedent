@@ -5,7 +5,8 @@
 //! `route_lowerings!`, the estimators a recipe admits ([`crate::EstimatorId`]), the
 //! constructions ([`super::Construction`]), the graphless routes ([`super::GraphlessRoute`]),
 //! the capability units a lowering row names and the raw native products. Each statement
-//! sits next to the code of its operation.
+//! sits next to the code of its operation. An estimator without a statement states its
+//! variant doc.
 //!
 //! `scripts/check_claims.py` reads the statements and composes a unit's claim from the
 //! statements of the operations its recipe runs (`assurance/support/generated/*.toml`). It

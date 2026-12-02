@@ -1,8 +1,8 @@
 # Capability records: what each capability is built from and how it is checked, beside the
 # compiled route it runs under. A record is not a unit and states no support: a unit is what the
-# compiler lowers (assurance/support/generated/capability_units.toml), what it claims is its claim
-# in assurance/support/claims.toml, and its support is a recipe plus a current verification
-# pass. A record whose id no compiled route runs under is operation assurance (its checks are
+# compiler lowers (assurance/support/generated/capability_units.toml), what it claims is composed
+# from the statement beside its lowering (ADR 0034), and its support is a recipe plus a current
+# verification pass. A record whose id no compiled route runs under is operation assurance (its checks are
 # kept here) or, when it states a `closed_question`, a capability not built yet; its claim text
 # stays on the record. Routes listed below are entry points, never a support count of their own.
 #

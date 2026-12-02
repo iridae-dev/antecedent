@@ -19,7 +19,6 @@ from gate_retained_routes import ANALYSIS, ROOT, SRC, retained_route_problems
 COPIED_FILES = (
     "assurance/support/supported_routes.toml",
     "contract/reason_codes.toml",
-    "assurance/support/claims.toml",
     "assurance/support/generated/matrix_recipes.toml",
     "assurance/support/generated/graphless_units.toml",
     "assurance/support/generated/capability_units.toml",

@@ -2,8 +2,8 @@
 //!
 //! The consumer here reads the frozen route inventory of the published predecessor
 //! (`tests/fixtures/previous_release_route_inventory.toml`) and the units the compiler lowers
-//! (`assurance/support/generated/*.toml`, with the graphless claims of
-//! `assurance/support/claims.toml`) as plain text, with no use of the inventory parsers elsewhere
+//! (`assurance/support/generated/*.toml`, and the test sources a previous graphless route cites)
+//! as plain text, with no use of the inventory parsers elsewhere
 //! in the workspace. The inventory's `[[route]]` records are the previous-release routes; the
 //! current methods are the units: one per admitted estimator and inference of a coordinate with a
 //! compile recipe, and one per previous route that is an entry point of an admitted estimator, a
@@ -179,9 +179,8 @@ fn routes_and_methods() -> (Vec<Route>, Vec<CurrentMethod>) {
         })
         .collect();
 
-    // Graphless routes, by the route id they extend or the retained test their claim names.
+    // Graphless routes, by the route id they extend or the retained test that still exists.
     let rows = tables(&read("assurance/support/generated/graphless_units.toml"), "[[unit]]");
-    let claims = tables(&read("assurance/support/claims.toml"), "[[claim]]");
     let graphless_ids: Vec<String> = rows
         .iter()
         .map(|r| {
@@ -190,12 +189,18 @@ fn routes_and_methods() -> (Vec<Route>, Vec<CurrentMethod>) {
         })
         .collect();
     // A retained test moved beside the assertions of its file keeps its name: the previous
-    // inventory cites `<stem>.rs::name`, the current one `<stem>_engineering.rs::name`.
-    let graphless_tests: BTreeSet<String> = claims
-        .iter()
-        .filter_map(|r| value(r, "retained_route_test"))
-        .map(|test| test.replacen("_engineering.rs::", ".rs::", 1))
-        .collect();
+    // inventory cites `<stem>.rs::name`, the tree may hold it in `<stem>_engineering.rs`.
+    let retained_test_exists = |test: &str| -> bool {
+        let Some((path, name)) = test.split_once("::") else {
+            return false;
+        };
+        let engineering = format!("{}_engineering.rs", path.strip_suffix(".rs").unwrap_or(path));
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        [path, engineering.as_str()].iter().any(|candidate| {
+            std::fs::read_to_string(root.join(candidate))
+                .is_ok_and(|text| text.contains(&format!("fn {name}(")))
+        })
+    };
     // Capability units a compiled route or a raw native product runs under.
     let lowered = read("assurance/support/generated/capability_units.toml");
     let supported_records: BTreeSet<String> = lowered
@@ -223,7 +228,7 @@ fn routes_and_methods() -> (Vec<Route>, Vec<CurrentMethod>) {
                 named.is_some()
             }
             "graphless" => {
-                route.retained_route_test.as_ref().is_some_and(|t| graphless_tests.contains(t))
+                route.retained_route_test.as_deref().is_some_and(retained_test_exists)
                     || graphless_ids
                         .iter()
                         .any(|g| route.id == *g || route.id.starts_with(&format!("{g}.")))

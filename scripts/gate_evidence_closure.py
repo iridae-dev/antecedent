@@ -342,7 +342,8 @@ def declares_measurement(row: dict, measured: bool = False, reason: str | None =
 
 
 def has_check(row: dict) -> bool:
-    """The unit states a claim (`assurance/support/claims.toml`). A unit owes verification
+    """The unit states a claim, composed from the statements of the operations it runs
+    (`scripts/check_claims.py`). A unit owes verification
     because the compiler lowers it; its claim says what the verification checks."""
     return bool(row.get("estimand") and row.get("limitations"))
 

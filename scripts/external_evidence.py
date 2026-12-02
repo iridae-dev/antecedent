@@ -3,9 +3,10 @@
 
 Two kinds are kept apart and never merged:
 
-* **cell-level**: the claim of the cell (`assurance/support/claims.toml`) states
-  `evidence_kind = "frozen_external_oracle"`: its verification compares the cell's
-  output with a pinned upstream run, the claim's `reference`.
+* **cell-level**: the claim of the cell, composed from the statements of the operations it
+  runs (`scripts/check_claims.py`), has `evidence_kind = "frozen_external_oracle"` because a
+  statement it composes names a `reference`: its verification compares the cell's output with
+  that pinned upstream run.
 * **component-level**: a component the cell's execution ran is checked against
   an external oracle elsewhere. The components come from
   `assurance/support/supported_routes.toml`, which the supported compiler test generates from

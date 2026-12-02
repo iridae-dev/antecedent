@@ -40,7 +40,6 @@ from route_behaviour import route_status
 
 ROOT = Path(os.environ.get("RELEASE_CLAIMS_ROOT", REPO))
 RECORDS = "assurance/support/capability_records.toml"
-CLAIMS = "assurance/support/claims.toml"
 COVERAGE = "assurance/measurement/records.toml"
 SNAPSHOT_DIR = "release/release_snapshots"
 CELLS_BEGIN = "<!-- generated:release-claims:cells:begin -->"
@@ -193,19 +192,21 @@ def snapshot_ids(root: Path, skip: str | None = None) -> set[str]:
 
 
 def capability_claims(root: Path) -> dict[str, dict]:
-    """Capability unit id -> the text of its claim (`assurance/support/claims.toml`)."""
-    path = root / CLAIMS
-    if not path.is_file():
-        return {}
+    """Capability unit id -> the question, graph class and guarantee its statements give
+    (`support::statement!`, ADR 0034)."""
+    import operation_statements
+
     out = {}
-    for claim in _repo.load_toml(path).get("claim", []):
-        for selector in claim.get("units") or []:
-            if selector.get("kind") == "capability":
-                out[selector["id"]] = {
-                    "consumer_question": claim.get("question", ""),
-                    "graph_class": claim.get("graph_class", ""),
-                    "guarantee": claim.get("guarantee", ""),
-                }
+    for (kind, ident), found in operation_statements.by_operation(root).items():
+        if kind != "capability":
+            continue
+        text = {name: " ".join(s.text[name] for s in found if s.text.get(name))
+                for name in ("question", "graph_class", "guarantee")}
+        out[ident] = {
+            "consumer_question": text["question"],
+            "graph_class": text["graph_class"],
+            "guarantee": text["guarantee"],
+        }
     return out
 
 

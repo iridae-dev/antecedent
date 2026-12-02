@@ -36,7 +36,7 @@ def facts(**overrides) -> pc.Facts:
         verification={MATRIX: [pc.Producer("t.rs::a", "traced:returned")],
                       CAPABILITY: [pc.Producer("t.rs::b", "declared")]},
         measurement={MATRIX: ["g: a"], CAPABILITY: ["g: b"]},
-        claims={MATRIX: [0], CAPABILITY: [1]},
+        claims={MATRIX: [], CAPABILITY: []},
         surfaces=[
             {"id": "entry:demo::run", "kind": "entry", "units": 2, "fuzz": ["f"], "cases": ["c"]},
             {"id": "boundary:demo::m", "kind": "boundary", "units": 2, "fuzz": ["f"], "cases": ["c"]},
@@ -84,10 +84,10 @@ class ClosureMutationTest(unittest.TestCase):
         self.assertNotIn(("measurement", CAPABILITY[1], "no_producer"), categories(f))
         self.assertEqual(pc.closure(f)[1]["no_measurement_owed"], ["capability:demo.unit"])
 
-    def test_a_unit_needs_exactly_one_claim(self):
-        self.assertIn(("claim", MATRIX[1], "no_claim"), categories(facts(claims={CAPABILITY: [1]})))
-        self.assertIn(("claim", MATRIX[1], "several_claims"),
-                      categories(facts(claims={MATRIX: [0, 2], CAPABILITY: [1]})))
+    def test_a_unit_needs_a_claim_composed_from_stated_operations(self):
+        self.assertIn(("claim", MATRIX[1], "no_claim"), categories(facts(claims={CAPABILITY: []})))
+        self.assertIn(("claim", MATRIX[1], "operation_unstated"),
+                      categories(facts(claims={MATRIX: ["route StaticAteDag"], CAPABILITY: []})))
 
     def test_a_surface_without_fuzz_or_cases_is_a_gap(self):
         f = facts()
