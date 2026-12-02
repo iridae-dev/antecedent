@@ -47,6 +47,10 @@ allocation/memory contracts, and owning crates.
 | Randomized interference MC | `antecedent-estimate` / `antecedent-stats` | `response_interference` | [response_interference.md](https://github.com/iridae-dev/antecedent/blob/v3.1.0/benches/baselines/response_interference.md) | `AssignmentSampler` buffer reuse; O(n+clusters)/draw; validate network once |
 | Temporal Pulse / Sustained without replicates | `antecedent-estimate` / `antecedent` | `temporal_zero_replicates` | [temporal_zero_replicates.md](https://github.com/iridae-dev/antecedent/blob/v3.1.0/benches/baselines/temporal_zero_replicates.md) | Dependence-aware block length (score refits + Politis–White scans, O(n^1.5)) only when replicates are drawn; the rule length otherwise; refuters reuse the published length |
 | Transport identify / catalog / eval / bootstrap | `antecedent` / `antecedent-identify` / `antecedent-expr` | `transport` | [transport.md](https://github.com/iridae-dev/antecedent/blob/v3.1.0/benches/baselines/transport.md) | Identification by graph width and district count; catalog search by regime count; exact evaluation by joint cardinality; empirical-table bootstrap cost. Inspection stays off this path. |
+| Recipe resolution / route selection | `antecedent` | `user_path` (`recipe_axis_product_enumerate`, `recipe_resolve_all_coordinates`, `recipe_classify_all_coordinates`, `recipe_supported_cells_enumerate`, `recipe_construction_units_enumerate`, `recipe_coordinate/<family>`) | [compiled_routes.md](https://github.com/iridae-dev/antecedent/blob/v3.1.0/benches/baselines/compiled_routes.md) | Data-free: `support::recipe` resolves every axis coordinate (the product of the query, graph-class, matrix-structure, inference and validation axes, 4,320 today) without data; one representative coordinate per route family; the route a study runs on its data is read by `Study::compile` (`route_family/*/compile`). No allocation assertion |
+| Compile plus execute per route family | `antecedent` | `user_path` (`route_family/{static_adjustment,temporal,mediation,gcm_attribution,graph_posterior,graphless,construction}/{compile,study_run,compiled_execution}`) | [compiled_routes.md](https://github.com/iridae-dev/antecedent/blob/v3.1.0/benches/baselines/compiled_routes.md) | One representative study per family through `Study::compile`, `Study::run` and `CompiledExecution::run`; fixture built outside the timed loop; the lowered route is printed once per family. `construction` is the mechanism-refit bootstrap of a change attribution |
+| Replicate and draw loops | `antecedent` | `user_path` (`replicates/{ate_bootstrap,temporal_bootstrap,graph_posterior_bootstrap,attribution_bootstrap,ate_laplace_draws,graph_posterior_conjugate_draws,attribution_bayesian_draws}/{small,medium}`) | [compiled_routes.md](https://github.com/iridae-dev/antecedent/blob/v3.1.0/benches/baselines/compiled_routes.md) | Throughput is the replicate or draw count, so the per-replicate cost reads directly. `attribution_bootstrap` and `attribution_bayesian_draws` run `attribute_replicates` (bootstrap counts and Dirichlet row weights) and the `mechanism_refit_reference` of the checked attribution |
+| Compiler overhead vs raw estimator | `antecedent` | `user_path` (`compiler_overhead/{raw_prepare,raw_fit_bootstrap<R>,compiled_compile,compiled_prepare,compiled_estimate_prepared,compiled_estimate_retained,compiled_study_run,compiled_execution_run}`) | [compiled_routes.md](https://github.com/iridae-dev/antecedent/blob/v3.1.0/benches/baselines/compiled_routes.md) | The same propensity-weighting bootstrap fit through `PropensityWeighting::fit` and through each stage of the compiled path; the difference is what the compiler adds. Raw fit reuses `PropensityEstimationWorkspace` (asserted in `propensity_bootstrap`) |
 | Cross-fitted neural nuisances | `antecedent-learn` (feature `ml-neural`) | (example) `neural_crossfit_benchmark` | [neural_crossfit.md](https://github.com/iridae-dev/antecedent/blob/v3.1.0/benches/baselines/neural_crossfit.md) | Fold assignment plus each fit-and-predict pass, including the Burn adapter's fold materialization and prediction transfer back to row order; a timing baseline, not a Criterion gate |
 
 ## Smoke commands
@@ -76,11 +80,16 @@ cargo bench -p antecedent-counterfactual --bench counterfactual_batch -- --test
 cargo bench -p antecedent-model --bench policy_sampling -- --test
 cargo bench -p antecedent-model --bench noise_replay -- --test
 cargo bench -p antecedent --bench staged_handle -- --test
+cargo bench -p antecedent --bench user_path -- --test
 cargo bench -p antecedent --bench temporal_zero_replicates -- --test
 cargo bench -p antecedent --bench transport -- --test
 ```
 
-Absolute timings in baseline files are machine-class references (Apple M1).
+Absolute timings in baseline files are machine-class references (Apple M1). A record whose
+numbers no longer describe the code path carries `reestablish = true` and a
+`reestablish_reason` in `benches/baselines/baselines.toml`; `python3
+scripts/gate_hot_path_baselines.py --reestablish` lists them. The marker never fails the gate;
+re-measuring a record replaces its numbers and removes the marker.
 CI does not compare absolute timings with them: `scripts/gate_hot_path_baselines.py` checks only
 that each linked baseline file exists and records a wall time or the statement "none
 published", because shared runners cannot enforce M1 times. Comparing
@@ -125,6 +134,14 @@ How to read it alongside the Arrow CDI row above:
 - **pandas** is correct and convenient, but `as_columns` / `to_f64` copies;
   avoid re-wrapping the same frame on every click in a tight loop when
   ingest shows up as a large share of `total_ms`.
+
+Besides the two ingest workloads, the script times the compiled routes through the Python
+API on the same fixed fixtures (`--workload routes`, included in `both`): static adjustment,
+temporal pulse, mediation, change attribution (fitted model, Bayesian draws and bootstrap
+replicates), graph posterior and the graphless association. Each reports `prepare_ms`
+(`ant.prepare`), `estimate_ms` (`estimate()` on the prepared handle) and `total_ms`
+(`ant.analyze`), which mirror the Rust `route_family` and `replicates` groups, so the Python
+overhead of a route reads as `total_ms` less the matching Criterion time.
 
 This script does not replace Criterion baselines or latency-tier tests.
 

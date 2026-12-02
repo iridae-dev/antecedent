@@ -5,6 +5,14 @@ confounded average effect (600 rows) and a ``PCMCI`` discovery (200 rows). Each 
 median conversion time, the median end-to-end time and their difference. The script asserts
 only that the answers are finite; it makes no scientific claim.
 
+``--workload routes`` (or ``all``) also times the compiled routes through the Python API, one
+fixed fixture per route family of the Rust ``user_path`` bench: static adjustment, temporal
+pulse, mediation, change attribution (fitted model, Bayesian draws, bootstrap replicates),
+graph posterior and the graphless association. Each route reports the median ``ant.prepare``
+time, the median ``estimate()`` time on the prepared handle and the median ``ant.analyze``
+time, so the Python cost of a route reads against the Rust ``route_family`` and ``replicates``
+groups.
+
 Absolute timings vary with the machine and its load; compare formats on one machine. pandas
 and pyarrow are optional, and a missing one is skipped.
 
@@ -12,6 +20,7 @@ Usage::
 
     python examples/python/bench_python_overhead.py
     python examples/python/bench_python_overhead.py --smoke
+    python examples/python/bench_python_overhead.py --workload routes
 """
 
 from __future__ import annotations
@@ -27,6 +36,8 @@ from typing import Any
 import antecedent
 import numpy as np
 from antecedent._data import as_columns, try_as_arrow_c_columns
+from antecedent.descriptive import Association
+from antecedent.outcomes import require_success
 
 # Small fixtures, so conversion cost is visible beside the native work.
 _N_ANALYZE = 600
@@ -172,6 +183,218 @@ def run_bench(
     return rows
 
 
+@dataclass(frozen=True)
+class RouteRow:
+    """One compiled route through the Python API."""
+
+    route: str
+    iters: int
+    prepare_ms: float
+    estimate_ms: float
+    total_ms: float
+
+    def as_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class RouteCase:
+    """Everything ``prepare`` and ``analyze`` need for one route, minus the execution."""
+
+    name: str
+    data: Mapping[str, np.ndarray]
+    declarations: Mapping[str, Any]
+
+
+def _mediation_dict(n: int, seed: int = _SEED) -> dict[str, np.ndarray]:
+    rng = np.random.default_rng(seed)
+    t = (rng.random(n) < 0.45).astype(np.float64)
+    m = 0.3 + 0.9 * t + 0.3 * rng.normal(size=n)
+    y = 1.0 + 0.7 * t + 1.4 * m + 0.3 * rng.normal(size=n)
+    return {"t": t, "m": m, "y": y}
+
+
+def _two_period_dict(n: int, seed: int = _SEED) -> dict[str, np.ndarray]:
+    rng = np.random.default_rng(seed)
+    x = rng.normal(size=n)
+    shift = np.where(np.arange(n) < n // 2, 1.0, 6.0)
+    return {"x": x, "y": shift + 2.0 * x + 0.5 * rng.normal(size=n)}
+
+
+def _line_dict(n: int, seed: int = _SEED) -> dict[str, np.ndarray]:
+    rng = np.random.default_rng(seed)
+    x = rng.normal(size=n)
+    return {"y": 1.0 + 2.0 * x + 0.3 * rng.normal(size=n), "x": x}
+
+
+def route_cases(*, replicates: int = 8, draws: int = 16, rows: int = _N_ANALYZE) -> list[RouteCase]:
+    """One case per route family, mirroring the Rust ``route_family`` and ``replicates`` groups."""
+    ant = antecedent
+    ate = ant.AverageEffect(treatment="t", outcome="y")
+    confounded = _confounded_dict(rows)
+    two_period = _two_period_dict(rows)
+    change = ant.ChangeAttribution(
+        "y",
+        baseline_start=0,
+        baseline_end=rows // 2,
+        comparison_start=rows // 2,
+        comparison_end=rows,
+    )
+    xy = ant.Dag.from_edges(["x", "y"], [("x", "y")])
+    names = ["t", "y", "z"]
+    posterior = ant.discovery.GraphPosterior.from_graphs(
+        names,
+        [0.6, 0.4],
+        [
+            ant.Dag.from_edges(names, [("t", "y")]),
+            ant.Dag.from_edges(names, [("z", "t"), ("z", "y"), ("t", "y")]),
+        ],
+    )
+    return [
+        RouteCase(
+            "static_adjustment",
+            confounded,
+            dict(graph=_EDGES, query=ate, inference=ant.Frequentist(bootstrap=0), refute=False),
+        ),
+        RouteCase(
+            "ate_bootstrap",
+            confounded,
+            dict(
+                graph=_EDGES,
+                query=ate,
+                inference=ant.Frequentist(bootstrap=replicates),
+                refute=False,
+            ),
+        ),
+        RouteCase(
+            "ate_laplace_draws",
+            confounded,
+            dict(
+                graph=_EDGES,
+                query=ate,
+                inference=ant.Bayesian(backend="laplace", n_draws=draws),
+                refute=False,
+            ),
+        ),
+        RouteCase(
+            "temporal_pulse",
+            _pcmci_dict(rows),
+            dict(
+                graph=ant.TemporalDag.from_lagged_edges(["x", "y"], [("x", 1, "y", 0)]),
+                query=ant.PulseEffect(
+                    treatment="x", outcome="y", treatment_lag=1, horizon_steps=1
+                ),
+                inference=ant.Frequentist(bootstrap=0),
+                refute=False,
+            ),
+        ),
+        RouteCase(
+            "mediation",
+            _mediation_dict(rows),
+            dict(
+                graph=[("t", "m"), ("t", "y"), ("m", "y")],
+                query=ant.MediationEffect("t", "y", mediators=["m"], contrast="mediated"),
+                inference=ant.Frequentist(bootstrap=0),
+                refute=False,
+            ),
+        ),
+        RouteCase(
+            "gcm_attribution",
+            two_period,
+            dict(graph=xy, query=change, inference=ant.Frequentist(bootstrap=0)),
+        ),
+        RouteCase(
+            "attribution_bootstrap",
+            two_period,
+            dict(graph=xy, query=change, inference=ant.Frequentist(bootstrap=replicates)),
+        ),
+        RouteCase(
+            "attribution_bayesian_draws",
+            two_period,
+            dict(
+                graph=xy,
+                query=change,
+                inference=ant.Bayesian(backend="conjugate", n_draws=draws),
+            ),
+        ),
+        RouteCase(
+            "graph_posterior",
+            confounded,
+            dict(
+                discovery=posterior,
+                query=ate,
+                inference=ant.Frequentist(bootstrap=0),
+                refute="none",
+            ),
+        ),
+        RouteCase(
+            "graphless_association",
+            _line_dict(rows),
+            dict(query=Association("y", "x"), refute="none"),
+        ),
+    ]
+
+
+def run_routes(
+    *, iters: int = 5, warmup: int = 1, cases: list[RouteCase] | None = None
+) -> list[RouteRow]:
+    """Time ``prepare``, ``estimate`` on the prepared handle and ``analyze`` for each route."""
+    rows: list[RouteRow] = []
+    for case in cases if cases is not None else route_cases():
+        declarations = dict(case.declarations)
+        data = dict(case.data)
+
+        def execution() -> Any:
+            return antecedent.Execution(seed=1)
+
+        def prepare(declarations: dict[str, Any] = declarations, data: Any = data) -> Any:
+            return require_success(
+                antecedent.prepare(data, execution=execution(), **declarations)
+            )
+
+        def analyze(declarations: dict[str, Any] = declarations, data: Any = data) -> Any:
+            return require_success(
+                antecedent.analyze(data, execution=execution(), **declarations)
+            )
+
+        prepared = prepare()
+
+        def estimate(prepared: Any = prepared) -> Any:
+            return require_success(prepared.estimate())
+
+        rows.append(
+            RouteRow(
+                route=case.name,
+                iters=iters,
+                prepare_ms=round(_median_ms(prepare, iters, warmup), 3),
+                estimate_ms=round(_median_ms(estimate, iters, warmup), 3),
+                total_ms=round(_median_ms(analyze, iters, warmup), 3),
+            )
+        )
+    return rows
+
+
+def format_route_table(rows: list[RouteRow]) -> str:
+    headers = ("route", "iters", "prepare_ms", "estimate_ms", "total_ms")
+    body = [
+        (r.route, str(r.iters), f"{r.prepare_ms:.3f}", f"{r.estimate_ms:.3f}", f"{r.total_ms:.3f}")
+        for r in rows
+    ]
+    widths = [max(len(h), *(len(row[i]) for row in body)) for i, h in enumerate(headers)]
+    lines = [
+        " ".join(h.ljust(widths[i]) for i, h in enumerate(headers)),
+        " ".join("-" * widths[i] for i in range(len(headers))),
+    ]
+    for row in body:
+        lines.append(" ".join(row[i].ljust(widths[i]) for i in range(len(headers))))
+    lines.append("")
+    lines.append(
+        "total_ms is one analyze (prepare plus estimate); compare with the Rust "
+        "route_family and replicates groups. Not a merge gate."
+    )
+    return "\n".join(lines)
+
+
 def format_table(rows: list[TimingRow]) -> str:
     headers = ("workload", "format", "iters", "ingest_ms", "total_ms", "native_est_ms")
     body = [
@@ -212,9 +435,10 @@ def main(argv: list[str] | None = None) -> list[TimingRow]:
     parser.add_argument("--warmup", type=int, default=None, help="warmup iterations per cell")
     parser.add_argument(
         "--workload",
-        choices=("analyze", "pcmci", "both"),
+        choices=("analyze", "pcmci", "both", "routes", "all"),
         default="both",
-        help="which fixed workload(s) to time",
+        help="which fixed workload(s) to time: the ingest workloads (`both`), the compiled "
+        "routes (`routes`) or all of them",
     )
     args = parser.parse_args(argv)
     if args.smoke:
@@ -227,12 +451,18 @@ def main(argv: list[str] | None = None) -> list[TimingRow]:
     if args.warmup is not None and args.smoke:
         warmup = args.warmup
     workloads: tuple[str, ...]
-    if args.workload == "both":
+    if args.workload in ("both", "all"):
         workloads = ("analyze", "pcmci")
+    elif args.workload == "routes":
+        workloads = ()
     else:
         workloads = (args.workload,)
-    rows = run_bench(iters=iters, warmup=warmup, workloads=workloads)
-    print(format_table(rows))
+    rows = run_bench(iters=iters, warmup=warmup, workloads=workloads) if workloads else []
+    if rows:
+        print(format_table(rows))
+    if args.workload in ("routes", "all"):
+        route_iters = 1 if args.smoke else max(1, iters // 5)
+        print(format_route_table(run_routes(iters=route_iters, warmup=0 if args.smoke else 1)))
     return rows
 
 

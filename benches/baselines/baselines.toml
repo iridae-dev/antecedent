@@ -7,6 +7,8 @@ schema = 1
 id = "adjustment"
 title = "Adjustment search benchmark baseline"
 required = true
+reestablish = true
+reestablish_reason = "359 commits to antecedent-identify since the recorded commit; the timings predate them"
 established = "2026-07-21"
 machine_class = "Apple M1 Max (arm64), 64 GB"
 commit = "e4dfb921"
@@ -77,6 +79,8 @@ context = "Gate: mean ≤ **226.4 µs** (20% over 188.7 µs)."
 id = "ci_orientation"
 title = "CI / orientation / kNN baselines"
 required = true
+reestablish = true
+reestablish_reason = "487 commits to antecedent-stats, antecedent-discovery since the recorded commit; the timings predate them"
 established = "2026-07-21"
 machine_class = "Apple M1 (arm64), 64 GB"
 commit = "ab88e55b"
@@ -238,6 +242,8 @@ context = "| global_rescan_n128 | **558 µs** |"
 id = "counterfactual_batch"
 title = "Linear-Gaussian counterfactual baselines"
 required = true
+reestablish = true
+reestablish_reason = "79 commits to antecedent-counterfactual since the recorded commit; the timings predate them"
 established = "2026-08-18"
 established_note = "(the date this file was first committed; the measurement date was not written down)"
 machine_class = "not recorded; docs/hot_paths.md describes these baselines as Apple M1 class references"
@@ -340,6 +346,8 @@ context = "| counterfactual_predict_n100_unit_rows | ≤ **1.39 µs** |"
 id = "design_state"
 title = "design / state baselines"
 required = true
+reestablish = true
+reestablish_reason = "399 commits to antecedent-design, antecedent-state since the recorded commit; the timings predate them"
 established = "2026-07-14"
 established_note = "(the date this file was first committed; the measurement date was not written down)"
 machine_class = "not recorded; docs/hot_paths.md describes these baselines as Apple M1 class references"
@@ -384,6 +392,8 @@ context = "| state_append_invalidate_ols | < 20 ms / iter |"
 id = "dseparation"
 title = "d-separation benchmark baseline"
 required = true
+reestablish = true
+reestablish_reason = "115 commits to antecedent-graph since the recorded commit; the timings predate them"
 established = "2026-07-21"
 machine_class = "Apple M1 Max (arm64), 64 GB"
 commit = "6b309cd2"
@@ -455,6 +465,8 @@ context = "| `dsep_dense_n80` | **8.30 µs** | 8.28–8.31 µs | **9.96 µs** |"
 id = "gather"
 title = "Sample gather benchmark baseline"
 required = true
+reestablish = true
+reestablish_reason = "66 commits to antecedent-kernels since the recorded commit; the timings predate them"
 established = "2026-07-21"
 machine_class = "Apple M1 Max (arm64), 64 GB"
 commit = "c9db53a0"
@@ -533,6 +545,8 @@ context = ". Gate: mean ≤ **10.04 µs** (20% over 8.37 µs)."
 id = "graph_traversal"
 title = "Graph traversal benchmark baseline"
 required = true
+reestablish = true
+reestablish_reason = "115 commits to antecedent-graph since the recorded commit; the timings predate them"
 established = "2026-07-21"
 machine_class = "Apple M1 Max (arm64), 64 GB"
 commit = "88dfb155"
@@ -603,6 +617,8 @@ context = "Gate: mean ≤ **31.51 µs** (20% over 26.26 µs)."
 id = "hmc"
 title = "HMC GLM baselines"
 required = true
+reestablish = true
+reestablish_reason = "149 commits to antecedent-prob since the recorded commit; the timings predate them"
 established = "2026-08-18"
 established_note = "(the date this file was first committed; the measurement date was not written down)"
 machine_class = "not recorded; docs/hot_paths.md describes these baselines as Apple M1 class references"
@@ -677,6 +693,8 @@ context = "Gate: mean ≤ **121.49 µs** (20% over 101.24 µs)."
 id = "kernel_reductions"
 title = "Kernel reductions benchmark baseline"
 required = true
+reestablish = true
+reestablish_reason = "66 commits to antecedent-kernels since the recorded commit; the timings predate them"
 established = "2026-07-22"
 machine_class = "Apple M1 Max (arm64), 64 GB"
 commit = "9deef739"
@@ -858,6 +876,8 @@ context = "| accumulate_contingency_n10k | ≤ **7.06 µs** |"
 id = "laplace_glm"
 title = "Laplace GLM baselines"
 required = true
+reestablish = true
+reestablish_reason = "149 commits to antecedent-prob since the recorded commit; the timings predate them"
 established = "2026-08-18"
 established_note = "(the date this file was first committed; the measurement date was not written down)"
 machine_class = "not recorded; docs/hot_paths.md describes these baselines as Apple M1 class references"
@@ -915,6 +935,8 @@ context = "- `laplace_gaussian_n500_p3`: **21.22 µs** (Criterion mean, CI 21.19
 id = "matching"
 title = "Matching index baselines"
 required = true
+reestablish = true
+reestablish_reason = "330 commits to antecedent-stats since the recorded commit; the timings predate them"
 established = "2026-07-13"
 established_note = "(the date this file was first committed; the measurement date was not written down)"
 machine_class = "not recorded; docs/hot_paths.md describes these baselines as Apple M1 class references"
@@ -952,6 +974,8 @@ Numeric wall-time gate: none published (reuse / `--test` smoke only).
 id = "mcmc_stats"
 title = "MCMC diagnostics baselines"
 required = true
+reestablish = true
+reestablish_reason = "149 commits to antecedent-prob since the recorded commit; the timings predate them"
 established = "2026-08-18"
 established_note = "(the date this file was first committed; the measurement date was not written down)"
 machine_class = "not recorded; docs/hot_paths.md describes these baselines as Apple M1 class references"
@@ -1024,6 +1048,8 @@ context = "Gate: mean ≤ **189.91 µs** (20% over 158.26 µs)."
 id = "neural_crossfit"
 title = "Cross-fitted neural workload"
 required = false
+reestablish = true
+reestablish_reason = "90 commits to antecedent-learn, antecedent-learn-burn since the recorded commit; the timings predate them"
 established = "2026-09-24"
 established_note = "(the date this file was first committed; the measurement date was not written down)"
 machine_class = "arm64 development host, as the measurement note below states; the chip model was not written down"
@@ -1071,6 +1097,8 @@ context = "End-to-end wall time: **150.797 ms**."
 id = "pag"
 title = "m-separation / PAG orientation baselines"
 required = true
+reestablish = true
+reestablish_reason = "305 commits to antecedent-graph, antecedent-discovery since the recorded commit; the timings predate them"
 established = "2026-07-14"
 established_note = "(the date this file was first committed; the measurement date was not written down)"
 machine_class = "not recorded; docs/hot_paths.md describes these baselines as Apple M1 class references"
@@ -1101,6 +1129,8 @@ Numeric wall-time gate: none published (`--test` smoke only).
 id = "partial_correlation"
 title = "Partial-correlation batch baseline"
 required = true
+reestablish = true
+reestablish_reason = "356 commits to antecedent-kernels, antecedent-stats since the recorded commit; the timings predate them"
 established = "2026-07-21"
 machine_class = "Apple M1 Max (arm64), 64 GB"
 commit = "a0512976"
@@ -1178,6 +1208,8 @@ context = ". Gate: mean ≤ **3.68 ms** (20% over 3.06 ms)."
 id = "pcmci"
 title = "PCMCI benchmark baseline"
 required = true
+reestablish = true
+reestablish_reason = "223 commits to antecedent-discovery since the recorded commit; the timings predate them"
 established = "2026-08-18"
 established_note = "(0.5.2 performance pass)"
 machine_class = "Apple M1 Max (arm64), 64 GB"
@@ -1337,6 +1369,8 @@ context = "numbers — 10.28 / 5.62 / 6.77 ms — came from the same unreproduci
 id = "posterior_functional"
 title = "Posterior functional evaluation baselines"
 required = true
+reestablish = true
+reestablish_reason = "1081 commits to antecedent-estimate since the recorded commit; the timings predate them"
 established = "2026-08-18"
 established_note = "(the date this file was first committed; the measurement date was not written down)"
 machine_class = "not recorded; docs/hot_paths.md describes these baselines as Apple M1 class references"
@@ -1396,6 +1430,8 @@ context = "- `posterior_gcomp_eval_n400_d512`: **1.569 ms** (Criterion mean, CI 
 id = "propensity"
 title = "Propensity bootstrap baselines"
 required = true
+reestablish = true
+reestablish_reason = "1081 commits to antecedent-estimate since the recorded commit; the timings predate them"
 established = "2026-07-13"
 established_note = "(the date this file was first committed; the measurement date was not written down)"
 machine_class = "not recorded; docs/hot_paths.md describes these baselines as Apple M1 class references"
@@ -1439,6 +1475,8 @@ Numeric wall-time gate: none published (reuse / `--test` smoke only).
 id = "regime_mediation"
 title = "regime / mediation baselines"
 required = true
+reestablish = true
+reestablish_reason = "1229 commits to antecedent-estimate, antecedent-discovery since the recorded commit; the timings predate them"
 established = "2026-09-07"
 established_note = "(the first measurement date the note below states)"
 machine_class = "macOS arm64 development host, as the measurement note below states; the chip model was not written down"
@@ -1562,6 +1600,8 @@ context = "| bayesian_mediation_n800_draws512 | 178.4 µs (172.7–184.8 µs) | 
 id = "response_interference"
 title = "Causal-response / interference benchmark baselines"
 required = true
+reestablish = true
+reestablish_reason = "1242 commits to antecedent-estimate, antecedent-stats since the recorded commit; the timings predate them"
 established = "2026-08-18"
 established_note = "(0.5.2 performance pass); simultaneous workload"
 machine_class = "Apple M1 Max (arm64), 64 GB"
@@ -1660,6 +1700,8 @@ context = "- the O(n²) pseudo-outcome loop (≈4 s at n = 4 000; hours at n = 1
 id = "sample_overlay"
 title = "GCM interventional sampling baselines"
 required = true
+reestablish = true
+reestablish_reason = "187 commits to antecedent-model since the recorded commit; the timings predate them"
 established = "2026-08-18"
 established_note = "(the date this file was first committed; the measurement date was not written down)"
 machine_class = "not recorded; docs/hot_paths.md describes these baselines as Apple M1 class references"
@@ -1734,6 +1776,8 @@ context = "Gate: mean ≤ **12.16 µs** (20% over 10.14 µs)."
 id = "shapley"
 title = "Shapley attribution baselines"
 required = true
+reestablish = true
+reestablish_reason = "95 commits to antecedent-attribution since the recorded commit; the timings predate them"
 established = "2026-07-14"
 established_note = "(the date this file was first committed; the measurement date was not written down)"
 machine_class = "not recorded; docs/hot_paths.md describes these baselines as Apple M1 class references"
@@ -1780,6 +1824,8 @@ context = "| shapley_exact_10p_cached | < 200 ms / iter |"
 id = "staged_handle"
 title = "Prepared handle — 1.3.0"
 required = false
+reestablish = true
+reestablish_reason = "the workload drives Study or the compiled path, which did not exist in this form at the recorded commit; 2650 commits to antecedent, antecedent-estimate since"
 established = "2026-09-08"
 established_note = "(the first measurement date the note below states)"
 machine_class = "macOS arm64 development host, as the measurement note below states; the chip model was not written down"
@@ -1840,6 +1886,8 @@ context = "| `prepared_counterfactual_n400` | **22.895 µs** | 22.822–22.961 �
 id = "temporal_response"
 title = "temporal response baselines"
 required = false
+reestablish = true
+reestablish_reason = "the workload drives Study or the compiled path, which did not exist in this form at the recorded commit; 2650 commits to antecedent-estimate, antecedent since"
 established = "2026-09-07"
 established_note = "(the first measurement date the note below states)"
 machine_class = "macOS arm64 development host, as the measurement note below states; the chip model was not written down"
@@ -2096,6 +2144,8 @@ context = "| bayesian_temporal_response_n800_draws512_grid4 | 96.5 µs (93.7–1
 id = "temporal_zero_replicates"
 title = "Temporal Pulse / Sustained without replicates — 1.9.0"
 required = false
+reestablish = true
+reestablish_reason = "the workload drives Study or the compiled path, which did not exist in this form at the recorded commit; 2650 commits to antecedent, antecedent-estimate since"
 established = "2026-09-14"
 established_note = "(the first measurement date the note below states)"
 machine_class = "macOS arm64 development host, as the measurement note below states; the chip model was not written down"
@@ -2331,6 +2381,8 @@ context = "178 ms it cost at n = 100 000 scales to roughly 16 ms)."
 id = "transport"
 title = "Transport identification, catalog, evaluation, and bootstrap"
 required = false
+reestablish = true
+reestablish_reason = "the workload drives Study or the compiled path, which did not exist in this form at the recorded commit; 2313 commits to antecedent, antecedent-identify, antecedent-expr since"
 established = "2026-09-21"
 machine_class = "Apple M1 Max (arm64), 64 GB"
 commit = "f5660026"
@@ -2473,6 +2525,8 @@ context = "| `statistical_plugin_bootstrap_19` | **157 µs** | ≤ **188.7 µs**
 id = "user_path"
 title = "User-path jobs"
 required = false
+reestablish = true
+reestablish_reason = "the workload drives Study or the compiled path, which did not exist in this form at the recorded commit; 2081 commits to antecedent since"
 established = "2026-09-19"
 established_note = "(the date this file was first committed; the measurement date was not written down)"
 machine_class = "not recorded; docs/hot_paths.md describes these baselines as Apple M1 class references"
@@ -2531,6 +2585,8 @@ P4 hunts only what those profiles name. Known leftovers after this cut:
 id = "policy_sampling"
 title = "Program-executed interventional sampling baselines"
 required = false
+reestablish = true
+reestablish_reason = "116 commits to antecedent-model since the recorded commit; the timings predate them"
 established = "2026-10-17"
 established_note = "(the date this file was first committed; no timing has been measured yet)"
 machine_class = "not recorded; docs/hot_paths.md describes these baselines as Apple M1 class references"
@@ -2571,6 +2627,8 @@ bench itself, so it holds on any machine and in the `--test` smoke.
 id = "noise_replay"
 title = "Batch coalition noise replay baselines"
 required = false
+reestablish = true
+reestablish_reason = "116 commits to antecedent-model since the recorded commit; the timings predate them"
 established = "2026-10-17"
 established_note = "(the date this file was first committed; no timing has been measured yet)"
 machine_class = "not recorded; docs/hot_paths.md describes these baselines as Apple M1 class references"
@@ -2606,4 +2664,41 @@ cargo bench -p antecedent-model --bench noise_replay
 
 Numeric wall-time gate: none published. The regression bound is relative and asserted in the
 bench itself, so it holds on any machine and in the `--test` smoke.
+'''
+
+[[baseline]]
+id = "compiled_routes"
+title = "Compiled-route benchmark baseline"
+required = false
+reestablish = true
+reestablish_reason = "new benches in crates/antecedent/benches/user_path.rs (recipe resolution, route families, replicate loops, compiler overhead); never measured"
+established = "2026-12-02"
+machine_class = "not measured"
+commit = "261f0d6af2"
+commit_note = "(the commit the benches were written against; nothing has been measured)"
+waiver = "none published"
+narrative = '''
+# Compiled-route benchmark baseline
+
+Commit: 261f0d6af2 (the commit the benches were written against; nothing has been measured)
+
+Workloads, all in `crates/antecedent/benches/user_path.rs`:
+
+- `recipe_*`: `support::recipe` for every axis coordinate and for one representative
+  coordinate per route family.
+- `route_family/<family>/{compile,study_run,compiled_execution}`: static adjustment, temporal,
+  mediation, GCM attribution, graph posterior, graphless and construction.
+- `replicates/<loop>/<small|medium>`: bootstrap and posterior-draw loops, including the
+  mechanism-refit loops of the change attribution.
+- `compiler_overhead/*`: the propensity-weighting bootstrap fit raw and through each stage of
+  the compiled path.
+
+Established: 2026-12-02
+Machine class: not measured
+
+No timing is published yet.
+
+```bash
+cargo bench -p antecedent --bench user_path
+```
 '''

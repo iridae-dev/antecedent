@@ -24,5 +24,32 @@ class CriterionMatching(unittest.TestCase):
                 self.assertTrue(any("nonfinite" in p for p in gate.criterion_problems([("id", "group/function/128", 1.0, "us", "")])))
 
 
+class ReestablishMarker(unittest.TestCase):
+    def record(self, **extra):
+        rec = {
+            "id": "x", "required": True, "established": "2026-01-01", "machine_class": "m",
+            "commit": "abcdef1", "narrative": "n", "waiver": "none published",
+        }
+        rec.update(extra)
+        return {"schema": 1, "baseline": [rec]}
+
+    def test_marker_needs_a_reason_and_a_boolean(self):
+        self.assertEqual(gate.registry_problems(self.record()), [])
+        self.assertEqual(
+            gate.registry_problems(self.record(reestablish=True, reestablish_reason="stale")), []
+        )
+        self.assertTrue(any("needs a reestablish_reason" in p for p in
+                            gate.registry_problems(self.record(reestablish=True))))
+        self.assertTrue(any("true or false" in p for p in
+                            gate.registry_problems(self.record(reestablish="yes"))))
+        self.assertTrue(any("without reestablish" in p for p in
+                            gate.registry_problems(self.record(reestablish_reason="stale"))))
+
+    def test_listing_reports_only_marked_records(self):
+        data = self.record(reestablish=True, reestablish_reason="stale")
+        data["baseline"].append({"id": "y", "reestablish": False})
+        self.assertEqual(gate.reestablish_records(data), [("x", "stale")])
+
+
 if __name__ == "__main__":
     unittest.main()

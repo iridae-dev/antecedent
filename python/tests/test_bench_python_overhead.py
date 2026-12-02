@@ -70,3 +70,31 @@ def test_bench_overhead_smoke_table():
         assert r.ingest_ms >= 0.0
         assert r.total_ms >= 0.0
         assert set(r.as_dict()) >= EXPECTED_COLUMNS
+
+
+EXPECTED_ROUTES = {
+    "static_adjustment",
+    "ate_bootstrap",
+    "ate_laplace_draws",
+    "temporal_pulse",
+    "mediation",
+    "gcm_attribution",
+    "attribution_bootstrap",
+    "attribution_bayesian_draws",
+    "graph_posterior",
+    "graphless_association",
+}
+
+
+def test_bench_overhead_covers_every_compiled_route():
+    mod = _load_bench()
+    cases = mod.route_cases(replicates=2, draws=4, rows=200)
+    assert {case.name for case in cases} == EXPECTED_ROUTES
+    rows = mod.run_routes(iters=1, warmup=0, cases=cases)
+    assert {row.route for row in rows} == EXPECTED_ROUTES
+    for row in rows:
+        assert row.iters >= 1
+        assert row.prepare_ms >= 0.0 and row.estimate_ms >= 0.0 and row.total_ms >= 0.0
+    table = mod.format_route_table(rows)
+    header = next(line for line in table.splitlines() if line.startswith("route"))
+    assert {"prepare_ms", "estimate_ms", "total_ms"} <= set(header.split())
