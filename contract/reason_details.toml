@@ -630,6 +630,78 @@ codes = ["adaptive_policy_unobserved_feature"]
 meaning = "A policy reads a variable that is not observed when it acts."
 
 [[detail]]
+id = "adaptive_procedure.adaptive_assignment_on_choice"
+family = "adaptive_procedure"
+codes = ["route_not_supported"]
+meaning = "a choice outcome has no assignment among arms: every unit faces the same declared choice set, so an assignment policy that adapts to outcomes is not defined for it"
+
+[[detail]]
+id = "adaptive_procedure.batched_assignment"
+family = "adaptive_procedure"
+codes = ["route_not_supported"]
+meaning = "batch-wise policy updates need a batch-level contract and variance method that are not delivered"
+
+[[detail]]
+id = "adaptive_procedure.contextual_assignment"
+family = "adaptive_procedure"
+codes = ["route_not_supported"]
+meaning = "assignment that depends on covariates needs a conditional propensity contract that is not delivered"
+
+[[detail]]
+id = "adaptive_procedure.continuous_monitoring"
+family = "adaptive_procedure"
+codes = ["route_not_supported"]
+meaning = "monitoring after every observation needs its own stopping-time analysis that is not delivered"
+
+[[detail]]
+id = "adaptive_procedure.decision_rule_under_alpha_spending"
+family = "adaptive_procedure"
+codes = ["route_not_supported"]
+meaning = "alpha spending governs error-rate boundaries; a decision-theoretic rule belongs to a different monitoring strategy"
+
+[[detail]]
+id = "adaptive_procedure.futility_boundaries"
+family = "adaptive_procedure"
+codes = ["route_not_supported"]
+meaning = "futility boundaries and their effect on error rates are not delivered"
+
+[[detail]]
+id = "adaptive_procedure.hierarchical_outcome"
+family = "adaptive_procedure"
+codes = ["route_not_supported"]
+meaning = "cluster-level assignment with member outcomes needs a hierarchical variance method that is not delivered"
+
+[[detail]]
+id = "adaptive_procedure.looks_without_stopping_rule"
+family = "adaptive_procedure"
+codes = ["route_not_supported"]
+meaning = "interim analyses with no stopping rule have no decision to account for; declare the rule or analyze at the final look only"
+
+[[detail]]
+id = "adaptive_procedure.pairing_not_supported"
+family = "adaptive_procedure"
+codes = ["route_not_supported"]
+meaning = "each component is delivered separately but this pairing has no design contract, estimator or whole-procedure calibration design of its own; a guarantee for two components does not support their pairing"
+
+[[detail]]
+id = "adaptive_procedure.resource_stopping"
+family = "adaptive_procedure"
+codes = ["route_not_supported"]
+meaning = "stopping on resource exhaustion needs a cost contract that is not delivered"
+
+[[detail]]
+id = "adaptive_procedure.stopping_rule_without_looks"
+family = "adaptive_procedure"
+codes = ["route_not_supported"]
+meaning = "a stopping rule needs interim analyses to act on; declare interim looks or remove the rule"
+
+[[detail]]
+id = "adaptive_procedure.upper_confidence_bound"
+family = "adaptive_procedure"
+codes = ["route_not_supported"]
+meaning = "no design contract, estimator or uncertainty method for upper-confidence-bound assignment"
+
+[[detail]]
 id = "adaptive_transport.arms"
 family = "adaptive_transport"
 codes = ["invalid_argument"]

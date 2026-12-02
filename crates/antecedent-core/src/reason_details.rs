@@ -111,6 +111,18 @@ pub const REASON_DETAILS: &[&str] = &[
     "adaptive_policy_search.held_out_unsupported",
     "adaptive_policy_search.identification_unsupported",
     "adaptive_policy_search.unobserved_feature",
+    "adaptive_procedure.adaptive_assignment_on_choice",
+    "adaptive_procedure.batched_assignment",
+    "adaptive_procedure.contextual_assignment",
+    "adaptive_procedure.continuous_monitoring",
+    "adaptive_procedure.decision_rule_under_alpha_spending",
+    "adaptive_procedure.futility_boundaries",
+    "adaptive_procedure.hierarchical_outcome",
+    "adaptive_procedure.looks_without_stopping_rule",
+    "adaptive_procedure.pairing_not_supported",
+    "adaptive_procedure.resource_stopping",
+    "adaptive_procedure.stopping_rule_without_looks",
+    "adaptive_procedure.upper_confidence_bound",
     "adaptive_transport.arms",
     "adaptive_transport.assignment_below_floor",
     "adaptive_transport.assignment_monitoring_contract_missing",
@@ -3299,6 +3311,18 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("adaptive_policy_search.held_out_unsupported", &["adaptive_policy_heldout_unsupported"]),
     ("adaptive_policy_search.identification_unsupported", &["adaptive_policy_identification_unsupported"]),
     ("adaptive_policy_search.unobserved_feature", &["adaptive_policy_unobserved_feature"]),
+    ("adaptive_procedure.adaptive_assignment_on_choice", &["route_not_supported"]),
+    ("adaptive_procedure.batched_assignment", &["route_not_supported"]),
+    ("adaptive_procedure.contextual_assignment", &["route_not_supported"]),
+    ("adaptive_procedure.continuous_monitoring", &["route_not_supported"]),
+    ("adaptive_procedure.decision_rule_under_alpha_spending", &["route_not_supported"]),
+    ("adaptive_procedure.futility_boundaries", &["route_not_supported"]),
+    ("adaptive_procedure.hierarchical_outcome", &["route_not_supported"]),
+    ("adaptive_procedure.looks_without_stopping_rule", &["route_not_supported"]),
+    ("adaptive_procedure.pairing_not_supported", &["route_not_supported"]),
+    ("adaptive_procedure.resource_stopping", &["route_not_supported"]),
+    ("adaptive_procedure.stopping_rule_without_looks", &["route_not_supported"]),
+    ("adaptive_procedure.upper_confidence_bound", &["route_not_supported"]),
     ("adaptive_transport.arms", &["invalid_argument"]),
     ("adaptive_transport.assignment_below_floor", &["adaptive_assumption_violated"]),
     ("adaptive_transport.assignment_monitoring_contract_missing", &["adaptive_contract_incomplete"]),
@@ -6609,6 +6633,34 @@ pub mod adaptive_policy_search {
     pub const IDENTIFICATION_UNSUPPORTED: &str = "adaptive_policy_search.identification_unsupported";
     /// Detail `adaptive_policy_search.unobserved_feature`.
     pub const UNOBSERVED_FEATURE: &str = "adaptive_policy_search.unobserved_feature";
+}
+
+/// Details in the `adaptive_procedure` family.
+pub mod adaptive_procedure {
+    /// Detail `adaptive_procedure.adaptive_assignment_on_choice`.
+    pub const ADAPTIVE_ASSIGNMENT_ON_CHOICE: &str = "adaptive_procedure.adaptive_assignment_on_choice";
+    /// Detail `adaptive_procedure.batched_assignment`.
+    pub const BATCHED_ASSIGNMENT: &str = "adaptive_procedure.batched_assignment";
+    /// Detail `adaptive_procedure.contextual_assignment`.
+    pub const CONTEXTUAL_ASSIGNMENT: &str = "adaptive_procedure.contextual_assignment";
+    /// Detail `adaptive_procedure.continuous_monitoring`.
+    pub const CONTINUOUS_MONITORING: &str = "adaptive_procedure.continuous_monitoring";
+    /// Detail `adaptive_procedure.decision_rule_under_alpha_spending`.
+    pub const DECISION_RULE_UNDER_ALPHA_SPENDING: &str = "adaptive_procedure.decision_rule_under_alpha_spending";
+    /// Detail `adaptive_procedure.futility_boundaries`.
+    pub const FUTILITY_BOUNDARIES: &str = "adaptive_procedure.futility_boundaries";
+    /// Detail `adaptive_procedure.hierarchical_outcome`.
+    pub const HIERARCHICAL_OUTCOME: &str = "adaptive_procedure.hierarchical_outcome";
+    /// Detail `adaptive_procedure.looks_without_stopping_rule`.
+    pub const LOOKS_WITHOUT_STOPPING_RULE: &str = "adaptive_procedure.looks_without_stopping_rule";
+    /// Detail `adaptive_procedure.pairing_not_supported`.
+    pub const PAIRING_NOT_SUPPORTED: &str = "adaptive_procedure.pairing_not_supported";
+    /// Detail `adaptive_procedure.resource_stopping`.
+    pub const RESOURCE_STOPPING: &str = "adaptive_procedure.resource_stopping";
+    /// Detail `adaptive_procedure.stopping_rule_without_looks`.
+    pub const STOPPING_RULE_WITHOUT_LOOKS: &str = "adaptive_procedure.stopping_rule_without_looks";
+    /// Detail `adaptive_procedure.upper_confidence_bound`.
+    pub const UPPER_CONFIDENCE_BOUND: &str = "adaptive_procedure.upper_confidence_bound";
 }
 
 /// Details in the `adaptive_transport` family.

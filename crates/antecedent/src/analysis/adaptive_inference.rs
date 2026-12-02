@@ -30,6 +30,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 pub use antecedent_contract::adaptive_design::{
+    ADAPTIVE_ANALYZERS, AdaptiveAnalyzer, ProcedureComponent, ProcedureRefusal, procedure_refusal,
+};
+pub use antecedent_contract::adaptive_design::{
     AdaptiveDesignContract, AdaptiveDesignDeclaration, InferenceParadigm, InterimEvidence,
     ProcedureCell, StoppingRuleDeclaration, procedure_status,
 };
@@ -262,7 +265,8 @@ impl AdaptiveInferenceSession {
                 publication.finish(run())
             }
             AdaptiveResultSpec::AdaptiveWeighting { .. }
-                if self.contract.cell().outcome == OutcomeStructure::RepeatedMeasures =>
+                if antecedent_contract::adaptive_design::REPEATED_MEASURES_WEIGHTING
+                    .handles(&self.contract.cell()) =>
             {
                 let (_, publication) = enter_family(
                     ctx,

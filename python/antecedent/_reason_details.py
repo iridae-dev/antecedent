@@ -140,6 +140,23 @@ class adaptive_policy_search:  # noqa: N801
     UNOBSERVED_FEATURE: Final = "adaptive_policy_search.unobserved_feature"
 
 
+class adaptive_procedure:  # noqa: N801
+    ADAPTIVE_ASSIGNMENT_ON_CHOICE: Final = "adaptive_procedure.adaptive_assignment_on_choice"
+    BATCHED_ASSIGNMENT: Final = "adaptive_procedure.batched_assignment"
+    CONTEXTUAL_ASSIGNMENT: Final = "adaptive_procedure.contextual_assignment"
+    CONTINUOUS_MONITORING: Final = "adaptive_procedure.continuous_monitoring"
+    DECISION_RULE_UNDER_ALPHA_SPENDING: Final = (
+        "adaptive_procedure.decision_rule_under_alpha_spending"
+    )
+    FUTILITY_BOUNDARIES: Final = "adaptive_procedure.futility_boundaries"
+    HIERARCHICAL_OUTCOME: Final = "adaptive_procedure.hierarchical_outcome"
+    LOOKS_WITHOUT_STOPPING_RULE: Final = "adaptive_procedure.looks_without_stopping_rule"
+    PAIRING_NOT_SUPPORTED: Final = "adaptive_procedure.pairing_not_supported"
+    RESOURCE_STOPPING: Final = "adaptive_procedure.resource_stopping"
+    STOPPING_RULE_WITHOUT_LOOKS: Final = "adaptive_procedure.stopping_rule_without_looks"
+    UPPER_CONFIDENCE_BOUND: Final = "adaptive_procedure.upper_confidence_bound"
+
+
 class adaptive_transport:  # noqa: N801
     ARMS: Final = "adaptive_transport.arms"
     ASSIGNMENT_BELOW_FLOOR: Final = "adaptive_transport.assignment_below_floor"
@@ -4181,6 +4198,18 @@ ALL: Final[tuple[str, ...]] = (
     "adaptive_policy_search.held_out_unsupported",
     "adaptive_policy_search.identification_unsupported",
     "adaptive_policy_search.unobserved_feature",
+    "adaptive_procedure.adaptive_assignment_on_choice",
+    "adaptive_procedure.batched_assignment",
+    "adaptive_procedure.contextual_assignment",
+    "adaptive_procedure.continuous_monitoring",
+    "adaptive_procedure.decision_rule_under_alpha_spending",
+    "adaptive_procedure.futility_boundaries",
+    "adaptive_procedure.hierarchical_outcome",
+    "adaptive_procedure.looks_without_stopping_rule",
+    "adaptive_procedure.pairing_not_supported",
+    "adaptive_procedure.resource_stopping",
+    "adaptive_procedure.stopping_rule_without_looks",
+    "adaptive_procedure.upper_confidence_bound",
     "adaptive_transport.arms",
     "adaptive_transport.assignment_below_floor",
     "adaptive_transport.assignment_monitoring_contract_missing",
@@ -7374,6 +7403,18 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
         "adaptive_policy_identification_unsupported",
     ),
     "adaptive_policy_search.unobserved_feature": ("adaptive_policy_unobserved_feature",),
+    "adaptive_procedure.adaptive_assignment_on_choice": ("route_not_supported",),
+    "adaptive_procedure.batched_assignment": ("route_not_supported",),
+    "adaptive_procedure.contextual_assignment": ("route_not_supported",),
+    "adaptive_procedure.continuous_monitoring": ("route_not_supported",),
+    "adaptive_procedure.decision_rule_under_alpha_spending": ("route_not_supported",),
+    "adaptive_procedure.futility_boundaries": ("route_not_supported",),
+    "adaptive_procedure.hierarchical_outcome": ("route_not_supported",),
+    "adaptive_procedure.looks_without_stopping_rule": ("route_not_supported",),
+    "adaptive_procedure.pairing_not_supported": ("route_not_supported",),
+    "adaptive_procedure.resource_stopping": ("route_not_supported",),
+    "adaptive_procedure.stopping_rule_without_looks": ("route_not_supported",),
+    "adaptive_procedure.upper_confidence_bound": ("route_not_supported",),
     "adaptive_transport.arms": ("invalid_argument",),
     "adaptive_transport.assignment_below_floor": ("adaptive_assumption_violated",),
     "adaptive_transport.assignment_monitoring_contract_missing": ("adaptive_contract_incomplete",),

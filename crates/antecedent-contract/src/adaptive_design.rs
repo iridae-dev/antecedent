@@ -3,7 +3,8 @@
 //!
 //! * [`matrix`]: assignment policy x outcome structure x monitoring strategy
 //!   x stopping rule, every cell supported (per inferential paradigm), closed
-//!   with a typed refusal, or carried forward with an owner.
+//!   with a typed refusal, or carried forward with an owner. It is derived from
+//!   what each analyzer declares it handles (`analyzers`).
 //! * [`declaration`]: the retained analysis contract (assignment-policy
 //!   history, realized assignment probabilities, exposure history, outcome
 //!   availability, interim analyses, stopping rule), its completeness and
@@ -19,6 +20,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 mod accounting;
+mod analyzers;
 mod choice;
 mod declaration;
 mod matrix;
@@ -32,6 +34,12 @@ fn declaration_refusal(
 }
 
 pub use accounting::{INTERIM_REUSE_STAGE, InterimEvidence};
+pub use analyzers::{
+    ADAPTIVE_ANALYZERS, ADAPTIVE_WEIGHTING, ARM_CONFIDENCE_SEQUENCE, AdaptiveAnalyzer,
+    BETA_BERNOULLI_POSTERIOR, CHOICE_POSTERIOR, CHOICE_STOPPING, FIXED_SAMPLE, GROUP_SEQUENTIAL,
+    HIERARCHICAL_CHOICE_POSTERIOR, HIERARCHICAL_CHOICE_STOPPING, PARTICIPANT_PROCEDURE,
+    POSTERIOR_EXPECTED_LOSS_STOPPING, REPEATED_MEASURES_WEIGHTING,
+};
 pub use choice::{
     CHOICE_DESIGN_VERSION, ChoiceContractError, ChoiceDesignContract, ChoiceDesignDeclaration,
     ChoiceEvidence, ChoiceLook, ChoiceRespondent, MAX_CHOICE_CONTRACT_OPTIONS,
@@ -46,5 +54,6 @@ pub use declaration::{
 };
 pub use matrix::{
     AssignmentFamily, CellStatus, InferenceParadigm, MonitoringStrategy, OutcomeStructure,
-    ProcedureCell, StoppingRuleKind, procedure_cells, procedure_status, supported_routes,
+    ProcedureCell, ProcedureComponent, ProcedureRefusal, StoppingRuleKind, procedure_cells,
+    procedure_refusal, procedure_status, supported_routes,
 };
