@@ -1,21 +1,24 @@
 //! The declared missing-data support of every route cell.
 //!
-//! A route cell is a query kind, a data modality and an inference mode. The registry is the
-//! single statement of which `missing=` policies a cell executes, the policy it applies when
-//! none is declared, the policy a refusal names first, and, for multiple imputation, the
-//! estimators whose fits it pools. The builder refuses every declaration the registry does
-//! not list for the study's cell; nothing is accepted and then ignored.
+//! A route cell is a query kind, a data modality and an inference mode. The table is derived:
+//! the cell's route family states which row-selection policies it executes, the policy it
+//! applies when none is declared and the policy a refusal names first, and each estimator
+//! states whether its fits pool under multiple imputation. The builder refuses every
+//! declaration the table does not list for the study's cell; nothing is accepted and then
+//! ignored.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use std::sync::OnceLock;
 
 use antecedent_core::CausalQueryKind;
-use antecedent_data::MissingPolicy;
+use antecedent_data::{ImputationSpec, MissingPolicy};
+
+use super::missing_data::MissingRoute;
+use crate::strategy_table::{EstimatorId, ImputedData, InferenceTarget, MissingCompatibility};
 
 /// Every query kind, in declaration order. `query_kind_index` is an exhaustive match, so a
-/// new [`CausalQueryKind`] fails to compile until it is listed here and given its rows (or
-/// left without one, which refuses every declaration).
+/// new [`CausalQueryKind`] fails to compile until it is listed here.
 pub const ALL_QUERY_KINDS: [CausalQueryKind; 31] = [
     CausalQueryKind::AverageEffect,
     CausalQueryKind::TemporalEffect,
@@ -178,7 +181,7 @@ impl MissingRouteCell {
     }
 }
 
-/// One registry row: the policies a route cell executes.
+/// One table row: the policies a route cell executes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct MissingRouteSupport {
     /// Query kind.
@@ -220,232 +223,17 @@ impl MissingRouteSupport {
     }
 }
 
-/// One declared row, in the names the table is written in.
-struct RouteSpec {
-    query: CausalQueryKind,
-    modality: MissingModality,
-    inference: &'static [MissingInference],
-    family: &'static str,
-    default: &'static str,
-    supported: &'static [&'static str],
-    next_attempt: &'static str,
-    imputation_estimators: &'static [&'static str],
-}
-
-/// The declared support, one row per route (query kind, modality, inference modes). A route
-/// cell with no row executes no policy and refuses every declaration. Event, multi-environment
-/// and panel inputs have no row: their routes read rows in their own way.
-const ROUTES: &[RouteSpec] = &[
-    RouteSpec {
-        query: CausalQueryKind::AverageEffect,
-        modality: MissingModality::Tabular,
-        inference: &[MissingInference::Frequentist],
-        family: "static",
-        default: "complete_case",
-        supported: &["error", "complete_case", "multiple_imputation"],
-        next_attempt: "multiple_imputation",
-        imputation_estimators: &[
-            "linear.adjustment.ate",
-            "glm.adjustment",
-            "aipw",
-            "propensity.weighting",
-            "propensity.matching",
-            "propensity.stratification",
-            "distance.matching",
-            "rd.sharp",
-        ],
-    },
-    RouteSpec {
-        query: CausalQueryKind::AverageEffect,
-        modality: MissingModality::Tabular,
-        inference: &[MissingInference::Bayesian],
-        family: "static",
-        default: "complete_case",
-        supported: &["error", "complete_case", "multiple_imputation"],
-        next_attempt: "multiple_imputation",
-        imputation_estimators: &["bayesian.gcomp", "rd.bayesian_local_linear"],
-    },
-    RouteSpec {
-        query: CausalQueryKind::ConditionalEffect,
-        modality: MissingModality::Tabular,
-        inference: &[MissingInference::Frequentist],
-        family: "static",
-        default: "complete_case",
-        supported: &["error", "complete_case", "multiple_imputation"],
-        next_attempt: "multiple_imputation",
-        imputation_estimators: &["conditional.linear.adjustment", "aipw"],
-    },
-    RouteSpec {
-        query: CausalQueryKind::ConditionalEffect,
-        modality: MissingModality::Tabular,
-        inference: &[MissingInference::Bayesian],
-        family: "static",
-        default: "complete_case",
-        supported: &["error", "complete_case", "multiple_imputation"],
-        next_attempt: "multiple_imputation",
-        imputation_estimators: &["conditional.bayesian"],
-    },
-    RouteSpec {
-        query: CausalQueryKind::Response,
-        modality: MissingModality::Tabular,
-        inference: &[MissingInference::Frequentist],
-        family: "static",
-        default: "complete_case",
-        supported: &["error", "complete_case", "multiple_imputation"],
-        next_attempt: "multiple_imputation",
-        imputation_estimators: &[
-            "response.intervention_gcomp",
-            "response.kennedy_dr",
-            "response.gam_derivative",
-            "response.riesz_ade",
-        ],
-    },
-    RouteSpec {
-        query: CausalQueryKind::Response,
-        modality: MissingModality::Tabular,
-        inference: &[MissingInference::Bayesian],
-        family: "static",
-        default: "complete_case",
-        supported: &["error", "complete_case", "multiple_imputation"],
-        next_attempt: "multiple_imputation",
-        imputation_estimators: &["response.bayesian"],
-    },
-    RouteSpec {
-        query: CausalQueryKind::Distribution,
-        modality: MissingModality::Tabular,
-        inference: &[MissingInference::Frequentist, MissingInference::Bayesian],
-        family: "static",
-        default: "complete_case",
-        supported: &["error", "complete_case", "multiple_imputation"],
-        next_attempt: "multiple_imputation",
-        imputation_estimators: &["functional.distribution"],
-    },
-    RouteSpec {
-        query: CausalQueryKind::Mediation,
-        modality: MissingModality::Tabular,
-        inference: &[MissingInference::Frequentist, MissingInference::Bayesian],
-        family: "static",
-        default: "complete_case",
-        supported: &["error", "complete_case", "multiple_imputation"],
-        next_attempt: "multiple_imputation",
-        imputation_estimators: &["mediation.linear"],
-    },
-    RouteSpec {
-        query: CausalQueryKind::RandomizedEffect,
-        modality: MissingModality::Tabular,
-        inference: &[MissingInference::Frequentist],
-        family: "randomized",
-        default: "error",
-        supported: &["error", "complete_case", "inverse_probability", "multiple_imputation"],
-        next_attempt: "inverse_probability",
-        imputation_estimators: &[
-            "randomized.ht_itt",
-            "randomized.neyman_itt",
-            "randomized.ancova_itt",
-            "randomized.fixed_cuped_ht_itt",
-            "randomized.estimated_cuped_ht_itt",
-            "randomized.switchback_ht_itt",
-            "randomized.wald_cace_late",
-        ],
-    },
-    RouteSpec {
-        query: CausalQueryKind::RandomizedEffect,
-        modality: MissingModality::Tabular,
-        inference: &[MissingInference::Bayesian],
-        family: "randomized",
-        default: "error",
-        supported: &["error", "complete_case", "inverse_probability", "multiple_imputation"],
-        next_attempt: "inverse_probability",
-        imputation_estimators: &[
-            "bayesian.randomized_finite_population",
-            "bayesian.randomized_superpopulation",
-            "bayesian.switchback_effect",
-            "bayesian.complier_effect",
-        ],
-    },
-    RouteSpec {
-        query: CausalQueryKind::AnomalyAttribution,
-        modality: MissingModality::Tabular,
-        inference: &[MissingInference::Frequentist, MissingInference::Bayesian],
-        family: "attribution",
-        default: "error",
-        supported: &["error", "complete_case"],
-        next_attempt: "complete_case",
-        imputation_estimators: &[],
-    },
-    RouteSpec {
-        query: CausalQueryKind::TemporalDesign,
-        modality: MissingModality::Tabular,
-        inference: &[MissingInference::Frequentist, MissingInference::Bayesian],
-        family: "temporal_design",
-        default: "error",
-        supported: &["error", "complete_case", "available_case", "balanced_panel"],
-        next_attempt: "available_case",
-        imputation_estimators: &[],
-    },
-    RouteSpec {
-        query: CausalQueryKind::PanelDid,
-        modality: MissingModality::Tabular,
-        inference: &[MissingInference::Frequentist, MissingInference::Bayesian],
-        family: "panel",
-        default: "error",
-        supported: &["error", "balanced_panel", "available_case"],
-        next_attempt: "balanced_panel",
-        imputation_estimators: &[],
-    },
-    RouteSpec {
-        query: CausalQueryKind::TemporalEffect,
-        modality: MissingModality::Series,
-        inference: &[MissingInference::Frequentist],
-        family: "temporal",
-        default: "error",
-        supported: &["error", "complete_case", "multiple_imputation"],
-        next_attempt: "complete_case",
-        imputation_estimators: &["temporal.linear.adjustment"],
-    },
-    RouteSpec {
-        query: CausalQueryKind::TemporalEffect,
-        modality: MissingModality::Series,
-        inference: &[MissingInference::Bayesian],
-        family: "temporal",
-        default: "error",
-        supported: &["error", "complete_case", "multiple_imputation"],
-        next_attempt: "complete_case",
-        imputation_estimators: &["bayesian.temporal.gcomp"],
-    },
-    RouteSpec {
-        query: CausalQueryKind::Mediation,
-        modality: MissingModality::Series,
-        inference: &[MissingInference::Frequentist],
-        family: "temporal",
-        default: "error",
-        supported: &["error", "complete_case", "multiple_imputation"],
-        next_attempt: "complete_case",
-        imputation_estimators: &["temporal.mediation"],
-    },
-    RouteSpec {
-        query: CausalQueryKind::Mediation,
-        modality: MissingModality::Series,
-        inference: &[MissingInference::Bayesian],
-        family: "temporal",
-        default: "error",
-        supported: &["error", "complete_case", "multiple_imputation"],
-        next_attempt: "complete_case",
-        imputation_estimators: &["temporal.mediation.bayesian"],
-    },
-];
-
-/// The table.
+/// The derived support table, one row per route cell that executes a missing-data policy, in
+/// [`MissingRouteCell::all`] order.
 ///
-/// # Panics
-///
-/// When a row names an unknown policy or breaks the row invariants; the unit test builds it.
+/// A cell's route family ([`MissingRoute`]) states its row-selection policies, its default and
+/// the policy a refusal names first; multiple imputation is supported where an estimator of
+/// the cell declares that its fits pool ([`MissingCompatibility::Pooled`]), and those
+/// estimators are the ones it pools.
 #[must_use]
 pub fn missing_support_table() -> &'static [MissingRouteSupport] {
     static TABLE: OnceLock<Vec<MissingRouteSupport>> = OnceLock::new();
-    TABLE.get_or_init(|| {
-        build_table(ROUTES).unwrap_or_else(|error| panic!("missing support: {error}"))
-    })
+    TABLE.get_or_init(|| MissingRouteCell::all().into_iter().filter_map(derive_row).collect())
 }
 
 /// The row of `cell`, or `None` when the cell executes no missing-data policy.
@@ -454,60 +242,55 @@ pub fn route_missing_support(cell: MissingRouteCell) -> Option<&'static MissingR
     missing_support_table().iter().find(|row| row.covers(cell))
 }
 
-fn build_table(specs: &[RouteSpec]) -> Result<Vec<MissingRouteSupport>, String> {
-    let mut table = Vec::with_capacity(specs.len());
-    for (index, spec) in specs.iter().enumerate() {
-        table.push(build_row(index, spec)?);
-    }
-    for (i, a) in table.iter().enumerate() {
-        for b in &table[i + 1..] {
-            if a.query == b.query
-                && a.modality == b.modality
-                && a.inference.iter().any(|mode| b.inference.contains(mode))
-            {
-                return Err(format!("two rows cover {:?}:{}", a.query, a.modality.name()));
-            }
-        }
-    }
-    Ok(table)
+/// The row of one route cell, derived from its route family and its estimators.
+fn derive_row(cell: MissingRouteCell) -> Option<MissingRouteSupport> {
+    let route = MissingRoute::of_cell(cell.query, cell.modality)?;
+    let imputation_estimators: Vec<String> = EstimatorId::ALL
+        .iter()
+        .filter(|id| pools_on(**id, cell))
+        .map(|id| id.as_str().to_owned())
+        .collect();
+    let imputation = (!imputation_estimators.is_empty())
+        .then_some(MissingPolicy::MultipleImputation(ImputationSpec::new()));
+    let mut supported = route.supported().to_vec();
+    supported.extend(imputation);
+    Some(MissingRouteSupport {
+        query: cell.query,
+        modality: cell.modality,
+        inference: vec![cell.inference],
+        family: route.name().to_owned(),
+        default: route.default_policy(),
+        supported,
+        next_attempt: route.next_attempt(imputation),
+        imputation_estimators,
+    })
 }
 
-fn build_row(index: usize, spec: &RouteSpec) -> Result<MissingRouteSupport, String> {
-    let at = |message: String| format!("route {}: {message}", index + 1);
-    if spec.inference.is_empty() {
-        return Err(at("`inference` is empty".to_owned()));
-    }
-    if !["static", "randomized", "panel", "temporal", "temporal_design", "attribution"]
-        .contains(&spec.family)
-    {
-        return Err(at(format!("unknown family `{}`", spec.family)));
-    }
-    let policy = |name: &str| {
-        MissingPolicy::from_name(name).ok_or_else(|| at(format!("unknown policy `{name}`")))
+/// Whether multiple imputation pools `id`'s fits on `cell`: the estimator declares pooling on
+/// the cell's completed data under the cell's inference mode, for a query kind it targets or
+/// on which a route reports its fit.
+fn pools_on(id: EstimatorId, cell: MissingRouteCell) -> bool {
+    let MissingCompatibility::Pooled(pooling) = id.missing_compatibility() else {
+        return false;
     };
-    let supported =
-        spec.supported.iter().map(|name| policy(name)).collect::<Result<Vec<_>, _>>()?;
-    let row = MissingRouteSupport {
-        query: spec.query,
-        modality: spec.modality,
-        inference: spec.inference.to_vec(),
-        family: spec.family.to_owned(),
-        default: policy(spec.default)?,
-        supported,
-        next_attempt: policy(spec.next_attempt)?,
-        imputation_estimators: spec.imputation_estimators.iter().map(|e| (*e).to_owned()).collect(),
+    let data = match cell.modality {
+        MissingModality::Tabular => ImputedData::Rows,
+        MissingModality::Series => ImputedData::Series,
+        MissingModality::Event | MissingModality::MultiEnv | MissingModality::Panel => {
+            return false;
+        }
     };
-    if !row.supports(row.default) || !row.supports(row.next_attempt) {
-        return Err(at("default and next_attempt must be supported policies".to_owned()));
-    }
-    let imputes = row.supported.iter().any(|p| p.imputation().is_some());
-    if imputes == row.imputation_estimators.is_empty() {
-        return Err(at(
-            "imputation_estimators must be listed exactly when multiple_imputation is supported"
-                .to_owned(),
-        ));
-    }
-    Ok(row)
+    let inference = match (pooling.inference, cell.inference) {
+        (InferenceTarget::Both, _)
+        | (InferenceTarget::Frequentist, MissingInference::Frequentist)
+        | (InferenceTarget::Bayesian, MissingInference::Bayesian) => true,
+        (InferenceTarget::Frequentist, MissingInference::Bayesian)
+        | (InferenceTarget::Bayesian, MissingInference::Frequentist) => false,
+    };
+    pooling.data == data
+        && inference
+        && (id.target().query_kinds.contains(&cell.query)
+            || pooling.reported_on.contains(&cell.query))
 }
 
 #[cfg(test)]
@@ -515,28 +298,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_registry_parses_indexes_every_kind_and_refuses_malformed_registries() {
+    fn every_derived_row_is_coherent_and_every_kind_is_indexed() {
         assert!(!missing_support_table().is_empty());
         for (index, kind) in ALL_QUERY_KINDS.into_iter().enumerate() {
             assert_eq!(query_kind_index(kind), index);
         }
-        let spec = |supported, next_attempt, estimators| RouteSpec {
-            query: CausalQueryKind::AverageEffect,
-            modality: MissingModality::Tabular,
-            inference: &[MissingInference::Frequentist],
-            family: "static",
-            default: "complete_case",
-            supported,
-            next_attempt,
-            imputation_estimators: estimators,
-        };
-        let ok = || spec(&["error", "complete_case"], "complete_case", &[]);
-        assert_eq!(build_table(&[ok()]).unwrap().len(), 1);
-        assert!(build_table(&[ok(), ok()]).is_err(), "duplicate cell");
-        assert!(build_table(&[spec(&["bogus", "complete_case"], "complete_case", &[])]).is_err());
-        assert!(build_table(&[spec(&["error", "complete_case"], "balanced_panel", &[])]).is_err());
-        assert!(
-            build_table(&[spec(&["error", "complete_case"], "complete_case", &["aipw"])]).is_err()
-        );
+        for row in missing_support_table() {
+            let label = format!("{:?}:{}", row.query, row.modality.name());
+            assert!(row.supports(row.default), "{label}: the default is executed");
+            assert!(row.supports(row.next_attempt), "{label}: the next attempt is executed");
+            let imputes = row.supported.iter().any(|p| p.imputation().is_some());
+            assert_eq!(imputes, !row.imputation_estimators.is_empty(), "{label}");
+            for name in &row.imputation_estimators {
+                assert!(name.parse::<EstimatorId>().is_ok(), "{label}: {name} is an estimator");
+            }
+        }
     }
 }

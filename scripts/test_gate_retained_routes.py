@@ -120,25 +120,23 @@ CASES = {
         "\nfn reroute(op: CheckedRouteOperation) -> PreparedExecution {\n"
         "    PreparedExecution::FreshRun(op)\n}\n",
     ),
-    "estimator missing from the family table": lambda d: replace(
+    "residual estimator declared specialised": lambda d: replace(
         d,
-        f"{SEALERS}/estimator.rs",
-        "    FamilyEstimator {\n        id: EstimatorId::Dml,\n        served_for_other_shapes: false,\n",
-        "    FamilyEstimator {\n        id: EstimatorId::DmlGone,\n        served_for_other_shapes: false,\n",
+        f"{SRC}/strategy_table/ids.rs",
+        "        EstimatorId::Dml => EstimatorData {\n            sealing: FamilySealing::Residual(",
+        "        EstimatorId::Dml => EstimatorData {\n            sealing: FamilySealing::Specialised(",
     ),
-    "estimator that is no id added to the family table": lambda d: replace(
+    "residual estimator declared as declined shapes": lambda d: replace(
         d,
-        f"{SEALERS}/estimator.rs",
-        "const FAMILY_ESTIMATORS: &[FamilyEstimator] = &[\n",
-        "const FAMILY_ESTIMATORS: &[FamilyEstimator] = &[\n    FamilyEstimator {\n"
-        "        id: EstimatorId::CausalImpactGone,\n        served_for_other_shapes: false,\n"
-        '        reason: "x",\n    },\n',
+        f"{SRC}/strategy_table/ids.rs",
+        "        EstimatorId::Dml => EstimatorData {\n            sealing: FamilySealing::Residual(",
+        "        EstimatorId::Dml => EstimatorData {\n            sealing: FamilySealing::DeclinedShapes(",
     ),
-    "served estimator in the family table without the flag": lambda d: replace(
+    "served estimator declared residual": lambda d: replace(
         d,
-        f"{SEALERS}/estimator.rs",
-        "        id: EstimatorId::Aipw,\n        served_for_other_shapes: true,",
-        "        id: EstimatorId::Aipw,\n        served_for_other_shapes: false,",
+        f"{SRC}/strategy_table/ids.rs",
+        "        EstimatorId::Aipw => EstimatorData {\n            sealing: FamilySealing::DeclinedShapes(",
+        "        EstimatorId::Aipw => EstimatorData {\n            sealing: FamilySealing::Residual(",
     ),
     "estimator sealers not last": lambda d: replace(
         d,

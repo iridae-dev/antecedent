@@ -44,6 +44,7 @@ pub use ids::{
     validate_class_response_pair, validate_distribution_pair, validate_path_specific_pair,
     validate_response_pair, validate_static_pair,
 };
+pub(crate) use ids::{ImputedData, MissingCompatibility};
 use ids::{estimator_data, identifier_data};
 pub(crate) use targets::construction_selection;
 pub use targets::{

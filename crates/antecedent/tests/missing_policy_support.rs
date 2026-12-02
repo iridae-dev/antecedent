@@ -78,7 +78,9 @@ fn every_route_cell_matches_the_declared_support() {
         inference: MissingInference::Bayesian,
     })
     .unwrap();
-    assert_eq!(bayesian.imputation_estimators, ["bayesian.gcomp", "rd.bayesian_local_linear"]);
+    let mut pooled = bayesian.imputation_estimators.clone();
+    pooled.sort_unstable();
+    assert_eq!(pooled, ["bayesian.gcomp", "rd.bayesian_local_linear"]);
 }
 
 fn ctx() -> ExecutionContext {

@@ -6,10 +6,11 @@ use std::collections::HashMap;
 use std::str::FromStr;
 use std::sync::OnceLock;
 
-use antecedent_core::{AssumptionRecord, IdentificationStatus};
+use antecedent_core::{AssumptionRecord, CausalQueryKind, IdentificationStatus};
 use antecedent_expr::{EstimandMethod, IdentifiedEstimand};
 use antecedent_identify::{EstimandSelectionError, IdentificationResult};
 
+use super::InferenceTarget;
 use crate::error::CausalError;
 
 /// Wire names in [`IdentifierId::ALL`] order, derived from [`IdentifierId::as_str`].
@@ -678,7 +679,118 @@ pub(super) struct EstimatorData {
     pub(super) provenance: (&'static str, &'static str),
     /// Identifiers [`validate_static_pair`] accepts with this estimator.
     compatible: &'static [IdentifierId],
+    /// How the estimator composes with a declared missing-data policy.
+    missing: MissingCompatibility,
+    /// Whether the estimator-family sealer seals a study that resolves to this estimator.
+    sealing: FamilySealing,
 }
+
+/// Whether the estimator-family sealer (the last route sealer, which seals a study to the
+/// lowered program of its plan through the shared route executors) seals a study that
+/// resolves to an estimator, and why. The retained-route gate checks the declaration
+/// against the specialised sealers: one declared [`Self::Specialised`] must be named by a
+/// specialised sealer, one declared [`Self::Residual`] must not be.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum FamilySealing {
+    /// A specialised sealer serves every shape of this estimator; the family sealer does not
+    /// admit it.
+    Specialised,
+    /// No specialised sealer names this estimator; the family sealer seals it, for the
+    /// stated reason.
+    Residual(&'static str),
+    /// A specialised sealer admits some shapes of this estimator; the shapes it declines, as
+    /// stated, fall to the family sealer.
+    DeclinedShapes(&'static str),
+}
+
+impl FamilySealing {
+    /// Whether the family sealer admits a study resolving to the estimator.
+    #[must_use]
+    pub(crate) const fn family_admits(self) -> bool {
+        !matches!(self, Self::Specialised)
+    }
+
+    /// Why the family sealer admits the estimator, if it does.
+    #[must_use]
+    #[allow(dead_code, reason = "read by the sealing tests")]
+    pub(crate) const fn reason(self) -> Option<&'static str> {
+        match self {
+            Self::Specialised => None,
+            Self::Residual(reason) | Self::DeclinedShapes(reason) => Some(reason),
+        }
+    }
+}
+
+const LEARNER_OR_MATCHING: &str = "a learner or matching estimator no cell sealer names: the adjustment sealers admit only the checked linear, GLM, propensity and AIPW estimators, and this one runs from the shared static executor";
+const NO_CELL_SEALER: &str = "no cell sealer names this estimator; it runs from the shared static executor under the lowered program of its plan";
+const SPECIALIST_BY_SHAPE: &str = "the specialist sealer admits these by study shape and the Bayesian prior, not by estimator id; the id is not named in any sealer";
+const NO_TEMPORAL_SEALER: &str = "no temporal sealer names this estimator: the temporal sealers admit the pulse and sustained DAG configurations they check, and this one runs from the shared temporal executor";
+const TRANSPORT_DECLINED: &str = "the transport sealer admits an explicit or accepted Dag or Admg transport study with a retained sID proof, the supplied trial columns and no graph posterior; a transport study over a graph posterior runs from the shared posterior executor under the lowered program of its plan";
+const INTERFERENCE_DECLINED: &str = "the interference sealer admits an explicit or accepted Dag interference study over a fixed network with no graph posterior, tiers or custom validators; an interference study over a graph posterior runs from the shared posterior executor under the lowered program of its plan";
+
+/// How an estimator composes with a declared missing-data policy.
+///
+/// Every estimator fits the rows its route's selection policy keeps: the route family's
+/// policies (`error`, `complete_case`, inverse-probability weighting, the panel restrictions)
+/// select or weight rows before the fit, whichever estimator runs. Multiple imputation is
+/// different: it runs the estimator on every completed table and pools the fits, which is
+/// defined only for an estimator whose fit is a point and a variance (Rubin's rules) or
+/// posterior draws (stacking) under the inference mode the study runs.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum MissingCompatibility {
+    /// Runs on the rows the route's selection policy keeps; its fits are not pooled across
+    /// imputations.
+    RowSelection,
+    /// Also pooled across the data multiple imputation completes.
+    Pooled(ImputationPooling),
+}
+
+/// Where and how an estimator's fits are pooled under multiple imputation.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct ImputationPooling {
+    /// The completed data the estimator runs on.
+    pub(crate) data: ImputedData,
+    /// The inference modes whose fits are pooled.
+    pub(crate) inference: InferenceTarget,
+    /// Query kinds outside the estimator's declared target on which a route reports this
+    /// estimator's fit, and so pools it.
+    pub(crate) reported_on: &'static [CausalQueryKind],
+}
+
+/// The data multiple imputation completes for an estimator.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum ImputedData {
+    /// Missing cells of a row table, drawn by the tabular imputation model.
+    Rows,
+    /// Missing time points of a single series, drawn by the lagged imputation model.
+    Series,
+}
+
+const ROW_SELECTION: MissingCompatibility = MissingCompatibility::RowSelection;
+
+const fn pooled_rows(inference: InferenceTarget) -> MissingCompatibility {
+    MissingCompatibility::Pooled(ImputationPooling {
+        data: ImputedData::Rows,
+        inference,
+        reported_on: &[],
+    })
+}
+
+const fn pooled_series(inference: InferenceTarget) -> MissingCompatibility {
+    MissingCompatibility::Pooled(ImputationPooling {
+        data: ImputedData::Series,
+        inference,
+        reported_on: &[],
+    })
+}
+
+/// AIPW pools its frequentist fit on the average effect it targets, and on a conditional
+/// effect whose route fits AIPW scores and reports `aipw`.
+const AIPW_POOLING: MissingCompatibility = MissingCompatibility::Pooled(ImputationPooling {
+    data: ImputedData::Rows,
+    inference: InferenceTarget::Frequentist,
+    reported_on: &[CausalQueryKind::ConditionalEffect],
+});
 
 const ADJUSTMENT: &[IdentifierId] = &[
     IdentifierId::BackdoorAdjustment,
@@ -707,6 +819,10 @@ const NONE: &[IdentifierId] = &[];
 pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
     match id {
         EstimatorId::LinearAdjustmentAte => EstimatorData {
+            sealing: FamilySealing::DeclinedShapes(
+                "the linear sealer admits a Frequentist DAG ATE with an identification cache and a retainable plain linear query (compiled_linear::can_retain); a CPDAG, PAG or mixed cell, a tiered or graph-posterior study, a query the compiled linear product cannot retain and a Bayesian study fall here",
+            ),
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: ADJUSTMENT,
             name: "linear.adjustment.ate",
             parallel_task_dimension: "bootstrap.replicate",
@@ -714,6 +830,10 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.linear_adjustment", "estimate.linear_adjustment_ate"),
         },
         EstimatorId::PropensityWeighting => EstimatorData {
+            sealing: FamilySealing::DeclinedShapes(
+                "the propensity sealer admits a Frequentist DAG ATE with a Mean functional, no custom validators, no tiers, explicit or accepted structure, a None, Cheap, PlaceboAndRcc or Full suite and no spec excluding undeclared levels; a declared level exclusion, another refuter suite, custom validators, a tiered study, another functional and a Bayesian study fall here",
+            ),
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: ADJUSTMENT,
             name: "propensity.weighting",
             parallel_task_dimension: "bootstrap.replicate",
@@ -721,6 +841,10 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.propensity", "estimate.propensity_weighting"),
         },
         EstimatorId::PropensityMatching => EstimatorData {
+            sealing: FamilySealing::DeclinedShapes(
+                "the propensity sealer admits a Frequentist DAG ATE with a Mean functional, no custom validators, no tiers, explicit or accepted structure, a None, Cheap, PlaceboAndRcc or Full suite and no spec excluding undeclared levels; the others fall here",
+            ),
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: ADJUSTMENT,
             name: "propensity.matching",
             parallel_task_dimension: "bootstrap.replicate",
@@ -728,6 +852,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.propensity", "estimate.propensity_matching"),
         },
         EstimatorId::PropensityStratification => EstimatorData {
+            sealing: FamilySealing::Residual(LEARNER_OR_MATCHING),
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: ADJUSTMENT,
             name: "propensity.stratification",
             parallel_task_dimension: "bootstrap.replicate",
@@ -735,6 +861,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.propensity", "estimate.propensity_stratification"),
         },
         EstimatorId::DistanceMatching => EstimatorData {
+            sealing: FamilySealing::Residual(LEARNER_OR_MATCHING),
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: ADJUSTMENT,
             name: "distance.matching",
             parallel_task_dimension: "bootstrap.replicate",
@@ -742,6 +870,10 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.matching", "estimate.distance_matching"),
         },
         EstimatorId::Aipw => EstimatorData {
+            sealing: FamilySealing::DeclinedShapes(
+                "the AIPW sealer admits a mean ATE on a DAG, or on a co-determined tiered ADMG, with a Mean functional over all observed units, distinct numeric arms, no spec excluding undeclared levels, Frequentist inference and an overlap policy requiring diagnostics; a Bayesian study, a CPDAG, PAG or mixed cell, another target population or functional, and a trimmed-overlap fit fall here",
+            ),
+            missing: AIPW_POOLING,
             compatible: ADJUSTMENT,
             name: "aipw",
             parallel_task_dimension: "bootstrap.replicate",
@@ -749,6 +881,10 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.aipw"),
         },
         EstimatorId::GlmAdjustment => EstimatorData {
+            sealing: FamilySealing::DeclinedShapes(
+                "the GLM sealer admits a Frequentist DAG ATE with a Mean functional, a treatment-only intervention, no custom validators, no tiers and explicit or accepted structure; another functional, a non-treatment intervention, custom validators and a Bayesian study fall here",
+            ),
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: ADJUSTMENT,
             name: "glm.adjustment",
             parallel_task_dimension: "bootstrap.replicate",
@@ -756,6 +892,10 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.glm_adjustment", "estimate.glm_adjustment_ate"),
         },
         EstimatorId::FrontDoorTwoStage => EstimatorData {
+            sealing: FamilySealing::DeclinedShapes(
+                "the front-door sealer admits a Frequentist DAG ATE with a Mean functional over all observed units; another target population or functional, a Bayesian study and a non-DAG cell fall here",
+            ),
+            missing: ROW_SELECTION,
             compatible: FRONTDOOR_AND_AUTO,
             name: "frontdoor.linear_two_stage",
             parallel_task_dimension: "bootstrap.replicate",
@@ -763,6 +903,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.frontdoor", "estimate.frontdoor_two_stage"),
         },
         EstimatorId::FrontDoorFunctional => EstimatorData {
+            sealing: FamilySealing::Residual(NO_CELL_SEALER),
+            missing: ROW_SELECTION,
             compatible: FRONTDOOR_AND_AUTO,
             name: "frontdoor.functional",
             parallel_task_dimension: "bootstrap.replicate",
@@ -770,6 +912,10 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.frontdoor_functional"),
         },
         EstimatorId::IvWald => EstimatorData {
+            sealing: FamilySealing::DeclinedShapes(
+                "the IV sealer admits Wald only for a Frequentist DAG ATE; a Bayesian study and a non-DAG cell fall here",
+            ),
+            missing: ROW_SELECTION,
             compatible: IV_AND_AUTO,
             name: "iv.wald",
             parallel_task_dimension: "bootstrap.replicate",
@@ -777,6 +923,10 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.iv", "estimate.wald_iv"),
         },
         EstimatorId::Iv2Sls => EstimatorData {
+            sealing: FamilySealing::DeclinedShapes(
+                "the IV sealer admits two-stage least squares only for a Frequentist DAG ATE whose instrument is a binary 0/1 column matching the checked Wald functional; a continuous or multi-valued instrument (the preparation refuses it as unsupported) and a Bayesian study fall here",
+            ),
+            missing: ROW_SELECTION,
             compatible: IV_AND_AUTO,
             name: "iv.2sls",
             parallel_task_dimension: "bootstrap.replicate",
@@ -784,6 +934,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.iv", "estimate.two_stage_least_squares"),
         },
         EstimatorId::BayesianIvJointLinear => EstimatorData {
+            sealing: FamilySealing::Residual(SPECIALIST_BY_SHAPE),
+            missing: ROW_SELECTION,
             compatible: IV_AND_AUTO,
             name: "iv.bayesian_joint_linear",
             parallel_task_dimension: "analysis",
@@ -791,6 +943,10 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.bayesian_iv", "estimate.bayesian_iv_joint_fixed_loading"),
         },
         EstimatorId::RdSharp => EstimatorData {
+            sealing: FamilySealing::DeclinedShapes(
+                "the sharp-RD sealer admits a Frequentist DAG ATE with an RD configuration, no custom validators, explicit or accepted structure and a None, Cheap, PlaceboAndRcc or Full suite; a study without the configuration, with custom validators or tiers and any Bayesian study fall here",
+            ),
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: RD,
             name: "rd.sharp",
             parallel_task_dimension: "bootstrap.replicate",
@@ -798,6 +954,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.rd", "estimate.rd_sharp"),
         },
         EstimatorId::BayesianRdLocalLinear => EstimatorData {
+            sealing: FamilySealing::Residual(SPECIALIST_BY_SHAPE),
+            missing: pooled_rows(InferenceTarget::Bayesian),
             compatible: RD_AND_AUTO,
             name: "rd.bayesian_local_linear",
             parallel_task_dimension: "analysis",
@@ -805,6 +963,10 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.bayesian_rd", "estimate.bayesian_rd_local_linear"),
         },
         EstimatorId::BayesianConditional => EstimatorData {
+            sealing: FamilySealing::DeclinedShapes(
+                "the Bayesian conditional sealer admits a Bayesian DAG conditional effect with an identification cache, no custom validators, explicit or accepted structure and a None, Cheap or Full suite; a CPDAG, PAG or mixed conditional cell, custom validators and tiered studies fall here",
+            ),
+            missing: pooled_rows(InferenceTarget::Bayesian),
             compatible: ADJUSTMENT,
             name: "conditional.bayesian",
             parallel_task_dimension: "analysis",
@@ -812,6 +974,10 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_conditional"),
         },
         EstimatorId::BayesianGcomp => EstimatorData {
+            sealing: FamilySealing::DeclinedShapes(
+                "the Bayesian g-computation sealer admits a Bayesian DAG ATE with an identification cache, a Mean functional and an all, treated or untreated population; another functional or population, and a cell that is not a DAG ATE, fall here",
+            ),
+            missing: pooled_rows(InferenceTarget::Bayesian),
             compatible: ADJUSTMENT,
             name: "bayesian.gcomp",
             parallel_task_dimension: "analysis",
@@ -819,6 +985,10 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_gcomp"),
         },
         EstimatorId::BayesianBasisGcomp => EstimatorData {
+            sealing: FamilySealing::DeclinedShapes(
+                "the Bayesian basis sealer admits a Bayesian explicit-DAG ATE with no refuter suite, no custom validators, no tiers and no graph posterior; an accepted structure, a refuter suite, custom validators and any Frequentist study fall here",
+            ),
+            missing: ROW_SELECTION,
             compatible: ADJUSTMENT,
             name: "bayesian.basis.gcomp",
             parallel_task_dimension: "analysis",
@@ -826,6 +996,10 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_basis_gcomp"),
         },
         EstimatorId::BayesianRobustAte => EstimatorData {
+            sealing: FamilySealing::DeclinedShapes(
+                "the Bayesian robust-ATE sealer admits a Bayesian explicit-DAG ATE with no refuter suite, no custom validators, no tiers and no graph posterior; an accepted structure, a refuter suite and custom validators fall here",
+            ),
+            missing: ROW_SELECTION,
             compatible: BACKDOOR_AND_AUTO,
             name: "bayesian.robust_ate",
             parallel_task_dimension: "bootstrap.draw",
@@ -833,6 +1007,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_robust_ate"),
         },
         EstimatorId::TemporalSequentialGcomp => EstimatorData {
+            sealing: FamilySealing::Residual(NO_TEMPORAL_SEALER),
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "temporal.sequential.gcomp",
             parallel_task_dimension: "mechanism",
@@ -840,6 +1016,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.temporal_sequential"),
         },
         EstimatorId::TemporalLinearAdjustment => EstimatorData {
+            sealing: FamilySealing::Residual(NO_TEMPORAL_SEALER),
+            missing: pooled_series(InferenceTarget::Frequentist),
             compatible: NONE,
             name: "temporal.linear.adjustment",
             parallel_task_dimension: "bootstrap.replicate",
@@ -847,6 +1025,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.temporal_linear", "estimate.temporal_linear_adjustment"),
         },
         EstimatorId::BayesianTemporalGcomp => EstimatorData {
+            sealing: FamilySealing::Residual(NO_TEMPORAL_SEALER),
+            missing: pooled_series(InferenceTarget::Bayesian),
             compatible: NONE,
             name: "bayesian.temporal.gcomp",
             parallel_task_dimension: "analysis",
@@ -854,6 +1034,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.bayesian_temporal_gcomp", "estimate.bayesian.temporal.gcomp"),
         },
         EstimatorId::TemporalGlmLinkContrast => EstimatorData {
+            sealing: FamilySealing::Residual(NO_TEMPORAL_SEALER),
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "temporal.glm_link_contrast",
             parallel_task_dimension: "analysis",
@@ -864,6 +1046,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::TemporalLaggedInstrument => EstimatorData {
+            sealing: FamilySealing::Residual(NO_TEMPORAL_SEALER),
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "temporal.lagged_instrument",
             parallel_task_dimension: "analysis",
@@ -874,6 +1058,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::BayesianTemporalLaggedInstrument => EstimatorData {
+            sealing: FamilySealing::Residual(NO_TEMPORAL_SEALER),
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "bayesian.temporal.lagged_instrument",
             parallel_task_dimension: "analysis",
@@ -884,6 +1070,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::BayesianTemporalGlmLinkContrast => EstimatorData {
+            sealing: FamilySealing::Residual(NO_TEMPORAL_SEALER),
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "bayesian.temporal.glm_link_contrast",
             parallel_task_dimension: "analysis",
@@ -894,6 +1082,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::BayesianTemporalWhiteInnovation => EstimatorData {
+            sealing: FamilySealing::Residual(NO_TEMPORAL_SEALER),
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "bayesian.temporal.white_innovation_linear",
             parallel_task_dimension: "analysis",
@@ -904,6 +1094,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::FunctionalDistribution => EstimatorData {
+            sealing: FamilySealing::Residual(NO_CELL_SEALER),
+            missing: pooled_rows(InferenceTarget::Both),
             compatible: NONE,
             name: "functional.distribution",
             parallel_task_dimension: "bootstrap.replicate",
@@ -911,6 +1103,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.functional_distribution"),
         },
         EstimatorId::StaticMediationLinear => EstimatorData {
+            sealing: FamilySealing::Residual(NO_CELL_SEALER),
+            missing: pooled_rows(InferenceTarget::Both),
             compatible: NONE,
             name: "mediation.linear",
             parallel_task_dimension: "bootstrap.replicate",
@@ -918,6 +1112,10 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.mediation.linear"),
         },
         EstimatorId::FunctionalEffect => EstimatorData {
+            sealing: FamilySealing::DeclinedShapes(
+                "the functional-effect sealer admits a Mean ATE or conditional effect over all observed units on a mixed ADMG whose estimand is general-ID with no graph posterior and no tiers; another functional or population, a DAG cell and a study whose estimand is not general-ID fall here",
+            ),
+            missing: ROW_SELECTION,
             compatible: GENERAL_ID,
             name: "functional.effect",
             parallel_task_dimension: "bootstrap.replicate",
@@ -925,6 +1123,10 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.functional_effect"),
         },
         EstimatorId::ConditionalLinearAdjustment => EstimatorData {
+            sealing: FamilySealing::DeclinedShapes(
+                "the conditional sealer admits a Frequentist conditional effect with exactly one effect modifier, no custom validators, explicit or accepted structure, a None, Cheap or Full refuter suite and its class proof; a multi-modifier query, custom validators, another refuter suite and a cell whose class proof is missing fall here",
+            ),
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: ADJUSTMENT,
             name: "conditional.linear.adjustment",
             parallel_task_dimension: "bootstrap.replicate",
@@ -932,6 +1134,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.conditional_linear", "estimate.conditional_linear_adjustment"),
         },
         EstimatorId::BayesianTemporalMediation => EstimatorData {
+            sealing: FamilySealing::Residual(NO_TEMPORAL_SEALER),
+            missing: pooled_series(InferenceTarget::Bayesian),
             compatible: NONE,
             name: "temporal.mediation.bayesian",
             parallel_task_dimension: "analysis",
@@ -942,6 +1146,10 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::ResponseBayesian => EstimatorData {
+            sealing: FamilySealing::DeclinedShapes(
+                "the static DAG response sealer admits this estimator for a Bayesian complete-observation all-observed Mean query with no custom validators and, for a mean curve, no refuter suite; an intervention response under another suite, tiers, a temporal query and a CPDAG or PAG response cell fall here",
+            ),
+            missing: pooled_rows(InferenceTarget::Bayesian),
             compatible: NONE,
             name: "response.bayesian",
             parallel_task_dimension: "analysis",
@@ -949,6 +1157,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.response.bayesian"),
         },
         EstimatorId::TemporalResponseBayesian => EstimatorData {
+            sealing: FamilySealing::Residual(NO_TEMPORAL_SEALER),
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "response.temporal.bayesian",
             parallel_task_dimension: "analysis",
@@ -959,6 +1169,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::TemporalMediation => EstimatorData {
+            sealing: FamilySealing::Residual(NO_TEMPORAL_SEALER),
+            missing: pooled_series(InferenceTarget::Frequentist),
             compatible: NONE,
             name: "temporal.mediation",
             parallel_task_dimension: "bootstrap.replicate",
@@ -966,6 +1178,10 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.temporal_mediation"),
         },
         EstimatorId::ResponseKennedyDr => EstimatorData {
+            sealing: FamilySealing::DeclinedShapes(
+                "the static DAG response sealer admits this estimator only for a Frequentist mean curve with no refuter suite, no custom validators, a complete observation, an all-observed Mean query and a DAG; an intervention response, a refuter suite, custom validators, tiers and a CPDAG or PAG response cell fall here",
+            ),
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: NONE,
             name: "response.kennedy_dr",
             parallel_task_dimension: "crossfit.fold",
@@ -973,6 +1189,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.response.kennedy_dr"),
         },
         EstimatorId::ResponseRieszAde => EstimatorData {
+            sealing: FamilySealing::Residual(NO_CELL_SEALER),
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: NONE,
             name: "response.riesz_ade",
             parallel_task_dimension: "crossfit.fold",
@@ -980,6 +1198,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.response.riesz_ade"),
         },
         EstimatorId::ResponseGamDerivative => EstimatorData {
+            sealing: FamilySealing::Residual(NO_CELL_SEALER),
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: NONE,
             name: "response.gam_derivative",
             parallel_task_dimension: "outcome",
@@ -987,6 +1207,10 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.response.gam_derivative"),
         },
         EstimatorId::ResponseInterventionGcomp => EstimatorData {
+            sealing: FamilySealing::DeclinedShapes(
+                "the static DAG response sealer admits this estimator only for a Frequentist intervention response with a complete observation, an all-observed Mean query and no custom validators; a mean curve, tiers and a CPDAG or PAG response cell fall here",
+            ),
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: NONE,
             name: "response.intervention_gcomp",
             parallel_task_dimension: "intervention",
@@ -997,6 +1221,10 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::CellAipw => EstimatorData {
+            sealing: FamilySealing::DeclinedShapes(
+                "the cell-AIPW sealer admits a Frequentist DAG response or co-determined joint cell with no custom validators, no shared batch design and no continuous cell; a Bayesian study, a study with custom validators, a shared batch design or a continuous cell, and a non-explicit, non-accepted structure fall here",
+            ),
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "cell.aipw",
             parallel_task_dimension: "cell",
@@ -1004,6 +1232,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.cell.aipw"),
         },
         EstimatorId::TemporalResponseGcomp => EstimatorData {
+            sealing: FamilySealing::Residual(NO_TEMPORAL_SEALER),
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "temporal.response.gcomp",
             parallel_task_dimension: "horizon",
@@ -1011,6 +1241,10 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.temporal_response.gcomp"),
         },
         EstimatorId::GcmFit => EstimatorData {
+            sealing: FamilySealing::DeclinedShapes(
+                "the counterfactual, attribution and simulation sealers admit a supplied or accepted DAG; a counterfactual on a CPDAG runs the per-unit route on every DAG completion from the shared static executor, under the lowered program of its plan",
+            ),
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "gcm.fit",
             parallel_task_dimension: "analysis",
@@ -1018,6 +1252,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.gcm.fit"),
         },
         EstimatorId::GcmFitBayesian => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "gcm.fit.bayesian",
             parallel_task_dimension: "analysis",
@@ -1025,6 +1261,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.gcm.fit.bayesian"),
         },
         EstimatorId::GcmAttributionBayesian => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "gcm.attribution.bayesian",
             parallel_task_dimension: "analysis",
@@ -1032,6 +1270,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.gcm.attribution.bayesian"),
         },
         EstimatorId::TransportTrialIpw => EstimatorData {
+            sealing: FamilySealing::DeclinedShapes(TRANSPORT_DECLINED),
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "transport.trial_ipw",
             parallel_task_dimension: "analysis",
@@ -1039,6 +1279,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.transport.trial_ipw"),
         },
         EstimatorId::TransportTrialBayesianBootstrap => EstimatorData {
+            sealing: FamilySealing::DeclinedShapes(TRANSPORT_DECLINED),
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "transport.trial_bayesian_bootstrap",
             parallel_task_dimension: "analysis",
@@ -1049,6 +1291,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::InterferenceHtHajek => EstimatorData {
+            sealing: FamilySealing::DeclinedShapes(INTERFERENCE_DECLINED),
+            missing: ROW_SELECTION,
             compatible: INTERFERENCE,
             name: "interference.ht_hajek",
             parallel_task_dimension: "analysis",
@@ -1056,6 +1300,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.interference.ht_hajek"),
         },
         EstimatorId::InterferenceClusterNeyman => EstimatorData {
+            sealing: FamilySealing::DeclinedShapes(INTERFERENCE_DECLINED),
+            missing: ROW_SELECTION,
             compatible: INTERFERENCE,
             name: "interference.cluster_neyman",
             parallel_task_dimension: "analysis",
@@ -1066,6 +1312,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::InterferenceSaturationExact => EstimatorData {
+            sealing: FamilySealing::DeclinedShapes(INTERFERENCE_DECLINED),
+            missing: ROW_SELECTION,
             compatible: INTERFERENCE,
             name: "interference.saturation_exact",
             parallel_task_dimension: "analysis",
@@ -1076,6 +1324,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::InterferenceObservationalIpw => EstimatorData {
+            sealing: FamilySealing::DeclinedShapes(INTERFERENCE_DECLINED),
+            missing: ROW_SELECTION,
             compatible: INTERFERENCE,
             name: "interference.observational_ipw",
             parallel_task_dimension: "analysis",
@@ -1086,6 +1336,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::InterferenceBayesianGaussian => EstimatorData {
+            sealing: FamilySealing::DeclinedShapes(INTERFERENCE_DECLINED),
+            missing: ROW_SELECTION,
             compatible: INTERFERENCE,
             name: "interference.bayesian_gaussian",
             parallel_task_dimension: "analysis",
@@ -1096,6 +1348,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::InterferenceClusterBayesianBootstrap => EstimatorData {
+            sealing: FamilySealing::DeclinedShapes(INTERFERENCE_DECLINED),
+            missing: ROW_SELECTION,
             compatible: INTERFERENCE,
             name: "interference.cluster_bayesian_bootstrap",
             parallel_task_dimension: "analysis",
@@ -1106,6 +1360,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::BayesianComplierEffect => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: pooled_rows(InferenceTarget::Bayesian),
             compatible: RANDOMIZED,
             name: "bayesian.complier_effect",
             parallel_task_dimension: "analysis",
@@ -1113,6 +1369,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_complier_effect"),
         },
         EstimatorId::RandomizedHt => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: RANDOMIZED,
             name: "randomized.ht_itt",
             parallel_task_dimension: "analysis",
@@ -1120,6 +1378,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.randomized.ht_itt"),
         },
         EstimatorId::ContinuousDoseKernel => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: DOSE,
             name: "policy.triangular_kernel_inverse_density",
             parallel_task_dimension: "analysis",
@@ -1127,6 +1387,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.policy.continuous_dose"),
         },
         EstimatorId::RandomizedFixedCupedHt => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: RANDOMIZED,
             name: "randomized.fixed_cuped_ht_itt",
             parallel_task_dimension: "analysis",
@@ -1137,6 +1399,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::RandomizedEstimatedCupedHt => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: RANDOMIZED,
             name: "randomized.estimated_cuped_ht_itt",
             parallel_task_dimension: "analysis",
@@ -1144,6 +1408,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.randomized.estimated_cuped_ht_itt"),
         },
         EstimatorId::RandomizedClusterFixedCuped => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "randomized.cluster_fixed_cuped_itt",
             parallel_task_dimension: "analysis",
@@ -1151,6 +1417,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.randomized.cluster_fixed_cuped_itt"),
         },
         EstimatorId::RandomizedClusterEstimatedCuped => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "randomized.cluster_estimated_cuped_itt",
             parallel_task_dimension: "analysis",
@@ -1158,6 +1426,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.randomized.cluster_estimated_cuped_itt"),
         },
         EstimatorId::RandomizedAncova => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: RANDOMIZED,
             name: "randomized.ancova_itt",
             parallel_task_dimension: "analysis",
@@ -1165,6 +1435,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.randomized.ancova_itt"),
         },
         EstimatorId::RandomizedWaldCace => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: RANDOMIZED,
             name: "randomized.wald_cace_late",
             parallel_task_dimension: "analysis",
@@ -1175,6 +1447,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::RandomizedSwitchbackHt => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: RANDOMIZED,
             name: "randomized.switchback_ht_itt",
             parallel_task_dimension: "analysis",
@@ -1185,6 +1459,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::RandomizedNeyman => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: RANDOMIZED,
             name: "randomized.neyman_itt",
             parallel_task_dimension: "analysis",
@@ -1192,6 +1468,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.randomized.neyman_itt"),
         },
         EstimatorId::RandomizedDrPolicy => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "randomized.dr_policy",
             parallel_task_dimension: "analysis",
@@ -1202,6 +1480,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::RandomizedIpwPolicy => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "randomized.ipw_policy",
             parallel_task_dimension: "analysis",
@@ -1209,6 +1489,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.policy_value.ipw"),
         },
         EstimatorId::RandomizedMultiActionIpwPolicy => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "randomized.multi_action_ipw_policy",
             parallel_task_dimension: "analysis",
@@ -1219,6 +1501,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::RandomizedIpwPolicyNet => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "randomized.ipw_policy_net",
             parallel_task_dimension: "analysis",
@@ -1226,6 +1510,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.policy_value.ipw"),
         },
         EstimatorId::RandomizedMultiActionIpwPolicyNet => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "randomized.multi_action_ipw_policy_net",
             parallel_task_dimension: "analysis",
@@ -1236,6 +1522,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::RandomizedFactorialBernoulliHt => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "randomized.factorial_bernoulli_ht",
             parallel_task_dimension: "analysis",
@@ -1243,6 +1531,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.randomized.factorial_bernoulli"),
         },
         EstimatorId::RandomizedSurvivalProductLimit => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "randomized.survival_product_limit",
             parallel_task_dimension: "analysis",
@@ -1250,6 +1540,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.survival.product_limit"),
         },
         EstimatorId::LongitudinalIpwRegime => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "longitudinal.ipw_regime",
             parallel_task_dimension: "subject",
@@ -1257,6 +1549,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.longitudinal.ipw_regime"),
         },
         EstimatorId::LongitudinalGFormulaRegime => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "longitudinal.g_formula_regime",
             parallel_task_dimension: "subject",
@@ -1267,6 +1561,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::LongitudinalSequentialDrRegime => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "longitudinal.sequential_dr_regime",
             parallel_task_dimension: "subject",
@@ -1277,6 +1573,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::LongitudinalMarginalStructuralModel => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "longitudinal.marginal_structural_model",
             parallel_task_dimension: "subject",
@@ -1287,6 +1585,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::Dml => EstimatorData {
+            sealing: FamilySealing::Residual(LEARNER_OR_MATCHING),
+            missing: ROW_SELECTION,
             compatible: ADJUSTMENT,
             name: "dml",
             parallel_task_dimension: "crossfit.fold",
@@ -1294,6 +1594,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.dml"),
         },
         EstimatorId::DrLearner => EstimatorData {
+            sealing: FamilySealing::Residual(LEARNER_OR_MATCHING),
+            missing: ROW_SELECTION,
             compatible: ADJUSTMENT,
             name: "dr.learner",
             parallel_task_dimension: "crossfit.fold",
@@ -1301,6 +1603,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.dr.learner"),
         },
         EstimatorId::CausalForest => EstimatorData {
+            sealing: FamilySealing::Residual(LEARNER_OR_MATCHING),
+            missing: ROW_SELECTION,
             compatible: ADJUSTMENT,
             name: "causal.forest",
             parallel_task_dimension: "forest.tree",
@@ -1308,6 +1612,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.causal.forest"),
         },
         EstimatorId::BayesianPanelDid => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "bayesian.panel_did",
             parallel_task_dimension: "analysis",
@@ -1315,6 +1621,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_panel_did"),
         },
         EstimatorId::BayesianSyntheticControl => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "bayesian.synthetic_control",
             parallel_task_dimension: "analysis",
@@ -1322,6 +1630,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_synthetic_control"),
         },
         EstimatorId::BayesianBinaryPolicyValue => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "bayesian.binary_policy_value",
             parallel_task_dimension: "analysis",
@@ -1329,6 +1639,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_binary_policy_value"),
         },
         EstimatorId::BayesianSequentialRegimeValue => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "bayesian.sequential_regime_value",
             parallel_task_dimension: "analysis",
@@ -1336,6 +1648,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_sequential_regime_value"),
         },
         EstimatorId::BayesianPiecewiseSurvival => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "bayesian.piecewise_survival",
             parallel_task_dimension: "analysis",
@@ -1343,6 +1657,10 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_piecewise_survival"),
         },
         EstimatorId::RandomizedQuantile => EstimatorData {
+            sealing: FamilySealing::DeclinedShapes(
+                "the randomized-effect sealer admits a randomized-trial study (structure source RandomizedTrial) with no graph posterior, tiered background or split; the quantile contrast on a declared or accepted DAG, Frequentist or Bayesian, is no randomized-trial study and falls here, running from the shared static executor under the lowered program of its plan",
+            ),
+            missing: ROW_SELECTION,
             compatible: BACKDOOR_AND_AUTO,
             name: "randomized.quantile",
             parallel_task_dimension: "analysis",
@@ -1350,6 +1668,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.randomized_quantile"),
         },
         EstimatorId::BayesianRandomizedQuantile => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: BACKDOOR_AND_AUTO,
             name: "bayesian.randomized_quantile",
             parallel_task_dimension: "analysis",
@@ -1357,6 +1677,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_randomized_quantile"),
         },
         EstimatorId::BayesianDosePolicy => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: DOSE,
             name: "bayesian.continuous_dose_policy",
             parallel_task_dimension: "analysis",
@@ -1364,6 +1686,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_continuous_dose_policy"),
         },
         EstimatorId::PeriodHistoryMatching => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "matching.period_history_contrast",
             parallel_task_dimension: "analysis",
@@ -1371,6 +1695,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.period_history_matching"),
         },
         EstimatorId::BayesianPeriodHistoryOutcomeModel => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "bayesian.period_history_outcome_model",
             parallel_task_dimension: "analysis",
@@ -1378,6 +1704,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_period_history_outcome_model"),
         },
         EstimatorId::TemporalDesignExcursion => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "temporal_design.excursion",
             parallel_task_dimension: "analysis",
@@ -1385,6 +1713,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.temporal_design_excursion"),
         },
         EstimatorId::BayesianTemporalDesignExcursion => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "bayesian.temporal_design.excursion",
             parallel_task_dimension: "analysis",
@@ -1392,6 +1722,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_temporal_design_excursion"),
         },
         EstimatorId::TemporalRegimeSurvival => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "temporal_design.regime_survival",
             parallel_task_dimension: "analysis",
@@ -1399,6 +1731,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.temporal_regime_survival"),
         },
         EstimatorId::BayesianTemporalRegimeSurvival => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "bayesian.temporal_design.regime_survival",
             parallel_task_dimension: "analysis",
@@ -1406,6 +1740,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_temporal_regime_survival"),
         },
         EstimatorId::IvBoundsSharp => EstimatorData {
+            sealing: FamilySealing::Residual(NO_CELL_SEALER),
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "iv_bounds.balke_pearl",
             parallel_task_dimension: "analysis",
@@ -1413,6 +1749,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.iv_bounds_sharp"),
         },
         EstimatorId::BayesianIvBounds => EstimatorData {
+            sealing: FamilySealing::Residual(NO_CELL_SEALER),
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "bayesian.iv_bounds.endpoint_bootstrap",
             parallel_task_dimension: "analysis",
@@ -1420,6 +1758,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_iv_bounds"),
         },
         EstimatorId::SequentialCrossfitContrastWald => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "sequential.crossfit_contrast.wald",
             parallel_task_dimension: "crossfit.fold",
@@ -1427,6 +1767,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.sequential_crossfit_contrast_wald"),
         },
         EstimatorId::BayesianSequentialCrossfitContrast => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "bayesian.sequential_crossfit_contrast",
             parallel_task_dimension: "crossfit.fold",
@@ -1434,6 +1776,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_sequential_crossfit_contrast"),
         },
         EstimatorId::BayesianLocalRatio => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "bayesian.local_ratio",
             parallel_task_dimension: "analysis",
@@ -1441,6 +1785,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_local_ratio"),
         },
         EstimatorId::PanelDid => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "panel_did",
             parallel_task_dimension: "analysis",
@@ -1448,6 +1794,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.panel_did"),
         },
         EstimatorId::SyntheticControl => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "synthetic_control",
             parallel_task_dimension: "analysis",
@@ -1455,6 +1803,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.synthetic_control"),
         },
         EstimatorId::LocalRatio => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "local_ratio",
             parallel_task_dimension: "analysis",
@@ -1462,6 +1812,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.local_ratio"),
         },
         EstimatorId::BayesianRandomizedFinitePopulation => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: pooled_rows(InferenceTarget::Bayesian),
             compatible: RANDOMIZED,
             name: "bayesian.randomized_finite_population",
             parallel_task_dimension: "analysis",
@@ -1469,6 +1821,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_randomized_arm_contrast"),
         },
         EstimatorId::BayesianSwitchback => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: pooled_rows(InferenceTarget::Bayesian),
             compatible: RANDOMIZED,
             name: "bayesian.switchback_effect",
             parallel_task_dimension: "analysis",
@@ -1476,6 +1830,8 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_switchback_effect"),
         },
         EstimatorId::BayesianRandomizedSuperpopulation => EstimatorData {
+            sealing: FamilySealing::Specialised,
+            missing: pooled_rows(InferenceTarget::Bayesian),
             compatible: RANDOMIZED,
             name: "bayesian.randomized_superpopulation",
             parallel_task_dimension: "analysis",
@@ -1502,6 +1858,18 @@ impl EstimatorId {
     #[must_use]
     pub const fn kernel_label(&self) -> &'static str {
         estimator_data(*self).kernel_label
+    }
+
+    /// How the estimator composes with a declared missing-data policy.
+    #[must_use]
+    pub(crate) const fn missing_compatibility(self) -> MissingCompatibility {
+        estimator_data(self).missing
+    }
+
+    /// Whether the estimator-family sealer seals a study that resolves to this estimator.
+    #[must_use]
+    pub(crate) const fn family_sealing(self) -> FamilySealing {
+        estimator_data(self).sealing
     }
 
     /// Whether the estimator's posterior is a Dirichlet-weighted (Bayesian) bootstrap whatever

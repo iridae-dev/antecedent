@@ -1,15 +1,16 @@
 //! Declared missing-data handling at the facade: which policies a route can execute, the
 //! assumption each one needs, and the report a result carries.
 //!
-//! The route table is the single statement of what is supported. A declaration the table
-//! does not list for the query and data modality is refused when the study is built, so a
-//! policy is never accepted and then ignored.
+//! The support table, derived from the route families below and the estimators' declared
+//! missing-data compatibility, states what is supported. A declaration the table does not
+//! list for the query and data modality is refused when the study is built, so a policy is
+//! never accepted and then ignored.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use std::sync::Arc;
 
-use antecedent_core::{CausalQuery, DeclaredSamplingDesign};
+use antecedent_core::{CausalQuery, CausalQueryKind, DeclaredSamplingDesign};
 use antecedent_data::{MissingDeclaration, MissingPolicy, TableView};
 use antecedent_estimate::missing_policy::{policy_not_applicable, policy_not_applicable_next};
 use antecedent_estimate::multiple_imputation;
@@ -22,35 +23,10 @@ use crate::error::CausalError;
 use crate::inference::InferenceMode;
 use crate::strategy_table::EstimatorId;
 
-/// Policies a static adjustment route can execute; its own default is complete-case.
-const STATIC: &[MissingPolicy] = &[MissingPolicy::ErrorOnMissing, MissingPolicy::CompleteCase];
-
-/// Policies a randomized two-arm outcome can execute; it refuses by default.
-const RANDOMIZED: &[MissingPolicy] = &[
-    MissingPolicy::ErrorOnMissing,
-    MissingPolicy::CompleteCase,
-    MissingPolicy::InverseProbabilityOfObservation,
-];
-
-/// Policies a panel difference-in-differences can execute; it refuses by default.
-const PANEL: &[MissingPolicy] =
-    &[MissingPolicy::ErrorOnMissing, MissingPolicy::BalancedPanel, MissingPolicy::AvailableCase];
-
-/// Policies a lagged temporal effect can execute; it refuses by default.
-const TEMPORAL: &[MissingPolicy] = &[MissingPolicy::ErrorOnMissing, MissingPolicy::CompleteCase];
-
-/// Policies a unit-period temporal design with an arm mean can execute; it refuses by default.
-const TEMPORAL_DESIGN: &[MissingPolicy] = &[
-    MissingPolicy::ErrorOnMissing,
-    MissingPolicy::CompleteCase,
-    MissingPolicy::AvailableCase,
-    MissingPolicy::BalancedPanel,
-];
-
-/// Policies an anomaly attribution can execute; it refuses by default.
-const ATTRIBUTION: &[MissingPolicy] = &[MissingPolicy::ErrorOnMissing, MissingPolicy::CompleteCase];
-
-/// A route family that executes a missing-data policy.
+/// A route family that executes a missing-data policy. The family is the single statement of
+/// the policies its routes select rows by, the policy applied when none is declared and the
+/// policy a refusal names first; the support table is derived from it and from the
+/// estimators' own [`MissingCompatibility`](crate::strategy_table::MissingCompatibility).
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum MissingRoute {
     /// Tabular adjustment routes that select complete cases.
@@ -68,43 +44,74 @@ pub(crate) enum MissingRoute {
 }
 
 impl MissingRoute {
-    /// The executing route family for `query` on `data`, if any.
-    pub(crate) fn of(query: &CausalQuery, data: &DataInput) -> Option<Self> {
-        match (query, data) {
+    /// The executing route family of a query kind on a data modality, if any. Event,
+    /// multi-environment and panel inputs have none: their routes read rows in their own way.
+    pub(crate) const fn of_cell(query: CausalQueryKind, modality: MissingModality) -> Option<Self> {
+        use CausalQueryKind as K;
+        match (query, modality) {
             (
-                CausalQuery::AverageEffect(_)
-                | CausalQuery::ConditionalEffect(_)
-                | CausalQuery::Response(_)
-                | CausalQuery::Distribution(_)
-                | CausalQuery::Mediation(_),
-                DataInput::Tabular(_),
+                K::AverageEffect
+                | K::ConditionalEffect
+                | K::Response
+                | K::Distribution
+                | K::Mediation,
+                MissingModality::Tabular,
             ) => Some(Self::Static),
-            (CausalQuery::RandomizedEffect(_), DataInput::Tabular(_)) => Some(Self::Randomized),
-            (CausalQuery::PanelDid(_), DataInput::Tabular(_)) => Some(Self::Panel),
-            (CausalQuery::TemporalDesign(_), DataInput::Tabular(_)) => Some(Self::TemporalDesign),
-            (CausalQuery::AnomalyAttribution(_), DataInput::Tabular(_)) => Some(Self::Attribution),
-            (
-                CausalQuery::TemporalEffect(_) | CausalQuery::Mediation(_),
-                DataInput::Temporal(_),
-            ) => Some(Self::Temporal),
+            (K::RandomizedEffect, MissingModality::Tabular) => Some(Self::Randomized),
+            (K::PanelDid, MissingModality::Tabular) => Some(Self::Panel),
+            (K::TemporalDesign, MissingModality::Tabular) => Some(Self::TemporalDesign),
+            (K::AnomalyAttribution, MissingModality::Tabular) => Some(Self::Attribution),
+            (K::TemporalEffect | K::Mediation, MissingModality::Series) => Some(Self::Temporal),
             _ => None,
         }
     }
 
-    /// Policies the route can execute, in documentation order.
-    pub(crate) fn supported(self) -> &'static [MissingPolicy] {
+    /// The executing route family for `query` on `data`, if any.
+    pub(crate) fn of(query: &CausalQuery, data: &DataInput) -> Option<Self> {
+        Self::of_cell(query.kind(), modality(data))
+    }
+
+    /// Family name in the support table.
+    pub(crate) const fn name(self) -> &'static str {
         match self {
-            Self::Static => STATIC,
-            Self::Randomized => RANDOMIZED,
-            Self::Panel => PANEL,
-            Self::Temporal => TEMPORAL,
-            Self::TemporalDesign => TEMPORAL_DESIGN,
-            Self::Attribution => ATTRIBUTION,
+            Self::Static => "static",
+            Self::Randomized => "randomized",
+            Self::Panel => "panel",
+            Self::Temporal => "temporal",
+            Self::TemporalDesign => "temporal_design",
+            Self::Attribution => "attribution",
         }
     }
 
-    /// The policy applied when none is declared.
-    pub(crate) fn default_policy(self) -> MissingPolicy {
+    /// The row-selection policies the route executes whichever estimator runs, in
+    /// documentation order. Multiple imputation is added where an estimator of the cell pools.
+    pub(crate) const fn supported(self) -> &'static [MissingPolicy] {
+        match self {
+            Self::Static | Self::Temporal | Self::Attribution => {
+                &[MissingPolicy::ErrorOnMissing, MissingPolicy::CompleteCase]
+            }
+            Self::Randomized => &[
+                MissingPolicy::ErrorOnMissing,
+                MissingPolicy::CompleteCase,
+                MissingPolicy::InverseProbabilityOfObservation,
+            ],
+            Self::Panel => &[
+                MissingPolicy::ErrorOnMissing,
+                MissingPolicy::BalancedPanel,
+                MissingPolicy::AvailableCase,
+            ],
+            Self::TemporalDesign => &[
+                MissingPolicy::ErrorOnMissing,
+                MissingPolicy::CompleteCase,
+                MissingPolicy::AvailableCase,
+                MissingPolicy::BalancedPanel,
+            ],
+        }
+    }
+
+    /// The policy applied when none is declared: a static adjustment route selects complete
+    /// cases; every other family refuses a missing value.
+    pub(crate) const fn default_policy(self) -> MissingPolicy {
         match self {
             Self::Static => MissingPolicy::CompleteCase,
             Self::Randomized
@@ -112,6 +119,18 @@ impl MissingRoute {
             | Self::Temporal
             | Self::TemporalDesign
             | Self::Attribution => MissingPolicy::ErrorOnMissing,
+        }
+    }
+
+    /// The policy a refusal names first. A static route that pools an estimator under
+    /// multiple imputation names it (`imputation` is that policy); otherwise complete cases.
+    pub(crate) const fn next_attempt(self, imputation: Option<MissingPolicy>) -> MissingPolicy {
+        match (self, imputation) {
+            (Self::Static, Some(imputation)) => imputation,
+            (Self::Static | Self::Temporal | Self::Attribution, _) => MissingPolicy::CompleteCase,
+            (Self::Randomized, _) => MissingPolicy::InverseProbabilityOfObservation,
+            (Self::Panel, _) => MissingPolicy::BalancedPanel,
+            (Self::TemporalDesign, _) => MissingPolicy::AvailableCase,
         }
     }
 
@@ -178,6 +197,17 @@ impl MissingRoute {
     }
 }
 
+/// The missing-data modality of a study's data.
+const fn modality(data: &DataInput) -> MissingModality {
+    match data {
+        DataInput::Tabular(_) => MissingModality::Tabular,
+        DataInput::Temporal(_) => MissingModality::Series,
+        DataInput::Event(_) => MissingModality::Event,
+        DataInput::MultiEnv(_) => MissingModality::MultiEnv,
+        DataInput::Panel(_) => MissingModality::Panel,
+    }
+}
+
 /// The route cell of a study: its query kind, data modality and inference mode.
 pub(crate) fn route_cell(
     query: &CausalQuery,
@@ -186,13 +216,7 @@ pub(crate) fn route_cell(
 ) -> MissingRouteCell {
     MissingRouteCell {
         query: query.kind(),
-        modality: match data {
-            DataInput::Tabular(_) => MissingModality::Tabular,
-            DataInput::Temporal(_) => MissingModality::Series,
-            DataInput::Event(_) => MissingModality::Event,
-            DataInput::MultiEnv(_) => MissingModality::MultiEnv,
-            DataInput::Panel(_) => MissingModality::Panel,
-        },
+        modality: modality(data),
         inference: if inference.is_bayesian() {
             MissingInference::Bayesian
         } else {
@@ -480,50 +504,5 @@ pub(crate) const fn imputation_unit_name(design: Option<DeclaredSamplingDesign>)
     match design {
         Some(DeclaredSamplingDesign::ClusteredPanel) => "group",
         _ => "row",
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::analysis::missing_support::missing_support_table;
-
-    fn family(route: MissingRoute) -> &'static str {
-        match route {
-            MissingRoute::Static => "static",
-            MissingRoute::Randomized => "randomized",
-            MissingRoute::Panel => "panel",
-            MissingRoute::Temporal => "temporal",
-            MissingRoute::TemporalDesign => "temporal_design",
-            MissingRoute::Attribution => "attribution",
-        }
-    }
-
-    /// The executors' own policy lists agree with the registry: a row executes exactly its
-    /// family's policies, plus multiple imputation where the row pools an estimator.
-    #[test]
-    fn route_families_agree_with_the_registry() {
-        for row in missing_support_table() {
-            let route = [
-                MissingRoute::Static,
-                MissingRoute::Randomized,
-                MissingRoute::Panel,
-                MissingRoute::Temporal,
-                MissingRoute::TemporalDesign,
-                MissingRoute::Attribution,
-            ]
-            .into_iter()
-            .find(|route| family(*route) == row.family)
-            .expect("known family");
-            assert_eq!(row.default, route.default_policy(), "{:?}", row.query);
-            let without_imputation: Vec<&str> = row
-                .supported
-                .iter()
-                .filter(|policy| policy.imputation().is_none())
-                .map(|policy| policy.name())
-                .collect();
-            let executed: Vec<&str> = route.supported().iter().map(|p| p.name()).collect();
-            assert_eq!(without_imputation, executed, "{:?}", row.query);
-        }
     }
 }
