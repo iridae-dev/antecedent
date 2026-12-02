@@ -3028,7 +3028,7 @@ configuration = { target_utility = "declared" }
 expected = { kind = "value", outputs = ["target utility mechanism accepted and validated"] }
 targets = { runtime_seconds = 60, memory_bytes = 2147483648, rationale = "Target-value calculations are enumerations or closed forms; refresh and replay add a second pass." }
 dataset = { generator = "transported_policy_mdp", seed = 5943336, n = 2000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-design/tests/transported_evaluation_engineering.rs::a_declared_target_utility_is_validated_then_accepted_and_echoed" }
+evidence = { status = "bound", test = "crates/antecedent-design/tests/transported_evaluation.rs::a_declared_target_utility_is_validated_then_accepted_and_echoed" }
 
 [[case]]
 id = "transported_policy_target_utility_used_in_target_evaluation"
@@ -3058,7 +3058,7 @@ configuration = { target_utility = "declared" }
 expected = { kind = "value", outputs = ["required assumptions retained"] }
 targets = { runtime_seconds = 60, memory_bytes = 2147483648, rationale = "Target-value calculations are enumerations or closed forms; refresh and replay add a second pass." }
 dataset = { generator = "transported_policy_mdp", seed = 5879948, n = 2000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-design/tests/transported_evaluation_engineering.rs::a_target_utility_keeps_the_transition_observation_and_support_premises" }
+evidence = { status = "bound", test = "crates/antecedent-design/tests/transported_evaluation.rs::a_target_utility_keeps_the_transition_observation_and_support_premises" }
 
 [[case]]
 id = "transported_policy_target_utility_refresh_and_replay"
@@ -3068,7 +3068,7 @@ configuration = { target_utility = "declared" }
 expected = { kind = "value", outputs = ["refresh and replay reproduce the value"] }
 targets = { runtime_seconds = 60, memory_bytes = 2147483648, rationale = "Target-value calculations are enumerations or closed forms; refresh and replay add a second pass." }
 dataset = { generator = "transported_policy_mdp", seed = 9338664, n = 2000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-design/tests/transported_evaluation_engineering.rs::refreshing_the_source_model_keeps_the_utility_declaration_and_recomputes_the_rest" }
+evidence = { status = "bound", test = "crates/antecedent-design/tests/transported_evaluation.rs::refreshing_the_source_model_keeps_the_utility_declaration_and_recomputes_the_rest" }
 
 [[case]]
 id = "transported_policy_invalid_target_utility_refused"
@@ -3078,7 +3078,7 @@ configuration = { target_utility = "invalid" }
 expected = { kind = "refusal", outputs = ["names the invalid utility declaration"], refusal = "target utility invalid" }
 targets = { runtime_seconds = 10, memory_bytes = 536870912, rationale = "Target-value calculations are enumerations or closed forms; refresh and replay add a second pass." }
 dataset = { generator = "transported_policy_mdp", seed = 6082539, n = 2000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-design/tests/transported_evaluation_engineering.rs::a_target_utility_must_match_the_source_and_declare_its_provenance" }
+evidence = { status = "bound", test = "crates/antecedent-design/tests/transported_evaluation.rs::a_target_utility_must_match_the_source_and_declare_its_provenance" }
 
 [[case]]
 id = "graph_posterior_above_eight_variables_no_longer_refused"
@@ -3318,7 +3318,7 @@ configuration = { unresolved_circles = 3 }
 expected = { kind = "receipt", outputs = ["unresolved marks in artifact and claim"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, rationale = "Discovery plus transport adds one PAG or lag-structure pass to the transport route." }
 dataset = { generator = "discovered_transport_study", seed = 6650591, n = 4000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-identify/tests/discovered_transport_engineering.rs::identified_pag_class_transports_through_every_circle_completion" }
+evidence = { status = "bound", test = "crates/antecedent-identify/tests/discovered_transport.rs::identified_pag_class_transports_through_every_circle_completion" }
 
 [[case]]
 id = "discovered_transport_artifact_replay"
@@ -3808,7 +3808,7 @@ configuration = { rows = 4000, candidates = ["linear", "random_forest", "candida
 expected = { kind = "value", outputs = ["failed candidate listed with its reason", "selection provenance names splits, scores and chosen family"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, rationale = "Candidate fitting is cross-validated per node; a handful of families on thousands of rows stays within minutes and holds one fold design at a time." }
 dataset = { generator = "nonlinear_mechanism_known_truth", seed = 1948424, n = 4000, family = "quadratic", noise_sd = 0.3, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-model/tests/mechanism_selection_engineering.rs::a_root_cannot_be_a_tree_ensemble_and_the_failure_is_recorded" }
+evidence = { status = "bound", test = "crates/antecedent-model/tests/mechanism_selection.rs::a_root_cannot_be_a_tree_ensemble_and_the_failure_is_recorded" }
 
 [[case]]
 id = "mechanism_selection_per_node_constraints_restrict_candidates"
@@ -3818,7 +3818,7 @@ configuration = { rows = 4000, constraints = { y = ["linear", "additive_spline"]
 expected = { kind = "value", outputs = ["only permitted families are scored for the constrained node", "other nodes use the full candidate set"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, rationale = "Candidate fitting is cross-validated per node; a handful of families on thousands of rows stays within minutes and holds one fold design at a time." }
 dataset = { generator = "nonlinear_mechanism_known_truth", seed = 8827312, n = 4000, family = "quadratic", noise_sd = 0.3, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-model/tests/mechanism_selection_engineering.rs::per_node_constraints_are_honoured_and_recorded" }
+evidence = { status = "bound", test = "crates/antecedent-model/tests/mechanism_selection.rs::per_node_constraints_are_honoured_and_recorded" }
 
 [[case]]
 id = "mechanism_selection_time_series_uses_dependency_aware_splits"

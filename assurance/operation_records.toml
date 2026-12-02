@@ -566,15 +566,15 @@ tests = [
     "python:python/tests/test_composition_verification.py::test_a_stage_standing_is_stated_on_its_node_and_a_stage_outside_the_plan_is_refused",
     "unit:crates/antecedent-contract/tests/composition_verification.rs::a_change_leaves_the_sibling_valid_and_recomputes_every_dependent",
     "unit:crates/antecedent-contract/tests/composition_verification.rs::reusing_a_structural_derivation_after_data_replacement_keeps_no_fit_authority",
-    "unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::a_withdrawn_provider_trust_withdraws_dependents_without_stale_numbers",
-    "unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::calibration_inherited_from_an_object_that_no_longer_holds_it_is_withdrawn_not_refused",
-    "unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::transported_calibration_is_never_inherited_by_a_different_target",
+    "unit:crates/antecedent-contract/tests/composition_verification.rs::a_withdrawn_provider_trust_withdraws_dependents_without_stale_numbers",
+    "unit:crates/antecedent-contract/tests/composition_verification.rs::calibration_inherited_from_an_object_that_no_longer_holds_it_is_withdrawn_not_refused",
+    "unit:crates/antecedent-contract/tests/composition_verification.rs::transported_calibration_is_never_inherited_by_a_different_target",
     "unit:crates/antecedent-contract/tests/composition_verification.rs::ledger_standings_drive_the_graph_classification",
-    "unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::declaration_order_never_changes_identity_order_or_classification",
+    "unit:crates/antecedent-contract/tests/composition_verification.rs::declaration_order_never_changes_identity_order_or_classification",
     "unit:crates/antecedent-contract/tests/composition_verification.rs::the_view_reports_lineage_boundaries_versions_and_unsupported_coordinates",
     "unit:crates/antecedent-contract/tests/composition_verification.rs::shared_data_comes_from_the_ledger_overlap_and_unknown_is_never_independent",
     "unit:crates/antecedent/tests/composition_verification_facade.rs::a_target_change_recomputes_the_law_and_never_inherits_its_calibration",
-    "unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::an_unchanged_graph_is_still_valid_and_keeps_its_authority",
+    "unit:crates/antecedent-contract/tests/composition_verification.rs::an_unchanged_graph_is_still_valid_and_keeps_its_authority",
     "python:python/tests/test_composition_verification.py::test_a_change_leaves_the_sibling_valid_and_recomputes_every_dependent",
     "python:python/tests/test_composition_verification.py::test_calibration_inherited_from_an_object_that_no_longer_holds_it_is_refused",
     "python:python/tests/test_composition_verification.py::test_a_fresh_process_consumes_the_export_and_refuses_tampering",
@@ -599,15 +599,15 @@ justification = [
     { kind = "test", test = "python:python/tests/test_composition_verification.py::test_a_stage_standing_is_stated_on_its_node_and_a_stage_outside_the_plan_is_refused" },
     { kind = "test", test = "unit:crates/antecedent-contract/tests/composition_verification.rs::a_change_leaves_the_sibling_valid_and_recomputes_every_dependent" },
     { kind = "test", test = "unit:crates/antecedent-contract/tests/composition_verification.rs::reusing_a_structural_derivation_after_data_replacement_keeps_no_fit_authority" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::a_withdrawn_provider_trust_withdraws_dependents_without_stale_numbers" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::calibration_inherited_from_an_object_that_no_longer_holds_it_is_withdrawn_not_refused" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::transported_calibration_is_never_inherited_by_a_different_target" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/composition_verification.rs::a_withdrawn_provider_trust_withdraws_dependents_without_stale_numbers" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/composition_verification.rs::calibration_inherited_from_an_object_that_no_longer_holds_it_is_withdrawn_not_refused" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/composition_verification.rs::transported_calibration_is_never_inherited_by_a_different_target" },
     { kind = "test", test = "unit:crates/antecedent-contract/tests/composition_verification.rs::ledger_standings_drive_the_graph_classification" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::declaration_order_never_changes_identity_order_or_classification" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/composition_verification.rs::declaration_order_never_changes_identity_order_or_classification" },
     { kind = "test", test = "unit:crates/antecedent-contract/tests/composition_verification.rs::the_view_reports_lineage_boundaries_versions_and_unsupported_coordinates" },
     { kind = "test", test = "unit:crates/antecedent-contract/tests/composition_verification.rs::shared_data_comes_from_the_ledger_overlap_and_unknown_is_never_independent" },
     { kind = "test", test = "unit:crates/antecedent/tests/composition_verification_facade.rs::a_target_change_recomputes_the_law_and_never_inherits_its_calibration" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::an_unchanged_graph_is_still_valid_and_keeps_its_authority" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/composition_verification.rs::an_unchanged_graph_is_still_valid_and_keeps_its_authority" },
     { kind = "test", test = "python:python/tests/test_composition_verification.py::test_a_change_leaves_the_sibling_valid_and_recomputes_every_dependent" },
     { kind = "test", test = "python:python/tests/test_composition_verification.py::test_calibration_inherited_from_an_object_that_no_longer_holds_it_is_refused" },
     { kind = "test", test = "python:python/tests/test_composition_verification.py::test_a_fresh_process_consumes_the_export_and_refuses_tampering" },
@@ -1699,12 +1699,12 @@ id = "antecedent_contract::interface_contract::composition::resolve_inherited_ca
 file = "crates/antecedent-contract/src/interface_contract/composition.rs"
 item = "fn:resolve_inherited_calibration#0"
 tests = [
-    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::measured_calibration_is_carried_never_raised",
+    "unit:crates/antecedent-contract/tests/interface_contract.rs::measured_calibration_is_carried_never_raised",
     "unit:crates/antecedent-contract/tests/interface_contract.rs::inherited_calibration_resolves_against_the_upstream_that_holds_it",
-    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::point_only_stays_point_only_across_a_connection",
+    "unit:crates/antecedent-contract/tests/interface_contract.rs::point_only_stays_point_only_across_a_connection",
     "unit:crates/antecedent-io-core/tests/interface_contract_artifact.rs::a_sealed_contract_round_trips_with_stable_identities",
     "python:python/tests/test_interface_contract.py::test_measured_calibration_is_carried_never_raised",
-    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::malformed_declarations_are_refused_with_their_own_detail",
+    "unit:crates/antecedent-contract/tests/interface_contract.rs::malformed_declarations_are_refused_with_their_own_detail",
 ]
 generated = ["implementation", "justification"]
 inputs = [
@@ -1716,12 +1716,12 @@ premises = [
 ]
 transformation = "Phase 4: the calibration each produced port effectively holds, resolving `Inherited` against the upstream producer in feed-forward order."
 justification = [
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::measured_calibration_is_carried_never_raised" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract.rs::measured_calibration_is_carried_never_raised" },
     { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract.rs::inherited_calibration_resolves_against_the_upstream_that_holds_it" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::point_only_stays_point_only_across_a_connection" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract.rs::point_only_stays_point_only_across_a_connection" },
     { kind = "test", test = "unit:crates/antecedent-io-core/tests/interface_contract_artifact.rs::a_sealed_contract_round_trips_with_stable_identities" },
     { kind = "test", test = "python:python/tests/test_interface_contract.py::test_measured_calibration_is_carried_never_raised" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::malformed_declarations_are_refused_with_their_own_detail" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract.rs::malformed_declarations_are_refused_with_their_own_detail" },
 ]
 implementation = { visibility = "crate", bound_by = [] }
 obligations = []
@@ -1735,13 +1735,13 @@ id = "antecedent_contract::mechanism_composition::MechanismDeclaration::interfac
 file = "crates/antecedent-contract/src/mechanism_composition.rs"
 item = "impl:MechanismDeclaration#0/fn:interface_contract#0"
 tests = [
-    "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_mechanism_a_bridge_and_a_callback_compose_through_the_one_check",
+    "unit:crates/antecedent-contract/tests/interface_adapters.rs::a_mechanism_a_bridge_and_a_callback_compose_through_the_one_check",
     "unit:crates/antecedent-contract/tests/interface_adapters.rs::a_measurement_model_is_produced_under_its_identity_and_consumers_state_the_model_they_rely_on",
-    "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::matching_names_units_and_support_but_another_population_is_refused",
-    "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_bridge_consuming_a_mean_is_not_fed_by_a_law",
-    "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_measurement_assumption_mismatch_is_refused_between_a_mechanism_and_a_bridge",
-    "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_cycle_through_a_mechanism_a_bridge_and_a_callback_is_refused_with_its_path",
-    "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_measurement_model_refuses_quantities_it_does_not_bind",
+    "unit:crates/antecedent-contract/tests/interface_adapters.rs::matching_names_units_and_support_but_another_population_is_refused",
+    "unit:crates/antecedent-contract/tests/interface_adapters.rs::a_bridge_consuming_a_mean_is_not_fed_by_a_law",
+    "unit:crates/antecedent-contract/tests/interface_adapters.rs::a_measurement_assumption_mismatch_is_refused_between_a_mechanism_and_a_bridge",
+    "unit:crates/antecedent-contract/tests/interface_adapters.rs::a_cycle_through_a_mechanism_a_bridge_and_a_callback_is_refused_with_its_path",
+    "unit:crates/antecedent-contract/tests/interface_adapters.rs::a_measurement_model_refuses_quantities_it_does_not_bind",
 ]
 generated = ["implementation", "justification"]
 inputs = [
@@ -1751,13 +1751,13 @@ output = "None: a compatibility decision."
 premises = []
 transformation = "The mechanism as one instance of the interface-contract schema: its output as the produced port and one consumed port per parent, named by the parent's variable identity."
 justification = [
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_mechanism_a_bridge_and_a_callback_compose_through_the_one_check" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_adapters.rs::a_mechanism_a_bridge_and_a_callback_compose_through_the_one_check" },
     { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_adapters.rs::a_measurement_model_is_produced_under_its_identity_and_consumers_state_the_model_they_rely_on" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::matching_names_units_and_support_but_another_population_is_refused" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_bridge_consuming_a_mean_is_not_fed_by_a_law" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_measurement_assumption_mismatch_is_refused_between_a_mechanism_and_a_bridge" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_cycle_through_a_mechanism_a_bridge_and_a_callback_is_refused_with_its_path" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_measurement_model_refuses_quantities_it_does_not_bind" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_adapters.rs::matching_names_units_and_support_but_another_population_is_refused" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_adapters.rs::a_bridge_consuming_a_mean_is_not_fed_by_a_law" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_adapters.rs::a_measurement_assumption_mismatch_is_refused_between_a_mechanism_and_a_bridge" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_adapters.rs::a_cycle_through_a_mechanism_a_bridge_and_a_callback_is_refused_with_its_path" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_adapters.rs::a_measurement_model_refuses_quantities_it_does_not_bind" },
 ]
 implementation = { public_path = "antecedent_contract::MechanismDeclaration::interface_contract", bound_by = [] }
 obligations = []
@@ -1771,8 +1771,8 @@ id = "antecedent_contract::interface_contract::composition::check_composition_wi
 file = "crates/antecedent-contract/src/interface_contract/composition.rs"
 item = "fn:check_composition_with_ledger#0"
 tests = [
-    "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::distinct_sources_that_share_rows_are_not_disjoint_and_unknown_overlap_is_not_disjoint",
-    "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_declared_independence_is_decided_from_ledger_rows_not_evidence_strings",
+    "unit:crates/antecedent-contract/tests/interface_adapters.rs::distinct_sources_that_share_rows_are_not_disjoint_and_unknown_overlap_is_not_disjoint",
+    "unit:crates/antecedent-contract/tests/interface_adapters.rs::a_declared_independence_is_decided_from_ledger_rows_not_evidence_strings",
     "unit:crates/antecedent-contract/tests/ledger_dependence_exact.rs::disjoint_evidence_ports_are_met_by_exactly_the_row_disjoint_pairs",
 ]
 generated = ["implementation", "justification"]
@@ -1783,8 +1783,8 @@ output = "None: a compatibility decision."
 premises = []
 transformation = "As [`check_composition`], deciding the disjoint-evidence requirements from the evidence ledger's row-level overlap of the declared sources."
 justification = [
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::distinct_sources_that_share_rows_are_not_disjoint_and_unknown_overlap_is_not_disjoint" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_declared_independence_is_decided_from_ledger_rows_not_evidence_strings" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_adapters.rs::distinct_sources_that_share_rows_are_not_disjoint_and_unknown_overlap_is_not_disjoint" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_adapters.rs::a_declared_independence_is_decided_from_ledger_rows_not_evidence_strings" },
     { kind = "test", test = "unit:crates/antecedent-contract/tests/ledger_dependence_exact.rs::disjoint_evidence_ports_are_met_by_exactly_the_row_disjoint_pairs" },
 ]
 implementation = { public_path = "antecedent_contract::interface_contract::check_composition_with_ledger", bound_by = [] }
@@ -1799,20 +1799,20 @@ id = "antecedent_contract::interface_contract::connection::check_connection"
 file = "crates/antecedent-contract/src/interface_contract/connection.rs"
 item = "fn:check_connection#0"
 tests = [
-    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::compatible_pair_connects_and_carries_what_the_producer_holds",
-    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::matching_names_units_and_shape_but_another_population_and_a_mean_for_a_law_refuse",
-    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::every_quantity_dimension_is_reported_separately",
+    "unit:crates/antecedent-contract/tests/interface_contract.rs::compatible_pair_connects_and_carries_what_the_producer_holds",
+    "unit:crates/antecedent-contract/tests/interface_contract.rs::matching_names_units_and_shape_but_another_population_and_a_mean_for_a_law_refuse",
+    "unit:crates/antecedent-contract/tests/interface_contract.rs::every_quantity_dimension_is_reported_separately",
     "unit:crates/antecedent-contract/tests/interface_contract.rs::support_containment_is_decided_by_declared_domains",
-    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::measurement_assumptions_must_agree_as_sets_of_model_identities",
-    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::undeclared_dependence_is_refused_where_the_consumer_needs_it_declared",
-    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::posterior_and_sampling_uncertainty_are_not_interchangeable",
-    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::point_only_stays_point_only_across_a_connection",
-    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::malformed_declarations_are_refused_with_their_own_detail",
-    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::identity_ignores_port_order_and_binds_every_declared_field",
-    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::a_feed_forward_composition_is_ordered_producers_first",
-    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::a_composition_with_a_pairwise_defect_is_refused_with_the_defect",
-    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::unknown_names_and_a_doubly_fed_port_are_refused",
-    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::inputs_that_must_be_disjoint_cannot_share_an_evidence_source",
+    "unit:crates/antecedent-contract/tests/interface_contract.rs::measurement_assumptions_must_agree_as_sets_of_model_identities",
+    "unit:crates/antecedent-contract/tests/interface_contract.rs::undeclared_dependence_is_refused_where_the_consumer_needs_it_declared",
+    "unit:crates/antecedent-contract/tests/interface_contract.rs::posterior_and_sampling_uncertainty_are_not_interchangeable",
+    "unit:crates/antecedent-contract/tests/interface_contract.rs::point_only_stays_point_only_across_a_connection",
+    "unit:crates/antecedent-contract/tests/interface_contract.rs::malformed_declarations_are_refused_with_their_own_detail",
+    "unit:crates/antecedent-contract/tests/interface_contract.rs::identity_ignores_port_order_and_binds_every_declared_field",
+    "unit:crates/antecedent-contract/tests/interface_contract.rs::a_feed_forward_composition_is_ordered_producers_first",
+    "unit:crates/antecedent-contract/tests/interface_contract.rs::a_composition_with_a_pairwise_defect_is_refused_with_the_defect",
+    "unit:crates/antecedent-contract/tests/interface_contract.rs::unknown_names_and_a_doubly_fed_port_are_refused",
+    "unit:crates/antecedent-contract/tests/interface_contract.rs::inputs_that_must_be_disjoint_cannot_share_an_evidence_source",
     "unit:crates/antecedent-contract/tests/interface_contract.rs::provider_capabilities_disclose_operations_one_to_one",
     "unit:crates/antecedent/tests/interface_contract_facade.rs::a_compatible_pair_is_connected_and_keeps_the_producers_label",
     "unit:crates/antecedent/tests/interface_contract_facade.rs::a_pair_that_matches_syntactically_fails_scientifically",
@@ -1842,20 +1842,20 @@ premises = [
 ]
 transformation = "Decide, from the declarations alone and before any numerical execution, whether `produced_port` of `producer` may feed `consumed_port` of `consumer`."
 justification = [
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::compatible_pair_connects_and_carries_what_the_producer_holds" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::matching_names_units_and_shape_but_another_population_and_a_mean_for_a_law_refuse" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::every_quantity_dimension_is_reported_separately" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract.rs::compatible_pair_connects_and_carries_what_the_producer_holds" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract.rs::matching_names_units_and_shape_but_another_population_and_a_mean_for_a_law_refuse" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract.rs::every_quantity_dimension_is_reported_separately" },
     { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract.rs::support_containment_is_decided_by_declared_domains" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::measurement_assumptions_must_agree_as_sets_of_model_identities" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::undeclared_dependence_is_refused_where_the_consumer_needs_it_declared" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::posterior_and_sampling_uncertainty_are_not_interchangeable" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::point_only_stays_point_only_across_a_connection" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::malformed_declarations_are_refused_with_their_own_detail" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::identity_ignores_port_order_and_binds_every_declared_field" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::a_feed_forward_composition_is_ordered_producers_first" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::a_composition_with_a_pairwise_defect_is_refused_with_the_defect" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::unknown_names_and_a_doubly_fed_port_are_refused" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::inputs_that_must_be_disjoint_cannot_share_an_evidence_source" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract.rs::measurement_assumptions_must_agree_as_sets_of_model_identities" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract.rs::undeclared_dependence_is_refused_where_the_consumer_needs_it_declared" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract.rs::posterior_and_sampling_uncertainty_are_not_interchangeable" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract.rs::point_only_stays_point_only_across_a_connection" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract.rs::malformed_declarations_are_refused_with_their_own_detail" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract.rs::identity_ignores_port_order_and_binds_every_declared_field" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract.rs::a_feed_forward_composition_is_ordered_producers_first" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract.rs::a_composition_with_a_pairwise_defect_is_refused_with_the_defect" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract.rs::unknown_names_and_a_doubly_fed_port_are_refused" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract.rs::inputs_that_must_be_disjoint_cannot_share_an_evidence_source" },
     { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_contract.rs::provider_capabilities_disclose_operations_one_to_one" },
     { kind = "test", test = "unit:crates/antecedent/tests/interface_contract_facade.rs::a_compatible_pair_is_connected_and_keeps_the_producers_label" },
     { kind = "test", test = "unit:crates/antecedent/tests/interface_contract_facade.rs::a_pair_that_matches_syntactically_fails_scientifically" },
@@ -1887,8 +1887,8 @@ id = "antecedent_contract::joint_law_rule::check_propagation_with_ledger"
 file = "crates/antecedent-contract/src/joint_law_rule.rs"
 item = "fn:check_propagation_with_ledger#0"
 tests = [
-    "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::row_pairing_across_inputs_compares_their_real_alignment_identities",
-    "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_declared_independence_is_decided_from_ledger_rows_not_evidence_strings",
+    "unit:crates/antecedent-contract/tests/interface_adapters.rs::row_pairing_across_inputs_compares_their_real_alignment_identities",
+    "unit:crates/antecedent-contract/tests/interface_adapters.rs::a_declared_independence_is_decided_from_ledger_rows_not_evidence_strings",
     "unit:crates/antecedent-contract/tests/ledger_dependence_exact.rs::the_plan_names_exactly_the_sources_that_share_rows",
 ]
 generated = ["implementation", "justification"]
@@ -1899,8 +1899,8 @@ output = "None: a dependence decision."
 premises = []
 transformation = "antecedent_contract::joint_law_rule::{check_propagation_with_ledger, check_rows_pairable_across}"
 justification = [
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::row_pairing_across_inputs_compares_their_real_alignment_identities" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_declared_independence_is_decided_from_ledger_rows_not_evidence_strings" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_adapters.rs::row_pairing_across_inputs_compares_their_real_alignment_identities" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_adapters.rs::a_declared_independence_is_decided_from_ledger_rows_not_evidence_strings" },
     { kind = "test", test = "unit:crates/antecedent-contract/tests/ledger_dependence_exact.rs::the_plan_names_exactly_the_sources_that_share_rows" },
 ]
 implementation = { public_path = "antecedent_contract::check_propagation_with_ledger", facade_paths = ["antecedent::contract::check_propagation_with_ledger"], compiled_path = ["antecedent_contract::check_propagation_with_ledger: not_scientific"], bound_by = [] }
@@ -1916,8 +1916,8 @@ file = "crates/antecedent-contract/src/mechanism_composition.rs"
 item = "fn:check_declared_independence_against_ledger#0"
 tests = [
     "unit:crates/antecedent-contract/tests/ledger_independence_exhaustive.rs::declared_independence_matches_set_intersection_for_every_ordered_pair_of_sources",
-    "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::mechanisms_declared_independent_are_checked_against_the_ledger_rows",
-    "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_declared_independence_is_decided_from_ledger_rows_not_evidence_strings",
+    "unit:crates/antecedent-contract/tests/interface_adapters.rs::mechanisms_declared_independent_are_checked_against_the_ledger_rows",
+    "unit:crates/antecedent-contract/tests/interface_adapters.rs::a_declared_independence_is_decided_from_ledger_rows_not_evidence_strings",
 ]
 generated = ["implementation", "justification"]
 inputs = [
@@ -1928,8 +1928,8 @@ premises = []
 transformation = "Decide the evidence-independence a composition declares from the evidence ledger rather than from the equality of identity strings."
 justification = [
     { kind = "test", test = "unit:crates/antecedent-contract/tests/ledger_independence_exhaustive.rs::declared_independence_matches_set_intersection_for_every_ordered_pair_of_sources" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::mechanisms_declared_independent_are_checked_against_the_ledger_rows" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_declared_independence_is_decided_from_ledger_rows_not_evidence_strings" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_adapters.rs::mechanisms_declared_independent_are_checked_against_the_ledger_rows" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/interface_adapters.rs::a_declared_independence_is_decided_from_ledger_rows_not_evidence_strings" },
 ]
 implementation = { public_path = "antecedent_contract::check_declared_independence_against_ledger", facade_paths = ["antecedent::contract::check_declared_independence_against_ledger"], compiled_path = ["antecedent_contract::check_declared_independence_against_ledger: not_scientific"], bound_by = [] }
 obligations = []
@@ -1967,9 +1967,9 @@ id = "antecedent_validate::predictive_assessment::overlap::decide_overlap"
 file = "crates/antecedent-validate/src/predictive_assessment/overlap.rs"
 item = "fn:decide_overlap#0"
 tests = [
-    "unit:crates/antecedent-validate/tests/predictive_assessment_engineering.rs::overlap_is_detected_from_row_identities_and_labelled",
-    "unit:crates/antecedent-validate/tests/predictive_assessment_engineering.rs::an_undeclared_fit_is_unverified_never_held_out",
-    "unit:crates/antecedent-validate/tests/predictive_assessment_engineering.rs::predictors_fitted_on_shared_rows_state_their_fit_overlap",
+    "unit:crates/antecedent-validate/tests/predictive_assessment.rs::overlap_is_detected_from_row_identities_and_labelled",
+    "unit:crates/antecedent-validate/tests/predictive_assessment.rs::an_undeclared_fit_is_unverified_never_held_out",
+    "unit:crates/antecedent-validate/tests/predictive_assessment.rs::predictors_fitted_on_shared_rows_state_their_fit_overlap",
     "unit:crates/antecedent/tests/predictive_assessment_facade.rs::a_model_fitted_on_other_rows_is_verified_held_out_from_the_ledger",
     "unit:crates/antecedent/tests/predictive_assessment_facade_engineering.rs::training_rows_among_the_assessed_ones_are_in_sample_and_can_be_refused",
     "unit:crates/antecedent/tests/predictive_assessment_facade_engineering.rs::an_undeclared_fit_set_is_unverified_never_held_out",
@@ -1988,9 +1988,9 @@ premises = [
 ]
 transformation = "Decide the overlap status of one predictor against the assessed observations."
 justification = [
-    { kind = "test", test = "unit:crates/antecedent-validate/tests/predictive_assessment_engineering.rs::overlap_is_detected_from_row_identities_and_labelled" },
-    { kind = "test", test = "unit:crates/antecedent-validate/tests/predictive_assessment_engineering.rs::an_undeclared_fit_is_unverified_never_held_out" },
-    { kind = "test", test = "unit:crates/antecedent-validate/tests/predictive_assessment_engineering.rs::predictors_fitted_on_shared_rows_state_their_fit_overlap" },
+    { kind = "test", test = "unit:crates/antecedent-validate/tests/predictive_assessment.rs::overlap_is_detected_from_row_identities_and_labelled" },
+    { kind = "test", test = "unit:crates/antecedent-validate/tests/predictive_assessment.rs::an_undeclared_fit_is_unverified_never_held_out" },
+    { kind = "test", test = "unit:crates/antecedent-validate/tests/predictive_assessment.rs::predictors_fitted_on_shared_rows_state_their_fit_overlap" },
     { kind = "test", test = "unit:crates/antecedent/tests/predictive_assessment_facade.rs::a_model_fitted_on_other_rows_is_verified_held_out_from_the_ledger" },
     { kind = "test", test = "unit:crates/antecedent/tests/predictive_assessment_facade_engineering.rs::training_rows_among_the_assessed_ones_are_in_sample_and_can_be_refused" },
     { kind = "test", test = "unit:crates/antecedent/tests/predictive_assessment_facade_engineering.rs::an_undeclared_fit_set_is_unverified_never_held_out" },
@@ -2117,12 +2117,12 @@ id = "antecedent_contract::transport_revalidation::revalidate_transport"
 file = "crates/antecedent-contract/src/transport_revalidation.rs"
 item = "fn:revalidate_transport#0"
 tests = [
-    "unit:crates/antecedent-contract/tests/transport_revalidation_engineering.rs::unchanged_scene_keeps_every_claim_and_its_earlier_authority",
+    "unit:crates/antecedent-contract/tests/transport_revalidation.rs::unchanged_scene_keeps_every_claim_and_its_earlier_authority",
     "unit:crates/antecedent/tests/transport_revalidation_facade.rs::a_changed_source_recomputes_only_the_claims_that_count_it",
     "unit:crates/antecedent-contract/tests/transport_revalidation.rs::changed_target_recomputes_a_point_claim_and_withdraws_a_claim_calibrated_elsewhere",
-    "unit:crates/antecedent-contract/tests/transport_revalidation_engineering.rs::inheriting_a_record_from_another_target_is_withdrawn_even_when_upstream_holds_it",
-    "unit:crates/antecedent-contract/tests/transport_revalidation_engineering.rs::unsupported_target_withdraws_every_claim_for_support_with_the_coordinates",
-    "unit:crates/antecedent-contract/tests/transport_revalidation_engineering.rs::undeclared_references_are_refused_and_identity_ignores_declaration_order",
+    "unit:crates/antecedent-contract/tests/transport_revalidation.rs::inheriting_a_record_from_another_target_is_withdrawn_even_when_upstream_holds_it",
+    "unit:crates/antecedent-contract/tests/transport_revalidation.rs::unsupported_target_withdraws_every_claim_for_support_with_the_coordinates",
+    "unit:crates/antecedent-contract/tests/transport_revalidation.rs::undeclared_references_are_refused_and_identity_ignores_declaration_order",
     "unit:crates/antecedent/tests/transport_revalidation_facade_engineering.rs::the_builder_refuses_what_a_scene_cannot_state",
     "unit:crates/antecedent/tests/transport_revalidation_facade_engineering.rs::a_refused_observation_leaves_the_state_unchanged",
     "unit:crates/antecedent-io-core/tests/transport_revalidation_artifact.rs::a_resealed_report_that_upgrades_a_claim_does_not_replay",
@@ -2136,12 +2136,12 @@ output = "None: the classification and reasons of each claim."
 premises = []
 transformation = "Classify every claim and decision of `current` against `previous`."
 justification = [
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/transport_revalidation_engineering.rs::unchanged_scene_keeps_every_claim_and_its_earlier_authority" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/transport_revalidation.rs::unchanged_scene_keeps_every_claim_and_its_earlier_authority" },
     { kind = "test", test = "unit:crates/antecedent/tests/transport_revalidation_facade.rs::a_changed_source_recomputes_only_the_claims_that_count_it" },
     { kind = "test", test = "unit:crates/antecedent-contract/tests/transport_revalidation.rs::changed_target_recomputes_a_point_claim_and_withdraws_a_claim_calibrated_elsewhere" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/transport_revalidation_engineering.rs::inheriting_a_record_from_another_target_is_withdrawn_even_when_upstream_holds_it" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/transport_revalidation_engineering.rs::unsupported_target_withdraws_every_claim_for_support_with_the_coordinates" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/transport_revalidation_engineering.rs::undeclared_references_are_refused_and_identity_ignores_declaration_order" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/transport_revalidation.rs::inheriting_a_record_from_another_target_is_withdrawn_even_when_upstream_holds_it" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/transport_revalidation.rs::unsupported_target_withdraws_every_claim_for_support_with_the_coordinates" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/transport_revalidation.rs::undeclared_references_are_refused_and_identity_ignores_declaration_order" },
     { kind = "test", test = "unit:crates/antecedent/tests/transport_revalidation_facade_engineering.rs::the_builder_refuses_what_a_scene_cannot_state" },
     { kind = "test", test = "unit:crates/antecedent/tests/transport_revalidation_facade_engineering.rs::a_refused_observation_leaves_the_state_unchanged" },
     { kind = "test", test = "unit:crates/antecedent-io-core/tests/transport_revalidation_artifact.rs::a_resealed_report_that_upgrades_a_claim_does_not_replay" },
@@ -2340,7 +2340,7 @@ file = "crates/antecedent-design/src/transported_decision_artifact.rs"
 item = "fn:consume_transported_decision#0"
 tests = [
     "unit:crates/antecedent-design/tests/transported_decision_artifact_exact.rs::the_exported_decision_replays_the_hand_pooled_target_value",
-    "unit:crates/antecedent-design/tests/decision_transported_source_engineering.rs::an_exported_transported_decision_replays_and_refuses_resealed_edits",
+    "unit:crates/antecedent-design/tests/decision_transported_source.rs::an_exported_transported_decision_replays_and_refuses_resealed_edits",
 ]
 generated = ["implementation", "justification"]
 inputs = [
@@ -2351,7 +2351,7 @@ premises = []
 transformation = "Decode and re-derive a transported decision."
 justification = [
     { kind = "test", test = "unit:crates/antecedent-design/tests/transported_decision_artifact_exact.rs::the_exported_decision_replays_the_hand_pooled_target_value" },
-    { kind = "test", test = "unit:crates/antecedent-design/tests/decision_transported_source_engineering.rs::an_exported_transported_decision_replays_and_refuses_resealed_edits" },
+    { kind = "test", test = "unit:crates/antecedent-design/tests/decision_transported_source.rs::an_exported_transported_decision_replays_and_refuses_resealed_edits" },
 ]
 implementation = { public_path = "antecedent_design::transported_decision_artifact::consume_transported_decision", bound_by = [] }
 obligations = []
@@ -2596,7 +2596,7 @@ file = "crates/antecedent/src/analysis/sensitivity_source.rs"
 item = "impl:SourceBackedSensitivity#0/fn:checked_with_limits#0"
 tests = [
     "unit:crates/antecedent/tests/joint_sensitivity_source_exact.rs::the_replayed_surface_is_the_hand_derived_range_and_moves_with_the_law",
-    "unit:crates/antecedent/tests/joint_sensitivity_lifecycle_engineering.rs::source_backed_sensitivity_replays_full_original_source_and_rejects_changed_surface",
+    "unit:crates/antecedent/tests/joint_sensitivity_lifecycle.rs::source_backed_sensitivity_replays_full_original_source_and_rejects_changed_surface",
     "python:python/tests/test_composition_source_lineage.py::test_sensitivity_full_original_v3_source_replays_surface_and_preserves_withheld_sampling",
     "unit:crates/antecedent/tests/joint_sensitivity_lifecycle_engineering.rs::source_backed_sensitivity_byte_bound_refuses_one_past_and_admits_the_bound",
 ]
@@ -2609,7 +2609,7 @@ premises = []
 transformation = "[`Self::checked`] under caller-declared byte limits. # Errors As [`Self::checked`], with `limits.max_bytes` as the source bound."
 justification = [
     { kind = "test", test = "unit:crates/antecedent/tests/joint_sensitivity_source_exact.rs::the_replayed_surface_is_the_hand_derived_range_and_moves_with_the_law" },
-    { kind = "test", test = "unit:crates/antecedent/tests/joint_sensitivity_lifecycle_engineering.rs::source_backed_sensitivity_replays_full_original_source_and_rejects_changed_surface" },
+    { kind = "test", test = "unit:crates/antecedent/tests/joint_sensitivity_lifecycle.rs::source_backed_sensitivity_replays_full_original_source_and_rejects_changed_surface" },
     { kind = "test", test = "python:python/tests/test_composition_source_lineage.py::test_sensitivity_full_original_v3_source_replays_surface_and_preserves_withheld_sampling" },
     { kind = "test", test = "unit:crates/antecedent/tests/joint_sensitivity_lifecycle_engineering.rs::source_backed_sensitivity_byte_bound_refuses_one_past_and_admits_the_bound" },
 ]

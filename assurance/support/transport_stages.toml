@@ -163,7 +163,7 @@ functional = "target_interventional_distribution"
 observation = "complete_measured_laws"
 guarantee = "complete_in_classical_evidence_scope"
 reference = "https://arxiv.org/abs/1312.7485v1"
-conformance_test = "crates/antecedent-identify/tests/transport_exact_scm_engineering.rs"
+conformance_test = "crates/antecedent-identify/tests/transport_exact_scm.rs"
 conformance_assertion = "four_node_branch_conformance_has_no_unchecked_obstructions"
 limits = "Complete classical single-source experimental family only; budget exhaustion is inconclusive. No arbitrary finite-catalog or combined-source completeness. The implementation is enumerated on ordered four-node ADMGs with the treatment a root and a single treatment and outcome: negatives are verified as s-hedges, and every identified formula matches an independent latent-SCM oracle in four_node_branch_positives_match_latent_scm_truth under the three Bernoulli parameterizations of the three-node suite wherever a node's conditional probability stays inside [0, 1]. The same oracle covers every three-node selection graph with the treatment at v(0) or v(1) and chosen four- and six-node families. Multiple outcomes and larger general graphs are not enumerated."
 
@@ -338,7 +338,7 @@ functional = "joint_target_interventional_distribution"
 guarantee = "complete_in_classical_meta_evidence_scope"
 reference = "https://proceedings.mlr.press/v31/bareinboim13a.pdf"
 limits = "Numerically enumerated only on ordered three-node meta graphs and named larger graphs. Figure 5 μsID whose positive proofs are re-derived premise by premise by a checker (S-admissibility by a second, independent implementation; ancestor and c-component structure is shared with the search, and the latent-SCM enumeration suites are the end-to-end evidence) and common μs-hedges. Finite-catalog alternatives remain bounded and sound; computational exhaustion is inconclusive. No general limited-experiment completeness."
-conformance_test = "crates/antecedent-identify/tests/meta_transport_scm_engineering.rs"
+conformance_test = "crates/antecedent-identify/tests/meta_transport_scm.rs"
 conformance_assertion = "ordered_three_node_meta_graphs_match_every_target_atom_and_contrast"
 
 [[routes]]
@@ -715,7 +715,7 @@ limits = "Python surface of antecedent.consume_learned_continuous_artifact; the 
 
 [[routes]]
 route = "antecedent.transport.learned_continuous.uncertainty_joint_outer_bootstrap"
-notes = "The joint outer bootstrap interval is reported by PreparedLearnedContinuous.bootstrap_interval for a bootstrap request, with the replicate set and a calibration annotation that never gates it; the analytic interval route refuses a bootstrap request with estimator_inference_mismatch (learned_transport.bootstrap_not_supported) and serves bootstrap=0. Evidence: crates/antecedent/tests/learned_continuous_lifecycle_engineering.rs::the_analytic_interval_replays_and_the_legacy_bootstrap_refuses."
+notes = "The joint outer bootstrap interval is reported by PreparedLearnedContinuous.bootstrap_interval for a bootstrap request, with the replicate set and a calibration annotation that never gates it; the analytic interval route refuses a bootstrap request with estimator_inference_mismatch (learned_transport.bootstrap_not_supported) and serves bootstrap=0. Evidence: crates/antecedent/tests/learned_continuous_lifecycle.rs::the_analytic_interval_replays_and_the_legacy_bootstrap_refuses."
 
 [[routes]]
 route = "antecedent.StudyBuilder.learned_continuous_menu"

@@ -30,7 +30,7 @@ test_sources = [
  "crates/antecedent-stats/tests/adaptive_procedure_uncertainty_oracle.rs",
  "crates/antecedent/tests/adaptive_participant_acceptance.rs",
  "crates/antecedent/tests/adaptive_participant_facade.rs",
- "crates/antecedent-estimate/tests/adaptive_whole_procedure_measurement.rs",
+ "crates/antecedent/tests/adaptive_whole_procedure_measurement.rs",
  "python/tests/test_adaptive_binary_family.py",
  "crates/antecedent-stats/tests/adaptive_participant_exact_reference.rs (posterior, mass, borrowed prior, floor and threshold ties against exact rationals)",
 ]

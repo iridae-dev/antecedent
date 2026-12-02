@@ -3858,6 +3858,12 @@ why = "A Gaussian variance change rejects the restricted fallback and does not r
 
 [[test]]
 evidence_test = "crates/antecedent/tests/learned_continuous_lifecycle.rs"
+evidence_assertion = "learned_continuous_posterior_mean_stays_at_the_known_truth"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/learned_continuous_lifecycle.rs"
 evidence_assertion = "live_learned_continuous_analytic_matches_hand_design_variance"
 basis = ["declares"]
 fixtures = []
@@ -3882,13 +3888,7 @@ fixtures = []
 why = "trial outcomes exactly 0.5+2t: estimate 2, no interval"
 
 [[test]]
-evidence_test = "crates/antecedent/tests/learned_continuous_lifecycle_engineering.rs"
-evidence_assertion = "learned_continuous_posterior_mean_stays_at_the_known_truth"
-basis = ["declares"]
-fixtures = []
-
-[[test]]
-evidence_test = "crates/antecedent/tests/learned_continuous_lifecycle_engineering.rs"
+evidence_test = "crates/antecedent/tests/learned_continuous_lifecycle.rs"
 evidence_assertion = "thread_budget_changes_leave_seeded_results_identical"
 basis = ["declares"]
 fixtures = []
@@ -5827,7 +5827,7 @@ fixtures = []
 evidence_test = "crates/antecedent/tests/recalc_dr.rs"
 evidence_assertion = "dr_existing_score_sources_match_heterogeneous_structural_truth"
 basis = ["returns"]
-fixtures = []
+fixtures = ["assurance/verification/conformance/response/temporal_soft_mean_mechanisms", "crates/antecedent/tests/oracle_data/temporal_response_observation_adjusted_streams.json"]
 
 [[test]]
 evidence_test = "crates/antecedent/tests/recalc_dr.rs"
@@ -6272,25 +6272,25 @@ why = "The prepared Rust interval's two pointwise endpoints equal independently 
 
 [[test]]
 evidence_test = "crates/antecedent/tests/smoothed_dose_lifecycle.rs"
-evidence_assertion = "quadrature_matches_exact_integration_and_the_oracle_score_is_centred"
-basis = ["declares"]
-fixtures = []
-
-[[test]]
-evidence_test = "crates/antecedent/tests/smoothed_dose_lifecycle_engineering.rs"
 evidence_assertion = "misspecified_nuisance_cases_match_only_the_claimed_robustness"
 basis = ["declares"]
 fixtures = []
 why = "What this shows: model double robustness, one nuisance wrong at a time, at off-centre grid doses where both the covariate shift and the dose-density tilt matter, with a tolerance of four influence-function standard errors.  * Outcome wrong, membership right (`Robust`: the truth has a `z a^2` term, the fit is linear in the dose with interactions, so the fit's error `(1 + z) r(t)` varies with `z`). The composed estimator is within tolerance; the plug-in is not. On the same fitted nuisances, a constant odds weight (membership ignored) leaves the tolerance at three or more doses and a constant dose density in the residual weight at one or more (asserted), so this case sees both. * Membership wrong, outcome right (`RobustVarianceShift`: a linear logistic against log odds quadratic in `z`). The composed estimator is within tolerance while the weighting-only estimator that uses the same fitted odds is visibly wrong, so the odds really are wrong.  Both wrong at once is outside the claim and is not asserted."
 
 [[test]]
-evidence_test = "crates/antecedent/tests/smoothed_dose_lifecycle_engineering.rs"
+evidence_test = "crates/antecedent/tests/smoothed_dose_lifecycle.rs"
+evidence_assertion = "quadrature_matches_exact_integration_and_the_oracle_score_is_centred"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/smoothed_dose_lifecycle.rs"
 evidence_assertion = "smoothed_dose_posterior_mean_stays_at_the_known_truth"
 basis = ["declares"]
 fixtures = []
 
 [[test]]
-evidence_test = "crates/antecedent/tests/smoothed_dose_lifecycle_engineering.rs"
+evidence_test = "crates/antecedent/tests/smoothed_dose_lifecycle.rs"
 evidence_assertion = "thread_budget_changes_leave_seeded_results_identical"
 basis = ["declares"]
 fixtures = []

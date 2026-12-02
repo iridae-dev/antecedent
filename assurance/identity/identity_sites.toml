@@ -2887,7 +2887,7 @@ item = "fn:adapt_prior_to_signal#0"
 feeds = "order of sources in combine() -> source_digest of CandidatePriorSignal diagnostics (design-ranking source digest) and the draw vector"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/prior_signal_engineering.rs::source_order_does_not_change_the_prior_or_its_digest"]
+checks = ["unit:crates/antecedent-design/tests/prior_signal.rs::source_order_does_not_change_the_prior_or_its_digest"]
 [[sites.collections]]
 name = "sources"
 class = "set"
@@ -2901,7 +2901,7 @@ item = "fn:combine#0"
 feeds = "PriorSignalDiagnostics.source_digest (CanonicalWriter over source ids, weights and draws) and DecisionPrior::Draws"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/prior_signal_engineering.rs::source_order_does_not_change_the_prior_or_its_digest"]
+checks = ["unit:crates/antecedent-design/tests/prior_signal.rs::source_order_does_not_change_the_prior_or_its_digest"]
 note = "Draws are compared by bit pattern (total_cmp, to_bits), the canonical real rule. Open: source_digest does not cover lineage or observation ids (not changed here)."
 [[sites.collections]]
 name = "shrunk draws per source"

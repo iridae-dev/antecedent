@@ -133,7 +133,7 @@ evidence_assertion = "basis_families_recover_the_family_that_suits_each_known_tr
 [[conformance]]
 id = "selection_every_candidate_scored_on_shared_folds"
 clause = "mechanism_selection_known_truth"
-evidence_test = "crates/antecedent-model/tests/mechanism_selection_engineering.rs"
+evidence_test = "crates/antecedent-model/tests/mechanism_selection.rs"
 evidence_assertion = "every_candidate_is_scored_on_the_same_folds_with_a_comparable_decomposition"
 
 [[conformance]]
