@@ -69,6 +69,10 @@ pub(crate) use temporal::history_window;
 #[cfg(test)]
 pub(crate) use temporal::{contrast_frame, contrast_outcome, target_contrast};
 
+#[cfg(feature = "fuzzing")]
+pub use design_based::fuzz_design_based_lowering;
+#[cfg(feature = "fuzzing")]
+pub use query_digest::fuzz_query_digest_identities;
 pub(crate) use query_digest::has_runtime_callback;
 use query_digest::{query_digest, retention_key};
 

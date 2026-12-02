@@ -7,9 +7,13 @@
 //! policy, the per-action values across structures, the unidentified,
 //! unevaluated and evaluated masses, and the verdict. It loads only under the
 //! contract identity and atom digests the consumer retained independently of
-//! the bytes, and it can be replayed: the structural evaluation is recomputed
-//! and must reproduce the stored wire exactly.
+//! the bytes. The identities it names (the contract's and, for every evaluated
+//! atom, the per-structure contract's) are bound by a stored binding re-derived on
+//! load, so a resealed edit of one is refused. It can be replayed: the structural
+//! evaluation is recomputed and must reproduce the stored wire exactly, which
+//! refuses an edited number or verdict.
 
+use antecedent_core::CanonicalWriter;
 use antecedent_io_core::convert::to_cbor;
 use antecedent_io_core::error::IoError;
 use serde::{Deserialize, Serialize};
@@ -196,6 +200,29 @@ struct StructuralBody {
     unevaluated_mass: Option<f64>,
     evaluated_mass: Option<f64>,
     verdict: VerdictWire,
+    /// Binding of the contract identity to every evaluated atom's contract identity,
+    /// written at serialization and re-derived on load.
+    #[serde(default)]
+    identities: String,
+}
+
+/// Digest binding the result's contract identity to each atom's id and, for an
+/// evaluated atom, the identity of the contract it was evaluated under.
+fn identity_binding(result: &StructuralDecisionResult) -> String {
+    let mut out = CanonicalWriter::new("antecedent.decision_structural_result.identities");
+    out.text(&result.contract_identity).word(result.atoms.len() as u64);
+    for atom in &result.atoms {
+        out.text(&atom.id);
+        match &atom.status {
+            AtomStatus::Evaluated(inner) => {
+                out.presence(true).text(&inner.contract_identity);
+            }
+            AtomStatus::Unidentified | AtomStatus::Unevaluated(_) => {
+                out.presence(false);
+            }
+        }
+    }
+    out.finish_hex()
 }
 
 fn inner_to_wire(result: &DecisionResult) -> InnerWire {
@@ -373,6 +400,7 @@ fn result_to_body(result: &StructuralDecisionResult, digests: &[AtomDigest]) -> 
         unevaluated_mass: result.unevaluated_mass,
         evaluated_mass: result.evaluated_mass,
         verdict: verdict_to_wire(&result.verdict),
+        identities: identity_binding(result),
     }
 }
 
@@ -483,8 +511,9 @@ impl StructuralResultArtifact {
     /// Load under the consumer's retained contract identity and atom digests.
     ///
     /// # Errors
-    /// A corrupt or oversized artifact, or one bound to a different contract,
-    /// different atom ids or different atom draws, refuses.
+    /// A corrupt or oversized artifact, one bound to a different contract,
+    /// different atom ids or different atom draws, or one whose stored identity
+    /// binding is missing or does not match the identities it names, refuses.
     pub fn from_bytes(
         bytes: &[u8],
         expected_contract_identity: &str,
@@ -497,7 +526,17 @@ impl StructuralResultArtifact {
                 "result was computed under a different decision contract",
             ));
         }
+        let stored_binding = body.identities.clone();
         let (result, atom_digests) = body_to_result(body)?;
+        if stored_binding.is_empty() {
+            return Err(refused("identities_missing", "a structural result binds its identities"));
+        }
+        if stored_binding != identity_binding(&result) {
+            return Err(refused(
+                "identities_expected",
+                "stored identity binding differs from the contract identities the result names",
+            ));
+        }
         if atom_digests.as_slice() != expected_atom_digests {
             return Err(refused(
                 "atoms_expected",

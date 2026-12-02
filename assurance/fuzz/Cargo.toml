@@ -21,7 +21,7 @@ antecedent-io-core = { path = "../../crates/antecedent-io-core" }
 antecedent-design = { path = "../../crates/antecedent-design" }
 antecedent-expr = { path = "../../crates/antecedent-expr" }
 antecedent-data = { path = "../../crates/antecedent-data", features = ["arrow"] }
-antecedent = { path = "../../crates/antecedent", features = ["development"] }
+antecedent = { path = "../../crates/antecedent", features = ["development", "fuzzing"] }
 antecedent-contract = { path = "../../crates/antecedent-contract" }
 antecedent-discovery = { path = "../../crates/antecedent-discovery" }
 antecedent-estimate = { path = "../../crates/antecedent-estimate" }
@@ -428,6 +428,13 @@ bench = false
 [[bin]]
 name = "boundaries_compiled"
 path = "fuzz_targets/boundaries_compiled.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "boundaries_modules"
+path = "fuzz_targets/boundaries_modules.rs"
 test = false
 doc = false
 bench = false

@@ -30,7 +30,8 @@ pub struct ScoreBinUplift {
     pub index: usize,
     /// Mean Horvitz–Thompson score in the bin.
     pub effect: f64,
-    /// Row-score standard error. A singleton bin has a zero error.
+    /// Row-score standard error. A bin of one row has no sample variance, so its error is
+    /// undefined (`NaN`), never zero.
     pub standard_error: f64,
     /// Rows in the bin.
     pub rows: usize,

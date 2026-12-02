@@ -23,6 +23,12 @@ antecedent-data = { path = "../../crates/antecedent-data" }
 antecedent-estimate = { path = "../../crates/antecedent-estimate" }
 antecedent-io = { path = "../../crates/antecedent-io" }
 antecedent-validate = { path = "../../crates/antecedent-validate" }
+antecedent-counterfactual = { path = "../../crates/antecedent-counterfactual" }
+antecedent-discovery = { path = "../../crates/antecedent-discovery" }
+antecedent-identify = { path = "../../crates/antecedent-identify" }
+antecedent-learn = { path = "../../crates/antecedent-learn" }
+antecedent-model = { path = "../../crates/antecedent-model" }
+antecedent-stats = { path = "../../crates/antecedent-stats" }
 
 [dev-dependencies]
 proptest = "1"

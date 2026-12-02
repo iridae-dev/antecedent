@@ -773,14 +773,55 @@ def entered(root: Path, text: str) -> set[Path]:
     return files
 
 
+_RELATIVE_PATH = re.compile(r"\b(crate|self|(?:super::)*super)::((?:\w+::)*\w+)")
+_CHILD_MODULE = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+(\w+)\s*;", re.M)
+
+
+@cache
+def module_references(root: Path, path: Path) -> frozenset:
+    """The absolute module paths a production file refers to by a path relative to its crate or
+    itself: `crate::a::b`, `self::a`, `super::a` (each `super` one module up) and a child module
+    it declares (`mod a;`). `crate::analysis::x::lower(..)` in the facade names
+    `antecedent::analysis::x`, the module the absolute spelling names."""
+    text = source_index(root).texts[path]
+    module = module_of(root, path).split("::")
+    crate = module[0]
+    found = set()
+    for anchor, rest in _RELATIVE_PATH.findall(text):
+        if anchor == "crate":
+            base = [crate]
+        elif anchor == "self":
+            base = module
+        else:
+            ups = anchor.count("super")
+            if ups >= len(module):
+                continue
+            base = module[: len(module) - ups]
+        found.add("::".join([*base, *rest.split("::")]))
+    for child in _CHILD_MODULE.findall(text):
+        found.add("::".join([*module, child]))
+    return frozenset(found)
+
+
+def _file_names(root: Path, path: Path, surface: Surface) -> bool:
+    """Whether a production file calls a format or boundary (`_calls`), or refers to its module
+    by a path relative to its own crate or module."""
+    if _calls(source_index(root).texts[path], surface):
+        return True
+    modules = [name[:-2] for name in surface.names if name.endswith("::")]
+    return any(reference == module or reference.startswith(module + "::")
+               for reference in module_references(root, path) for module in modules)
+
+
 def exercises(root: Path, text: str, surface: Surface, files: set[Path], named: dict,
               built: set[str] | None = None) -> bool:
     """Whether a fuzz target or case source exercises a surface's input path.
 
     An entry point: the source calls it (`_calls`), or builds or decodes one of the types it
     takes (`Surface.inputs`). A format or boundary: the source calls it, or enters a production
-    file that is the surface's own or that calls it (one hop: a public decoder or constructor
-    the source calls runs the private module behind it)."""
+    file that is the surface's own or that calls it, by its absolute path or a path relative to
+    the file's crate or module (one hop: a public decoder or constructor the source calls runs
+    the private module behind it)."""
     if _calls(text, surface):
         return True
     if surface.kind == "entry":
@@ -791,7 +832,7 @@ def exercises(root: Path, text: str, surface: Surface, files: set[Path], named: 
     for path in files:
         key = (path, surface.id)
         if key not in named:
-            named[key] = _calls(source_index(root).texts[path], surface)
+            named[key] = _file_names(root, path, surface)
         if named[key]:
             return True
     return False

@@ -50,7 +50,9 @@ use antecedent_design::decision_robust_artifact::{
 use antecedent_design::decision_robustness::{
     AtomSupport, ClaimProfile, RobustDecisionResult, evaluate_robust,
 };
-use antecedent_design::decision_structural::{AtomEvidence, StructuralAtom, evaluate_structural};
+use antecedent_design::decision_structural::{
+    AtomEvidence, AtomStatus, StructuralAtom, evaluate_structural,
+};
 use antecedent_design::decision_structural_artifact::StructuralResultArtifact;
 use antecedent_design::intervention_schedule_decision::{
     CompiledScheduleEvidence, IntegratedScheduleBundle, PreparedIntegratedScheduleDecision,
@@ -1511,8 +1513,9 @@ fn a_stale_or_edited_admissible_contract_is_refused_and_the_retained_one_admitte
 // -- structural decision result ----------------------------------------------------------------
 
 /// A sealed structural result is admitted under the contract and structures it was computed from;
-/// another contract, other structure ids or draws, a re-sealed edit and bytes of another kind are
-/// refused, and a replay of other structures or another contract is refused.
+/// another contract, other structure ids or draws, a re-sealed edit of a contract identity it names
+/// and bytes of another kind are refused on load; any other re-sealed edit is refused by replay, as
+/// is a replay of other structures or another contract.
 #[test]
 fn a_stale_or_edited_structural_result_is_refused_and_the_retained_one_admitted() {
     let contract = base_contract(StructuralPolicy::Maximin);
@@ -1575,6 +1578,24 @@ fn a_stale_or_edited_structural_result_is_refused_and_the_retained_one_admitted(
             &RetainedArtifactIdentity::of_bytes(&bytes),
         ),
     );
+    for at in flip_positions() {
+        let resealed = rewrite(&bytes, &kind_of(&bytes), Some(at));
+        if let Ok(admitted_result) =
+            StructuralResultArtifact::from_bytes(&resealed, &identity, &digests)
+        {
+            assert_eq!(
+                structural_identities(&admitted_result),
+                structural_identities(&artifact),
+                "a flipped byte at {at} admitted another contract identity"
+            );
+            if admitted_result != artifact {
+                assert!(
+                    admitted_result.replay(&contract, &atoms).is_err(),
+                    "a flipped byte at {at} admitted an edit its replay reproduces"
+                );
+            }
+        }
+    }
 
     let other_atoms = vec![evaluated("graph-1", 2.0, 0.0), evaluated("graph-2", -1.0, 9.0)];
     refused_with("other structures", loaded.replay(&contract, &other_atoms), "replay_atoms");
@@ -1598,6 +1619,21 @@ fn a_stale_or_edited_structural_result_is_refused_and_the_retained_one_admitted(
     });
 }
 
+/// The contract identity of a structural result and, per atom, the identity of the contract an
+/// evaluated atom was decided under.
+fn structural_identities(artifact: &StructuralResultArtifact) -> (String, Vec<Option<String>>) {
+    let result = artifact.result();
+    let atoms = result
+        .atoms
+        .iter()
+        .map(|atom| match &atom.status {
+            AtomStatus::Evaluated(inner) => Some(inner.contract_identity.clone()),
+            _ => None,
+        })
+        .collect();
+    (result.contract_identity.clone(), atoms)
+}
+
 // -- robust decision result --------------------------------------------------------------------
 
 fn robust_fixture()
@@ -1611,8 +1647,9 @@ fn robust_fixture()
 
 /// A sealed robust result is admitted under the admissible contract and structure draws it was
 /// assessed from; a result of another contract is not sealed, and another contract, other draws,
-/// a re-sealed edit and bytes of another kind are refused; a replay of other structures or
-/// another contract is refused.
+/// a re-sealed edit of the admissible or base contract identity and bytes of another kind are
+/// refused on load; any other re-sealed edit is refused by replay, as is a replay of other
+/// structures or another contract.
 #[test]
 fn a_stale_or_edited_robust_result_is_refused_and_the_retained_one_admitted() {
     let (contract, atoms, claims, result) = robust_fixture();
@@ -1665,6 +1702,30 @@ fn a_stale_or_edited_robust_result_is_refused_and_the_retained_one_admitted() {
             &RetainedArtifactIdentity::of_bytes(&bytes),
         ),
     );
+    for at in flip_positions() {
+        let resealed = rewrite(&bytes, &kind_of(&bytes), Some(at));
+        if let Ok(admitted_result) =
+            RobustResultArtifact::from_bytes(&resealed, &identity, &digests)
+        {
+            let identities = |loaded: &RobustResultArtifact| {
+                (
+                    loaded.result().contract_identity.clone(),
+                    loaded.result().base_contract_identity.clone(),
+                )
+            };
+            assert_eq!(
+                identities(&admitted_result),
+                identities(&artifact),
+                "a flipped byte at {at} admitted another contract identity"
+            );
+            if admitted_result != artifact {
+                assert!(
+                    admitted_result.replay(&contract, &atoms, &claims).is_err(),
+                    "a flipped byte at {at} admitted an edit its replay reproduces"
+                );
+            }
+        }
+    }
 
     let other_atoms = vec![evaluated("s1", 5.0, 3.0), evaluated("s2", 1.0, 9.0)];
     refused_with(

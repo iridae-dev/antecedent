@@ -857,7 +857,9 @@ fn validate_fit_inputs_that_cannot_be_analysed_are_refused() {
 /// The scalar proper scores follow their stated definitions and change with the realized value:
 /// the Brier score is `(p - 1{y})^2`, the Gaussian log score is `-ln N(y; mean, sd^2)`, the
 /// Gaussian CRPS is `sd (z (2 Phi(z) - 1) + 2 phi(z) - 1/sqrt(pi))` and the energy score is
-/// `sum_i w_i |x_i - y| - 1/2 sum_ij w_i w_j |x_i - x_j|`.
+/// `sum_i w_i |x_i - y| - 1/2 sum_ij w_i w_j |x_i - x_j|`; a law that is not a law (an sd that is
+/// not positive and finite, a probability outside `[0, 1]`, weights that are not a probability
+/// vector) and a non-finite realized value are refused.
 #[test]
 fn proper_scores_follow_their_definitions() {
     let ctx = ctx();
@@ -895,6 +897,52 @@ fn proper_scores_follow_their_definitions() {
         predictive_assessment::proper_score_energy(&[3.0, 4.0], &[1.0], 2, &[0.0, 0.0], &ctx)
             .expect("one atom");
     assert!(close(single, 5.0), "a point mass scores its distance");
+
+    // What is not a law, or not a realized value, has no score: each is refused with the
+    // invalid-law or invalid-observation detail, and the control above differs in that value only.
+    let detail =
+        |result: Result<
+            f64,
+            antecedent_validate::predictive_assessment::PredictiveAssessmentError,
+        >| { result.expect_err("an input outside the score's domain was scored").detail };
+    for sd in [0.0, -1.0, f64::NAN, f64::INFINITY] {
+        let law = "predictive_assessment.invalid_law";
+        assert_eq!(
+            detail(predictive_assessment::proper_score_log_gaussian(at_mean, sd, at_mean, &ctx)),
+            law
+        );
+        assert_eq!(
+            detail(predictive_assessment::proper_score_crps_gaussian(at_mean, sd, at_mean, &ctx)),
+            law
+        );
+    }
+    assert_eq!(
+        detail(predictive_assessment::proper_score_crps_gaussian(at_mean, sd, f64::NAN, &ctx)),
+        "predictive_assessment.invalid_observations"
+    );
+    for probability in [-0.1, 1.1, f64::NAN] {
+        assert_eq!(
+            detail(predictive_assessment::proper_score_brier(probability, true, &ctx)),
+            "predictive_assessment.invalid_law"
+        );
+    }
+    for (label, weights) in [("summing to 0.9", [0.5, 0.4]), ("negative", [1.5, -0.5])] {
+        assert_eq!(
+            detail(predictive_assessment::proper_score_energy(
+                &atoms,
+                &weights,
+                2,
+                &[0.0, 0.0],
+                &ctx
+            )),
+            "predictive_assessment.invalid_law",
+            "weights {label}"
+        );
+    }
+    assert!(
+        predictive_assessment::proper_score_energy(&atoms, &weights, 2, &[0.0], &ctx).is_err(),
+        "an outcome of another dimension"
+    );
 }
 
 /// A drift comparison needs observations in both windows, finite values inside [0, 1] and a bin

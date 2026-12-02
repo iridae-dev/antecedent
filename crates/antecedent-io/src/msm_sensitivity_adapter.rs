@@ -16,6 +16,13 @@
 //! No sampling composition is expressible: a composed interval is refused by the
 //! artifact (`composition_not_supported`).
 //!
+//! [`msm_sensitivity_artifact_from_bytes`] reads such an artifact back: the generic
+//! recomputing consumer of [`SensitivityArtifact`] runs first (identities, numbers and
+//! the decision outcome replay, under the `MAX_SENSITIVITY_*` caps or the caller's
+//! [`SensitivityLimits`]), then the marginal sensitivity shape is required, so a
+//! sensitivity artifact of another producer, or one resealed with another coordinate,
+//! range, support or uncertainty statement, is refused with a typed error.
+//!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_contract::ScientificQuantity;
@@ -28,8 +35,9 @@ use crate::error::IoError;
 use crate::quantity_wire::ScientificQuantityWire;
 use crate::sensitivity_artifact::{
     ActionUtility, AssumptionCoordinate, AssumptionRangeStatement, PointSupport,
-    SENSITIVITY_INFERENCE_CLAIM, SamplingStatus, SensitivityArtifact, SensitivityParts,
-    SensitivityProvenance, SourceTipping, SurfaceQuantity, UncertaintyRelationship,
+    SENSITIVITY_INFERENCE_CLAIM, SamplingStatus, SensitivityArtifact, SensitivityIdentity,
+    SensitivityLimits, SensitivityParts, SensitivityProvenance, SourceTipping, SurfaceQuantity,
+    UncertaintyRelationship,
 };
 
 /// Producer kind recorded in the artifact's provenance.
@@ -154,4 +162,101 @@ pub fn msm_sensitivity_artifact(
                 .collect(),
         },
     })
+}
+
+fn wrong_contract(text: &str) -> IoError {
+    refused(
+        antecedent_core::reason_code!("decision_contract_unsatisfied"),
+        antecedent_core::reason_details::sensitivity_decision_composition::WRONG_CONTRACT,
+        text,
+    )
+}
+
+fn invalid_surface(text: &str) -> IoError {
+    refused(
+        antecedent_core::reason_code!("invalid_argument"),
+        antecedent_core::reason_details::sensitivity_decision_composition::INVALID_SURFACE,
+        text,
+    )
+}
+
+/// Read a marginal sensitivity artifact written by [`msm_sensitivity_artifact`].
+///
+/// `expected` is the identity the consumer retained independently of the bytes, when it
+/// has one. The artifact is consumed by recomputation under the default
+/// `MAX_SENSITIVITY_*` caps ([`SensitivityArtifact::from_bytes`]) and must then have the
+/// marginal sensitivity shape.
+///
+/// # Errors
+///
+/// Any refusal of [`SensitivityArtifact::from_bytes`] (corruption, an oversized artifact,
+/// a changed identity or outcome); `wrong_contract` when another producer wrote it, or it
+/// states an identified bound, a reported sampling interval or another assumption-range
+/// kind; `invalid_surface` when its coordinate is not `Lambda` on `[1, lambda_max]`, a
+/// grid point is not supported, or the effect's lower bound exceeds its upper bound.
+pub fn msm_sensitivity_artifact_from_bytes(
+    bytes: &[u8],
+    expected: Option<&SensitivityIdentity>,
+) -> Result<SensitivityArtifact, IoError> {
+    msm_sensitivity_artifact_from_bytes_within(bytes, expected, &SensitivityLimits::default())
+}
+
+/// [`msm_sensitivity_artifact_from_bytes`] under the caller's intake caps.
+///
+/// # Errors
+///
+/// As [`msm_sensitivity_artifact_from_bytes`]; a cap of `limits` exceeded is refused.
+pub fn msm_sensitivity_artifact_from_bytes_within(
+    bytes: &[u8],
+    expected: Option<&SensitivityIdentity>,
+    limits: &SensitivityLimits,
+) -> Result<SensitivityArtifact, IoError> {
+    let artifact = SensitivityArtifact::from_bytes_within(bytes, expected, limits)?;
+    check_msm_shape(artifact.parts())?;
+    Ok(artifact)
+}
+
+fn check_msm_shape(parts: &SensitivityParts) -> Result<(), IoError> {
+    if parts.provenance.source_kind != MSM_SOURCE_KIND {
+        return Err(wrong_contract(
+            "the artifact was not written from a marginal sensitivity result",
+        ));
+    }
+    let coordinate = &parts.coordinate;
+    if coordinate.id != MSM_COORDINATE_ID
+        || coordinate.scale != MSM_COORDINATE_SCALE
+        || coordinate.units != "dimensionless"
+        || coordinate.minimum != 1.0
+        || !coordinate.maximum.is_finite()
+        || coordinate.maximum < 1.0
+    {
+        return Err(invalid_surface(
+            "the coordinate is not the odds-ratio bound on [1, lambda_max]",
+        ));
+    }
+    if parts.support.iter().any(|support| *support != PointSupport::Supported) {
+        return Err(invalid_surface(
+            "every grid point of a marginal sensitivity surface is evaluated",
+        ));
+    }
+    let Some(effect) = parts.quantities.first() else {
+        return Err(invalid_surface("a marginal sensitivity surface carries the effect bounds"));
+    };
+    if effect.lower.iter().zip(&effect.upper).any(|(lower, upper)| lower > upper) {
+        return Err(invalid_surface("an effect lower bound exceeds its upper bound"));
+    }
+    let uncertainty = &parts.uncertainty;
+    if uncertainty.assumption_range.kind != "assumption_range"
+        || uncertainty.identified_bound.is_some()
+        || !matches!(uncertainty.sampling, SamplingStatus::Withheld { .. })
+    {
+        return Err(wrong_contract(
+            "a marginal sensitivity result states an assumption range, no identified bound and \
+             a withheld sampling interval",
+        ));
+    }
+    if parts.provenance.source_tipping.iter().any(|tipping| tipping.factor != MSM_COORDINATE_ID) {
+        return Err(wrong_contract("a tipping result names another coordinate"));
+    }
+    Ok(())
 }

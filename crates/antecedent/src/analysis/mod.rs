@@ -200,6 +200,14 @@ pub mod evidence_plan;
 mod exact;
 mod execute;
 pub mod fallback;
+/// Fuzz-only entries into crate-private lowering and execution modules that no public item
+/// names, so a fuzz target can drive them with inputs built from its bytes.
+#[cfg(feature = "fuzzing")]
+#[doc(hidden)]
+pub mod fuzzing {
+    pub use super::execute::fuzz_temporal_class_point;
+    pub use super::lowering::{fuzz_design_based_lowering, fuzz_query_digest_identities};
+}
 #[cfg(feature = "file-source")]
 pub mod file_table;
 mod finite_discrete;

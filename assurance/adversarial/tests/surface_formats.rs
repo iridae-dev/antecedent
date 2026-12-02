@@ -589,3 +589,139 @@ fn malformed_frozen_score_tables_are_refused_at_seal() {
     score.scores[0] = f64::NAN;
     assert!(seal(30, score).is_err(), "a non-finite score");
 }
+
+// -- marginal sensitivity model artifact ---------------------------------------------------------
+
+fn msm_binary(rate: f64) -> antecedent_io::msm_sensitivity_adapter::MsmOutcomeLaw {
+    antecedent_io::msm_sensitivity_adapter::MsmOutcomeLaw {
+        values: vec![0.0, 1.0],
+        probabilities: vec![1.0 - rate, rate],
+    }
+}
+
+/// The two-stratum example of the validator's marginal sensitivity tests, with `treat = ate`
+/// against `skip = 0` over `Lambda` in `{1, 1.5, 2, 2.5, 3}`.
+fn msm_parts() -> antecedent_io::sensitivity_artifact::SensitivityParts {
+    use antecedent_io::msm_sensitivity_adapter::{
+        MsmSensitivitySpec, MsmStratum, msm_ate_sensitivity, msm_sensitivity_artifact,
+    };
+    use antecedent_io::sensitivity_artifact::{ActionUtility, UtilityTerm};
+    let strata = vec![
+        MsmStratum {
+            mass: 0.5,
+            propensity: 0.5,
+            treated: msm_binary(0.8),
+            control: msm_binary(0.4),
+        },
+        MsmStratum {
+            mass: 0.5,
+            propensity: 0.25,
+            treated: msm_binary(0.5),
+            control: msm_binary(0.3),
+        },
+    ];
+    let mut spec = MsmSensitivitySpec::new(3.0).with_threshold(0.0);
+    spec.grid_points = 5;
+    let result = msm_ate_sensitivity(&strata, &spec).expect("a marginal sensitivity result");
+    let effect = antecedent_contract::ScientificQuantity {
+        variable_id: "ate".into(),
+        variable_name: "ate".into(),
+        role: antecedent_contract::QuantityRole::Outcome,
+        units: "utils".into(),
+        population_id: "target".into(),
+        regime_id: "do(a=1)".into(),
+        horizon: 0,
+        functional_id: "msm_ate".into(),
+        conditioning: vec![],
+        transform_id: "identity".into(),
+    };
+    let actions = vec![
+        ActionUtility { id: "treat".into(), utility: UtilityTerm::quantity("ate") },
+        ActionUtility { id: "skip".into(), utility: UtilityTerm::Const(0.0) },
+    ];
+    msm_sensitivity_artifact(&result, &effect, &[], actions, "checked-contract")
+        .expect("an artifact")
+        .parts()
+        .clone()
+}
+
+fn sealed_sensitivity(
+    parts: antecedent_io::sensitivity_artifact::SensitivityParts,
+) -> (antecedent_io::sensitivity_artifact::SensitivityArtifact, Vec<u8>) {
+    let artifact = antecedent_io::sensitivity_artifact::SensitivityArtifact::new(parts)
+        .expect("a sensitivity artifact");
+    let bytes = artifact.to_bytes("msm").expect("sealed bytes");
+    (artifact, bytes)
+}
+
+fn refusal_slot(error: antecedent_io::IoError) -> String {
+    match error {
+        antecedent_io::IoError::Refused { message, .. } => message,
+        other => panic!("expected a typed refusal, got {other:?}"),
+    }
+}
+
+/// A marginal sensitivity artifact is read back under the identity its consumer retained; a
+/// stale identity, unreadable or truncated bytes, a sensitivity artifact another producer wrote,
+/// and one resealed with another coordinate scale, an unevaluated grid point or a tipping result
+/// on another coordinate are refused with the typed refusal of the rule they break, each sealed
+/// afresh so only the marginal sensitivity shape can tell.
+#[test]
+fn a_marginal_sensitivity_artifact_is_read_only_in_its_own_shape() {
+    use antecedent_io::msm_sensitivity_adapter::{
+        msm_sensitivity_artifact_from_bytes, msm_sensitivity_artifact_from_bytes_within,
+    };
+    use antecedent_io::sensitivity_artifact::{PointSupport, SensitivityLimits};
+
+    let (artifact, bytes) = sealed_sensitivity(msm_parts());
+    let loaded = msm_sensitivity_artifact_from_bytes(&bytes, Some(artifact.identity()))
+        .expect("the retained artifact is admitted");
+    assert_eq!(loaded.identity(), artifact.identity());
+    assert_eq!(loaded.parts(), artifact.parts());
+    msm_sensitivity_artifact_from_bytes_within(&bytes, None, &SensitivityLimits::default())
+        .expect("admitted under the default caps");
+    let tight = SensitivityLimits { max_grid_points: 4, ..SensitivityLimits::default() };
+    assert!(
+        msm_sensitivity_artifact_from_bytes_within(&bytes, None, &tight).is_err(),
+        "five grid points were admitted under a cap of four"
+    );
+
+    // A retained identity of another surface is refused.
+    let mut other = msm_parts();
+    other.actions[1].utility = antecedent_io::sensitivity_artifact::UtilityTerm::Const(0.1);
+    let (other_artifact, _) = sealed_sensitivity(other);
+    assert!(msm_sensitivity_artifact_from_bytes(&bytes, Some(other_artifact.identity())).is_err());
+
+    for (label, input) in [
+        ("empty", Vec::new()),
+        ("0xFF", vec![0xFF; 16]),
+        ("truncated", bytes[..bytes.len() / 2].to_vec()),
+    ] {
+        assert!(msm_sensitivity_artifact_from_bytes(&input, None).is_err(), "{label} bytes");
+    }
+
+    // Each edit is a well-formed sensitivity artifact the generic consumer admits.
+    let mut producer = msm_parts();
+    producer.provenance.source_kind = "joint_mechanism_sensitivity".into();
+    let mut scale = msm_parts();
+    scale.coordinate.scale = "log_odds_ratio_bound".into();
+    let mut support = msm_parts();
+    support.support[4] = PointSupport::Unevaluated;
+    let mut tipping = msm_parts();
+    for row in &mut tipping.provenance.source_tipping {
+        row.factor = "gamma".into();
+    }
+    for (label, parts, slot) in [
+        ("another producer", producer, "wrong_contract"),
+        ("another coordinate scale", scale, "invalid_surface"),
+        ("an unevaluated grid point", support, "invalid_surface"),
+        ("a tipping result on another coordinate", tipping, "wrong_contract"),
+    ] {
+        let (_, edited) = sealed_sensitivity(parts);
+        antecedent_io::sensitivity_artifact::SensitivityArtifact::from_bytes(&edited, None)
+            .expect("the generic consumer admits a well-formed surface");
+        let message =
+            refusal_slot(msm_sensitivity_artifact_from_bytes(&edited, None).expect_err(label));
+        assert!(message.contains(slot), "{label}: {message}");
+    }
+}

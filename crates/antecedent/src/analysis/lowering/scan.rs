@@ -27,11 +27,13 @@
     )
 )]
 
+#[cfg(feature = "file-source")]
 use antecedent_core::execution_facts::OutputRetention;
 use antecedent_core::{
     ByteEstimates, CancellationPoint, DesignDependencyId, PhysicalEffect, PhysicalOperator,
     SourceDependencyId,
 };
+#[cfg(feature = "file-source")]
 use antecedent_data::file_source::ReadPlan;
 
 use crate::error::CausalError;
@@ -177,7 +179,9 @@ impl ScanPlan {
     ///
     /// The plan's chunk quote or the size arithmetic overflows.
     // The file-backed summary route lowers its read plan here; a table source has no
-    // compile entry yet, so the only callers are the plan tests.
+    // compile entry yet, so the only callers are the plan tests. File sources exist only
+    // with the `file-source` feature.
+    #[cfg(feature = "file-source")]
     pub(crate) fn from_read_plan(
         plan: &ReadPlan,
         rows: u64,
@@ -284,7 +288,9 @@ impl ScanPlan {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(feature = "file-source")]
     use antecedent_data::TabularData;
+    #[cfg(feature = "file-source")]
     use antecedent_data::file_source::{
         ReadOptions, TableFile, TableFileFormat, WriteOptions, write_table_file,
     };
@@ -361,6 +367,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "file-source")]
     fn a_read_plan_lifts_to_a_chunked_scan_with_its_chunk_quote_and_spill() {
         let directory = std::env::temp_dir().join(format!("scan-plan-{}", std::process::id()));
         std::fs::create_dir_all(&directory).unwrap();

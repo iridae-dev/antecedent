@@ -1462,6 +1462,414 @@ test = "site_joint_panel_population_reference_released_digest_still_replays"
 
 # Deliberately introduced defects. Each must be caught by at least one named case.
 
+[[cases]]
+id = "surface.accepted_excitation_continuations_refused"
+kind = "invalid"
+runner = "rust"
+test = "an_accepted_excitation_refuses_continuations_and_draws_outside_its_kernel"
+
+[[cases]]
+id = "surface.release_law_identity_follows_draw"
+kind = "changing"
+runner = "rust"
+test = "a_prepared_release_law_changes_identity_with_the_draw_and_keeps_it_when_repeated"
+
+[[cases]]
+id = "surface.excluded_shock_refused"
+kind = "invalid"
+runner = "rust"
+test = "an_excluded_shock_refuses_what_is_not_a_lag_count_query"
+
+[[cases]]
+id = "surface.forecast_assessment_origins_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_forecast_assessment_refuses_unordered_origins_and_unreachable_targets"
+
+[[cases]]
+id = "surface.forecast_assessment_ignores_future"
+kind = "changing"
+runner = "rust"
+test = "a_forecast_assessment_ignores_events_after_each_cutoff"
+
+[[cases]]
+id = "surface.marked_challenge_scope_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_marked_challenge_reads_its_own_kernel_and_refuses_scopes_outside_its_domain"
+
+[[cases]]
+id = "surface.release_comparison_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_release_comparison_scores_only_ordered_releases_under_the_agreed_kernel"
+
+[[cases]]
+id = "surface.scenario_invariance_report_refused"
+kind = "invalid"
+runner = "rust"
+test = "scenario_invariance_refuses_a_report_that_does_not_describe_the_prepared_set"
+
+[[cases]]
+id = "surface.cross_world_seal_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_cross_world_request_is_sealed_only_under_coupled_worlds_and_a_held_declaration"
+
+[[cases]]
+id = "surface.general_temporal_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_general_temporal_request_refuses_what_its_evaluator_refuses"
+
+[[cases]]
+id = "surface.selective_temporal_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_selective_temporal_request_refuses_and_keeps_the_retained_state"
+
+[[cases]]
+id = "surface.nested_counterfactual_freeze_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_nested_counterfactual_refuses_freeze_sets_and_variables_outside_its_model"
+
+[[cases]]
+id = "surface.external_cyclic_request_refused"
+kind = "invalid"
+runner = "rust"
+test = "an_external_cyclic_request_refuses_shapes_outside_its_limits_and_keeps_world_order"
+
+[[cases]]
+id = "surface.pag_identification_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_pag_identification_refuses_declarations_and_retains_a_stop_only_on_request"
+
+[[cases]]
+id = "surface.patient_surrogate_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_patient_surrogate_request_refuses_what_does_not_identify_the_principal_stratum"
+
+[[cases]]
+id = "surface.patient_surrogate_identity_follows_evidence"
+kind = "changing"
+runner = "rust"
+test = "a_patient_surrogate_result_changes_identity_with_the_evidence_it_was_computed_from"
+
+[[cases]]
+id = "surface.compiled_compact_refit_binds_identity_rows_learner"
+kind = "changing"
+runner = "rust"
+test = "a_compiled_compact_refit_binds_identity_rows_and_learner_and_stops_on_limits"
+
+[[cases]]
+id = "surface.bundled_compact_refit_needs_retained_identity"
+kind = "changing"
+runner = "rust"
+test = "a_bundled_compact_model_refit_needs_the_retained_bundle_identity_and_node"
+
+[[cases]]
+id = "surface.compiled_adaptive_interval_refuses_undeclared_look"
+kind = "invalid"
+runner = "rust"
+test = "a_compiled_adaptive_interval_refuses_an_undeclared_look_and_binds_its_prior"
+
+[[cases]]
+id = "surface.compiled_choice_interval_refuses_undeclared_look"
+kind = "invalid"
+runner = "rust"
+test = "a_compiled_choice_interval_refuses_an_undeclared_look_and_binds_its_request"
+
+[[cases]]
+id = "surface.compiled_count_fitted_interval_refuses_levels"
+kind = "invalid"
+runner = "rust"
+test = "a_compiled_count_fitted_interval_refuses_levels_outside_the_unit_interval"
+
+[[cases]]
+id = "surface.compiled_bias_aware_dose_grid_refuses_bounds"
+kind = "invalid"
+runner = "rust"
+test = "a_compiled_bias_aware_dose_grid_refuses_a_negative_bound_and_an_observational_design"
+
+[[cases]]
+id = "surface.compiled_discovered_transport_refuses_bound_and_target"
+kind = "invalid"
+runner = "rust"
+test = "a_compiled_discovered_transport_refuses_a_zero_bound_and_a_target_outside_the_structure"
+
+[[cases]]
+id = "surface.categorical_candidate_refuses_repeated_subjects"
+kind = "invalid"
+runner = "rust"
+test = "a_categorical_posterior_candidate_refuses_repeated_subjects_and_a_resealed_source"
+
+[[cases]]
+id = "surface.mnar_fixed_shift_refuses_bad_sources"
+kind = "invalid"
+runner = "rust"
+test = "a_prepared_mnar_fixed_shift_reports_the_reference_interval_and_refuses_bad_sources"
+
+[[cases]]
+id = "surface.pooled_interval_candidate_refuses_stale_results"
+kind = "changing"
+runner = "rust"
+test = "a_pooled_interval_candidate_refuses_unknown_and_withdrawn_results"
+
+[[cases]]
+id = "surface.compiled_split_effect_refuses_padded_sources"
+kind = "changing"
+runner = "rust"
+test = "a_compiled_split_effect_measures_its_source_and_refuses_padded_or_cut_sources"
+
+[[cases]]
+id = "surface.compiled_parent_set_effect_refuses_padded_sources"
+kind = "changing"
+runner = "rust"
+test = "a_compiled_parent_set_effect_measures_its_source_and_refuses_padded_or_cut_sources"
+
+[[cases]]
+id = "surface.measured_sampled_recovery_refuses_other_premises"
+kind = "changing"
+runner = "rust"
+test = "a_measured_sampled_recovery_refuses_other_premises_data_and_edited_bytes"
+
+[[cases]]
+id = "surface.temporal_interval_refuses_other_seal"
+kind = "changing"
+runner = "rust"
+test = "a_temporal_interval_artifact_measures_only_against_its_retained_seal"
+
+[[cases]]
+id = "surface.z_transport_independent_components_refused"
+kind = "invalid"
+runner = "rust"
+test = "z_transport_independent_components_refuse_what_is_not_disconnected"
+
+[[cases]]
+id = "surface.z_transport_factorized_components_refused"
+kind = "invalid"
+runner = "rust"
+test = "z_transport_factorized_components_refuse_what_does_not_factorize"
+
+[[cases]]
+id = "surface.z_transport_components_operand_order_free"
+kind = "preserving"
+runner = "rust"
+test = "z_transport_components_give_one_law_whichever_operand_is_first"
+
+[[cases]]
+id = "surface.transported_cohort_effect_refused"
+kind = "invalid"
+runner = "rust"
+test = "transported_cohort_effect_refuses_each_unmet_premise"
+
+[[cases]]
+id = "surface.transported_cohort_effect_row_order_free"
+kind = "preserving"
+runner = "rust"
+test = "transported_cohort_effect_mean_is_the_same_for_any_row_and_feature_order"
+
+[[cases]]
+id = "surface.transported_policy_refused"
+kind = "invalid"
+runner = "rust"
+test = "transported_policy_evaluation_refuses_each_unmet_premise"
+
+[[cases]]
+id = "surface.transported_policy_diagram_order_free"
+kind = "preserving"
+runner = "rust"
+test = "transported_policy_evaluation_is_the_same_for_any_diagram_order"
+
+[[cases]]
+id = "surface.temporal_policy_refused"
+kind = "invalid"
+runner = "rust"
+test = "temporal_policy_evaluation_refuses_each_unmet_premise"
+
+[[cases]]
+id = "surface.adaptive_trial_transport_refused"
+kind = "invalid"
+runner = "rust"
+test = "adaptive_trial_transport_refuses_each_unmet_premise"
+
+[[cases]]
+id = "surface.transported_path_specific_refused"
+kind = "invalid"
+runner = "rust"
+test = "transported_path_specific_refuses_each_unmet_premise"
+
+[[cases]]
+id = "surface.transported_path_specific_support_order_free"
+kind = "preserving"
+runner = "rust"
+test = "transported_path_specific_contrast_is_the_same_for_any_support_order"
+
+[[cases]]
+id = "surface.linear_gaussian_transport_refused"
+kind = "invalid"
+runner = "rust"
+test = "linear_gaussian_transport_refuses_each_unmet_premise"
+
+[[cases]]
+id = "surface.linear_gaussian_transport_identity_order_free"
+kind = "preserving"
+runner = "rust"
+test = "linear_gaussian_transport_identity_ignores_listing_order_and_tracks_numbers"
+
+[[cases]]
+id = "surface.typed_mechanism_fit_refused"
+kind = "invalid"
+runner = "rust"
+test = "typed_mechanism_fit_and_refit_refuse_malformed_specifications_and_data"
+
+[[cases]]
+id = "surface.typed_mechanism_transport_refused"
+kind = "invalid"
+runner = "rust"
+test = "typed_mechanism_transport_refuses_each_unmet_premise"
+
+[[cases]]
+id = "surface.typed_mechanism_transport_identity_order_free"
+kind = "preserving"
+runner = "rust"
+test = "typed_mechanism_transport_identity_ignores_listing_order_and_tracks_target_data"
+
+[[cases]]
+id = "surface.typed_transported_contrast_refused"
+kind = "invalid"
+runner = "rust"
+test = "typed_transported_contrast_refuses_what_it_documents"
+
+[[cases]]
+id = "surface.sampled_transport_artifact_counts_refused"
+kind = "invalid"
+runner = "rust"
+test = "sampled_counterfactual_transport_artifact_refuses_unusable_counts"
+
+[[cases]]
+id = "surface.sampled_transport_artifact_resealed_edit_refused"
+kind = "changing"
+runner = "rust"
+test = "sampled_counterfactual_transport_artifact_refuses_resealed_edits_and_stale_identity"
+
+[[cases]]
+id = "surface.pcmci_plus_frame_alpha"
+kind = "invalid"
+runner = "rust"
+test = "pcmci_plus_frame_run_refuses_alpha_outside_the_open_unit_interval"
+
+[[cases]]
+id = "surface.pcmci_plus_unknown_variable_short_series"
+kind = "invalid"
+runner = "rust"
+test = "pcmci_plus_run_refuses_unknown_variable_and_series_shorter_than_the_window"
+
+[[cases]]
+id = "surface.jpcmci_plus_run_inputs"
+kind = "invalid"
+runner = "rust"
+test = "jpcmci_plus_run_refuses_invalid_levels_variables_and_windows"
+
+[[cases]]
+id = "surface.facade_jpcmci_plus_discovery"
+kind = "invalid"
+runner = "rust"
+test = "facade_jpcmci_plus_discovery_refuses_invalid_alpha_and_empty_variables"
+
+[[cases]]
+id = "surface.environment_holdout_splits"
+kind = "invalid"
+runner = "rust"
+test = "environment_holdout_refuses_overlapping_empty_and_single_environment_splits"
+
+[[cases]]
+id = "surface.synthetic_null_configuration"
+kind = "invalid"
+runner = "rust"
+test = "synthetic_null_calibration_refuses_degenerate_configurations"
+
+[[cases]]
+id = "surface.published_stability_tabulation"
+kind = "invalid"
+runner = "rust"
+test = "published_stability_frequencies_refuse_degenerate_tabulations"
+
+[[cases]]
+id = "surface.decomposition_selection_alignment"
+kind = "invalid"
+runner = "rust"
+test = "decomposition_selection_refuses_misaligned_and_massless_laws"
+
+[[cases]]
+id = "surface.decomposition_selection_slot_order"
+kind = "preserving"
+runner = "rust"
+test = "decomposition_selection_totals_are_unchanged_by_slot_order"
+
+[[cases]]
+id = "surface.causal_forest_fit_inputs"
+kind = "invalid"
+runner = "rust"
+test = "causal_forest_fit_refuses_degenerate_settings_and_inputs"
+
+[[cases]]
+id = "surface.causal_forest_fit_factories_inputs"
+kind = "invalid"
+runner = "rust"
+test = "causal_forest_fit_with_factories_refuses_degenerate_settings_and_targets"
+
+[[cases]]
+id = "surface.causal_forest_score_table_inputs"
+kind = "invalid"
+runner = "rust"
+test = "causal_forest_score_table_refuses_other_targets_and_non_binary_treatment"
+
+[[cases]]
+id = "surface.noise_table_sample_inputs"
+kind = "invalid"
+runner = "rust"
+test = "noise_table_sample_refuses_zero_rows_invalid_overlays_and_unfitted_mechanisms"
+
+[[cases]]
+id = "surface.noise_table_sample_seed"
+kind = "preserving"
+runner = "rust"
+test = "noise_table_sample_reproduces_under_a_seed_and_ignores_the_overlay"
+
+[[cases]]
+id = "surface.discretized_from_spec_inputs"
+kind = "invalid"
+runner = "rust"
+test = "discretized_from_spec_refuses_cycles_nonpositive_scales_and_bad_plans"
+
+[[cases]]
+id = "surface.discretized_new_plan"
+kind = "invalid"
+runner = "rust"
+test = "discretized_new_refuses_plan_defects_on_a_compiled_composition"
+
+[[cases]]
+id = "surface.discretized_mean_contrast_inputs"
+kind = "invalid"
+runner = "rust"
+test = "discretized_mean_contrast_refuses_unknown_names_levels_and_nonfinite_weights"
+
+[[cases]]
+id = "surface.discretized_mean_contrast_equal_arms"
+kind = "preserving"
+runner = "rust"
+test = "discretized_mean_contrast_of_equal_arms_is_exactly_zero"
+
+[[cases]]
+id = "surface.msm_sensitivity_shape_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_marginal_sensitivity_artifact_is_read_only_in_its_own_shape"
+
 [[mutations]]
 id = "relay_accepts_any_change_from_a_positive_status"
 file = "crates/antecedent-contract/src/claim.rs"
@@ -4989,3 +5397,31 @@ old = '''if n_draws == 0 {
 new = '''let n_draws = n_draws.max(1);
         let _admitted = crate::common::admit_cells(ctx, n_draws, 2)?;'''
 caught_by = ["surface.predictive_check_family_and_seed"]
+
+[[mutations]]
+id = "surface_structural_result_identity_binding_unchecked"
+file = "crates/antecedent-design/src/decision_structural_artifact.rs"
+old = 'if stored_binding != identity_binding(&result) {'
+new = 'if false && stored_binding != identity_binding(&result) {'
+caught_by = ["surface.structural_result_stale_or_edited_refused"]
+
+[[mutations]]
+id = "surface_robust_result_base_identity_unbound"
+file = "crates/antecedent-design/src/decision_robust_artifact.rs"
+old = 'let base = format!("base_contract:{base_contract_identity}");'
+new = 'let base = format!("base_contract:{}", base_contract_identity.len());'
+caught_by = ["surface.robust_result_stale_or_edited_refused"]
+
+[[mutations]]
+id = "surface_msm_source_kind_unchecked"
+file = "crates/antecedent-io/src/msm_sensitivity_adapter.rs"
+old = 'if parts.provenance.source_kind != MSM_SOURCE_KIND {'
+new = 'if parts.provenance.source_kind.is_empty() {'
+caught_by = ["surface.msm_sensitivity_shape_refused"]
+
+[[mutations]]
+id = "surface_brier_probability_clamped"
+file = "crates/antecedent/src/analysis/predictive_assessment.rs"
+old = '&ForecastLaw::Bernoulli { probability },'
+new = '&ForecastLaw::Bernoulli { probability: probability.clamp(0.0, 1.0) },'
+caught_by = ["surface.proper_scores_follow_definitions"]

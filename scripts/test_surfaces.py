@@ -140,6 +140,22 @@ class CreditTest(unittest.TestCase):
                                                {entered_file}, {}))
             self.assertFalse(surfaces.exercises(REPO_ROOT, "public_api_call()", boundary, set(), {}))
 
+    def test_a_file_names_a_module_by_a_path_relative_to_its_crate_or_module(self):
+        boundary = surface("boundary:x::analysis::lowering::step", "boundary",
+                           names=("x::analysis::lowering::step::",))
+        index = surfaces.source_index(REPO_ROOT)
+        cases = {
+            "crates/x/src/analysis/compiled_step.rs": ("crate::analysis::lowering::step::lower(a)", True),
+            "crates/x/src/analysis/lowering/mod.rs": ("mod step;\nuse step::lower;", True),
+            "crates/x/src/analysis/lowering/other.rs": ("super::step::lower(a)", True),
+            "crates/x/src/analysis/execute/run.rs": ("super::super::lowering::step::lower(a)", True),
+            "crates/x/src/analysis/unrelated.rs": ("crate::analysis::lowering::stepper::go(a)", False),
+        }
+        for rel, (text, expected) in cases.items():
+            path = REPO_ROOT / rel
+            with mock.patch.dict(index.texts, {path: text}):
+                self.assertIs(surfaces._file_names(REPO_ROOT, path, boundary), expected, rel)
+
 
 class PublicationTest(unittest.TestCase):
     def test_a_route_publishing_a_new_type_makes_it_a_result_type(self):
