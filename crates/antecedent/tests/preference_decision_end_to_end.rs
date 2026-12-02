@@ -629,13 +629,17 @@ fn the_analysis_result_identity_names_the_estimate_kind_and_keeps_coordinate_ord
 
 const TOLERANCE: f64 = 0.01;
 
+/// The accepted compatible set the compiled preference-learning route publishes.
 fn reviewed(records: &ChoiceRecordSet) -> AcceptedPreferences {
-    let learned = antecedent_design::accepted_preferences::learn_compatible_set_accepted(
-        &priced(0.2, 3.0),
-        records,
-        None,
+    let ctx = ExecutionContext::for_tests(0);
+    let learned = antecedent::analysis::preference_learning_programs::compile_compatible_set(
+        priced(0.2, 3.0),
+        records.clone(),
         SetLearningOptions { tolerance: TOLERANCE, ..SetLearningOptions::default() },
+        &ctx,
     )
+    .unwrap()
+    .accept(None, &ctx)
     .unwrap();
     assert!(learned.pending().contains(&PendingReview::ToleranceApplied { tolerance: TOLERANCE }));
     learned.acknowledge(&learned.pending()).unwrap()
@@ -643,6 +647,7 @@ fn reviewed(records: &ChoiceRecordSet) -> AcceptedPreferences {
 
 #[test]
 fn recorded_choices_read_from_an_analysis_settle_a_price_dependent_decision() {
+    antecedent::evidence_unit!("capability", "preference_learning.compatible_set");
     let (claim, input, records) = bracketing_records();
     let gain = gain_of(&claim);
     assert_eq!(input.representation, SourceRepresentation::Mean);
@@ -694,6 +699,7 @@ fn recorded_choices_read_from_an_analysis_settle_a_price_dependent_decision() {
 
 #[test]
 fn a_choice_estimate_feeds_the_measure_weighted_policy() {
+    antecedent::evidence_unit!("capability", "preference_learning.choice_model");
     let (claim, input, _) = bracketing_records();
     let gain = gain_of(&claim);
     // Choices symmetric about a cost difference of 1.75: high, high at 0.5 and 1.0; high, low at
@@ -721,12 +727,15 @@ fn a_choice_estimate_feeds_the_measure_weighted_policy() {
             })
             .collect(),
     );
-    let accepted = antecedent_design::accepted_preferences::estimate_accepted(
-        &priced(0.2, 3.0),
-        &records,
-        None,
+    let ctx = ExecutionContext::for_tests(0);
+    let accepted = antecedent::analysis::preference_learning_programs::compile_choice_model(
+        priced(0.2, 3.0),
+        records,
         ChoiceModelOptions { n_draws: 400, seed: 5, ..ChoiceModelOptions::default() },
+        &ctx,
     )
+    .unwrap()
+    .accept(None, &ctx)
     .unwrap();
     let PreferenceBasis::ChoiceEstimate(estimate) = accepted.basis() else {
         panic!("the accepted basis is the estimate");

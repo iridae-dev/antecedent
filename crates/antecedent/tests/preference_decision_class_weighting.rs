@@ -449,8 +449,42 @@ fn pag_body() {
     close(mass.unidentified.estimate, executed.mixture.as_ref().unwrap().unidentified_mass, 1e-12);
 }
 
+/// The sampled path class of the CPDAG posterior: every sampled member is a DAG, so every draw
+/// is identified and evaluated. The published identified mass is the class mass with the exact
+/// Clopper-Pearson interval of `n` successes in `n` draws, `[(0.025)^(1/n), 1]` times the mass,
+/// and the unidentified mass that of none, `[0, 1 - (0.025)^(1/n)]` times the mass.
+fn sampled_mass_bounds_body() {
+    const DRAWS: usize = 40;
+    let data = table();
+    let ctx = ExecutionContext::for_tests(41);
+    let bayes = contract(StructuralPolicy::BayesOverStructures);
+    let prior =
+        ClassPrior::uniform(UNIFORM).unwrap().exact_limit(2).unwrap().sample(DRAWS, 4).unwrap();
+    let compiled = study(&data, cpdag_posterior(), Some(prior))
+        .compile_for_preference_decision(&bayes, &ctx)
+        .unwrap();
+    let executed = compiled.execute(None, options(), &ctx).unwrap();
+    let CompiledPreferenceEvaluation::Sampled(sampled) = &executed.evaluation else {
+        panic!("a sampled class is decided on the sampled measure");
+    };
+    let floor = 0.025_f64.powf(1.0 / DRAWS as f64);
+    assert!(!sampled.masses.is_empty());
+    for mass in &sampled.masses {
+        close(mass.unidentified.estimate, 0.0, 1e-15);
+        close(mass.unevaluated.estimate, 0.0, 1e-15);
+        let class = mass.identified.estimate;
+        assert!(class > 0.0);
+        close(mass.identified.lower, class * floor, 1e-9);
+        close(mass.identified.upper, class, 1e-12);
+        close(mass.unidentified.lower, 0.0, 1e-15);
+        close(mass.unidentified.upper, class * (1.0 - floor), 1e-9);
+    }
+}
+
 #[test]
 fn clopper_pearson_bounds_match_their_closed_forms() {
+    antecedent::evidence_unit!("capability", "preference_decision.exact");
+    on_large_stack(sampled_mass_bounds_body);
     for n in [1_u64, 7, 40, 500] {
         let nf = n as f64;
         close(
