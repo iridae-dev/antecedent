@@ -29,7 +29,7 @@ use crate::accepted::GraphClass;
 use crate::error::CausalError;
 use crate::inference::InferenceMode;
 use crate::support::{
-    SupportCell, SupportGraphClass, SupportInference, SupportQuery, SupportStructure,
+    Construction, SupportCell, SupportGraphClass, SupportInference, SupportQuery, SupportStructure,
     SupportValidation,
 };
 
@@ -1567,7 +1567,8 @@ pub fn estimator_targets_cell(
             &format!(
                 "runs only as the {} construction of a coordinate ({}), never as the \
                  coordinate's own route",
-                selection.key, selection.reason
+                selection.construction.key(),
+                selection.reason
             ),
         ));
     }
@@ -1578,8 +1579,8 @@ pub fn estimator_targets_cell(
 /// the construction unit it runs as and what selects it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct ConstructionSelection {
-    /// The construction key (`<cell>#<key>`) the estimator's results name.
-    pub(crate) key: &'static str,
+    /// The construction whose key (`<cell>#<key>`) the estimator's results name.
+    pub(crate) construction: Construction,
     /// What selects the estimator in place of the coordinate's route.
     pub(crate) reason: &'static str,
 }
@@ -1597,7 +1598,7 @@ pub(crate) const fn construction_selection(
         // it fits a panel, never the coordinate's single series.
         EstimatorId::TemporalGlmLinkContrast | EstimatorId::BayesianTemporalGlmLinkContrast => {
             Some(ConstructionSelection {
-                key: "panel_temporal_effect_dag",
+                construction: Construction::PanelTemporalEffectDag,
                 reason: "a panel of independent subjects selects it; a single dependent series \
                          has no independent-trajectory information matrix",
             })
@@ -1605,7 +1606,7 @@ pub(crate) const fn construction_selection(
         // The temporal dispatch guard refuses a bare selection: the declared white-innovation
         // premise is the one way to reach the untempered posterior.
         EstimatorId::BayesianTemporalWhiteInnovation => Some(ConstructionSelection {
-            key: "untempered_white_innovation_posterior",
+            construction: Construction::UntemperedWhiteInnovationPosterior,
             reason: "the declared white-innovation premise selects it",
         }),
         _ => None,

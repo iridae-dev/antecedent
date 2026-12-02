@@ -27,7 +27,7 @@ calibration in prose (`not_measured` in over a thousand messages) instead of rea
 
 - A unit is anything the compiler can execute and publish: a support-matrix cell, a
   graphless row, a capability outside the matrix, a construction variant that has its own
-  check (`CONSTRUCTION_CHECKS` in `crates/antecedent/src/analysis/builder/finish.rs`), and
+  check (declared on `support::Construction` in `crates/antecedent/src/support/construction.rs`), and
   a program family's unit. The set is derived from code: the compiled-path candidates
   (`scripts/gate_compiled_path.py`), `program_families!`, the lowering registry, the
   graphless keys and `EstimatorId`. No list of units is hand-maintained.

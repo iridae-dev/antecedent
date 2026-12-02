@@ -34,6 +34,7 @@
 
 use std::sync::Arc;
 
+use antecedent::support::{Construction, SupportStructure, SupportValidation, construction_cells};
 use antecedent::{AcceptedGraph, BayesianConfig, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
     CausalQuery, CausalResponse, ContinuousDomain, ExecutionContext, GridSpec, Intervention, Lag,
@@ -275,17 +276,24 @@ fn the_block_weight_draws_are_the_exp1_block_weighted_refits_up_to_one_dispersio
     antecedent::support::caller_thread()
         .stack_size(32 * 1024 * 1024)
         .spawn(|| {
-            for kind in ["ResponseCurve", "InterventionResponse"] {
+            let cells = construction_cells(Construction::JointHorizonBlockWeightPosterior);
+            assert!(!cells.is_empty(), "the construction applies to no coordinate");
+            for cell in cells {
+                let kind = cell.query.as_str();
                 let doses: &[f64] = if kind == "ResponseCurve" { &[0.0, 1.0] } else { &[1.0] };
-                for via in [Via::Explicit, Via::Accepted, Via::Posterior] {
-                    for (suite, validation) in [
-                        (RefuteSuite::None, "none"),
-                        (RefuteSuite::Cheap, "cheap"),
-                        (RefuteSuite::Full, "full"),
-                    ] {
-                        check_cell(kind, via, suite, validation, doses);
-                    }
-                }
+                let via = match cell.structure {
+                    SupportStructure::Explicit => Via::Explicit,
+                    SupportStructure::Accepted => Via::Accepted,
+                    SupportStructure::GraphPosterior => Via::Posterior,
+                    other => panic!("{cell:?}: no fixture supplies the {other:?} structure"),
+                };
+                let suite = match cell.validation {
+                    SupportValidation::None => RefuteSuite::None,
+                    SupportValidation::Cheap => RefuteSuite::Cheap,
+                    SupportValidation::Full => RefuteSuite::Full,
+                    other => panic!("no refutation suite for {other:?}"),
+                };
+                check_cell(kind, via, suite, cell.validation.as_str(), doses);
             }
         })
         .unwrap()

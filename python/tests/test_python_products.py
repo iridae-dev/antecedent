@@ -1,7 +1,12 @@
 """Python product matrix: every route retains a study that re-executes it.
 
-Each `[[route]]` row in `release/python_products.toml` runs one `ant.analyze(...)`
-and then asserts the five things retention has to mean:
+The products are derived from the compiler, never listed: every coordinate with a compile
+recipe (`assurance/support/generated/matrix_recipes.toml`) whose query Python spells is a
+product on the data modality its recipe reads (rows for a static graph, a series and an
+event frame for a temporal one), and on the panel or multi-environment data a typed lowering
+of a construction on that coordinate reads (`[[construction]]` in
+`assurance/support/generated/construction_units.toml`). Each product runs one
+`ant.analyze(...)` and then asserts the five things retention has to mean:
 
 1. `outcome.study` exists;
 2. `outcome.export()` decodes and accepts as a verified program, loaded against the
@@ -16,8 +21,10 @@ and then asserts the five things retention has to mean:
    dropped all but the first would produce the single-partition answer, which
    the dedicated tests below pin as *different*.
 
-Each `[[refusal]]` row pins a combination the study builder does not support,
-by its reason code.
+A partitioned modality no typed lowering reads on any coordinate of a product's query and
+structure is refused, by its reason code; so are the facade's own refusals
+(`PYTHON_STATIC_QUERY_KINDS`). Structure search and the optional declarations are extra
+cases of the same routes (`EXTRA_ROUTES`).
 """
 
 from __future__ import annotations
@@ -25,7 +32,6 @@ from __future__ import annotations
 import inspect
 import math
 import tomllib
-from pathlib import Path
 
 import antecedent as ant
 import numpy as np
@@ -60,6 +66,7 @@ from _repo_text import REPO_ROOT, read_text
 
 ROOT = REPO_ROOT
 PRODUCTS = tomllib.loads(read_text(ROOT / "release" / "python_products.toml"))
+GENERATED = ROOT / "assurance" / "support" / "generated"
 GRAPH = [("z", "t"), ("z", "y"), ("t", "y")]
 LAGGED = [("t", 1, "y", 0)]
 
@@ -463,7 +470,7 @@ RUST_ONLY_GRAPH_CLASSES = frozenset({"TemporalAdmg"})
 #: Static query kinds whose temporal cores the Rust table supports through the temporal
 #: effect wrapper, which Python has no surface for: its static derivative, counterfactual,
 #: distribution and path-specific classes take no lag or horizon, and handing them panel or
-#: event data is refused (pinned by the refusal rows). The Python-reachable temporal
+#: event data is refused (pinned by the derived refusals). The Python-reachable temporal
 #: conditional queries are `TemporalConditionalPulse` / `TemporalConditionalSustained`.
 RUST_ONLY_TEMPORAL_KINDS = frozenset(
     {
@@ -480,60 +487,17 @@ RUST_ONLY_TEMPORAL_KINDS = frozenset(
 )
 
 
-def test_every_supported_combination_has_a_route_row():
-    recipes = tomllib.loads(
-        read_text(ROOT / "assurance" / "support" / "generated" / "matrix_recipes.toml")
-    )["recipes"]
-    expected: set[tuple[str, str, str]] = set()
-    for coordinate in recipes:
-        cell = dict(zip(("query", "graph_class", "structure", "inference", "validation"), coordinate.split("/"), strict=True))
-        kind = QUERY_KIND.get(cell["query"])
-        if kind is None:
-            continue
-        structure = cell["structure"]
-        graph = cell["graph_class"]
-        if graph in RUST_ONLY_GRAPH_CLASSES:
-            continue
-        if kind in RUST_ONLY_TEMPORAL_KINDS and graph.startswith("Temporal"):
-            continue
-        data = "series" if graph.startswith("Temporal") else "tabular"
-        expected.add((kind, data, structure))
-        if graph.startswith("Temporal"):
-            expected.add((kind, "event", structure))
-            # Panel and multi-environment carry the modalities the Rust study
-            # builder supports for this query, and nothing else; the refused
-            # combinations are pinned as refusals below.
-            if structure != "graph_posterior" and kind != "temporal_mediation":
-                expected.add((kind, "panel", structure))
-            if structure != "graph_posterior" and kind in {"pulse", "sustained"}:
-                expected.add((kind, "multi_env", structure))
-    # The Python static average takes only series data on a temporal graph: the rest are
-    # Rust-only and pinned as refusals.
-    refused = {
-        (kind, data, structure)
-        for kind, data, structure in expected
-        if kind in PYTHON_STATIC_QUERY_KINDS and data in {"event", "panel"}
-    }
-    # An event frame handed to the static average under a graph posterior is analysed, but the
-    # prepared tabular study cannot be rebound onto it; the combination has no route or
-    # refusal row. Interference has no graph-posterior mixture in the facade, and a transport
-    # trial's selection columns leave a posterior no constraint-valid structure.
-    unreachable = {
-        ("average", "event", "graph_posterior"),
-        ("interference", "tabular", "graph_posterior"),
-        ("transport", "tabular", "graph_posterior"),
-    }
-    present = {
-        (row["kind"], row["data"], row["structure"])
-        for row in PRODUCTS.get("route", [])
-        if not row.get("options")
-    }
-    missing = sorted(expected - present - unreachable - refused)
-    assert not missing, f"supported combinations missing product rows: {missing}"
-    # Each Rust-only combination is pinned by a refusal below (not a registry row).
-    registered = {(row["kind"], row["data"], row["structure"]) for row in PRODUCTS["refusal"]}
-    unpinned = sorted(refused - unreachable - set(RUST_ONLY_REFUSALS) - registered)
-    assert not unpinned, f"Rust-only supported combinations without a pinned refusal: {unpinned}"
+def test_every_derived_product_has_a_runner():
+    routes, refusals = derived_products()
+    assert routes, "no product derived from the compile recipes"
+    assert {data for _, data, _ in routes} >= {"panel", "multi_env"}, (
+        "no partitioned modality derived from the construction declarations"
+    )
+    for kind in {kind for kind, *_ in routes | refusals} - set(ROUTED_ELSEWHERE):
+        _query(kind, temporal_surface=False)
+    for kind, path in ROUTED_ELSEWHERE.items():
+        text = read_text(ROOT / path)
+        assert QUERY_CLASS[kind] in text, (kind, path)
 
 
 def test_every_signature_parameter_has_a_row():
@@ -551,30 +515,112 @@ def test_every_signature_parameter_has_a_row():
         assert name == "analyze" or "execution" in params
 
 
-def test_product_registry_rows_retain_name_a_test_and_carry_a_reason_code():
-    for row in PRODUCTS.get("route", []):
-        assert row.get("retains") is True, row
-    for row in PRODUCTS.get("route", []) + PRODUCTS.get("refusal", []):
-        assert row.get("test"), row
+def test_the_refusal_reason_is_a_python_product_code():
     codes = {
         row["id"]
         for row in tomllib.loads(read_text(ROOT / "contract" / "reason_codes.toml"))["code"]
         if "python_product" in row.get("applies_to", [])
     }
-    for row in PRODUCTS.get("refusal", []):
-        assert row["reason"] in codes, row
+    assert REFUSAL_REASON in codes
 
 
-#: Static queries whose temporal-graph cells reach Python as series data only: event and panel
-#: frames are refused (pinned by the refusal rows).
+#: Static queries whose temporal-graph cells reach Python as series data only: an event frame
+#: is refused although the Rust study builder reads it.
 PYTHON_STATIC_QUERY_KINDS = frozenset({"average"})
 
-#: The combinations the facade refuses although the Rust table supports them, with their codes.
-RUST_ONLY_REFUSALS = {
-    ("average", "event", "explicit"): "data_modality_not_supported",
-    ("average", "event", "accepted"): "data_modality_not_supported",
-    ("average", "panel", "accepted"): "data_modality_not_supported",
+#: The reason every derived refusal carries.
+REFUSAL_REASON = "data_modality_not_supported"
+
+#: Combinations with no route and no refusal here. An event frame handed to the static average
+#: under a graph posterior is analysed, but the prepared tabular study cannot be rebound onto
+#: it. Interference has no graph-posterior mixture in the facade, and a transport trial's
+#: selection columns leave a posterior no constraint-valid structure.
+UNREACHABLE = frozenset(
+    {
+        ("average", "event", "graph_posterior"),
+        ("interference", "tabular", "graph_posterior"),
+        ("transport", "tabular", "graph_posterior"),
+    }
+)
+
+#: Query kinds whose products need trial or exposure columns: their own lifecycle file runs
+#: each derived route, and no partitioned refusal is pinned for them.
+ROUTED_ELSEWHERE = {
+    "transport": "python/tests/test_transport_interference_lifecycle.py",
+    "interference": "python/tests/test_transport_interference_lifecycle.py",
 }
+
+#: The facade class each kind run elsewhere is spelled with.
+QUERY_CLASS = {"transport": "TransportQuery", "interference": "InterferenceQuery"}
+
+#: The typed lowerings that read partitioned data, by the prefix of their route name.
+PARTITIONED_ROUTES = {"Panel": "panel", "MultiEnv": "multi_env"}
+
+#: Extra cases of derived routes, `(kind, data, structure, options)`: a graph found by a
+#: structure search instead of a supplied one, and the optional declarations `_kwargs` applies.
+EXTRA_ROUTES = (
+    ("average", "tabular", "discovered.ges", ""),
+    ("average", "tabular", "discovered.lingam", ""),
+    ("average", "tabular", "discovered.pc", ""),
+    ("average", "tabular", "discovered.pc", "callbacks"),
+    ("average", "tabular", "explicit", "callbacks"),
+    ("average", "tabular", "explicit", "population_registry"),
+    ("average", "tabular", "explicit", "rd"),
+    ("average", "tabular", "explicit", "target_population"),
+    ("average", "tabular", "explicit", "validators"),
+    ("conditional", "tabular", "explicit", "validators"),
+    ("pulse", "panel", "explicit", "validators"),
+    ("pulse", "series", "discovered.pcmci", ""),
+    ("pulse", "series", "discovered.pcmci_plus", ""),
+    ("pulse", "series", "discovered.rpcmci", ""),
+    ("response_curve", "tabular", "discovered.lingam", ""),
+)
+
+AXES = ("query", "graph_class", "structure", "inference", "validation")
+
+
+def derived_products() -> tuple[set[tuple[str, str, str]], set[tuple[str, str, str]]]:
+    """The `(kind, data, structure)` products this file runs and the ones it pins as refused."""
+    recipes = tomllib.loads(read_text(GENERATED / "matrix_recipes.toml"))["recipes"]
+    constructions = tomllib.loads(read_text(GENERATED / "construction_units.toml"))
+    partitioned: dict[str, str] = {}
+    for row in constructions["construction"]:
+        for prefix, data in PARTITIONED_ROUTES.items():
+            if row.get("route", "").startswith(prefix):
+                partitioned[row["key"]] = data
+    modalities: dict[str, set[str]] = {}
+    for unit in constructions["units"]:
+        coordinate, _, key = unit.partition("#")
+        if key in partitioned:
+            modalities.setdefault(coordinate, set()).add(partitioned[key])
+    routes: set[tuple[str, str, str]] = set()
+    for coordinate in recipes:
+        cell = dict(zip(AXES, coordinate.split("/"), strict=True))
+        kind = QUERY_KIND.get(cell["query"])
+        graph = cell["graph_class"]
+        temporal = graph.startswith("Temporal")
+        if kind is None or graph in RUST_ONLY_GRAPH_CLASSES:
+            continue
+        if kind in RUST_ONLY_TEMPORAL_KINDS and temporal:
+            continue
+        structure = cell["structure"]
+        routes.add((kind, "series" if temporal else "tabular", structure))
+        if temporal:
+            routes.add((kind, "event", structure))
+        routes.update((kind, data, structure) for data in modalities.get(coordinate, ()))
+    facade = {
+        product
+        for product in routes
+        if product[0] in PYTHON_STATIC_QUERY_KINDS and product[1] in {"event", "panel"}
+    }
+    unrouted = {
+        (kind, data, structure)
+        for kind, _, structure in routes
+        for data in PARTITIONED_ROUTES.values()
+        if kind not in ROUTED_ELSEWHERE
+    } - routes
+    return routes - facade - UNREACHABLE, (unrouted | facade) - UNREACHABLE
+
 
 QUERY_KIND = {
     "AverageEffect": "average",
@@ -713,56 +759,32 @@ def _refusal_code(kind: str, data: str, structure: str) -> str | None:
     return outcome.refusal.code
 
 
-@pytest.mark.parametrize(
-    ("kind", "data", "structure", "reason"),
-    [
-        (row["kind"], row["data"], row["structure"], row["reason"])
-        for row in PRODUCTS.get("refusal", [])
-    ],
-    ids=[f"{row['kind']}_{row['data']}_{row['structure']}" for row in PRODUCTS.get("refusal", [])],
-)
-def test_refusal_rows_are_reason_coded(kind, data, structure, reason):
-    assert _refusal_code(kind, data, structure) == reason
-
-
-@pytest.mark.parametrize(
-    ("combination", "reason"),
-    sorted(RUST_ONLY_REFUSALS.items()),
-    ids=[f"{kind}_{data}_{structure}" for kind, data, structure in sorted(RUST_ONLY_REFUSALS)],
-)
-def test_rust_only_supported_combinations_are_refused_with_their_reason(combination, reason):
-    assert _refusal_code(*combination) == reason
+def _test_name(prefix: str, *parts: str) -> str:
+    return "_".join(["test", prefix, *(part.replace(".", "_") for part in parts if part)])
 
 
 def _install_route_tests() -> None:
-    for row in PRODUCTS.get("route", []):
-        path, name = row["test"].rsplit("::", 1)
-        if Path(path).name != Path(__file__).name:
-            # The row's own test file runs it (the design cells' lifecycle file).
+    routes, refusals = derived_products()
+    for kind, data, structure, options in sorted(
+        {(*route, "") for route in routes} | set(EXTRA_ROUTES)
+    ):
+        if kind in ROUTED_ELSEWHERE:
+            # The route's own lifecycle file runs it.
             continue
-        kind, data, structure = row["kind"], row["data"], row["structure"]
-        options = row.get("options", "")
 
         def _test(kind=kind, data=data, structure=structure, options=options) -> None:
             _run_route(kind, data, structure, options)
 
-        _test.__name__ = name
-        globals()[name] = _test
+        _test.__name__ = _test_name("route", kind, data, structure, options)
+        globals()[_test.__name__] = _test
 
-    for row in PRODUCTS.get("refusal", []):
-        name = row["test"].rsplit("::", 1)[-1]
-        kind, data, structure, reason = (
-            row["kind"],
-            row["data"],
-            row["structure"],
-            row["reason"],
-        )
+    for kind, data, structure in sorted(refusals):
 
-        def _test(kind=kind, data=data, structure=structure, reason=reason) -> None:
-            test_refusal_rows_are_reason_coded(kind, data, structure, reason)
+        def _test(kind=kind, data=data, structure=structure) -> None:
+            assert _refusal_code(kind, data, structure) == REFUSAL_REASON
 
-        _test.__name__ = name
-        globals()[name] = _test
+        _test.__name__ = _test_name("refusal", kind, data, structure)
+        globals()[_test.__name__] = _test
 
 
 _install_route_tests()

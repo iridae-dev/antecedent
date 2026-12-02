@@ -40,7 +40,6 @@ for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assuran
 
 
 import json
-import re
 import sys
 import tomllib
 from collections import defaultdict
@@ -50,13 +49,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 OUT = ROOT / "assurance" / "unit_index.json"
-FINISH = ROOT / "crates/antecedent/src/analysis/builder/finish.rs"
-CONSTRUCTION_ROW = re.compile(
-    r'\(\s*"([a-z_]+)",\s*"([^"]+::[^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*\)', re.S,
-)
-TEMPORAL_MODALITY_ROW = re.compile(
-    r'\(\s*RouteCell::(\w+),\s*"([a-z_]+)",\s*"([^"]+::[^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*\)',
-)
+CONSTRUCTIONS = ROOT / "assurance/support/generated/construction_units.toml"
 CONSTRUCTION_CHECK_OWED = "no independent check executes the exact construction scope"
 CELL_AXES = ("query", "graph_class", "structure", "inference", "validation")
 NOT_MEASURED = "not_measured"
@@ -66,42 +59,34 @@ ModalityReferences = tuple[tuple[str, tuple[str, ...]], ...]
 
 
 @cache
+def constructions(root: Path = ROOT) -> tuple[dict, ...]:
+    """Each construction's declaration, generated from `support::Construction`: key, scope,
+    required estimator, typed lowering and checks."""
+    rows = tomllib.loads((root / CONSTRUCTIONS.relative_to(ROOT)).read_text(encoding="utf-8")).get("construction")
+    if not rows:
+        raise ValueError("no construction declarations in assurance/support/generated/construction_units.toml")
+    for row in rows:
+        scopes = [row["scope"], *(check["scope"] for check in row.get("checks", []))]
+        if not row.get("checks") or any(len(scope) != len(CELL_AXES) for scope in scopes):
+            raise ValueError(f"invalid construction declaration {row.get('key')}")
+    return tuple(rows)
+
+
+@cache
 def temporal_modality_checks(root: Path = ROOT) -> dict[str, tuple[str, tuple[str, ...], ModalityReferences]]:
     """Typed lowering -> its construction key, matrix scope and ordered exact references."""
-    text = (root / FINISH.relative_to(ROOT)).read_text(encoding="utf-8")
-    block = text[text.index("const TEMPORAL_MODALITY_CHECKS"):]
-    rows = TEMPORAL_MODALITY_ROW.findall(block[:block.index("];")])
-    if not rows:
-        raise ValueError("invalid temporal modality check scope in finish.rs")
-    checks = {}
-    for route, key, test, scope, reference in rows:
-        axes = tuple(scope.split("/"))
-        exact = tuple(reference.split("/"))
-        prior_key, prior_axes, references = checks.setdefault(route, (key, axes, []))
-        if (len(axes) != len(CELL_AXES) or len(exact) != len(CELL_AXES)
-                or (key, axes) != (prior_key, prior_axes)
-                or any(owned == exact for _, owned in references)):
-            raise ValueError(f"invalid temporal modality check scope for {route} in finish.rs")
-        references.append((test, exact))
-    return {route: (key, axes, tuple(references)) for route, (key, axes, references) in checks.items()}
+    return {
+        row["route"]: (row["key"], tuple(row["scope"]),
+                       tuple((check["test"], tuple(check["scope"])) for check in row["checks"]))
+        for row in constructions(root) if row.get("route")
+    }
 
 
 @cache
 def construction_checks(root: Path = ROOT) -> dict[str, tuple[str, tuple[str, ...], str]]:
-    """Construction key -> independent check, matrix axes and required estimator."""
-    text = (root / FINISH.relative_to(ROOT)).read_text(encoding="utf-8")
-    block = text[text.index("const CONSTRUCTION_CHECKS"):]
-    block = block[: block.index("];")]
-    rows = CONSTRUCTION_ROW.findall(block)
-    checks = {key: (test, tuple(scope.split("/")), estimator) for key, test, scope, estimator in rows}
-    if not checks or len(checks) != len(rows) or any(len(axes) != len(CELL_AXES)
-                                                    for _, axes, _ in checks.values()):
-        raise ValueError("invalid construction check scope in finish.rs")
-    for key, scope, references in temporal_modality_checks(root).values():
-        if key in checks:
-            raise ValueError(f"duplicate construction key {key}")
-        checks[key] = references[0][0], scope, "*"
-    return checks
+    """Construction key -> its first check, matrix axes and required estimator."""
+    return {row["key"]: (row["checks"][0]["test"], tuple(row["scope"]), row["estimator"])
+            for row in constructions(root)}
 
 
 def construction_axes_match(cell: dict, axes: tuple[str, ...]) -> bool:

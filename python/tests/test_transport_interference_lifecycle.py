@@ -175,7 +175,7 @@ def _assert_lifecycle(
 
 
 def test_route_transport_tabular_explicit():
-    """`release/python_products.toml` route row: TransportQuery retains its study."""
+    """Derived product route (`test_python_products.py`): TransportQuery retains its study."""
     data, new_data = _transport_data(400, 1), _transport_data(400, 2)
     result, study, updated, report, loaded = _golden(
         data, _transport_graph(), _transport_query(), new_data
@@ -242,7 +242,7 @@ def test_transport_and_interference_without_refutation_keep_their_answer_on_load
 
 
 def test_route_transport_tabular_accepted():
-    """`release/python_products.toml` route row: an accepted-structure TransportQuery retains."""
+    """Derived product route (`test_python_products.py`): an accepted-structure TransportQuery retains."""
     data, new_data = _transport_data(400, 1), _transport_data(400, 2)
     graph = ant.AcceptedGraph(_transport_graph())
     result, study, updated, report, loaded = _golden(data, graph, _transport_query(), new_data)
@@ -267,7 +267,7 @@ def test_route_transport_tabular_accepted():
 
 
 def test_route_interference_tabular_explicit():
-    """`release/python_products.toml` route row: InterferenceQuery retains its study."""
+    """Derived product route (`test_python_products.py`): InterferenceQuery retains its study."""
     assignment, data = _interference_design()
     new_data = {"y": data["y"] + np.linspace(0.0, 1.0, UNITS)}
     query = _interference_query(assignment)
@@ -598,7 +598,7 @@ def test_bayesian_trial_transport_and_validated_interference_axes_on_analyze():
 
 
 def test_route_interference_tabular_accepted():
-    """`release/python_products.toml` route row: an accepted-structure InterferenceQuery retains."""
+    """Derived product route (`test_python_products.py`): an accepted-structure InterferenceQuery retains."""
     assignment, data = _interference_design()
     new_data = {"y": data["y"] + np.linspace(0.0, 1.0, UNITS)}
     query = _interference_query(assignment)

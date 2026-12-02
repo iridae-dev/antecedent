@@ -32,6 +32,7 @@
 use std::sync::Arc;
 
 use antecedent::estimate::InnovationWhitenessGate;
+use antecedent::support::{Construction, SupportStructure, SupportValidation, construction_cells};
 use antecedent::{AcceptedGraph, BayesianConfig, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
     Assumption, CausalQuery, ContinuousDomain, ExecutionContext, GridSpec, Lag, ResponseFunctional,
@@ -251,18 +252,27 @@ fn the_untempered_posterior_is_the_exact_normal_inverse_gamma_posterior_of_the_l
     // The cell the check was written for, at its full draw count and its shrinkage guard.
     check_cell("PulseEffect", false, RefuteSuite::None, "none", DRAWS);
     // Every other cell of the construction's scope at a draw count that keeps validation cheap.
-    for kind in ["PulseEffect", "SustainedEffect", "ResponseCurve"] {
-        for accepted in [false, true] {
-            for (suite, validation) in [
-                (RefuteSuite::None, "none"),
-                (RefuteSuite::Cheap, "cheap"),
-                (RefuteSuite::Full, "full"),
-            ] {
-                if kind == "PulseEffect" && !accepted && validation == "none" {
-                    continue;
-                }
-                check_cell(kind, accepted, suite, validation, MATRIX_DRAWS);
-            }
+    let cells = construction_cells(Construction::UntemperedWhiteInnovationPosterior);
+    assert!(!cells.is_empty(), "the construction applies to no coordinate");
+    for cell in cells {
+        let (kind, validation) = (cell.query.as_str(), cell.validation.as_str());
+        let accepted = match cell.structure {
+            SupportStructure::Explicit => false,
+            SupportStructure::Accepted => true,
+            other => panic!("{cell:?}: no fixture supplies the {other:?} structure"),
+        };
+        if kind == "PulseEffect" && !accepted && validation == "none" {
+            continue;
         }
+        check_cell(kind, accepted, suite(cell.validation), validation, MATRIX_DRAWS);
+    }
+}
+
+fn suite(validation: SupportValidation) -> RefuteSuite {
+    match validation {
+        SupportValidation::None => RefuteSuite::None,
+        SupportValidation::Cheap => RefuteSuite::Cheap,
+        SupportValidation::Full => RefuteSuite::Full,
+        other => panic!("no refutation suite for {other:?}"),
     }
 }

@@ -835,8 +835,9 @@ def harness_producers(root: Path, units: set[tuple[str, str]]) -> tuple[
 
 def construction_check_producers(root: Path, units: set[tuple[str, str]]) -> dict[
         tuple[str, str], list[Producer]]:
-    """Construction -> the construction checks whose scope holds it (the builder's
-    `CONSTRUCTION_CHECKS` and `TEMPORAL_MODALITY_CHECKS`, read by `scripts/unit_index.py`). A
+    """Construction -> the construction checks whose scope holds it (declared on
+    `support::Construction`, generated into construction_units.toml and read by
+    `scripts/unit_index.py`). A
     check is a producer when its test loops over that scope and declares the constructions it
     asserts about with `evidence_unit!("construction", ..)` (in its body or a function of its
     file it reaches)."""

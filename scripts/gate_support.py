@@ -339,7 +339,7 @@ _PROVENANCE_TEXT: dict[str, str] = {}
 def cited_checks(root: Path = ROOT) -> list[dict]:
     """The verification checks named outside the verification test registry: a raw native
     product's independent check (`raw_products!`) and a construction's exact check
-    (`CONSTRUCTION_CHECKS`). Each must be a verification row, or it could never earn its record. They are the
+    (`support::Construction::checks`). Each must be a verification row, or it could never earn its record. They are the
     inventory the verification lane earns; none attaches a pass to a unit, which only a test
     returning or declaring the unit does. Measurement simulations are excluded."""
     import derived_units

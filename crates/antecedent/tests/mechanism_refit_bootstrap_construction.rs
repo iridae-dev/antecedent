@@ -22,6 +22,9 @@
 
 use std::sync::Arc;
 
+use antecedent::support::{
+    Construction, SupportQuery, SupportStructure, SupportValidation, construction_cells,
+};
 use antecedent::{
     AcceptedGraph, InferenceMode, PublishedScalarUncertainty, RefuteSuite, Study, StudyBuilder,
     StudyResult,
@@ -92,8 +95,6 @@ enum Via {
 }
 
 impl Via {
-    const ALL: [Self; 3] = [Self::Explicit, Self::Accepted, Self::Posterior];
-
     const fn name(self) -> &'static str {
         match self {
             Self::Explicit => "explicit",
@@ -103,9 +104,31 @@ impl Via {
     }
 }
 
-/// The validation suites of a cell and their coordinate names.
-const SUITES: [(RefuteSuite, &str); 3] =
-    [(RefuteSuite::None, "none"), (RefuteSuite::Cheap, "cheap"), (RefuteSuite::Full, "full")];
+/// The structure, validation suite and validation name of every coordinate of `query` in the
+/// construction's scope.
+fn scope(query: SupportQuery) -> Vec<(Via, RefuteSuite, &'static str)> {
+    let cells: Vec<_> = construction_cells(Construction::MechanismRefitBootstrapInterval)
+        .into_iter()
+        .filter(|cell| cell.query == query)
+        .map(|cell| {
+            let via = match cell.structure {
+                SupportStructure::Explicit => Via::Explicit,
+                SupportStructure::Accepted => Via::Accepted,
+                SupportStructure::GraphPosterior => Via::Posterior,
+                other => panic!("{cell:?}: no fixture supplies the {other:?} structure"),
+            };
+            let suite = match cell.validation {
+                SupportValidation::None => RefuteSuite::None,
+                SupportValidation::Cheap => RefuteSuite::Cheap,
+                SupportValidation::Full => RefuteSuite::Full,
+                other => panic!("no refutation suite for {other:?}"),
+            };
+            (via, suite, cell.validation.as_str())
+        })
+        .collect();
+    assert!(!cells.is_empty(), "the construction applies to no {query:?} coordinate");
+    cells
+}
 
 /// One atom carrying every directed edge of `graph`: a posterior whose whole mass is that DAG.
 fn single_atom(graph: &Dag) -> GraphPosterior {
@@ -282,24 +305,22 @@ fn the_refit_bootstrap_interval_equals_the_hand_refit_of_the_same_seeded_resampl
     // The same construction on the accepted and the one-atom posterior structure, under every
     // validation suite: the validation reruns the procedure on perturbed data and leaves the
     // published interval the hand refit of the original table.
-    for via in Via::ALL {
-        for (suite, validation) in SUITES {
-            let what = format!("{}/{validation}", via.name());
-            let result = counterfactual_builder(table(&z, &t, &y), via, suite)
-                .bootstrap_replicates(REPLICATES)
-                .build()
-                .unwrap_or_else(|e| panic!("{what}: {e}"))
-                .run(&ctx)
-                .unwrap_or_else(|e| panic!("{what}: {e}"));
-            declare(
-                &result,
-                &format!(
-                    "Counterfactual/Dag/{}/Frequentist/{validation}#mechanism_refit_bootstrap_interval",
-                    via.name()
-                ),
-            );
-            assert_hand_refit(&result, &ctx, (&z, &t, &y), REPLICATES, &what);
-        }
+    for (via, suite, validation) in scope(SupportQuery::Counterfactual) {
+        let what = format!("{}/{validation}", via.name());
+        let result = counterfactual_builder(table(&z, &t, &y), via, suite)
+            .bootstrap_replicates(REPLICATES)
+            .build()
+            .unwrap_or_else(|e| panic!("{what}: {e}"))
+            .run(&ctx)
+            .unwrap_or_else(|e| panic!("{what}: {e}"));
+        declare(
+            &result,
+            &format!(
+                "Counterfactual/Dag/{}/Frequentist/{validation}#mechanism_refit_bootstrap_interval",
+                via.name()
+            ),
+        );
+        assert_hand_refit(&result, &ctx, (&z, &t, &y), REPLICATES, &what);
     }
 }
 
@@ -344,36 +365,34 @@ fn small_table() -> TabularData {
 #[test]
 fn the_anomaly_refit_bootstrap_interval_is_published_on_every_structure_and_validation() {
     const ANOMALY_REPLICATES: u32 = 25;
-    for via in Via::ALL {
-        for (suite, validation) in SUITES {
-            let what = format!("anomaly {}/{validation}", via.name());
-            let result = attach(Study::tabular(small_table()), dag(), via)
-                .query(CausalQuery::AnomalyAttribution(AnomalyAttributionQuery::new(
-                    [VariableId::from_raw(2)],
-                    100,
-                )))
-                .inference(InferenceMode::Frequentist)
-                .refute(suite)
-                .bootstrap_replicates(ANOMALY_REPLICATES)
-                .build()
-                .unwrap_or_else(|e| panic!("{what}: {e}"))
-                .run(&ExecutionContext::for_tests(7))
-                .unwrap_or_else(|e| panic!("{what}: {e}"));
-            declare(
-                &result,
-                &format!(
-                    "AnomalyAttribution/Dag/{}/Frequentist/{validation}#mechanism_refit_bootstrap_interval",
-                    via.name()
-                ),
-            );
-            let mean_score = result.estimate().as_effect().unwrap().ate;
-            assert!((mean_score - 1.0).abs() < 0.35, "{what}: mean anomaly score {mean_score}");
-            assert_published_interval(&result, ANOMALY_REPLICATES, &what);
-        }
+    for (via, suite, validation) in scope(SupportQuery::AnomalyAttribution) {
+        let what = format!("anomaly {}/{validation}", via.name());
+        let result = attach(Study::tabular(small_table()), dag(), via)
+            .query(CausalQuery::AnomalyAttribution(AnomalyAttributionQuery::new(
+                [VariableId::from_raw(2)],
+                100,
+            )))
+            .inference(InferenceMode::Frequentist)
+            .refute(suite)
+            .bootstrap_replicates(ANOMALY_REPLICATES)
+            .build()
+            .unwrap_or_else(|e| panic!("{what}: {e}"))
+            .run(&ExecutionContext::for_tests(7))
+            .unwrap_or_else(|e| panic!("{what}: {e}"));
+        declare(
+            &result,
+            &format!(
+                "AnomalyAttribution/Dag/{}/Frequentist/{validation}#mechanism_refit_bootstrap_interval",
+                via.name()
+            ),
+        );
+        let mean_score = result.estimate().as_effect().unwrap().ate;
+        assert!((mean_score - 1.0).abs() < 0.35, "{what}: mean anomaly score {mean_score}");
+        assert_published_interval(&result, ANOMALY_REPLICATES, &what);
     }
 }
 
-/// The change attribution's bootstrap interval on every structure of its scope (validation none).
+/// The change attribution's bootstrap interval on every coordinate of its scope.
 /// Two periods share `y = 1 + 2 x + 0.5 e` but the second shifts the intercept by 3, so the total
 /// change of the outcome is 3.
 #[test]
@@ -393,8 +412,8 @@ fn the_change_refit_bootstrap_interval_is_published_on_every_structure() {
         graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
         graph
     };
-    for via in Via::ALL {
-        let what = format!("change {}/none", via.name());
+    for (via, suite, validation) in scope(SupportQuery::ChangeAttribution) {
+        let what = format!("change {}/{validation}", via.name());
         let data =
             TabularData::from_f64_columns([("x", x.as_slice()), ("y", y.as_slice())]).unwrap();
         let result = attach(Study::tabular(data), two_node_dag(), via)
@@ -404,7 +423,7 @@ fn the_change_refit_bootstrap_interval_is_published_on_every_structure() {
                 PopulationSelector::TimeRange { start: n / 2, end: n },
             )))
             .inference(InferenceMode::Frequentist)
-            .refute(RefuteSuite::None)
+            .refute(suite)
             .bootstrap_replicates(CHANGE_REPLICATES)
             .build()
             .unwrap_or_else(|e| panic!("{what}: {e}"))
@@ -413,7 +432,7 @@ fn the_change_refit_bootstrap_interval_is_published_on_every_structure() {
         declare(
             &result,
             &format!(
-                "ChangeAttribution/Dag/{}/Frequentist/none#mechanism_refit_bootstrap_interval",
+                "ChangeAttribution/Dag/{}/Frequentist/{validation}#mechanism_refit_bootstrap_interval",
                 via.name()
             ),
         );
