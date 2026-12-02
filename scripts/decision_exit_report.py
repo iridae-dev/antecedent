@@ -19,8 +19,8 @@ STORY RULES (strict, deterministic):
   * a story reads PASS only if its `DECISION_STORIES` entry registers story files (non-empty `rust` or
     `python`) AND lists `evidence`: the route-evidence assertions the story covers, by test name;
   * every evidence name must be a test function (`fn name` / `def name`) in a registered story file,
-    or in a fixture file the story's record already cites (`fixtures[].evidence_test` with
-    `evidence_assertion`, or a route's `refusal_test` with `refusal_assertion`);
+    or in a file the story's record already cites as a route's `refusal_test` with
+    `refusal_assertion`;
   * at least one evidence name must live in a story file, and every one that does must appear as
     passed in that story's run log (`test <name> ... ok` for Rust; `PASSED ...::<name>` for pytest -rA),
     so a green run of unrelated tests proves nothing.
@@ -194,12 +194,9 @@ def _defines(text: str, name: str, python: bool) -> bool:
 
 
 def _fixture_evidence(recs: list[dict]) -> list[tuple[str, str]]:
-    """(file, test name) pairs the story's records already cite as evidence."""
+    """(file, test name) pairs the story's routes already cite as refusal evidence."""
     out: list[tuple[str, str]] = []
     for r in recs:
-        for f in r.get("fixtures") or []:
-            if f.get("evidence_test") and f.get("evidence_assertion"):
-                out.append((f["evidence_test"], f["evidence_assertion"]))
         for route in r.get("routes") or []:
             if route.get("refusal_test") and route.get("refusal_assertion"):
                 out.append((route["refusal_test"], route["refusal_assertion"]))
@@ -255,11 +252,11 @@ def evidence_problems(pkg: str, entry: dict, runs: dict, recs: list[dict], root:
         if not fixture_ok:
             problems.append(
                 f"{pkg}: evidence test {name} is neither a test function of a registered story file "
-                "nor an already-cited record fixture assertion"
+                "nor an already-cited route refusal assertion"
             )
     if evidence and not in_story:
         problems.append(
-            f"{pkg}: no evidence test lives in a registered story file (fixture citations alone "
+            f"{pkg}: no evidence test lives in a registered story file (route refusal citations alone "
             "are not a story)"
         )
     return problems
@@ -609,14 +606,15 @@ def self_test() -> int:
             )
             DECISION_STORIES[P1]["evidence"] = ["cited_fixture_fn"]
             fixture_rec = rec(P1, "supported")
-            fixture_rec["fixtures"] = [
+            fixture_rec["routes"] = [
                 {
-                    "evidence_test": "crates/antecedent/tests/fixture_cited.rs",
-                    "evidence_assertion": "cited_fixture_fn",
+                    "name": "cited.route",
+                    "refusal_test": "crates/antecedent/tests/fixture_cited.rs",
+                    "refusal_assertion": "cited_fixture_fn",
                 }
             ]
             expect(
-                "evidence only in a cited fixture is not a story",
+                "evidence only in a cited route refusal is not a story",
                 {P1: fixture_rec},
                 runs(),
                 1,
@@ -624,7 +622,7 @@ def self_test() -> int:
             )
             DECISION_STORIES[P1]["evidence"] = [ev, "cited_fixture_fn"]
             expect(
-                "evidence in a story file plus a cited fixture passes",
+                "evidence in a story file plus a cited route refusal passes",
                 {P1: fixture_rec},
                 runs(),
                 0,

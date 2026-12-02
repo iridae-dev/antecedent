@@ -42,7 +42,6 @@ ATTACHMENTS = frozenset({
 })
 # The selector of a claim is how it reaches the unit, not part of what the unit states.
 CLAIM_SELECTORS = frozenset({"units"})
-INDEPENDENT_ROLES = frozenset({"truth", "parity", "positive"})
 REACHED = ("executed", "returned", "cited", "declared")
 
 
@@ -117,16 +116,6 @@ def unit_digest(sources: dict[tuple[str, str], dict], unit: tuple[str, str]) -> 
         return digest({"construction": unit[1], "cell": claim(row), "definition": binding})
     row = sources.get(unit)
     return digest(claim(row)) if row is not None else None
-
-
-def capability_checks(record: dict) -> list[str]:
-    """The `path::name` checks a capability record's independent fixtures cite."""
-    checks = []
-    for fixture in record.get("fixtures") or []:
-        if fixture.get("role") in INDEPENDENT_ROLES and fixture.get("evidence_test"):
-            if fixture.get("evidence_assertion"):
-                checks.append(f"{fixture['evidence_test']}::{fixture['evidence_assertion']}")
-    return checks
 
 
 def reached_units(entry: dict) -> list[tuple[str, str]]:

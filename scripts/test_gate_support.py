@@ -268,17 +268,12 @@ class CompilerOwnedCapabilities(unittest.TestCase):
         self.assertEqual(declared_states, ({}, {}, "not_applicable"))
         self.assertEqual(owed_states[2], "owed")
 
-    def test_a_lowered_capability_is_a_product_and_its_truth_fixtures_are_verification(self):
+    def test_a_lowered_capability_with_a_measured_interval_is_a_product(self):
         import unit_sources
 
         row = unit_sources.claim_sources()["capability", "forecast.event_count_interval"]
         self.assertNotIn("status", row)
         self.assertTrue(unit_index.publishes_product("capability", row))
-        self.assertIn(
-            ("crates/antecedent/tests/events.rs", "recursive_count_candidate_matches_forecast_rank_slots"),
-            {(ref["evidence_test"], ref["evidence_assertion"])
-             for ref in gate_support.independent_fixture_citations(row)},
-        )
 
     def test_ambiguous_unit_constant_is_explicit(self):
         with TemporaryDirectory() as directory:
