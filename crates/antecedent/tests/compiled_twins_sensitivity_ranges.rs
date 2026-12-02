@@ -539,6 +539,8 @@ fn compiled_prior_sensitivity_equals_the_direct_check_on_the_refit_posteriors() 
 
 // ------------------------------------------------------------------ independent checks
 
+/// Compare the scalar short-versus-long coefficient gap and the vector fit and bound from each
+/// aligned outcome.
 #[test]
 fn omitted_variable_bias_of_the_dropped_confounder_is_the_short_long_gap() {
     antecedent::evidence_unit!("capability", "sensitivity.retained_omitted_variable_bias");
@@ -578,6 +580,8 @@ fn omitted_variable_bias_of_the_dropped_confounder_is_the_short_long_gap() {
     });
 }
 
+/// Compare the scalar closed form and the vector adaptation to the aligned per-coordinate
+/// standardized effects.
 #[test]
 fn evalue_is_the_closed_form_of_the_standardized_effect() {
     antecedent::evidence_unit!("capability", "sensitivity.retained_evalue");
@@ -614,6 +618,8 @@ fn evalue_is_the_closed_form_of_the_standardized_effect() {
     });
 }
 
+/// Compare the zero-correlation coefficient product and the scalar and vector correlation curves to
+/// their reference fits.
 #[test]
 fn indirect_effect_at_zero_correlation_is_the_product_of_coefficients() {
     antecedent::evidence_unit!("capability", "sensitivity.retained_mediation_correlation");
@@ -632,6 +638,8 @@ fn indirect_effect_at_zero_correlation_is_the_product_of_coefficients() {
     });
 }
 
+/// Compare the Lambda-one stratified mean contrast and the exact finite-stratum range over the
+/// empirical masses.
 #[test]
 fn marginal_sensitivity_at_lambda_one_is_the_stratified_contrast() {
     antecedent::evidence_unit!("capability", "sensitivity.retained_empirical_msm");
@@ -682,6 +690,8 @@ fn coefficient(columns: &[&[f64]], y: &[f64], k: usize) -> (f64, f64, f64) {
     (beta[k], (rss / dof / rss_k).sqrt(), dof)
 }
 
+/// retained mediation path/component routes: path estimates, `SEs`, dof and total/direct/indirect
+/// at rho=0 equal hand OLS regressions
 #[test]
 fn mediation_paths_and_components_are_the_hand_regressions() {
     antecedent::evidence_unit!("capability", "sensitivity.retained_mediation_path_ovb");
@@ -742,6 +752,8 @@ fn mediation_paths_and_components_are_the_hand_regressions() {
     });
 }
 
+/// vector mediation component OVB summary equals the hand mediator-outcome OLS coefficient/SE/dof;
+/// component E-value equals closed form at standardized a*gamma
 #[test]
 fn vector_mediation_component_ranges_read_the_hand_coefficients() {
     antecedent::evidence_unit!("capability", "sensitivity.retained_mediation_component_ovb");

@@ -85,6 +85,8 @@ fn truth(graph: &SourceGraph, multi_step: bool) -> f64 {
     }
 }
 
+/// Every frequentist temporal-class effect coordinate: truth inside the envelope before and after
+/// refresh.
 #[test]
 #[allow(
     clippy::too_many_lines,

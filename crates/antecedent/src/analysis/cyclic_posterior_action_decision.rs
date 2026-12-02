@@ -970,9 +970,14 @@ mod tests {
         }
     }
 
+    /// Four training replicates of a planted linear feedback system with a positive promotion
+    /// effect are refitted under one fixed design scope; every selection of the true best action,
+    /// tie or wrong choice, and refusal is counted and none is dropped. No selection record is
+    /// earned.
     #[test]
     fn prospective_action_selection_grid_keeps_failures_and_design_scope() {
         use antecedent_design::decision_eval::Verdict;
+        crate::evidence_unit!("capability", "cyclic.action_world_decisions");
         let mut refused = 0_usize;
         let mut selected_true_best = 0_usize;
         let mut tied_or_wrong = 0_usize;

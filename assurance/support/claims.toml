@@ -16753,24 +16753,19 @@ limitations = "A point publication with no interval; the rows and design are tak
 
 [[claim]]
 units = [{ kind = "capability", id = "joint_law.ledger_overlap_and_row_pairing" }]
-estimand = "One aligned joint law over the coordinates of several distribution artifacts, their columns placed side by side row for row."
-scope = "Laws whose rows the joint-law rule accepts as realizations of one joint law (equal alignment identities, the same meaning, weights and calibration); a single law is returned unchanged."
-limitations = "Inference claim none: the result is the supplied draws rearranged, with no new estimate, interval or calibration. Separately produced laws are refused, never paired by index."
-theorem = "Rows of two laws can be paired only when they are draws of one joint law. The rule antecedent_contract::check_rows_pairable_across accepts the pairing exactly when the alignment identities are equal; otherwise it refuses with joint_law_required (alignment_mismatch, or index_pairing_refused for independent marginals). Accepted columns are concatenated in row order, so every marginal of the result is the corresponding input law and the joint law is the one the shared alignment realized."
-reference = "docs/joint-distributions.md"
-guarantee = "exact_rearrangement_of_aligned_rows_refuses_unaligned_pairing_no_interval"
-graph_class = "Not applicable: aligned draws of declared scientific quantities."
-question = "Can the laws of several separately named quantities be read as one joint law, and when must that be refused?"
-composes = [{ kind = "capability", id = "distribution.joint_alignment" }]
+estimand = "None: a dependence decision."
+scope = "Propagation inputs with evidence source ids and alignment identities, and an evidence ledger."
+limitations = "Inference claim none; nothing beyond the estimand and scope is claimed."
+theorem = "A propagation input declared independent is accepted only when the ledger establishes its evidence rows disjoint from the others' (shared rows: evidence_double_counted; undeclared: sampling_dependence_unknown). Rows of separate inputs are pairable only when their alignment identities are equal: the same joint alignment id pairs, different ids are alignment_mismatch and independent marginals are index_pairing_refused, so equal draw counts do not make rows pairable."
+reference = "assurance/verification/provenance/joint_law.composed_spread_and_exceedance.toml"
+guarantee = "independence_from_ledger_rows_and_row_pairing_from_real_alignment_identities_no_index_pairing"
+graph_class = "Not applicable."
+question = "Are two propagation inputs independent or pairable by row according to the ledger and their real alignment identities, rather than by strings or draw counts?"
 
 [[claim]]
 units = [{ kind = "capability", id = "cyclic.cyclic_family" }]
-estimand = "One joint law over the recovered columns of several cyclic evidence products drawn from the same fitted cyclic family."
-scope = "Cyclic evidence products whose recovery origins name the same evidence, fit, draw alignment and law, declared aligned; one product without a declaration is its own joint law."
-limitations = "Inference claim none: the columns are the products' own draws and weights, model-conditional on the specified cyclic system. Independence is never established from labels, so a declared independence is refused, and products from other fits or alignments are refused."
-theorem = "World branches of one fitted cyclic family share the recovered posterior draws: each branch's evidence column is the equilibrium functional evaluated on the same ordered draws, so placing the columns side by side realizes their joint law. CyclicEvidence::joint_law_with requires equal recovery origins (evidence, fit, alignment, law) and an explicit aligned declaration, carries the exact recovery weights, and refuses shared evidence declared independent (evidence_double_counted), unestablished independence (evidence_overlap_unknown) and any origin mismatch (draw_alignment_mismatch)."
-reference = "assurance/verification/provenance/cyclic.general_systems.toml"
-guarantee = "aligned_columns_of_one_fitted_cyclic_family_refuses_unaligned_or_independent_declarations"
-graph_class = "Specified cyclic feedback systems; the graph and equilibrium assumptions are those of cyclic.general_systems."
-question = "Can evidence from several worlds of one fitted cyclic system be combined into one joint law without pairing unrelated draws?"
-composes = [{ kind = "capability", id = "cyclic.general_systems" }]
+estimand = "None: a joint law of several cyclic evidence reports under a declared dependence."
+scope = "Explicit native cyclic evidence objects composed only under an established draw pairing; source evidence, statistical fit and row-alignment identities stay separate."
+limitations = "Inference claim none; nothing beyond the estimand and scope is claimed. Shared evidence declared independent, an unknown or mismatched pairing, failed slots, incompatible quantity declarations and an uncertainty port without an outcome law are refused."
+graph_class = "Cyclic systems whose evidence reports were produced under their own certified solvability."
+question = "Can the evidence reports of several cyclic systems be composed into one joint law only when their draws are paired by an established alignment and their source evidence is not double counted?"

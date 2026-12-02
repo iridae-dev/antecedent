@@ -273,6 +273,13 @@ fn tolerance(case: &Case, bayesian: bool) -> f64 {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// Counterfactual/Admg/accepted/Bayesian/none, matrix
+/// Counterfactual/Admg/accepted/Frequentist/none, matrix
+/// Counterfactual/Admg/explicit/Bayesian/none, matrix
+/// Counterfactual/Admg/explicit/Frequentist/none, matrix
+/// Counterfactual/Cpdag/accepted/Bayesian/none, matrix Counterfactual/Cpdag/explicit/Bayesian/none
+/// and 18 more; kept a scientific row after the per-unit citation fields were removed.
 #[test]
 fn class_cross_world_effects_match_the_exact_functionals_of_the_count_tables() {
     let pin = pin();
@@ -332,6 +339,12 @@ fn refused_refuters(result: &antecedent::StudyResult) -> String {
         .join(" | ")
 }
 
+/// Independent check previously cited by the claim of matrix
+/// Counterfactual/Admg/accepted/Bayesian/cheap, matrix Counterfactual/Admg/accepted/Bayesian/full,
+/// matrix Counterfactual/Admg/accepted/Frequentist/cheap, matrix
+/// Counterfactual/Admg/accepted/Frequentist/full, matrix
+/// Counterfactual/Admg/explicit/Bayesian/cheap, matrix Counterfactual/Admg/explicit/Bayesian/full
+/// and 50 more; kept a scientific row after the per-unit citation fields were removed.
 #[test]
 fn class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals() {
     let pin = pin();
@@ -409,6 +422,8 @@ fn class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals() {
     }
 }
 
+/// Clean ADMG cross-world effects match exact values; a planted weak effect is flagged by the
+/// sensitivity refuter.
 #[test]
 fn class_cross_world_validation_flags_a_planted_weak_effect_on_an_admg() {
     let pin = pin();
@@ -475,6 +490,8 @@ fn class_cross_world_validation_flags_a_planted_weak_effect_on_an_admg() {
     }
 }
 
+/// Class cross-world effects and validation against the exact count-table functionals, every case,
+/// source, inference and suite.
 #[test]
 fn class_cross_world_validation_executes_from_the_retained_plan_without_the_builder() {
     let pin = pin();

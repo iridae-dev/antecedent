@@ -690,19 +690,17 @@ fn dependence_refusal_body() {
         "bootstrap beside labels",
     );
     code(&error, "does not bootstrap");
-    // The refutation suite and the quantile read unweighted independent rows.
-    let error = refused(
-        Study::tabular(reference_table(&reference, true))
-            .graph(dag())
-            .query(CausalQuery::Response(level_query(1.0, 1.0)))
-            .estimator(EstimatorId::CellAipw)
-            .refute(RefuteSuite::Cheap)
-            .bootstrap_replicates(0)
-            .build()
-            .and_then(|built| built.run(&ctx())),
-        "refutation under weights",
-    );
-    code(&error, "RefuteSuite::None");
+    // The refutation suite reads the weighted contrast of the same rows, so it runs.
+    let refuted = Study::tabular(reference_table(&reference, true))
+        .graph(dag())
+        .query(CausalQuery::Response(level_query(1.0, 1.0)))
+        .estimator(EstimatorId::CellAipw)
+        .refute(RefuteSuite::Cheap)
+        .bootstrap_replicates(0)
+        .build()
+        .and_then(|built| built.run(&ctx()))
+        .expect("the weighted joint cell is refuted through its own construction");
+    assert!(!refuted.refutations.is_empty(), "the weighted contrast is refuted");
     // A route that does not read the labels refuses them instead of ignoring them.
     let error = refused(
         Study::tabular(table())

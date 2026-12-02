@@ -50,6 +50,10 @@ fn fixture(mixture: bool) -> LatentSoftInterventionRequest {
     }
 }
 
+/// Two unlabelled additive shifts have equal mean effects on the headline outcome and different
+/// shift locations. The compiled route must recover the distinct coordinates, context weights,
+/// conditional covariance and fresh native replay against independently planted structural truth.
+/// This source assertion is unearned.
 #[test]
 fn equal_downstream_means_preserve_distinct_pathways_and_replay() {
     let ctx = ExecutionContext::for_tests(0);
@@ -138,6 +142,8 @@ fn equal_downstream_means_preserve_distinct_pathways_and_replay() {
     assert!(fitted.forecast(&[50.0], &ctx).is_err());
 }
 
+/// Under a single shifted Gaussian structural mechanism the held-out comparison leaves a latent
+/// split unresolved. This source assertion is unearned.
 #[test]
 fn one_version_leaves_a_split_unresolved() {
     let ctx = ExecutionContext::for_tests(0);
@@ -149,6 +155,8 @@ fn one_version_leaves_a_split_unresolved() {
     assert_eq!(fitted.forecast(&[0.0], &ctx).unwrap().action.len(), 1);
 }
 
+/// A Gaussian variance change rejects the restricted fallback and does not release a pathway split
+/// or a baseline-anchored forecast. This source assertion is unearned.
 #[test]
 fn variance_only_change_does_not_release_a_single_shift_forecast() {
     let mut request = fixture(false);
@@ -167,6 +175,9 @@ fn variance_only_change_does_not_release_a_single_shift_forecast() {
     assert!(fit.forecast(&[0.0], &ctx).is_err());
 }
 
+/// Complete split-preserving refits retain both arms and their same-fit membership weights; an
+/// independent mixture contrast equals each paired readout and the aggregate artifact replay is
+/// deterministic. This source assertion is unearned.
 #[test]
 fn joint_refits_keep_baseline_and_weighted_action_aligned() {
     let mut request = fixture(true);
@@ -190,6 +201,8 @@ fn joint_refits_keep_baseline_and_weighted_action_aligned() {
     assert_eq!(replay_forecast(&export.bytes, &export.expectation, &ctx).unwrap().forecast, output);
 }
 
+/// The compiled execution must stop in the numerical search meter. A refusal from the release
+/// evidence gate cannot satisfy this assertion. This source assertion is unearned.
 #[test]
 fn compiler_meter_refuses_an_exhausted_search() {
     let ctx = ExecutionContext::for_tests(0);

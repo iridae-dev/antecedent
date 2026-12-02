@@ -181,6 +181,8 @@ mod external_mechanism {
             .collect()
     }
 
+    /// clamped external tanh mechanism: fitted gain equals the closed-form least-squares gain 0.7
+    /// (paired noise cancels)
     #[test]
     fn the_compiled_external_fit_recovers_the_least_squares_gain() {
         antecedent::evidence_unit!("capability", "cyclic.external_mechanisms");

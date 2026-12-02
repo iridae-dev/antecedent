@@ -37,6 +37,9 @@ fn law(control_cells: [u32; 4], treatment_cells: [u32; 4]) -> PatientSurrogateRe
     }
 }
 
+/// Two explicit monotone patient populations have identical observed joint distributions in both
+/// arms. Benefit among surrogate improvers is zero in one and one in the other, attaining both
+/// reported bounds.
 #[test]
 fn equal_trial_and_joint_arm_summaries_allow_opposite_individual_surrogate_answers() {
     // Rows and columns are (S,Y) = 00,01,10,11. Each latent table has four patient types
@@ -71,6 +74,8 @@ fn equal_trial_and_joint_arm_summaries_allow_opposite_individual_surrogate_answe
     assert_eq!(result.decide(1, 2).unwrap().reading, SurrogateThresholdReading::Ambiguous);
 }
 
+/// The affine utility endpoints follow from the sharp patient bounds. Changing the lower endpoint
+/// while retaining its source identity causes the dependent bridge node to fail verification.
 #[test]
 fn identified_set_bridge_requires_the_replayed_patient_bounds() {
     use antecedent::analysis::composition::NodeStatus;

@@ -69,6 +69,14 @@ fn on_large_stack(body: fn()) {
         .expect("evidence body panicked");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `AnomalyAttribution/Dag/accepted/Bayesian/cheap`, matrix
+/// `AnomalyAttribution/Dag/accepted/Bayesian/full`, matrix
+/// `AnomalyAttribution/Dag/accepted/Frequentist/cheap`, matrix
+/// `AnomalyAttribution/Dag/accepted/Frequentist/full`, matrix
+/// `AnomalyAttribution/Dag/explicit/Bayesian/cheap`, matrix
+/// `AnomalyAttribution/Dag/explicit/Bayesian/full` and 2 more; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn anomaly_attribution_refuter_states_known_truth() {
     on_large_stack(states_body);
@@ -159,6 +167,14 @@ fn temporal_dag() -> TemporalDag {
     graph
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `AnomalyAttribution/TemporalDag/accepted/Bayesian/cheap`, matrix
+/// `AnomalyAttribution/TemporalDag/accepted/Bayesian/full`, matrix
+/// `AnomalyAttribution/TemporalDag/accepted/Frequentist/cheap`, matrix
+/// `AnomalyAttribution/TemporalDag/accepted/Frequentist/full`, matrix
+/// `AnomalyAttribution/TemporalDag/explicit/Bayesian/cheap`, matrix
+/// `AnomalyAttribution/TemporalDag/explicit/Bayesian/full` and 2 more; kept a scientific row after
+/// the per-unit citation fields were removed.
 #[test]
 fn temporal_anomaly_attribution_refuter_states_known_truth() {
     on_large_stack(temporal_states_body);

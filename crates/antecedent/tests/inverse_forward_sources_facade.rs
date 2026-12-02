@@ -255,6 +255,8 @@ fn gaussian_outcome_actions() -> Vec<ComposedActionQuery> {
 }
 
 // Independent scientific reference: registered and intentionally left owed during implementation.
+/// Gaussian intervention outcome noise, median-tail probability and nonlinear quadratic utility
+/// against an independently expanded structural chain; no parameter interval is claimed.
 #[test]
 fn composed_gaussian_outcome_law_matches_independent_chain_reference() {
     antecedent::evidence_unit!("capability", "inverse.composed_forward_source");

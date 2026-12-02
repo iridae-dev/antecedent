@@ -134,6 +134,9 @@ fn expected_slope(case: &Value, field: &str) -> f64 {
     case["expect"][field][1].as_f64().unwrap()
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`series_newey_west_slope_error_matches_the_frozen_definition_reference`)
 #[test]
 fn series_newey_west_slope_error_matches_the_frozen_definition_reference() {
     antecedent::evidence_unit!("graphless", SERIES_STANDARD_ERROR);
@@ -149,6 +152,9 @@ fn series_newey_west_slope_error_matches_the_frozen_definition_reference() {
     assert_eq!(unit_of(&result).as_deref(), Some(SERIES_STANDARD_ERROR));
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`series_circular_block_spread_matches_the_frozen_reference_on_the_library_stream`)
 #[test]
 fn series_circular_block_spread_matches_the_frozen_reference_on_the_library_stream() {
     let case = reference_case("resampling", "circular_block_bootstrap_linear");
@@ -176,6 +182,9 @@ fn series_circular_block_spread_matches_the_frozen_reference_on_the_library_stre
     antecedent::evidence_unit!("graphless", SERIES_FIXED_B_SPREAD);
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`series_block_bayesian_bootstrap_posterior_matches_the_frozen_reference`)
 #[test]
 fn series_block_bayesian_bootstrap_posterior_matches_the_frozen_reference() {
     let case = reference_case("resampling", "bayes_bootstrap_blocks_linear");
@@ -278,6 +287,9 @@ fn quantile_rank(sorted: &[f64], p: f64) -> f64 {
     low + (high - low) * (zero_based - lo)
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`table_leverage_student_slope_error_equals_the_hand_influence_error`)
 #[test]
 fn table_leverage_student_slope_error_equals_the_hand_influence_error() {
     antecedent::evidence_unit!("graphless", STATIC_STANDARD_ERROR);
@@ -304,6 +316,9 @@ fn table_leverage_student_slope_error_equals_the_hand_influence_error() {
     assert_eq!(unit_of(&result).as_deref(), Some(STATIC_STANDARD_ERROR));
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`table_row_bootstrap_spread_equals_the_hand_bootstrap_t_on_the_library_stream`)
 #[test]
 fn table_row_bootstrap_spread_equals_the_hand_bootstrap_t_on_the_library_stream() {
     antecedent::evidence_unit!("graphless", STATIC_STUDENTIZED_SPREAD);
@@ -346,6 +361,9 @@ fn table_row_bootstrap_spread_equals_the_hand_bootstrap_t_on_the_library_stream(
     assert_eq!(unit_of(&result).as_deref(), Some(STATIC_STUDENTIZED_SPREAD));
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`table_conjugate_slope_interval_equals_the_closed_form_student_t_marginal`)
 #[test]
 fn table_conjugate_slope_interval_equals_the_closed_form_student_t_marginal() {
     antecedent::evidence_unit!("graphless", STATIC_CONJUGATE);

@@ -1877,6 +1877,10 @@ mod continuous_chain_tests {
         )
     }
 
+    /// The continuous mediator chain recovers the path contrast 2 for the
+    /// treatment-to-first-mediator edge and 7 for the remaining edges within 1e-10, the bootstrap
+    /// candidate replays exactly, and a mediator ordering that is not time-ordered is refused. This
+    /// source assertion is unearned.
     #[test]
     fn continuous_chain_shared_schedule_replays() {
         let ctx = ExecutionContext::for_tests(991);

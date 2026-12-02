@@ -110,6 +110,8 @@ fn dr_existing_score_sources_match_heterogeneous_structural_truth() {
     }
 }
 
+/// `DrSession` on balanced exact-regression fixture: effect 2, se sqrt(.25/159), net benefit 3.5,
+/// weighted 2.25 vs independent score oracle
 #[test]
 fn dr_recalculation_session_publishes_the_hand_effect_decision_and_weighted_retarget() {
     use antecedent::analysis::recalc_dr::{

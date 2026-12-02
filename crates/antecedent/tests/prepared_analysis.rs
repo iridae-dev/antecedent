@@ -219,6 +219,14 @@ fn distribution_fixture() -> (TabularData, Dag, InterventionalDistributionQuery)
     (data, g, query)
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `TemporalMediationEffect/TemporalDag/accepted/Bayesian/cheap`, matrix
+/// `TemporalMediationEffect/TemporalDag/accepted/Bayesian/full`, matrix
+/// `TemporalMediationEffect/TemporalDag/accepted/Bayesian/none`, matrix
+/// `TemporalMediationEffect/TemporalDag/accepted/Frequentist/cheap`, matrix
+/// `TemporalMediationEffect/TemporalDag/accepted/Frequentist/full`, matrix
+/// `TemporalMediationEffect/TemporalDag/accepted/Frequentist/none` and 6 more; kept a scientific
+/// row after the per-unit citation fields were removed.
 #[test]
 #[allow(
     clippy::too_many_lines,
@@ -484,6 +492,14 @@ fn functional_validation_staged_known_truth() {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `ConditionalEffect/Dag/accepted/Bayesian/cheap`, matrix
+/// `ConditionalEffect/Dag/accepted/Bayesian/full`, matrix
+/// `ConditionalEffect/Dag/accepted/Bayesian/none`, matrix
+/// `ConditionalEffect/Dag/explicit/Bayesian/cheap`, matrix
+/// `ConditionalEffect/Dag/explicit/Bayesian/full`, matrix
+/// `ConditionalEffect/Dag/explicit/Bayesian/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn bayesian_conditional_staged_known_truth() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(

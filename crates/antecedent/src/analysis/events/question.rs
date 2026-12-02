@@ -1078,6 +1078,9 @@ mod question_tests {
         .execute(&ctx)
     }
 
+    /// With an affine map of slope 2 the bridged mean is twice the agreed direct mass, and each
+    /// release action adds exactly one event at the declared time and type. This source assertion
+    /// is unearned.
     #[test]
     #[allow(
         clippy::float_cmp,
@@ -1266,6 +1269,9 @@ mod question_tests {
         assert_eq!(law.paths()[0][0], crate::analysis::events::Arrival { time: 1.0, kind: 0 });
     }
 
+    /// Mean release and activity counts of 4000 compiled intervened continuations equal the
+    /// linear-intensity means written out in the test, within more than five and four standard
+    /// errors. This source assertion is unearned.
     #[test]
     fn release_law_counts_match_the_linear_intensity_means() {
         // Only a release (type 0) excites activity (type 1): the 1 <- 0 mass is alpha with decay

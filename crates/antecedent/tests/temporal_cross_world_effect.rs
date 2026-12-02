@@ -77,6 +77,14 @@ fn queries() -> Vec<(&'static str, CausalQuery, f64)> {
     ]
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `Counterfactual/TemporalDag/accepted/Bayesian/none`, matrix
+/// `Counterfactual/TemporalDag/accepted/Frequentist/none`, matrix
+/// `Counterfactual/TemporalDag/explicit/Bayesian/none`, matrix
+/// `Counterfactual/TemporalDag/explicit/Frequentist/none`, matrix
+/// `InterventionalDistribution/TemporalDag/accepted/Bayesian/none`, matrix
+/// `InterventionalDistribution/TemporalDag/accepted/Frequentist/none` and 10 more; kept a
+/// scientific row after the per-unit citation fields were removed.
 #[test]
 #[allow(
     clippy::too_many_lines,

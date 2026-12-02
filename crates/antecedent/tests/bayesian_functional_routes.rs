@@ -91,6 +91,14 @@ fn expand_contingency(pin: &serde_json::Value) -> TabularData {
     TabularData::from_f64_columns(pairs).unwrap()
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Dag/accepted/Bayesian/cheap`, matrix
+/// `PathSpecificEffect/Dag/accepted/Bayesian/full`, matrix
+/// `PathSpecificEffect/Dag/accepted/Bayesian/none`, matrix
+/// `PathSpecificEffect/Dag/explicit/Bayesian/cheap`, matrix
+/// `PathSpecificEffect/Dag/explicit/Bayesian/full`, matrix
+/// `PathSpecificEffect/Dag/explicit/Bayesian/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn functional_bayesian_path_distribution_and_admg() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
@@ -294,6 +302,9 @@ fn admg_frontdoor_bayesian_all_structures_and_validation() {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// Counterfactual/Dag/explicit/Bayesian/none; kept a scientific row after the per-unit citation
+/// fields were removed.
 #[test]
 fn mediation_and_counterfactual_bayesian_pins() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(

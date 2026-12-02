@@ -57,6 +57,46 @@ unit = "estimate.quadratic_dose"
 records = ["estimate.dose_grid_functional"]
 
 [[method_provenance]]
+unit = "choice_inference.pooled_posterior"
+records = ["adaptive_inference.dirichlet_choice", "choice_inference.contract"]
+
+[[method_provenance]]
+unit = "choice_inference.pooled_stopping"
+records = ["adaptive_inference.dirichlet_choice", "adaptive_inference.choice_procedure_law", "choice_inference.contract"]
+
+[[method_provenance]]
+unit = "choice_inference.hierarchical_posterior"
+records = ["adaptive_inference.hierarchical_choice", "choice_inference.contract"]
+
+[[method_provenance]]
+unit = "choice_inference.hierarchical_stopping"
+records = ["adaptive_inference.hierarchical_choice", "adaptive_inference.choice_procedure_law", "choice_inference.contract"]
+
+[[method_provenance]]
+unit = "design.fallback_evidence_needs"
+records = ["design.identification_repair", "design.evidence_obligations", "design.evidence_plan"]
+
+[[method_provenance]]
+unit = "estimate.factorized_joint_cells"
+records = ["estimate.joint_cells_caller_learners"]
+
+[[method_provenance]]
+unit = "recalculation.frozen_scores_artifact"
+records = ["recalculation.frozen_scores"]
+
+[[method_provenance]]
+unit = "transport.smoothed_dose_response"
+records = ["estimate.smoothed_dose"]
+
+[[method_provenance]]
+unit = "transport.two_step_temporal"
+unavailable = "The plug-in evaluation of the temporal sequence identifier on the supplied laws has no retained method record. The Bayesian record describes the posterior-mean variant."
+
+[[method_provenance]]
+unit = "cyclic.cyclic_family"
+unavailable = "Composing cyclic evidence columns into one joint law under a declared draw pairing has no retained method record. The cyclic model records describe the fits that produce the columns."
+
+[[method_provenance]]
 estimator = "bayesian.binary_policy_value"
 records = ["estimate.policy_value.bayesian_bootstrap"]
 

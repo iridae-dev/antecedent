@@ -153,6 +153,14 @@ fn frontdoor() -> (TabularData, Admg, f64) {
     (data, graph, expected)
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `AverageEffect/TemporalAdmg/accepted/Bayesian/cheap`, matrix
+/// `AverageEffect/TemporalAdmg/accepted/Bayesian/full`, matrix
+/// `AverageEffect/TemporalAdmg/accepted/Bayesian/none`, matrix
+/// `AverageEffect/TemporalAdmg/accepted/Frequentist/cheap`, matrix
+/// `AverageEffect/TemporalAdmg/accepted/Frequentist/full`, matrix
+/// `AverageEffect/TemporalAdmg/accepted/Frequentist/none` and 6 more; kept a scientific row after
+/// the per-unit citation fields were removed.
 #[test]
 fn temporal_admg_average_effect_explicit_and_accepted() {
     let (data, graph, expected) = frontdoor();
@@ -220,6 +228,14 @@ fn temporal_admg_average_effect_explicit_and_accepted() {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `AverageEffect/TemporalAdmg/graph_posterior/Bayesian/cheap`, matrix
+/// `AverageEffect/TemporalAdmg/graph_posterior/Bayesian/full`, matrix
+/// `AverageEffect/TemporalAdmg/graph_posterior/Bayesian/none`, matrix
+/// `AverageEffect/TemporalAdmg/graph_posterior/Frequentist/cheap`, matrix
+/// `AverageEffect/TemporalAdmg/graph_posterior/Frequentist/full`, matrix
+/// `AverageEffect/TemporalAdmg/graph_posterior/Frequentist/none`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn temporal_admg_average_effect_graph_posterior() {
     let (data, graph, expected) = frontdoor();
@@ -295,6 +311,14 @@ fn intervention_query(level: f64) -> ResponseQuery {
     })
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionResponse/TemporalAdmg/accepted/Bayesian/cheap`, matrix
+/// `InterventionResponse/TemporalAdmg/accepted/Bayesian/full`, matrix
+/// `InterventionResponse/TemporalAdmg/accepted/Bayesian/none`, matrix
+/// `InterventionResponse/TemporalAdmg/accepted/Frequentist/cheap`, matrix
+/// `InterventionResponse/TemporalAdmg/accepted/Frequentist/full`, matrix
+/// `InterventionResponse/TemporalAdmg/accepted/Frequentist/none` and 6 more; kept a scientific row
+/// after the per-unit citation fields were removed.
 #[test]
 fn temporal_admg_intervention_response_explicit_and_accepted() {
     let (data, graph, expected_ate) = frontdoor();
@@ -379,6 +403,14 @@ fn temporal_admg_intervention_response_explicit_and_accepted() {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionResponse/TemporalAdmg/graph_posterior/Bayesian/cheap`, matrix
+/// `InterventionResponse/TemporalAdmg/graph_posterior/Bayesian/full`, matrix
+/// `InterventionResponse/TemporalAdmg/graph_posterior/Bayesian/none`, matrix
+/// `InterventionResponse/TemporalAdmg/graph_posterior/Frequentist/cheap`, matrix
+/// `InterventionResponse/TemporalAdmg/graph_posterior/Frequentist/full`, matrix
+/// `InterventionResponse/TemporalAdmg/graph_posterior/Frequentist/none`; kept a scientific row
+/// after the per-unit citation fields were removed.
 #[test]
 fn temporal_admg_intervention_response_graph_posterior() {
     let (data, graph, _) = frontdoor();
@@ -457,6 +489,12 @@ fn curve_query() -> ResponseQuery {
     })
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `ResponseCurve/TemporalAdmg/accepted/Bayesian/none`, matrix
+/// `ResponseCurve/TemporalAdmg/accepted/Frequentist/none`, matrix
+/// `ResponseCurve/TemporalAdmg/explicit/Bayesian/none`, matrix
+/// `ResponseCurve/TemporalAdmg/explicit/Frequentist/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn temporal_admg_response_curve_explicit_and_accepted() {
     let (data, graph, expected_ate) = frontdoor();
@@ -516,6 +554,10 @@ fn temporal_admg_response_curve_explicit_and_accepted() {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `ResponseCurve/TemporalAdmg/graph_posterior/Bayesian/none`, matrix
+/// `ResponseCurve/TemporalAdmg/graph_posterior/Frequentist/none`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn temporal_admg_response_curve_graph_posterior() {
     let (data, graph, _) = frontdoor();
@@ -559,6 +601,12 @@ fn temporal_admg_response_curve_graph_posterior() {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/TemporalAdmg/accepted/Bayesian/none`, matrix
+/// `InterventionalDistribution/TemporalAdmg/accepted/Frequentist/none`, matrix
+/// `InterventionalDistribution/TemporalAdmg/explicit/Bayesian/none`, matrix
+/// `InterventionalDistribution/TemporalAdmg/explicit/Frequentist/none`; kept a scientific row after
+/// the per-unit citation fields were removed.
 #[test]
 fn temporal_admg_interventional_distribution_explicit_and_accepted() {
     let pin = load_pin("assurance/verification/conformance/estimate/admg_frontdoor_distribution");
@@ -625,6 +673,10 @@ fn temporal_admg_interventional_distribution_explicit_and_accepted() {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `TransportQuery/TemporalAdmg/explicit/Bayesian/none`, matrix
+/// `TransportQuery/TemporalAdmg/explicit/Frequentist/none`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn temporal_admg_transport_explicit() {
     let ipw_pin = load_pin("assurance/verification/conformance/estimate/staged_transport");

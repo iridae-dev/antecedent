@@ -426,6 +426,14 @@ fn pag_pin_series() -> TimeSeriesData {
     .unwrap()
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PulseEffect/TemporalCpdag/graph_posterior/Bayesian/none`, matrix
+/// `PulseEffect/TemporalCpdag/graph_posterior/Frequentist/none`, matrix
+/// `PulseEffect/TemporalPag/graph_posterior/Bayesian/none`, matrix
+/// `PulseEffect/TemporalPag/graph_posterior/Frequentist/none`, matrix
+/// `SustainedEffect/TemporalCpdag/graph_posterior/Bayesian/none`, matrix
+/// `SustainedEffect/TemporalCpdag/graph_posterior/Frequentist/none` and 2 more; kept a scientific
+/// row after the per-unit citation fields were removed.
 #[test]
 fn temporal_class_graph_posterior_numeric_pins() {
     let pin = fixture_temporal_effect_pin();
@@ -579,6 +587,10 @@ fn run_mediation(
         .unwrap()
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `TemporalMediationEffect/TemporalCpdag/graph_posterior/Bayesian/none`, matrix
+/// `TemporalMediationEffect/TemporalCpdag/graph_posterior/Frequentist/none`; kept a scientific row
+/// after the per-unit citation fields were removed.
 #[test]
 fn temporal_class_graph_posterior_mediation_envelope() {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
@@ -759,6 +771,14 @@ fn assert_atoms_match_structural_truth(
     assert!(checked > 0, "{label}: no evaluated atom to check");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionResponse/TemporalCpdag/graph_posterior/Bayesian/none`, matrix
+/// `InterventionResponse/TemporalCpdag/graph_posterior/Frequentist/none`, matrix
+/// `InterventionResponse/TemporalPag/graph_posterior/Bayesian/none`, matrix
+/// `InterventionResponse/TemporalPag/graph_posterior/Frequentist/none`, matrix
+/// `ResponseCurve/TemporalCpdag/graph_posterior/Bayesian/none`, matrix
+/// `ResponseCurve/TemporalCpdag/graph_posterior/Frequentist/none` and 2 more; kept a scientific row
+/// after the per-unit citation fields were removed.
 #[test]
 fn temporal_class_graph_posterior_response_mixes() {
     let identified = identified_lag_mask();
@@ -798,6 +818,14 @@ fn temporal_class_graph_posterior_response_mixes() {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionResponse/TemporalCpdag/graph_posterior/Bayesian/cheap`, matrix
+/// `InterventionResponse/TemporalCpdag/graph_posterior/Bayesian/full`, matrix
+/// `InterventionResponse/TemporalCpdag/graph_posterior/Frequentist/cheap`, matrix
+/// `InterventionResponse/TemporalCpdag/graph_posterior/Frequentist/full`, matrix
+/// `InterventionResponse/TemporalPag/graph_posterior/Bayesian/cheap`, matrix
+/// `InterventionResponse/TemporalPag/graph_posterior/Bayesian/full` and 2 more; kept a scientific
+/// row after the per-unit citation fields were removed.
 #[test]
 fn temporal_class_graph_posterior_intervention_response_cheap_and_full_mix_atom_refuters() {
     let identified = identified_lag_mask();

@@ -110,6 +110,10 @@ fn refuse(cell: SupportCell, reason: &str) {
     assert!(refused_message(cell).contains(reason), "refusal was {}", refused_message(cell));
 }
 
+/// Independent check previously cited by the claim of capability `gcm.attribute.mechanism_refit`,
+/// matrix `AnomalyAttribution/TemporalDag/explicit/Frequentist/none`, matrix
+/// `ChangeAttribution/TemporalDag/explicit/Frequentist/none`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn temporal_attribution_frequentist_known_truth() {
     antecedent::support::caller_thread()
@@ -383,6 +387,10 @@ fn accepted_body() {
     }
 }
 
+/// Independent check previously cited by the claim of capability `gcm.attribute.mechanism_refit`,
+/// matrix `AnomalyAttribution/TemporalDag/explicit/Bayesian/none`, matrix
+/// `ChangeAttribution/TemporalDag/explicit/Bayesian/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn temporal_attribution_bayesian_known_truth() {
     antecedent::support::caller_thread()

@@ -204,6 +204,9 @@ fn check_binary_case(case: &Value, ownership: Option<(bool, bool)>, row: &str, s
     close(answer.relative_value_gap, answer.reference_value - answer.policy_value, name);
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`binary_ipw_facade_scores_match_the_frozen_rational_reference`)
 #[test]
 fn binary_ipw_facade_scores_match_the_frozen_rational_reference() {
     antecedent::evidence_unit!("graphless", BINARY_IPW);
@@ -215,6 +218,9 @@ fn binary_ipw_facade_scores_match_the_frozen_rational_reference() {
     }
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`held_out_aipw_facade_scores_match_the_frozen_rational_reference`)
 #[test]
 fn held_out_aipw_facade_scores_match_the_frozen_rational_reference() {
     antecedent::evidence_unit!("graphless", BINARY_AIPW);
@@ -226,6 +232,9 @@ fn held_out_aipw_facade_scores_match_the_frozen_rational_reference() {
     }
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`crossfit_aipw_facade_scores_match_the_frozen_rational_reference`)
 #[test]
 fn crossfit_aipw_facade_scores_match_the_frozen_rational_reference() {
     antecedent::evidence_unit!("graphless", BINARY_AIPW_CROSSFIT);
@@ -384,6 +393,9 @@ fn crossfit_aipw_facade_intervals_match_the_hand_computation() {
     assert_hand_policy_intervals(&result, &f, Some(&nuisance));
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`ipw_uplift_facade_bins_and_policy_intervals_match_the_hand_computation`)
 #[test]
 fn ipw_uplift_facade_bins_and_policy_intervals_match_the_hand_computation() {
     antecedent::evidence_unit!("graphless", BINARY_IPW_UPLIFT);
@@ -398,6 +410,9 @@ fn ipw_uplift_facade_bins_and_policy_intervals_match_the_hand_computation() {
     assert_hand_policy_intervals(&result, &f, None);
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`aipw_uplift_facade_bins_and_policy_intervals_match_the_hand_computation`)
 #[test]
 fn aipw_uplift_facade_bins_and_policy_intervals_match_the_hand_computation() {
     antecedent::evidence_unit!("graphless", BINARY_AIPW_UPLIFT);
@@ -418,6 +433,9 @@ fn aipw_uplift_facade_bins_and_policy_intervals_match_the_hand_computation() {
 
 // ------------------------------------------------------------------ finite-class regret
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`finite_class_regret_facade_interval_matches_the_frozen_bonferroni_contrasts`)
 #[test]
 fn finite_class_regret_facade_interval_matches_the_frozen_bonferroni_contrasts() {
     antecedent::evidence_unit!("graphless", BINARY_IPW_REGRET);
@@ -456,6 +474,9 @@ fn finite_class_regret_facade_interval_matches_the_frozen_bonferroni_contrasts()
 
 // ------------------------------------------------------------------------ multi-action
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`multi_action_facade_scores_match_the_frozen_rational_reference`)
 #[test]
 fn multi_action_facade_scores_match_the_frozen_rational_reference() {
     antecedent::evidence_unit!("graphless", MULTI_ACTION_IPW);
@@ -506,6 +527,9 @@ fn multi_action_facade_scores_match_the_frozen_rational_reference() {
     }
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`multi_action_cate_facade_group_intervals_match_the_hand_computation`)
 #[test]
 fn multi_action_cate_facade_group_intervals_match_the_hand_computation() {
     antecedent::evidence_unit!("graphless", MULTI_ACTION_CATE);
@@ -582,6 +606,9 @@ fn multi_action_cate_facade_group_intervals_match_the_hand_computation() {
 
 // ------------------------------------------------------------ Bayesian-bootstrap posterior
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`bayesian_bootstrap_incremental_posterior_has_the_exact_dirichlet_mean_moments`)
 #[test]
 fn bayesian_bootstrap_incremental_posterior_has_the_exact_dirichlet_mean_moments() {
     // 200 rows under a fair coin (even rows treated), a policy that treats every row but the

@@ -103,6 +103,9 @@ fn assert_bootstrap_mean_score(posterior_mean: f64, draws: usize) {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `AnomalyAttribution/Dag/explicit/Frequentist/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn anomaly_attribution_known_truth() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
@@ -134,6 +137,9 @@ fn anomaly_attribution_known_truth() {
     assert_it_scores(&y.rows, &y.scores);
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `ChangeAttribution/Dag/explicit/Frequentist/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn change_attribution_known_truth() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
@@ -198,6 +204,10 @@ fn change_attribution_known_truth() {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `AnomalyAttribution/Dag/explicit/Bayesian/none`, matrix
+/// `ChangeAttribution/Dag/explicit/Bayesian/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn bayesian_attribution_shared_row_weight_known_truth() {
     let truth: serde_json::Value = serde_json::from_str(include_str!(
@@ -347,6 +357,9 @@ fn accepted_dag_attribution_known_truth() {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `TransportQuery/Admg/explicit/Frequentist/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn transport_direct_trial_ipw_known_truth() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
@@ -395,6 +408,9 @@ fn transport_direct_trial_ipw_known_truth() {
     assert!((transported.ipw - pin["ipw"].as_f64().unwrap()).abs() <= atol);
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterferenceQuery/Dag/explicit/Frequentist/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn interference_bernoulli_neighbor_count_known_truth() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
@@ -454,6 +470,9 @@ fn interference_bernoulli_neighbor_count_known_truth() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterferenceQuery/Dag/explicit/Bayesian/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn bayesian_interference_fixed_network_posterior_matches_known_truth() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(

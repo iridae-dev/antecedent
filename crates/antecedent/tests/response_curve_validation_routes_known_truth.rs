@@ -278,6 +278,14 @@ fn assert_curve_owner(
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `ResponseCurve/TemporalDag/accepted/Bayesian/cheap`, matrix
+/// `ResponseCurve/TemporalDag/accepted/Bayesian/full`, matrix
+/// `ResponseCurve/TemporalDag/accepted/Frequentist/cheap`, matrix
+/// `ResponseCurve/TemporalDag/accepted/Frequentist/full`, matrix
+/// `ResponseCurve/TemporalDag/explicit/Bayesian/cheap`, matrix
+/// `ResponseCurve/TemporalDag/explicit/Bayesian/full` and 2 more; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn response_curve_validation_temporal_dag_known_truth() {
     let pin = fixture();
@@ -353,6 +361,14 @@ fn temporal_pag() -> antecedent_graph::TemporalPag {
     temporal_pag_from_dbn_masks(contemporaneous, lag_bit(3, 0, 1), 0, 3, 1, &variables()).unwrap()
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `ResponseCurve/TemporalCpdag/accepted/Bayesian/cheap`, matrix
+/// `ResponseCurve/TemporalCpdag/accepted/Bayesian/full`, matrix
+/// `ResponseCurve/TemporalCpdag/accepted/Frequentist/cheap`, matrix
+/// `ResponseCurve/TemporalCpdag/accepted/Frequentist/full`, matrix
+/// `ResponseCurve/TemporalCpdag/explicit/Bayesian/cheap`, matrix
+/// `ResponseCurve/TemporalCpdag/explicit/Bayesian/full` and 10 more; kept a scientific row after
+/// the per-unit citation fields were removed.
 #[test]
 fn response_curve_validation_temporal_class_known_truth() {
     let pin = fixture();
@@ -470,6 +486,14 @@ fn compiled_cell(builder: &antecedent::analysis::StudyBuilder) -> String {
         .to_owned()
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `ResponseCurve/TemporalCpdag/graph_posterior/Bayesian/cheap`, matrix
+/// `ResponseCurve/TemporalCpdag/graph_posterior/Bayesian/full`, matrix
+/// `ResponseCurve/TemporalCpdag/graph_posterior/Frequentist/cheap`, matrix
+/// `ResponseCurve/TemporalCpdag/graph_posterior/Frequentist/full`, matrix
+/// `ResponseCurve/TemporalDag/graph_posterior/Bayesian/cheap`, matrix
+/// `ResponseCurve/TemporalDag/graph_posterior/Bayesian/full` and 6 more; kept a scientific row
+/// after the per-unit citation fields were removed.
 #[test]
 fn response_curve_validation_temporal_posterior_known_truth() {
     let pin = fixture();
@@ -832,6 +856,14 @@ fn assert_frontdoor_contrast(label: &str, pin: &Value, result: &StudyResult, bay
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `ResponseCurve/TemporalAdmg/accepted/Bayesian/cheap`, matrix
+/// `ResponseCurve/TemporalAdmg/accepted/Bayesian/full`, matrix
+/// `ResponseCurve/TemporalAdmg/accepted/Frequentist/cheap`, matrix
+/// `ResponseCurve/TemporalAdmg/accepted/Frequentist/full`, matrix
+/// `ResponseCurve/TemporalAdmg/explicit/Bayesian/cheap`, matrix
+/// `ResponseCurve/TemporalAdmg/explicit/Bayesian/full` and 2 more; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn response_curve_validation_temporal_admg_known_truth() {
     let (data, graph, query, pin) = temporal_admg_frontdoor();

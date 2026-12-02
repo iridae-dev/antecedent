@@ -113,6 +113,8 @@ fn run(
     refute_prepared_target(prepared, &result, data, suite, config, options, ctx).unwrap()
 }
 
+/// `refute_prepared_target` on a simulated sound design (true effect 2): placebo, random common
+/// cause, bootstrap and graph negative controls all pass and the effect stays within .3 of 2
 #[test]
 fn a_declared_common_cause_and_graph_negative_controls_pass_on_a_sound_design() {
     antecedent::evidence_unit!("capability", "validate.target_refutation");

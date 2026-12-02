@@ -527,34 +527,64 @@ fn run_retained(family: Family) {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Admg/graph_posterior/Bayesian/cheap`, matrix
+/// `PathSpecificEffect/Admg/graph_posterior/Bayesian/full`, matrix
+/// `PathSpecificEffect/Admg/graph_posterior/Bayesian/none`, matrix
+/// `PathSpecificEffect/Admg/graph_posterior/Frequentist/cheap`, matrix
+/// `PathSpecificEffect/Admg/graph_posterior/Frequentist/full`, matrix
+/// `PathSpecificEffect/Admg/graph_posterior/Frequentist/none` and 24 more; kept a scientific row
+/// after the per-unit citation fields were removed.
 #[test]
 fn path_specific_graph_posterior_is_the_weighted_mean_of_the_atoms_identified_functionals_under_every_suite()
  {
     run_family(Family::PathSpecific);
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/Admg/graph_posterior/Bayesian/cheap`, matrix
+/// `InterventionalDistribution/Admg/graph_posterior/Bayesian/full`, matrix
+/// `InterventionalDistribution/Admg/graph_posterior/Bayesian/none`, matrix
+/// `InterventionalDistribution/Admg/graph_posterior/Frequentist/cheap`, matrix
+/// `InterventionalDistribution/Admg/graph_posterior/Frequentist/full`, matrix
+/// `InterventionalDistribution/Admg/graph_posterior/Frequentist/none` and 24 more; kept a
+/// scientific row after the per-unit citation fields were removed.
 #[test]
 fn interventional_distribution_graph_posterior_is_the_weighted_mean_of_the_atoms_identified_laws_under_every_suite()
  {
     run_family(Family::Distribution);
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Admg/graph_posterior/Bayesian/cheap`, matrix
+/// `MediationEffect/Admg/graph_posterior/Bayesian/full`, matrix
+/// `MediationEffect/Admg/graph_posterior/Bayesian/none`, matrix
+/// `MediationEffect/Admg/graph_posterior/Frequentist/cheap`, matrix
+/// `MediationEffect/Admg/graph_posterior/Frequentist/full`, matrix
+/// `MediationEffect/Admg/graph_posterior/Frequentist/none` and 24 more; kept a scientific row after
+/// the per-unit citation fields were removed.
 #[test]
 fn mediation_graph_posterior_is_the_weighted_mean_of_the_atoms_components_under_every_suite() {
     run_family(Family::Mediation);
 }
 
+/// Retained-plan path-specific functional graph-posterior means against the fixture's weighted atom
+/// truths, every class and suite.
 #[test]
 fn path_specific_graph_posterior_executes_from_the_retained_plan_without_the_builder() {
     run_retained(Family::PathSpecific);
 }
 
+/// Retained-plan interventional-law graph-posterior means against the fixture's weighted atom
+/// truths, every class and suite.
 #[test]
 fn interventional_distribution_graph_posterior_executes_from_the_retained_plan_without_the_builder()
 {
     run_retained(Family::Distribution);
 }
 
+/// Retained-plan mediation-component graph-posterior means against the fixture's weighted atom
+/// truths, every class and suite.
 #[test]
 fn mediation_graph_posterior_executes_from_the_retained_plan_without_the_builder() {
     run_retained(Family::Mediation);

@@ -47,6 +47,10 @@ mod compiled_programs {
         total
     }
 
+    /// One-hot prototypes with one decay per source reproduce a two-type catalog kernel: the
+    /// compiled marked and catalog likelihoods equal the log intensities at seven arrivals less the
+    /// integrated intensities, summed term by term in the test, to 1e-9. This source assertion is
+    /// unearned.
     #[test]
     fn one_hot_marks_reproduce_the_directly_summed_catalog_likelihood() {
         antecedent::evidence_unit!("capability", "forecast.marked_event_process");
@@ -146,6 +150,9 @@ mod compiled_programs {
         assert!((mean - expected).abs() < 0.6, "mean count {mean} against {expected}");
     }
 
+    /// Compiled catalog and marked offspring equal alpha (1 - exp(-beta H)), alpha / (1 - alpha)
+    /// and alpha / (1 - alpha) (1 - exp(-beta (1 - alpha) H)); two-type lifetime descendants equal
+    /// the 2x2 inverse less the initiator. This source assertion is unearned.
     #[test]
     fn compiled_offspring_match_the_closed_forms() {
         antecedent::evidence_unit!("capability", "forecast.hawkes_excitation");

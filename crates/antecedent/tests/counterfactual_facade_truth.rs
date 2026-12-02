@@ -487,6 +487,8 @@ fn linear_mediation_table(n: usize) -> antecedent_data::TabularData {
     .unwrap()
 }
 
+/// linear mediation SCM (`M=0.8X+U`, `Y=1.7X+4M`): compiled edge contrast over all eight edge sets
+/// equals `1.7d*[X->Y]` + `3.2d*[X->M` and M->Y]
 #[test]
 fn compiled_cross_world_edge_contrast_equals_the_exact_linear_truth_for_every_edge_set() {
     use antecedent_core::{CrossWorldQuery, VariableId};

@@ -234,6 +234,9 @@ fn target(result: &StudyResult) -> RefutationTarget {
     .unwrap()
 }
 
+/// Check the conjugate weighted posterior against its independent normal equations and read the
+/// E-value components from its aligned draws. Compare the draw-specific scale and partial-R² range
+/// to the independently assembled weighted posterior inputs.
 #[test]
 fn compiled_msm_posterior_ranges_equal_the_direct_component_ranges_on_its_draws() {
     antecedent::evidence_unit!("capability", "sensitivity.retained_msm_parameters_ovb_posterior");
@@ -303,6 +306,12 @@ fn compiled_msm_posterior_ranges_equal_the_direct_component_ranges_on_its_draws(
     });
 }
 
+/// On a 600-subject two-period sequentially randomized trial the posterior of the marginal
+/// structural model's weighted design has the weighted least-squares fit, residual sum of squares,
+/// `n_eff` - p degrees of freedom and Frisch-Waugh exposure scales written out here from the normal
+/// equations, and 20000 draws match the conjugate moments: parameter means within four standard
+/// errors, variances RSS / (`n_eff` - p - 2) [(X^T W `X)^-1]_tt` within 5% and `E[sigma^2]` within
+/// 2%. This source assertion is unearned.
 #[test]
 fn the_msm_posterior_is_the_conjugate_weighted_least_squares_posterior() {
     antecedent::evidence_unit!(

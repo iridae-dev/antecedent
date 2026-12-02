@@ -237,6 +237,8 @@ fn check_switch(decide_on: impl Fn(f64, f64) -> PreferenceVerdict) {
     );
 }
 
+/// A cluster-randomized design whose arms differ by exactly 0.7 in benefit and 1.4 in harm switches
+/// at a harm rate of exactly one half on its arm means, which equal the design's own law.
 #[test]
 fn a_cluster_randomized_design_answers_by_its_arm_means() {
     antecedent::evidence_unit!("capability", "preference_decision.exact");
@@ -273,6 +275,8 @@ fn a_cluster_randomized_design_answers_by_its_arm_means() {
     assert_eq!(executed.evaluation.single(), Some(&by_hand));
 }
 
+/// A matched-pair experiment whose arms differ by exactly 0.7 in benefit and 1.4 in harm switches
+/// at a harm rate of exactly one half on its arm means, which equal the experiment's own law.
 #[test]
 fn a_matched_pair_experiment_answers_by_its_arm_means() {
     antecedent::evidence_unit!("capability", "preference_decision.exact");

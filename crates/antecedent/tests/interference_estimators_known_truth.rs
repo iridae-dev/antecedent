@@ -415,6 +415,9 @@ fn reference_cluster_truth() -> (f64, f64, f64) {
     (horvitz_thompson, variance, df)
 }
 
+/// Independent check previously cited by the claim of graphless
+/// `interference:cluster_randomization_total:cluster_student_reference_posterior:exposure_contrast_pointwise_95_posterior_quantiles`;
+/// kept a scientific row after the per-unit citation fields were removed.
 #[test]
 fn cluster_bayesian_bootstrap_of_few_clusters_is_the_student_reference_law_on_every_coordinate() {
     on_large_stack(|| {

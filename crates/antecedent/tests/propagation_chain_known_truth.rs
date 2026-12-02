@@ -63,6 +63,9 @@ fn chain_publications() -> Option<usize> {
     )
 }
 
+/// On a normal quantile grid an affine stage 0.8 x + 0.1 has mean 0.5 and variance 0.64 times 0.36
+/// and the aligned difference of x and 2x + 1 has mean -1.5 and variance 0.36 (not 1.8 as an
+/// independent pairing would give), within three percent. This source assertion is unearned.
 #[test]
 fn affine_stages_and_aligned_differences_match_the_normal_moments() {
     antecedent::evidence_unit!("capability", "composition.propagation_chain");
@@ -112,6 +115,9 @@ fn affine_stages_and_aligned_differences_match_the_normal_moments() {
     assert!(rel(gap.value("variance").unwrap(), 0.36, 0.03), "{:?}", gap.value("variance"));
 }
 
+/// The mean of 1 - exp(-x) over a normal quantile grid of mean 0.5 and variance 0.36 equals 1 -
+/// exp(-0.5 + 0.18) within 0.01 and differs from the utility of the mean by more than 0.03. This
+/// source assertion is unearned.
 #[test]
 fn a_nonlinear_utility_is_the_normal_moment_generating_function_not_the_utility_of_the_mean() {
     antecedent::evidence_unit!("capability", "composition.propagation_chain");
@@ -140,6 +146,8 @@ fn a_nonlinear_utility_is_the_normal_moment_generating_function_not_the_utility_
     assert!((mean - at_the_mean).abs() > 0.03, "Jensen gap lost: {mean} vs {at_the_mean}");
 }
 
+/// Two independent two-point laws on {0, 2} joined by their product table give `E[XY]` = 1 to
+/// 1e-12, where pairing by index would give 2. This source assertion is unearned.
 #[test]
 fn independent_sources_join_by_product_and_expectations_multiply() {
     antecedent::evidence_unit!("capability", "composition.propagation_chain");
@@ -168,8 +176,11 @@ fn independent_sources_join_by_product_and_expectations_multiply() {
     assert!((mean - 1.0).abs() < 1e-12);
 }
 
+/// The chain 2 effect - cost over effect in [0, 1] and cost in [0.1, 0.4] has enclosure [-0.4, 1.9]
+/// to 1e-12 and the `propagation_enclosure` label. This source assertion is unearned.
 #[test]
 fn declared_intervals_propagate_to_their_interval_arithmetic_enclosure() {
+    antecedent::evidence_unit!("capability", "composition.propagation_chain");
     // net = 2 effect - cost over effect in [0, 1], cost in [0.1, 0.4] lies in [-0.4, 1.9].
     let chain = PropagationChain::seal(
         PropagationChain::draft(
@@ -205,8 +216,11 @@ fn declared_intervals_propagate_to_their_interval_arithmetic_enclosure() {
     assert!((net.value("upper").unwrap() - 1.9).abs() < 1e-12);
 }
 
+/// Sampling draws 1, 2, 3 plus a bias in [0, 1] give row envelopes [1, 2], [2, 3], [3, 4] and
+/// endpoint means 2 and 3 exactly. This source assertion is unearned.
 #[test]
 fn an_assumption_envelope_is_the_sampling_mean_shifted_by_the_interval_ends() {
+    antecedent::evidence_unit!("capability", "composition.propagation_chain");
     // Sampling draws {1, 2, 3} plus a bias in [0, 1]: the row envelopes average to [2, 3].
     let draft = PropagationChain::draft(
         TableConstruction::JointDraws,
@@ -248,8 +262,12 @@ fn an_assumption_envelope_is_the_sampling_mean_shifted_by_the_interval_ends() {
     assert!((answer.value("upper").unwrap() - 3.0).abs() < 1e-12);
 }
 
+/// Withdrawing a source invalidates exactly the stage that depends on it, leaves the other stage
+/// bit for bit unchanged, the exported record is consumed to identical results and the linear total
+/// has mean 1.0. This source assertion is unearned.
 #[test]
 fn withdrawing_a_source_invalidates_exactly_its_dependents_and_replay_is_exact() {
+    antecedent::evidence_unit!("capability", "composition.propagation_chain");
     let x = grid(0.5, 0.6);
     let z = grid(0.0, 1.0);
     let chain = PropagationChain::seal(

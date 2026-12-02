@@ -215,6 +215,14 @@ fn report<'a>(
     result.refutations.iter().find(|report| report.refuter.as_ref() == name)
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `AverageDerivative/Dag/graph_posterior/Bayesian/cheap`, matrix
+/// `AverageDerivative/Dag/graph_posterior/Bayesian/full`, matrix
+/// `AverageDerivative/Dag/graph_posterior/Bayesian/none`, matrix
+/// `AverageDerivative/Dag/graph_posterior/Frequentist/cheap`, matrix
+/// `AverageDerivative/Dag/graph_posterior/Frequentist/full`, matrix
+/// `AverageDerivative/Dag/graph_posterior/Frequentist/none` and 30 more; kept a scientific row
+/// after the per-unit citation fields were removed.
 #[test]
 fn graph_posterior_derivative_mixtures_and_refuter_states_known_truth() {
     let pin = fixture();

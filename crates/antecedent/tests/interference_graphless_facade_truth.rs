@@ -131,6 +131,9 @@ fn assert_student_interval(lower: f64, upper: f64, point: f64, se: f64, df: f64)
     assert!((critical - table_critical(df)).abs() < 1e-3, "t critical {critical} at df {df}");
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`cluster_total_facade_welch_interval_matches_the_hand_computed_construction`)
 #[test]
 fn cluster_total_facade_welch_interval_matches_the_hand_computed_construction() {
     antecedent::evidence_unit!("graphless", CLUSTER_TOTAL);
@@ -197,6 +200,9 @@ fn cluster_total_facade_welch_interval_matches_the_hand_computed_construction() 
     assert_student_interval(interval.lower, interval.upper, effect, se, df);
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`observational_known_exposure_facade_cluster_t_interval_matches_the_hand_computation`)
 #[test]
 fn observational_known_exposure_facade_cluster_t_interval_matches_the_hand_computation() {
     antecedent::evidence_unit!("graphless", OBSERVATIONAL_KNOWN);
@@ -272,6 +278,9 @@ fn observational_known_exposure_facade_cluster_t_interval_matches_the_hand_compu
     assert_student_interval(interval.lower, interval.upper, ht, se, g - 1.0);
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`saturation_facade_pointwise_interval_matches_the_cluster_neyman_welch_construction`)
 #[test]
 fn saturation_facade_pointwise_interval_matches_the_cluster_neyman_welch_construction() {
     antecedent::evidence_unit!("graphless", SATURATION);

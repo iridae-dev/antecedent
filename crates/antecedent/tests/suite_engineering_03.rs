@@ -4,6 +4,8 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "checked_graph_posterior_conditional_route_evidence.rs"]
+mod checked_graph_posterior_conditional_route_evidence;
 #[path = "checked_graph_posterior_effect_route_evidence.rs"]
 mod checked_graph_posterior_effect_route_evidence;
 #[path = "checked_graph_posterior_response_route_evidence.rs"]
@@ -96,8 +98,6 @@ mod compiled_twins_design_planning_engineering;
 mod compiled_twins_discovery;
 #[path = "compiled_twins_discovery_engines_engineering.rs"]
 mod compiled_twins_discovery_engines_engineering;
-#[path = "compiled_twins_discovery_validation.rs"]
-mod compiled_twins_discovery_validation;
 #[path = "compiled_twins_discovery_validation_engineering.rs"]
 mod compiled_twins_discovery_validation_engineering;
 #[path = "compiled_twins_discretized_bridge.rs"]
@@ -106,17 +106,9 @@ mod compiled_twins_discretized_bridge;
 mod compiled_twins_dose_feedback_engineering;
 #[path = "compiled_twins_factorial_ipw.rs"]
 mod compiled_twins_factorial_ipw;
-#[path = "compiled_twins_fitted_mechanism_transport.rs"]
-mod compiled_twins_fitted_mechanism_transport;
 #[path = "compiled_twins_fitted_model_queries.rs"]
 mod compiled_twins_fitted_model_queries;
 #[path = "compiled_twins_gcm_attribution_engineering.rs"]
 mod compiled_twins_gcm_attribution_engineering;
 #[path = "compiled_twins_gcm_engineering.rs"]
 mod compiled_twins_gcm_engineering;
-#[path = "compiled_twins_gcm_model_operations.rs"]
-mod compiled_twins_gcm_model_operations;
-#[path = "compiled_twins_graph_falsification.rs"]
-mod compiled_twins_graph_falsification;
-#[path = "compiled_twins_input_decisions.rs"]
-mod compiled_twins_input_decisions;

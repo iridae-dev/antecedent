@@ -239,6 +239,8 @@ fn near(a: f64, b: f64) -> bool {
     (a - b).abs() < 1e-9
 }
 
+/// prepared joint mechanism sensitivity surface equals the hand-derived range (psi .37,
+/// [.0792,.5272]; shifted law `.435,[.1396,.5636]`) after artifact replay
 #[test]
 fn the_replayed_surface_is_the_hand_derived_range_and_moves_with_the_law() {
     antecedent::evidence_unit!("capability", "sensitivity.joint_mechanism");

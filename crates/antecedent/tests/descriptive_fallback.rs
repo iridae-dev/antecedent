@@ -294,6 +294,8 @@ fn an_unmeasured_confounder_returns_the_refusal_a_noncausal_description_and_the_
     assert!(fallback.explain().contains("not an answer to the causal question"));
 }
 
+/// hedge fixture: unadjusted OLS terms by hand, the randomized trial is the only
+/// verified-sufficient plan option, the cheap survey cannot answer a hedge
 #[test]
 fn a_hedge_returns_the_refusal_the_description_and_a_ranked_plan_over_declared_studies() {
     antecedent::evidence_unit!("capability", "design.fallback_evidence_needs");

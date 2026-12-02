@@ -140,6 +140,10 @@ fn has_policy(result: &antecedent::StudyResult, policy: StructuralAggregationPol
     })
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionResponse/Admg/graph_posterior/Bayesian/none`, matrix
+/// `InterventionResponse/Admg/graph_posterior/Frequentist/none`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn admg_graph_posterior_intervention_response_matches_identified_atom() {
     let pin = pin();
@@ -189,6 +193,10 @@ fn admg_graph_posterior_intervention_response_matches_identified_atom() {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `ResponseCurve/Admg/graph_posterior/Bayesian/none`, matrix
+/// `ResponseCurve/Admg/graph_posterior/Frequentist/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn admg_graph_posterior_response_curve_matches_identified_atom() {
     let pin = pin();

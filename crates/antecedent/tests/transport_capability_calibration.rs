@@ -1933,6 +1933,7 @@ fn grid_empirical_points_match_the_sample_means() {
     );
 }
 
+/// empirical grid points equal hand sample means 3/8 and 7/10
 #[test]
 #[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
 fn the_empirical_grid_publishes_the_hand_sample_means_per_world() {

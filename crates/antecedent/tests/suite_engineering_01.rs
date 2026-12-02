@@ -8,8 +8,6 @@
 mod acyclic_identity_regression;
 #[path = "adaptive_inference_facade_engineering.rs"]
 mod adaptive_inference_facade_engineering;
-#[path = "adaptive_inference_facade_truth_engineering.rs"]
-mod adaptive_inference_facade_truth_engineering;
 #[path = "adaptive_participant_acceptance_engineering.rs"]
 mod adaptive_participant_acceptance_engineering;
 #[path = "adaptive_participant_facade_engineering.rs"]
@@ -50,8 +48,6 @@ mod artifact_compat_earlier_release;
 mod artifact_migrate;
 #[path = "association_count_conjugate_engineering.rs"]
 mod association_count_conjugate_engineering;
-#[path = "association_graphless_facade_truth.rs"]
-mod association_graphless_facade_truth;
 #[path = "association_route.rs"]
 mod association_route;
 #[path = "attribute_mechanism_posterior.rs"]
@@ -79,22 +75,16 @@ mod batch_retarget_known_truth_engineering;
 mod bayesian_arm_effect_routes;
 #[path = "bayesian_design_posterior_routes.rs"]
 mod bayesian_design_posterior_routes;
-#[path = "bayesian_design_routes.rs"]
-mod bayesian_design_routes;
 #[path = "bayesian_design_support_rows.rs"]
 mod bayesian_design_support_rows;
 #[path = "bayesian_draw_controls.rs"]
 mod bayesian_draw_controls;
-#[path = "bayesian_engineering.rs"]
-mod bayesian_engineering;
 #[path = "bayesian_functional_routes_engineering.rs"]
 mod bayesian_functional_routes_engineering;
 #[path = "bayesian_intervention_level_refutation.rs"]
 mod bayesian_intervention_level_refutation;
 #[path = "bayesian_intervention_response_refuter_truth_engineering.rs"]
 mod bayesian_intervention_response_refuter_truth_engineering;
-#[path = "bayesian_iv_rd_staged_engineering.rs"]
-mod bayesian_iv_rd_staged_engineering;
 #[path = "bayesian_likelihood.rs"]
 mod bayesian_likelihood;
 #[path = "bayesian_policy_regime_routes.rs"]
@@ -107,8 +97,6 @@ mod bayesian_randomized_calibration_engineering;
 mod bayesian_randomized_routes_engineering;
 #[path = "bayesian_rd_known_truth.rs"]
 mod bayesian_rd_known_truth;
-#[path = "bayesian_robust_ate.rs"]
-mod bayesian_robust_ate;
 #[path = "bayesian_static_known_truth.rs"]
 mod bayesian_static_known_truth;
 #[path = "bayesian_static_mediation_conjugate_truth.rs"]
@@ -119,5 +107,9 @@ mod bayesian_temporal_engineering;
 mod bayesian_temporal_glm_link_contrast_known_truth;
 #[path = "bayesian_temporal_lagged_instrument_known_truth.rs"]
 mod bayesian_temporal_lagged_instrument_known_truth;
-#[path = "bayesian_temporal_mediation_validation_targets.rs"]
-mod bayesian_temporal_mediation_validation_targets;
+#[path = "bayesian_temporal_white_innovation_known_truth.rs"]
+mod bayesian_temporal_white_innovation_known_truth;
+#[path = "bounds_association_calibration_engineering.rs"]
+mod bounds_association_calibration_engineering;
+#[path = "bounds_association_statements_calibration_engineering.rs"]
+mod bounds_association_statements_calibration_engineering;

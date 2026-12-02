@@ -116,6 +116,7 @@ fn path_through_a() -> CausalQuery {
     )
 }
 
+/// Bayesian class band covers the identified-set truth of the effect through A.
 #[test]
 fn the_class_band_covers_the_identified_set_bayesian() {
     let truth = markovian_routed::effect_through_a();

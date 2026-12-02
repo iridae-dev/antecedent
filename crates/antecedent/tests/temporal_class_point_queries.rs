@@ -242,6 +242,14 @@ fn conditional_query(sustained: bool) -> TemporalEffectQuery {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `TemporalConditionalPulse/TemporalCpdag/accepted/Bayesian/none`, matrix
+/// `TemporalConditionalPulse/TemporalCpdag/accepted/Frequentist/none`, matrix
+/// `TemporalConditionalPulse/TemporalCpdag/explicit/Bayesian/none`, matrix
+/// `TemporalConditionalPulse/TemporalCpdag/explicit/Frequentist/none`, matrix
+/// `TemporalConditionalPulse/TemporalCpdag/graph_posterior/Bayesian/none`, matrix
+/// `TemporalConditionalPulse/TemporalCpdag/graph_posterior/Frequentist/none` and 18 more; kept a
+/// scientific row after the per-unit citation fields were removed.
 #[test]
 #[allow(
     clippy::too_many_lines,
@@ -424,6 +432,14 @@ fn derivative_values() -> Vec<(&'static str, ResponseFunctional)> {
     ]
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `AverageDerivative/TemporalCpdag/accepted/Bayesian/none`, matrix
+/// `AverageDerivative/TemporalCpdag/accepted/Frequentist/none`, matrix
+/// `AverageDerivative/TemporalCpdag/explicit/Bayesian/none`, matrix
+/// `AverageDerivative/TemporalCpdag/explicit/Frequentist/none`, matrix
+/// `AverageDerivative/TemporalCpdag/graph_posterior/Bayesian/none`, matrix
+/// `AverageDerivative/TemporalCpdag/graph_posterior/Frequentist/none` and 66 more; kept a
+/// scientific row after the per-unit citation fields were removed.
 #[test]
 fn temporal_class_derivatives_publish_the_linear_slope() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
@@ -543,6 +559,14 @@ fn cross_queries() -> Vec<(&'static str, CausalQuery)> {
     ]
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `Counterfactual/TemporalCpdag/accepted/Bayesian/none`, matrix
+/// `Counterfactual/TemporalCpdag/accepted/Frequentist/none`, matrix
+/// `Counterfactual/TemporalCpdag/explicit/Bayesian/none`, matrix
+/// `Counterfactual/TemporalCpdag/explicit/Frequentist/none`, matrix
+/// `Counterfactual/TemporalCpdag/graph_posterior/Bayesian/none`, matrix
+/// `Counterfactual/TemporalCpdag/graph_posterior/Frequentist/none` and 42 more; kept a scientific
+/// row after the per-unit citation fields were removed.
 #[test]
 fn temporal_class_cross_world_points_match_the_linear_mechanism() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(

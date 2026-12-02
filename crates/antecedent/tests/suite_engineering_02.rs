@@ -4,12 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "bayesian_temporal_white_innovation_known_truth.rs"]
-mod bayesian_temporal_white_innovation_known_truth;
-#[path = "bounds_association_calibration_engineering.rs"]
-mod bounds_association_calibration_engineering;
-#[path = "bounds_association_statements_calibration_engineering.rs"]
-mod bounds_association_statements_calibration_engineering;
 #[path = "bounds_association_support.rs"]
 mod bounds_association_support;
 #[path = "build_quasi_experimental_synthetic_dependence.rs"]
@@ -118,5 +112,3 @@ mod checked_conditional_effect_route_evidence;
 mod checked_counterfactual_route_evidence;
 #[path = "checked_derivative_response_route_evidence.rs"]
 mod checked_derivative_response_route_evidence;
-#[path = "checked_graph_posterior_conditional_route_evidence.rs"]
-mod checked_graph_posterior_conditional_route_evidence;

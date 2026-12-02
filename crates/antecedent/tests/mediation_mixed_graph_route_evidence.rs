@@ -298,6 +298,9 @@ fn verify_coordinate(
     assert_eq!(consumed.body.estimate, Some(refreshed.effect()), "{coordinate} artifact scalar");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Admg/explicit/Frequentist/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_admg_explicit_frequentist_none() {
     verify_coordinate(
@@ -309,11 +312,17 @@ fn mediation_admg_explicit_frequentist_none() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Admg/explicit/Bayesian/none`; kept a scientific row after the per-unit citation
+/// fields were removed.
 #[test]
 fn mediation_admg_explicit_bayesian_none() {
     verify_coordinate("MediationEffect:Admg:explicit:Bayesian:none", "Admg", false, true, "none");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Admg/accepted/Frequentist/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_admg_accepted_frequentist_none() {
     verify_coordinate(
@@ -325,11 +334,17 @@ fn mediation_admg_accepted_frequentist_none() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Admg/accepted/Bayesian/none`; kept a scientific row after the per-unit citation
+/// fields were removed.
 #[test]
 fn mediation_admg_accepted_bayesian_none() {
     verify_coordinate("MediationEffect:Admg:accepted:Bayesian:none", "Admg", true, true, "none");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/TemporalAdmg/explicit/Frequentist/none`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn mediation_temporal_admg_explicit_frequentist_none() {
     verify_coordinate(
@@ -341,6 +356,9 @@ fn mediation_temporal_admg_explicit_frequentist_none() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/TemporalAdmg/explicit/Bayesian/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_temporal_admg_explicit_bayesian_none() {
     verify_coordinate(
@@ -352,6 +370,9 @@ fn mediation_temporal_admg_explicit_bayesian_none() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/TemporalAdmg/accepted/Frequentist/none`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn mediation_temporal_admg_accepted_frequentist_none() {
     verify_coordinate(
@@ -363,6 +384,9 @@ fn mediation_temporal_admg_accepted_frequentist_none() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/TemporalAdmg/accepted/Bayesian/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_temporal_admg_accepted_bayesian_none() {
     verify_coordinate(
@@ -374,6 +398,9 @@ fn mediation_temporal_admg_accepted_bayesian_none() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Cpdag/explicit/Frequentist/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_cpdag_explicit_frequentist_none() {
     verify_coordinate(
@@ -385,11 +412,17 @@ fn mediation_cpdag_explicit_frequentist_none() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Cpdag/explicit/Bayesian/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_cpdag_explicit_bayesian_none() {
     verify_coordinate("MediationEffect:Cpdag:explicit:Bayesian:none", "Cpdag", false, true, "none");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Cpdag/accepted/Frequentist/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_cpdag_accepted_frequentist_none() {
     verify_coordinate(
@@ -401,26 +434,41 @@ fn mediation_cpdag_accepted_frequentist_none() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Cpdag/accepted/Bayesian/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_cpdag_accepted_bayesian_none() {
     verify_coordinate("MediationEffect:Cpdag:accepted:Bayesian:none", "Cpdag", true, true, "none");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Pag/explicit/Frequentist/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_pag_explicit_frequentist_none() {
     verify_coordinate("MediationEffect:Pag:explicit:Frequentist:none", "Pag", false, false, "none");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Pag/explicit/Bayesian/none`; kept a scientific row after the per-unit citation
+/// fields were removed.
 #[test]
 fn mediation_pag_explicit_bayesian_none() {
     verify_coordinate("MediationEffect:Pag:explicit:Bayesian:none", "Pag", false, true, "none");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Pag/accepted/Frequentist/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_pag_accepted_frequentist_none() {
     verify_coordinate("MediationEffect:Pag:accepted:Frequentist:none", "Pag", true, false, "none");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Pag/accepted/Bayesian/none`; kept a scientific row after the per-unit citation
+/// fields were removed.
 #[test]
 fn mediation_pag_accepted_bayesian_none() {
     verify_coordinate("MediationEffect:Pag:accepted:Bayesian:none", "Pag", true, true, "none");
@@ -502,6 +550,9 @@ fn assert_validation_states(
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Admg/explicit/Frequentist/cheap`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_admg_explicit_frequentist_cheap() {
     verify_coordinate(
@@ -513,6 +564,9 @@ fn mediation_admg_explicit_frequentist_cheap() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Admg/explicit/Frequentist/full`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_admg_explicit_frequentist_full() {
     verify_coordinate(
@@ -524,16 +578,25 @@ fn mediation_admg_explicit_frequentist_full() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Admg/explicit/Bayesian/cheap`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_admg_explicit_bayesian_cheap() {
     verify_coordinate("MediationEffect:Admg:explicit:Bayesian:cheap", "Admg", false, true, "cheap");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Admg/explicit/Bayesian/full`; kept a scientific row after the per-unit citation
+/// fields were removed.
 #[test]
 fn mediation_admg_explicit_bayesian_full() {
     verify_coordinate("MediationEffect:Admg:explicit:Bayesian:full", "Admg", false, true, "full");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Admg/accepted/Frequentist/cheap`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_admg_accepted_frequentist_cheap() {
     verify_coordinate(
@@ -545,6 +608,9 @@ fn mediation_admg_accepted_frequentist_cheap() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Admg/accepted/Frequentist/full`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_admg_accepted_frequentist_full() {
     verify_coordinate(
@@ -556,16 +622,25 @@ fn mediation_admg_accepted_frequentist_full() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Admg/accepted/Bayesian/cheap`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_admg_accepted_bayesian_cheap() {
     verify_coordinate("MediationEffect:Admg:accepted:Bayesian:cheap", "Admg", true, true, "cheap");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Admg/accepted/Bayesian/full`; kept a scientific row after the per-unit citation
+/// fields were removed.
 #[test]
 fn mediation_admg_accepted_bayesian_full() {
     verify_coordinate("MediationEffect:Admg:accepted:Bayesian:full", "Admg", true, true, "full");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/TemporalAdmg/explicit/Frequentist/cheap`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn mediation_temporal_admg_explicit_frequentist_cheap() {
     verify_coordinate(
@@ -577,6 +652,9 @@ fn mediation_temporal_admg_explicit_frequentist_cheap() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/TemporalAdmg/explicit/Frequentist/full`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn mediation_temporal_admg_explicit_frequentist_full() {
     verify_coordinate(
@@ -588,6 +666,9 @@ fn mediation_temporal_admg_explicit_frequentist_full() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/TemporalAdmg/explicit/Bayesian/cheap`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_temporal_admg_explicit_bayesian_cheap() {
     verify_coordinate(
@@ -599,6 +680,9 @@ fn mediation_temporal_admg_explicit_bayesian_cheap() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/TemporalAdmg/explicit/Bayesian/full`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_temporal_admg_explicit_bayesian_full() {
     verify_coordinate(
@@ -610,6 +694,9 @@ fn mediation_temporal_admg_explicit_bayesian_full() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/TemporalAdmg/accepted/Frequentist/cheap`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn mediation_temporal_admg_accepted_frequentist_cheap() {
     verify_coordinate(
@@ -621,6 +708,9 @@ fn mediation_temporal_admg_accepted_frequentist_cheap() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/TemporalAdmg/accepted/Frequentist/full`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn mediation_temporal_admg_accepted_frequentist_full() {
     verify_coordinate(
@@ -632,6 +722,9 @@ fn mediation_temporal_admg_accepted_frequentist_full() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/TemporalAdmg/accepted/Bayesian/cheap`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_temporal_admg_accepted_bayesian_cheap() {
     verify_coordinate(
@@ -643,6 +736,9 @@ fn mediation_temporal_admg_accepted_bayesian_cheap() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/TemporalAdmg/accepted/Bayesian/full`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_temporal_admg_accepted_bayesian_full() {
     verify_coordinate(
@@ -654,6 +750,9 @@ fn mediation_temporal_admg_accepted_bayesian_full() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Cpdag/explicit/Frequentist/cheap`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_cpdag_explicit_frequentist_cheap() {
     verify_coordinate(
@@ -665,6 +764,9 @@ fn mediation_cpdag_explicit_frequentist_cheap() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Cpdag/explicit/Frequentist/full`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_cpdag_explicit_frequentist_full() {
     verify_coordinate(
@@ -676,6 +778,9 @@ fn mediation_cpdag_explicit_frequentist_full() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Cpdag/explicit/Bayesian/cheap`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_cpdag_explicit_bayesian_cheap() {
     verify_coordinate(
@@ -687,11 +792,17 @@ fn mediation_cpdag_explicit_bayesian_cheap() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Cpdag/explicit/Bayesian/full`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_cpdag_explicit_bayesian_full() {
     verify_coordinate("MediationEffect:Cpdag:explicit:Bayesian:full", "Cpdag", false, true, "full");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Cpdag/accepted/Frequentist/cheap`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_cpdag_accepted_frequentist_cheap() {
     verify_coordinate(
@@ -703,6 +814,9 @@ fn mediation_cpdag_accepted_frequentist_cheap() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Cpdag/accepted/Frequentist/full`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_cpdag_accepted_frequentist_full() {
     verify_coordinate(
@@ -714,6 +828,9 @@ fn mediation_cpdag_accepted_frequentist_full() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Cpdag/accepted/Bayesian/cheap`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_cpdag_accepted_bayesian_cheap() {
     verify_coordinate(
@@ -725,11 +842,17 @@ fn mediation_cpdag_accepted_bayesian_cheap() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Cpdag/accepted/Bayesian/full`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_cpdag_accepted_bayesian_full() {
     verify_coordinate("MediationEffect:Cpdag:accepted:Bayesian:full", "Cpdag", true, true, "full");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Pag/explicit/Frequentist/cheap`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_pag_explicit_frequentist_cheap() {
     verify_coordinate(
@@ -741,21 +864,33 @@ fn mediation_pag_explicit_frequentist_cheap() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Pag/explicit/Frequentist/full`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_pag_explicit_frequentist_full() {
     verify_coordinate("MediationEffect:Pag:explicit:Frequentist:full", "Pag", false, false, "full");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Pag/explicit/Bayesian/cheap`; kept a scientific row after the per-unit citation
+/// fields were removed.
 #[test]
 fn mediation_pag_explicit_bayesian_cheap() {
     verify_coordinate("MediationEffect:Pag:explicit:Bayesian:cheap", "Pag", false, true, "cheap");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Pag/explicit/Bayesian/full`; kept a scientific row after the per-unit citation
+/// fields were removed.
 #[test]
 fn mediation_pag_explicit_bayesian_full() {
     verify_coordinate("MediationEffect:Pag:explicit:Bayesian:full", "Pag", false, true, "full");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Pag/accepted/Frequentist/cheap`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_pag_accepted_frequentist_cheap() {
     verify_coordinate(
@@ -767,16 +902,25 @@ fn mediation_pag_accepted_frequentist_cheap() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Pag/accepted/Frequentist/full`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn mediation_pag_accepted_frequentist_full() {
     verify_coordinate("MediationEffect:Pag:accepted:Frequentist:full", "Pag", true, false, "full");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Pag/accepted/Bayesian/cheap`; kept a scientific row after the per-unit citation
+/// fields were removed.
 #[test]
 fn mediation_pag_accepted_bayesian_cheap() {
     verify_coordinate("MediationEffect:Pag:accepted:Bayesian:cheap", "Pag", true, true, "cheap");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `MediationEffect/Pag/accepted/Bayesian/full`; kept a scientific row after the per-unit citation
+/// fields were removed.
 #[test]
 fn mediation_pag_accepted_bayesian_full() {
     verify_coordinate("MediationEffect:Pag:accepted:Bayesian:full", "Pag", true, true, "full");

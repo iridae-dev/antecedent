@@ -3029,7 +3029,8 @@ const ROUTE_TESTS: &[(&str, &str, &str)] = &[
     ("path_specific.natural", "mediation.linear", "GraphPosteriorCrossWorld"),
 ];
 
-/// 24 supported cells: `path_specific.natural` / `mediation.linear` / `StaticMediationDag`.
+/// The 24 supported cells of `path_specific.natural` / `mediation.linear` / `StaticMediationDag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_mediation_linear_path_specific_natural_static_mediation_dag() {
     route_completes_the_compiler_path(
@@ -3039,6 +3040,8 @@ fn compiler_path_mediation_linear_path_specific_natural_static_mediation_dag() {
     );
 }
 
+/// Every ninth supported cell of `path_specific.natural` / `mediation.linear` / `StaticMediationDag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_mediation_linear_path_specific_natural_static_mediation_dag() {
     route_replays_to_the_published_number(
@@ -3048,7 +3051,8 @@ fn replay_mediation_linear_path_specific_natural_static_mediation_dag() {
     );
 }
 
-/// 42 supported cells: `temporal.backdoor.unfolded` / `temporal.linear.adjustment` / `TemporalEffectDag`.
+/// The 42 supported cells of `temporal.backdoor.unfolded` / `temporal.linear.adjustment` / `TemporalEffectDag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_temporal_linear_adjustment_temporal_backdoor_unfolded_temporal_effect_dag() {
     route_completes_the_compiler_path(
@@ -3058,6 +3062,8 @@ fn compiler_path_temporal_linear_adjustment_temporal_backdoor_unfolded_temporal_
     );
 }
 
+/// Every ninth supported cell of `temporal.backdoor.unfolded` / `temporal.linear.adjustment` / `TemporalEffectDag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_temporal_linear_adjustment_temporal_backdoor_unfolded_temporal_effect_dag() {
     route_replays_to_the_published_number(
@@ -3067,7 +3073,8 @@ fn replay_temporal_linear_adjustment_temporal_backdoor_unfolded_temporal_effect_
     );
 }
 
-/// 57 supported cells: `response.backdoor` / `response.kennedy_dr` / `GraphPosteriorStaticResponse`.
+/// The 57 supported cells of `response.backdoor` / `response.kennedy_dr` / `GraphPosteriorStaticResponse` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_kennedy_dr_response_backdoor_graph_posterior_static_response() {
     route_completes_the_compiler_path(
@@ -3077,6 +3084,8 @@ fn compiler_path_response_kennedy_dr_response_backdoor_graph_posterior_static_re
     );
 }
 
+/// Every ninth supported cell of `response.backdoor` / `response.kennedy_dr` / `GraphPosteriorStaticResponse`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_kennedy_dr_response_backdoor_graph_posterior_static_response() {
     route_replays_to_the_published_number(
@@ -3086,7 +3095,8 @@ fn replay_response_kennedy_dr_response_backdoor_graph_posterior_static_response(
     );
 }
 
-/// 39 supported cells: `temporal.backdoor.unfolded` / `temporal.linear.adjustment` / `GraphPosteriorTemporalEffect`.
+/// The 39 supported cells of `temporal.backdoor.unfolded` / `temporal.linear.adjustment` / `GraphPosteriorTemporalEffect` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_temporal_linear_adjustment_temporal_backdoor_unfolded_graph_posterior_temporal_effect()
  {
@@ -3097,6 +3107,8 @@ fn compiler_path_temporal_linear_adjustment_temporal_backdoor_unfolded_graph_pos
     );
 }
 
+/// Every ninth supported cell of `temporal.backdoor.unfolded` / `temporal.linear.adjustment` / `GraphPosteriorTemporalEffect`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_temporal_linear_adjustment_temporal_backdoor_unfolded_graph_posterior_temporal_effect() {
     route_replays_to_the_published_number(
@@ -3106,7 +3118,8 @@ fn replay_temporal_linear_adjustment_temporal_backdoor_unfolded_graph_posterior_
     );
 }
 
-/// 27 supported cells: `temporal.backdoor.unfolded` / `bayesian.temporal.gcomp` / `GraphPosteriorTemporalEffect`.
+/// The 27 supported cells of `temporal.backdoor.unfolded` / `bayesian.temporal.gcomp` / `GraphPosteriorTemporalEffect` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_bayesian_temporal_gcomp_temporal_backdoor_unfolded_graph_posterior_temporal_effect()
  {
@@ -3117,6 +3130,8 @@ fn compiler_path_bayesian_temporal_gcomp_temporal_backdoor_unfolded_graph_poster
     );
 }
 
+/// Every ninth supported cell of `temporal.backdoor.unfolded` / `bayesian.temporal.gcomp` / `GraphPosteriorTemporalEffect`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_bayesian_temporal_gcomp_temporal_backdoor_unfolded_graph_posterior_temporal_effect() {
     route_replays_to_the_published_number(
@@ -3126,7 +3141,8 @@ fn replay_bayesian_temporal_gcomp_temporal_backdoor_unfolded_graph_posterior_tem
     );
 }
 
-/// 6 supported cells: `generalized.adjustment` / `temporal.mediation` / `TemporalMediationCpdag`.
+/// The 6 supported cells of `generalized.adjustment` / `temporal.mediation` / `TemporalMediationCpdag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_temporal_mediation_generalized_adjustment_temporal_mediation_cpdag() {
     route_completes_the_compiler_path(
@@ -3136,6 +3152,8 @@ fn compiler_path_temporal_mediation_generalized_adjustment_temporal_mediation_cp
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `temporal.mediation` / `TemporalMediationCpdag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_temporal_mediation_generalized_adjustment_temporal_mediation_cpdag() {
     route_replays_to_the_published_number(
@@ -3145,7 +3163,8 @@ fn replay_temporal_mediation_generalized_adjustment_temporal_mediation_cpdag() {
     );
 }
 
-/// 96 supported cells: `generalized.adjustment` / `temporal.response.gcomp` / `TemporalResponseClass`.
+/// The 96 supported cells of `generalized.adjustment` / `temporal.response.gcomp` / `TemporalResponseClass` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_temporal_response_gcomp_generalized_adjustment_temporal_response_class() {
     route_completes_the_compiler_path(
@@ -3155,6 +3174,8 @@ fn compiler_path_temporal_response_gcomp_generalized_adjustment_temporal_respons
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `temporal.response.gcomp` / `TemporalResponseClass`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_temporal_response_gcomp_generalized_adjustment_temporal_response_class() {
     route_replays_to_the_published_number(
@@ -3164,7 +3185,8 @@ fn replay_temporal_response_gcomp_generalized_adjustment_temporal_response_class
     );
 }
 
-/// 24 supported cells: `temporal.backdoor.unfolded` / `temporal.response.gcomp` / `GraphPosteriorTemporalResponse`.
+/// The 24 supported cells of `temporal.backdoor.unfolded` / `temporal.response.gcomp` / `GraphPosteriorTemporalResponse` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_temporal_response_gcomp_temporal_backdoor_unfolded_graph_posterior_temporal_response()
  {
@@ -3175,6 +3197,8 @@ fn compiler_path_temporal_response_gcomp_temporal_backdoor_unfolded_graph_poster
     );
 }
 
+/// Every ninth supported cell of `temporal.backdoor.unfolded` / `temporal.response.gcomp` / `GraphPosteriorTemporalResponse`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_temporal_response_gcomp_temporal_backdoor_unfolded_graph_posterior_temporal_response() {
     route_replays_to_the_published_number(
@@ -3184,7 +3208,8 @@ fn replay_temporal_response_gcomp_temporal_backdoor_unfolded_graph_posterior_tem
     );
 }
 
-/// 24 supported cells: `temporal.backdoor.unfolded` / `response.temporal.bayesian` / `GraphPosteriorTemporalResponse`.
+/// The 24 supported cells of `temporal.backdoor.unfolded` / `response.temporal.bayesian` / `GraphPosteriorTemporalResponse` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_temporal_bayesian_temporal_backdoor_unfolded_graph_posterior_temporal_response()
  {
@@ -3195,6 +3220,8 @@ fn compiler_path_response_temporal_bayesian_temporal_backdoor_unfolded_graph_pos
     );
 }
 
+/// Every ninth supported cell of `temporal.backdoor.unfolded` / `response.temporal.bayesian` / `GraphPosteriorTemporalResponse`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_temporal_bayesian_temporal_backdoor_unfolded_graph_posterior_temporal_response()
 {
@@ -3205,7 +3232,8 @@ fn replay_response_temporal_bayesian_temporal_backdoor_unfolded_graph_posterior_
     );
 }
 
-/// 48 supported cells: `generalized.adjustment` / `temporal.response.gcomp` / `GraphPosteriorTemporalResponse`.
+/// The 48 supported cells of `generalized.adjustment` / `temporal.response.gcomp` / `GraphPosteriorTemporalResponse` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_temporal_response_gcomp_generalized_adjustment_graph_posterior_temporal_response()
 {
@@ -3216,6 +3244,8 @@ fn compiler_path_temporal_response_gcomp_generalized_adjustment_graph_posterior_
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `temporal.response.gcomp` / `GraphPosteriorTemporalResponse`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_temporal_response_gcomp_generalized_adjustment_graph_posterior_temporal_response() {
     route_replays_to_the_published_number(
@@ -3225,7 +3255,8 @@ fn replay_temporal_response_gcomp_generalized_adjustment_graph_posterior_tempora
     );
 }
 
-/// 48 supported cells: `generalized.adjustment` / `response.temporal.bayesian` / `GraphPosteriorTemporalResponse`.
+/// The 48 supported cells of `generalized.adjustment` / `response.temporal.bayesian` / `GraphPosteriorTemporalResponse` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_temporal_bayesian_generalized_adjustment_graph_posterior_temporal_response()
  {
@@ -3236,6 +3267,8 @@ fn compiler_path_response_temporal_bayesian_generalized_adjustment_graph_posteri
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `response.temporal.bayesian` / `GraphPosteriorTemporalResponse`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_temporal_bayesian_generalized_adjustment_graph_posterior_temporal_response() {
     route_replays_to_the_published_number(
@@ -3245,7 +3278,8 @@ fn replay_response_temporal_bayesian_generalized_adjustment_graph_posterior_temp
     );
 }
 
-/// 6 supported cells: `response.backdoor` / `response.bayesian` / `GraphPosteriorStaticResponse`.
+/// The 6 supported cells of `response.backdoor` / `response.bayesian` / `GraphPosteriorStaticResponse` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_bayesian_response_backdoor_graph_posterior_static_response() {
     route_completes_the_compiler_path(
@@ -3255,6 +3289,8 @@ fn compiler_path_response_bayesian_response_backdoor_graph_posterior_static_resp
     );
 }
 
+/// Every ninth supported cell of `response.backdoor` / `response.bayesian` / `GraphPosteriorStaticResponse`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_bayesian_response_backdoor_graph_posterior_static_response() {
     route_replays_to_the_published_number(
@@ -3264,7 +3300,8 @@ fn replay_response_bayesian_response_backdoor_graph_posterior_static_response() 
     );
 }
 
-/// 3 supported cells: `response.backdoor` / `response.intervention_gcomp` / `GraphPosteriorStaticResponse`.
+/// The 3 supported cells of `response.backdoor` / `response.intervention_gcomp` / `GraphPosteriorStaticResponse` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_intervention_gcomp_response_backdoor_graph_posterior_static_response() {
     route_completes_the_compiler_path(
@@ -3274,6 +3311,8 @@ fn compiler_path_response_intervention_gcomp_response_backdoor_graph_posterior_s
     );
 }
 
+/// Every ninth supported cell of `response.backdoor` / `response.intervention_gcomp` / `GraphPosteriorStaticResponse`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_intervention_gcomp_response_backdoor_graph_posterior_static_response() {
     route_replays_to_the_published_number(
@@ -3283,7 +3322,8 @@ fn replay_response_intervention_gcomp_response_backdoor_graph_posterior_static_r
     );
 }
 
-/// 6 supported cells: `backdoor.adjustment` / `linear.adjustment.ate` / `StaticAteDag`.
+/// The 6 supported cells of `backdoor.adjustment` / `linear.adjustment.ate` / `StaticAteDag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_linear_adjustment_ate_backdoor_adjustment_static_ate_dag() {
     route_completes_the_compiler_path(
@@ -3293,6 +3333,8 @@ fn compiler_path_linear_adjustment_ate_backdoor_adjustment_static_ate_dag() {
     );
 }
 
+/// Every ninth supported cell of `backdoor.adjustment` / `linear.adjustment.ate` / `StaticAteDag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_linear_adjustment_ate_backdoor_adjustment_static_ate_dag() {
     route_replays_to_the_published_number(
@@ -3302,7 +3344,8 @@ fn replay_linear_adjustment_ate_backdoor_adjustment_static_ate_dag() {
     );
 }
 
-/// 42 supported cells: `response.backdoor` / `response.kennedy_dr` / `StaticResponseDag`.
+/// The 42 supported cells of `response.backdoor` / `response.kennedy_dr` / `StaticResponseDag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_kennedy_dr_response_backdoor_static_response_dag() {
     route_completes_the_compiler_path(
@@ -3312,6 +3355,8 @@ fn compiler_path_response_kennedy_dr_response_backdoor_static_response_dag() {
     );
 }
 
+/// Every ninth supported cell of `response.backdoor` / `response.kennedy_dr` / `StaticResponseDag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_kennedy_dr_response_backdoor_static_response_dag() {
     route_replays_to_the_published_number(
@@ -3321,7 +3366,8 @@ fn replay_response_kennedy_dr_response_backdoor_static_response_dag() {
     );
 }
 
-/// 48 supported cells: `temporal.backdoor.unfolded` / `temporal.response.gcomp` / `TemporalResponseDag`.
+/// The 48 supported cells of `temporal.backdoor.unfolded` / `temporal.response.gcomp` / `TemporalResponseDag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_temporal_response_gcomp_temporal_backdoor_unfolded_temporal_response_dag() {
     route_completes_the_compiler_path(
@@ -3331,6 +3377,8 @@ fn compiler_path_temporal_response_gcomp_temporal_backdoor_unfolded_temporal_res
     );
 }
 
+/// Every ninth supported cell of `temporal.backdoor.unfolded` / `temporal.response.gcomp` / `TemporalResponseDag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_temporal_response_gcomp_temporal_backdoor_unfolded_temporal_response_dag() {
     route_replays_to_the_published_number(
@@ -3340,29 +3388,36 @@ fn replay_temporal_response_gcomp_temporal_backdoor_unfolded_temporal_response_d
     );
 }
 
-/// 6 supported cells: `backdoor.adjustment` / `bayesian.gcomp` / `StaticAteDag`.
+/// The 6 supported cells of `backdoor.adjustment` / `bayesian.gcomp` / `StaticAteDag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_bayesian_gcomp_backdoor_adjustment_static_ate_dag() {
     route_completes_the_compiler_path("backdoor.adjustment", "bayesian.gcomp", "StaticAteDag");
 }
 
+/// Every ninth supported cell of `backdoor.adjustment` / `bayesian.gcomp` / `StaticAteDag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_bayesian_gcomp_backdoor_adjustment_static_ate_dag() {
     route_replays_to_the_published_number("backdoor.adjustment", "bayesian.gcomp", "StaticAteDag");
 }
 
-/// 24 supported cells: `general.id` / `functional.effect` / `ConditionalMixed`.
+/// The 24 supported cells of `general.id` / `functional.effect` / `ConditionalMixed` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_functional_effect_general_id_conditional_mixed() {
     route_completes_the_compiler_path("general.id", "functional.effect", "ConditionalMixed");
 }
 
+/// Every ninth supported cell of `general.id` / `functional.effect` / `ConditionalMixed`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_functional_effect_general_id_conditional_mixed() {
     route_replays_to_the_published_number("general.id", "functional.effect", "ConditionalMixed");
 }
 
-/// 6 supported cells: `backdoor.adjustment` / `conditional.linear.adjustment` / `ConditionalDag`.
+/// The 6 supported cells of `backdoor.adjustment` / `conditional.linear.adjustment` / `ConditionalDag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_conditional_linear_adjustment_backdoor_adjustment_conditional_dag() {
     route_completes_the_compiler_path(
@@ -3372,6 +3427,8 @@ fn compiler_path_conditional_linear_adjustment_backdoor_adjustment_conditional_d
     );
 }
 
+/// Every ninth supported cell of `backdoor.adjustment` / `conditional.linear.adjustment` / `ConditionalDag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_conditional_linear_adjustment_backdoor_adjustment_conditional_dag() {
     route_replays_to_the_published_number(
@@ -3381,7 +3438,8 @@ fn replay_conditional_linear_adjustment_backdoor_adjustment_conditional_dag() {
     );
 }
 
-/// 12 supported cells: `path_specific.natural` / `functional.effect` / `PathSpecificDag`.
+/// The 12 supported cells of `path_specific.natural` / `functional.effect` / `PathSpecificDag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_functional_effect_path_specific_natural_path_specific_dag() {
     route_completes_the_compiler_path(
@@ -3391,6 +3449,8 @@ fn compiler_path_functional_effect_path_specific_natural_path_specific_dag() {
     );
 }
 
+/// Every ninth supported cell of `path_specific.natural` / `functional.effect` / `PathSpecificDag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_functional_effect_path_specific_natural_path_specific_dag() {
     route_replays_to_the_published_number(
@@ -3400,7 +3460,8 @@ fn replay_functional_effect_path_specific_natural_path_specific_dag() {
     );
 }
 
-/// 6 supported cells: `response.backdoor` / `response.intervention_gcomp` / `StaticResponseDag`.
+/// The 6 supported cells of `response.backdoor` / `response.intervention_gcomp` / `StaticResponseDag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_intervention_gcomp_response_backdoor_static_response_dag() {
     route_completes_the_compiler_path(
@@ -3410,6 +3471,8 @@ fn compiler_path_response_intervention_gcomp_response_backdoor_static_response_d
     );
 }
 
+/// Every ninth supported cell of `response.backdoor` / `response.intervention_gcomp` / `StaticResponseDag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_intervention_gcomp_response_backdoor_static_response_dag() {
     route_replays_to_the_published_number(
@@ -3419,7 +3482,8 @@ fn replay_response_intervention_gcomp_response_backdoor_static_response_dag() {
     );
 }
 
-/// 18 supported cells: `temporal.backdoor.unfolded` / `bayesian.temporal.gcomp` / `TemporalEffectDag`.
+/// The 18 supported cells of `temporal.backdoor.unfolded` / `bayesian.temporal.gcomp` / `TemporalEffectDag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_bayesian_temporal_gcomp_temporal_backdoor_unfolded_temporal_effect_dag() {
     route_completes_the_compiler_path(
@@ -3429,6 +3493,8 @@ fn compiler_path_bayesian_temporal_gcomp_temporal_backdoor_unfolded_temporal_eff
     );
 }
 
+/// Every ninth supported cell of `temporal.backdoor.unfolded` / `bayesian.temporal.gcomp` / `TemporalEffectDag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_bayesian_temporal_gcomp_temporal_backdoor_unfolded_temporal_effect_dag() {
     route_replays_to_the_published_number(
@@ -3438,12 +3504,15 @@ fn replay_bayesian_temporal_gcomp_temporal_backdoor_unfolded_temporal_effect_dag
     );
 }
 
-/// 12 supported cells: `general.id` / `functional.distribution` / `DistributionDag`.
+/// The 12 supported cells of `general.id` / `functional.distribution` / `DistributionDag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_functional_distribution_general_id_distribution_dag() {
     route_completes_the_compiler_path("general.id", "functional.distribution", "DistributionDag");
 }
 
+/// Every ninth supported cell of `general.id` / `functional.distribution` / `DistributionDag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_functional_distribution_general_id_distribution_dag() {
     route_replays_to_the_published_number(
@@ -3453,7 +3522,8 @@ fn replay_functional_distribution_general_id_distribution_dag() {
     );
 }
 
-/// 6 supported cells: `temporal.mediation` / `temporal.mediation` / `TemporalMediationDag`.
+/// The 6 supported cells of `temporal.mediation` / `temporal.mediation` / `TemporalMediationDag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_temporal_mediation_temporal_mediation_temporal_mediation_dag() {
     route_completes_the_compiler_path(
@@ -3463,6 +3533,8 @@ fn compiler_path_temporal_mediation_temporal_mediation_temporal_mediation_dag() 
     );
 }
 
+/// Every ninth supported cell of `temporal.mediation` / `temporal.mediation` / `TemporalMediationDag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_temporal_mediation_temporal_mediation_temporal_mediation_dag() {
     route_replays_to_the_published_number(
@@ -3472,7 +3544,8 @@ fn replay_temporal_mediation_temporal_mediation_temporal_mediation_dag() {
     );
 }
 
-/// 7 supported cells: `generalized.adjustment` / `linear.adjustment.ate` / `StaticAtePag`.
+/// The 7 supported cells of `generalized.adjustment` / `linear.adjustment.ate` / `StaticAtePag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_linear_adjustment_ate_generalized_adjustment_static_ate_pag() {
     route_completes_the_compiler_path(
@@ -3482,6 +3555,8 @@ fn compiler_path_linear_adjustment_ate_generalized_adjustment_static_ate_pag() {
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `linear.adjustment.ate` / `StaticAtePag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_linear_adjustment_ate_generalized_adjustment_static_ate_pag() {
     route_replays_to_the_published_number(
@@ -3491,12 +3566,15 @@ fn replay_linear_adjustment_ate_generalized_adjustment_static_ate_pag() {
     );
 }
 
-/// 7 supported cells: `generalized.adjustment` / `bayesian.gcomp` / `StaticAtePag`.
+/// The 7 supported cells of `generalized.adjustment` / `bayesian.gcomp` / `StaticAtePag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_bayesian_gcomp_generalized_adjustment_static_ate_pag() {
     route_completes_the_compiler_path("generalized.adjustment", "bayesian.gcomp", "StaticAtePag");
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `bayesian.gcomp` / `StaticAtePag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_bayesian_gcomp_generalized_adjustment_static_ate_pag() {
     route_replays_to_the_published_number(
@@ -3506,7 +3584,8 @@ fn replay_bayesian_gcomp_generalized_adjustment_static_ate_pag() {
     );
 }
 
-/// 6 supported cells: `generalized.adjustment` / `linear.adjustment.ate` / `StaticAteCpdag`.
+/// The 6 supported cells of `generalized.adjustment` / `linear.adjustment.ate` / `StaticAteCpdag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_linear_adjustment_ate_generalized_adjustment_static_ate_cpdag() {
     route_completes_the_compiler_path(
@@ -3516,6 +3595,8 @@ fn compiler_path_linear_adjustment_ate_generalized_adjustment_static_ate_cpdag()
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `linear.adjustment.ate` / `StaticAteCpdag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_linear_adjustment_ate_generalized_adjustment_static_ate_cpdag() {
     route_replays_to_the_published_number(
@@ -3525,7 +3606,8 @@ fn replay_linear_adjustment_ate_generalized_adjustment_static_ate_cpdag() {
     );
 }
 
-/// 30 supported cells: `interference.design` / `interference.bayesian_gaussian` / `InterferenceDag`.
+/// The 30 supported cells of `interference.design` / `interference.bayesian_gaussian` / `InterferenceDag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_interference_bayesian_gaussian_interference_design_interference_dag() {
     route_completes_the_compiler_path(
@@ -3535,6 +3617,8 @@ fn compiler_path_interference_bayesian_gaussian_interference_design_interference
     );
 }
 
+/// Every ninth supported cell of `interference.design` / `interference.bayesian_gaussian` / `InterferenceDag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_interference_bayesian_gaussian_interference_design_interference_dag() {
     route_replays_to_the_published_number(
@@ -3544,12 +3628,15 @@ fn replay_interference_bayesian_gaussian_interference_design_interference_dag() 
     );
 }
 
-/// 6 supported cells: `generalized.adjustment` / `bayesian.gcomp` / `StaticAteCpdag`.
+/// The 6 supported cells of `generalized.adjustment` / `bayesian.gcomp` / `StaticAteCpdag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_bayesian_gcomp_generalized_adjustment_static_ate_cpdag() {
     route_completes_the_compiler_path("generalized.adjustment", "bayesian.gcomp", "StaticAteCpdag");
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `bayesian.gcomp` / `StaticAteCpdag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_bayesian_gcomp_generalized_adjustment_static_ate_cpdag() {
     route_replays_to_the_published_number(
@@ -3559,7 +3646,8 @@ fn replay_bayesian_gcomp_generalized_adjustment_static_ate_cpdag() {
     );
 }
 
-/// 42 supported cells: `generalized.adjustment` / `response.kennedy_dr` / `StaticResponseCpdag`.
+/// The 42 supported cells of `generalized.adjustment` / `response.kennedy_dr` / `StaticResponseCpdag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_kennedy_dr_generalized_adjustment_static_response_cpdag() {
     route_completes_the_compiler_path(
@@ -3569,6 +3657,8 @@ fn compiler_path_response_kennedy_dr_generalized_adjustment_static_response_cpda
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `response.kennedy_dr` / `StaticResponseCpdag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_kennedy_dr_generalized_adjustment_static_response_cpdag() {
     route_replays_to_the_published_number(
@@ -3578,7 +3668,8 @@ fn replay_response_kennedy_dr_generalized_adjustment_static_response_cpdag() {
     );
 }
 
-/// 42 supported cells: `generalized.adjustment` / `response.kennedy_dr` / `StaticResponsePag`.
+/// The 42 supported cells of `generalized.adjustment` / `response.kennedy_dr` / `StaticResponsePag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_kennedy_dr_generalized_adjustment_static_response_pag() {
     route_completes_the_compiler_path(
@@ -3588,6 +3679,8 @@ fn compiler_path_response_kennedy_dr_generalized_adjustment_static_response_pag(
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `response.kennedy_dr` / `StaticResponsePag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_kennedy_dr_generalized_adjustment_static_response_pag() {
     route_replays_to_the_published_number(
@@ -3597,7 +3690,8 @@ fn replay_response_kennedy_dr_generalized_adjustment_static_response_pag() {
     );
 }
 
-/// 6 supported cells: `generalized.adjustment` / `response.intervention_gcomp` / `StaticResponseCpdag`.
+/// The 6 supported cells of `generalized.adjustment` / `response.intervention_gcomp` / `StaticResponseCpdag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_intervention_gcomp_generalized_adjustment_static_response_cpdag() {
     route_completes_the_compiler_path(
@@ -3607,6 +3701,8 @@ fn compiler_path_response_intervention_gcomp_generalized_adjustment_static_respo
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `response.intervention_gcomp` / `StaticResponseCpdag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_intervention_gcomp_generalized_adjustment_static_response_cpdag() {
     route_replays_to_the_published_number(
@@ -3616,7 +3712,8 @@ fn replay_response_intervention_gcomp_generalized_adjustment_static_response_cpd
     );
 }
 
-/// 6 supported cells: `generalized.adjustment` / `response.intervention_gcomp` / `StaticResponsePag`.
+/// The 6 supported cells of `generalized.adjustment` / `response.intervention_gcomp` / `StaticResponsePag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_intervention_gcomp_generalized_adjustment_static_response_pag() {
     route_completes_the_compiler_path(
@@ -3626,6 +3723,8 @@ fn compiler_path_response_intervention_gcomp_generalized_adjustment_static_respo
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `response.intervention_gcomp` / `StaticResponsePag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_intervention_gcomp_generalized_adjustment_static_response_pag() {
     route_replays_to_the_published_number(
@@ -3635,7 +3734,8 @@ fn replay_response_intervention_gcomp_generalized_adjustment_static_response_pag
     );
 }
 
-/// 12 supported cells: `generalized.adjustment` / `response.bayesian` / `StaticResponseCpdag`.
+/// The 12 supported cells of `generalized.adjustment` / `response.bayesian` / `StaticResponseCpdag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_bayesian_generalized_adjustment_static_response_cpdag() {
     route_completes_the_compiler_path(
@@ -3645,6 +3745,8 @@ fn compiler_path_response_bayesian_generalized_adjustment_static_response_cpdag(
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `response.bayesian` / `StaticResponseCpdag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_bayesian_generalized_adjustment_static_response_cpdag() {
     route_replays_to_the_published_number(
@@ -3654,7 +3756,8 @@ fn replay_response_bayesian_generalized_adjustment_static_response_cpdag() {
     );
 }
 
-/// 12 supported cells: `generalized.adjustment` / `response.bayesian` / `StaticResponsePag`.
+/// The 12 supported cells of `generalized.adjustment` / `response.bayesian` / `StaticResponsePag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_bayesian_generalized_adjustment_static_response_pag() {
     route_completes_the_compiler_path(
@@ -3664,6 +3767,8 @@ fn compiler_path_response_bayesian_generalized_adjustment_static_response_pag() 
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `response.bayesian` / `StaticResponsePag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_bayesian_generalized_adjustment_static_response_pag() {
     route_replays_to_the_published_number(
@@ -3673,7 +3778,8 @@ fn replay_response_bayesian_generalized_adjustment_static_response_pag() {
     );
 }
 
-/// 84 supported cells: `generalized.adjustment` / `temporal.linear.adjustment` / `TemporalEffectClass`.
+/// The 84 supported cells of `generalized.adjustment` / `temporal.linear.adjustment` / `TemporalEffectClass` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_temporal_linear_adjustment_generalized_adjustment_temporal_effect_class() {
     route_completes_the_compiler_path(
@@ -3683,6 +3789,8 @@ fn compiler_path_temporal_linear_adjustment_generalized_adjustment_temporal_effe
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `temporal.linear.adjustment` / `TemporalEffectClass`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_temporal_linear_adjustment_generalized_adjustment_temporal_effect_class() {
     route_replays_to_the_published_number(
@@ -3692,18 +3800,22 @@ fn replay_temporal_linear_adjustment_generalized_adjustment_temporal_effect_clas
     );
 }
 
-/// 24 supported cells: `general.id` / `functional.effect` / `StaticAteMixed`.
+/// The 24 supported cells of `general.id` / `functional.effect` / `StaticAteMixed` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_functional_effect_general_id_static_ate_mixed() {
     route_completes_the_compiler_path("general.id", "functional.effect", "StaticAteMixed");
 }
 
+/// Every ninth supported cell of `general.id` / `functional.effect` / `StaticAteMixed`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_functional_effect_general_id_static_ate_mixed() {
     route_replays_to_the_published_number("general.id", "functional.effect", "StaticAteMixed");
 }
 
-/// 3 supported cells: `backdoor.adjustment` / `linear.adjustment.ate` / `GraphPosteriorAverageEffect`.
+/// The 3 supported cells of `backdoor.adjustment` / `linear.adjustment.ate` / `GraphPosteriorAverageEffect` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_linear_adjustment_ate_backdoor_adjustment_graph_posterior_average_effect() {
     route_completes_the_compiler_path(
@@ -3713,6 +3825,8 @@ fn compiler_path_linear_adjustment_ate_backdoor_adjustment_graph_posterior_avera
     );
 }
 
+/// Every ninth supported cell of `backdoor.adjustment` / `linear.adjustment.ate` / `GraphPosteriorAverageEffect`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_linear_adjustment_ate_backdoor_adjustment_graph_posterior_average_effect() {
     route_replays_to_the_published_number(
@@ -3722,7 +3836,8 @@ fn replay_linear_adjustment_ate_backdoor_adjustment_graph_posterior_average_effe
     );
 }
 
-/// 3 supported cells: `backdoor.adjustment` / `bayesian.gcomp` / `GraphPosteriorAverageEffect`.
+/// The 3 supported cells of `backdoor.adjustment` / `bayesian.gcomp` / `GraphPosteriorAverageEffect` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_bayesian_gcomp_backdoor_adjustment_graph_posterior_average_effect() {
     route_completes_the_compiler_path(
@@ -3732,6 +3847,8 @@ fn compiler_path_bayesian_gcomp_backdoor_adjustment_graph_posterior_average_effe
     );
 }
 
+/// Every ninth supported cell of `backdoor.adjustment` / `bayesian.gcomp` / `GraphPosteriorAverageEffect`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_bayesian_gcomp_backdoor_adjustment_graph_posterior_average_effect() {
     route_replays_to_the_published_number(
@@ -3741,7 +3858,8 @@ fn replay_bayesian_gcomp_backdoor_adjustment_graph_posterior_average_effect() {
     );
 }
 
-/// 6 supported cells: `generalized.adjustment` / `linear.adjustment.ate` / `GraphPosteriorAverageEffect`.
+/// The 6 supported cells of `generalized.adjustment` / `linear.adjustment.ate` / `GraphPosteriorAverageEffect` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_linear_adjustment_ate_generalized_adjustment_graph_posterior_average_effect() {
     route_completes_the_compiler_path(
@@ -3751,6 +3869,8 @@ fn compiler_path_linear_adjustment_ate_generalized_adjustment_graph_posterior_av
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `linear.adjustment.ate` / `GraphPosteriorAverageEffect`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_linear_adjustment_ate_generalized_adjustment_graph_posterior_average_effect() {
     route_replays_to_the_published_number(
@@ -3760,7 +3880,8 @@ fn replay_linear_adjustment_ate_generalized_adjustment_graph_posterior_average_e
     );
 }
 
-/// 6 supported cells: `generalized.adjustment` / `bayesian.gcomp` / `GraphPosteriorAverageEffect`.
+/// The 6 supported cells of `generalized.adjustment` / `bayesian.gcomp` / `GraphPosteriorAverageEffect` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_bayesian_gcomp_generalized_adjustment_graph_posterior_average_effect() {
     route_completes_the_compiler_path(
@@ -3770,6 +3891,8 @@ fn compiler_path_bayesian_gcomp_generalized_adjustment_graph_posterior_average_e
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `bayesian.gcomp` / `GraphPosteriorAverageEffect`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_bayesian_gcomp_generalized_adjustment_graph_posterior_average_effect() {
     route_replays_to_the_published_number(
@@ -3779,7 +3902,8 @@ fn replay_bayesian_gcomp_generalized_adjustment_graph_posterior_average_effect()
     );
 }
 
-/// 12 supported cells: `general.id` / `functional.effect` / `GraphPosteriorAverageEffect`.
+/// The 12 supported cells of `general.id` / `functional.effect` / `GraphPosteriorAverageEffect` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_functional_effect_general_id_graph_posterior_average_effect() {
     route_completes_the_compiler_path(
@@ -3789,6 +3913,8 @@ fn compiler_path_functional_effect_general_id_graph_posterior_average_effect() {
     );
 }
 
+/// Every ninth supported cell of `general.id` / `functional.effect` / `GraphPosteriorAverageEffect`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_functional_effect_general_id_graph_posterior_average_effect() {
     route_replays_to_the_published_number(
@@ -3798,7 +3924,8 @@ fn replay_functional_effect_general_id_graph_posterior_average_effect() {
     );
 }
 
-/// 24 supported cells: `general.id` / `functional.effect` / `GraphPosteriorStaticResponse`.
+/// The 24 supported cells of `general.id` / `functional.effect` / `GraphPosteriorStaticResponse` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_functional_effect_general_id_graph_posterior_static_response() {
     route_completes_the_compiler_path(
@@ -3808,6 +3935,8 @@ fn compiler_path_functional_effect_general_id_graph_posterior_static_response() 
     );
 }
 
+/// Every ninth supported cell of `general.id` / `functional.effect` / `GraphPosteriorStaticResponse`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_functional_effect_general_id_graph_posterior_static_response() {
     route_replays_to_the_published_number(
@@ -3817,7 +3946,8 @@ fn replay_functional_effect_general_id_graph_posterior_static_response() {
     );
 }
 
-/// 6 supported cells: `temporal.mediation` / `temporal.mediation.bayesian` / `GraphPosteriorTemporalMediation`.
+/// The 6 supported cells of `temporal.mediation` / `temporal.mediation.bayesian` / `GraphPosteriorTemporalMediation` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_temporal_mediation_bayesian_temporal_mediation_graph_posterior_temporal_mediation()
 {
@@ -3828,6 +3958,8 @@ fn compiler_path_temporal_mediation_bayesian_temporal_mediation_graph_posterior_
     );
 }
 
+/// Every ninth supported cell of `temporal.mediation` / `temporal.mediation.bayesian` / `GraphPosteriorTemporalMediation`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_temporal_mediation_bayesian_temporal_mediation_graph_posterior_temporal_mediation() {
     route_replays_to_the_published_number(
@@ -3837,7 +3969,8 @@ fn replay_temporal_mediation_bayesian_temporal_mediation_graph_posterior_tempora
     );
 }
 
-/// 6 supported cells: `backdoor.adjustment` / `conditional.bayesian` / `ConditionalDag`.
+/// The 6 supported cells of `backdoor.adjustment` / `conditional.bayesian` / `ConditionalDag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_conditional_bayesian_backdoor_adjustment_conditional_dag() {
     route_completes_the_compiler_path(
@@ -3847,6 +3980,8 @@ fn compiler_path_conditional_bayesian_backdoor_adjustment_conditional_dag() {
     );
 }
 
+/// Every ninth supported cell of `backdoor.adjustment` / `conditional.bayesian` / `ConditionalDag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_conditional_bayesian_backdoor_adjustment_conditional_dag() {
     route_replays_to_the_published_number(
@@ -3856,7 +3991,8 @@ fn replay_conditional_bayesian_backdoor_adjustment_conditional_dag() {
     );
 }
 
-/// 6 supported cells: `generalized.adjustment` / `conditional.linear.adjustment` / `ConditionalCpdag`.
+/// The 6 supported cells of `generalized.adjustment` / `conditional.linear.adjustment` / `ConditionalCpdag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_conditional_linear_adjustment_generalized_adjustment_conditional_cpdag() {
     route_completes_the_compiler_path(
@@ -3866,6 +4002,8 @@ fn compiler_path_conditional_linear_adjustment_generalized_adjustment_conditiona
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `conditional.linear.adjustment` / `ConditionalCpdag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_conditional_linear_adjustment_generalized_adjustment_conditional_cpdag() {
     route_replays_to_the_published_number(
@@ -3875,7 +4013,8 @@ fn replay_conditional_linear_adjustment_generalized_adjustment_conditional_cpdag
     );
 }
 
-/// 6 supported cells: `generalized.adjustment` / `conditional.bayesian` / `ConditionalCpdag`.
+/// The 6 supported cells of `generalized.adjustment` / `conditional.bayesian` / `ConditionalCpdag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_conditional_bayesian_generalized_adjustment_conditional_cpdag() {
     route_completes_the_compiler_path(
@@ -3885,6 +4024,8 @@ fn compiler_path_conditional_bayesian_generalized_adjustment_conditional_cpdag()
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `conditional.bayesian` / `ConditionalCpdag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_conditional_bayesian_generalized_adjustment_conditional_cpdag() {
     route_replays_to_the_published_number(
@@ -3894,7 +4035,8 @@ fn replay_conditional_bayesian_generalized_adjustment_conditional_cpdag() {
     );
 }
 
-/// 6 supported cells: `generalized.adjustment` / `conditional.linear.adjustment` / `ConditionalPag`.
+/// The 6 supported cells of `generalized.adjustment` / `conditional.linear.adjustment` / `ConditionalPag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_conditional_linear_adjustment_generalized_adjustment_conditional_pag() {
     route_completes_the_compiler_path(
@@ -3904,6 +4046,8 @@ fn compiler_path_conditional_linear_adjustment_generalized_adjustment_conditiona
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `conditional.linear.adjustment` / `ConditionalPag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_conditional_linear_adjustment_generalized_adjustment_conditional_pag() {
     route_replays_to_the_published_number(
@@ -3913,7 +4057,8 @@ fn replay_conditional_linear_adjustment_generalized_adjustment_conditional_pag()
     );
 }
 
-/// 6 supported cells: `generalized.adjustment` / `conditional.bayesian` / `ConditionalPag`.
+/// The 6 supported cells of `generalized.adjustment` / `conditional.bayesian` / `ConditionalPag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_conditional_bayesian_generalized_adjustment_conditional_pag() {
     route_completes_the_compiler_path(
@@ -3923,6 +4068,8 @@ fn compiler_path_conditional_bayesian_generalized_adjustment_conditional_pag() {
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `conditional.bayesian` / `ConditionalPag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_conditional_bayesian_generalized_adjustment_conditional_pag() {
     route_replays_to_the_published_number(
@@ -3932,7 +4079,8 @@ fn replay_conditional_bayesian_generalized_adjustment_conditional_pag() {
     );
 }
 
-/// 6 supported cells: `temporal.mediation` / `temporal.mediation.bayesian` / `TemporalMediationDag`.
+/// The 6 supported cells of `temporal.mediation` / `temporal.mediation.bayesian` / `TemporalMediationDag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_temporal_mediation_bayesian_temporal_mediation_temporal_mediation_dag() {
     route_completes_the_compiler_path(
@@ -3942,6 +4090,8 @@ fn compiler_path_temporal_mediation_bayesian_temporal_mediation_temporal_mediati
     );
 }
 
+/// Every ninth supported cell of `temporal.mediation` / `temporal.mediation.bayesian` / `TemporalMediationDag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_temporal_mediation_bayesian_temporal_mediation_temporal_mediation_dag() {
     route_replays_to_the_published_number(
@@ -3951,7 +4101,8 @@ fn replay_temporal_mediation_bayesian_temporal_mediation_temporal_mediation_dag(
     );
 }
 
-/// 12 supported cells: `response.backdoor` / `response.bayesian` / `StaticResponseDag`.
+/// The 12 supported cells of `response.backdoor` / `response.bayesian` / `StaticResponseDag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_bayesian_response_backdoor_static_response_dag() {
     route_completes_the_compiler_path(
@@ -3961,6 +4112,8 @@ fn compiler_path_response_bayesian_response_backdoor_static_response_dag() {
     );
 }
 
+/// Every ninth supported cell of `response.backdoor` / `response.bayesian` / `StaticResponseDag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_bayesian_response_backdoor_static_response_dag() {
     route_replays_to_the_published_number(
@@ -3970,7 +4123,8 @@ fn replay_response_bayesian_response_backdoor_static_response_dag() {
     );
 }
 
-/// 48 supported cells: `temporal.backdoor.unfolded` / `response.temporal.bayesian` / `TemporalResponseDag`.
+/// The 48 supported cells of `temporal.backdoor.unfolded` / `response.temporal.bayesian` / `TemporalResponseDag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_temporal_bayesian_temporal_backdoor_unfolded_temporal_response_dag() {
     route_completes_the_compiler_path(
@@ -3980,6 +4134,8 @@ fn compiler_path_response_temporal_bayesian_temporal_backdoor_unfolded_temporal_
     );
 }
 
+/// Every ninth supported cell of `temporal.backdoor.unfolded` / `response.temporal.bayesian` / `TemporalResponseDag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_temporal_bayesian_temporal_backdoor_unfolded_temporal_response_dag() {
     route_replays_to_the_published_number(
@@ -3989,7 +4145,8 @@ fn replay_response_temporal_bayesian_temporal_backdoor_unfolded_temporal_respons
     );
 }
 
-/// 12 supported cells: `response.backdoor` / `response.riesz_ade` / `StaticResponseDag`.
+/// The 12 supported cells of `response.backdoor` / `response.riesz_ade` / `StaticResponseDag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_riesz_ade_response_backdoor_static_response_dag() {
     route_completes_the_compiler_path(
@@ -3999,6 +4156,8 @@ fn compiler_path_response_riesz_ade_response_backdoor_static_response_dag() {
     );
 }
 
+/// Every ninth supported cell of `response.backdoor` / `response.riesz_ade` / `StaticResponseDag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_riesz_ade_response_backdoor_static_response_dag() {
     route_replays_to_the_published_number(
@@ -4008,7 +4167,8 @@ fn replay_response_riesz_ade_response_backdoor_static_response_dag() {
     );
 }
 
-/// 24 supported cells: `response.backdoor` / `response.gam_derivative` / `StaticResponseDag`.
+/// The 24 supported cells of `response.backdoor` / `response.gam_derivative` / `StaticResponseDag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_gam_derivative_response_backdoor_static_response_dag() {
     route_completes_the_compiler_path(
@@ -4018,6 +4178,8 @@ fn compiler_path_response_gam_derivative_response_backdoor_static_response_dag()
     );
 }
 
+/// Every ninth supported cell of `response.backdoor` / `response.gam_derivative` / `StaticResponseDag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_gam_derivative_response_backdoor_static_response_dag() {
     route_replays_to_the_published_number(
@@ -4027,23 +4189,29 @@ fn replay_response_gam_derivative_response_backdoor_static_response_dag() {
     );
 }
 
-/// 20 supported cells: `gcm.parametric` / `gcm.fit` / `GcmDag`.
+/// The 20 supported cells of `gcm.parametric` / `gcm.fit` / `GcmDag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_fit_gcm_parametric_gcm_dag() {
     route_completes_the_compiler_path("gcm.parametric", "gcm.fit", "GcmDag");
 }
 
+/// Every ninth supported cell of `gcm.parametric` / `gcm.fit` / `GcmDag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_gcm_fit_gcm_parametric_gcm_dag() {
     route_replays_to_the_published_number("gcm.parametric", "gcm.fit", "GcmDag");
 }
 
-/// 1 supported cell: `generalized.adjustment` / `cell.aipw` / `CodeterminedJoint`.
+/// The 1 supported cell of `generalized.adjustment` / `cell.aipw` / `CodeterminedJoint` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_cell_aipw_generalized_adjustment_codetermined_joint() {
     route_completes_the_compiler_path("generalized.adjustment", "cell.aipw", "CodeterminedJoint");
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `cell.aipw` / `CodeterminedJoint`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_cell_aipw_generalized_adjustment_codetermined_joint() {
     route_replays_to_the_published_number(
@@ -4053,23 +4221,29 @@ fn replay_cell_aipw_generalized_adjustment_codetermined_joint() {
     );
 }
 
-/// 1 supported cell: `generalized.adjustment` / `aipw` / `StaticAteMixed`.
+/// The 1 supported cell of `generalized.adjustment` / `aipw` / `StaticAteMixed` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_aipw_generalized_adjustment_static_ate_mixed() {
     route_completes_the_compiler_path("generalized.adjustment", "aipw", "StaticAteMixed");
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `aipw` / `StaticAteMixed`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_aipw_generalized_adjustment_static_ate_mixed() {
     route_replays_to_the_published_number("generalized.adjustment", "aipw", "StaticAteMixed");
 }
 
-/// 1 supported cell: `generalized.adjustment` / `bayesian.gcomp` / `StaticAteMixed`.
+/// The 1 supported cell of `generalized.adjustment` / `bayesian.gcomp` / `StaticAteMixed` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_bayesian_gcomp_generalized_adjustment_static_ate_mixed() {
     route_completes_the_compiler_path("generalized.adjustment", "bayesian.gcomp", "StaticAteMixed");
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `bayesian.gcomp` / `StaticAteMixed`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_bayesian_gcomp_generalized_adjustment_static_ate_mixed() {
     route_replays_to_the_published_number(
@@ -4079,7 +4253,8 @@ fn replay_bayesian_gcomp_generalized_adjustment_static_ate_mixed() {
     );
 }
 
-/// 36 supported cells: `generalized.adjustment` / `bayesian.temporal.gcomp` / `TemporalEffectClass`.
+/// The 36 supported cells of `generalized.adjustment` / `bayesian.temporal.gcomp` / `TemporalEffectClass` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_bayesian_temporal_gcomp_generalized_adjustment_temporal_effect_class() {
     route_completes_the_compiler_path(
@@ -4089,6 +4264,8 @@ fn compiler_path_bayesian_temporal_gcomp_generalized_adjustment_temporal_effect_
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `bayesian.temporal.gcomp` / `TemporalEffectClass`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_bayesian_temporal_gcomp_generalized_adjustment_temporal_effect_class() {
     route_replays_to_the_published_number(
@@ -4098,7 +4275,8 @@ fn replay_bayesian_temporal_gcomp_generalized_adjustment_temporal_effect_class()
     );
 }
 
-/// 96 supported cells: `generalized.adjustment` / `response.temporal.bayesian` / `TemporalResponseClass`.
+/// The 96 supported cells of `generalized.adjustment` / `response.temporal.bayesian` / `TemporalResponseClass` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_temporal_bayesian_generalized_adjustment_temporal_response_class() {
     route_completes_the_compiler_path(
@@ -4108,6 +4286,8 @@ fn compiler_path_response_temporal_bayesian_generalized_adjustment_temporal_resp
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `response.temporal.bayesian` / `TemporalResponseClass`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_temporal_bayesian_generalized_adjustment_temporal_response_class() {
     route_replays_to_the_published_number(
@@ -4117,7 +4297,8 @@ fn replay_response_temporal_bayesian_generalized_adjustment_temporal_response_cl
     );
 }
 
-/// 6 supported cells: `generalized.adjustment` / `temporal.mediation.bayesian` / `TemporalMediationCpdag`.
+/// The 6 supported cells of `generalized.adjustment` / `temporal.mediation.bayesian` / `TemporalMediationCpdag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_temporal_mediation_bayesian_generalized_adjustment_temporal_mediation_cpdag() {
     route_completes_the_compiler_path(
@@ -4127,6 +4308,8 @@ fn compiler_path_temporal_mediation_bayesian_generalized_adjustment_temporal_med
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `temporal.mediation.bayesian` / `TemporalMediationCpdag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_temporal_mediation_bayesian_generalized_adjustment_temporal_mediation_cpdag() {
     route_replays_to_the_published_number(
@@ -4136,7 +4319,8 @@ fn replay_temporal_mediation_bayesian_generalized_adjustment_temporal_mediation_
     );
 }
 
-/// 3 supported cells: `backdoor.adjustment` / `conditional.linear.adjustment` / `GraphPosteriorConditionalEffect`.
+/// The 3 supported cells of `backdoor.adjustment` / `conditional.linear.adjustment` / `GraphPosteriorConditionalEffect` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_conditional_linear_adjustment_backdoor_adjustment_graph_posterior_conditional_effect()
  {
@@ -4147,6 +4331,8 @@ fn compiler_path_conditional_linear_adjustment_backdoor_adjustment_graph_posteri
     );
 }
 
+/// Every ninth supported cell of `backdoor.adjustment` / `conditional.linear.adjustment` / `GraphPosteriorConditionalEffect`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_conditional_linear_adjustment_backdoor_adjustment_graph_posterior_conditional_effect() {
     route_replays_to_the_published_number(
@@ -4156,7 +4342,8 @@ fn replay_conditional_linear_adjustment_backdoor_adjustment_graph_posterior_cond
     );
 }
 
-/// 3 supported cells: `backdoor.adjustment` / `conditional.bayesian` / `GraphPosteriorConditionalEffect`.
+/// The 3 supported cells of `backdoor.adjustment` / `conditional.bayesian` / `GraphPosteriorConditionalEffect` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_conditional_bayesian_backdoor_adjustment_graph_posterior_conditional_effect() {
     route_completes_the_compiler_path(
@@ -4166,6 +4353,8 @@ fn compiler_path_conditional_bayesian_backdoor_adjustment_graph_posterior_condit
     );
 }
 
+/// Every ninth supported cell of `backdoor.adjustment` / `conditional.bayesian` / `GraphPosteriorConditionalEffect`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_conditional_bayesian_backdoor_adjustment_graph_posterior_conditional_effect() {
     route_replays_to_the_published_number(
@@ -4175,12 +4364,15 @@ fn replay_conditional_bayesian_backdoor_adjustment_graph_posterior_conditional_e
     );
 }
 
-/// 48 supported cells: `general.id` / `functional.distribution` / `DistributionMixed`.
+/// The 48 supported cells of `general.id` / `functional.distribution` / `DistributionMixed` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_functional_distribution_general_id_distribution_mixed() {
     route_completes_the_compiler_path("general.id", "functional.distribution", "DistributionMixed");
 }
 
+/// Every ninth supported cell of `general.id` / `functional.distribution` / `DistributionMixed`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_functional_distribution_general_id_distribution_mixed() {
     route_replays_to_the_published_number(
@@ -4190,18 +4382,22 @@ fn replay_functional_distribution_general_id_distribution_mixed() {
     );
 }
 
-/// 48 supported cells: `general.id` / `functional.effect` / `MixedAdmgResponse`.
+/// The 48 supported cells of `general.id` / `functional.effect` / `MixedAdmgResponse` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_functional_effect_general_id_mixed_admg_response() {
     route_completes_the_compiler_path("general.id", "functional.effect", "MixedAdmgResponse");
 }
 
+/// Every ninth supported cell of `general.id` / `functional.effect` / `MixedAdmgResponse`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_functional_effect_general_id_mixed_admg_response() {
     route_replays_to_the_published_number("general.id", "functional.effect", "MixedAdmgResponse");
 }
 
-/// 6 supported cells: `temporal.mediation` / `temporal.mediation` / `GraphPosteriorTemporalMediation`.
+/// The 6 supported cells of `temporal.mediation` / `temporal.mediation` / `GraphPosteriorTemporalMediation` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_temporal_mediation_temporal_mediation_graph_posterior_temporal_mediation() {
     route_completes_the_compiler_path(
@@ -4211,6 +4407,8 @@ fn compiler_path_temporal_mediation_temporal_mediation_graph_posterior_temporal_
     );
 }
 
+/// Every ninth supported cell of `temporal.mediation` / `temporal.mediation` / `GraphPosteriorTemporalMediation`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_temporal_mediation_temporal_mediation_graph_posterior_temporal_mediation() {
     route_replays_to_the_published_number(
@@ -4220,56 +4418,71 @@ fn replay_temporal_mediation_temporal_mediation_graph_posterior_temporal_mediati
     );
 }
 
-/// 6 supported cells: `gcm.parametric` / `gcm.fit.bayesian` / `GcmDag`.
+/// The 6 supported cells of `gcm.parametric` / `gcm.fit.bayesian` / `GcmDag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_fit_bayesian_gcm_parametric_gcm_dag() {
     route_completes_the_compiler_path("gcm.parametric", "gcm.fit.bayesian", "GcmDag");
 }
 
+/// Every ninth supported cell of `gcm.parametric` / `gcm.fit.bayesian` / `GcmDag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_gcm_fit_bayesian_gcm_parametric_gcm_dag() {
     route_replays_to_the_published_number("gcm.parametric", "gcm.fit.bayesian", "GcmDag");
 }
 
-/// 2 supported cells: `gcm.parametric` / `gcm.attribution.bayesian` / `GcmDag`.
+/// The 2 supported cells of `gcm.parametric` / `gcm.attribution.bayesian` / `GcmDag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_attribution_bayesian_gcm_parametric_gcm_dag() {
     route_completes_the_compiler_path("gcm.parametric", "gcm.attribution.bayesian", "GcmDag");
 }
 
+/// Every ninth supported cell of `gcm.parametric` / `gcm.attribution.bayesian` / `GcmDag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_gcm_attribution_bayesian_gcm_parametric_gcm_dag() {
     route_replays_to_the_published_number("gcm.parametric", "gcm.attribution.bayesian", "GcmDag");
 }
 
-/// 8 supported cells: `gcm.parametric` / `gcm.fit` / `GcmTemporal`.
+/// The 8 supported cells of `gcm.parametric` / `gcm.fit` / `GcmTemporal` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_fit_gcm_parametric_gcm_temporal() {
     route_completes_the_compiler_path("gcm.parametric", "gcm.fit", "GcmTemporal");
 }
 
+/// Every ninth supported cell of `gcm.parametric` / `gcm.fit` / `GcmTemporal`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_gcm_fit_gcm_parametric_gcm_temporal() {
     route_replays_to_the_published_number("gcm.parametric", "gcm.fit", "GcmTemporal");
 }
 
-/// 6 supported cells: `gcm.parametric` / `gcm.fit.bayesian` / `GcmTemporal`.
+/// The 6 supported cells of `gcm.parametric` / `gcm.fit.bayesian` / `GcmTemporal` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_fit_bayesian_gcm_parametric_gcm_temporal() {
     route_completes_the_compiler_path("gcm.parametric", "gcm.fit.bayesian", "GcmTemporal");
 }
 
+/// Every ninth supported cell of `gcm.parametric` / `gcm.fit.bayesian` / `GcmTemporal`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_gcm_fit_bayesian_gcm_parametric_gcm_temporal() {
     route_replays_to_the_published_number("gcm.parametric", "gcm.fit.bayesian", "GcmTemporal");
 }
 
-/// 2 supported cells: `gcm.parametric` / `gcm.attribution.bayesian` / `GcmTemporal`.
+/// The 2 supported cells of `gcm.parametric` / `gcm.attribution.bayesian` / `GcmTemporal` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_attribution_bayesian_gcm_parametric_gcm_temporal() {
     route_completes_the_compiler_path("gcm.parametric", "gcm.attribution.bayesian", "GcmTemporal");
 }
 
+/// Every ninth supported cell of `gcm.parametric` / `gcm.attribution.bayesian` / `GcmTemporal`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_gcm_attribution_bayesian_gcm_parametric_gcm_temporal() {
     route_replays_to_the_published_number(
@@ -4279,62 +4492,78 @@ fn replay_gcm_attribution_bayesian_gcm_parametric_gcm_temporal() {
     );
 }
 
-/// 32 supported cells: `gcm.parametric` / `gcm.fit` / `GcmClass`.
+/// The 32 supported cells of `gcm.parametric` / `gcm.fit` / `GcmClass` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_fit_gcm_parametric_gcm_class() {
     route_completes_the_compiler_path("gcm.parametric", "gcm.fit", "GcmClass");
 }
 
+/// Every ninth supported cell of `gcm.parametric` / `gcm.fit` / `GcmClass`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_gcm_fit_gcm_parametric_gcm_class() {
     route_replays_to_the_published_number("gcm.parametric", "gcm.fit", "GcmClass");
 }
 
-/// 24 supported cells: `gcm.parametric` / `gcm.fit.bayesian` / `GcmClass`.
+/// The 24 supported cells of `gcm.parametric` / `gcm.fit.bayesian` / `GcmClass` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_fit_bayesian_gcm_parametric_gcm_class() {
     route_completes_the_compiler_path("gcm.parametric", "gcm.fit.bayesian", "GcmClass");
 }
 
+/// Every ninth supported cell of `gcm.parametric` / `gcm.fit.bayesian` / `GcmClass`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_gcm_fit_bayesian_gcm_parametric_gcm_class() {
     route_replays_to_the_published_number("gcm.parametric", "gcm.fit.bayesian", "GcmClass");
 }
 
-/// 8 supported cells: `gcm.parametric` / `gcm.attribution.bayesian` / `GcmClass`.
+/// The 8 supported cells of `gcm.parametric` / `gcm.attribution.bayesian` / `GcmClass` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_attribution_bayesian_gcm_parametric_gcm_class() {
     route_completes_the_compiler_path("gcm.parametric", "gcm.attribution.bayesian", "GcmClass");
 }
 
+/// Every ninth supported cell of `gcm.parametric` / `gcm.attribution.bayesian` / `GcmClass`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_gcm_attribution_bayesian_gcm_parametric_gcm_class() {
     route_replays_to_the_published_number("gcm.parametric", "gcm.attribution.bayesian", "GcmClass");
 }
 
-/// 16 supported cells: `gcm.parametric` / `gcm.fit` / `GcmTemporalClass`.
+/// The 16 supported cells of `gcm.parametric` / `gcm.fit` / `GcmTemporalClass` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_fit_gcm_parametric_gcm_temporal_class() {
     route_completes_the_compiler_path("gcm.parametric", "gcm.fit", "GcmTemporalClass");
 }
 
+/// Every ninth supported cell of `gcm.parametric` / `gcm.fit` / `GcmTemporalClass`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_gcm_fit_gcm_parametric_gcm_temporal_class() {
     route_replays_to_the_published_number("gcm.parametric", "gcm.fit", "GcmTemporalClass");
 }
 
-/// 12 supported cells: `gcm.parametric` / `gcm.fit.bayesian` / `GcmTemporalClass`.
+/// The 12 supported cells of `gcm.parametric` / `gcm.fit.bayesian` / `GcmTemporalClass` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_fit_bayesian_gcm_parametric_gcm_temporal_class() {
     route_completes_the_compiler_path("gcm.parametric", "gcm.fit.bayesian", "GcmTemporalClass");
 }
 
+/// Every ninth supported cell of `gcm.parametric` / `gcm.fit.bayesian` / `GcmTemporalClass`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_gcm_fit_bayesian_gcm_parametric_gcm_temporal_class() {
     route_replays_to_the_published_number("gcm.parametric", "gcm.fit.bayesian", "GcmTemporalClass");
 }
 
-/// 4 supported cells: `gcm.parametric` / `gcm.attribution.bayesian` / `GcmTemporalClass`.
+/// The 4 supported cells of `gcm.parametric` / `gcm.attribution.bayesian` / `GcmTemporalClass` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_attribution_bayesian_gcm_parametric_gcm_temporal_class() {
     route_completes_the_compiler_path(
@@ -4344,6 +4573,8 @@ fn compiler_path_gcm_attribution_bayesian_gcm_parametric_gcm_temporal_class() {
     );
 }
 
+/// Every ninth supported cell of `gcm.parametric` / `gcm.attribution.bayesian` / `GcmTemporalClass`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_gcm_attribution_bayesian_gcm_parametric_gcm_temporal_class() {
     route_replays_to_the_published_number(
@@ -4353,18 +4584,22 @@ fn replay_gcm_attribution_bayesian_gcm_parametric_gcm_temporal_class() {
     );
 }
 
-/// 44 supported cells: `gcm.parametric` / `gcm.fit` / `GraphPosteriorCrossWorld`.
+/// The 44 supported cells of `gcm.parametric` / `gcm.fit` / `GraphPosteriorCrossWorld` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_fit_gcm_parametric_graph_posterior_cross_world() {
     route_completes_the_compiler_path("gcm.parametric", "gcm.fit", "GraphPosteriorCrossWorld");
 }
 
+/// Every ninth supported cell of `gcm.parametric` / `gcm.fit` / `GraphPosteriorCrossWorld`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_gcm_fit_gcm_parametric_graph_posterior_cross_world() {
     route_replays_to_the_published_number("gcm.parametric", "gcm.fit", "GraphPosteriorCrossWorld");
 }
 
-/// 24 supported cells: `gcm.parametric` / `gcm.fit.bayesian` / `GraphPosteriorCrossWorld`.
+/// The 24 supported cells of `gcm.parametric` / `gcm.fit.bayesian` / `GraphPosteriorCrossWorld` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_fit_bayesian_gcm_parametric_graph_posterior_cross_world() {
     route_completes_the_compiler_path(
@@ -4374,6 +4609,8 @@ fn compiler_path_gcm_fit_bayesian_gcm_parametric_graph_posterior_cross_world() {
     );
 }
 
+/// Every ninth supported cell of `gcm.parametric` / `gcm.fit.bayesian` / `GraphPosteriorCrossWorld`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_gcm_fit_bayesian_gcm_parametric_graph_posterior_cross_world() {
     route_replays_to_the_published_number(
@@ -4383,7 +4620,8 @@ fn replay_gcm_fit_bayesian_gcm_parametric_graph_posterior_cross_world() {
     );
 }
 
-/// 8 supported cells: `gcm.parametric` / `gcm.attribution.bayesian` / `GraphPosteriorCrossWorld`.
+/// The 8 supported cells of `gcm.parametric` / `gcm.attribution.bayesian` / `GraphPosteriorCrossWorld` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_attribution_bayesian_gcm_parametric_graph_posterior_cross_world() {
     route_completes_the_compiler_path(
@@ -4393,6 +4631,8 @@ fn compiler_path_gcm_attribution_bayesian_gcm_parametric_graph_posterior_cross_w
     );
 }
 
+/// Every ninth supported cell of `gcm.parametric` / `gcm.attribution.bayesian` / `GraphPosteriorCrossWorld`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_gcm_attribution_bayesian_gcm_parametric_graph_posterior_cross_world() {
     route_replays_to_the_published_number(
@@ -4402,18 +4642,22 @@ fn replay_gcm_attribution_bayesian_gcm_parametric_graph_posterior_cross_world() 
     );
 }
 
-/// 30 supported cells: `transport.sid` / `transport.trial_ipw` / `TransportMixed`.
+/// The 30 supported cells of `transport.sid` / `transport.trial_ipw` / `TransportMixed` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_transport_trial_ipw_transport_sid_transport_mixed() {
     route_completes_the_compiler_path("transport.sid", "transport.trial_ipw", "TransportMixed");
 }
 
+/// Every ninth supported cell of `transport.sid` / `transport.trial_ipw` / `TransportMixed`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_transport_trial_ipw_transport_sid_transport_mixed() {
     route_replays_to_the_published_number("transport.sid", "transport.trial_ipw", "TransportMixed");
 }
 
-/// 30 supported cells: `transport.sid` / `transport.trial_bayesian_bootstrap` / `TransportMixed`.
+/// The 30 supported cells of `transport.sid` / `transport.trial_bayesian_bootstrap` / `TransportMixed` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_transport_trial_bayesian_bootstrap_transport_sid_transport_mixed() {
     route_completes_the_compiler_path(
@@ -4423,6 +4667,8 @@ fn compiler_path_transport_trial_bayesian_bootstrap_transport_sid_transport_mixe
     );
 }
 
+/// Every ninth supported cell of `transport.sid` / `transport.trial_bayesian_bootstrap` / `TransportMixed`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_transport_trial_bayesian_bootstrap_transport_sid_transport_mixed() {
     route_replays_to_the_published_number(
@@ -4432,7 +4678,8 @@ fn replay_transport_trial_bayesian_bootstrap_transport_sid_transport_mixed() {
     );
 }
 
-/// 30 supported cells: `interference.design` / `interference.ht_hajek` / `InterferenceDag`.
+/// The 30 supported cells of `interference.design` / `interference.ht_hajek` / `InterferenceDag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_interference_ht_hajek_interference_design_interference_dag() {
     route_completes_the_compiler_path(
@@ -4442,6 +4689,8 @@ fn compiler_path_interference_ht_hajek_interference_design_interference_dag() {
     );
 }
 
+/// Every ninth supported cell of `interference.design` / `interference.ht_hajek` / `InterferenceDag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_interference_ht_hajek_interference_design_interference_dag() {
     route_replays_to_the_published_number(
@@ -4451,7 +4700,8 @@ fn replay_interference_ht_hajek_interference_design_interference_dag() {
     );
 }
 
-/// 6 supported cells: `generalized.adjustment` / `conditional.linear.adjustment` / `GraphPosteriorConditionalEffect`.
+/// The 6 supported cells of `generalized.adjustment` / `conditional.linear.adjustment` / `GraphPosteriorConditionalEffect` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_conditional_linear_adjustment_generalized_adjustment_graph_posterior_conditional_effect()
  {
@@ -4462,6 +4712,8 @@ fn compiler_path_conditional_linear_adjustment_generalized_adjustment_graph_post
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `conditional.linear.adjustment` / `GraphPosteriorConditionalEffect`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_conditional_linear_adjustment_generalized_adjustment_graph_posterior_conditional_effect()
 {
@@ -4472,7 +4724,8 @@ fn replay_conditional_linear_adjustment_generalized_adjustment_graph_posterior_c
     );
 }
 
-/// 6 supported cells: `generalized.adjustment` / `conditional.bayesian` / `GraphPosteriorConditionalEffect`.
+/// The 6 supported cells of `generalized.adjustment` / `conditional.bayesian` / `GraphPosteriorConditionalEffect` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_conditional_bayesian_generalized_adjustment_graph_posterior_conditional_effect() {
     route_completes_the_compiler_path(
@@ -4482,6 +4735,8 @@ fn compiler_path_conditional_bayesian_generalized_adjustment_graph_posterior_con
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `conditional.bayesian` / `GraphPosteriorConditionalEffect`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_conditional_bayesian_generalized_adjustment_graph_posterior_conditional_effect() {
     route_replays_to_the_published_number(
@@ -4491,7 +4746,8 @@ fn replay_conditional_bayesian_generalized_adjustment_graph_posterior_conditiona
     );
 }
 
-/// 42 supported cells: `generalized.adjustment` / `response.kennedy_dr` / `GraphPosteriorStaticResponse`.
+/// The 42 supported cells of `generalized.adjustment` / `response.kennedy_dr` / `GraphPosteriorStaticResponse` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_kennedy_dr_generalized_adjustment_graph_posterior_static_response() {
     route_completes_the_compiler_path(
@@ -4501,6 +4757,8 @@ fn compiler_path_response_kennedy_dr_generalized_adjustment_graph_posterior_stat
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `response.kennedy_dr` / `GraphPosteriorStaticResponse`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_kennedy_dr_generalized_adjustment_graph_posterior_static_response() {
     route_replays_to_the_published_number(
@@ -4510,7 +4768,8 @@ fn replay_response_kennedy_dr_generalized_adjustment_graph_posterior_static_resp
     );
 }
 
-/// 12 supported cells: `generalized.adjustment` / `response.bayesian` / `GraphPosteriorStaticResponse`.
+/// The 12 supported cells of `generalized.adjustment` / `response.bayesian` / `GraphPosteriorStaticResponse` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_bayesian_generalized_adjustment_graph_posterior_static_response() {
     route_completes_the_compiler_path(
@@ -4520,6 +4779,8 @@ fn compiler_path_response_bayesian_generalized_adjustment_graph_posterior_static
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `response.bayesian` / `GraphPosteriorStaticResponse`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_bayesian_generalized_adjustment_graph_posterior_static_response() {
     route_replays_to_the_published_number(
@@ -4529,7 +4790,8 @@ fn replay_response_bayesian_generalized_adjustment_graph_posterior_static_respon
     );
 }
 
-/// 6 supported cells: `generalized.adjustment` / `response.intervention_gcomp` / `GraphPosteriorStaticResponse`.
+/// The 6 supported cells of `generalized.adjustment` / `response.intervention_gcomp` / `GraphPosteriorStaticResponse` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_intervention_gcomp_generalized_adjustment_graph_posterior_static_response()
  {
@@ -4540,6 +4802,8 @@ fn compiler_path_response_intervention_gcomp_generalized_adjustment_graph_poster
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `response.intervention_gcomp` / `GraphPosteriorStaticResponse`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_intervention_gcomp_generalized_adjustment_graph_posterior_static_response() {
     route_replays_to_the_published_number(
@@ -4549,7 +4813,8 @@ fn replay_response_intervention_gcomp_generalized_adjustment_graph_posterior_sta
     );
 }
 
-/// 42 supported cells: `temporal.backdoor.unfolded` / `temporal.linear.adjustment` / `TemporalCrossWorldDag`.
+/// The 42 supported cells of `temporal.backdoor.unfolded` / `temporal.linear.adjustment` / `TemporalCrossWorldDag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_temporal_linear_adjustment_temporal_backdoor_unfolded_temporal_cross_world_dag() {
     route_completes_the_compiler_path(
@@ -4559,6 +4824,8 @@ fn compiler_path_temporal_linear_adjustment_temporal_backdoor_unfolded_temporal_
     );
 }
 
+/// Every ninth supported cell of `temporal.backdoor.unfolded` / `temporal.linear.adjustment` / `TemporalCrossWorldDag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_temporal_linear_adjustment_temporal_backdoor_unfolded_temporal_cross_world_dag() {
     route_replays_to_the_published_number(
@@ -4568,7 +4835,8 @@ fn replay_temporal_linear_adjustment_temporal_backdoor_unfolded_temporal_cross_w
     );
 }
 
-/// 6 supported cells: `temporal.backdoor.unfolded` / `bayesian.temporal.gcomp` / `TemporalCrossWorldDag`.
+/// The 6 supported cells of `temporal.backdoor.unfolded` / `bayesian.temporal.gcomp` / `TemporalCrossWorldDag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_bayesian_temporal_gcomp_temporal_backdoor_unfolded_temporal_cross_world_dag() {
     route_completes_the_compiler_path(
@@ -4578,6 +4846,8 @@ fn compiler_path_bayesian_temporal_gcomp_temporal_backdoor_unfolded_temporal_cro
     );
 }
 
+/// Every ninth supported cell of `temporal.backdoor.unfolded` / `bayesian.temporal.gcomp` / `TemporalCrossWorldDag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_bayesian_temporal_gcomp_temporal_backdoor_unfolded_temporal_cross_world_dag() {
     route_replays_to_the_published_number(
@@ -4587,7 +4857,8 @@ fn replay_bayesian_temporal_gcomp_temporal_backdoor_unfolded_temporal_cross_worl
     );
 }
 
-/// 96 supported cells: `generalized.adjustment` / `temporal.linear.adjustment` / `TemporalCrossWorldClass`.
+/// The 96 supported cells of `generalized.adjustment` / `temporal.linear.adjustment` / `TemporalCrossWorldClass` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_temporal_linear_adjustment_generalized_adjustment_temporal_cross_world_class() {
     route_completes_the_compiler_path(
@@ -4597,6 +4868,8 @@ fn compiler_path_temporal_linear_adjustment_generalized_adjustment_temporal_cros
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `temporal.linear.adjustment` / `TemporalCrossWorldClass`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_temporal_linear_adjustment_generalized_adjustment_temporal_cross_world_class() {
     route_replays_to_the_published_number(
@@ -4606,7 +4879,8 @@ fn replay_temporal_linear_adjustment_generalized_adjustment_temporal_cross_world
     );
 }
 
-/// 24 supported cells: `generalized.adjustment` / `temporal.linear.adjustment` / `GraphPosteriorTemporalEffect`.
+/// The 24 supported cells of `generalized.adjustment` / `temporal.linear.adjustment` / `GraphPosteriorTemporalEffect` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_temporal_linear_adjustment_generalized_adjustment_graph_posterior_temporal_effect()
 {
@@ -4617,6 +4891,8 @@ fn compiler_path_temporal_linear_adjustment_generalized_adjustment_graph_posteri
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `temporal.linear.adjustment` / `GraphPosteriorTemporalEffect`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_temporal_linear_adjustment_generalized_adjustment_graph_posterior_temporal_effect() {
     route_replays_to_the_published_number(
@@ -4626,7 +4902,8 @@ fn replay_temporal_linear_adjustment_generalized_adjustment_graph_posterior_temp
     );
 }
 
-/// 48 supported cells: `generalized.adjustment` / `temporal.linear.adjustment` / `GraphPosteriorCrossWorld`.
+/// The 48 supported cells of `generalized.adjustment` / `temporal.linear.adjustment` / `GraphPosteriorCrossWorld` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_temporal_linear_adjustment_generalized_adjustment_graph_posterior_cross_world() {
     route_completes_the_compiler_path(
@@ -4636,6 +4913,8 @@ fn compiler_path_temporal_linear_adjustment_generalized_adjustment_graph_posteri
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `temporal.linear.adjustment` / `GraphPosteriorCrossWorld`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_temporal_linear_adjustment_generalized_adjustment_graph_posterior_cross_world() {
     route_replays_to_the_published_number(
@@ -4645,7 +4924,8 @@ fn replay_temporal_linear_adjustment_generalized_adjustment_graph_posterior_cros
     );
 }
 
-/// 72 supported cells: `path_specific.natural` / `functional.effect` / `PathSpecificMixed`.
+/// The 72 supported cells of `path_specific.natural` / `functional.effect` / `PathSpecificMixed` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_functional_effect_path_specific_natural_path_specific_mixed() {
     route_completes_the_compiler_path(
@@ -4655,6 +4935,8 @@ fn compiler_path_functional_effect_path_specific_natural_path_specific_mixed() {
     );
 }
 
+/// Every ninth supported cell of `path_specific.natural` / `functional.effect` / `PathSpecificMixed`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_functional_effect_path_specific_natural_path_specific_mixed() {
     route_replays_to_the_published_number(
@@ -4664,7 +4946,8 @@ fn replay_functional_effect_path_specific_natural_path_specific_mixed() {
     );
 }
 
-/// 36 supported cells: `path_specific.natural` / `functional.effect` / `PathSpecificCpdag`.
+/// The 36 supported cells of `path_specific.natural` / `functional.effect` / `PathSpecificCpdag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_functional_effect_path_specific_natural_path_specific_cpdag() {
     route_completes_the_compiler_path(
@@ -4674,6 +4957,8 @@ fn compiler_path_functional_effect_path_specific_natural_path_specific_cpdag() {
     );
 }
 
+/// Every ninth supported cell of `path_specific.natural` / `functional.effect` / `PathSpecificCpdag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_functional_effect_path_specific_natural_path_specific_cpdag() {
     route_replays_to_the_published_number(
@@ -4683,7 +4968,8 @@ fn replay_functional_effect_path_specific_natural_path_specific_cpdag() {
     );
 }
 
-/// 36 supported cells: `path_specific.natural` / `functional.effect` / `PathSpecificPag`.
+/// The 36 supported cells of `path_specific.natural` / `functional.effect` / `PathSpecificPag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_functional_effect_path_specific_natural_path_specific_pag() {
     route_completes_the_compiler_path(
@@ -4693,6 +4979,8 @@ fn compiler_path_functional_effect_path_specific_natural_path_specific_pag() {
     );
 }
 
+/// Every ninth supported cell of `path_specific.natural` / `functional.effect` / `PathSpecificPag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_functional_effect_path_specific_natural_path_specific_pag() {
     route_replays_to_the_published_number(
@@ -4702,7 +4990,8 @@ fn replay_functional_effect_path_specific_natural_path_specific_pag() {
     );
 }
 
-/// 1 supported cell: `generalized.adjustment` / `response.bayesian` / `CodeterminedJoint`.
+/// The 1 supported cell of `generalized.adjustment` / `response.bayesian` / `CodeterminedJoint` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_bayesian_generalized_adjustment_codetermined_joint() {
     route_completes_the_compiler_path(
@@ -4712,6 +5001,8 @@ fn compiler_path_response_bayesian_generalized_adjustment_codetermined_joint() {
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `response.bayesian` / `CodeterminedJoint`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_bayesian_generalized_adjustment_codetermined_joint() {
     route_replays_to_the_published_number(
@@ -4721,7 +5012,8 @@ fn replay_response_bayesian_generalized_adjustment_codetermined_joint() {
     );
 }
 
-/// 12 supported cells: `general.id` / `functional.effect` / `GraphPosteriorConditionalEffect`.
+/// The 12 supported cells of `general.id` / `functional.effect` / `GraphPosteriorConditionalEffect` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_functional_effect_general_id_graph_posterior_conditional_effect() {
     route_completes_the_compiler_path(
@@ -4731,6 +5023,8 @@ fn compiler_path_functional_effect_general_id_graph_posterior_conditional_effect
     );
 }
 
+/// Every ninth supported cell of `general.id` / `functional.effect` / `GraphPosteriorConditionalEffect`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_functional_effect_general_id_graph_posterior_conditional_effect() {
     route_replays_to_the_published_number(
@@ -4740,7 +5034,8 @@ fn replay_functional_effect_general_id_graph_posterior_conditional_effect() {
     );
 }
 
-/// 14 supported cells: `general.id` / `functional.effect` / `GraphPosteriorCrossWorld`.
+/// The 14 supported cells of `general.id` / `functional.effect` / `GraphPosteriorCrossWorld` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_functional_effect_general_id_graph_posterior_cross_world() {
     route_completes_the_compiler_path(
@@ -4750,6 +5045,8 @@ fn compiler_path_functional_effect_general_id_graph_posterior_cross_world() {
     );
 }
 
+/// Every ninth supported cell of `general.id` / `functional.effect` / `GraphPosteriorCrossWorld`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_functional_effect_general_id_graph_posterior_cross_world() {
     route_replays_to_the_published_number(
@@ -4759,7 +5056,8 @@ fn replay_functional_effect_general_id_graph_posterior_cross_world() {
     );
 }
 
-/// 12 supported cells: `generalized.adjustment` / `response.riesz_ade` / `GraphPosteriorStaticResponse`.
+/// The 12 supported cells of `generalized.adjustment` / `response.riesz_ade` / `GraphPosteriorStaticResponse` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_riesz_ade_generalized_adjustment_graph_posterior_static_response() {
     route_completes_the_compiler_path(
@@ -4769,6 +5067,8 @@ fn compiler_path_response_riesz_ade_generalized_adjustment_graph_posterior_stati
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `response.riesz_ade` / `GraphPosteriorStaticResponse`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_riesz_ade_generalized_adjustment_graph_posterior_static_response() {
     route_replays_to_the_published_number(
@@ -4778,7 +5078,8 @@ fn replay_response_riesz_ade_generalized_adjustment_graph_posterior_static_respo
     );
 }
 
-/// 18 supported cells: `response.backdoor` / `response.riesz_ade` / `GraphPosteriorStaticResponse`.
+/// The 18 supported cells of `response.backdoor` / `response.riesz_ade` / `GraphPosteriorStaticResponse` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_riesz_ade_response_backdoor_graph_posterior_static_response() {
     route_completes_the_compiler_path(
@@ -4788,6 +5089,8 @@ fn compiler_path_response_riesz_ade_response_backdoor_graph_posterior_static_res
     );
 }
 
+/// Every ninth supported cell of `response.backdoor` / `response.riesz_ade` / `GraphPosteriorStaticResponse`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_riesz_ade_response_backdoor_graph_posterior_static_response() {
     route_replays_to_the_published_number(
@@ -4797,7 +5100,8 @@ fn replay_response_riesz_ade_response_backdoor_graph_posterior_static_response()
     );
 }
 
-/// 24 supported cells: `generalized.adjustment` / `response.gam_derivative` / `GraphPosteriorStaticResponse`.
+/// The 24 supported cells of `generalized.adjustment` / `response.gam_derivative` / `GraphPosteriorStaticResponse` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_gam_derivative_generalized_adjustment_graph_posterior_static_response() {
     route_completes_the_compiler_path(
@@ -4807,6 +5111,8 @@ fn compiler_path_response_gam_derivative_generalized_adjustment_graph_posterior_
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `response.gam_derivative` / `GraphPosteriorStaticResponse`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_gam_derivative_generalized_adjustment_graph_posterior_static_response() {
     route_replays_to_the_published_number(
@@ -4816,7 +5122,8 @@ fn replay_response_gam_derivative_generalized_adjustment_graph_posterior_static_
     );
 }
 
-/// 36 supported cells: `response.backdoor` / `response.gam_derivative` / `GraphPosteriorStaticResponse`.
+/// The 36 supported cells of `response.backdoor` / `response.gam_derivative` / `GraphPosteriorStaticResponse` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_gam_derivative_response_backdoor_graph_posterior_static_response() {
     route_completes_the_compiler_path(
@@ -4826,6 +5133,8 @@ fn compiler_path_response_gam_derivative_response_backdoor_graph_posterior_stati
     );
 }
 
+/// Every ninth supported cell of `response.backdoor` / `response.gam_derivative` / `GraphPosteriorStaticResponse`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_gam_derivative_response_backdoor_graph_posterior_static_response() {
     route_replays_to_the_published_number(
@@ -4835,7 +5144,8 @@ fn replay_response_gam_derivative_response_backdoor_graph_posterior_static_respo
     );
 }
 
-/// 36 supported cells: `generalized.adjustment` / `temporal.response.gcomp` / `TemporalResponseAdmg`.
+/// The 36 supported cells of `generalized.adjustment` / `temporal.response.gcomp` / `TemporalResponseAdmg` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_temporal_response_gcomp_generalized_adjustment_temporal_response_admg() {
     route_completes_the_compiler_path(
@@ -4845,6 +5155,8 @@ fn compiler_path_temporal_response_gcomp_generalized_adjustment_temporal_respons
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `temporal.response.gcomp` / `TemporalResponseAdmg`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_temporal_response_gcomp_generalized_adjustment_temporal_response_admg() {
     route_replays_to_the_published_number(
@@ -4854,7 +5166,8 @@ fn replay_temporal_response_gcomp_generalized_adjustment_temporal_response_admg(
     );
 }
 
-/// 36 supported cells: `generalized.adjustment` / `response.temporal.bayesian` / `TemporalResponseAdmg`.
+/// The 36 supported cells of `generalized.adjustment` / `response.temporal.bayesian` / `TemporalResponseAdmg` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_temporal_bayesian_generalized_adjustment_temporal_response_admg() {
     route_completes_the_compiler_path(
@@ -4864,6 +5177,8 @@ fn compiler_path_response_temporal_bayesian_generalized_adjustment_temporal_resp
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `response.temporal.bayesian` / `TemporalResponseAdmg`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_temporal_bayesian_generalized_adjustment_temporal_response_admg() {
     route_replays_to_the_published_number(
@@ -4873,7 +5188,8 @@ fn replay_response_temporal_bayesian_generalized_adjustment_temporal_response_ad
     );
 }
 
-/// 36 supported cells: `generalized.adjustment` / `response.kennedy_dr` / `MixedAdmgResponse`.
+/// The 36 supported cells of `generalized.adjustment` / `response.kennedy_dr` / `MixedAdmgResponse` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_kennedy_dr_generalized_adjustment_mixed_admg_response() {
     route_completes_the_compiler_path(
@@ -4883,6 +5199,8 @@ fn compiler_path_response_kennedy_dr_generalized_adjustment_mixed_admg_response(
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `response.kennedy_dr` / `MixedAdmgResponse`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_kennedy_dr_generalized_adjustment_mixed_admg_response() {
     route_replays_to_the_published_number(
@@ -4892,7 +5210,8 @@ fn replay_response_kennedy_dr_generalized_adjustment_mixed_admg_response() {
     );
 }
 
-/// 12 supported cells: `generalized.adjustment` / `response.riesz_ade` / `StaticResponseCpdag`.
+/// The 12 supported cells of `generalized.adjustment` / `response.riesz_ade` / `StaticResponseCpdag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_riesz_ade_generalized_adjustment_static_response_cpdag() {
     route_completes_the_compiler_path(
@@ -4902,6 +5221,8 @@ fn compiler_path_response_riesz_ade_generalized_adjustment_static_response_cpdag
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `response.riesz_ade` / `StaticResponseCpdag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_riesz_ade_generalized_adjustment_static_response_cpdag() {
     route_replays_to_the_published_number(
@@ -4911,7 +5232,8 @@ fn replay_response_riesz_ade_generalized_adjustment_static_response_cpdag() {
     );
 }
 
-/// 12 supported cells: `generalized.adjustment` / `response.riesz_ade` / `StaticResponsePag`.
+/// The 12 supported cells of `generalized.adjustment` / `response.riesz_ade` / `StaticResponsePag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_riesz_ade_generalized_adjustment_static_response_pag() {
     route_completes_the_compiler_path(
@@ -4921,6 +5243,8 @@ fn compiler_path_response_riesz_ade_generalized_adjustment_static_response_pag()
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `response.riesz_ade` / `StaticResponsePag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_riesz_ade_generalized_adjustment_static_response_pag() {
     route_replays_to_the_published_number(
@@ -4930,7 +5254,8 @@ fn replay_response_riesz_ade_generalized_adjustment_static_response_pag() {
     );
 }
 
-/// 12 supported cells: `generalized.adjustment` / `response.riesz_ade` / `MixedAdmgResponse`.
+/// The 12 supported cells of `generalized.adjustment` / `response.riesz_ade` / `MixedAdmgResponse` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_riesz_ade_generalized_adjustment_mixed_admg_response() {
     route_completes_the_compiler_path(
@@ -4940,6 +5265,8 @@ fn compiler_path_response_riesz_ade_generalized_adjustment_mixed_admg_response()
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `response.riesz_ade` / `MixedAdmgResponse`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_riesz_ade_generalized_adjustment_mixed_admg_response() {
     route_replays_to_the_published_number(
@@ -4949,7 +5276,8 @@ fn replay_response_riesz_ade_generalized_adjustment_mixed_admg_response() {
     );
 }
 
-/// 24 supported cells: `generalized.adjustment` / `response.gam_derivative` / `StaticResponseCpdag`.
+/// The 24 supported cells of `generalized.adjustment` / `response.gam_derivative` / `StaticResponseCpdag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_gam_derivative_generalized_adjustment_static_response_cpdag() {
     route_completes_the_compiler_path(
@@ -4959,6 +5287,8 @@ fn compiler_path_response_gam_derivative_generalized_adjustment_static_response_
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `response.gam_derivative` / `StaticResponseCpdag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_gam_derivative_generalized_adjustment_static_response_cpdag() {
     route_replays_to_the_published_number(
@@ -4968,7 +5298,8 @@ fn replay_response_gam_derivative_generalized_adjustment_static_response_cpdag()
     );
 }
 
-/// 24 supported cells: `generalized.adjustment` / `response.gam_derivative` / `StaticResponsePag`.
+/// The 24 supported cells of `generalized.adjustment` / `response.gam_derivative` / `StaticResponsePag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_gam_derivative_generalized_adjustment_static_response_pag() {
     route_completes_the_compiler_path(
@@ -4978,6 +5309,8 @@ fn compiler_path_response_gam_derivative_generalized_adjustment_static_response_
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `response.gam_derivative` / `StaticResponsePag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_gam_derivative_generalized_adjustment_static_response_pag() {
     route_replays_to_the_published_number(
@@ -4987,7 +5320,8 @@ fn replay_response_gam_derivative_generalized_adjustment_static_response_pag() {
     );
 }
 
-/// 24 supported cells: `generalized.adjustment` / `response.gam_derivative` / `MixedAdmgResponse`.
+/// The 24 supported cells of `generalized.adjustment` / `response.gam_derivative` / `MixedAdmgResponse` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_response_gam_derivative_generalized_adjustment_mixed_admg_response() {
     route_completes_the_compiler_path(
@@ -4997,6 +5331,8 @@ fn compiler_path_response_gam_derivative_generalized_adjustment_mixed_admg_respo
     );
 }
 
+/// Every ninth supported cell of `generalized.adjustment` / `response.gam_derivative` / `MixedAdmgResponse`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_response_gam_derivative_generalized_adjustment_mixed_admg_response() {
     route_replays_to_the_published_number(
@@ -5006,7 +5342,8 @@ fn replay_response_gam_derivative_generalized_adjustment_mixed_admg_response() {
     );
 }
 
-/// 15 supported cells: `transport.sid` / `transport.trial_ipw` / `GraphPosteriorTransport`.
+/// The 15 supported cells of `transport.sid` / `transport.trial_ipw` / `GraphPosteriorTransport` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_transport_trial_ipw_transport_sid_graph_posterior_transport() {
     route_completes_the_compiler_path(
@@ -5016,6 +5353,8 @@ fn compiler_path_transport_trial_ipw_transport_sid_graph_posterior_transport() {
     );
 }
 
+/// Every ninth supported cell of `transport.sid` / `transport.trial_ipw` / `GraphPosteriorTransport`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_transport_trial_ipw_transport_sid_graph_posterior_transport() {
     route_replays_to_the_published_number(
@@ -5025,7 +5364,8 @@ fn replay_transport_trial_ipw_transport_sid_graph_posterior_transport() {
     );
 }
 
-/// 15 supported cells: `transport.sid` / `transport.trial_bayesian_bootstrap` / `GraphPosteriorTransport`.
+/// The 15 supported cells of `transport.sid` / `transport.trial_bayesian_bootstrap` / `GraphPosteriorTransport` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_transport_trial_bayesian_bootstrap_transport_sid_graph_posterior_transport() {
     route_completes_the_compiler_path(
@@ -5035,6 +5375,8 @@ fn compiler_path_transport_trial_bayesian_bootstrap_transport_sid_graph_posterio
     );
 }
 
+/// Every ninth supported cell of `transport.sid` / `transport.trial_bayesian_bootstrap` / `GraphPosteriorTransport`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_transport_trial_bayesian_bootstrap_transport_sid_graph_posterior_transport() {
     route_replays_to_the_published_number(
@@ -5044,7 +5386,8 @@ fn replay_transport_trial_bayesian_bootstrap_transport_sid_graph_posterior_trans
     );
 }
 
-/// 15 supported cells: `interference.design` / `interference.ht_hajek` / `GraphPosteriorInterference`.
+/// The 15 supported cells of `interference.design` / `interference.ht_hajek` / `GraphPosteriorInterference` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_interference_ht_hajek_interference_design_graph_posterior_interference() {
     route_completes_the_compiler_path(
@@ -5054,6 +5397,8 @@ fn compiler_path_interference_ht_hajek_interference_design_graph_posterior_inter
     );
 }
 
+/// Every ninth supported cell of `interference.design` / `interference.ht_hajek` / `GraphPosteriorInterference`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_interference_ht_hajek_interference_design_graph_posterior_interference() {
     route_replays_to_the_published_number(
@@ -5063,7 +5408,8 @@ fn replay_interference_ht_hajek_interference_design_graph_posterior_interference
     );
 }
 
-/// 15 supported cells: `interference.design` / `interference.bayesian_gaussian` / `GraphPosteriorInterference`.
+/// The 15 supported cells of `interference.design` / `interference.bayesian_gaussian` / `GraphPosteriorInterference` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_interference_bayesian_gaussian_interference_design_graph_posterior_interference() {
     route_completes_the_compiler_path(
@@ -5073,6 +5419,8 @@ fn compiler_path_interference_bayesian_gaussian_interference_design_graph_poster
     );
 }
 
+/// Every ninth supported cell of `interference.design` / `interference.bayesian_gaussian` / `GraphPosteriorInterference`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_interference_bayesian_gaussian_interference_design_graph_posterior_interference() {
     route_replays_to_the_published_number(
@@ -5082,29 +5430,36 @@ fn replay_interference_bayesian_gaussian_interference_design_graph_posterior_int
     );
 }
 
-/// 28 supported cells: `general.id` / `functional.effect` / `CounterfactualClass`.
+/// The 28 supported cells of `general.id` / `functional.effect` / `CounterfactualClass` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_functional_effect_general_id_counterfactual_class() {
     route_completes_the_compiler_path("general.id", "functional.effect", "CounterfactualClass");
 }
 
+/// Every ninth supported cell of `general.id` / `functional.effect` / `CounterfactualClass`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_functional_effect_general_id_counterfactual_class() {
     route_replays_to_the_published_number("general.id", "functional.effect", "CounterfactualClass");
 }
 
-/// 12 supported cells: `gcm.parametric` / `gcm.fit` / `CounterfactualClass`.
+/// The 12 supported cells of `gcm.parametric` / `gcm.fit` / `CounterfactualClass` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_fit_gcm_parametric_counterfactual_class() {
     route_completes_the_compiler_path("gcm.parametric", "gcm.fit", "CounterfactualClass");
 }
 
+/// Every ninth supported cell of `gcm.parametric` / `gcm.fit` / `CounterfactualClass`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_gcm_fit_gcm_parametric_counterfactual_class() {
     route_replays_to_the_published_number("gcm.parametric", "gcm.fit", "CounterfactualClass");
 }
 
-/// 82 supported cells: `path_specific.natural` / `functional.effect` / `GraphPosteriorCrossWorld`.
+/// The 82 supported cells of `path_specific.natural` / `functional.effect` / `GraphPosteriorCrossWorld` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_functional_effect_path_specific_natural_graph_posterior_cross_world() {
     route_completes_the_compiler_path(
@@ -5114,6 +5469,8 @@ fn compiler_path_functional_effect_path_specific_natural_graph_posterior_cross_w
     );
 }
 
+/// Every ninth supported cell of `path_specific.natural` / `functional.effect` / `GraphPosteriorCrossWorld`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_functional_effect_path_specific_natural_graph_posterior_cross_world() {
     route_replays_to_the_published_number(
@@ -5123,7 +5480,8 @@ fn replay_functional_effect_path_specific_natural_graph_posterior_cross_world() 
     );
 }
 
-/// 24 supported cells: `temporal.backdoor.unfolded` / `temporal.linear.adjustment` / `GraphPosteriorCrossWorld`.
+/// The 24 supported cells of `temporal.backdoor.unfolded` / `temporal.linear.adjustment` / `GraphPosteriorCrossWorld` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_temporal_linear_adjustment_temporal_backdoor_unfolded_graph_posterior_cross_world()
 {
@@ -5134,6 +5492,8 @@ fn compiler_path_temporal_linear_adjustment_temporal_backdoor_unfolded_graph_pos
     );
 }
 
+/// Every ninth supported cell of `temporal.backdoor.unfolded` / `temporal.linear.adjustment` / `GraphPosteriorCrossWorld`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_temporal_linear_adjustment_temporal_backdoor_unfolded_graph_posterior_cross_world() {
     route_replays_to_the_published_number(
@@ -5143,18 +5503,22 @@ fn replay_temporal_linear_adjustment_temporal_backdoor_unfolded_graph_posterior_
     );
 }
 
-/// 48 supported cells: `general.id` / `functional.effect` / `TemporalEffectAdmg`.
+/// The 48 supported cells of `general.id` / `functional.effect` / `TemporalEffectAdmg` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_functional_effect_general_id_temporal_effect_admg() {
     route_completes_the_compiler_path("general.id", "functional.effect", "TemporalEffectAdmg");
 }
 
+/// Every ninth supported cell of `general.id` / `functional.effect` / `TemporalEffectAdmg`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_functional_effect_general_id_temporal_effect_admg() {
     route_replays_to_the_published_number("general.id", "functional.effect", "TemporalEffectAdmg");
 }
 
-/// 24 supported cells: `general.id` / `functional.effect` / `GraphPosteriorTemporalEffect`.
+/// The 24 supported cells of `general.id` / `functional.effect` / `GraphPosteriorTemporalEffect` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_functional_effect_general_id_graph_posterior_temporal_effect() {
     route_completes_the_compiler_path(
@@ -5164,6 +5528,8 @@ fn compiler_path_functional_effect_general_id_graph_posterior_temporal_effect() 
     );
 }
 
+/// Every ninth supported cell of `general.id` / `functional.effect` / `GraphPosteriorTemporalEffect`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_functional_effect_general_id_graph_posterior_temporal_effect() {
     route_replays_to_the_published_number(
@@ -5173,7 +5539,8 @@ fn replay_functional_effect_general_id_graph_posterior_temporal_effect() {
     );
 }
 
-/// 12 supported cells: `path_specific.natural` / `functional.effect` / `TemporalMediationAdmg`.
+/// The 12 supported cells of `path_specific.natural` / `functional.effect` / `TemporalMediationAdmg` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_functional_effect_path_specific_natural_temporal_mediation_admg() {
     route_completes_the_compiler_path(
@@ -5183,6 +5550,8 @@ fn compiler_path_functional_effect_path_specific_natural_temporal_mediation_admg
     );
 }
 
+/// Every ninth supported cell of `path_specific.natural` / `functional.effect` / `TemporalMediationAdmg`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_functional_effect_path_specific_natural_temporal_mediation_admg() {
     route_replays_to_the_published_number(
@@ -5192,7 +5561,8 @@ fn replay_functional_effect_path_specific_natural_temporal_mediation_admg() {
     );
 }
 
-/// 12 supported cells: `path_specific.natural` / `functional.effect` / `GraphPosteriorTemporalMediation`.
+/// The 12 supported cells of `path_specific.natural` / `functional.effect` / `GraphPosteriorTemporalMediation` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_functional_effect_path_specific_natural_graph_posterior_temporal_mediation() {
     route_completes_the_compiler_path(
@@ -5202,6 +5572,8 @@ fn compiler_path_functional_effect_path_specific_natural_graph_posterior_tempora
     );
 }
 
+/// Every ninth supported cell of `path_specific.natural` / `functional.effect` / `GraphPosteriorTemporalMediation`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_functional_effect_path_specific_natural_graph_posterior_temporal_mediation() {
     route_replays_to_the_published_number(
@@ -5211,7 +5583,8 @@ fn replay_functional_effect_path_specific_natural_graph_posterior_temporal_media
     );
 }
 
-/// 12 supported cells: `path_specific.natural` / `functional.effect` / `TemporalMediationPag`.
+/// The 12 supported cells of `path_specific.natural` / `functional.effect` / `TemporalMediationPag` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_functional_effect_path_specific_natural_temporal_mediation_pag() {
     route_completes_the_compiler_path(
@@ -5221,6 +5594,8 @@ fn compiler_path_functional_effect_path_specific_natural_temporal_mediation_pag(
     );
 }
 
+/// Every ninth supported cell of `path_specific.natural` / `functional.effect` / `TemporalMediationPag`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_functional_effect_path_specific_natural_temporal_mediation_pag() {
     route_replays_to_the_published_number(
@@ -5230,7 +5605,8 @@ fn replay_functional_effect_path_specific_natural_temporal_mediation_pag() {
     );
 }
 
-/// 30 supported cells: `general.id` / `functional.distribution` / `GraphPosteriorCrossWorld`.
+/// The 30 supported cells of `general.id` / `functional.distribution` / `GraphPosteriorCrossWorld` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_functional_distribution_general_id_graph_posterior_cross_world() {
     route_completes_the_compiler_path(
@@ -5240,6 +5616,8 @@ fn compiler_path_functional_distribution_general_id_graph_posterior_cross_world(
     );
 }
 
+/// Every ninth supported cell of `general.id` / `functional.distribution` / `GraphPosteriorCrossWorld`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_functional_distribution_general_id_graph_posterior_cross_world() {
     route_replays_to_the_published_number(
@@ -5249,7 +5627,8 @@ fn replay_functional_distribution_general_id_graph_posterior_cross_world() {
     );
 }
 
-/// 6 supported cells: `path_specific.natural` / `mediation.linear` / `GraphPosteriorCrossWorld`.
+/// The 6 supported cells of `path_specific.natural` / `mediation.linear` / `GraphPosteriorCrossWorld` run the
+/// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_mediation_linear_path_specific_natural_graph_posterior_cross_world() {
     route_completes_the_compiler_path(
@@ -5259,6 +5638,8 @@ fn compiler_path_mediation_linear_path_specific_natural_graph_posterior_cross_wo
     );
 }
 
+/// Every ninth supported cell of `path_specific.natural` / `mediation.linear` / `GraphPosteriorCrossWorld`, its first
+/// always, replays bit for bit; a fresh consumer reads back the number the route published.
 #[test]
 fn replay_mediation_linear_path_specific_natural_graph_posterior_cross_world() {
     route_replays_to_the_published_number(

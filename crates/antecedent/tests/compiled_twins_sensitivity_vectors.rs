@@ -460,6 +460,9 @@ fn compiled_vector_mediation_ranges_equal_the_direct_component_ranges() {
 
 // ------------------------------------------------------------------ posteriors
 
+/// Reconstruct every standardized draw from the fitted effect and its aligned variance and compare
+/// the E-value summaries and range. Compare the exact fitted coefficients and independent residual
+/// treatment scale before reading the posterior range.
 #[test]
 fn compiled_posterior_evalue_and_ovb_read_the_studys_own_draws() {
     antecedent::evidence_unit!("capability", "sensitivity.retained_evalue_posterior");
@@ -541,6 +544,10 @@ fn compiled_posterior_evalue_and_ovb_read_the_studys_own_draws() {
     });
 }
 
+/// Compare the reference draw identities and correlation curves from the underlying linear working
+/// model. Compare the component draws and standardized posterior E-value range under the retained
+/// reference fit. Compare the mediator coefficient draws and the direct partial-R² range from those
+/// draws.
 #[test]
 fn compiled_mediation_posteriors_equal_the_direct_ranges_on_the_reference_draws() {
     antecedent::evidence_unit!(
@@ -763,6 +770,10 @@ impl Regime {
     }
 }
 
+/// Compare the period coefficients, stabilized weights, and component partial-R² range to their
+/// reference fit. Compare the E-values and their component ranges after independently constructing
+/// the standardized weighted period parameters. Reconstruct all period inputs to the seeded unit
+/// refits and compare the summaries, retained fit counts and the resulting range.
 #[test]
 fn compiled_msm_parameters_equal_the_direct_fit_on_the_routes_own_weights() {
     antecedent::evidence_unit!("capability", "sensitivity.retained_msm_parameters_ovb");

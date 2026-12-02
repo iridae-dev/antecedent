@@ -275,6 +275,14 @@ fn on_large_stack(body: impl FnOnce() + Send + 'static) {
     antecedent::support::caller_thread().stack_size(64 << 20).spawn(body).unwrap().join().unwrap();
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `Counterfactual/Admg/graph_posterior/Bayesian/cheap`, matrix
+/// `Counterfactual/Admg/graph_posterior/Bayesian/full`, matrix
+/// `Counterfactual/Admg/graph_posterior/Bayesian/none`, matrix
+/// `Counterfactual/Admg/graph_posterior/Frequentist/cheap`, matrix
+/// `Counterfactual/Admg/graph_posterior/Frequentist/full`, matrix
+/// `Counterfactual/Admg/graph_posterior/Frequentist/none` and 20 more; kept a scientific row after
+/// the per-unit citation fields were removed.
 #[test]
 fn counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite()
 {
@@ -334,6 +342,8 @@ fn counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms
     });
 }
 
+/// Counterfactual graph-posterior effect equals the weighted mean of the atoms' closed forms under
+/// every suite.
 #[test]
 fn counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder() {
     on_large_stack(|| {

@@ -302,6 +302,14 @@ fn naive_effect(planted: &Planted) -> f64 {
     result.estimate().as_effect().unwrap().ate
 }
 
+/// A misclassified exposure with a validation subsample, a structure posterior with a declared
+/// prior pooled across the completed tables by the engine, outcome-nuisance estimation under a
+/// power-prior discount selected from each completed table, the structure-wise effects of a
+/// kernel-weighted target mixed by posterior weight with the between-structure variance and pooled
+/// by Rubin's rules recover the closed-form kernel-weighted mean of the planted modified effect
+/// within the stated tolerance, where the naive pipeline does not; the pooled result names the
+/// measurement, the structure search with its prior and pooling, the selected discount and the
+/// weighted target it consumed.
 #[test]
 fn the_chain_recovers_the_closed_form_population_effect_and_names_every_stage() {
     antecedent::evidence_unit!("capability", "measurement.measured_exposure_structure_effect");

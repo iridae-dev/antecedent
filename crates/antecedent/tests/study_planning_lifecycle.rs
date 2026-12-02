@@ -220,6 +220,8 @@ fn request(x: bool) -> Assignment {
     Assignment::from_pairs([(vid(X), Value::Bool(x))])
 }
 
+/// R-443 mz fixture: the complementary study pair is the minimal sufficient plan, and arriving data
+/// identify to the enumerated structural risks for both do(X) values at 1e-12
 #[test]
 fn the_sufficient_pair_s_arriving_data_identify_and_match_the_enumerated_truth() {
     antecedent::evidence_unit!("capability", "design.study_planning");

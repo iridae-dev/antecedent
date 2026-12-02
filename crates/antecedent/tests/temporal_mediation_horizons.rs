@@ -170,6 +170,10 @@ fn assert_horizon_one_mediated(result: &antecedent::StudyResult, tol: f64, case:
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `TemporalMediationEffect/TemporalCpdag/accepted/Frequentist/none`, matrix
+/// `TemporalMediationEffect/TemporalCpdag/explicit/Frequentist/none`; kept a scientific row after
+/// the per-unit citation fields were removed.
 #[test]
 fn temporal_cpdag_mediation_returns_per_horizon_identified_sets() {
     let (data, _) = confounded_mediation_series();
@@ -195,6 +199,12 @@ fn temporal_cpdag_mediation_returns_per_horizon_identified_sets() {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `TemporalMediationEffect/TemporalCpdag/accepted/Frequentist/cheap`, matrix
+/// `TemporalMediationEffect/TemporalCpdag/accepted/Frequentist/full`, matrix
+/// `TemporalMediationEffect/TemporalCpdag/explicit/Frequentist/cheap`, matrix
+/// `TemporalMediationEffect/TemporalCpdag/explicit/Frequentist/full`; kept a scientific row after
+/// the per-unit citation fields were removed.
 #[test]
 fn temporal_cpdag_mediation_cheap_and_full_run_per_completion() {
     let (data, _) = confounded_mediation_series();
@@ -241,6 +251,10 @@ fn temporal_cpdag_mediation_cheap_and_full_run_per_completion() {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `TemporalMediationEffect/TemporalCpdag/accepted/Bayesian/none`, matrix
+/// `TemporalMediationEffect/TemporalCpdag/explicit/Bayesian/none`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn temporal_class_bayesian_mediation_returns_identified_sets() {
     let (data, _) = confounded_mediation_series();
@@ -267,6 +281,12 @@ fn temporal_class_bayesian_mediation_returns_identified_sets() {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `TemporalMediationEffect/TemporalCpdag/accepted/Bayesian/cheap`, matrix
+/// `TemporalMediationEffect/TemporalCpdag/accepted/Bayesian/full`, matrix
+/// `TemporalMediationEffect/TemporalCpdag/explicit/Bayesian/cheap`, matrix
+/// `TemporalMediationEffect/TemporalCpdag/explicit/Bayesian/full`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn temporal_class_bayesian_mediation_cheap_and_full_run() {
     let (data, _) = confounded_mediation_series();

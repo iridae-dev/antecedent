@@ -137,6 +137,11 @@ fn four_period_sequential_dr_coverage() {
     coverage.assert();
 }
 
+/// The public estimator's publication matches the trajectory gate across five fixed combinations of
+/// sequential overlap and censoring, with a full-history match-count boundary that varies across
+/// draws. It prints conditional-on-publication coverage against the population value of six. The
+/// formal coverage record scores the measured fair-coin censoring design at its declared
+/// sample-size grid.
 #[test]
 fn four_period_sequential_dr_coverage_and_publication() {
     // Separate from the calibration key, these draws measure selective publication

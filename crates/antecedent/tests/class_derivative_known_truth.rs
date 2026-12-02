@@ -281,6 +281,14 @@ fn cases(pin: &Value, at: f64) -> Vec<(&'static str, F, Vec<f64>, bool)> {
     ]
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `AverageDerivative/Admg/accepted/Bayesian/cheap`, matrix
+/// `AverageDerivative/Admg/accepted/Bayesian/full`, matrix
+/// `AverageDerivative/Admg/accepted/Bayesian/none`, matrix
+/// `AverageDerivative/Admg/accepted/Frequentist/cheap`, matrix
+/// `AverageDerivative/Admg/accepted/Frequentist/full`, matrix
+/// `AverageDerivative/Admg/accepted/Frequentist/none` and 210 more; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn class_derivative_routes_and_refuter_states_known_truth() {
     let pin = fixture();

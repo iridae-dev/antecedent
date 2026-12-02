@@ -277,6 +277,8 @@ fn fixtures() -> Vec<Fixture> {
     fixtures
 }
 
+/// Every temporal graph-posterior response coordinate matches the atoms' level truth, before and
+/// after refresh.
 #[test]
 fn all_temporal_graph_posterior_response_coordinates_execute_from_retained_atoms() {
     let ctx = ExecutionContext::for_tests(211);

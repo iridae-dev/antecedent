@@ -323,6 +323,7 @@ const FUZZY: &str = "local_polynomial_ratio:fuzzy_jump:local_quadratic_cubic_rbc
 const KINK: &str = "local_polynomial_ratio:regression_kink:local_quartic_slope_rbc_hc0_delta:\
                     pointwise_95_normal_interval";
 
+/// Kernel fixture; ratio, HC0 delta SE and interval against an independent weighted fit.
 #[test]
 fn the_fixed_bandwidth_fuzzy_jump_publishes_the_independent_delta_method_fit() {
     antecedent::evidence_unit!(
@@ -335,6 +336,7 @@ fn the_fixed_bandwidth_fuzzy_jump_publishes_the_independent_delta_method_fit() {
     }
 }
 
+/// Kink fixture; same independent-fit comparison.
 #[test]
 fn the_fixed_bandwidth_regression_kink_publishes_the_independent_delta_method_fit() {
     antecedent::evidence_unit!(
@@ -347,6 +349,8 @@ fn the_fixed_bandwidth_regression_kink_publishes_the_independent_delta_method_fi
     }
 }
 
+/// Existing test moved to a 1,200-row even grid (the 127-row fixture was below the row) with a
+/// strict unit assertion; independent fit comparison.
 #[test]
 fn the_declared_bandwidth_design_layer_fuzzy_jump_publishes_the_independent_fit() {
     antecedent::evidence_unit!(
@@ -367,6 +371,7 @@ fn the_declared_bandwidth_design_layer_fuzzy_jump_publishes_the_independent_fit(
     }
 }
 
+/// Existing test moved to a 1,200-row even grid with a strict unit assertion.
 #[test]
 fn the_selected_bandwidth_regression_kink_publishes_the_independent_fit_at_that_bandwidth() {
     antecedent::evidence_unit!(
@@ -386,6 +391,7 @@ fn the_selected_bandwidth_regression_kink_publishes_the_independent_fit_at_that_
     );
 }
 
+/// 1,200-row fuzzy fixture with MSE-optimal rule; independent fit at the reported bandwidth.
 #[test]
 fn the_selected_bandwidth_fuzzy_jump_publishes_the_independent_fit_at_that_bandwidth() {
     antecedent::evidence_unit!(

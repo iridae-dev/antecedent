@@ -2106,6 +2106,9 @@ mod reference_tests {
         values.iter().sum::<f64>() / values.len() as f64
     }
 
+    /// A 0.5 + 2x affine bridge maps 64 known source draws; the linear and squared utilities equal
+    /// the mean and second moment of the known mapped column computed in the test, and the sealed
+    /// decision replays.
     #[test]
     fn an_affine_bridge_decision_scores_the_known_map_of_the_source_draws() {
         let (source, x) = draws(1.0, 0.3);
@@ -2203,6 +2206,8 @@ mod reference_tests {
         assert!(compile_assessed_bridge_transport_decision(other, decision).is_err());
     }
 
+    /// The source and target lines, standard errors, Bonferroni Wald bounds and equivalence screen
+    /// equal a hand-written least-squares construction for planted target shifts 0.05 and 0.5.
     #[test]
     fn the_premise_assessment_bands_equal_the_hand_written_wald_construction() {
         let ctx = ExecutionContext::for_tests(73);
@@ -2230,6 +2235,9 @@ mod reference_tests {
         }
     }
 
+    /// A trial-level bridge's bridged mean equals the hand-written least-squares line at the draws,
+    /// and the linear robust bounds equal that mean shifted by the widest hand-written Bonferroni
+    /// Wald band.
     #[test]
     #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
     fn the_robust_bounds_shift_the_fitted_line_mean_by_the_hand_written_bands() {

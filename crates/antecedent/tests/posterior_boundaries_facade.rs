@@ -92,6 +92,8 @@ fn trajectory_bootstrap_interval_matches_the_binomial_standard_error() {
     assert_eq!(intervals.restricted_mean_difference.map(f64::to_bits), [0.0_f64.to_bits(); 2]);
 }
 
+/// Hand-weighted two-period regime risk sets give both exact contrasts. The public percentile
+/// bootstrap straddles those contrasts and keeps every replicate.
 #[test]
 fn trajectory_bootstrap_contains_the_hand_weighted_two_period_contrasts() {
     antecedent::evidence_unit!("capability", "estimate.trajectory_survival");

@@ -244,6 +244,9 @@ fn full_original_source_comparison_rejects_changed_science_and_seed() {
     }
 }
 
+/// resolving the native source re-runs the original estimation: the unchanged source resolves to
+/// its own artifact digest and the checked-grid/identification dependencies; a shifted-data
+/// preparation is refused with the source-binding mismatch
 #[test]
 fn opaque_resolution_executes_original_preparation_and_rejects_changed_science() {
     use antecedent::analysis::source_evidence::SourceResolution;

@@ -81,6 +81,15 @@
   "categorical_treatment.compiled_candidate": [
    "categorical_treatment.compiled_candidate"
   ],
+  "choice_inference.hierarchical_posterior": [
+   "adaptive_inference.hierarchical_choice",
+   "choice_inference.contract"
+  ],
+  "choice_inference.hierarchical_stopping": [
+   "adaptive_inference.hierarchical_choice",
+   "adaptive_inference.choice_procedure_law",
+   "choice_inference.contract"
+  ],
   "choice_inference.hierarchical_study_ranking": [
    "choice_inference.hierarchical_study_ranking"
   ],
@@ -89,6 +98,15 @@
   ],
   "choice_inference.operating_characteristics": [
    "choice_inference.operating_characteristics"
+  ],
+  "choice_inference.pooled_posterior": [
+   "adaptive_inference.dirichlet_choice",
+   "choice_inference.contract"
+  ],
+  "choice_inference.pooled_stopping": [
+   "adaptive_inference.dirichlet_choice",
+   "adaptive_inference.choice_procedure_law",
+   "choice_inference.contract"
   ],
   "choice_inference.pooled_study_ranking": [
    "choice_inference.pooled_study_ranking"
@@ -339,14 +357,29 @@
   "decision_evidence.adaptive_regime": [
    "decision_evidence.adaptive_regime"
   ],
+  "decision_evidence.cluster": [
+   "estimate.joint_design"
+  ],
+  "decision_evidence.excursion": [
+   "estimate.joint_design"
+  ],
   "decision_evidence.excursion_panel_bridge": [
    "decision_evidence.excursion_panel_bridge"
   ],
   "decision_evidence.joint_excursion_panel_bridge": [
    "decision_evidence.joint_excursion_panel_bridge"
   ],
+  "decision_evidence.matched_pairs": [
+   "estimate.joint_design"
+  ],
   "decision_evidence.static_regime": [
    "decision_evidence.static_regime"
+  ],
+  "decision_evidence.static_regime_bootstrap": [
+   "estimate.joint_design"
+  ],
+  "decision_evidence.switchback": [
+   "estimate.joint_design"
   ],
   "decision_reliability.combined_uncertainty": [
    "decision_reliability.combined_uncertainty"
@@ -401,6 +434,11 @@
   ],
   "design.external_signal": [
    "design.external_signal"
+  ],
+  "design.fallback_evidence_needs": [
+   "design.identification_repair",
+   "design.evidence_obligations",
+   "design.evidence_plan"
   ],
   "design.identification_repair": [
    "design.identification_repair"
@@ -477,6 +515,9 @@
   ],
   "difference_in_differences:staggered_heterogeneity_robust:sun_abraham_never_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval": [
    "estimate.heterogeneity_robust_did"
+  ],
+  "discovery.learned_rpcmci_replay": [
+   "discovery.rpcmci"
   ],
   "discovery.per_population": [
    "discovery.per_population"
@@ -571,6 +612,9 @@
   "estimate.dose_grid_posterior": [
    "estimate.dose_grid_functional.bayesian"
   ],
+  "estimate.factorized_joint_cells": [
+   "estimate.joint_cells_caller_learners"
+  ],
   "estimate.finite_discrete_contrast": [
    "estimate.finite_discrete_contrast"
   ],
@@ -637,6 +681,9 @@
   ],
   "estimate.recipe_logistic_standardization": [
    "estimate.recipe_logistic_standardization"
+  ],
+  "estimate.response_gam_derivative": [
+   "estimate.response.gam_derivative"
   ],
   "estimate.sampling_weights": [
    "estimate.sampling_weights"
@@ -733,6 +780,9 @@
   ],
   "gcm.model.graph_falsification": [
    "gcm.model.graph_falsification"
+  ],
+  "gcm.model.mechanism_selection": [
+   "model.registry"
   ],
   "gcm.prepared_policy_value": [
    "gcm.prepared_policy_value"
@@ -834,6 +884,9 @@
   ],
   "joint_law.composed_interval": [
    "joint_law.composed_interval"
+  ],
+  "joint_law.composed_interval_check": [
+   "joint_law.composed_spread_and_exceedance"
   ],
   "joint_law.composed_spread_aligned_functional": [
    "joint_law.composed_spread_aligned_functional"
@@ -1226,6 +1279,9 @@
   "recalculation.frozen_scores": [
    "recalculation.frozen_scores"
   ],
+  "recalculation.frozen_scores_artifact": [
+   "recalculation.frozen_scores"
+  ],
   "recalculation.joint_bayesian_candidate": [
    "recalculation.joint_bayesian_candidate"
   ],
@@ -1471,7 +1527,13 @@
   "temporal_design:categorical:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": [
    "estimate.bayesian_temporal_design_excursion"
   ],
+  "temporal_design:categorical:cluster_robust_ratio_normal:holm_family_wise_error_control": [
+   "estimate.temporal_design_excursion"
+  ],
   "temporal_design:categorical:cluster_robust_ratio_normal:pointwise_95_normal_interval": [
+   "estimate.temporal_design_excursion"
+  ],
+  "temporal_design:categorical:cluster_robust_ratio_normal:simultaneous_95_sup_t_band": [
    "estimate.temporal_design_excursion"
   ],
   "temporal_design:continuous_dose:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": [
@@ -1486,22 +1548,43 @@
   "temporal_design:dose_grid:cluster_robust_local_quadratic_bias_aware:pointwise_95_normal_interval": [
    "estimate.temporal_design_excursion"
   ],
+  "temporal_design:dose_grid:cluster_robust_local_quadratic_bias_aware:simultaneous_95_sup_t_band": [
+   "estimate.temporal_design_excursion"
+  ],
   "temporal_design:factorial:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": [
    "estimate.bayesian_temporal_design_excursion"
   ],
+  "temporal_design:factorial:cluster_robust_ratio_normal:holm_family_wise_error_control": [
+   "estimate.temporal_design_excursion"
+  ],
   "temporal_design:factorial:cluster_robust_ratio_normal:pointwise_95_normal_interval": [
+   "estimate.temporal_design_excursion"
+  ],
+  "temporal_design:factorial:cluster_robust_ratio_normal:simultaneous_95_sup_t_band": [
    "estimate.temporal_design_excursion"
   ],
   "temporal_design:interference:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": [
    "estimate.bayesian_temporal_design_excursion"
   ],
+  "temporal_design:interference:cluster_robust_ratio_normal:holm_family_wise_error_control": [
+   "estimate.temporal_design_excursion"
+  ],
   "temporal_design:interference:cluster_robust_ratio_normal:pointwise_95_normal_interval": [
+   "estimate.temporal_design_excursion"
+  ],
+  "temporal_design:interference:cluster_robust_ratio_normal:simultaneous_95_sup_t_band": [
    "estimate.temporal_design_excursion"
   ],
   "temporal_design:multi_arm:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": [
    "estimate.bayesian_temporal_design_excursion"
   ],
+  "temporal_design:multi_arm:cluster_robust_ratio_normal:holm_family_wise_error_control": [
+   "estimate.temporal_design_excursion"
+  ],
   "temporal_design:multi_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval": [
+   "estimate.temporal_design_excursion"
+  ],
+  "temporal_design:multi_arm:cluster_robust_ratio_normal:simultaneous_95_sup_t_band": [
    "estimate.temporal_design_excursion"
   ],
   "temporal_design:quantile:bayesian_bootstrap_over_units_weighted_quantile:pointwise_95_posterior_quantiles": [
@@ -1520,6 +1603,9 @@
    "estimate.bayesian_temporal_design_excursion"
   ],
   "temporal_design:smoothed_dose:cluster_robust_ratio_normal:pointwise_95_normal_interval": [
+   "estimate.temporal_design_excursion"
+  ],
+  "temporal_design:smoothed_dose:cluster_robust_ratio_normal:simultaneous_95_sup_t_band": [
    "estimate.temporal_design_excursion"
   ],
   "temporal_design:two_arm:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": [
@@ -1579,6 +1665,15 @@
   "transport.discovered_temporal_estimate": [
    "transport.discovered_temporal_estimate"
   ],
+  "transport.discovered_trial_compatible_estimate": [
+   "transport.cpdag_class_envelope"
+  ],
+  "transport.discovered_trial_confidence_set": [
+   "transport.cpdag_class_envelope"
+  ],
+  "transport.exact_law": [
+   "transport.classical_identification"
+  ],
   "transport.fitted_linear_gaussian_mechanism": [
    "transport.fitted_linear_gaussian_mechanism"
   ],
@@ -1603,11 +1698,23 @@
   "transport.learned_continuous_trial": [
    "transport.learned_continuous_trial"
   ],
+  "transport.learned_continuous_trial.analytic_interval": [
+   "transport.learned_continuous_trial"
+  ],
   "transport.learned_continuous_trial.bayesian": [
    "transport.learned_continuous_trial.bayesian"
   ],
+  "transport.learned_continuous_trial.bootstrap_interval": [
+   "transport.learned_continuous_trial"
+  ],
   "transport.learned_joint": [
    "transport.learned_joint"
+  ],
+  "transport.learned_trial_aipw.bootstrap": [
+   "transport.trial_aipw_caller_learners"
+  ],
+  "transport.learned_trial_aipw.point": [
+   "transport.trial_aipw_caller_learners"
   ],
   "transport.measurement_model": [
    "transport.measurement_model"
@@ -1616,6 +1723,12 @@
    "transport.mixed_source_point"
   ],
   "transport.multi_source_limited_experiment.bayesian": [
+   "transport.multi_source_limited_experiment.bayesian"
+  ],
+  "transport.mz_empirical": [
+   "transport.multi_source_limited_experiment.bayesian"
+  ],
+  "transport.mz_exact_point": [
    "transport.multi_source_limited_experiment.bayesian"
   ],
   "transport.period_shift_policy": [
@@ -1644,6 +1757,9 @@
   ],
   "transport.smoothed_dose_caller_learners": [
    "transport.smoothed_dose_caller_learners"
+  ],
+  "transport.smoothed_dose_response": [
+   "estimate.smoothed_dose"
   ],
   "transport.smoothed_dose_response.bayesian": [
    "transport.smoothed_dose_response.bayesian"
@@ -1708,11 +1824,35 @@
   "transport.two_step_temporal.bayesian": [
    "transport.two_step_temporal.bayesian"
   ],
+  "transport.typed_mechanism_composition": [
+   "transport.typed_mechanism_transport"
+  ],
+  "transport.typed_mechanism_fit": [
+   "transport.typed_mechanism_transport"
+  ],
+  "transport.typed_mechanism_interval": [
+   "transport.typed_mechanism_transport"
+  ],
+  "transport.typed_mechanism_point": [
+   "transport.typed_mechanism_transport"
+  ],
+  "transport.typed_mechanism_refit": [
+   "transport.typed_mechanism_transport"
+  ],
   "transport.typed_mechanism_transport": [
+   "transport.typed_mechanism_transport"
+  ],
+  "transport.typed_mechanism_uncertainty": [
    "transport.typed_mechanism_transport"
   ],
   "transport.z_identification": [
    "transport.z_identification"
+  ],
+  "transport.z_transport.independent_components": [
+   "transport.single_source_z_transport"
+  ],
+  "transport.z_transport.intervention_factorized_components": [
+   "transport.single_source_z_transport"
   ],
   "validate.discovery_stability": [
    "validate.discovery_stability"
@@ -2049,7 +2189,7 @@
    ],
    "digest": "d85c442309e39e96190665df5772826868c9402d4290c3a3aa1b3c5cf04fcccf",
    "id": "adaptive_inference.analysis_contract",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -2281,7 +2421,7 @@
    ],
    "digest": "6fad986b3f5a57d1faff6881e8a66fd047b4b77dcb2d1c892f51d8d2a8023acb",
    "id": "adaptive_inference.hierarchical_choice",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the pooled posterior of one choice per respondent (adaptive_inference"
    ],
@@ -2309,9 +2449,9 @@
     "The confidence sequences are the variance-adaptive predictable plug-in empirical Bernstein sequences of participants' success proportions (assurance/verification/provenance/adaptive_inference.predictable_plug_in_sequence.toml), each arm at alpha / K by a union bound over the arms; the simultaneous family covers the comparison of the data-selected best treatment. Procedures retained under the earlier normal-mixture Hoeffding sequences (arms at alpha / (2 (K - 1))) keep and replay that construction, recorded in the contract by label. Finite-time theorem under its premise; not a measured coverage of the whole procedure (derived_not_measured), with coverage records emitted by the whole-procedure calibration designs.",
     "Follow-up delay is a fixed number of looks and participants are not lost: a participant whose follow-up has not completed when the procedure ends is enrolled and not analysed."
    ],
-   "digest": "02ce91a91adfdbe5ab10d0f0f4cfa1fc58e47611ab5333effa51a2e87f5a584e",
+   "digest": "63fd26506f121587bfd7ce99930b9f9bf07b79820eee9a0cf59968013f5e820e",
    "id": "adaptive_inference.participant_family",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the estimated-correlation posterior (its integrand is not a polynomial), the whole-procedure simulation, the replay of a retained history or the confidence-sequence readings, which keep their independent oracles in adaptive_participant_family"
    ],
@@ -2469,7 +2609,7 @@
    ],
    "digest": "861c64b689dd877e0c78605bf35498235950125873c20385cf4d8f8bb8162ed5",
    "id": "adaptive_inference.procedure_decision_report",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -2494,7 +2634,7 @@
    ],
    "digest": "e366f260908492d8420d59dfe0e7a16aed4048824fdda68ba54ca456d67f7a8e",
    "id": "adaptive_inference.procedure_matrix",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -2623,7 +2763,7 @@
    ],
    "digest": "a1e21a0eb64c176329f1d03215c36f1fe6d7e8c8b1df12627f5e54ca4b851d7a",
    "id": "adaptive_inference.unsupported_guarantees",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -2665,9 +2805,9 @@
    "deviations": [
     "The cited MMD and Benjamini-Hochberg contracts cover only the kernel two-sample branch and multiplicity correction; likelihood-ratio, mean-difference, classifier-proxy, and change-point branches are separate native procedures."
    ],
-   "digest": "1c484f81df753b313af6b877137a9168da928a8f0df087e9263f1d61bbc36b4a",
+   "digest": "1d390c224cc1c18672f8e96ed04d75762398df756df7387b1146cf5311c60104",
    "id": "attribution.mechanism_change_detection",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the block-permutation variant, the posterior (mechanism_change_posterior and its conjugate Bayes factor), the classifier proxy, the parent-covariate-shift guard threshold, non-Gaussian or non-linear mechanisms, or discrete targets"
    ],
@@ -2698,9 +2838,9 @@
    "deviations": [
     "Uses each outcome parent as a separate player, one fitted mechanism, and global parent means as the background point; cited Section 4.1 uses two players—the whole input vector and the mechanism—with explicit background and foreground units and mechanisms."
    ],
-   "digest": "c534e7a31eed31cde6cd9bcca57b27cab9671604d55d3b619152298f76a95719",
+   "digest": "56c1d7f9ce223d509df35045138a0ddf4c831b8d4370cf56d8a451007f7198aa",
    "id": "attribution.unit_change",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of abduction for non-additive noise, of the generic Shapley estimator (see attribution"
    ],
@@ -2805,7 +2945,7 @@
    ],
    "digest": "f11792727ec3d24f1aed8e0da1ab4708bc66106ecc03d469fec0cf9d4f581a8a",
    "id": "cohort_decision.interval",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the Student-t quantile function beyond the six degrees of freedom and three probabilities compared, of the retained-model and cohort binding, native-fit replay and compact-export identity machinery, or of any coverage claim (measured elsewhere and not asserted here)"
    ],
@@ -2964,7 +3104,7 @@
    ],
    "digest": "e6401292ebec640de918c0b0452e99c32c510efe3b199425188f6ac72f2b4262",
    "id": "composition.language_parity",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -2994,7 +3134,7 @@
    ],
    "digest": "19edc368b236f5ce20b3598e51b0cd5f9a8b954e7567451ce6bc2c757c68f4b1",
    "id": "composition.multi_source",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -3004,7 +3144,7 @@
    ],
    "digest": "58f0a156718152af1e61c96ebe2d3ea3d42d95650987d09145ca1d02ada2dd78",
    "id": "composition.native_authority",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -3020,9 +3160,9 @@
     "Only a point-identified static mean curve is accepted. An envelope, graph-dependent or unidentified response, a grid that is not the estimand's grid, a missing or unlabeled point support, a variable unknown to the schema and a unit that contradicts the program's outcome units each refuse. A calibration status comes only from the measured record (not_measured or point_only); the caller cannot assert a calibrated status here.",
     "Python NativeClaim requires retained opaque checked producer execution, validates full projection/assurance/verification/provenance/scientific premise identity, and preserves original credible aligned rows when present. Mean-only responses cannot produce draws; a causal mean posterior remains distinct from an interventional outcome law. No caller JSON, snapshot/RNG label or reconstructed DTO creates native authority."
    ],
-   "digest": "2851b103a0024e1005ec0441a21171e39b915f8f8e75d618a21850af5cfee45c",
+   "digest": "a1cd43c7c0b99083ba9c48aeea7647b2eed251ba301df6590170cbb1432e03e0",
    "id": "composition.native_response_claims",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -3089,7 +3229,7 @@
    ],
    "digest": "0f4a1d5bd9059a2a7622274c050cc97aa13044de05871b498b47c2c1d7aebeaf",
    "id": "composition.release_boundary_fixture",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -3102,9 +3242,9 @@
     "Semantic binding over the original distribution and study-ranking consumers, not a new inference method. A bounded unweighted aligned source explicitly interpreted as a parameter/causal-functional posterior state, or an interventional predictive scalar explicitly named state, projects to exactly the ordered finite prior used by the original terminal decision. Full terminal actions, utilities, admissibility and units and the original ranking identity are retained. Fresh consumption reads the original source and ranking artifacts and recomputes the scalar projection and full binding; no mean-only, weighted-law, marginal pairing or independent ordering can substitute. The rollout bundle node checks the complete source identity upstream and full terminal decision on its ranking edge. Structural identification, native execution and inferential calibration are never upgraded by binding.",
     "Original engineering of identity/scientific-state binding; numerical integration and its citations belong to the original study-ranking engine. No posterior/sampling, regret or ranking guarantee is inferred from exact conditional finite arithmetic."
    ],
-   "digest": "7208cbf955fddf740ecbcdda04aea904befa74973eefffc9340ff6f1ace45bde",
+   "digest": "6d6ba1e9ab1701e26f057f8f5822c0f4c7cec4033e129dc9f8e9b530f63f4a7d",
    "id": "composition.rollout_state",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -3174,7 +3314,7 @@
    ],
    "digest": "60400d5ed35c7331b98f19282a33b8e548dfc5f99ba79e356f3c61fcc084969d",
    "id": "composition.source_evidence",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -3185,7 +3325,7 @@
    ],
    "digest": "e0b8080cbab4c17a92ef65b27f6677b5606cfa0ae260a41278d0de61d4d6351b",
    "id": "composition.source_lineage",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -3198,9 +3338,9 @@
     "Original artifact consumers reconstruct each projection from retained full original bytes. Affine utilities use the original contract engine at exact semantic quantities. A selected AffineFunctional retains the full original contract and evaluates only its named action; unrelated unsupported coordinates do not become supported. Native bundle resolution requires an opaque receipt from actual original checked estimation; standalone decoding cannot import execution authority.",
     "Reuses original source artifact decoders and original contract evaluation; no new statistical method, nonlinear transform or native authority import."
    ],
-   "digest": "67918c28b3efc71c6ad7aa618c654ca1bec710a50cba84fd7c98f2e4fea0eade",
+   "digest": "f5336cdc10ada6686cc5cfe1365ab22d3673bd7c1c3d96295b08de9cd4808cd9",
    "id": "composition.source_projection",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -3210,7 +3350,7 @@
    ],
    "digest": "5192fb0e35aca3e25fbd1fdb9e150e96c090b25bafb48fadb35d8ac6ff1fab47",
    "id": "composition.structured_refusals",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -3245,7 +3385,7 @@
    ],
    "digest": "e0d79e61b01f67f16e5deadee9915dbb0d789fc904387b4e71c59a9ddfb6b3cd",
    "id": "composition_verification.claim_revalidation",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -3255,7 +3395,7 @@
    ],
    "digest": "e408dcca2b469e4f7693ac309177bd56d04d72fe5b4805d351cd96f1d3dd1c05",
    "id": "composition_verification.revalidated_interval",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -3264,9 +3404,9 @@
     "Discrete and LGSSM mechanisms abduct one sampled posterior noise realization and condition prediction on that draw rather than integrating over the exogenous posterior required for counterfactual probabilities under non-invertible mechanisms.",
     "Under ZeroFill, wholly absent factual columns are filled using prior noise draws, so those nodes are not abducted from factual evidence."
    ],
-   "digest": "2ceddfc0f0a4907126ff61b8c1260bc41916d748be8a4161dc7fc29c09eaffed",
+   "digest": "232e3400d89cfb367a10448071c9cf14953e8d926e9705dbe25bc4809335f61a",
    "id": "counterfactual.aap",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the categorical posterior-noise path (a single rank-preserving draw, disclosed in the record), of LGSSM and discrete mechanisms, of ZeroFill prior imputation of absent columns, of nested counterfactuals beyond their existing unit tests, or of the temporal rollout"
    ],
@@ -3501,7 +3641,7 @@
    ],
    "digest": "3105ee6ca76400ece586729b401f6d9e6780b50e3131c6efd8f7ebc286ca229a",
    "id": "counterfactual.transported_path_specific",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -3514,7 +3654,7 @@
    ],
    "digest": "914e7ef96a3be0171d5411a50eaf89d3fe3ad50da11f58aa5744e24c7b5de236",
    "id": "counterfactual.whole_path_uncertainty",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -3583,7 +3723,7 @@
    ],
    "digest": "704ee066af295db9a273bb2fa90d47530c112a3619f5c5041daa25a76e4229b5",
    "id": "cross_world_execution.transported_row",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -3645,9 +3785,9 @@
     "Equilibria use the local damped-Newton SCC solver with dense per-block solves, not the sparse solver used for built-in mechanisms.",
     "A system containing an external mechanism is `verified_external`; it is never presented as native."
    ],
-   "digest": "d6d8a6a36804f8ac525075f39e000d49216baa0e3fa8471a2de4e1dec9dbd3d2",
+   "digest": "918ad0e991dac6c8cb281086188e3838a0b66bd2b569e492f45e23c1dd8e574c",
    "id": "cyclic.external_mechanisms",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a substantive review of the optimizer of external_cyclic_fit"
    ],
@@ -3673,9 +3813,9 @@
     "Parameter uncertainty of simulated responses is propagated by asymptotic-normal draws of the fitted parameters through common-random-number ensembles; it excludes Monte Carlo, discretization and model-specification error and is reported apart from them.",
     "Finite and Gaussian functional numerical evaluation lives in antecedent-estimate; IO rechecks graph-source identity and exact theorem-derived executable IR before delegation. Numerical component metadata alone grants no causal authority."
    ],
-   "digest": "b2e488a70ea9fc7657a9fbb0a2bd1a97829c57fdbe4518ccd926cd48277523d7",
+   "digest": "7ebe034e91d9a358619990dddf6a0966b9b42ba724c84c0252c2f8b05a704f39",
    "id": "cyclic.general_systems",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": [
     {
@@ -3854,7 +3994,7 @@
     "Evenly spaced deterministic sample indices floor(i*n/k), not random sampling. Full counts and sample measurements have separate coverage.",
     "Review thresholds are declared heuristic policy, independently configurable; existing facade preflight findings retain their original interpretation."
    ],
-   "digest": "153009d75cf6fc564306a3ef2ad308d12017ed5522c26c841b651c859d7992c6",
+   "digest": "740f028ecb9194710298f5047d64654d5031447f1c023e636ed5d7610e733ff3",
    "id": "data.diagnostics",
    "review": "none",
    "scope_limits": [],
@@ -3925,7 +4065,7 @@
    ],
    "digest": "8a9c2591191278a99e7ca9192a0829297a22afdcd79d9979c645f62b659a263c",
    "id": "decision.contract",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -3936,9 +4076,9 @@
     "An interval is withheld rather than clipped when the joint-arm quadratic form is negative or smaller than 64 machine epsilons of its absolute terms, when the expression has a kink, when the dependence is point-only or marginals-only over several components, or when an arm has fewer than 30 independently assigned units.",
     "The calibration slot is an annotation: it is resolved from the shipped coverage records for the interval's own construction and never withholds or alters the interval, and no component support is inherited."
    ],
-   "digest": "3f4e73cc52e6085678b84395d1091ed8bfe113798ef27d2ad6a851c7d629f31e",
+   "digest": "99881396669d50e7e225a4aaeb06ec0581d43326a3139d96eb29dc06c44af3ea",
    "id": "decision.experimental_margin.interval_candidates",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": [
     {
@@ -3986,7 +4126,7 @@
    ],
    "digest": "41d6a52b4e1f5dc5b9b94c8c9cced6e8c0451f328af2bf03ae6441fc98e398df",
    "id": "decision.functional_inverse",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -4044,7 +4184,7 @@
    ],
    "digest": "d061d8376d7dfbbcd58cd14255daf071ea79553fb60cb878a0e44d505052913d",
    "id": "decision.scenario_claims",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -4063,7 +4203,7 @@
    ],
    "digest": "7e6762ff0fdc2bb61e503cad3641a2187eb5bed2895deb0028dcc7d0c61ec2ba",
    "id": "decision.sensitivity_composition",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -4104,7 +4244,7 @@
    ],
    "digest": "c86a5d6ce2a1129df29e669f783f74142c67f8d16d6b47ff51eddbc25cc91ae6",
    "id": "decision.transported_decision_artifact",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -4121,7 +4261,7 @@
    ],
    "digest": "e5e5580e026b8574ee7cafb6e4b52b7c45734badb2b519bae7644b1d563be231",
    "id": "decision.transported_source",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -4193,7 +4333,7 @@
    ],
    "digest": "768a89c3ba68611de53c9f5f238c21033b67b4b464da9d07131bbf5d6ffdd0b5",
    "id": "decision_reliability.combined_uncertainty",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -4204,7 +4344,7 @@
    ],
    "digest": "8558bab4b681a8c9a4c2eee06283dddc5eb641f9304758bbb7c775efdc636c48",
    "id": "decision_reliability.derived_numerical_interval",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -4269,7 +4409,7 @@
    ],
    "digest": "1a9be0a58782ddda68b8f8bdbfee8056f074622d9eb7756656dfc5894cfaefd0",
    "id": "decision_reliability.optimality_confidence_set",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -4283,7 +4423,7 @@
    ],
    "digest": "6690a439a1622c5be2d578eabaad5fdcdd6d2aa487d3d1f8cecd49128cb0c8cd",
    "id": "decision_reliability.producer_carrier",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -4456,7 +4596,7 @@
    ],
    "digest": "60dd82d8533e4c1f85b555b272950e1204d2492d8adaf24716aad078145a0207",
    "id": "decision_reliability.selection_corrected_interval",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -4469,9 +4609,9 @@
     "The result is labelled a fitted-model optimisation unless an identified policy effect is requested and the response source states an identification basis; otherwise the request is refused. The selected policy's in-sample value is optimistic; a held-out value on independent draws or held-out units is reported, and a design with none is refused or flagged.",
     "Independent evidence: a stationary-state treatment threshold with a closed-form optimum and a linear-quadratic feedback problem with a Riccati optimum and a closed-form best open-loop schedule, each simulated by a separate generator and recomputed by a standalone script."
    ],
-   "digest": "6fce0a3d88174f9437e9dc41d2512eb88227a569b403eef49590c077e2e09f83",
+   "digest": "042a2590ff2d2815400116d2fe19017c864bfd8141fcfbb7f40f9db93a75b60a",
    "id": "design.adaptive_policy_search",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: piecewise-constant or tree families beyond their lowering, not the facade model-source binding, and not any claim of global optimality"
    ],
@@ -4503,7 +4643,7 @@
    ],
    "digest": "5387bd81a7010c1667baa4ce16de7a35ef89e0d10a8d175fba0730121ba86529",
    "id": "design.conditional_study_ranking",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -4523,9 +4663,9 @@
     "Uses a synthetic categorical graph-label channel whose candidate reliability is a hand-coded saturating heuristic rather than the experiment-specific likelihood p(y | G, design) required by Lindley expected information gain.",
     "The channel is p(y | G) = r * 1[y = feature(G)] + (1 - r) / k: reliability r = 0 is the uninformative point and a lower r is a garbling of a higher one, so the score is zero for a no-op design and non-decreasing in the design amount. (Before the off-category mass was (1 - r) / (k - 1), uninformative at r = 1/k, so small designs could outrank larger ones.)"
    ],
-   "digest": "491705a1154cac99a95af1cc3a02504d0cdf4c0f9651d39f7f071f49eef32fa9",
+   "digest": "ff5e5a236efdfa4164a359fedfef3cf0877c8409fc1d9831d13fe365449be9e9",
    "id": "design.eig",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a likelihood-based expected information gain for any experiment (the channel is a declared heuristic), the Monte Carlo per-draw path, or the other ranking objectives"
    ],
@@ -4577,7 +4717,7 @@
    ],
    "digest": "69d750df8408177ae9dd9cc20cf7278bb65c5e771c23e9c64dfcbf9c3c20ec2d",
    "id": "design.evidence_plan",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -4686,7 +4826,7 @@
    ],
    "digest": "6e73dfac89849bc9afbe6caa58b169b89e99bdbb2c344fdf5cec1673a6269ad4",
    "id": "design.integrated_schedule_decision",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": [
     {
@@ -4728,7 +4868,7 @@
    ],
    "digest": "49d70b200e4ec5048b46c427709ddf490417cacd9798b90095e21934799cfee7",
    "id": "design.prior_signal_planning",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -4741,7 +4881,7 @@
     "Original engineering of actual study-arrival execution over existing independently checked repair/ranking consumers, catalog SID and frozen z-transport verifiers/binders, exact finite expression compiler and provider evaluator. Every algorithm and its scientific scope retain the original implementation/provenance; this adapter is not a parallel estimator. The raw cell counts, declared Available physical binding, original planned sample total and complete checked program are reexecuted by fresh consumption.",
     "Scope is one independent unweighted jointly observed delivered regime with explicitly disjoint count tables per concrete intervention world. Count-law arithmetic is an empirical point estimate; finite structural and arithmetic verification do not validate interval calibration, authenticate raw physical observations or grant live provider authority. Existing descriptor-only arrival remains a structural receipt check."
    ],
-   "digest": "387e1a17428a4d15ecaec25548af3ec5e1911b6059c3faf35d5e5d8ef37850c8",
+   "digest": "941427ae6b2b4758801dedf44e653abb575385284bf83ae7e0a7566f659eafe8",
    "id": "design.proposal_arrival",
    "review": "none",
    "scope_limits": [],
@@ -4836,7 +4976,7 @@
    ],
    "digest": "ae96b76611ad5e5ff324a35c7e9cb7a98614ad404b4cc974ab21750d597202ab",
    "id": "design.study_planning",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -4850,7 +4990,7 @@
    ],
    "digest": "3c0717c8aac0d99a1efb885713a498741f68b480e43266bc3c2aaddb83b3210d",
    "id": "discovery.bootstrap_stability",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": [
     {
@@ -4879,9 +5019,9 @@
     "The optional Bayes-factor and posterior-dependence soft weights are calculated only for a diagnostic note; they do not bias MCMC proposals despite the feature description.",
     "The retained support is sampled using the Gaussian-BIC structure-MCMC pseudo-posterior and inherits its finite-chain and graph-size limits."
    ],
-   "digest": "3758a4a4fd0ad4a28060ad3f57f5619138d00624c95ba7f650d989160941bd95",
+   "digest": "5ae6796f99d5b703a84263ee2e8277a2dcd4f45b24c5be7d43b20cf56a6a8ef9",
    "id": "discovery.ci_screened_posterior",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": [
     {
@@ -4933,9 +5073,9 @@
     "The per-edge Monte-Carlo errors, split R-hat and bulk ESS of the DAG indicators are dropped because they describe DAG edge bits, not class bits; the chain diagnostics of the DAG draws stay on the result and the Kish count is recomputed on the class weights.",
     "A bounded-lag template posterior is collapsed onto the essential graph of its one-step window: lagged edges start directed by time, the unshielded colliders of the window and Meek's rules R1 to R4 orient the rest, and lagged parents are treated as exogenous roots, so a collider between lagged parents that the stationary unrolling would shield through earlier lags counts as unshielded."
    ],
-   "digest": "65ee45dbd40b2123f3dddf39a2a4ecc0aed9d79bf4e7a6dcefff53b07b384203",
+   "digest": "9567a8b949080c0f09c31bce36fadcea07c5ce74bca2813a6ea525ecdbd8d2ab",
    "id": "discovery.class_posterior",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": [
     {
@@ -5015,9 +5155,9 @@
     "The local score is -n/2 (1 + ln 2 pi + ln(RSS / n)) - (k / 2) ln n with k = number of parents + 1 (intercept); the variance parameter adds the same constant to every graph and cancels on normalization.",
     "When the Gram-derived residual sum is below 1e-4 of the outcome's centered sum of squares, or a parent is explained to 99.99 percent by the other parents, the residual sum is recomputed from the residuals with one corrected-semi-normal step."
    ],
-   "digest": "bbe63db3043163261d909b2f8a444ba4357cf770441cd34366adda30dbe6107c",
+   "digest": "d5097d1d7331f221b8a7aae2091b66060951eb31e6eef103eb91d598df3c63ad",
    "id": "discovery.exact_enumeration",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the order-MCMC routing above six variables, the Laplace-BIC family, or constraint semantics beyond their effect on the support"
    ],
@@ -5131,9 +5271,9 @@
     "Possible-D-Sep conditioning sets are drawn from the union of Possible-D-Sep(x, y) and Possible-D-Sep(y, x) rather than from each set separately; edges are processed in sorted order with the PAG updated between edges; the search runs over (node, predecessor) states and may revisit nodes. A CI query that cannot be evaluated never separates.",
     "A configured FDR adjustment is refused because the multi-phase CI family cannot be adjusted coherently."
    ],
-   "digest": "195f576d6a14245a1c408e98ac2007ff703fc3d6f57d90e45ed288395f5456be",
+   "digest": "b5e716cb18cf74a1e82318d01b44069709faa010717ac2c61e18496400f8cfa3",
    "id": "discovery.fci",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": [
     {
@@ -5170,9 +5310,9 @@
     "Adds a greedy Reverse turning phase between forward Insert and backward Delete, which is not part of Chickering's original two-phase GES.",
     "T/H subset enumeration defaults to a maximum of 12 and refuses an incomplete operator search when the required neighborhood is larger; optional PC screening can further restrict Insert and Reverse candidates."
    ],
-   "digest": "1c279c806df0406dacbb0cbdd38e22c58646454529b22766106612591f1b4b02",
+   "digest": "f2ffc8bb6267dc5e0ea6efdd520ce733d281621fe9dac66633ba3bb156bbea8b",
    "id": "discovery.ges",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the Gaussian BIC local score itself (checked elsewhere against a closed form), of PC screening, of the other score families, or of finite-sample behavior"
    ],
@@ -5194,9 +5334,9 @@
     "The local Gaussian score is the maximised log-likelihood minus (k/2) ln n with k = parents + intercept; the noise-variance parameter is omitted from k because every node has one, so it adds the same constant to every graph and cancels in the normalised posterior. The log target is therefore already on the BIC/2 scale and is exponentiated without a further halving.",
     "MCMC results are finite-chain empirical frequencies with R-hat and ESS diagnostics. Graph storage has single-word and wide masks. The exact-target comparisons here cover three variables and do not validate mixing or calibration at wider widths."
    ],
-   "digest": "1ff8998b12da5731c8af755e11bcc446315671cd07516a6ce7757b4970c7b318",
+   "digest": "ce7f0aa944cd6a869923a21db5a71f11a3da43e3ae26aa7790e9375f848b9f8c",
    "id": "discovery.graph_mcmc",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": [
     {
@@ -5249,9 +5389,9 @@
     "Chains after the first start overdispersed (Gelman and Rubin): a uniformly random topological order compatible with the required edges, with each forward edge included at the prior inclusion rate (0.5 under the uniform prior) subject to the parent cap and the forbidden edges. The first chain starts at the required-edge graph as before.",
     "Sampling is finite and empirical, the four-word adjacency representation limits the method to at most 16 variables (240 directed-edge bits), and the per-step topological-order correction is a 2^n-state dynamic program, so the cost of a step doubles with each variable."
    ],
-   "digest": "8a7246a056e996d1193712b900a00f797a1d5bb37790c85faad1ef5fb180114a",
+   "digest": "2875af831840471be351d579265a1088e877b27168ca7bc168ec1d8b4a746e7e",
    "id": "discovery.order_mcmc",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the diagnostics gate (disabled here), the temperature ladder design, tiers, lagged links, or graphs above five nodes"
    ],
@@ -5345,9 +5485,9 @@
     "PC1 conditioning depth defaults to 3, and each level tests only the strongest conditioning set, matching Tigramite max_combinations = 1 rather than exhaustive subset search.",
     "MCI conditioning is subject to a 32-column hard limit and fails closed when the full parent conditioning set does not fit."
    ],
-   "digest": "d216d14c321157f2ab4c211b96c2b388eed1778d4d99336fc315abf30d867291",
+   "digest": "12f1b063f3311cfd3fcf11887cff2e6dbf2f06a94b8803909178321fcb4e5c29",
    "id": "discovery.pcmci",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of any CI test's validity, of the FDR family beyond switching it off, of the panel variant, or of the vector-variable extensions"
    ],
@@ -5381,7 +5521,7 @@
    ],
    "digest": "97caca60cd7b6c1e4a47ba87a4b41c6469330548242ac5f68b47de4d041ca2d0",
    "id": "discovery.per_population",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -5402,9 +5542,9 @@
     "Static RFCI applies Zhang's unprimed R9 and R10 (shared with static FCI); Zhang R5-R7 are omitted.",
     "Discriminating-path search is limited to 64 paths of length at most 8 and fails closed when that budget is exceeded."
    ],
-   "digest": "a4f1f23aef5d2846c2babc09891d0729ec06269dc4fe31527bea020dcf395f65",
+   "digest": "7125b3b9ac3e77022e833a13c5e40a866cd166e8626d4df1e7f30485a855fd51",
    "id": "discovery.rfci",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the default conditioning bound, of five or more nodes, where RFCI may keep extra adjacencies that FCI removes, of the Lemma 3.2 check beyond the exercised graphs, of the discriminating-path budget, or of finite-sample CI errors"
    ],
@@ -5425,6 +5565,39 @@
      ],
      "title": "Learning High-Dimensional Directed Acyclic Graphs with Latent and Selection Variables",
      "year": 2012
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "New portable artifacts declare the continuous context-column schema used in ordinary numeric ingestion. Legacy framing preserves the original role-free schema and source identity when replayed.",
+    "Known labels retain the reviewed per-regime PCMCI+ route. The optional learned route alternates masked PCMCI+ discovery and model-based hard assignment for one fully observed finite series.",
+    "A versioned native unweighted partial-correlation route retains the complete source and canonical scalar execution law. Replay independently compiles and reproduces labels, temporal graph digests and stability. The acceptance consumer may explicitly select one verified regime.",
+    "The learned route uses seeded contiguous and recurrent starts, a minimum duration, and a switch cost with hard-path dynamic programming. The published algorithm uses a persistence-constrained membership relaxation and PCMCI. The implemented count policy fixes a count or compares classification BIC for a common Gaussian residual variance by variable and fitted lagged coefficients by regime.",
+    "Learned results report agreement across successful starts after optimal label permutation. This measures only sensitivity to initialization. It has no sampling or posterior coverage interpretation.",
+    "Optional assignment refinement fits an intercept and all retained positive-lag parents for every variable under each regime, sums squared prediction errors standardized by each variable's variance, and chooses a hard label path by Viterbi with a caller-configured switch penalty. Intercept-only variables remain in the score; contemporaneous parents are excluded. This persistence penalty is implemented, but is not the paper's full regime-learning optimization or evidence of equivalence to it.",
+    "Short regimes are skipped under a fixed minimum-length policy, and failed refinement retains the preceding labelled result.",
+    "Per-regime discovery keeps a time point only when its whole lag window of 2 * max_lag + 1 consecutive rows carries that regime's label, so regime graphs are fit on masked effective windows of the full series rather than on spliced rows; labels refined from the same data add a post-selection diagnostic stating that the reported p-values are conditional on data-driven labels."
+   ],
+   "digest": "a6adc7be147c553929e408138cef15185bd3d0a83ae1b4cf45fd09978339ba12",
+   "id": "discovery.rpcmci",
+   "review": "none",
+   "scope_limits": [],
+   "sources": [
+    {
+     "authors": [
+      "Elena Saggioro",
+      "Jana de Wiljes",
+      "Marlene Kretschmer",
+      "Jakob Runge"
+     ],
+     "doi": "10.1063/5.0020538",
+     "doi_verified": true,
+     "sections": [
+      "Sections III B–C and Algorithm 1"
+     ],
+     "title": "Reconstructing regime-dependent causal relationships from observational time series",
+     "year": 2020
     }
    ]
   },
@@ -5592,7 +5765,7 @@
    ],
    "digest": "5c421bb3547b4525e09b37fc5a15de29db9a6df722fac9cf3e5e026ccf1e3fff",
    "id": "discovery.selective_reuse",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -5602,7 +5775,7 @@
    ],
    "digest": "dedc263cab743c0c92c3c8f5d0977d4eff0140bc72593aad1e783af12739d9ba",
    "id": "discovery.selective_reuse_unsupported_guarantees",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -5613,9 +5786,9 @@
     "Uses finite add/delete/reverse MC3 chains and empirical sample frequencies; optional candidate-pair restrictions further limit posterior support.",
     "The four-word adjacency representation limits the sampler to at most 16 variables (240 directed-edge bits)."
    ],
-   "digest": "9f5e6009f6de2737998c27d039aaad72537ece3542417372d4bd18e878ffb018",
+   "digest": "65dd832ea8201e18d51b50ea853710094ae1b183770d0658653e6001dfc52f64",
    "id": "discovery.structure_mcmc",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the diagnostics gate (disabled here), the temperature ladder design, tiers, lagged links, or graphs above five nodes"
    ],
@@ -5682,7 +5855,7 @@
    ],
    "digest": "7c285efa7533655d57fcbccb527d3bb294b203df9c9f7f6a8c2ac9fb1d66c208",
    "id": "distribution.aligned_joint_draws",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -5692,9 +5865,9 @@
     "Quantity comparison checks declared semantic coordinates exactly; it does not prove identification, convert units, or infer observational/interventional equivalence.",
     "Distribution meanings are descriptive tags; numerical methods and calibration require separate capability cells."
    ],
-   "digest": "c613fc3be80fa4b648ca4455685671a2678698d7b70c9fac1c4e4b325887b8eb",
+   "digest": "2929682fd7c706f1fc5865c85b92283852d264db01c8ed030ccea6c135bbba1b",
    "id": "distribution.joint_alignment",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -5705,7 +5878,7 @@
    ],
    "digest": "81f37b7da62aad936df0b73178c2db9dda74d59d79bb29d952e8bb49ddc0deb2",
    "id": "distribution.mapped_posterior_transfer",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the identity, snapshot and contract refusals (asserted elsewhere), weighted or masked draws (refused), the effect-functional and identical-subspace hydrations, or any use of the prior in a fit"
    ],
@@ -5717,7 +5890,7 @@
    ],
    "digest": "09a8f7f9140d1d16e16f4aae6c520ac6d2e4b30a8345829a5a4ed34dd5f87727",
    "id": "distribution.meanings",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -5727,9 +5900,9 @@
     "nuisance families are fixed GLM (propensity) and OLS (outcome), not the arbitrary ML learners the DML analysis admits",
     "on the full-sample paths under the iid SE kind the influence values are leverage-corrected before the variance (HC3-style, MacKinnon and White 1985): each centred value is divided by 1 - h_i, h_i = max(m_i / sum m, weighted OLS leverage of the row in the outcome arm the score uses: both arms for the ATE, the control arm for the ATT, the treated arm for the ATC), capped at 0.99. The plug-in variance of heavy-tailed influence values (sampling weights under informative selection) is biased low at practitioner sizes; every h_i tends to zero, so the asymptotic variance is unchanged. The propensity fit's own leverage is not included. Cross-fitted routes and the cluster, multiway and HAC kinds read the influence uncorrected"
    ],
-   "digest": "14c356a241df9cb03c4ac4747fac80046ce6cfe49063a6371af6da9eec879964",
+   "digest": "e9c973832f6590a0271d6c9c0f6d11f81f9edc9e621c2439522d6ae600dd172a",
    "id": "estimate.aipw",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the optional outcome-nuisance prior branch (outcome_prior set: the prior-regularized per-arm outcome regression of the cross-fitted ATE, delegated to the DML prior route), whose configuration guard and dispatch are read here only to establish that with the prior unset the reviewed routes run unchanged and that every other route refuses a set prior",
     "not covered by the method review: the bootstrap, penalised propensities, cluster-DML, sampling weights, custom targets, or the cluster, multiway and HAC kinds"
@@ -5800,7 +5973,7 @@
    ],
    "digest": "7ecdb7515fb360fcac186023dc86d794b9a301104b3d10a3f5b6318a0df470f3",
    "id": "estimate.association",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the proper-score formulas that consume the held-out cases (predictive_assessment"
    ],
@@ -5938,7 +6111,7 @@
    ],
    "digest": "027fd4c3f463c979255873fa9cbcaeb4e3eee39c494d035b3a7135eee015b18c",
    "id": "estimate.batch_retarget_covariance.bayesian",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -5951,9 +6124,9 @@
     "The CATE operation conditions on the complete adjustment set, so declared effect modifiers must equal that set; other modifier projections are refused.",
     "A 100-replicate synthetic Gaussian AllObserved ATE check covered 95/100 nominal 90% intervals; no calibration registry record exists for this estimator."
    ],
-   "digest": "45eeb5b53bf2f72a122c0a9f1ffa3e5b72b1461f4804775b7232b5a0d8047ec6",
+   "digest": "cd7a05de018bef0596a21676b2febb41e15cbc30a9b0cf6ea55d70bce5efa73a",
    "id": "estimate.bayesian_basis_gcomp",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the refusal paths for unsupported populations and non-binary treatment (pinned by the crate's existing tests), the known-variance basis regression in bayesian_basis_regression"
    ],
@@ -6023,9 +6196,9 @@
     "Independent Gaussian response regression with centered treatment-by-modifier interaction and AllObserved standardization. The empirical modifier distribution is fixed; no Bayesian forest or conditional-surface claim.",
     "Posterior inference reuses the in-repository conjugate, Laplace or HMC backend. Only GaussianIdentity is supported; nonlinear links require integrating interactions under intervention."
    ],
-   "digest": "d1b78e0582886ae1751da8accbc4044013315d81669c0ebf66b770b6115e2e4d",
+   "digest": "063feaf188bfe6af741604b674114e6e9e9328c5e5c722f74ffa82b5b7463e92",
    "id": "estimate.bayesian_conditional",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the conditional-effect curve, nonlinear links, or any calibration"
    ],
@@ -6044,9 +6217,9 @@
     "The default posterior uses a Laplace approximation with an isotropic Gaussian coefficient prior rather than a generally exact posterior-predictive computation; conjugate Gaussian and HMC backends are optional alternatives.",
     "The effect functional standardizes over the retained empirical covariate rows and treats that empirical distribution as fixed, so superpopulation covariate-distribution uncertainty is not propagated."
    ],
-   "digest": "c77e3c09f45d47bf351e9f8a12f24ee9f215390e1e63b77d4b624d627f04c8fe",
+   "digest": "390584fb94357123016d630e937954013e116bd6d4c254ee851e0128b39903cd",
    "id": "estimate.bayesian_gcomp",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the Laplace and HMC backends for non-Gaussian likelihoods (the Laplace Bernoulli and Poisson contrasts are compared with Beta and Gamma closed forms in bayesian_glm_gcomp_posterior"
    ],
@@ -6079,9 +6252,9 @@
     "The equal-tailed posterior interval is model-conditional. The 300-replicate exact-law check in bayesian_iv.rs and bayesian_iv_rd_staged.rs is scoped evidence for this model; it is not a generic IV coverage guarantee.",
     "Under heterogeneous effects the structural coefficient is reported through the common effect type without representing instrument-dependent LATE weighting (the same caveat as estimate.iv_2sls)."
    ],
-   "digest": "4e57f5dab3c08d26a2a6845a9e62ba151ead7d2e83903a6022e007cfb7ed5372",
+   "digest": "d49008a99aa92d738da9e4c9ec6d2c6ac8368c0d6e702776763039d83551ac16",
    "id": "estimate.bayesian_iv",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the free-loading control-function candidate (fit_bayesian_iv, fit_bayesian_iv_fixed_variances), the staged route's scope refusals, or calibration of the interval"
    ],
@@ -6145,7 +6318,7 @@
    ],
    "digest": "606769db41e28f42307e759d575d443eb17525c74537066aa0236fd1012b5aa2",
    "id": "estimate.bayesian_panel_did",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the doubly robust propensity estimator of the augmented-ATT paper (estimate"
    ],
@@ -6238,9 +6411,9 @@
     "The staged route accepts only an unmodified mean outcome with the built-in conjugate model; transferred and custom priors are refused.",
     "The 300-replicate declared-law interval check is scoped to that local-linear Gaussian law and bandwidth; curved conditional expectations and other bandwidths inherit no guarantee."
    ],
-   "digest": "1408ce89419c6067ff0b1eb09f7cb05d7da02149fdc747e112734c41db10f113",
+   "digest": "4f0562f95472cb3c309c5afc208993fee20808a4c9f0c993cff67686470599c6",
    "id": "estimate.bayesian_rd",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the choice of bandwidth, fuzzy designs, kernel weighting, bias correction or coverage of the interval"
    ],
@@ -6284,9 +6457,9 @@
     "AllObserved binary mean ATE on a fixed DAG only; other populations, nonbinary treatment, non-mean outcomes, effect modifiers, transferred priors, and graph-posterior structures are refused.",
     "Double robustness holds only when at least one nuisance is correctly specified under consistency, exchangeability, positivity, and regularity. A 40-replicate-per-scenario nominal 90% check observed 0.825 coverage with one misspecified nuisance, 0.775 with both misspecified, and 0.900 under one weak-overlap setting."
    ],
-   "digest": "a65aa73a28608a32b8ea795aae50b7a4fe1d1bbd27c877e96daab2320fae1ddb",
+   "digest": "0bf2c44419988132f041243e1f6a637e70d9811ca4b8678c83bd6fc297f68aad",
    "id": "estimate.bayesian_robust_ate",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the choice of a flexible learner, the facade that prepares rows, populations other than all observed, or coverage"
    ],
@@ -6421,9 +6594,9 @@
     "Inherits the static estimator's complete-case, main-effects outcome regression and Laplace / conjugate / HMC backends, including the isotropic Gaussian coefficient prior on the Laplace path.",
     "Serial dependence is handled by the caller (likelihood tempering / block resampling on the staged path), not by this type."
    ],
-   "digest": "60008ee03b99f44346b6740fa9bf6b297e9dc5d7038129ae9da2cfce30ecc1f5",
+   "digest": "ee358801de59dcbce56146105916c2fac771bd535b4e098b6958735498a1bf88",
    "id": "estimate.bayesian_temporal_gcomp",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: TemporalLinearAdjustment::prepare (the lag alignment and its sample), BayesianTemporalGcomp::from_prepared_estimation (the conversion of a frequentist lag-aligned design), or the long-run-variance tempering of serially dependent rows, which are not exercised"
    ],
@@ -6454,7 +6627,7 @@
    ],
    "digest": "d8cfeb1a16bb471dceda05c6fa9389b617078bb1a590884b262e5306665a0d74",
    "id": "estimate.bayesian_temporal_regime_survival",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the frequentist weighting procedure (estimate"
    ],
@@ -6588,9 +6761,9 @@
     "Cross-fitting uses a fixed five folds from a seeded, cell-stratified, unit-level fold plan. Empty cells required by a requested contrast, a fold that misses a cell present in the data, or a training cell with no more rows than design columns (no residual degrees of freedom for its outcome model) refuse rather than impute. With no propensity clip, a cell propensity of exactly zero refuses instead of being floored.",
     "Supported contrasts are cell means and cell-minus-control; a named interaction contrast is identified only for the mean functional, not for exceedance grids."
    ],
-   "digest": "54995d61c84e793dddf248cea2015438908579a8877d4687ebd3233129c9c36c",
+   "digest": "b7d1aaa1ef689501420b9344ff3fea672e2339142cbb9c3f0c38cf4aa8f62df1",
    "id": "estimate.cell.aipw",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the continuous-cell route (refused), exceedance grids and quantile functionals beyond the shared score formula, simultaneous bands, the multinomial-logit solver under continuous covariates or the calibration of the intervals"
    ],
@@ -6660,7 +6833,7 @@
    ],
    "digest": "0d2086bc2507bf14332bdbec0ac8600a006528ff383392e098d0bb278e57fe36",
    "id": "estimate.clustered_dml_aipw.bayesian",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -6674,7 +6847,7 @@
    ],
    "digest": "7af0ed902f9195dda120cd78ec7a2588e7ea4d1d4a28e469595b5c8eac23fa33",
    "id": "estimate.compact_runtime_export",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the container, identity, tamper and reseal machinery, of support and mask refusals (covered by hand-valued tests in the same file), or of how a producer obtains the coefficients and covariance"
    ],
@@ -6687,9 +6860,9 @@
     "Only the Mean outcome functional is fitted: a quantile or an exceedance functional is refused (an exceedance reading needs the outcome transformed to its indicator first, which the facade does before calling the cross-fitted arm-score path). The cross-fitted AIPW arm scores that estimate_with_arm_scores substitutes for a 0/1 treatment are a different estimator and are not part of the interaction-regression review.",
     "The analytic variance adds the sampling variance of the modifier-mean contrast to the homoskedastic OLS coefficient delta-method variance. The independent statsmodels fixture checks the coefficient part after removing that explicit modifier-mean term; it does not validate repeated-sampling coverage. Robust and clustered covariance are not established by this reference."
    ],
-   "digest": "0846a58a1374b82803f11ccee53cf743551ecc208b868ffaf71bd27c84dc8ddc",
+   "digest": "66db77b211850b34e5393e4f7245dec91aa6e8694280173f3fe0006fb30ceff1",
    "id": "estimate.conditional",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the cross-fitted AIPW arm scores used for a 0/1 treatment, robust or clustered covariance, the Bayesian conditional estimator, or repeated-sampling coverage"
    ],
@@ -6727,9 +6900,9 @@
     "An ordinary row bootstrap is enabled by default even though the separately cited Abadie-Imbens paper proves ordinary bootstrap inconsistency for fixed-match nearest-neighbor estimators.",
     "Clustered, multiway and HAC standard errors are refused rather than derived: fixed-M nearest-neighbor matching has no per-observation influence function, and its martingale representation (Abadie and Imbens 2006, 2012) is proved for random samples only; a cluster sum of it would need per-unit residuals and conditional effects that the linear bias correction does not estimate consistently."
    ],
-   "digest": "b8efcca98666c1ca016e6372ebb8f86b8ad88a1232965f4db0882f0be0a0330b",
+   "digest": "55500849ca4cd8aa35a2d2285bf6ad283d3d6aee94ecfc73997ceb47a194d745",
    "id": "estimate.distance_matching",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the diagnostic propensity fit beyond its use as a refusal, k-nearest matching, trimming, sampling weights or the population-variance option"
    ],
@@ -6955,9 +7128,9 @@
     "E[Y | M, T] is either saturated (cell means over observed joint mediator values; refused when a mediator value seen under a contrasted arm is absent from another arm) or, for continuous mediators, a separate OLS of Y on the mediators within each arm, which leaves treatment-mediator interaction free but assumes within-arm linearity and additivity in the mediators. The variant used is recorded on the result.",
     "The standard error is the empirical second moment of the plug-in's influence function (heteroskedasticity-robust, independent rows); the cited paper's one-step and doubly robust estimators are not implemented."
    ],
-   "digest": "c8ee8a9d2dd2a1b3267bfd4aba20933d29809f32c6876f00d759c60f4056b319",
+   "digest": "e4a7cec7c9c11df81d8e7929f27ff1ac8311fe448bb738c4ce32cd5ddff961e4",
    "id": "estimate.frontdoor_functional",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the bootstrap standard error, the automatic outcome-model choice, the checked-preparation path, or the identification of the front-door criterion (identify"
    ],
@@ -6990,9 +7163,9 @@
     "Multiple mediators are handled as an additive sum of separate linear path products, not as a general joint-mediator front-door functional.",
     "The cited mediation paper does not specify this implementation's complete-case policy or stacked analytic uncertainty calculation."
    ],
-   "digest": "478af3bcdfaa76a2b90b5348b3e25d65b91da7e0748212bd8ed120d54a4e541f",
+   "digest": "12fa4156eb08c3c72c316423380b8193684cad87ce558e6af2b467837ca83e8b",
    "id": "estimate.frontdoor_two_stage",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the bootstrap, the identification of the front-door criterion, or the functional estimator"
    ],
@@ -7031,9 +7204,9 @@
     "Unobserved conditioning cells receive no smoothing or model-based extrapolation, so positivity failures and sparse cells are handled differently from a general nonparametric estimator.",
     "Provides no analytic uncertainty calculation; optional uncertainty is an ordinary row bootstrap of the plug-in functional."
    ],
-   "digest": "89ec1b7b4affdc4eef5d033ee8d169c95f2976a82bcae42d1de5cdbec262c949",
+   "digest": "588cea8dece781f3786f25f8c690ce1e37c98d443b712edaa90f5f94569d3f37",
    "id": "estimate.functional_distribution",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the ID or IDC algorithms (the papers listed are lineage of the evaluated expression), the bootstrap and Bayesian-bootstrap paths, or the atom intervals"
    ],
@@ -7066,9 +7239,9 @@
     "Supports only discrete variables with finite observed support, a maximum of 64 levels per variable, and hard interventions.",
     "Optional uncertainty is a row bootstrap of the plug-in functional, not an analytic influence-function SE."
    ],
-   "digest": "458d72d798ecdedd2c1b74e46a35f2623641ab23cb88268b977d6d7236a6520e",
+   "digest": "aba574580c8d3279be0642051d44355f16263af94c2579efd6af3b47f6be72d5",
    "id": "estimate.functional_effect",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the ID algorithm or path-specific identification (the papers listed are lineage of the evaluated expression), the row bootstrap, the Bayesian-bootstrap path or the shared replicate draws"
    ],
@@ -7102,9 +7275,9 @@
     "Each population receives its own Dirichlet(1,...,1) weight vector per draw; total and Shapley components of a draw are computed from the same weighted refit so they stay coupled.",
     "Coefficient priors, transferred priors, and external prior composition are refused; Bayesian inference here accepts only the draw count."
    ],
-   "digest": "b2d014980e89b809c91bc263606e31403d7de365a9ab4646d0bc97a913eda442",
+   "digest": "15c50174ea0313f5780b9306466324ab923e27b8e2a60d1185fcedeefd11fc44",
    "id": "estimate.gcm.attribution.bayesian",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the Shapley sampler itself or the coalition value estimator (attribution"
    ],
@@ -7144,9 +7317,9 @@
     "Sampling uncertainty is unavailable on the frequentist path. The Bayesian path is a Dirichlet mechanism-refit bootstrap on the observed units, not a population posterior.",
     "Supported staged query is one-treatment, one-outcome ITE (or the named attribution queries). Nested, temporal, and graph-posterior requests refuse."
    ],
-   "digest": "edb55ab63ae77b97587c93818334b55236b786f1943b3b4395839383358dc42d",
+   "digest": "e51abe6dd8c94d1c90e531c9c5ce4bca3bdb40fd8444fdc6e62704f48dbc4923",
    "id": "estimate.gcm.fit",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the mechanism-family selection, non-additive or nonlinear mechanisms, categorical disturbances, the anomaly, change and mediation attributions, or the numerics of the abduction and sampling kernels (counterfactual"
    ],
@@ -7174,9 +7347,9 @@
     "Coefficient priors, transferred priors, and external prior composition are refused; Bayesian inference here accepts only the draw count.",
     "On the fitted-model attribution route the posterior covers intrinsic influence (each source's variance share, one nested attribution per refit, at most 100 refits unless the draw count is set), distribution change and root causes under the sampled estimator (one weight vector per population per draw); the other attribution targets report the fitted model's answer and name that in a diagnostic."
    ],
-   "digest": "9598d443139658aac8bffff40e1b9b22c7ada895b65f6f4e17a1adcf49584c63",
+   "digest": "c57c6e060b7619cf49893e433c77f4cd630e3786eee24356f4f2923a9efaaa44",
    "id": "estimate.gcm.fit.bayesian",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the anomaly route (the per-draw mean anomaly score), the intrinsic-influence and root-cause fitted-model routes, the per-unit intervals, the categorical-noise posterior, or the mechanism-family selection"
    ],
@@ -7232,7 +7405,7 @@
    ],
    "digest": "58efd27ac8e2cb5beb5b8636fd6e3dcb5fd2d1382c0534bb54880b754ebd4f97",
    "id": "estimate.generalized_propensity_aipw",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the pairwise-subpopulation target (binary AIPW on the rows at two levels, estimate"
    ],
@@ -7287,9 +7460,9 @@
     "Reports an empirical g-computation contrast over complete-case all-observed rows rather than interpreting the treatment coefficient directly, and does not propagate uncertainty in the empirical target-population distribution.",
     "For separated binomial fits the default path applies a ridge penalty of 1e-4, changing the unpenalized maximum-likelihood IRLS procedure described by the citation."
    ],
-   "digest": "78e9d54cda875d51a1a5874e22232b42d1fdc8083d2bd485f95a3c81f526beca",
+   "digest": "8bcf04a085bc107eee37a44d883a759121adc9a28fab67ed24c3cac9aa7f49d6",
    "id": "estimate.glm",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the separation ridge, negative-binomial dispersion, sampling-weighted fits, treated or untreated target populations, sandwich and cluster covariances, or the bootstrap"
    ],
@@ -7480,7 +7653,7 @@
    ],
    "digest": "ee2e8a994e38f36950938515e9c49404daaa12fb6fecc2292f3050f3177feacf",
    "id": "estimate.history_outcome_model",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the history-matched contrast (estimate"
    ],
@@ -7502,9 +7675,9 @@
     "Both requested exposure levels must appear in the realized assignment, and the observed [1, own, neighbors] design must be full rank; otherwise the fit is refused rather than extrapolated.",
     "Every posterior draw retains the network and realized assignment frozen at prepare; a refresh refits changed outcomes under that frozen design."
    ],
-   "digest": "908134ea1d123aac8474d1a1a9c44730a4a07e4157b17285057106d0939109bb",
+   "digest": "4ca07c93ad2c0aa39630d306f40692772c08932a68a59dcfaa535e51e724d31b",
    "id": "estimate.interference.bayesian_gaussian",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the design-based cells of the same file (Horvitz-Thompson, cluster totals, saturation), the support and rank refusals beyond what the existing in-module tests pin, or any coverage claim"
    ],
@@ -7673,9 +7846,9 @@
     "Two-stage least squares is likewise reported as a single treatment effect without representing the instrument-dependent weighting of heterogeneous local effects.",
     "No analytic or bootstrap standard error is published at any first-stage strength (se_analytic is NaN); the uncertainty product is the homoskedastic 95 percent Anderson-Rubin set for the structural coefficient, attached only for the homoskedastic analytic kind and withheld with a reason code when the set is a union of two rays or empty; no conditional likelihood-ratio or heteroskedasticity-robust weak-instrument inference is implemented."
    ],
-   "digest": "c5bed8c1d2f025ad87baa08812313862edc0c924338a25755be81f7c158b4fef",
+   "digest": "90d6b09e3c89ef6f143958936d61fe0fb35bf6d409512598ef00f6898e30094b",
    "id": "estimate.iv_2sls",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the moment-accumulating streamed variant beyond the shared classifier, the bootstrap (not published), the local-average-effect interpretation, checked-lowering plumbing, or Bayesian IV"
    ],
@@ -7795,6 +7968,44 @@
   },
   {
    "deviations": [
+    "The decision-evidence projections (`decision_evidence.excursion`, `decision_evidence.static_regime`, `decision_evidence.static_regime_bootstrap`, `decision_evidence.matched_pairs`, `decision_evidence.switchback`, `decision_evidence.cluster`, `decision_evidence.adaptive_regime`) separately admit and publish their completed scope and joint law. Their gated native computations are prerequisites and emit no receipts on behalf of the projection.",
+    "Independent native owners for full-program randomization, finite-carryover schedule randomization, full-history finite and continuous longitudinal g-computation, joint endogenous structural-feature 2SLS, joint regime/cohort/time differences in differences, and supported donor-world synthetic rollout effects. A compiler alias never substitutes one estimator for another design.",
+    "Randomized means use known whole-program probabilities and fixed preassignment population weights with independent-unit/cluster sandwich covariance. Gaussian common-arm-mean likelihood and proper priors are a distinct statistical model. A separate finite-population Gaussian latent potential-response model retains unequal population weights and uncertainty about unobserved unit-by-arm responses.",
+    "Continuous longitudinal g-computation fits all full-history initial, state and outcome conditional Gaussian mechanisms and transformed joint treatment densities. Treatment-affected covariates are integrated under exact schedules, not frozen. Frequentist episode bootstrap refits the complete procedure with failed slots retained; Bayesian inference uses proper Gaussian/inverse-gamma priors and aligned full-mechanism draws. Finite policy covariance must have full joint rank. No release coverage support is inferred.",
+    "A separate weaker-assumption local encouragement route reuses the independent-unit Wald and paired Bayesian-bootstrap score owners under explicit exclusion and monotonicity. Its typed output retains the encouragement-specific complier target, weak-stage interval refusal and paired ratio/numerator/denominator draws. It never asserts existence of posterior ratio moments or converts the target to a population average effect.",
+    "Longitudinal g-computation retains all treatment-affected covariate histories. Frequentist covariance deletes complete episodes and refits every conditional mechanism. Bayesian inference samples proper Dirichlet conditional tables over explicitly supplied fixed finite supports; every regime shares each complete mechanism draw. Missing history support is refused in both modes.",
+    "Joint IV projects every actual endogenous structural feature separately on the full instrument space and requires joint projected-design rank. Actual interaction features are not products of projected doses. Bayesian inference uses a proper joint triangular raw-dose/outcome likelihood with known correlated disturbances, proper priors on all structural and first-stage coefficients, and verified deterministic polynomial features. It does not turn heterogeneous local/complier effects into population effects. Frequentist coefficient covariance is an uncalibrated whole-unit jackknife, not weak-IV robust coverage.",
+    "Joint rollout ATTs use supported never/not-yet-treated cohorts at both periods, explicit no anticipation, consistency and parallel-trend premises. The distinct proper Gaussian unit/calendar/saturated cohort-time likelihood models every observed treated cell, with declared known AR1 errors. An omitted treatment effect cannot become an untreated comparison.",
+    "Synthetic rollout targets preserve explicitly unaffected donor sets, weights, preperiod fit and the declared persistent counterfactual model. Joint frequentist regions use Bonferroni native conformal inversions at the required marginal levels and an explicit residual-exchangeability premise. Bayesian laws reuse the convergence-gated native simplex/AR1 likelihood with proper priors; distinct treated factors are conditionally independent given shared observed donors, whose data are not multiplied as independent outcome evidence.",
+    "Prepared native target execution preserves structural, cohort, history and donor target meanings. Versioned artifacts rerun original data through the actual native owner and compare the retained law. Current consumption independently matches the caller's current full source/design recipe. Historical replay alone grants no caller-current scientific authority.",
+    "The ScientificTarget world-source port additionally checks complete source-codebook world semantics, source population, unit, outcome and terminal aggregation. Longitudinal physical arm dictionaries must generate the exact target schedule. This port admits randomized, finite-state and full-history continuous longitudinal world means; other native targets retain their own target kind instead of receiving an invalid world-mean cast.",
+    "A contrast of a compiled native design is read as an interval through NativeJointDesignResult::contrast_interval_reading (capability `joint_response.interval_readings`): Student-t with a leverage-corrected variance and Satterthwaite degrees of freedom for whole-program randomization (the bias-reduced linearization of Bell and McCaffrey under a working variance proportional to the squared population weight, reducing to the n/(n-1) sandwich on n-1 degrees of freedom with equal weights), the normal interval of the joint covariance for the other frequentist moment laws, the projection of the joint conformal rectangle, the retained Wald interval of the complier ratio, and the equal-tailed interval of aligned posterior draws. The reading derives its calibration key from the result and is labelled calibrated only inside the conditions measured by crates/antecedent/tests/joint_response_calibration.rs; the designs that harness does not measure (adaptive and static regimes, excursions, cluster and matched-pair decision experiments, the exact switchback randomization test) keep no coverage record. Known-truth and posterior reference checks are not coverage. The capability inventory includes every promised design and records unfinished implementation obligations explicitly."
+   ],
+   "digest": "8cb041f3ef3f983614f705198f7fe6275a51991e2b7265e4f7aad67ef78782d9",
+   "id": "estimate.joint_design",
+   "review": "none",
+   "scope_limits": [
+    "not covered by the method review: the exhaustive randomization test in switchback"
+   ],
+   "sources": [
+    {
+     "sections": [
+      "Finite-carryover potential outcomes and design-based estimation"
+     ],
+     "title": "Design and Analysis of Switchback Experiments",
+     "url": "https://arxiv.org/abs/2009.00148"
+    },
+    {
+     "sections": [
+      "Abstract: local average treatment effect identification under valid instruments; local target versus population average"
+     ],
+     "title": "Identification and Estimation of Local Average Treatment Effects",
+     "url": "https://www.nber.org/papers/t0118"
+    }
+   ]
+  },
+  {
+   "deviations": [
     "Claim policy: the supported claim is the POINT per-class effects, mixture weights and mixture-average effect. Class standard errors, the mixture-average SE and any bootstrap SE are reported diagnostics with calibration 'not_measured'; no interval is produced and no coverage record is allocated.",
     "EM finds a local maximum: it is run from several seeded restarts and the best likelihood is kept, with no guarantee of the global maximum. The number of classes K is declared by the caller (at most four), never selected from the data. The log-likelihood is checked to be non-decreasing and a violation refuses (latent_class.likelihood_not_monotone).",
     "Identification is a declared premise, not a result: treatment must be as-if randomized within class given the covariates, and the caller declares it (latent_class.randomization_not_declared otherwise). Class membership is latent and estimated; the per-class effect is a mixture-model quantity, not an individual treatment effect.",
@@ -7869,9 +8080,9 @@
     "Huber M-estimation reports the M-estimator's own sandwich (bread Σψ′xxᵀ, scores s·ψ(r/s)) with the MAD scale treated as known; it does not propagate scale-estimation variance, and an unconverged IRLS run refuses.",
     "Ridge and Lasso publish no analytic standard error (shrinkage bias and post-selection inference are outside a sampling variance); use the bootstrap. An unconverged lasso fit, or bootstrap replicate, refuses / is counted as failed."
    ],
-   "digest": "c4e98736b5f1a05d0ad1703cdf97ff1c31c986acea2b73c2c38a06d1ef7ddf38",
+   "digest": "8199403459296fcd48f49aff9635c6eded34b93eaf2c7e194eb122044e23a3d5",
    "id": "estimate.linear_adjustment",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the lasso fit, the Huber sandwich variants and cluster, multiway or Newey-West covariances, sampling weights, treated or untreated target populations, categorical contrasts, the bootstrap, or the preparation of the design from a table"
    ],
@@ -8067,7 +8278,7 @@
    ],
    "digest": "a96c0331d9989db63b8f0847e203c7f0043240164d2bc4c46094e7b33986c1d9",
    "id": "estimate.longitudinal.g_formula_regime",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": [
     {
@@ -8093,7 +8304,7 @@
    ],
    "digest": "6172b4b315f9076455170d79db9b3578dfdbe2d02fe4c0f3d7a0ce9283fb7c41",
    "id": "estimate.longitudinal.ipw_regime",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the pointwise-interval support gates, the marginal structural model, or the fitting of the supplied probabilities"
    ],
@@ -8149,7 +8360,7 @@
    ],
    "digest": "86bdbe9ce0c206cf5c02cc13806b3205d4900047ae6b678889f32355cfd0c1db",
    "id": "estimate.longitudinal.sequential_dr_regime",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": [
     {
@@ -8185,9 +8396,9 @@
     "Indirect contrasts report total - direct (the total natural indirect effect) while path-specific identification certifies the pure natural indirect effect; the two coincide under the no-interaction restriction the linear mechanisms impose, recorded as the mediation.no_interaction assumption.",
     "Sampling uncertainty uses shared iid row bootstrap across parent equations when explicitly requested; otherwise it is omitted."
    ],
-   "digest": "e12f51c31a863f21c8ecc2e5ef606f4da29fe3fd81af10dda5a9f54558b4c4ec",
+   "digest": "a1d0589d1306a6b96e26e53580c03041b81c2d5bfd4086dee686e22e45b08362",
    "id": "estimate.mediation.linear",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the Bayesian variant, the bootstrap standard error beyond its existing tests, the identification certificate, nonlinear or interacting mechanisms, or temporal mediation"
    ],
@@ -8547,7 +8758,7 @@
    ],
    "digest": "e37d0fb8838fb69c462edc628bb9f262a0b1e298f870c34fbbb617157a5653d5",
    "id": "estimate.penalized_propensity_aipw.bayesian",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -8559,7 +8770,7 @@
    ],
    "digest": "0b536a7117f707ce814ff1bdab84b0c3082dbf2aed25a75a777641daf481daa7",
    "id": "estimate.policy.continuous_dose",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the route lowering in checked_continuous_dose"
    ],
@@ -8580,7 +8791,7 @@
    ],
    "digest": "644916a9746a4b195ba6244765fae6e450f4da94cad9a94c3c216621a7841ded",
    "id": "estimate.policy.continuous_dose.bayesian",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the antecedent-prob conjugate sampler beyond its agreement with those moments, the frequentist known-density cell, bandwidth or basis choice, or coverage"
    ],
@@ -8628,7 +8839,7 @@
    ],
    "digest": "e6035069c10ccfe7c0cd18048d55b5230c3ade0ef92e3723116b28e784214db4",
    "id": "estimate.policy_value.doubly_robust",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the learning or cross-fitting of the predictions, nor the interval's coverage"
    ],
@@ -8649,7 +8860,7 @@
    ],
    "digest": "089d3620ba2fe7e93b2198a47b4f87a37345795dcc9f1634fdc608e4abda8c3c",
    "id": "estimate.policy_value.ipw",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the capacity/budget refusals or policy selection"
    ],
@@ -8677,7 +8888,7 @@
    ],
    "digest": "74d7999a61056d9fd70a43a7e33d3c7fab7111c221ee4ee0fea163b9af1b7853",
    "id": "estimate.policy_value.multi_action_ipw",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: capacity, budget and availability coupling, or the intervals' coverage"
    ],
@@ -8717,9 +8928,9 @@
     "An ordinary row bootstrap is enabled by default despite the cited result that this bootstrap is inconsistent for fixed-match nearest-neighbor estimators.",
     "Clustered, multiway and HAC standard errors are refused rather than derived: fixed-M nearest-neighbor matching has no per-observation influence function, and its martingale representation (Abadie and Imbens 2006, 2012) is proved for random samples only; a cluster sum of it would need per-unit residuals and conditional effects that the linear bias correction does not estimate consistently."
    ],
-   "digest": "3ebae7c4ab0991fd3f63c88a2953f7aa02612222cf5077c586cb69939fd92e13",
+   "digest": "54b79e2e49717ad198a984b7624e5ec9c8645db34b6dac75ef91ccc4ff7add4f",
    "id": "estimate.propensity_matching",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the population-variance option, sampling weights, trimming, or the unsupported cluster, multiway and HAC kinds"
    ],
@@ -8756,9 +8967,9 @@
     "By default the pooled contrast is regression adjusted: arm-specific linear outcome models with stratum intercepts and covariate slopes common within an arm, standardized over the target population, keeping only covariates that vary within both arms of a stratum; the raw pooled stratum means are selected with `with_regression_adjustment(false)`. The adjusted outcome models are assumed correct, which balance within each stratum alone would not require.",
     "Trimming changes the retained target population, while the reported estimand remains represented by the original ATE, ATT, or ATC result type."
    ],
-   "digest": "347b7ae80cc119d889229d98120743c44a4f1a40d47e24abcaa1a964ab79ff03",
+   "digest": "33c907a87174aa88c8a5160b7e45127a27ddcc5926873657fa56e8b24edb87d5",
    "id": "estimate.propensity_stratification",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the regression-adjusted construction that is the default (regression_stratified_ate and identified_covariates), the joining of strata with a single row of an arm (merge_sparse_strata, covered by a unit test and not by the reference), clusters, or the bootstrap"
    ],
@@ -8786,9 +8997,9 @@
     "The analytic influence calculation projects on the fixed logistic propensity score and applies a finite-sample correction; it is not the asymptotic variance estimator for the cited growing-series efficient estimator.",
     "Separated logistic fits may use the default ridge fallback, further departing from the unpenalized estimated-propensity procedure."
    ],
-   "digest": "49292292a6029aa084a7a29eae0882399d23ed954a6be166dc6b7ee92d1521fa",
+   "digest": "d914846c6fec61d044306624c6313f20470ec267a774bd3838406cd510b0cb61",
    "id": "estimate.propensity_weighting",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the bootstrap, the covariate-balanced calibration, the score-inverted intervals, sampling weights, clusters, or the efficiency claim for a growing series propensity"
    ],
@@ -8843,7 +9054,7 @@
    ],
    "digest": "780a6af42840703601f361c2b434ee389751fd401c8d07d5eea8657993ae5782",
    "id": "estimate.quadratic_dose.bayesian",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the interval (none is produced), bandwidth choice, the dose-grid frequentist row, or coverage"
    ],
@@ -9073,7 +9284,7 @@
    ],
    "digest": "d8344b6b59e13d3025f3d625860070bb1d0f8189411c49cdf74ed93b1d8532ec",
    "id": "estimate.randomized.ht_itt",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the interval support floors, the Bernoulli exact randomization test, the CUPED variant, or interval coverage"
    ],
@@ -9101,7 +9312,7 @@
    ],
    "digest": "9915f965ba20aeb8afdbafc4c962dd498fc39ec44a42fff60b6ce4dc7744f25c",
    "id": "estimate.randomized.neyman_itt",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the interval support floors, stratified_neyman_effect, the normal-approximation coverage, or sampling-weighted Hajek contrasts with unequal probabilities"
    ],
@@ -9167,7 +9378,7 @@
    ],
    "digest": "0622679b3531e112d0116cb4cfe2f8f6c54a7a502d08b203b2a7915c086c4dd4",
    "id": "estimate.randomized.wald_cace_late",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the interval support floors or the first-stage guard, instrument validity (exclusion and monotonicity are declared), finite-sample behavior of the ratio, or weak-instrument-robust inference"
    ],
@@ -9319,9 +9530,9 @@
     "Supports neither covariate-adjusted RD nor manipulation, density, or continuity diagnostics.",
     "A window that holds no more rows than the four local-linear coefficients reports no analytic standard error (NaN) for any variance kind, since it interpolates the data and leaves no residual degrees of freedom."
    ],
-   "digest": "4b8fa18a2ad48fa267564109bf27e4cc45663add40535fd6bd64d1caaa7b52c7",
+   "digest": "b0fdf12f9ad375bee68f68ef651e7e48a245546897ce40985923ab2df7dcc9cf",
    "id": "estimate.rd",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the bootstrap, the sharpness check, the query and population refusals, the checked-lowering plumbing, or the Bayesian RD estimator"
    ],
@@ -9372,9 +9583,9 @@
     "Pointwise equal-tail credible intervals only, with empirical support diagnostics. No doubly robust, nonlinear, superpopulation-covariate, simultaneous-band, derivative or stochastic-policy claim. This is a separate response.bayesian estimator, not Kennedy DR with a Bayesian label.",
     "A point-derivative posterior on the log-outcome or log-log (elasticity) scale is restricted to draws whose fitted response is positive, where that scale is defined: draws with a non-positive fitted response are dropped and their share is reported in the response.derivative_posterior_positive_response diagnostic, and the scale refuses when the dropped share exceeds either tail of the credible interval ((1 - level) / 2), where the restriction rather than the data would place an end of the interval."
    ],
-   "digest": "1249531d5ff4f0f17b2b6f7138db73a56913c1e714542c7744aac45c119e189f",
+   "digest": "637e26ad81ff0e68c71025eee7bc7f66b8f0d3b8f6b04338d4019e56a3576bc5",
    "id": "estimate.response.bayesian",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the Bayesian derivative functionals (estimate_bayesian_derivative), the non-Gaussian likelihood branch, or the Laplace backend"
    ],
@@ -9396,9 +9607,9 @@
     "Multi-outcome Jacobian and directional queries require a shared complete-case row set; differential missingness across outcomes is refused rather than concatenated as if comparable.",
     "The clamped spline basis forces derivatives to zero outside fitted ranges, and the identity-scale Jacobian carries only the fixed-basis coefficient-sandwich band (conditional on knots and the adjustment penalty, no sieve bias); transformed scales return no uncertainty estimate."
    ],
-   "digest": "24d098119fd5afcbd25e6dee77dc720e302933a628c5736652da5c4296d3b1e0",
+   "digest": "b23fe2b0b6097c12bf570d2b7516323145ea6fc3ce09752f6ffe6af1445fb410",
    "id": "estimate.response.gam_derivative",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the directional-derivative band (the same sandwich with the direction applied, not separately checked), the calibration annotation of the band, the Bayesian route, more than two treatments, or the cross-fitted average derivative"
    ],
@@ -9474,9 +9685,9 @@
     "default curve bandwidth is Silverman's normal-reference KDE rule on the marginal treatment distribution, rather than the cross-validation criterion in Section 3.5; smoothing bias and bandwidth-selection uncertainty are not represented in the curve's intervals",
     "cross-fitting folds are deterministic index-modulo splits rather than randomized sample splitting"
    ],
-   "digest": "2f7b32c4da84ee7723eb0a7a80a8eb95d6db26bf415783df0ac84757a06c4032",
+   "digest": "a613f2d536ddd67e2c2552d58a59eceb69726fe3f0566ee78e464876082d8b48",
    "id": "estimate.response.kennedy_dr",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the Silverman default bandwidth, the Student critical values, the simultaneous band (estimate"
    ],
@@ -9507,9 +9718,9 @@
     "Outcome and treatment nuisances are fixed additive penalized GAMs without interactions, fitted using deterministic folds; the generic learner and rate conditions in the cited theory are not implemented. Each smooth is penalised by the integrated squared second derivative (scaled by the cube of the mean interior knot spacing, so lambda is unchanged by rescaling the predictor), which is zero on every straight line whatever the sample-quantile knots; a held-out treatment at or beyond its fold's training maximum or below its minimum has derivative zero.",
     "Uncertainty is an iid empirical influence-score standard error. It does not account for clustered or serial dependence, nuisance tuning, model selection, or representer misspecification."
    ],
-   "digest": "0381c993afcaac8e15e2b0ba3a2cd0b7adc9038af87d86a846a3e2694c3092fb",
+   "digest": "2f5dfc530bf20a16dd7a7cb965951dede9845c084801d14a99e47ebc0901e7c9",
    "id": "estimate.response.riesz_ade",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the Bayesian row-weighted draw path (weighted_cross_fitted_ade), the outcome tail diagnostic, or the other derivative routes"
    ],
@@ -9635,6 +9846,33 @@
       "the Bayesian bootstrap: flat Dirichlet weights on the observed units"
      ],
      "title": "The Bayesian Bootstrap"
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "The implementing module is crates/antecedent-estimate/src/smoothed_dose.rs. It states: The bandwidth and the kernel are part of the estimand: psi_h is a different target for each h.",
+    "Every grid window [a - h, a + h] must lie inside the declared dose support (no boundary kernels); extrapolative points are refused.",
+    "The two IID designs of the learned-trial cells (TrialSampling::NestedCohort, TrialSampling::IndependentSamples) are the only sampling semantics."
+   ],
+   "digest": "41332ee4c36f40837dda0d0e42ec0bffc7df8acc65c51b3472f8b329cb07ecaa",
+   "id": "estimate.smoothed_dose",
+   "review": "none",
+   "scope_limits": [
+    "not covered by the method review: the bootstrap interval (reported by the public route under its own calibration annotation, with its replicate floor and gating), the support and bounds refusals other than as exercised, non-polynomial learners and their quadrature-tolerance gate, the artifact replay, or the sampling designs' only difference, which acts in the bootstrap"
+   ],
+   "sources": [
+    {
+     "sections": [
+      "kernel-smoothed dose-response estimation with a known or estimated generalized propensity"
+     ],
+     "title": "Non-parametric methods for doubly robust estimation of continuous treatment effects (Kennedy, Ma, McHugh and Small, J. R. Stat. Soc. B 79:1229-1245)"
+    },
+    {
+     "sections": [
+      "local polynomial regression with a kernel and bandwidth"
+     ],
+     "title": "Local Polynomial Modelling and Its Applications (Fan and Gijbels, 1996)"
     }
    ]
   },
@@ -9925,9 +10163,9 @@
     "The default analytic standard error assumes iid homoskedastic rows, while the optional bootstrap resamples rows iid. Neither accounts for serial dependence or provides joint inference across horizons.",
     "The Mostly Harmless Econometrics citation supports static OLS adjustment and standard errors, not the temporal identification or horizon-alignment construction."
    ],
-   "digest": "fe91763834fe7236f41980f960ef640c32b1c64dfc593fde66844e026aa54b46",
+   "digest": "40b7b92ad8863900718a7bfc8cc234f0bf575e863570c5be749d63b5497cffeb",
    "id": "estimate.temporal_linear_adjustment",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the block bootstrap, the dependence-honest intervals, the panel stacking, the conditional marginal effect, sampling-weighted windows or the multi-step schedules (refused by the module)"
    ],
@@ -9968,9 +10206,9 @@
     "Total and direct-effect standard errors use iid homoskedastic OLS assumptions. Mediated-effect uncertainty is omitted by default; an optional iid Sobel approximation exists but bootstrap, robust, and serial-dependence-aware inference do not.",
     "The reported effects are per-unit linear coefficients rather than general treatment-level contrasts or horizon-indexed natural effects."
    ],
-   "digest": "d7c7638f1c92c72fa5ef229879ca7e65db56283d0f505d5469a7c4ff575caf31",
+   "digest": "3c03f7de4126423f36861a117bf2b19e442be99281c8b6ee4d5f5ef2be306612",
    "id": "estimate.temporal_mediation",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the block bootstrap, the shared multi-horizon bootstrap, the influence-score block-length rule, the effect surface, or the Bayesian and sensitivity routes"
    ],
@@ -10029,9 +10267,9 @@
     "per-horizon empirical support on assurance/verification/conformance/response/temporal_horizon_support (union of ranges would mislabel mixed cells)",
     "the joint replicates of the surface can be retained (JOINT_HORIZON_REPLICATES) so horizons compose from realizations coupled across them; with block_weight_posterior the replicates are Dirichlet block-weight draws (one Exp(1) weight per block of consecutive series times shared by every horizon, weighted least squares per horizon), the Bayesian bootstrap of Rubin applied to blocks of the lag windows; this is the repository's own construction and the band then reads as credible, conditional on the unfolded regression"
    ],
-   "digest": "ebf6b27702fee7a6c47fdd2b075d58725037b71b01df8e77251ab3085a5ee1d4",
+   "digest": "60dc4e173a1f8a8a4e48b76f89eabf7f5a66211a09a90fb193084f7638028dc6",
    "id": "estimate.temporal_response.gcomp",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the bands, the Bayesian surface, gapped series, observation corrections or Sequence overlays"
    ],
@@ -10066,9 +10304,9 @@
     "A Bayesian Sequence level is tempered like a Sustained contrast: each stationary mechanism carries the long-run tempering along the gradient of the propagated level, and the sample means of the exogenous root nodes the level reads enter as a first-order normal shift whose variance is the long-run variance of their gradient-weighted scores. The Frequentist Level influence carries the same root-mean term, so its block length and kernel-bias factor read the root means.",
     "A Bayesian Sustained contrast with effect modifiers is evaluated at the sample means of those modifiers, whose sampling error enters as a first-order normal shift with the long-run variance of the gradient-weighted modifier scores, and the contrast declares temporal.sequential.modifier_mean_posterior; a contrast without modifiers carries no shift. The shift draws of a level or a modified contrast are centred, so the posterior mean is the mean of the propagated levels and only the spread carries the sampling error of the means."
    ],
-   "digest": "b15cac4ae1437cb9ab7f875d7a1ff6e91d6247db4562cc705abe608d3eb5d386",
+   "digest": "c208a30242ef81530bf742f09c47409babf15d9aeb63cfde832fde7703f1cdc1",
    "id": "estimate.temporal_sequential",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the estimation of kappa itself (REML autoregression, observed-information spread, score HAC bound), the HMC and non-Gaussian refusals beyond a refusal check, temporal_sequential_tuples, the facade validation refits (placebo, nuisance covariate, subset, block-bootstrap and unobserved-confounder perturbations, posterior predictive and prior-sensitivity checks) or the mixture over DBN atoms"
    ],
@@ -10118,9 +10356,9 @@
     "Draws are Horvitz-style, normalized by the fixed target count rather than by the weighted sum of target rows, matching the frequentist cell. In the block form the weights are normalised over the trial rows, so a Dirichlet law on blocks holds only when every block has the same number of trial rows; otherwise the draw is a ratio of block-weighted sums.",
     "The interval is a model-conditional pushforward; the two-row fixture checks exact moments and there is no coverage record under arbitrary target shift."
    ],
-   "digest": "1aed0c95558fc227dbf62a5742c5eb36f24780ffcbd871320f8c4f3920f2e0bd",
+   "digest": "8b5b3ebb9cb98119eef6666f085d88ce399d67beaa4bf532e18665a04bc9694a",
    "id": "estimate.transport.trial_bayesian_bootstrap",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the selection and treatment probability models (supplied), the identification certificate check beyond its refusal, the frequentist inverse-odds contrast, the doubly robust estimator, or coverage"
    ],
@@ -10164,9 +10402,9 @@
     "Probabilities are validated but not clipped or stabilized by the estimator; weak-overlap information is diagnostic only.",
     "Uncertainty is limited to a ratio-of-means delta-method SE and a HAC SE for the IPW contrast and an IPW Bayesian bootstrap, all conditional on the supplied probabilities; no AIPW standard error and none of the paper's Section 5.4 inference for estimated nuisances is implemented."
    ],
-   "digest": "68862f0fba503a6f14690cbad4dc273ce8d803b8af1dfb1152330e018d1e0931",
+   "digest": "e3128488c209b5fe5e983ab3d542a4f141c5d5674f0783623dbd2f0fdf2c8365",
    "id": "estimate.trial_to_target",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the exact-law transport evaluators or the grid/response transport in the same file"
    ],
@@ -10200,7 +10438,7 @@
    ],
    "digest": "b560d1962941a50ff8fa5bb9a23ea8bf0195916b7131be2857584b4f91544680",
    "id": "estimate.uncertainty",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -10971,9 +11209,9 @@
     "At most max_completions candidates are retained as a deterministic low-bit-mask prefix. This is bounded enumeration, not random or representative sampling, and cannot by itself justify a whole-class conclusion when the cap is hit.",
     "The implementation validates ancestralness, maximality, unshielded colliders, and, when affordable, an exhaustive separation signature; it does not implement the cited complete PAG orientation-rule algorithm."
    ],
-   "digest": "7201e3fc7d502e55dbb9cb1ffcfc7f8896cbf5485fe1e67a06d12cc1d1025128",
+   "digest": "450be776e4c145fa61774e74658149afed448be66a14e5501f46a64bbd51ef46",
    "id": "graph.completion",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the cap and budget behavior beyond the exercised sizes, of PAGs larger than four nodes, or of the PAG orientation-rule algorithm, which the record states is not implemented"
    ],
@@ -11058,9 +11296,9 @@
     "identify.iv"
    ],
    "deviations": [],
-   "digest": "37b9a666d6c1c0a4bb958c616ff66e17611f6d0d59dcf568ed193b4d4f96de91",
+   "digest": "09b0489fa6b1037d111affd072e5469df815cca3e19548666fabc3fb124a172f",
    "id": "identify.auto",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -11070,9 +11308,9 @@
     "Adjustment-set search is bounded: exhaustive enumeration stops above 40 candidates and results default to 64; larger problems use only an ancestral screen and an O-set-like fallback.",
     "The criterion implemented is Pearl's back-door criterion, which excludes every descendant of the treatment from the adjustment set. It is not the adjustment criterion of Shpitser, VanderWeele and Robins, whose admissible class can be larger, so NotIdentified from this module is relative to the back-door class and is not a claim that no adjustment set exists; general ID answers the remaining cases."
    ],
-   "digest": "d03c676212f82041baad72dbc848157d46ae1f10d32d79f65e2af5cde2624695",
+   "digest": "58090e60839e18e89f9246ec4585a3b34070f503d740bc81047cfc078b2bc9ff",
    "id": "identify.backdoor",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the temporal-lag and measurement-cost orderings, of the work-budget accounting, of the joint-adjustment checker check_joint_adjustment, or of estimators"
    ],
@@ -11101,9 +11339,9 @@
     "The original MLE/source candidate remains not measured. The separately owned Bayesian normal producer supports only named mean0, mean1 and contrast95 endpoints under the exact measured uniform-Beta1/Beta2 full11D protocol; the Fisher producer has its own distinct evidence. Other priors, samplers, graph classes and simultaneous guarantees remain unsupported.",
     "Normal measured envelope is distinct from the original not-measured source candidate. Original method execution is independently replayed, every named scalar uses its actual native basis and current attesting record, and exact method/prior/design guards refuse adjacent protocols. Whole-method candidate measurements completed at5c76724f; current main-source replay and attestation pass, and scoped installed normal-wheel producer/independent consumer acceptance passes. No general-model or simultaneous interval guarantee is inherited."
    ],
-   "digest": "abc0dd4060c42c4a04714c9ee1ce40319f1cdce208ccd4506dbbe0706d4cfc5b",
+   "digest": "6bceab83cfe31712518e520524bdbd902bdcf6a1d74ebe70dee324b39ac0d58a",
    "id": "identify.binary_nested_markov",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the identification check the pilot runs before fitting (the general ID checker, covered by its own record), of the receipt / artifact / measured-inference layers in antecedent-io, of the Python bindings, of the Bayesian or Fisher producers (their own records), or of any statement that the model is the correct nested Markov model (the head/tail construction is taken as stated in the module; no theorem of either paper was re-read)"
    ],
@@ -11151,9 +11389,9 @@
     "Implements the O-set only for a single-treatment, single-outcome hard-Set AverageEffect query on a static fully observed DAG.",
     "When the O-set violates user constraints or fails the ordinary back-door check, the implementation falls back to bounded minimum-cardinality adjustment search; that fallback does not retain the paper's efficiency-optimality guarantee."
    ],
-   "digest": "92bfe9849f63ec5c2f16f13b13d9f7ce121297a3254a3c2558dd4cd1e4df944b",
+   "digest": "43a3278aad9023e340649a6e95bbe8039473e306808b83d5aeec8986cda6abdb",
    "id": "identify.efficient_backdoor",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the minimum-cardinality fallback beyond one forbidden-member example, of graphs with unmeasured nodes, of estimators, or of finite-sample variance"
    ],
@@ -11219,9 +11457,9 @@
     "A Jacobian or directional derivative over two or more treatments is not answered by this module's per-pair adjustment search: on an ADMG, each CPDAG/PAG completion and a temporal ADMG window it takes the joint back-door route (all treatments at once, with PAG edge visibility) and is reported not identified when no common joint set exists; per-pair sets identify single-treatment effects, not the joint partial derivative.",
     "Completion and covariate enumeration default to hard caps of 32 completions and 40 candidate covariates, so class-level conclusions are exact only when those enumerations are exhaustive; capped mass is reported through an envelope."
    ],
-   "digest": "ce26e8221e1360a9b51fc211efb4a4cb6e3d8a4d261a31b62fd40c95257b3f6c",
+   "digest": "59541bfcafff396cf2c50cdfba40128f2a587f9a43a44dc98e9190faf0838f4d",
    "id": "identify.generalized_adjustment",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the PAG and MAG paths (which keep their recorded clean-room enumeration fixture), of the joint multi-treatment route, of the temporal ADMG window, or of the paper's direct complete generalized-adjustment algorithm, which the record states is not implemented"
    ],
@@ -11251,9 +11489,9 @@
     "Supports unconditional Distribution and AverageEffect queries with hard Set interventions, plus only constant interventions reducible to Set; conditional queries are delegated to IDC.",
     "Emitted products and SumOut expressions rely on enumerable variable domains and do not provide continuous-domain integral functionals."
    ],
-   "digest": "1f8174df72e821b0ed5e449b1076d42a71310ccbce0b0a6602c1902a8eacd937",
+   "digest": "dd71ff24d784b54b1ebaa3b7d2536e2624ae7b8a804d2d9d5578cce1b729ca56",
    "id": "identify.id",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of IDC, of conditional queries, of continuous-domain functionals, of the expression arena's evaluation beyond what the SCM comparison exercises, or of graphs beyond the sizes listed in limitations"
    ],
@@ -11273,9 +11511,9 @@
     "Queries whose outcomes, interventions and conditioning set are not pairwise disjoint are refused.",
     "Supports only hard Set interventions and finite-domain symbolic normalization."
    ],
-   "digest": "7b5060d4ac2dde5dede540a22b11eb244d001c06dcf37c5454c3b5a93281da29",
+   "digest": "4772b460a8d84a6074e6fb1b67eecc6f2b693248d62ccd67eaab29bca8a75e21",
    "id": "identify.idc",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of ID itself (covered by its hedge enumeration), of the emitted functional's numerical value beyond the existing three-node finite-SCM sweep, of baked-level evaluation, or of soft or non-Set interventions, which are refused"
    ],
@@ -11303,7 +11541,7 @@
    ],
    "digest": "68b60db158caae58a47c4f0da3504cc12c2b012b98b227f8a14a5c0d463cb54f",
    "id": "identify.interference.design",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -11359,7 +11597,7 @@
     "Portable graph intake and retained proof decoding use the caller's resource admission. The logical work budget counts symbolic visits and calls. Exact evaluation has separate operation and depth limits.",
     "Numerical evaluation reuses the existing exact evaluator and a strictly positive finite joint law compatible with the PAG. Caller-supplied integer levels are exposed in Python. The symbolic derivation is separate from finite-sample estimation."
    ],
-   "digest": "5924c3a9e90b72b6f69cafb211c91892602de9dd8cc471512020cc87249a9b4a",
+   "digest": "5a41a35d4d5dd610a1e5adbbbe177150c6fa14297d1db980cc859fdf669bf897",
    "id": "identify.pag_direct",
    "review": "none",
    "scope_limits": [],
@@ -11401,9 +11639,9 @@
     "The recanting-witness criterion is decided exactly on the directed graph: a witness (a node reached from the treatment along a prefix with one continuation to the outcome selected and another not) exists iff some child of the treatment starts both a selected and an unselected directed path, which is what the check tests. With latent confounding the analogue is a recanting district, a district entered by a selected and an unselected treatment edge, which is refused; a district whose kernel has a hedge is refused as the total effect would be.",
     "Directed-path enumeration is bounded by query max_paths and max_len; truncation fails closed rather than deciding the paper's criterion."
    ],
-   "digest": "0ea9eeec36e625be614db3b3ba54c593e4070590911efaccb8d9ee64d7c0f3b5",
+   "digest": "d0c885ffe4367265b56b4df3f74dae51e67cdddb55488a584f20d9a3d42d1c7e",
    "id": "identify.path_specific",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the numerical value of the emitted edge g-formula, of the district formula under latent confounding (exercised by the existing enumerated latent-variable model test but not re-reviewed here), of the path-count and length caps, or of PAG and temporal variants"
    ],
@@ -11459,7 +11697,7 @@
    ],
    "digest": "89cd634ac51b35589fd340f6a6f812c3a705edcaa7979ae20f20a14ec4aa82cd",
    "id": "identify.policy.continuous_dose",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the Bayesian dose policy, of the exchangeability or density assumptions (declared, untestable here), or of the bandwidth choice"
    ],
@@ -11494,9 +11732,9 @@
     "Requires an AverageEffect query with Set (or Soft-constant / Shift reducible to Set) interventions. Fuzzy RD is unsupported.",
     "Bandwidth is a caller-supplied identification parameter, not a data-driven selector."
    ],
-   "digest": "211c65eaf7740c99ff97472dc2d4edada22a523faf0d50b6e41d39d36ddd2ee2",
+   "digest": "6e9d50297dad777dce4e934fcc4b15d8f0817a9135c375b1c19af1b1c789fa4b",
    "id": "identify.rd_design",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the local-polynomial estimator, bandwidth selection, density/manipulation testing or inference in antecedent-estimate/rd"
    ],
@@ -11555,9 +11793,9 @@
     "Single-step queries use back-door adjustment, while multi-step queries delegate to general ID on the unfolded graph rather than a longitudinal back-door or sequential g-formula algorithm.",
     "The unfolded identifier supports hard Set contrasts and supplies the schedule-level graph identification used by supported sequential overlays. Multi-step estimation uses estimate.temporal_sequential; soft mean overlays do not create a second identifier."
    ],
-   "digest": "5128b4d7ea2fecb38a2b739c6669d2b5fd0328700abbd91711dca8241ca89878",
+   "digest": "ef6c493ecb23ed15f7668f358e1cd3738c42cd9ce2c47ffda646c04290aad4b6",
    "id": "identify.temporal_backdoor",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of estimation, of general ID itself, or of the temporal IV unfolding that reuses the same window helper"
    ],
@@ -11613,7 +11851,7 @@
    ],
    "digest": "adfc094d26e00dd21047dfd9b9271f5303745f09f2e3bcfe936d4c0a651df6af",
    "id": "identify.transport_sid",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the finite-catalog search (a separate sound-incomplete contract), of the completeness theorem, of the Python surface, or of continuous variables"
    ],
@@ -11668,7 +11906,7 @@
    ],
    "digest": "7ffb503c0c0b890ba8a4d863f946dbdb13225e11c7fb6fa64d20eff9f7b83ef3",
    "id": "interface_contract.calibration_inheritance",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -11679,7 +11917,7 @@
    ],
    "digest": "026e6354f67da8c4f7f31d33ce14aeb29d853f0d9d62bebea6ff92c445568809",
    "id": "interface_contract.component_adapters",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -11715,7 +11953,7 @@
    ],
    "digest": "616d842e8e17fd7fa3597e5bbf28c824f589c7d295e4a0ba9ab7ab982b28962f",
    "id": "interface_contract.ledger_overlap",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -11727,7 +11965,7 @@
    ],
    "digest": "92e94e04eaf122737fe749527c802ec5b7bbc3392e648f82955451aa4b6632a4",
    "id": "interface_contract.portable_specification",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: line-by-line reviewed here: the container reader and writer (container"
    ],
@@ -11756,7 +11994,7 @@
    ],
    "digest": "8d67af81ff462a0592004f6776262a5855a91a56717c1a2d5d454d40f75e0532",
    "id": "interface_contract.scientific_interface",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -11791,7 +12029,7 @@
    ],
    "digest": "3f888148cd86e7f3afa2e26d0c6aae6475bc1f33844980ac11cbc3ff63c9379a",
    "id": "inverse.observational_scenarios",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -11827,7 +12065,7 @@
    ],
    "digest": "cd2c087885e28271ed5146e3bb4d772165b23ab9a7c38abf481f658c5f96b58f",
    "id": "joint_law.composed_exceedance",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -11853,9 +12091,54 @@
    ],
    "digest": "c854b75181cf2b001d9b02a1ccaeb2bbea3955be549fc3f03ec3a252cf72252a",
    "id": "joint_law.composed_spread_aligned_functional",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
+  },
+  {
+   "deviations": [
+    "Constructions (normal, draw-percentile, marginal candidates) are interval constructions, not coverage statements. Each carries calibration status not_measured; the interval reading stays closed unless a measured record exists at the exact composed coordinate and construction, at the recorded nominal level.",
+    "A component interval's record is never a composed coordinate's. Rows are paired only when they are realizations of one joint law (a shared alignment identity); pairing marginal draws by index silently assumes independence and is refused.",
+    "The exceedance decision carries a Monte Carlo band; the band is numerical error, not statistical coverage.",
+    "A transported claim's uncertainty is three pieces (source sampling, target sampling, transport functional); naming some and omitting others is refused with the missing pieces listed."
+   ],
+   "digest": "3236968cab079e3c1a721a66c1e69c240d7ac2a61af4aedd6242f2a8691f9dd4",
+   "id": "joint_law.composed_spread_and_exceedance",
+   "review": "method_review",
+   "scope_limits": [
+    "not covered by the method review: the interval constructions' coverage or the contract rule's pairing refusals"
+   ],
+   "sources": [
+    {
+     "authors": [
+      "G. D. Makarov"
+     ],
+     "doi": "10.1137/1126086",
+     "doi_verified": true,
+     "sections": [
+      "bounds of P(X + Y <= t) over all couplings of fixed marginals (used for the sum envelope)"
+     ],
+     "title": "Estimates for the Distribution Function of a Sum of Two Random Variables When the Marginal Distributions are Fixed",
+     "year": 1982
+    },
+    {
+     "authors": [
+      "Andrew Gelman",
+      "John B. Carlin",
+      "Hal S. Stern",
+      "David B. Dunson",
+      "Aki Vehtari",
+      "Donald B. Rubin"
+     ],
+     "doi": "10.1201/b16018",
+     "doi_verified": true,
+     "sections": [
+      "law of total variance for a mixture; delta-method propagation"
+     ],
+     "title": "Bayesian Data Analysis",
+     "year": 2013
+    }
+   ]
   },
   {
    "deviations": [
@@ -11863,7 +12146,7 @@
    ],
    "digest": "a6450c232e6919ee604de417c71793eb41e3865e2fa6982b248aae1702565390",
    "id": "joint_law.composed_spread_linear",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -11877,7 +12160,7 @@
    ],
    "digest": "9ed4f8d44b88896cbd62dda2c19ff3938039670b2a5d1eadaccda75a84010e40",
    "id": "joint_law.composed_spread_transported",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -11942,7 +12225,7 @@
    ],
    "digest": "3b5ae2558efdf524ef13e615dcac91755547286047b7ef840a97b7e3834032aa",
    "id": "joint_law.ledger_overlap_and_row_pairing",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -12027,7 +12310,7 @@
    ],
    "digest": "b516546918371c560b2b7278de90dd55421f87277ec9ecbb5ed25d25f9d9cf95",
    "id": "measurement.classical_continuous_error",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the estimator wrappers that route a table into these moments or of the binary and categorical corrections"
    ],
@@ -12160,7 +12443,7 @@
    ],
    "digest": "2fb56d512c515d61519a78ea4ad0568bf18eaf548584d9bf427804b4c5b4d130",
    "id": "measurement.external_latent_posterior",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the posterior provider, of whether the draws are proper imputations conditional on the outcome (declared, not verifiable here), or of any non-linear outcome family"
    ],
@@ -12401,7 +12684,7 @@
    ],
    "digest": "f3a50fd5d647c6758c978afbaf527424eb05c44557d2fce4f58064c7f5782cec",
    "id": "measurement.repeated_measurements",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the estimator wrappers or of the downstream correction"
    ],
@@ -12611,6 +12894,73 @@
   },
   {
    "deviations": [
+    "The MultinomialLogit family is baseline-category multinomial label regression with quantized outcome levels, not an alternative-specific conditional-logit choice model with choice sets and alternative attributes.",
+    "The LGSSM family is scalar and uses a fixed 25-iteration EM procedure (E-step by the Kalman filter and Rauch-Tung-Striebel smoother of model.lgssm, M-step the stationary point of the expected complete-data log likelihood with the autoregressive coefficient clamped to +-0.999 and both variances floored at 1e-8); its parent mean is the full-data ordinary-least-squares fit, estimated before the state parameters rather than jointly with them. The Gaussian-process family uses an exact RBF kernel only up to 1000 rows and chooses its length scale and noise level from a 25-point grid on the data's own scale (signal variance and prior mean are the outcome's variance and sample mean) rather than general marginal-likelihood optimization; above 1000 rows it switches to a 256-point farthest-point inducing set with a deterministic-training-conditional marginal likelihood. A Gaussian-process point is scored as a Gaussian about the posterior mean with the fitted noise standard deviation; the posterior variance of the latent function is not carried.",
+    "The tree-ensemble families are additive-noise models and one-vs-rest probability classifiers over fitted ensembles. The trees themselves (split search, bootstrap and feature subsets, boosting) are grown by the pinned providers forust-ml 0.5 and smartcore 0.4 through antecedent-learn and exported to a provider-independent tree map; this repository implements neither Breiman's random forest nor Friedman's gradient boosting machine, and forust-ml is an XGBoost-style second-order booster, not Friedman's procedure. What the registry itself does is fix the settings (boosted: 100 trees, depth 3, learning rate 0.1; forest: 100 trees, leaves of at least five rows for regression and the probability default for classification; one fixed seed), choose the rows, take the noise of the regression families as homoscedastic Gaussian with a scale from out-of-fold residuals cut like the selection (the training residuals of a tree ensemble are optimistic), and renormalise one-vs-rest scores for a categorical outcome with more than two levels, which is not a joint multiclass likelihood. Forest class scores are leaf means of 0/1 labels and boosted class scores are sigmoids, both clipped to [1e-9, 1 - 1e-9], not calibrated log-loss probabilities. Piecewise-constant surfaces are flat outside the training support.",
+    "Dependence-aware validation is by declaration only: forward-chaining blocks with an optional purge for ordered rows, whole-unit folds for clustered rows. The scheme does not test for serial or cluster dependence. The state-space candidates keep their prequential score; their linear parent mean is cut by the declared scheme (under the time-ordered scheme the leading block, which is only ever trained on, takes the residual of the first fold's fit and is not scored), but the state parameters are fit once on the whole series.",
+    "Hierarchical linear and GLM, Minnesota-style BVAR, automatic family assignment, and score-based family selection are not supported by the papers listed in this record. HierarchicalLinear is an empirical-Bayes ridge on the raw parents with a method-of-moments strength (lambda = sigma^2 / tau^2, tau^2 = mean squared slopes less their mean sampling variance from the centered parent Gram inverse, clamped), not a random-effects model; with a UnitId column its slopes are the within-unit (fixed-effects) regression and the unit effects are removed, not shrunk. HierarchicalGlm is a binary-logit ridge with strength from an unpenalized logistic pilot: the mean squared slopes less their mean Fisher-information sampling variance, inverted and clamped to [1e-4, 1e3], with the intercept unpenalized with no unit-level term, so it refuses a declared UnitId grouping rather than ignoring it. The BVAR is a conjugate ridge on scale-standardized parents (prior variance phi times the error variance, intercept unpenalized) without Minnesota lag decay, because parents carry no lag metadata. Family selection scores every family by mean held-out predictive log-likelihood on a shared seeded 5-fold partition (or the declared scheme) less a BIC-scaled parameter-count penalty; exact ties keep the candidate listing order, and the constant family is admissible only for a degenerate outcome.",
+    "The weighted and frequency-count refit of the standard families rescales weights to mean one and keeps the selected family. The standardization, interaction centers and spline knots of a basis family are the unweighted moments of the table (the weights enter the least-squares and logit objectives only), a zero count drops the row from the fit but not from the residual degrees of freedom, and a support value no weighted row carries keeps probability zero."
+   ],
+   "digest": "e0bf6ade4ac9926f12be84ae705fa6c376b124b9fe0dcffd84b2feadc9a466e2",
+   "id": "model.registry",
+   "review": "none",
+   "scope_limits": [],
+   "sources": [
+    {
+     "authors": [
+      "R. E. Kalman"
+     ],
+     "doi": "10.1115/1.3662552",
+     "doi_verified": true,
+     "sections": [
+      "Kalman filter (used inside the EM fit for the LGSSM mechanism family)"
+     ],
+     "title": "A New Approach to Linear Filtering and Prediction Problems",
+     "year": 1960
+    },
+    {
+     "authors": [
+      "H. E. RAUCH",
+      "F. TUNG",
+      "C. T. STRIEBEL"
+     ],
+     "doi": "10.2514/3.3166",
+     "doi_verified": true,
+     "sections": [
+      "Fixed-interval smoother (used inside the EM fit for the LGSSM mechanism family)"
+     ],
+     "title": "Maximum Likelihood Estimates of Linear Dynamic Systems",
+     "year": 1965
+    },
+    {
+     "sections": [
+      "EM iteration: E-step by conditional moments of the latent path, M-step by the stationary point of the expected complete-data log likelihood (the scalar LGSSM fit)"
+     ],
+     "title": "Maximum Likelihood from Incomplete Data via the EM Algorithm"
+    },
+    {
+     "sections": [
+      "EM for the linear Gaussian state-space model (the scalar LGSSM fit)"
+     ],
+     "title": "An Approach to Time Series Smoothing and Forecasting Using the EM Algorithm"
+    },
+    {
+     "authors": [
+      "Carl Edward Rasmussen",
+      "Christopher K. I. Williams"
+     ],
+     "doi": "10.7551/mitpress/3206.001.0001",
+     "doi_verified": true,
+     "sections": [
+      "Ch. 2: GP regression, Cholesky-based predictive mean and log marginal likelihood (the exact path, scored over a fixed hyperparameter grid)"
+     ],
+     "title": "Gaussian Processes for Machine Learning",
+     "year": 2005
+    }
+   ]
+  },
+  {
+   "deviations": [
     "A declared model's posterior probability is an exact number with no sampling distribution; its interval and calibration statements stay closed with not_supported (observation_query.declared_model_has_no_sampling_interval, observation_query.calibrated_probability_closed).",
     "For tables fitted to counts the interval is the equal-tailed posterior quantile interval of P(target | evidence) by Monte Carlo over independent Dirichlet posteriors with exact enumeration of each draw, reported only as a measured scalar bound to a currently attesting coverage record of the whole method (fit, condition, query)."
    ],
@@ -12631,7 +12981,7 @@
    ],
    "digest": "1ba21fac5ba2d4875d53d765400f0c376e19031c2b5e2188a0c128f194bd7208",
    "id": "observation_query.evidence_requirement",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the threshold-crossing query over a finite law or the conditioning routes, and not any statement about how often a fitted model reaches a level"
    ],
@@ -12677,9 +13027,9 @@
     "Values are exact given the declared finite tables or linear-Gaussian coefficients. Fitted mechanisms give labelled point values. Retained counts and regression data now permit Dirichlet/Normal-Inverse-Gamma parameter redraw with explicitly uncalibrated spread; this is distinct from a measured probability interval. Calibration-dependent parameter intervals remain closed without attesting records.",
     "A labelled joint-error table of dependent indicators can be fitted from validation counts: each construct row has a symmetric Dirichlet prior and a multinomial likelihood, so its posterior is Dirichlet(count + prior) (standard conjugacy, sampled through independent gamma variates and normalised). Every posterior table draw is answered by the same exact dependent-error conditioning as a declared table, and the plug-in answer is the answer at the posterior-mean table. The draws are a posterior conditional on the composed model and the labelled validation design; the report states calibration as not measured and the interval route reports its status through the calibration registry, so no coverage claim is inherited from the exact or declared-table routes."
    ],
-   "digest": "32ecfb95d9a5780d066af83682d4cd999c8a88f428740f3baa19c910c034ba29",
+   "digest": "895b436aa0fc87b278c0d308db59fc73701fa8cb2d4b85b04267202cfbe5a165",
    "id": "observation_query.finite_law_conditioning",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: reviewed: the Gaussian conditioning route (condition_gaussian), the finite Bayes model and Beta-Bernoulli updates and the evidence-requirement solves (reviewed under observation_query"
    ],
@@ -12721,7 +13071,7 @@
    ],
    "digest": "fa9e16dd6bb68bbadb39de59d2224e38b65174f11662d64676e268e54709ab05",
    "id": "observation_query.posterior_update",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the conditioning on a finite structural law, linear-Gaussian conditioning or measured-signal inversion in the same file, and not any claim about a fitted model"
    ],
@@ -12820,7 +13170,7 @@
    ],
    "digest": "b276e7a30d9829b557353294c17aa0090adc7740b7fb1cf9cad70dd7232e1370",
    "id": "predictive_assessment.causal_validity",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -12843,7 +13193,7 @@
    ],
    "digest": "e9bfcfbe2fe7d6f5e105b2032534f5d939f94f842c9ebe2e89fffef3907fda21",
    "id": "predictive_assessment.law_callback",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -12854,7 +13204,7 @@
    ],
    "digest": "9a0dc9cb1108d69df6ce81de5931d7b3159a2c885b0d67f6233a68008d6cdf4c",
    "id": "predictive_assessment.overlap_check",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -13568,7 +13918,7 @@
     "The standalone method publishes the exact outcome-prior selection. Building a study resolves the same prior within that study's preparation.",
     "The selection-valid reported interval uses the declared discrepancy-aware construction or the uniform construction. The fixed-alpha sensitivity intervals have their original conditional interpretation."
    ],
-   "digest": "eea243bcb9d509582b40411fd9354b1a45197dd55a093496c0f5a0e5243ab474",
+   "digest": "574c55360f6f716d7bd2a829c7c9e6b68c88a96ed25bbbf8232d239018597f10",
    "id": "prior.outcome_alpha_selection",
    "review": "none",
    "scope_limits": [],
@@ -13581,9 +13931,9 @@
     "Uses full initial positive/monotone pair sums, including every complete available pair, without the odd/even truncation averaging described after Vehtari equation (13). ArviZ ESS can therefore differ even when the underlying correlations agree; the independent high-precision fixture checks this explicit variant instead of treating all ArviZ ESS outputs as the same target.",
     "Odd-length chains discard their final draw before contiguous splitting; ArviZ's raw odd-length split uses the first and last halves. Constant tail indicators receive zero ESS as a fail-closed publication policy."
    ],
-   "digest": "2104fdd4e72101996cbd06a99eddb9b0a2021936de6ac897088d5d3b2f6aa8b3",
+   "digest": "eadc792fbf3f606f30a84cba6c431b22c113cb1666cd754d970c6e0101fd8864",
    "id": "prob.mcmc_diagnostics",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": [
     {
@@ -13629,7 +13979,7 @@
    ],
    "digest": "4aa1035edf78c408832aef9718f0b5d5a27439633688de1a6c9d126cbdad20e5",
    "id": "provider_callback.consumers",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -13642,7 +13992,7 @@
    ],
    "digest": "7564cc24b27eb9707e92f568ba51efe213cbc1f0c954de628b70cc9f45390e0b",
    "id": "provider_callback.law_posterior_protocol",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -13655,7 +14005,7 @@
    ],
    "digest": "d36e6cba02a4e528f06fb5f61c7cc3a18689506fae875c2037e46ac184bf4d25",
    "id": "provider_callback.portable_result",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -13668,7 +14018,7 @@
    ],
    "digest": "06a4e3c4c15fa7469a808c3267961f5fdfebd89d779921933fb6e77a5813efe5",
    "id": "provider_callback.replay_policy",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -13681,7 +14031,7 @@
    ],
    "digest": "57ed8f0dd9e75ba61a9409d6829ef6462d797adaf86d1262448ef1e9acb49a07",
    "id": "provider_callback.unsupported_claims",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -13765,9 +14115,9 @@
     "Original checked preparation and original conjugate Gaussian/basis engine issue the actual posterior. Retention and summary never create new draws. A changed likelihood/configuration invalidates numerical state while compatible causal proof is retained. Source transfer is admitted only through a bounded capsule embedding source raw data, checked source graph/query/configuration and original posterior artifact: fresh verification reruns the source posterior and compares its complete artifact before the target uses it. Known same-content source/target likelihood is refused before work; absence of partial overlap identifiers cannot establish independence. Selected joint transport remains a separate calibration-internal candidate, not a public calibrated transport support.",
     "Retention is original engineering over existing identified/numerical engines; no imported estimator theorem or coverage guarantee is asserted. Whole-method measurement and public inference activation remain separate gates."
    ],
-   "digest": "3e0b8f1009b7c7651e72e337498c1d6430798006a5153a30a4c88672fa128c40",
+   "digest": "0980acb8081afa2fbf6a8aaff772948b208fef2507f4fe7fa9dde6cebb094d8c",
    "id": "recalculation.bayesian",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the posterior engine that issues the draws (its own records), of the retention, planning and receipt machinery, of the source-transfer capsule, or of the decision net benefit beyond the single multiply-add it uses"
    ],
@@ -13780,7 +14130,7 @@
    ],
    "digest": "8ac59f7c496846985f009bad2aca46bd5d3813d478e2b8812be4b8783b68537b",
    "id": "recalculation.composite",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -13819,7 +14169,7 @@
    ],
    "digest": "d6b34c24934cc219f3b3548e5e4e7b2b3d066927012b77ea3e6472e948a8c5f6",
    "id": "recalculation.doubly_robust",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -13872,7 +14222,7 @@
    ],
    "digest": "5f8bc44cd41b9ed071ad68127c21164bb3dd6721a39ff6b6fdfd1b66941ead4a",
    "id": "recalculation.native_execution_attempts",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -13939,7 +14289,7 @@
    ],
    "digest": "3c24fbd17d87c61914ab155dd827de35b64b8c04418b08d0e1ac41f050b53640",
    "id": "recalculation.selective",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -13957,7 +14307,7 @@
    ],
    "digest": "0f642e624c0e9cc1d99afc59d4fb241bd7ed5478fc12c6a8075bfc5afa89afe0",
    "id": "recalculation.static_response",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -13967,9 +14317,9 @@
     "Retention is original engineering over existing identified/numerical engines; no imported estimator theorem or coverage guarantee is asserted. Whole-method measurement and public inference activation remain separate gates.",
     "Normal measured envelope is distinct from the original not-measured source candidate. Original method execution is independently replayed, every named scalar uses its actual native basis and current attesting record, and exact method/prior/design guards refuse adjacent protocols. Whole-method candidate measurements completed at5c76724f; final changed-surface evidence and installed normal-wheel acceptance remain release prerequisites. No general-model or simultaneous interval guarantee is inherited."
    ],
-   "digest": "d158d7001641207b9c0853d200cb7f9c3e7b653b05069a61c41bc5100f85d41b",
+   "digest": "2e4425e678483280fa2d0dc9db75841e4e15c261a36975c386ca0d8357a9e5fe",
    "id": "recalculation.temporal",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -13980,7 +14330,7 @@
    ],
    "digest": "473e1f67fcedab98243c1874598dd98fc308d8762d035f87d9a2046eeb34fc17",
    "id": "recovery.binary_observation.bayesian",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -14016,7 +14366,7 @@
    ],
    "digest": "60333d969c7178e3a4a07ab2e44a7ab31847ce9d0b038e283c8facdedff3e6e0",
    "id": "recovery.chain_observation.bayesian",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -14092,9 +14442,9 @@
     "Population standardization uses an explicit selection diagram: selection confined to an exogenous baseline root with no bidirected neighbor implies source intervention/conditioning equivalence and invariant non-baseline response mechanisms. The retained functional mixes actual identified stratum responses with caller-supplied known target probabilities. Unsupported selection at the response or latent baseline confounding refuses rather than becoming a support flag.",
     "Version-one reference artifacts retain the original complete design, component and population recipes, actual selection graph, scope and numeric digest; independent historical replay returns no current-authorizing source, and current consumption checks the caller-retained data/proof and requested recipe/diagram/scope."
    ],
-   "digest": "6066c8abf1960659bd7e246a634c71479b37f792e2e4ce0d093891642d29ba8a",
+   "digest": "7fbe97a2f58a1d66c9080ca20fe9a83484933e0cd0b8aa8f8841ec609d34c158",
    "id": "response.joint_panel",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the other roughly 6000 lines of the module: the feature programs, carryover and saturation transforms, the limited-memory optimizer, numerical derivatives and the cluster sandwich, the model-based bootstrap, the Metropolis sampler, the spatially correlated Woodbury marginal (spatial_marginal), time-varying attempts, decomposition and Shapley averaging, population standardization and the artifacts"
    ],
@@ -14110,7 +14460,7 @@
    ],
    "digest": "3a79ce6d21d0ff32435579aa5e24f45a0d3a9f894974bc3ca29a5dbd2edab661",
    "id": "scientific_bridge.distribution_bridges",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": [
     {
@@ -14173,7 +14523,7 @@
    ],
    "digest": "19f3a40029594e48118333f0a7fd137a0079984abeda314ff105b81d3a011d1d",
    "id": "scientific_bridge.law_substitution",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -14193,7 +14543,7 @@
    ],
    "digest": "e21aa38fdbbc78cd6421151b15e4355e4879f7ecb9ccb2630867dd234909ee09",
    "id": "scientific_bridge.typed_bridges",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the contract declaration, support, population and regime binding, transport premise, estimand bridge, support maps, claim derivation, provenance and identity digests, joint draws or refusal catalogue: those hold declarations and checks over supplied identities and numbers, and are covered by the existing hand-computed and mutation tests, not by this review"
    ],
@@ -14410,7 +14760,7 @@
    ],
    "digest": "588b306ca059231ab43a1b547ccac705c162453cfcb31520dda6ff527670abac",
    "id": "sensitivity.marginal_structural_model.bayesian",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -14485,7 +14835,7 @@
    ],
    "digest": "261f2be2907588780cf99bd81bbf42170f6bf7989de6e7753c9ce3ccf3b93ab6",
    "id": "sensitivity.mechanism_discrepancy.bayesian",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -14497,9 +14847,9 @@
     "Tipping points are found by scanning each grid cell at eight interior points and bisecting the continuous effect function inside the first cell where a conclusion differs from its missing-at-random value, separately on each side of MAR; the interval conclusion of an adjusted estimator is scanned on the declared grid only. The bracket is certified against the floating-point evaluation.",
     "Scope is a binary 0/1 treatment with no missing entry and an outcome with missing entries, at most 67108864 rows, 64 covariates, 4096 grid points, 5000 bootstrap replicates and 64 declared decisions; the parameter range must be finite, contain zero and stay within 1e12 (shift) or 1e3 (tilt)."
    ],
-   "digest": "3119c0eda5fb27830d1fc8703087b542656c1d096e92b368305f0e605a2bd6a9",
+   "digest": "9d7a8ea8dace4a86315fc9450cd255b2fff454df21b53dc093588582af2d5427",
    "id": "sensitivity.missing_outcome_departure",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of whether any departure parameter is plausible, of coverage of the sampling interval, or of the bootstrap interval of adjusted estimators"
    ],
@@ -14724,7 +15074,7 @@
    ],
    "digest": "62e93b070a71ad344da3c66389ea4cb753a517c0c750e4cbd28438a02a8a9306",
    "id": "sensitivity.source_lineage",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -14772,7 +15122,7 @@
    ],
    "digest": "cba15a7b0802f436b5d5468d277d4c860ef59ea7e1edd8ea3ebe53ee9046f96e",
    "id": "sequential_evaluation.policy_evaluation",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the rollout Monte Carlo cross-check, the comparison and value-of-evidence routes, the artifact encoding, the measurement-model validation that constructs the channels, or any model with more than two latent states"
    ],
@@ -14837,9 +15187,9 @@
    "deviations": [
     "The conservative_variance result is a covariance-free Young-inequality upper-bound diagnostic; it is not Aronow and Samii's joint-exposure-probability variance estimator and carries no coverage guarantee."
    ],
-   "digest": "9aafb5d558ae1608f1f11a2231011d1647b81d38659ac1d07b1e2e96da98c714",
+   "digest": "c6ff96f197efe5dc2e72608ebdbb5541f94e492003535dfbe065e4f143e92cfa",
    "id": "stats.randomized_interference",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the two-stage saturation or supplied-propensity estimators, and not Aronow and Samii's joint-exposure variance estimator"
    ],
@@ -14868,7 +15218,7 @@
    ],
    "digest": "1e76f3c9cad8ba4427d438510958b24c8c3ac303d316486e71d354e863954ebc",
    "id": "support.coordinate",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -14883,9 +15233,9 @@
     "Standalone response_result encoding preserves existing optional scientific descriptors rather than losing them in domain conversion. Analysis-result repacking may retain an explicit original contract; the encoder reuses independent contract verification and refuses changed coordinates under that contract before publishing a replacement artifact.",
     "The multi-treatment intervention_response value is one scalar answering the whole joint regime, so it has exactly one coordinate whose regime id names every intervention in query order. Per-point point_status labels on the frequentist intervention_response and the cell-AIPW multi-treatment routes follow the existing worst-label summary contract of assurance/verification/provenance/support.coordinate.toml; a missing evidence factor stays its own weakest label."
    ],
-   "digest": "3dcc5ac204620cda2723ba6dd07a93f82b6f76f25826bf365db620dc032b8708",
+   "digest": "63d29eaf0249abce7e942d68a0c7b44112df97306d244efbaef9b0e13fa866ae",
    "id": "support.native_response_coordinates",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -14898,9 +15248,9 @@
     "The new calibration-internal retained-family adapter executes actual raw-source preparation and its original numerical engine. Actual successful solve/draw or source factor/program/whole-unit work is observed. Independent source replay binds complete raw evidence and graph/program; compatible summaries retain state without new fitting. These acceptance fixtures do not measure coverage or activate the public inference route.",
     "Normal measured envelope is distinct from the original not-measured source candidate. Original method execution is independently replayed, every named scalar uses its actual native basis and current attesting record, and exact method/prior/design guards refuse adjacent protocols. Whole-method candidate measurements completed at5c76724f; final changed-surface evidence and installed normal-wheel acceptance remain release prerequisites. No general-model or simultaneous interval guarantee is inherited."
    ],
-   "digest": "78b4b4fbaf42b27092cacc29f9aabf9e5dbedbe698d7026a1f7cdc79bc1e74b0",
+   "digest": "14c61ff8da6cf4f104a85f5dbf6598ccd1e642d07f959c6075b5403de08a936a",
    "id": "temporal.dependent_interval",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the keyed replicate and selection identity words (checked by golden vectors in the module), the percentile, basic and bias-corrected paths of checked_paired_effect_interval, the checked facade estimators and the replay artifact, the measured-envelope authority, or any coverage of the interval"
    ],
@@ -14960,7 +15310,7 @@
    ],
    "digest": "0467492df6c81590f7df3ef38a94da7e4ce39ad9337d292df41336b3e962f07e",
    "id": "temporal.effect_constancy.bayesian",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -14972,9 +15322,9 @@
     "Original effect-constancy artifact consumption verifies complete retained evidence identity and recomputes its heterogeneity and covariance-aware multiplicity-adjusted contrasts. The transport consumer returns only an original selected oriented contrast in its original family, requiring separate transport identification. The prior consumer calls the original PriorCatalog compatibility filter and rank, scoring declared source partitions by negative absolute effect distance to a declared target partition; this is explicitly data-dependent advisory preference, never automatic pooling or posterior transfer. The policy consumer supplies each original fully supported partition effect to the original affine mean decision engine using an exact declared common scientific effect coordinate, then intersects all exactly tied admissible leaders. Empty intersection is retained and no optimality/generalization guarantee is issued. Original calibration, point status, evidence identity and caveats are preserved.",
     "Original downstream exposure engineering over existing effect-constancy covariance/heterogeneity and bank/decision engines, whose citations belong to their original owners. No new transport, posterior transfer, sampling or generalization theorem is asserted."
    ],
-   "digest": "1d1661c3e7fe185ae6661f0c114b95185232e6952d9c5ced2e473974d110d476",
+   "digest": "4d2c18a7a4c5f742c7718cc7d91439129ceb77ec53778b149aaeb646590f1da1",
    "id": "temporal.effect_constancy_consumers",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -15011,7 +15361,7 @@
    ],
    "digest": "9651c4c5e2e25c7fb45400a1ae1c09bc766f550bec40b173d5acf140b5775257",
    "id": "temporal.uncertain_initial_state",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -15022,7 +15372,7 @@
    ],
    "digest": "35b60b5b15a30466c3c2b8ea56aeb220bb4c64b498416f50fcc0475009d3cc85",
    "id": "temporal.uncertain_initial_state.bayesian",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -15034,7 +15384,7 @@
    ],
    "digest": "160fa6a62958821ae99324f12088f18ceb742ce0f785609400ac77935a5e92e3",
    "id": "transport.adaptive_trial_source",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the adaptive-design contract itself (crates/antecedent-contract/src/adaptive_design), of adaptively weighted inference (intervals), or of outcome models"
    ],
@@ -15078,7 +15428,7 @@
    ],
    "digest": "2fe1ef52c2db79b8474d54177e4fbc7daf59734809d203529fe7aa7d6450b704",
    "id": "transport.admg_conditional.bayesian",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -15090,7 +15440,7 @@
    ],
    "digest": "a45a2320dd2eabdc78f0260ff1a96465c952aea17f151892003e9a0201e3b16b",
    "id": "transport.assumption_range",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -15394,7 +15744,7 @@
    ],
    "digest": "3d36e214f11a4979314edc7862c00682ba1079f23523c2d542ca21a334d92c73",
    "id": "transport.fitted_linear_gaussian_mechanism",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -15454,9 +15804,9 @@
     "The new calibration-internal retained-family adapter executes actual raw-source preparation and its original numerical engine. Actual successful solve/draw or source factor/program/whole-unit work is observed. Independent source replay binds complete raw evidence and graph/program; compatible summaries retain state without new fitting. These acceptance fixtures do not measure coverage or activate the public inference route.",
     "Normal measured envelope is distinct from the original not-measured source candidate. Original method execution is independently replayed, every named scalar uses its actual native basis and current attesting record, and exact method/prior/design guards refuse adjacent protocols. Whole-method candidate measurements completed at5c76724f; current main-source replay and attestation pass, and scoped installed normal-wheel producer/independent consumer acceptance passes. No general-model or simultaneous interval guarantee is inherited."
    ],
-   "digest": "c1023525c5c9c33e8c011ff0cbcac82904fc5a8f08c921d551a20f4a397abdda",
+   "digest": "f1a01e72f4497bdd64c0e0d63068c542c0384c26ded82a331f42ecdd94ad9b8a",
    "id": "transport.joint_bayesian",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the overlap support check, the conflict diagnostic, the calibration basis, artifacts or the public interval route, which is reported with its calibration annotation"
    ],
@@ -15508,7 +15858,7 @@
    ],
    "digest": "3cc6fa4fe97b2671c9dae8649c810f73a3f613b16a519fc61f91ef1dcb4e2b41",
    "id": "transport.learned_continuous_trial.bayesian",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -15582,7 +15932,7 @@
    ],
    "digest": "44ec71fb97904c11d15b2134524935941e0c6b78cc49b0c0ce13026e9ceb4388",
    "id": "transport.period_shift_policy",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": [
     {
@@ -15609,7 +15959,7 @@
    ],
    "digest": "7e32193bb14249c0e49f0714c0ac7e59b44c7427e25c27c9b7562206ac2edede",
    "id": "transport.policy_evaluation",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of how the source model's mechanisms were learned, of belief updating helpers beyond their use in the value tests, or of policy optimization"
    ],
@@ -15661,7 +16011,7 @@
    ],
    "digest": "fdd0b7e0d142bb0e70cec342074db98640dc3aca6aa5485c320046daac70ecc0",
    "id": "transport.revalidation",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -15693,7 +16043,7 @@
    ],
    "digest": "7b2facac7a9456192ad0a7594e97fb392630be8eb956c4d32957b6236071762f",
    "id": "transport.shared_scenario_covariance",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the NIG, posterior or interval layers built on top, not the statistical calibration of the entry sampling variance, not artifact IO"
    ],
@@ -15713,7 +16063,7 @@
    ],
    "digest": "b57c10847e91053ccf3788bd76041d024646ba4262bff6a937413c045fd0b054",
    "id": "transport.shared_scenario_covariance.bayesian",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -15904,7 +16254,7 @@
    ],
    "digest": "c966aaef4b8ebb0e8a1057a4c418e821279e79ba9c90461129b674fdd89562c9",
    "id": "transport.surrogate_bridge_premise",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -16074,7 +16424,7 @@
    ],
    "digest": "537e2b4aa98416f73d4d423f6c9a562bdb11520b8c31e2dc32cd573c7a8b7135",
    "id": "transport.two_step_temporal.bayesian",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -16088,7 +16438,7 @@
     "Parameter uncertainty of a contrast is first order, g' Sigma g, with a score-function gradient over every involved mechanism's parameters; the covariance is the source fit's for a carried mechanism and the target fit's for a refit one, joined by an explicitly declared dependence. The selection-diagram assumption adds no variance and the result says so; no interval is issued.",
     "The log-dispersion covariance of the Gaussian, log-normal and gamma families uses the asymptotic 1/(2 dof) and the moment form respectively; they enter a contrast only through the families whose mean depends on the scale (log-normal)."
    ],
-   "digest": "f1c16002b8b3a034dc262d47c43fb4cffdf6a155f93282c1225a9c64aec262df",
+   "digest": "dd0c83afebed7f209e96a560ba923259dfae28d02614809461e12493865ea931",
    "id": "transport.typed_mechanism_transport",
    "review": "none",
    "scope_limits": [
@@ -16238,12 +16588,14 @@
  ],
  "unlinked": {
   "capability": [
+   "cyclic.cyclic_family",
    "identify.mixed_source_proof_search",
    "recovery.binary_observation",
    "sensitivity.joint_mechanism",
    "transport.admg_conditional",
    "transport.finite_scenario_envelope",
-   "transport.multi_source_limited_experiment"
+   "transport.multi_source_limited_experiment",
+   "transport.two_step_temporal"
   ],
   "estimator": [
    "bayesian.iv_bounds.endpoint_bootstrap",

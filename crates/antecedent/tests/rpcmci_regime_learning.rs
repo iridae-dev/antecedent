@@ -155,6 +155,9 @@ fn weak_coefficient_break_prefers_one_regime_and_refuses_short_counts() {
     assert_eq!(report.graph_agreement, [None]);
 }
 
+/// A fixed simulated series with known opposite lag directions tests recovery up to label
+/// permutation, exact original row and lag-window scope, portable diagnostics, and single-regime
+/// graph acceptance.
 #[test]
 fn portable_shared_series_replays_and_accepts_explicit_regimes() {
     use antecedent::GraphRef;

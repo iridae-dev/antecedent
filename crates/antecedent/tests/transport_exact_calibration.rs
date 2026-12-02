@@ -99,6 +99,7 @@ fn exact_transport_binary_law_accuracy() {
     tally.assert_performance("complete_target_mass_absolute_error_at_most_1e-12");
 }
 
+/// invariant binary SCM, target law (1-p,p) by hand
 #[test]
 #[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
 fn the_exact_transport_publishes_the_analytic_target_law() {

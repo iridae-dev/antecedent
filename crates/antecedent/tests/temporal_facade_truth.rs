@@ -94,6 +94,8 @@ fn the_published_constancy_posterior_is_the_hand_normal_update_of_the_route_cont
 
 // -- temporal.effect_constancy -------------------------------------------------------------------
 
+/// `EffectConstancy::evaluate` on effects 1,2 with se .5: Q=2, df 1, p=erfc(1), pairwise z=sqrt2
+/// (hand closed form); moved from the engineering file into the verification file
 #[test]
 fn the_published_constancy_test_is_cochrans_q_with_its_chi_square_tail() {
     antecedent::evidence_unit!("capability", "temporal.effect_constancy");
@@ -219,6 +221,8 @@ fn the_published_initial_state_posterior_gives_the_hand_marginalized_effect() {
 
 // -- temporal.uncertain_initial_state ---------------------------------------------------------
 
+/// `TemporalInitialState::prepare` on the enumerated two-step panel: target law (.3,.7) gives
+/// .3*.33+.7*.46=.421 by hand, fixed-state companion .46; moved from engineering file
 #[test]
 fn the_published_marginalized_effect_is_the_hand_target_sum_over_the_initial_state_law() {
     antecedent::evidence_unit!("capability", "temporal.uncertain_initial_state");
@@ -250,6 +254,8 @@ fn the_published_marginalized_effect_is_the_hand_target_sum_over_the_initial_sta
 
 // -- temporal.new_period_refresh.bayesian -------------------------------------------------------
 
+/// `posterior_point::normal_mean` (Refresh namespace) on outcomes 3,5,10 with N(0,2^2) prior: hand
+/// (3/13)/(3/13+1/4)*6=2.88
 #[test]
 fn the_published_refresh_posterior_is_the_hand_normal_update_of_the_new_period_mean() {
     antecedent::evidence_unit!("capability", "temporal.new_period_refresh.bayesian");

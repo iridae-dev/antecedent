@@ -50,6 +50,9 @@ use std::sync::Arc;
 
 const TOLERANCE: f64 = 1e-12;
 
+/// A time-ordered path intervention is identified under the declared selection diagram, evaluated
+/// against an independent finite-SCM target truth, and replayed from a portable artifact. This
+/// source assertion is unearned.
 #[test]
 fn time_ordered_direct_path_transport_matches_independent_oracle() {
     let case = case_named("nonlinear_mediation_covariate_shift");

@@ -110,6 +110,8 @@ fn mediated_pag() -> Pag {
     pag
 }
 
+/// PAG mediation decomposition members each match the structural natural direct effect within 6e-3
+/// and are refuted member by member.
 #[test]
 fn a_pag_decomposition_is_refuted_member_by_member_against_the_structural_effect() {
     let ctx = ExecutionContext::for_tests(206);

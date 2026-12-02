@@ -719,6 +719,10 @@ mod tests {
         ActionKind, DecisionAction, DecisionCriterion, StructuralPolicy, UtilityExpr,
     };
 
+    /// The trial-to-target IPW Bayesian-bootstrap effect posterior (100 draws) refits and replays
+    /// from raw rows and refuses altered rows; a four-replicate prospective grid with true effect 1
+    /// counts coverage and correct choices without asserting reliability. This source assertion is
+    /// unearned.
     #[test]
     #[allow(
         clippy::too_many_lines,

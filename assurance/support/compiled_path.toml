@@ -41,6 +41,9 @@ disposition = "forwarder"
 unit = "FiniteActionInverse"
 direct = true
 [[row]]
+path = "antecedent::analysis::composition_verification::load_decision"
+disposition = "consumer"
+[[row]]
 path = "antecedent::analysis::decision_claims::envelope_identified_utilities"
 disposition = "consumer"
 [[row]]

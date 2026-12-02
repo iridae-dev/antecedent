@@ -111,6 +111,7 @@ fn mediation_query(horizons: &[u32]) -> MediationQuery {
     .unwrap()
 }
 
+/// Every fixed-DAG temporal mediation coordinate recovers the mediated truth within tolerance.
 #[test]
 fn checked_temporal_mediation_lifecycle_covers_all_fixed_dag_coordinates() {
     let initial = series(0.0, false);

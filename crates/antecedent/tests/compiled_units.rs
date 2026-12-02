@@ -3,7 +3,7 @@
 //! Each compiled route outside the support matrix runs under the unit of its
 //! lowering-registry row; `assurance/support/generated/capability_units.toml`
 //! lists the derived bindings (`[routes]`) and `src/support/units_generated.rs` holds a constant
-//! per bound unit. This reads both as text, and the capability records and the embedded unit
+//! per bound unit. This reads both as text, and the derived unit list and the embedded unit
 //! status, so that a unit renamed in one place and not in the others is named here.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -60,15 +60,30 @@ fn the_generated_table_names_every_bound_route_and_unit() {
     );
 }
 
+/// The `units = [...]` list of the derived capability units: every unit the compiler lowers.
+fn derived_units() -> BTreeSet<String> {
+    let text = read("assurance/support/generated/capability_units.toml");
+    let mut inside = false;
+    let mut units = BTreeSet::new();
+    for line in text.lines() {
+        if line.starts_with("units = [") {
+            inside = true;
+            continue;
+        }
+        if inside && line.trim() == "]" {
+            break;
+        }
+        if inside {
+            units.insert(line.trim().trim_end_matches(',').trim_matches('"').to_owned());
+        }
+    }
+    units
+}
+
 #[test]
-fn every_bound_unit_is_a_capability_record_with_an_embedded_status() {
-    let records = read("assurance/support/capability_records.toml");
-    let record_ids: BTreeSet<String> = records
-        .lines()
-        .filter_map(|line| line.strip_prefix("id = \""))
-        .filter_map(|rest| rest.split('"').next())
-        .map(str::to_owned)
-        .collect();
+fn every_bound_unit_is_derived_and_has_an_embedded_status() {
+    let derived = derived_units();
+    assert!(!derived.is_empty(), "no derived units");
     let status: serde_json::Value =
         serde_json::from_str(antecedent_io_core::graphless_support::UNIT_STATUS)
             .expect("the embedded unit status decodes");
@@ -79,7 +94,7 @@ fn every_bound_unit_is_a_capability_record_with_an_embedded_status() {
         .filter_map(|unit| unit["id"].as_str())
         .collect();
     for unit in bound_units() {
-        assert!(record_ids.contains(&unit), "{unit} is not a capability record");
+        assert!(derived.contains(&unit), "{unit} is not a derived capability unit");
         assert!(listed.contains(unit.as_str()), "{unit} has no embedded status");
     }
 }

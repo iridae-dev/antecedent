@@ -765,15 +765,15 @@ def render(report: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-SCIENTIFIC_TESTS = "assurance/verification/scientific_tests.toml"
-SCIENTIFIC_TEST_KINDS = ("known_truth", "reference", "posterior", "simulation", "route_sweep")
+SCIENTIFIC_TESTS = "assurance/verification/generated/verification_tests.toml"
+VERIFICATION_BASES = ("declares", "returns")
 
 
 PYTHON_NOT_SCIENTIFIC = "scientific assertions must exercise the Rust producer in a Rust test"
 
 
 def scientific_test_problems(root: Path) -> list[str]:
-    """Findings in the registry of scientific assertions that no claim cites."""
+    """Findings in the derived verification tests (scripts/verification_tests.py)."""
     path = root / SCIENTIFIC_TESTS
     if not path.is_file():
         return []
@@ -788,10 +788,9 @@ def scientific_test_problems(root: Path) -> list[str]:
         if (test, name) in seen:
             problems.append(f"{where}: duplicate row")
         seen.add((test, name))
-        if row.get("kind") not in SCIENTIFIC_TEST_KINDS:
-            problems.append(f"{where}: kind must be one of {', '.join(SCIENTIFIC_TEST_KINDS)}")
-        if not isinstance(row.get("why"), str) or not row["why"].strip():
-            problems.append(f"{where}: reason is required")
+        basis = row.get("basis")
+        if not isinstance(basis, list) or not basis or not set(basis) <= set(VERIFICATION_BASES):
+            problems.append(f"{where}: basis must name {' or '.join(VERIFICATION_BASES)}")
         fixtures = row.get("fixtures", [])
         if not isinstance(fixtures, list) or not all(isinstance(f, str) and f for f in fixtures):
             problems.append(f"{where}: fixtures must be a list of paths")
@@ -806,7 +805,8 @@ def scientific_test_problems(root: Path) -> list[str]:
         if not source or not source.is_file():
             problems.append(f"{where}: test file does not exist")
         elif source.suffix == ".rs":
-            problems.extend(f"{where}: {p}" for p in rust_test_declaration_problems(source, name, True))
+            problems.extend(f"{where}: {p}" for p in rust_test_declaration_problems(
+                source, name, True, allow_ignored=True))
         elif source.suffix == ".py":
             problems.append(f"{where}: {PYTHON_NOT_SCIENTIFIC}")
         else:
@@ -814,14 +814,11 @@ def scientific_test_problems(root: Path) -> list[str]:
     return problems
 
 
-
-
-
 def registered_scientific_tests(root: Path) -> list[dict]:
-    """Scientific rows from assurance/verification/scientific_tests.toml; any finding raises."""
+    """The derived verification tests; any finding raises."""
     problems = scientific_test_problems(root)
     if problems:
-        raise ValueError("invalid scientific test registry:\n" + "\n".join(problems))
+        raise ValueError("invalid derived verification tests:\n" + "\n".join(problems))
     path = root / SCIENTIFIC_TESTS
     if not path.is_file():
         return []
@@ -832,7 +829,7 @@ def registered_scientific_tests(root: Path) -> list[dict]:
             "evidence_assertion": row["evidence_assertion"],
             "roles": ["scientific"],
             "fixtures": sorted(set(row.get("fixtures", []))),
-            "kind": row["kind"],
+            "basis": list(row["basis"]),
         }
         for row in _repo.load_toml(path).get("test", [])
     ]
@@ -841,8 +838,8 @@ def registered_scientific_tests(root: Path) -> list[dict]:
 def scientific_rows(claims: list[dict], registered: list[dict] | tuple = ()) -> list[dict]:
     """Deduplicate assertions, not claims; each claim retains its own audit links.
 
-    `registered` are rows of the scientific test registry: scientific exactly like a cited
-    assertion, with the fixtures the registry declares."""
+    `registered` are the derived verification tests: scientific exactly like a cited
+    assertion, with the fixtures their sources name."""
     found = {}
     incomplete, python = [], []
     for row in registered:

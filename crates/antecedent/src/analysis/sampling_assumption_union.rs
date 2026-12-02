@@ -3454,8 +3454,13 @@ mod tests {
         })
     }
 
+    /// The compiler-owned IID raw-unit bootstrap reruns the whole chain one hundred times (101
+    /// chain identities) and its union endpoints enclose the original assumption interval; the
+    /// result replays independently. This source assertion is unearned and the interval remains
+    /// `not_measured`.
     #[test]
     fn iid_raw_units_are_resampled_and_whole_chain_replayed() {
+        crate::evidence_unit!("capability", "composition.sampling_assumption_union");
         let ctx = ExecutionContext::for_tests(31);
         let mut original = draft(0.0);
         original.sources[0].values =
@@ -3484,8 +3489,12 @@ mod tests {
         assert_eq!(fingerprint(&replay), fingerprint(&result));
     }
 
+    /// Dependent unit pairs are resampled as complete clusters by the Bonferroni basic cluster
+    /// bootstrap over one hundred whole-chain reruns, and the candidate replays independently. This
+    /// source assertion is unearned and the interval remains `not_measured`.
     #[test]
     fn dependent_unit_pairs_are_resampled_as_complete_clusters() {
+        crate::evidence_unit!("capability", "composition.sampling_assumption_union");
         let ctx = ExecutionContext::for_tests(37);
         let mut original = draft(0.0);
         original.sources[0].values =
@@ -3521,6 +3530,10 @@ mod tests {
         assert_eq!(fingerprint(&replay), fingerprint(&candidate.result));
     }
 
+    /// Stratified cluster resampling keeps every two-row cluster whole and inside its stratum; the
+    /// one-hundred-rerun candidate replays independently, an inconsistent stratum is refused and
+    /// reordered strata change the program identity. This source assertion is unearned and the
+    /// interval remains `not_measured`.
     #[test]
     fn stratified_clusters_are_kept_complete_and_replayed() {
         crate::evidence_unit!(
@@ -3585,6 +3598,10 @@ mod tests {
         );
     }
 
+    /// The two-stage panel block bootstrap draws each resampled panel from one source panel in
+    /// consecutive blocks; the one-hundred-rerun candidate replays independently, a changed design
+    /// changes the program identity and an invalid panel declaration is refused. This source
+    /// assertion is unearned and the interval remains `not_measured`.
     #[test]
     fn resampled_panels_keep_one_source_panel_and_consecutive_blocks() {
         crate::evidence_unit!("capability", "composition.sampling_assumption_union.panel_block");
@@ -3650,6 +3667,10 @@ mod tests {
         assert!(compile_panel_block_sampling_assumption_union(invalid, &ctx).is_err());
     }
 
+    /// Stratified moving blocks stay within each interleaved series in consecutive within-series
+    /// steps; the one-hundred-rerun candidate replays independently, a changed design changes the
+    /// program identity and an invalid design is refused. This source assertion is unearned and the
+    /// interval remains `not_measured`.
     #[test]
     fn stratified_moving_blocks_stay_within_interleaved_series_and_replay() {
         crate::evidence_unit!(
@@ -3718,8 +3739,12 @@ mod tests {
         assert!(compile_stratified_moving_block_sampling_assumption_union(invalid, &ctx).is_err());
     }
 
+    /// The moving-block bootstrap's one hundred whole-chain reruns replay independently, a changed
+    /// block design changes the program identity and an invalid block length is refused. This
+    /// source assertion is unearned and the interval remains `not_measured`.
     #[test]
     fn moving_blocks_replay_and_bind_the_declared_design() {
+        crate::evidence_unit!("capability", "composition.sampling_assumption_union");
         let ctx = ExecutionContext::for_tests(41);
         let mut original = draft(0.0);
         original.sources[0].values =
@@ -3793,8 +3818,13 @@ mod tests {
         }
     }
 
+    /// The original and one hundred source-declared whole-chain bootstrap reruns share fixed
+    /// assumption bounds and the same terminal coordinate; a Bonferroni-split basic-bootstrap
+    /// candidate is independently replayed. The source assertion is unearned and the interval
+    /// remains `not_measured`.
     #[test]
     fn whole_chain_bootstrap_union_replays_at_the_final_coordinate() {
+        crate::evidence_unit!("capability", "composition.sampling_assumption_union");
         let ctx = ExecutionContext::for_tests(11);
         let request = SamplingAssumptionUnionRequest {
             original: draft(0.0),

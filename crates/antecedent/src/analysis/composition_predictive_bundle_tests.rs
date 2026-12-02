@@ -85,6 +85,7 @@ fn check(
     decision: &DecisionContract,
     ctx: &ExecutionContext,
 ) {
+    crate::evidence_unit!("capability", "composition.bundle");
     let terminal =
         compile_action_world_chain_decision(result.chain.record().clone(), decision.clone(), ctx)
             .unwrap();
@@ -176,8 +177,14 @@ fn check(
         PredictiveFitKind::Bridge => refused.add_assessed_bridge_posterior_fit("fit", &corrupted, producer_program, ctx) }.is_err());
 }
 
+/// A trial IPW predictive fit, its predictive chain and its chain decision form three connected
+/// bundle nodes; the predictive node-decision compiler refits the producer from raw rows,
+/// reproduces the chain identity and replays the portable receipt, refuses unconnected nodes, a
+/// changed identity and a corrupted producer, and fails execution when the fit node comes from
+/// changed rows. This source assertion is unearned.
 #[test]
 fn trial_predictive_fit_chain_and_decision_replay() {
+    crate::evidence_unit!("capability", "transport.trial_ipw_decision");
     let (diagram, query, worlds, decision) = fixture();
     let rows = TrialIpwRows {
         unit_ids: (0..80).map(|i| format!("unit-{i}")).collect(),
@@ -248,8 +255,13 @@ fn trial_predictive_fit_chain_and_decision_replay() {
     assert!(mixed.execute(&ctx).is_err());
 }
 
+/// A conjugate joint transport predictive fit (1024 draws), its predictive chain and its chain
+/// decision form three connected bundle nodes; the predictive node-decision compiler refits the
+/// producer, reproduces the chain identity and replays the portable receipt, and unconnected nodes,
+/// a changed identity and a corrupted producer are refused. This source assertion is unearned.
 #[test]
 fn joint_predictive_fit_chain_and_decision_replay() {
+    crate::evidence_unit!("capability", "transport.joint_transport_decision");
     let (diagram, query, worlds, decision) = fixture();
     let rows = 40;
     let source = SourceData {
@@ -311,6 +323,11 @@ fn joint_predictive_fit_chain_and_decision_replay() {
     );
 }
 
+/// A Bernoulli graph-imputation predictive world fit with missing binary outcomes, its predictive
+/// chain and its chain decision form three connected bundle nodes; the predictive node-decision
+/// compiler refits the producer, reproduces the chain identity and replays the portable receipt,
+/// and unconnected nodes, a changed identity and a corrupted producer are refused. This source
+/// assertion is unearned.
 #[test]
 fn graph_predictive_fit_chain_and_decision_replay() {
     use crate::analysis::graph_imputation::{CompiledGraphImputation, GraphImputationSpec};
@@ -318,6 +335,7 @@ fn graph_predictive_fit_chain_and_decision_replay() {
     use antecedent_core::graph_imputation_contract::GraphSupport;
     use antecedent_data::{ImputationSpec, TabularData};
     use antecedent_io::measured_inference::graph_candidate::TransportStandardization;
+    crate::evidence_unit!("capability", "graph_imputation.compiled_decision");
     let t: Vec<_> = (0..96).map(|i| f64::from(u8::from(i % 2 == 0))).collect();
     let x: Vec<_> = (0..96).map(|i| f64::from(u8::from(i % 4 < 2))).collect();
     let y: Vec<_> = (0..96)
@@ -410,11 +428,16 @@ fn graph_predictive_fit_chain_and_decision_replay() {
     );
 }
 
+/// A cyclic target-feedback posterior fit, its predictive chain and its chain decision form three
+/// connected bundle nodes; the predictive node-decision compiler refits the producer, reproduces
+/// the chain identity and replays the portable receipt, and unconnected nodes, a changed identity
+/// and a corrupted producer are refused. This source assertion is unearned.
 #[test]
 fn cyclic_target_feedback_fit_chain_and_decision_replay() {
     use crate::analysis::cyclic_target_feedback_decision::{
         compile_cyclic_target_feedback_decision, tests::fixture,
     };
+    crate::evidence_unit!("capability", "cyclic.action_world_decisions");
     let ctx = ExecutionContext::for_tests(47);
     let (request, decision) = fixture();
     let plan = compile_cyclic_target_feedback_decision(request, decision.clone(), &ctx).unwrap();

@@ -203,6 +203,14 @@ def declared_links(
             capability[unit] = [match[1]]
     if missing := compiled - capability.keys() - gaps:
         raise ValueError(f"compiled units without a method provenance disposition: {sorted(missing)}")
+    # A graphless statement row (a band or an adjusted p-value family published beside the
+    # pointwise intervals of the same fit) runs the method of its family, design and method,
+    # so it reads that method's records, as gate_support.Provenance.method does.
+    for unit in sorted(graphless - capability.keys()):
+        prefix = unit.rpartition(":")[0] + ":"
+        same_method = sorted(u for u in declared if u.startswith(prefix) and u in capability)
+        if same_method:
+            capability[unit] = list(capability[same_method[0]])
     if missing := graphless - capability.keys():
         raise ValueError(f"graphless rows that name no method provenance record: {sorted(missing)}")
     return sorted(gaps), by_estimator

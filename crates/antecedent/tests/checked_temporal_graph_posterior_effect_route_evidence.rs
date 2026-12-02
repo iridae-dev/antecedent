@@ -200,6 +200,8 @@ fn routes() -> Vec<Route> {
     routes
 }
 
+/// Every temporal graph-posterior effect coordinate within tolerance of the route truth, before and
+/// after refresh.
 #[test]
 fn all_temporal_graph_posterior_effect_coordinates_execute_from_retained_atom_proofs() {
     let ctx = ExecutionContext::for_tests(4_100);

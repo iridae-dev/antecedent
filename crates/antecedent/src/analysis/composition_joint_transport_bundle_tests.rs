@@ -17,9 +17,15 @@ use antecedent_estimate::joint_bayesian_transport::{
 };
 use antecedent_graph::SelectionDiagram;
 
+/// A conjugate joint source-target transport effect fit (1024 draws) is embedded as a bundle node
+/// and refitted by the native consumer under another context; the node-bundle compiler's nested
+/// posterior fit reproduces the live chain terminal and replays portably, and corrupted,
+/// unconnected and misidentified bundles are refused. This source assertion is unearned.
 #[test]
 #[allow(clippy::too_many_lines, reason = "one linear sequence of steps that reads top to bottom")]
 fn joint_transport_fit_node_refits_and_matches_live_chain() {
+    crate::evidence_unit!("capability", "composition.bundle");
+    crate::evidence_unit!("capability", "transport.joint_transport_decision");
     let treatment = VariableId::from_raw(0);
     let outcome = VariableId::from_raw(2);
     let mut graph = antecedent_graph::Admg::with_variables(3);
