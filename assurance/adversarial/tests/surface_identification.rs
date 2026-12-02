@@ -3,8 +3,9 @@
 //! point.
 //!
 //! * A temporal PAG whose treatment has only invisible edges leaves a candidate whose district
-//!   recants: the path-specific envelope identifies no mass and names that candidate. A temporal
-//!   class envelope asked about a variable its template does not hold identifies nothing.
+//!   recants: the path-specific envelope identifies no mass and names that candidate, and the
+//!   total-effect envelope carries unidentified mass. A temporal CPDAG envelope identifies the
+//!   pulse of a directed edge and answers the reverse pulse.
 //! * An experiment plan whose design is impossible (an intraclass correlation outside [0, 1), no
 //!   units) is refused at compile, before anything is simulated.
 //! * A matrix coordinate that does not denote (a co-determined graph with an accepted structure)
@@ -52,19 +53,23 @@ fn temporal_class_identification_refuses_what_it_cannot_identify() {
         .iter()
         .any(|d| d.code.as_ref() == "identify.path_specific_pag.unidentified_candidate")));
 
-    // A query about a variable the template does not hold identifies nothing: an error, or an
-    // envelope with no identified mass.
-    let absent = TemporalEffectQuery::pulse(var(0), var(9), 1.0).with_horizon_steps(1);
-    let nothing = |found: Result<antecedent_identify::TemporalClassEnvelope, _>| {
-        found.map_or(true, |found| found.envelope.identified_weight.0 == 0.0)
-    };
-    assert!(nothing(identifier.identify_temporal_pag_envelope(&template, &absent)));
+    // The total effect on the same template: the edge T -> Y is invisible, so a latent cause of
+    // T and Y is possible and the class envelope carries unidentified mass instead of a point.
+    let total = TemporalEffectQuery::pulse(var(0), var(2), 1.0).with_horizon_steps(1);
+    let class = identifier.identify_temporal_pag_envelope(&template, &total).unwrap();
+    assert!(class.envelope.unidentified_weight.0 > 0.0, "{:?}", class.envelope.status);
+    // The class of a two-variable temporal DAG identifies the pulse of its edge, and the reverse
+    // pulse, which no completion carries, is answered without error.
     let mut dag = TemporalDag::empty();
     let a = dag.add_lagged(var(0), Lag::from_raw(0)).unwrap();
     let b = dag.add_lagged(var(1), Lag::from_raw(0)).unwrap();
     dag.insert_directed(a, b).unwrap();
     let cpdag = TemporalCpdag::from_temporal_dag(&dag);
-    assert!(nothing(identifier.identify_temporal_cpdag_envelope(&cpdag, &absent)));
+    let pulse = TemporalEffectQuery::pulse(var(0), var(1), 1.0).with_horizon_steps(1);
+    let found = identifier.identify_temporal_cpdag_envelope(&cpdag, &pulse).unwrap();
+    assert!(found.envelope.identified_weight.0 > 0.0, "{:?}", found.envelope.status);
+    let reverse = TemporalEffectQuery::pulse(var(1), var(0), 1.0).with_horizon_steps(1);
+    assert!(identifier.identify_temporal_cpdag_envelope(&cpdag, &reverse).is_ok());
 }
 
 #[test]

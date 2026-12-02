@@ -134,6 +134,12 @@ basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
+evidence_test = "crates/antecedent/src/analysis/cyclic_evidence.rs"
+evidence_assertion = "world_branches_share_actual_evidence_and_draw_alignment_but_keep_targets_distinct"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/src/analysis/cyclic_posterior_action_decision.rs"
 evidence_assertion = "joint_cyclic_parameter_and_disturbance_worlds_replay"
 basis = ["declares", "returns"]
@@ -911,6 +917,12 @@ basis = ["declares"]
 fixtures = []
 
 [[test]]
+evidence_test = "crates/antecedent/tests/cells_03_joint_panel.rs"
+evidence_assertion = "cells_03_joint_panel_weighted_masked_and_missing_fits_match_the_dense_covariance_maximum"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/tests/cells_04_joint_intervention.rs"
 evidence_assertion = "the_joint_cell_equals_the_exact_weighted_cross_fit_aipw_and_its_sandwich_variances"
 basis = ["declares"]
@@ -1141,7 +1153,7 @@ why = "On a 600-subject two-period sequentially randomized trial the posterior o
 evidence_test = "crates/antecedent/tests/compiled_robust_decisions.rs"
 evidence_assertion = "joint_dependence_and_maximin_match_independent_finite_enumeration"
 basis = ["declares"]
-fixtures = []
+fixtures = ["assurance/verification/cyclic/recovered-asymptotic-normal/request.json"]
 why = "Independent finite enumeration; deliberately owed and excluded from engineering."
 
 [[test]]
@@ -1505,7 +1517,7 @@ why = "`ConditionalEffect` x `Admg` and `TemporalAdmg` x `graph_posterior` x Fre
 evidence_test = "crates/antecedent/tests/conditional_study_ranking_exact.rs"
 evidence_assertion = "the_selected_action_and_candidate_order_follow_the_hand_derived_utilities"
 basis = ["declares", "returns"]
-fixtures = ["assurance/verification/conformance/estimate/path_specific_edge_gformula", "assurance/verification/conformance/response/temporal_soft_mean_mechanisms", "crates/antecedent/tests/oracle_data/temporal_response_observation_adjusted_streams.json"]
+fixtures = ["assurance/verification/conformance/estimate/path_specific_edge_gformula", "assurance/verification/conformance/response/temporal_soft_mean_mechanisms", "assurance/verification/cyclic/recovered-asymptotic-normal/request.json", "crates/antecedent/tests/oracle_data/temporal_response_observation_adjusted_streams.json"]
 
 [[test]]
 evidence_test = "crates/antecedent/tests/continuous_chain_transport_calibration.rs"
@@ -1703,6 +1715,34 @@ fixtures = ["assurance/verification/conformance/estimate/cross_world_dag_validat
 why = "Independent check previously cited by the claim of matrix `NestedCounterfactualEffect/Dag/accepted/Bayesian/cheap`, matrix `NestedCounterfactualEffect/Dag/accepted/Bayesian/full`, matrix `NestedCounterfactualEffect/Dag/accepted/Bayesian/none`, matrix `NestedCounterfactualEffect/Dag/accepted/Frequentist/cheap`, matrix `NestedCounterfactualEffect/Dag/accepted/Frequentist/full`, matrix `NestedCounterfactualEffect/Dag/accepted/Frequentist/none` and 4 more; kept a scientific row after the per-unit citation fields were removed."
 
 [[test]]
+evidence_test = "crates/antecedent/tests/cross_world_edge_contrast.rs"
+evidence_assertion = "edge_answer_differs_from_the_node_level_intervention"
+basis = ["declares"]
+fixtures = []
+why = "The edge-level answer is compared with the node-level counterfactual total `E[Y | do(X = active)] - E[Y | do(X = control)]`. Where the edge set is every edge the two coincide; where it omits a path the gap is exactly that path's effect; and under an interaction the natural effects do not add to the total."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/cross_world_edge_contrast.rs"
+evidence_assertion = "per_unit_effects_use_one_shared_exogenous_term_across_worlds"
+basis = ["declares"]
+fixtures = []
+why = "The point is a mean of per-unit contrasts, and a mean is invariant to any permutation of units inside a term, so the point alone cannot tell one shared exogenous term per unit from independent draws per world. The per-unit contrasts can: unit `i`'s effect must be the structural contrast computed from unit `i`'s own abduced mediator disturbance in both worlds. Under the natural indirect edge set the intervened world reads its own mediator and the baseline reads its own, so mismatched (unshared) disturbances would show here."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/cross_world_edge_contrast.rs"
+evidence_assertion = "per_unit_shared_abduction_is_observable_under_a_non_separable_mechanism"
+basis = ["declares"]
+fixtures = []
+why = "Under a non-separable outcome the per-unit shared abduction is observable: the answer reads each unit's abduced disturbance, matching the per-unit truth of the structural model and differing decisively from the disturbance-free (conditional-mean) plug-in that separable mechanisms could not tell apart."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/cross_world_edge_contrast.rs"
+evidence_assertion = "the_outcome_noise_is_shared_per_unit_under_the_non_separable_mechanism"
+basis = ["declares"]
+fixtures = []
+why = "Same claim under the non-separable basis with a noisy outcome, read through the per-unit contrasts: they follow the unit's own mediator disturbance, and the unit's outcome disturbance cancels because both worlds carry it. An outcome disturbance not shared per unit leaves `U_Y(i) - U_Y(j)` in the contrast."
+
+[[test]]
 evidence_test = "crates/antecedent/tests/cross_world_execution_facade_truth.rs"
 evidence_assertion = "compiled_natural_effects_are_the_enumerated_coupled_world_contrasts"
 basis = ["declares"]
@@ -1866,6 +1906,13 @@ basis = ["declares"]
 fixtures = []
 
 [[test]]
+evidence_test = "crates/antecedent/tests/decision_evidence_workflow.rs"
+evidence_assertion = "the_margin_derivation_is_the_delta_method_of_the_arm_means"
+basis = ["declares"]
+fixtures = []
+why = "The facade's margin derivation under the experimental-margin interval unit is the first-order delta method of the arm means: with frequency, value and cost means (2.2, 12, 6) treated and (2, 11, 6) control, the margin `f * (v - c)` is 13.2 against 10, a contrast of 3.2, and the gradients (6, 2.2, -2.2) and (5, 2, -2) through the declared arm covariances give the variance 0.25376 + 0.1675, so the 95% interval is `3.2 -/+ 1.959964 * sqrt(0.42126)`."
+
+[[test]]
 evidence_test = "crates/antecedent/tests/decision_facade_truth.rs"
 evidence_assertion = "compiled_contract_on_joint_rows_chooses_b_with_the_hand_utilities_regrets_and_evpi"
 basis = ["declares"]
@@ -1947,7 +1994,7 @@ fixtures = []
 evidence_test = "crates/antecedent/tests/decision_facade_truth_engineering.rs"
 evidence_assertion = "compiled_supplied_claims_with_opposite_leaders_are_graph_dependent_and_list_each_leader"
 basis = ["declares"]
-fixtures = []
+fixtures = ["assurance/verification/cyclic/recovered-asymptotic-normal/request.json"]
 
 [[test]]
 evidence_test = "crates/antecedent/tests/decision_reliability_facade_truth.rs"
@@ -2918,6 +2965,13 @@ evidence_assertion = "the_period_interval_at_the_rows_size_matches_the_hand_comp
 basis = ["declares"]
 fixtures = []
 why = "The period interval at the row's size: eight periods of thirty matched pairs, every unit carrying the same history so that each treated unit meets a control of its own period, and every control of a period carrying one outcome, so the matched difference of a pair is its treated outcome less that period's control level whichever control the tie picks. The hand arithmetic is the three-period case's: the contrast is the mean pair difference, a period's residual is the sum of its pairs' differences less the contrast, the Bartlett lag is `floor(4 (T / 100)^(2/9))`, the meat is `sum r_t^2 + 2 sum_l (1 - l / (lag + 1)) sum_t r_t r_{t-l}`, the variance is `meat T / (T - 1) / n^2` and the critical value is the Kiefer-Vogelsang one at `b = (lag + 1) / T`, rescaled to the exact normal quantile."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/horizon_composition.rs"
+evidence_assertion = "a_linear_composition_interval_equals_the_hand_construction"
+basis = ["declares"]
+fixtures = []
+why = "Hand construction of the composed interval. The contrast `h2 - h1` has point value `3 - 1 = 2` and raw composed deviations `u2 - u1 = (2, 2, -3, -1)`: mean 0, sum of squares 18, sample variance `18 / 3 = 6`. A six-row influence is below the eight rows a kernel-bias fit needs, so the composed factor is exactly 1.  Bootstrap replicates: `2 -/+ z sqrt(6)`, `z = 1.959963984540054`. Block-weight draws over 5 effective blocks with a fixed-b scale of 1.25 carried by the draws: the reference is `t_4(0.975) / z * sqrt(6 / 4) / 1.25` with `t_4(0.975) = 2.7764451051977934` (standard table value), so the standard error is `sqrt(6) * 2.7764451051977934 / 1.959963984540054 * sqrt(1.5) / 1.25`."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/identify_facade_truth.rs"
@@ -4155,6 +4209,12 @@ why = "Bidirected front-door ADMG: `InterventionResponse` / `ResponseCurve` mean
 
 [[test]]
 evidence_test = "crates/antecedent/tests/pag_direct_identification.rs"
+evidence_assertion = "published_beyond_adjustment_formula_replays_and_executes"
+basis = ["declares"]
+fixtures = ["assurance/verification/conformance/pag_direct_reference.json"]
+
+[[test]]
+evidence_test = "crates/antecedent/tests/pag_direct_identification.rs"
 evidence_assertion = "visible_nonnull_effect_matches_the_completion_route_and_shared_oracle"
 basis = ["returns"]
 fixtures = ["assurance/verification/conformance/pag_direct_reference.json"]
@@ -4758,6 +4818,12 @@ evidence_assertion = "the_compiled_exact_decision_publishes_the_hand_margin_swit
 basis = ["declares"]
 fixtures = []
 why = "Against the exact enumerated law of `affine_law`: `E[A] = (10, 4)` and `E[B] = (6, 1)`, so `v_A - v_B = 4 - 3 w`. On `w in [0, 1]` the margin is at least 1 and A is necessarily best; on `w in [0, 2]` it ranges over `[-2, 4]`, changes sign at `w = 4/3` and the choice depends on the preference. Across two structures whose A-gain draws are scaled by 1 and 0.95 the margins are `4 - 3 w` and `3.5 - 3 w`, both positive on `[0, 1]`, so A is best in the combination."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/preference_decision_several_outcomes.rs"
+evidence_assertion = "separately_fitted_outcomes_meet_through_a_declared_dependence"
+basis = ["declares"]
+fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/preference_learning_facade_truth.rs"

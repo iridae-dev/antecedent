@@ -28619,6 +28619,13 @@ path = "scripts/test_producer_closure.py"
 gates = ["inventory"]
 
 [[test]]
+id = "scripts-test-verification-tests"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_verification_tests.py"
+gates = ["inventory"]
+
+[[test]]
 id = "scripts-test-check-retained-artifact-loaders"
 crate = "scripts"
 cargo_target = "script"
