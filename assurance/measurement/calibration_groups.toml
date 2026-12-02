@@ -2373,298 +2373,10 @@ ignored = true
 grid = true
 
 [[group]]
-label = "sample_split_effect_calibration: sample_split_discovered_effect_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_effect_calibration"
-tests = ["sample_split_discovered_effect_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_effect_calibration: sample_split_weak_edges_boundary_95"
-package = "antecedent"
-target = "sample_split_effect_calibration"
-tests = ["sample_split_weak_edges_boundary_95"]
-ignored = true
-grid = true
-
-[[group]]
 label = "sample_split_effect_calibration: sample_split_cancelling_edge_boundary_95"
 package = "antecedent"
 target = "sample_split_effect_calibration"
 tests = ["sample_split_cancelling_edge_boundary_95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_effect_calibration: sample_split_misspecified_test_boundary_95"
-package = "antecedent"
-target = "sample_split_effect_calibration"
-tests = ["sample_split_misspecified_test_boundary_95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_effect_calibration: sample_split_full_row_reuse_boundary_95"
-package = "antecedent"
-target = "sample_split_effect_calibration"
-tests = ["sample_split_full_row_reuse_boundary_95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_linear_10_variables_hub_confounded_multi_path_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_linear_10_variables_hub_confounded_multi_path_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_linear_10_variables_layered_multi_mediator_nuisance_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_linear_10_variables_layered_multi_mediator_nuisance_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_linear_10_variables_confounded_direct_and_mediated_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_linear_10_variables_confounded_direct_and_mediated_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_linear_15_variables_hub_confounded_multi_path_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_linear_15_variables_hub_confounded_multi_path_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_linear_15_variables_layered_multi_mediator_nuisance_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_linear_15_variables_layered_multi_mediator_nuisance_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_linear_15_variables_confounded_direct_and_mediated_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_linear_15_variables_confounded_direct_and_mediated_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_linear_20_variables_hub_confounded_multi_path_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_linear_20_variables_hub_confounded_multi_path_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_linear_20_variables_layered_multi_mediator_nuisance_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_linear_20_variables_layered_multi_mediator_nuisance_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_linear_20_variables_confounded_direct_and_mediated_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_linear_20_variables_confounded_direct_and_mediated_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_log_linear_10_variables_hub_confounded_multi_path_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_log_linear_10_variables_hub_confounded_multi_path_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_log_linear_10_variables_layered_multi_mediator_nuisance_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_log_linear_10_variables_layered_multi_mediator_nuisance_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_log_linear_10_variables_confounded_direct_and_mediated_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_log_linear_10_variables_confounded_direct_and_mediated_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_log_linear_15_variables_hub_confounded_multi_path_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_log_linear_15_variables_hub_confounded_multi_path_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_log_linear_15_variables_layered_multi_mediator_nuisance_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_log_linear_15_variables_layered_multi_mediator_nuisance_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_log_linear_15_variables_confounded_direct_and_mediated_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_log_linear_15_variables_confounded_direct_and_mediated_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_log_linear_20_variables_hub_confounded_multi_path_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_log_linear_20_variables_hub_confounded_multi_path_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_log_linear_20_variables_layered_multi_mediator_nuisance_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_log_linear_20_variables_layered_multi_mediator_nuisance_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_log_linear_20_variables_confounded_direct_and_mediated_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_log_linear_20_variables_confounded_direct_and_mediated_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_knowledge_required_edges_hub_confounded_multi_path_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_knowledge_required_edges_hub_confounded_multi_path_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_knowledge_required_edges_layered_multi_mediator_nuisance_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_knowledge_required_edges_layered_multi_mediator_nuisance_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_knowledge_required_edges_confounded_direct_and_mediated_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_knowledge_required_edges_confounded_direct_and_mediated_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_knowledge_forbidden_edges_hub_confounded_multi_path_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_knowledge_forbidden_edges_hub_confounded_multi_path_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_knowledge_forbidden_edges_layered_multi_mediator_nuisance_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_knowledge_forbidden_edges_layered_multi_mediator_nuisance_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_knowledge_forbidden_edges_confounded_direct_and_mediated_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_knowledge_forbidden_edges_confounded_direct_and_mediated_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_knowledge_tiers_hub_confounded_multi_path_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_knowledge_tiers_hub_confounded_multi_path_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_knowledge_tiers_layered_multi_mediator_nuisance_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_knowledge_tiers_layered_multi_mediator_nuisance_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_knowledge_tiers_confounded_direct_and_mediated_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_knowledge_tiers_confounded_direct_and_mediated_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_knowledge_parent_limits_hub_confounded_multi_path_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_knowledge_parent_limits_hub_confounded_multi_path_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_knowledge_parent_limits_layered_multi_mediator_nuisance_nominal_95_coverage"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_knowledge_parent_limits_layered_multi_mediator_nuisance_nominal_95_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_weak_signal_boundary_95"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_weak_signal_boundary_95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_cancelling_path_boundary_95"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_cancelling_path_boundary_95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "sample_split_parent_set_effect_calibration: parent_set_misspecified_test_boundary_95"
-package = "antecedent"
-target = "sample_split_parent_set_effect_calibration"
-tests = ["parent_set_misspecified_test_boundary_95"]
 ignored = true
 grid = true
 
@@ -2813,54 +2525,6 @@ ignored = true
 grid = true
 
 [[group]]
-label = "cross_world_interval_calibration: cross_world_interval_independent_sample_balanced_types_l95"
-package = "antecedent"
-target = "cross_world_interval_calibration"
-tests = ["cross_world_interval_independent_sample_balanced_types_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "cross_world_interval_calibration: cross_world_interval_independent_sample_rare_types_l95"
-package = "antecedent"
-target = "cross_world_interval_calibration"
-tests = ["cross_world_interval_independent_sample_rare_types_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "cross_world_interval_calibration: cross_world_interval_fixed_units_balanced_types_l95"
-package = "antecedent"
-target = "cross_world_interval_calibration"
-tests = ["cross_world_interval_fixed_units_balanced_types_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "predictive_score_interval_calibration: iid_crps_mean_l95"
-package = "antecedent"
-target = "predictive_score_interval_calibration"
-tests = ["iid_crps_mean_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "predictive_score_interval_calibration: iid_log_score_mean_l95"
-package = "antecedent"
-target = "predictive_score_interval_calibration"
-tests = ["iid_log_score_mean_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "predictive_score_interval_calibration: iid_crps_difference_l95"
-package = "antecedent"
-target = "predictive_score_interval_calibration"
-tests = ["iid_crps_difference_l95"]
-ignored = true
-grid = true
-
-[[group]]
 label = "predictive_score_interval_calibration: iid_crps_mean_3200_cases_l95"
 package = "antecedent"
 target = "predictive_score_interval_calibration"
@@ -2929,62 +2593,6 @@ label = "predictive_score_interval_calibration: iid_crps_difference_51200_cases_
 package = "antecedent"
 target = "predictive_score_interval_calibration"
 tests = ["iid_crps_difference_51200_cases_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "predictive_score_interval_calibration: serial_crps_mean_l95"
-package = "antecedent"
-target = "predictive_score_interval_calibration"
-tests = ["serial_crps_mean_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "predictive_score_interval_calibration: serial_log_score_mean_l95"
-package = "antecedent"
-target = "predictive_score_interval_calibration"
-tests = ["serial_log_score_mean_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "predictive_score_interval_calibration: serial_crps_difference_l95"
-package = "antecedent"
-target = "predictive_score_interval_calibration"
-tests = ["serial_crps_difference_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "predictive_score_interval_calibration: cluster_crps_mean_l95"
-package = "antecedent"
-target = "predictive_score_interval_calibration"
-tests = ["cluster_crps_mean_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "predictive_score_interval_calibration: cluster_log_score_mean_l95"
-package = "antecedent"
-target = "predictive_score_interval_calibration"
-tests = ["cluster_log_score_mean_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "predictive_score_interval_calibration: cluster_crps_difference_l95"
-package = "antecedent"
-target = "predictive_score_interval_calibration"
-tests = ["cluster_crps_difference_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "predictive_score_interval_calibration: iid_log_score_heavy_tailed_truth_boundary_l95"
-package = "antecedent"
-target = "predictive_score_interval_calibration"
-tests = ["iid_log_score_heavy_tailed_truth_boundary_l95"]
 ignored = true
 grid = true
 
@@ -3077,22 +2685,6 @@ ignored = true
 grid = true
 
 [[group]]
-label = "mz_transport_calibration: multi_source_mz_independent_studies"
-package = "antecedent"
-target = "mz_transport_calibration"
-tests = ["multi_source_mz_independent_studies"]
-ignored = true
-grid = true
-
-[[group]]
-label = "mz_transport_calibration: multi_source_mz_shared_units"
-package = "antecedent"
-target = "mz_transport_calibration"
-tests = ["multi_source_mz_shared_units"]
-ignored = true
-grid = true
-
-[[group]]
 label = "learned_continuous_calibration: learned_trial_aipw_weak_overlap_boundary"
 package = "antecedent"
 target = "learned_continuous_calibration"
@@ -3107,22 +2699,6 @@ target = "learned_continuous_calibration"
 tests = ["learned_trial_aipw_misspecified_nuisance_cases"]
 ignored = true
 grid = false
-
-[[group]]
-label = "smoothed_dose_calibration: smoothed_dose_transport_nested_cohort_psi_h"
-package = "antecedent"
-target = "smoothed_dose_calibration"
-tests = ["smoothed_dose_transport_nested_cohort_psi_h"]
-ignored = true
-grid = true
-
-[[group]]
-label = "smoothed_dose_calibration: smoothed_dose_transport_independent_samples_psi_h"
-package = "antecedent"
-target = "smoothed_dose_calibration"
-tests = ["smoothed_dose_transport_independent_samples_psi_h"]
-ignored = true
-grid = true
 
 [[group]]
 label = "smoothed_dose_calibration: smoothed_dose_transport_grid_points"
@@ -3153,22 +2729,6 @@ label = "joint_sensitivity_calibration: z_joint_sensitivity_positive_box"
 package = "antecedent"
 target = "joint_sensitivity_calibration"
 tests = ["z_joint_sensitivity_positive_box"]
-ignored = true
-grid = true
-
-[[group]]
-label = "batch_retarget_calibration: batch_retarget_max_t_simultaneous_band"
-package = "antecedent"
-target = "batch_retarget_calibration"
-tests = ["batch_retarget_max_t_simultaneous_band"]
-ignored = true
-grid = true
-
-[[group]]
-label = "cluster_dml_calibration: cluster_dml_t_wald_interval"
-package = "antecedent"
-target = "cluster_dml_calibration"
-tests = ["cluster_dml_t_wald_interval"]
 ignored = true
 grid = true
 
@@ -3413,120 +2973,6 @@ ignored = true
 grid = true
 
 [[group]]
-label = "mnar_interval_calibration: mnar_compiled_shift_delta_io_interval"
-package = "antecedent"
-target = "mnar_interval_calibration"
-features = ["calibration-internal"]
-tests = ["mnar_compiled_shift_delta_io_interval"]
-ignored = true
-grid = true
-
-[[group]]
-label = "categorical_posterior_calibration: categorical_conjugate_contrast_prior_predictive_interval"
-package = "antecedent"
-target = "categorical_posterior_calibration"
-features = ["calibration-internal"]
-tests = ["categorical_conjugate_contrast_prior_predictive_interval"]
-ignored = true
-grid = true
-
-[[group]]
-label = "randomized_interval_calibration: randomized_score_balanced_interval"
-package = "antecedent"
-target = "randomized_interval_calibration"
-tests = ["randomized_score_balanced_interval"]
-ignored = true
-grid = true
-
-[[group]]
-label = "randomized_interval_calibration: randomized_score_two_to_one_interval"
-package = "antecedent"
-target = "randomized_interval_calibration"
-tests = ["randomized_score_two_to_one_interval"]
-ignored = true
-grid = true
-
-[[group]]
-label = "randomized_interval_calibration: randomized_ancova_balanced_interval"
-package = "antecedent"
-target = "randomized_interval_calibration"
-tests = ["randomized_ancova_balanced_interval"]
-ignored = true
-grid = true
-
-[[group]]
-label = "randomized_interval_calibration: randomized_ancova_two_to_one_interval"
-package = "antecedent"
-target = "randomized_interval_calibration"
-tests = ["randomized_ancova_two_to_one_interval"]
-ignored = true
-grid = true
-
-[[group]]
-label = "randomized_interval_calibration: complete_randomization_neyman_interval"
-package = "antecedent"
-target = "randomized_interval_calibration"
-tests = ["complete_randomization_neyman_interval"]
-ignored = true
-grid = true
-
-[[group]]
-label = "randomized_interval_calibration: decision_margin_joint_cluster_delta_interval"
-package = "antecedent"
-target = "randomized_interval_calibration"
-tests = ["decision_margin_joint_cluster_delta_interval"]
-ignored = true
-grid = true
-
-[[group]]
-label = "randomized_interval_calibration: decision_margin_lagged_excursion_delta_interval"
-package = "antecedent"
-target = "randomized_interval_calibration"
-tests = ["decision_margin_lagged_excursion_delta_interval"]
-ignored = true
-grid = true
-
-[[group]]
-label = "randomized_interval_calibration: decision_margin_static_regime_bootstrap_delta_interval"
-package = "antecedent"
-target = "randomized_interval_calibration"
-tests = ["decision_margin_static_regime_bootstrap_delta_interval"]
-ignored = true
-grid = true
-
-[[group]]
-label = "randomized_interval_calibration: decision_margin_adaptive_regime_jackknife_delta_interval"
-package = "antecedent"
-target = "randomized_interval_calibration"
-tests = ["decision_margin_adaptive_regime_jackknife_delta_interval"]
-ignored = true
-grid = true
-
-[[group]]
-label = "randomized_interval_calibration: decision_margin_matched_pair_delta_interval"
-package = "antecedent"
-target = "randomized_interval_calibration"
-tests = ["decision_margin_matched_pair_delta_interval"]
-ignored = true
-grid = true
-
-[[group]]
-label = "randomized_interval_calibration: decision_margin_switchback_delta_interval"
-package = "antecedent"
-target = "randomized_interval_calibration"
-tests = ["decision_margin_switchback_delta_interval"]
-ignored = true
-grid = true
-
-[[group]]
-label = "randomized_interval_calibration: decision_margin_centered_cuped_cluster_delta_interval"
-package = "antecedent"
-target = "randomized_interval_calibration"
-tests = ["decision_margin_centered_cuped_cluster_delta_interval"]
-ignored = true
-grid = true
-
-[[group]]
 label = "randomized_interval_calibration: weak_arm_difference_in_means_hc2_student_interval"
 package = "antecedent"
 target = "randomized_interval_calibration"
@@ -3621,51 +3067,6 @@ target = "lib"
 tests = ["dml::tests::learner_ate_known_truth_coverage"]
 ignored = true
 grid = false
-
-[[group]]
-label = "graph_imputation_interval_calibration: graph_imputation_mar_bic_nearest_rank_candidate"
-package = "antecedent"
-target = "graph_imputation_interval_calibration"
-features = ["calibration-internal"]
-tests = ["graph_imputation_mar_bic_nearest_rank_candidate"]
-ignored = true
-grid = true
-
-[[group]]
-label = "graph_imputation_interval_calibration: graph_imputation_prior_predictive_uniform_effect_candidate"
-package = "antecedent"
-target = "graph_imputation_interval_calibration"
-features = ["calibration-internal"]
-tests = ["graph_imputation_prior_predictive_uniform_effect_candidate"]
-ignored = true
-grid = true
-
-[[group]]
-label = "graph_imputation_interval_calibration: graph_imputation_prior_predictive_confounded_candidate"
-package = "antecedent"
-target = "graph_imputation_interval_calibration"
-features = ["calibration-internal"]
-tests = ["graph_imputation_prior_predictive_confounded_candidate"]
-ignored = true
-grid = true
-
-[[group]]
-label = "graph_imputation_interval_calibration: graph_imputation_prior_predictive_four_variable_candidate"
-package = "antecedent"
-target = "graph_imputation_interval_calibration"
-features = ["calibration-internal"]
-tests = ["graph_imputation_prior_predictive_four_variable_candidate"]
-ignored = true
-grid = true
-
-[[group]]
-label = "graph_imputation_interval_calibration: graph_imputation_prior_predictive_four_variable_confounded_candidate"
-package = "antecedent"
-target = "graph_imputation_interval_calibration"
-features = ["calibration-internal"]
-tests = ["graph_imputation_prior_predictive_four_variable_confounded_candidate"]
-ignored = true
-grid = true
 
 [[group]]
 label = "randomized_quantile_interval_calibration: randomized_quantile_median_effect_analytic_interval"
@@ -4192,38 +3593,6 @@ ignored = true
 grid = true
 
 [[group]]
-label = "measurement_composition_calibration: temporal_misclassification_frequentist_contrast_l95"
-package = "antecedent"
-target = "measurement_composition_calibration"
-tests = ["temporal_misclassification_frequentist_contrast_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "measurement_composition_calibration: temporal_misclassification_frequentist_control_mean_l95"
-package = "antecedent"
-target = "measurement_composition_calibration"
-tests = ["temporal_misclassification_frequentist_control_mean_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "measurement_composition_calibration: temporal_misclassification_bayesian_contrast_l95"
-package = "antecedent"
-target = "measurement_composition_calibration"
-tests = ["temporal_misclassification_bayesian_contrast_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "measurement_composition_calibration: temporal_misclassification_bayesian_control_mean_l95"
-package = "antecedent"
-target = "measurement_composition_calibration"
-tests = ["temporal_misclassification_bayesian_control_mean_l95"]
-ignored = true
-grid = true
-
-[[group]]
 label = "measurement_composition_horizon_calibration: horizon_cumulative_effect_block_bootstrap_l95"
 package = "antecedent"
 target = "measurement_composition_horizon_calibration"
@@ -4427,134 +3796,6 @@ ignored = true
 grid = true
 
 [[group]]
-label = "joint_response_calibration: joint_response_switchback_contrast_l95"
-package = "antecedent"
-target = "joint_response_calibration"
-tests = ["joint_response_switchback_contrast_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "joint_response_calibration: joint_response_structural_iv_contrast_l95"
-package = "antecedent"
-target = "joint_response_calibration"
-tests = ["joint_response_structural_iv_contrast_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "joint_response_calibration: joint_response_cohort_did_contrast_l95"
-package = "antecedent"
-target = "joint_response_calibration"
-tests = ["joint_response_cohort_did_contrast_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "joint_response_calibration: joint_response_synthetic_rollout_contrast_l95"
-package = "antecedent"
-target = "joint_response_calibration"
-tests = ["joint_response_synthetic_rollout_contrast_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "joint_response_calibration: joint_response_continuous_longitudinal_contrast_l95"
-package = "antecedent"
-target = "joint_response_calibration"
-tests = ["joint_response_continuous_longitudinal_contrast_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "joint_response_calibration: joint_response_weighted_geo_contrast_l95"
-package = "antecedent"
-target = "joint_response_calibration"
-tests = ["joint_response_weighted_geo_contrast_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "joint_response_calibration: joint_response_factorial_contrast_l95"
-package = "antecedent"
-target = "joint_response_calibration"
-tests = ["joint_response_factorial_contrast_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "joint_response_calibration: joint_response_finite_longitudinal_contrast_l95"
-package = "antecedent"
-target = "joint_response_calibration"
-tests = ["joint_response_finite_longitudinal_contrast_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "joint_response_calibration: joint_response_local_complier_effect_l95"
-package = "antecedent"
-target = "joint_response_calibration"
-tests = ["joint_response_local_complier_effect_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "joint_response_calibration: joint_response_randomized_selection_exact_ties_l95"
-package = "antecedent"
-target = "joint_response_calibration"
-tests = ["joint_response_randomized_selection_exact_ties_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "joint_response_calibration: joint_response_randomized_selection_near_ties_l95"
-package = "antecedent"
-target = "joint_response_calibration"
-tests = ["joint_response_randomized_selection_near_ties_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "joint_response_calibration: joint_response_randomized_selection_separated_l95"
-package = "antecedent"
-target = "joint_response_calibration"
-tests = ["joint_response_randomized_selection_separated_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "joint_response_calibration: joint_response_structural_selection_weak_separation_l95"
-package = "antecedent"
-target = "joint_response_calibration"
-tests = ["joint_response_structural_selection_weak_separation_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "joint_response_calibration: joint_response_reference_decomposition_static_l95"
-package = "antecedent"
-target = "joint_response_calibration"
-tests = ["joint_response_reference_decomposition_static_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "joint_response_calibration: joint_response_reference_decomposition_temporal_l95"
-package = "antecedent"
-target = "joint_response_calibration"
-tests = ["joint_response_reference_decomposition_temporal_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "joint_response_calibration: joint_response_experiment_update_contrast_l95"
-package = "antecedent"
-target = "joint_response_calibration"
-tests = ["joint_response_experiment_update_contrast_l95"]
-ignored = true
-grid = true
-
-[[group]]
 label = "bounds_association_calibration: iv_bounds_imbens_manski_interval_covers_the_lower_bound"
 package = "antecedent"
 target = "bounds_association_calibration"
@@ -4727,30 +3968,6 @@ label = "dose_grid_statements_calibration: dose_grid_zero_bound_derivative_inter
 package = "antecedent"
 target = "dose_grid_statements_calibration"
 tests = ["dose_grid_zero_bound_derivative_intervals_and_band"]
-ignored = true
-grid = true
-
-[[group]]
-label = "dose_grid_statements_calibration: dose_grid_bias_aware_level_intervals_and_band"
-package = "antecedent"
-target = "dose_grid_statements_calibration"
-tests = ["dose_grid_bias_aware_level_intervals_and_band"]
-ignored = true
-grid = true
-
-[[group]]
-label = "dose_grid_statements_calibration: dose_grid_bias_aware_derivative_intervals_and_band"
-package = "antecedent"
-target = "dose_grid_statements_calibration"
-tests = ["dose_grid_bias_aware_derivative_intervals_and_band"]
-ignored = true
-grid = true
-
-[[group]]
-label = "dose_grid_statements_calibration: dose_grid_bias_aware_contrast_interval"
-package = "antecedent"
-target = "dose_grid_statements_calibration"
-tests = ["dose_grid_bias_aware_contrast_interval"]
 ignored = true
 grid = true
 
@@ -6247,6 +5464,10 @@ whole = true
 # standardization. The 60/120/240-source-row grid scores the route's own 95% interval, Rubin's rules
 # with Barnard-Rubin degrees of freedom across the completed tables, against analytic truth
 # conditional on each target frame.
+# A source and target sharing a Gaussian baseline and known target noise. Every replicate refits
+# source trial units, redraws paired predictive target outcomes through the compiled route and
+# scores its 95% treated-outcome interval against an independent future target unit. The grid is
+# 60/120/240 source and target trial units.
 [[group]]
 label = "graph_imputation_transport_calibration: graph_imputation_transport_target_frame_l95"
 package = "antecedent"
@@ -6260,6 +5481,7 @@ whole = true
 # source trial units, redraws paired predictive target outcomes through the compiled route and
 # scores its 95% treated-outcome interval against an independent future target unit. The grid is
 # 60/120/240 source and target trial units.
+
 [[group]]
 label = "joint_transport_predictive_calibration: joint_transport_predictive_treated_outcome_l95"
 package = "antecedent"
@@ -6300,6 +5522,84 @@ whole = true
 # the compiler draws 200 complete-cluster bootstrap resamples and recompiles the whole chain. The
 # 60/120/240-row grid scores joint containment of true set [1,2] under the exact cluster-design
 # basis.
+# Binary target, randomized treatment graph-imputation study with independent two-row target
+# clusters. Each replicate draws a new MAR-outcome source sample and target clusters, executes 40
+# whole-cluster target resamples with full graph, imputation, transport, fit and decision schedules,
+# each on its own imputation and posterior streams, and compares the route's replicate
+# order-statistic 95% effect interval against known target-population truth. The 60/120/240-row
+# grid verifies its exact runtime basis.
+# Binary target, pretreatment-confounded assignment graph-imputation study with independent two-row
+# target clusters. Each replicate draws a new MAR-outcome source sample and target clusters,
+# executes 40 whole-cluster target resamples with full graph, imputation, transport, fit and
+# decision schedules, each on its own imputation and posterior streams, and compares the route's
+# replicate order-statistic 95% effect interval against known target-population truth. The
+# 60/120/240-row grid verifies its exact runtime basis.
+# Continuous target, randomized treatment graph-imputation study with independent two-row target
+# clusters. Each replicate draws a new MAR-outcome source sample and target clusters, executes 40
+# whole-cluster target resamples with full graph, imputation, mean-calibrated kernel transport, fit
+# and decision schedules, each on its own imputation and posterior streams, and compares the route's
+# replicate order-statistic 95% effect interval against known target-population truth. The
+# 60/120/240-row grid verifies its exact runtime basis.
+# Continuous target, pretreatment-confounded assignment graph-imputation study with independent
+# two-row target clusters. Each replicate draws a new MAR-outcome source sample and target clusters,
+# executes 40 whole-cluster target resamples with full graph, imputation, mean-calibrated kernel
+# transport, fit and decision schedules, each on its own imputation and posterior streams, and
+# compares the route's replicate order-statistic 95% effect interval against known
+# target-population truth. The 60/120/240-row grid verifies its exact runtime basis.
+# Bernoulli individual control outcome study with MAR source outcomes, an independent binary target
+# frame and a future individual drawn from that frame. Every replicate recompiles graph selection,
+# imputation, target transport, predictive worlds and the joint decision; it checks the exact
+# world-specific runtime basis and scores the 95% interval of the predictive success probability,
+# pooled across the completed tables by Rubin's rules on the logit scale, against the known success
+# probability of that individual. The known treatment advantage also permits reporting action
+# choices under a stable separate action-study scope.
+# Bernoulli individual active outcome study with MAR source outcomes, an independent binary target
+# frame and a future individual drawn from that frame. Every replicate recompiles graph selection,
+# imputation, target transport, predictive worlds and the joint decision; it checks the exact
+# world-specific runtime basis and scores the 95% interval of the predictive success probability,
+# pooled across the completed tables by Rubin's rules on the logit scale, against the known success
+# probability of that individual. The known treatment advantage also permits reporting action
+# choices under a stable separate action-study scope.
+# Gaussian individual control outcome study with MAR source outcomes, an independent binary target
+# frame and a future individual drawn from that frame. Every replicate recompiles graph selection,
+# imputation, target transport, predictive worlds and the joint decision; it checks the exact
+# world-specific runtime basis and scores the 95% predictive interval against the generated future
+# outcome. The known treatment advantage also permits reporting action choices under a stable
+# separate action-study scope.
+# Gaussian individual active outcome study with MAR source outcomes, an independent binary target
+# frame and a future individual drawn from that frame. Every replicate recompiles graph selection,
+# imputation, target transport, predictive worlds and the joint decision; it checks the exact
+# world-specific runtime basis and scores the 95% predictive interval against the generated future
+# outcome. The known treatment advantage also permits reporting action choices under a stable
+# separate action-study scope.
+# Declared-MAR binary target-cluster study. Two-row independent target clusters carry a partially
+# observed modifier whose known positive observation probability depends on an always-observed
+# binary covariate; complete rows use inverse-observation weights. Every replicate refits the
+# complete 40-resample graph-imputation transport and utility schedule, each resample on its own
+# imputation and posterior streams, and scores its replicate order-statistic 95% interval against
+# the analytic target-population effect. Exact runtime interval scope is bound.
+# Declared-MAR confounded binary target-cluster study. Two-row independent target clusters carry a
+# partially observed modifier whose known positive observation probability depends on an
+# always-observed binary covariate; complete rows use inverse-observation weights. Every replicate
+# refits the complete 40-resample graph-imputation transport and utility schedule, each resample on
+# its own imputation and posterior streams, and scores its replicate order-statistic 95% interval
+# against the analytic target-population effect. Exact runtime interval scope is bound.
+# Declared-MAR kernel target-cluster study. Two-row independent target clusters carry a partially
+# observed modifier whose known positive observation probability depends on an always-observed
+# binary covariate; complete rows use inverse-observation weights. Every replicate refits the
+# complete 40-resample graph-imputation transport and utility schedule, each resample on its own
+# imputation and posterior streams, and scores its replicate order-statistic 95% interval against
+# the analytic target-population effect. Exact runtime interval scope is bound.
+# Declared-MAR confounded kernel target-cluster study. Two-row independent target clusters carry a
+# partially observed modifier whose known positive observation probability depends on an
+# always-observed binary covariate; complete rows use inverse-observation weights. Every replicate
+# refits the complete 40-resample graph-imputation transport and utility schedule, each resample on
+# its own imputation and posterior streams, and scores its replicate order-statistic 95% interval
+# against the analytic target-population effect. Exact runtime interval scope is bound.
+# Known-randomization trial and independent target units share a Gaussian outcome law with a known
+# treatment effect. Each replicate fits the complete normalized IPW predictive decision and scores
+# its treated-outcome interval against a fresh target outcome, checks its exact interval basis and
+# stable action-choice scope, and reports the true-optimum choice rate.
 [[group]]
 label = "graph_imputation_kernel_transport_calibration: graph_imputation_kernel_target_frame_l95"
 package = "antecedent"
@@ -6315,6 +5615,7 @@ whole = true
 # each on its own imputation and posterior streams, and compares the route's replicate
 # order-statistic 95% effect interval against known target-population truth. The 60/120/240-row
 # grid verifies its exact runtime basis.
+
 [[group]]
 label = "graph_imputation_binary_cluster_calibration: graph_imputation_binary_cluster_target_l95"
 package = "antecedent"
@@ -6330,6 +5631,7 @@ whole = true
 # decision schedules, each on its own imputation and posterior streams, and compares the route's
 # replicate order-statistic 95% effect interval against known target-population truth. The
 # 60/120/240-row grid verifies its exact runtime basis.
+
 [[group]]
 label = "graph_imputation_binary_cluster_calibration: graph_imputation_confounded_binary_cluster_target_l95"
 package = "antecedent"
@@ -6345,6 +5647,7 @@ whole = true
 # and decision schedules, each on its own imputation and posterior streams, and compares the route's
 # replicate order-statistic 95% effect interval against known target-population truth. The
 # 60/120/240-row grid verifies its exact runtime basis.
+
 [[group]]
 label = "graph_imputation_kernel_cluster_calibration: graph_imputation_kernel_cluster_target_l95"
 package = "antecedent"
@@ -6360,6 +5663,7 @@ whole = true
 # transport, fit and decision schedules, each on its own imputation and posterior streams, and
 # compares the route's replicate order-statistic 95% effect interval against known
 # target-population truth. The 60/120/240-row grid verifies its exact runtime basis.
+
 [[group]]
 label = "graph_imputation_kernel_cluster_calibration: graph_imputation_confounded_kernel_cluster_target_l95"
 package = "antecedent"
@@ -6376,6 +5680,7 @@ whole = true
 # pooled across the completed tables by Rubin's rules on the logit scale, against the known success
 # probability of that individual. The known treatment advantage also permits reporting action
 # choices under a stable separate action-study scope.
+
 [[group]]
 label = "graph_imputation_predictive_calibration: graph_imputation_bernoulli_predictive_control_l95"
 package = "antecedent"
@@ -6392,6 +5697,7 @@ whole = true
 # pooled across the completed tables by Rubin's rules on the logit scale, against the known success
 # probability of that individual. The known treatment advantage also permits reporting action
 # choices under a stable separate action-study scope.
+
 [[group]]
 label = "graph_imputation_predictive_calibration: graph_imputation_bernoulli_predictive_active_l95"
 package = "antecedent"
@@ -6407,6 +5713,7 @@ whole = true
 # world-specific runtime basis and scores the 95% predictive interval against the generated future
 # outcome. The known treatment advantage also permits reporting action choices under a stable
 # separate action-study scope.
+
 [[group]]
 label = "graph_imputation_predictive_calibration: graph_imputation_gaussian_predictive_control_l95"
 package = "antecedent"
@@ -6422,6 +5729,7 @@ whole = true
 # world-specific runtime basis and scores the 95% predictive interval against the generated future
 # outcome. The known treatment advantage also permits reporting action choices under a stable
 # separate action-study scope.
+
 [[group]]
 label = "graph_imputation_predictive_calibration: graph_imputation_gaussian_predictive_active_l95"
 package = "antecedent"
@@ -6437,6 +5745,7 @@ whole = true
 # complete 40-resample graph-imputation transport and utility schedule, each resample on its own
 # imputation and posterior streams, and scores its replicate order-statistic 95% interval against
 # the analytic target-population effect. Exact runtime interval scope is bound.
+
 [[group]]
 label = "graph_imputation_mar_cluster_calibration: graph_imputation_mar_binary_cluster_l95"
 package = "antecedent"
@@ -6452,6 +5761,7 @@ whole = true
 # refits the complete 40-resample graph-imputation transport and utility schedule, each resample on
 # its own imputation and posterior streams, and scores its replicate order-statistic 95% interval
 # against the analytic target-population effect. Exact runtime interval scope is bound.
+
 [[group]]
 label = "graph_imputation_mar_cluster_calibration: graph_imputation_mar_confounded_binary_cluster_l95"
 package = "antecedent"
@@ -6467,6 +5777,7 @@ whole = true
 # complete 40-resample graph-imputation transport and utility schedule, each resample on its own
 # imputation and posterior streams, and scores its replicate order-statistic 95% interval against
 # the analytic target-population effect. Exact runtime interval scope is bound.
+
 [[group]]
 label = "graph_imputation_mar_cluster_calibration: graph_imputation_mar_kernel_cluster_l95"
 package = "antecedent"
@@ -6482,6 +5793,7 @@ whole = true
 # refits the complete 40-resample graph-imputation transport and utility schedule, each resample on
 # its own imputation and posterior streams, and scores its replicate order-statistic 95% interval
 # against the analytic target-population effect. Exact runtime interval scope is bound.
+
 [[group]]
 label = "graph_imputation_mar_cluster_calibration: graph_imputation_mar_confounded_kernel_cluster_l95"
 package = "antecedent"
@@ -6495,6 +5807,7 @@ whole = true
 # treatment effect. Each replicate fits the complete normalized IPW predictive decision and scores
 # its treated-outcome interval against a fresh target outcome, checks its exact interval basis and
 # stable action-choice scope, and reports the true-optimum choice rate.
+
 [[group]]
 label = "trial_ipw_predictive_calibration: trial_ipw_predictive_treated_outcome_l95"
 package = "antecedent"
@@ -6546,6 +5859,18 @@ whole = true
 # treatment-response law. The full graph, imputation and target predictive fit reruns across 40
 # whole-cluster resamples; the success probability of a future population individual and the
 # known-optimum decision are scored under their exact scopes.
+# Bernoulli active predictive coverage under independent two-row target clusters and a known
+# treatment-response law. The full graph, imputation and target predictive fit reruns across 40
+# whole-cluster resamples; the success probability of a future population individual and the
+# known-optimum decision are scored under their exact scopes.
+# Gaussian control predictive coverage under independent two-row target clusters and a known outcome
+# and residual law. The full graph, imputation and target predictive fit reruns across 40
+# whole-cluster resamples; a future population outcome and known-optimum decision are scored under
+# their exact scopes.
+# Gaussian active predictive coverage under independent two-row target clusters and a known outcome
+# and residual law. The full graph, imputation and target predictive fit reruns across 40
+# whole-cluster resamples; a future population outcome and known-optimum decision are scored under
+# their exact scopes.
 [[group]]
 label = "graph_imputation_predictive_cluster_calibration: graph_imputation_bernoulli_predictive_cluster_control_l95"
 package = "antecedent"
@@ -6559,6 +5884,7 @@ whole = true
 # treatment-response law. The full graph, imputation and target predictive fit reruns across 40
 # whole-cluster resamples; the success probability of a future population individual and the
 # known-optimum decision are scored under their exact scopes.
+
 [[group]]
 label = "graph_imputation_predictive_cluster_calibration: graph_imputation_bernoulli_predictive_cluster_active_l95"
 package = "antecedent"
@@ -6572,6 +5898,7 @@ whole = true
 # and residual law. The full graph, imputation and target predictive fit reruns across 40
 # whole-cluster resamples; a future population outcome and known-optimum decision are scored under
 # their exact scopes.
+
 [[group]]
 label = "graph_imputation_predictive_cluster_calibration: graph_imputation_gaussian_predictive_cluster_control_l95"
 package = "antecedent"
@@ -6585,6 +5912,7 @@ whole = true
 # and residual law. The full graph, imputation and target predictive fit reruns across 40
 # whole-cluster resamples; a future population outcome and known-optimum decision are scored under
 # their exact scopes.
+
 [[group]]
 label = "graph_imputation_predictive_cluster_calibration: graph_imputation_gaussian_predictive_cluster_active_l95"
 package = "antecedent"

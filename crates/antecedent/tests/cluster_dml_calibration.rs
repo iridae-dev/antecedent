@@ -100,12 +100,14 @@ fn construction() -> Construction {
         functional: "all_observed.mean".into(),
         identification: "point".into(),
         reported_level: REPORTED_LEVEL,
-        unit: None,
+        unit: Some("capability\testimate.clustered_dml_aipw".into()),
     }
 }
 
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 713 grid"]
+#[doc = "antecedent-calibration-assay capability:estimate.clustered_dml_aipw all_observed.mean cov.average_effect.dag.frequentist.analytic_se.l95.cluster_dml_t_wald_interval.v2_validation_not_applicable"]
 fn cluster_dml_t_wald_interval() {
     let groups = grid_n(40);
     let mut tally = CoverageTally::for_record(

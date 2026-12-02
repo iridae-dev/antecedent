@@ -172,7 +172,7 @@ fn bound(basis: &CalibrationBasis) -> (Construction, ScopeFacts) {
             functional: basis.functional.to_string(),
             identification: basis.identification.to_string(),
             reported_level: basis.level,
-            unit: None,
+            unit: Some("capability\tdiscovery.sample_split_parent_set_effect".into()),
         },
         ScopeFacts {
             row_count: basis.row_count,
@@ -457,7 +457,8 @@ fn gated(test: &'static str, design: Design) {
     };
     let key = RecordKey { test, dgp, interval: INTERVAL };
     let tally = CoverageTally::for_record(key, LEVEL)
-        .measures("capability", "discovery.sample_split_parent_set_effect");
+        .measures("capability", "discovery.sample_split_parent_set_effect")
+        .for_product("sample_split_parent_set_effect.1");
     let mut tally =
         if protocol_version() == 1 { tally } else { tally.labelled("discovery_fraction_0_75") };
     for scored in runs.iter().flatten() {
@@ -509,7 +510,8 @@ fn boundary(test: &'static str, label: &str, variant: Variant, skewed: bool) {
             return;
         }
         let mut tally = CoverageTally::for_record(key, LEVEL)
-            .measures("capability", "discovery.sample_split_parent_set_effect");
+            .measures("capability", "discovery.sample_split_parent_set_effect")
+            .for_product("sample_split_parent_set_effect.2");
         for scored in runs.iter().flatten() {
             let mut construction = scored.construction.0.clone();
             let head = construction.functional.split_once(".topology_").unwrap().0;
@@ -541,7 +543,7 @@ fn boundary(test: &'static str, label: &str, variant: Variant, skewed: bool) {
         ),
         identification: "point".into(),
         reported_level: LEVEL,
-        unit: None,
+        unit: Some("capability\tdiscovery.sample_split_parent_set_effect".into()),
     };
     let requested = ScopeFacts {
         row_count: grid_n(BASE_ROWS) as u64,
@@ -551,7 +553,8 @@ fn boundary(test: &'static str, label: &str, variant: Variant, skewed: bool) {
     };
     let mut tally = CoverageTally::for_record(key, LEVEL)
         .labelled("discovery_fraction_0_75.whole_procedure")
-        .measures("capability", "discovery.sample_split_parent_set_effect");
+        .measures("capability", "discovery.sample_split_parent_set_effect")
+        .for_product("sample_split_parent_set_effect.2");
     for run in &runs {
         tally.bind_validation(&construction, requested, "not_applicable");
         match run {
@@ -573,6 +576,8 @@ const fn design(
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 611 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_linear_10_variables_hub_confounded_multi_path_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"]
 fn parent_set_linear_10_variables_hub_confounded_multi_path_nominal_95_coverage() {
     gated(
         "parent_set_linear_10_variables_hub_confounded_multi_path_nominal_95_coverage",
@@ -582,6 +587,8 @@ fn parent_set_linear_10_variables_hub_confounded_multi_path_nominal_95_coverage(
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 612 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_linear_10_variables_layered_multi_mediator_nuisance_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"]
 fn parent_set_linear_10_variables_layered_multi_mediator_nuisance_nominal_95_coverage() {
     gated(
         "parent_set_linear_10_variables_layered_multi_mediator_nuisance_nominal_95_coverage",
@@ -591,6 +598,8 @@ fn parent_set_linear_10_variables_layered_multi_mediator_nuisance_nominal_95_cov
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 613 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_linear_10_variables_confounded_direct_and_mediated_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"]
 fn parent_set_linear_10_variables_confounded_direct_and_mediated_nominal_95_coverage() {
     gated(
         "parent_set_linear_10_variables_confounded_direct_and_mediated_nominal_95_coverage",
@@ -600,6 +609,8 @@ fn parent_set_linear_10_variables_confounded_direct_and_mediated_nominal_95_cove
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 614 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_linear_15_variables_hub_confounded_multi_path_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"]
 fn parent_set_linear_15_variables_hub_confounded_multi_path_nominal_95_coverage() {
     gated(
         "parent_set_linear_15_variables_hub_confounded_multi_path_nominal_95_coverage",
@@ -609,6 +620,8 @@ fn parent_set_linear_15_variables_hub_confounded_multi_path_nominal_95_coverage(
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 615 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_linear_15_variables_layered_multi_mediator_nuisance_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"]
 fn parent_set_linear_15_variables_layered_multi_mediator_nuisance_nominal_95_coverage() {
     gated(
         "parent_set_linear_15_variables_layered_multi_mediator_nuisance_nominal_95_coverage",
@@ -618,6 +631,8 @@ fn parent_set_linear_15_variables_layered_multi_mediator_nuisance_nominal_95_cov
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 616 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_linear_15_variables_confounded_direct_and_mediated_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"]
 fn parent_set_linear_15_variables_confounded_direct_and_mediated_nominal_95_coverage() {
     gated(
         "parent_set_linear_15_variables_confounded_direct_and_mediated_nominal_95_coverage",
@@ -627,6 +642,8 @@ fn parent_set_linear_15_variables_confounded_direct_and_mediated_nominal_95_cove
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 617 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_linear_20_variables_hub_confounded_multi_path_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"]
 fn parent_set_linear_20_variables_hub_confounded_multi_path_nominal_95_coverage() {
     gated(
         "parent_set_linear_20_variables_hub_confounded_multi_path_nominal_95_coverage",
@@ -636,6 +653,8 @@ fn parent_set_linear_20_variables_hub_confounded_multi_path_nominal_95_coverage(
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 618 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_linear_20_variables_layered_multi_mediator_nuisance_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"]
 fn parent_set_linear_20_variables_layered_multi_mediator_nuisance_nominal_95_coverage() {
     gated(
         "parent_set_linear_20_variables_layered_multi_mediator_nuisance_nominal_95_coverage",
@@ -645,6 +664,8 @@ fn parent_set_linear_20_variables_layered_multi_mediator_nuisance_nominal_95_cov
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 619 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_linear_20_variables_confounded_direct_and_mediated_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"]
 fn parent_set_linear_20_variables_confounded_direct_and_mediated_nominal_95_coverage() {
     gated(
         "parent_set_linear_20_variables_confounded_direct_and_mediated_nominal_95_coverage",
@@ -654,6 +675,8 @@ fn parent_set_linear_20_variables_confounded_direct_and_mediated_nominal_95_cove
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 620 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_log_linear_10_variables_hub_confounded_multi_path_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"]
 fn parent_set_log_linear_10_variables_hub_confounded_multi_path_nominal_95_coverage() {
     gated(
         "parent_set_log_linear_10_variables_hub_confounded_multi_path_nominal_95_coverage",
@@ -663,6 +686,8 @@ fn parent_set_log_linear_10_variables_hub_confounded_multi_path_nominal_95_cover
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 621 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_log_linear_10_variables_layered_multi_mediator_nuisance_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"]
 fn parent_set_log_linear_10_variables_layered_multi_mediator_nuisance_nominal_95_coverage() {
     gated(
         "parent_set_log_linear_10_variables_layered_multi_mediator_nuisance_nominal_95_coverage",
@@ -672,6 +697,8 @@ fn parent_set_log_linear_10_variables_layered_multi_mediator_nuisance_nominal_95
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 622 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_log_linear_10_variables_confounded_direct_and_mediated_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"]
 fn parent_set_log_linear_10_variables_confounded_direct_and_mediated_nominal_95_coverage() {
     gated(
         "parent_set_log_linear_10_variables_confounded_direct_and_mediated_nominal_95_coverage",
@@ -681,6 +708,8 @@ fn parent_set_log_linear_10_variables_confounded_direct_and_mediated_nominal_95_
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 623 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_log_linear_15_variables_hub_confounded_multi_path_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"]
 fn parent_set_log_linear_15_variables_hub_confounded_multi_path_nominal_95_coverage() {
     gated(
         "parent_set_log_linear_15_variables_hub_confounded_multi_path_nominal_95_coverage",
@@ -690,6 +719,8 @@ fn parent_set_log_linear_15_variables_hub_confounded_multi_path_nominal_95_cover
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 624 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_log_linear_15_variables_layered_multi_mediator_nuisance_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"]
 fn parent_set_log_linear_15_variables_layered_multi_mediator_nuisance_nominal_95_coverage() {
     gated(
         "parent_set_log_linear_15_variables_layered_multi_mediator_nuisance_nominal_95_coverage",
@@ -699,6 +730,8 @@ fn parent_set_log_linear_15_variables_layered_multi_mediator_nuisance_nominal_95
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 625 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_log_linear_15_variables_confounded_direct_and_mediated_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"]
 fn parent_set_log_linear_15_variables_confounded_direct_and_mediated_nominal_95_coverage() {
     gated(
         "parent_set_log_linear_15_variables_confounded_direct_and_mediated_nominal_95_coverage",
@@ -708,6 +741,8 @@ fn parent_set_log_linear_15_variables_confounded_direct_and_mediated_nominal_95_
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 626 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_log_linear_20_variables_hub_confounded_multi_path_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"]
 fn parent_set_log_linear_20_variables_hub_confounded_multi_path_nominal_95_coverage() {
     gated(
         "parent_set_log_linear_20_variables_hub_confounded_multi_path_nominal_95_coverage",
@@ -717,6 +752,8 @@ fn parent_set_log_linear_20_variables_hub_confounded_multi_path_nominal_95_cover
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 627 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_log_linear_20_variables_layered_multi_mediator_nuisance_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"]
 fn parent_set_log_linear_20_variables_layered_multi_mediator_nuisance_nominal_95_coverage() {
     gated(
         "parent_set_log_linear_20_variables_layered_multi_mediator_nuisance_nominal_95_coverage",
@@ -726,6 +763,8 @@ fn parent_set_log_linear_20_variables_layered_multi_mediator_nuisance_nominal_95
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 628 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_log_linear_20_variables_confounded_direct_and_mediated_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"]
 fn parent_set_log_linear_20_variables_confounded_direct_and_mediated_nominal_95_coverage() {
     gated(
         "parent_set_log_linear_20_variables_confounded_direct_and_mediated_nominal_95_coverage",
@@ -735,6 +774,8 @@ fn parent_set_log_linear_20_variables_confounded_direct_and_mediated_nominal_95_
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 629 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_knowledge_required_edges_hub_confounded_multi_path_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"]
 fn parent_set_knowledge_required_edges_hub_confounded_multi_path_nominal_95_coverage() {
     gated(
         "parent_set_knowledge_required_edges_hub_confounded_multi_path_nominal_95_coverage",
@@ -744,6 +785,8 @@ fn parent_set_knowledge_required_edges_hub_confounded_multi_path_nominal_95_cove
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 630 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_knowledge_required_edges_layered_multi_mediator_nuisance_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"]
 fn parent_set_knowledge_required_edges_layered_multi_mediator_nuisance_nominal_95_coverage() {
     gated(
         "parent_set_knowledge_required_edges_layered_multi_mediator_nuisance_nominal_95_coverage",
@@ -758,6 +801,8 @@ fn parent_set_knowledge_required_edges_layered_multi_mediator_nuisance_nominal_9
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 631 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_knowledge_required_edges_confounded_direct_and_mediated_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"]
 fn parent_set_knowledge_required_edges_confounded_direct_and_mediated_nominal_95_coverage() {
     gated(
         "parent_set_knowledge_required_edges_confounded_direct_and_mediated_nominal_95_coverage",
@@ -767,6 +812,8 @@ fn parent_set_knowledge_required_edges_confounded_direct_and_mediated_nominal_95
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 632 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_knowledge_forbidden_edges_hub_confounded_multi_path_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"]
 fn parent_set_knowledge_forbidden_edges_hub_confounded_multi_path_nominal_95_coverage() {
     gated(
         "parent_set_knowledge_forbidden_edges_hub_confounded_multi_path_nominal_95_coverage",
@@ -776,6 +823,8 @@ fn parent_set_knowledge_forbidden_edges_hub_confounded_multi_path_nominal_95_cov
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 633 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_knowledge_forbidden_edges_layered_multi_mediator_nuisance_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"]
 fn parent_set_knowledge_forbidden_edges_layered_multi_mediator_nuisance_nominal_95_coverage() {
     gated(
         "parent_set_knowledge_forbidden_edges_layered_multi_mediator_nuisance_nominal_95_coverage",
@@ -790,6 +839,8 @@ fn parent_set_knowledge_forbidden_edges_layered_multi_mediator_nuisance_nominal_
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 634 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_knowledge_forbidden_edges_confounded_direct_and_mediated_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"]
 fn parent_set_knowledge_forbidden_edges_confounded_direct_and_mediated_nominal_95_coverage() {
     gated(
         "parent_set_knowledge_forbidden_edges_confounded_direct_and_mediated_nominal_95_coverage",
@@ -804,6 +855,8 @@ fn parent_set_knowledge_forbidden_edges_confounded_direct_and_mediated_nominal_9
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 635 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_knowledge_tiers_hub_confounded_multi_path_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"]
 fn parent_set_knowledge_tiers_hub_confounded_multi_path_nominal_95_coverage() {
     gated(
         "parent_set_knowledge_tiers_hub_confounded_multi_path_nominal_95_coverage",
@@ -813,6 +866,8 @@ fn parent_set_knowledge_tiers_hub_confounded_multi_path_nominal_95_coverage() {
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 636 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_knowledge_tiers_layered_multi_mediator_nuisance_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"]
 fn parent_set_knowledge_tiers_layered_multi_mediator_nuisance_nominal_95_coverage() {
     gated(
         "parent_set_knowledge_tiers_layered_multi_mediator_nuisance_nominal_95_coverage",
@@ -822,6 +877,8 @@ fn parent_set_knowledge_tiers_layered_multi_mediator_nuisance_nominal_95_coverag
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 637 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_knowledge_tiers_confounded_direct_and_mediated_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"]
 fn parent_set_knowledge_tiers_confounded_direct_and_mediated_nominal_95_coverage() {
     gated(
         "parent_set_knowledge_tiers_confounded_direct_and_mediated_nominal_95_coverage",
@@ -831,6 +888,8 @@ fn parent_set_knowledge_tiers_confounded_direct_and_mediated_nominal_95_coverage
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 638 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_knowledge_parent_limits_hub_confounded_multi_path_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"]
 fn parent_set_knowledge_parent_limits_hub_confounded_multi_path_nominal_95_coverage() {
     gated(
         "parent_set_knowledge_parent_limits_hub_confounded_multi_path_nominal_95_coverage",
@@ -840,6 +899,8 @@ fn parent_set_knowledge_parent_limits_hub_confounded_multi_path_nominal_95_cover
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 639 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_knowledge_parent_limits_layered_multi_mediator_nuisance_nominal_95_coverage.v2_validation_not_applicable.discovery_fraction_0_75"]
 fn parent_set_knowledge_parent_limits_layered_multi_mediator_nuisance_nominal_95_coverage() {
     gated(
         "parent_set_knowledge_parent_limits_layered_multi_mediator_nuisance_nominal_95_coverage",
@@ -854,12 +915,16 @@ fn parent_set_knowledge_parent_limits_layered_multi_mediator_nuisance_nominal_95
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 640 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.2 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_weak_signal_boundary_95.v2_validation_not_applicable.discovery_fraction_0_75_whole_procedure"]
 fn parent_set_weak_signal_boundary_95() {
     boundary("parent_set_weak_signal_boundary_95", "weak_signal", Variant::WeakSignal, false);
 }
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 641 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.2 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_cancelling_path_boundary_95.v2_validation_not_applicable.discovery_fraction_0_75_whole_procedure"]
 fn parent_set_cancelling_path_boundary_95() {
     boundary(
         "parent_set_cancelling_path_boundary_95",
@@ -871,6 +936,8 @@ fn parent_set_cancelling_path_boundary_95() {
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 642 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_parent_set_effect sample_split_parent_set_effect.2 cov.average_effect.cpdag.frequentist.analytic_se.l95.parent_set_misspecified_test_boundary_95.v2_validation_not_applicable.discovery_fraction_0_75_whole_procedure"]
 fn parent_set_misspecified_test_boundary_95() {
     boundary(
         "parent_set_misspecified_test_boundary_95",

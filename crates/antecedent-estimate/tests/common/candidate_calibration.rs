@@ -5,6 +5,15 @@ use antecedent_core::CalibrationBasis;
 
 /// Read the candidate engine's own construction; no hand-declared test key.
 pub fn bind(tally: &mut CoverageTally, basis: &CalibrationBasis) {
+    bind_as(tally, basis, None);
+}
+
+/// [`bind`] for a candidate whose execution is the published evidence unit `capability`.
+pub fn bind_owned(tally: &mut CoverageTally, basis: &CalibrationBasis, capability: &str) {
+    bind_as(tally, basis, Some(format!("capability\t{capability}")));
+}
+
+fn bind_as(tally: &mut CoverageTally, basis: &CalibrationBasis, unit: Option<String>) {
     tally.bind_validation(
         &Construction {
             query: basis.query.to_string(),
@@ -20,7 +29,7 @@ pub fn bind(tally: &mut CoverageTally, basis: &CalibrationBasis) {
             functional: basis.functional.to_string(),
             identification: basis.identification.to_string(),
             reported_level: basis.level,
-            unit: None,
+            unit,
         },
         ScopeFacts {
             row_count: basis.row_count,

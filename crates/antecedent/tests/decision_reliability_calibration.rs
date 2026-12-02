@@ -396,3 +396,331 @@ fn decision_interval_matches_the_fixture() {
         &[(theory_se, 0.20 * theory_se), (theory_ess, 0.20 * theory_ess)],
     );
 }
+
+// ---------------------------------------------------------------------------------------------
+// Whole-procedure coverage of the published decision-reliability routes against a known optimum:
+// draw per-candidate utilities on a stream, derive the uncertainty components, and score the
+// reported statement against the truth of the known design.
+//
+// The design is one leading candidate (`c00000`, true utility `lead * s`) and `k - 1` equal
+// candidates at zero, where `s` is the per-draw standard deviation of the candidate-specific
+// noise (`sd * sqrt(1 - rho)` for a shared stream of correlation `rho`, `sd` for separate
+// streams). Scored statements, one per route: the Wilson interval for the probability that the
+// leader is best (shared streams only), the Wald interval of the leader's expected utility, the
+// Bonferroni confidence set for the best candidate (conservative, one-sided) and the simultaneous
+// selection-corrected interval (conservative, one-sided).
+// ---------------------------------------------------------------------------------------------
+
+mod decision_reliability_known_optimum {
+    use super::{Construction, ExecutionContext, ScopeFacts};
+    use antecedent_design::decision_reliability::{
+        DerivedUncertainty, IntervalRequest, KnownOptimumDesign, NoiseCoupling,
+        ProbabilityQuantity, PublishedRoute, RankingRequest, ReliabilityRequest, StreamId,
+        StreamPurpose, calibration_basis, simulate_selection_draws,
+    };
+    use antecedent_kernels::{norm_cdf, norm_pdf};
+
+    pub(super) const LEVEL: f64 = 0.95;
+    pub(super) const BASE_BUDGET: usize = 1000;
+    const SD: f64 = 1.0;
+    const LEADER: &str = "c00000";
+    const UNIT: &str = "decision_reliability.ranking_probability_interval";
+
+    pub(super) const SHARED: [(&str, NoiseCoupling); 2] = [
+        ("shared_rho_0.0", NoiseCoupling::SharedStream { correlation: 0.0 }),
+        ("shared_rho_0.5", NoiseCoupling::SharedStream { correlation: 0.5 }),
+    ];
+    pub(super) const ALL: [(&str, NoiseCoupling); 3] = [
+        ("separate_streams", NoiseCoupling::SeparateStreams),
+        ("shared_rho_0.0", NoiseCoupling::SharedStream { correlation: 0.0 }),
+        ("shared_rho_0.5", NoiseCoupling::SharedStream { correlation: 0.5 }),
+    ];
+
+    /// The published product each route's assay scores.
+    pub(super) fn product(route: PublishedRoute) -> &'static str {
+        match route {
+            PublishedRoute::RankingProbability => "decision_reliability.ranking_probability.wilson",
+            PublishedRoute::UtilityInterval => "decision_reliability.utility_interval.wald",
+            PublishedRoute::OptimalityConfidenceSet => {
+                "decision_reliability.optimality_confidence_set.bonferroni"
+            }
+            PublishedRoute::SelectionCorrectedInterval => {
+                "decision_reliability.selection_corrected_interval.simultaneous"
+            }
+        }
+    }
+
+    fn own_sd(coupling: NoiseCoupling) -> f64 {
+        match coupling {
+            NoiseCoupling::SharedStream { correlation } => SD * (1.0 - correlation).sqrt(),
+            NoiseCoupling::SeparateStreams => SD,
+        }
+    }
+
+    /// Leader's true probability of being best per draw: composite Simpson quadrature of
+    /// `phi(z) Phi(z + lead)^(k - 1)` over `[-9, 9]`.
+    fn leader_best_probability(k: usize, lead: f64) -> f64 {
+        let steps = 4000_usize;
+        let (lo, hi) = (-9.0_f64, 9.0_f64);
+        let h = (hi - lo) / steps as f64;
+        let f = |z: f64| norm_pdf(z) * norm_cdf(z + lead).powi(i32::try_from(k - 1).unwrap_or(0));
+        let mut sum = f(lo) + f(hi);
+        for i in 1..steps {
+            let weight = if i % 2 == 1 { 4.0 } else { 2.0 };
+            sum += weight * f(lo + h * i as f64);
+        }
+        sum * h / 3.0
+    }
+
+    pub(super) fn leader_design(
+        k: usize,
+        lead_in_noise_units: f64,
+        budget: usize,
+        coupling: NoiseCoupling,
+    ) -> KnownOptimumDesign {
+        let mut true_means = vec![0.0; k];
+        true_means[0] = lead_in_noise_units * own_sd(coupling);
+        KnownOptimumDesign { true_means, noise_sd: SD, n_draws: budget, coupling }
+    }
+
+    fn candidate_index(id: &str) -> usize {
+        id.trim_start_matches('c').parse().expect("known-optimum candidate id")
+    }
+
+    fn derive(
+        design: &KnownOptimumDesign,
+        run_seed: u64,
+        replicate: u64,
+        ranking: bool,
+    ) -> Option<DerivedUncertainty> {
+        let stream = StreamId::new(run_seed, StreamPurpose::Selection, replicate, "known_optimum");
+        let draws = simulate_selection_draws(design, &stream).ok()?;
+        let request = ReliabilityRequest {
+            ranking: ranking.then(RankingRequest::default),
+            ..ReliabilityRequest::expected_utility()
+        };
+        let ctx = ExecutionContext::for_tests(antecedent_core::derive_stream(run_seed, replicate));
+        antecedent::analysis::decision_reliability_programs::compile_decision_reliability_derivation(
+            draws,
+            None,
+            request,
+            IntervalRequest::marginal(LEVEL),
+            &ctx,
+        )
+        .ok()?
+        .execute(&ctx)
+        .ok()
+    }
+
+    /// What one replicate scored: the construction the runtime keyed the interval under and the
+    /// scope facts, the interval, and the truth.
+    pub(super) struct Scored {
+        pub(super) validation: String,
+        pub(super) construction: Construction,
+        pub(super) scope: ScopeFacts,
+        pub(super) interval: (f64, f64),
+        pub(super) truth: f64,
+    }
+
+    fn bind_basis(
+        route: PublishedRoute,
+        derived: &DerivedUncertainty,
+    ) -> Option<(Construction, ScopeFacts, String)> {
+        let basis = calibration_basis(route, &derived.coordinate, LEVEL)?;
+        let key = basis.key;
+        Some((
+            Construction {
+                query: key.query,
+                graph_class: key.graph_class,
+                structure: key.structure,
+                modality: key.modality,
+                inference: key.inference,
+                estimator: key.estimator,
+                interval_method: key.interval_method,
+                se_kind: key.se_kind,
+                dependence: key.dependence,
+                posterior: key.posterior,
+                functional: key.functional,
+                identification: key.identification,
+                reported_level: key.level,
+                unit: Some(format!("capability\t{UNIT}")),
+            },
+            ScopeFacts {
+                row_count: basis.scope.row_count,
+                replicates_ok: basis.scope.replicates_ok,
+                posterior_draws: basis.scope.posterior_draws,
+                unidentified_mass: basis.scope.unidentified_mass,
+            },
+            key.validation,
+        ))
+    }
+
+    pub(super) fn score(
+        route: PublishedRoute,
+        design: &KnownOptimumDesign,
+        lead_in_noise_units: f64,
+        run_seed: u64,
+        replicate: u64,
+    ) -> Option<Scored> {
+        let k = design.true_means.len();
+        let ranking = route == PublishedRoute::RankingProbability;
+        let derived = derive(design, run_seed, replicate, ranking)?;
+        let (construction, scope, validation) = bind_basis(route, &derived)?;
+        let (interval, truth) = match route {
+            PublishedRoute::RankingProbability => {
+                let entry =
+                    derived.numerical.probabilities.iter().find(|p| {
+                        p.id == LEADER && matches!(p.quantity, ProbabilityQuantity::Best)
+                    })?;
+                (
+                    (entry.interval.lower, entry.interval.upper),
+                    leader_best_probability(k, lead_in_noise_units),
+                )
+            }
+            PublishedRoute::UtilityInterval => {
+                let entry = derived.numerical.utilities.iter().find(|u| u.id == LEADER)?;
+                ((entry.interval.lower, entry.interval.upper), design.true_means[0])
+            }
+            PublishedRoute::OptimalityConfidenceSet => {
+                // Membership is scored as containment of the truth in a degenerate interval:
+                // the unit interval holds 0.5, the shifted one does not.
+                let member = derived.selection.confidence_set.members.iter().any(|m| m == LEADER);
+                ((if member { 0.0 } else { 0.75 }, 1.0), 0.5)
+            }
+            PublishedRoute::SelectionCorrectedInterval => {
+                let corrected = derived.selection.corrected.as_ref()?;
+                let truth = design.true_means[candidate_index(&corrected.selected_id)];
+                ((corrected.lower, corrected.upper), truth)
+            }
+        };
+        Some(Scored { validation, construction, scope, interval, truth })
+    }
+
+    pub(super) fn one_sided_target(route: PublishedRoute) -> &'static str {
+        match route {
+            PublishedRoute::OptimalityConfidenceSet => {
+                "the confidence set contains the true best candidate at least at the nominal level"
+            }
+            _ => {
+                "the simultaneous interval contains the true value of the selected candidate at least at the nominal level"
+            }
+        }
+    }
+}
+
+/// One route at `k` candidates and a leader `lead` noise units ahead, at every coupling in
+/// `couplings`: one record per coupling, keyed by the runtime coordinate.
+fn measure_decision_reliability(
+    route: antecedent_design::decision_reliability::PublishedRoute,
+    test: &'static str,
+    dgp: &'static str,
+    k: usize,
+    lead: f64,
+    couplings: &[(&'static str, antecedent_design::decision_reliability::NoiseCoupling)],
+) {
+    use antecedent_design::decision_reliability::PublishedRoute;
+    use decision_reliability_known_optimum as known;
+    let budget = grid_n(known::BASE_BUDGET);
+    let (_, interval_method) = route.record_construction();
+    for (cell, &(label, coupling)) in couplings.iter().enumerate() {
+        let design = known::leader_design(k, lead, budget, coupling);
+        let run_seed = common::calibration::grid_seed(0x4d00_0000 + (k as u64) * 64 + cell as u64);
+        let mut tally = CoverageTally::for_record(
+            RecordKey { test, dgp, interval: interval_method },
+            known::LEVEL,
+        )
+        .measures("capability", "decision_reliability.ranking_probability_interval")
+        .for_product(known::product(route))
+        .labelled(label);
+        let scored =
+            common::calibration::map_replicates(common::calibration::n_sim(), |replicate| {
+                known::score(route, &design, lead, run_seed, replicate)
+            });
+        for outcome in scored {
+            match outcome {
+                Some(one) => {
+                    tally.bind_validation(&one.construction, one.scope, &one.validation);
+                    tally.record(Some(one.interval), one.truth);
+                }
+                None => tally.skip(),
+            }
+        }
+        match route {
+            PublishedRoute::RankingProbability | PublishedRoute::UtilityInterval => tally.assert(),
+            PublishedRoute::OptimalityConfidenceSet
+            | PublishedRoute::SelectionCorrectedInterval => {
+                tally.assert_one_sided(
+                    common::calibration::CoverageSide::Upper,
+                    known::one_sided_target(route),
+                );
+            }
+        }
+    }
+}
+
+#[doc = "antecedent-calibration-group 2365 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn ranking_probability_eight_candidates_l95() {
+    measure_decision_reliability(
+        antecedent_design::decision_reliability::PublishedRoute::RankingProbability,
+        "ranking_probability_eight_candidates_l95",
+        "leader_plus_seven_equal_candidates_gaussian_utilities_shared_stream",
+        8,
+        1.5,
+        &decision_reliability_known_optimum::SHARED,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2366 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_eight_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn utility_interval_eight_candidates_l95() {
+    measure_decision_reliability(
+        antecedent_design::decision_reliability::PublishedRoute::UtilityInterval,
+        "utility_interval_eight_candidates_l95",
+        "leader_plus_seven_equal_candidates_gaussian_utilities",
+        8,
+        1.5,
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2367 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_eight_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn confidence_set_eight_candidates_l95() {
+    measure_decision_reliability(
+        antecedent_design::decision_reliability::PublishedRoute::OptimalityConfidenceSet,
+        "confidence_set_eight_candidates_l95",
+        "leader_plus_seven_equal_candidates_gaussian_utilities",
+        8,
+        1.5,
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2368 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_eight_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn selection_corrected_eight_candidates_l95() {
+    measure_decision_reliability(
+        antecedent_design::decision_reliability::PublishedRoute::SelectionCorrectedInterval,
+        "selection_corrected_eight_candidates_l95",
+        "leader_plus_seven_equal_candidates_gaussian_utilities",
+        8,
+        1.5,
+        &decision_reliability_known_optimum::ALL,
+    );
+}

@@ -461,3 +461,233 @@ fn confounded_pair_matches_the_hand_enumeration() {
         },
     );
 }
+
+// ---------------------------------------------------------------------------------------------
+// Whole-method coverage of the posterior interval of a count-fitted finite table model: fit every
+// conditional from a sample (Dirichlet posterior per parent configuration), condition on the
+// evidence by exact enumeration, and score the equal-tailed posterior quantiles of
+// `P(Y = 1 | evidence)` against the value under the true tables.
+//
+// * `confounded_signal`: a common cause `Z` of `S` and `Y` with `S -> Y`, evidence `S = 1`, so
+//   `P(Y | S)` and `P(Y | do(S))` differ.
+// * `measured_signal`: the same model with a measured signal `M` of `S` with known sensitivity
+//   0.90 and specificity 0.85 (a declared node), evidence `M = 1`.
+// ---------------------------------------------------------------------------------------------
+
+const COUNT_FITTED_DRAWS: u32 = 2000;
+const COUNT_FITTED_PRIOR: f64 = 1.0;
+const COUNT_FITTED_SENSITIVITY: f64 = 0.90;
+const COUNT_FITTED_SPECIFICITY: f64 = 0.85;
+
+/// True tables: `P(Z=1)`, `P(S=1 | Z)`, `P(Y=1 | Z, S)` indexed `z * 2 + s`.
+const COUNT_TRUTH_Z: f64 = 0.4;
+const COUNT_TRUTH_S_GIVEN_Z: [f64; 2] = [0.25, 0.7];
+const COUNT_TRUTH_Y_GIVEN_ZS: [f64; 4] = [0.15, 0.4, 0.45, 0.8];
+
+fn count_fitted_signal() -> antecedent_estimate::count_fitted_posterior::CountNode {
+    use antecedent_estimate::count_fitted_posterior::{CountNode, NodeTable};
+    CountNode {
+        cardinality: 2,
+        parents: vec![1],
+        table: NodeTable::Declared(vec![
+            COUNT_FITTED_SPECIFICITY,
+            1.0 - COUNT_FITTED_SPECIFICITY,
+            1.0 - COUNT_FITTED_SENSITIVITY,
+            COUNT_FITTED_SENSITIVITY,
+        ]),
+    }
+}
+
+fn count_fitted_query(signal: bool) -> antecedent_estimate::count_fitted_posterior::PosteriorQuery {
+    antecedent_estimate::count_fitted_posterior::PosteriorQuery {
+        target: 2,
+        level: 1,
+        evidence: vec![if signal { (3, 1) } else { (1, 1) }],
+    }
+}
+
+/// The value under the true tables, from the same enumeration with declared nodes.
+fn count_fitted_true_value(signal: bool) -> f64 {
+    use antecedent_estimate::count_fitted_posterior::{CountFittedModel, CountNode, NodeTable};
+    let row = |p: f64| [1.0 - p, p];
+    let mut nodes = vec![
+        CountNode {
+            cardinality: 2,
+            parents: vec![],
+            table: NodeTable::Declared(row(COUNT_TRUTH_Z).to_vec()),
+        },
+        CountNode {
+            cardinality: 2,
+            parents: vec![0],
+            table: NodeTable::Declared(
+                COUNT_TRUTH_S_GIVEN_Z.iter().flat_map(|&p| row(p)).collect(),
+            ),
+        },
+        CountNode {
+            cardinality: 2,
+            parents: vec![0, 1],
+            table: NodeTable::Declared(
+                COUNT_TRUTH_Y_GIVEN_ZS.iter().flat_map(|&p| row(p)).collect(),
+            ),
+        },
+    ];
+    if signal {
+        nodes.push(count_fitted_signal());
+    }
+    CountFittedModel::new(nodes, 0)
+        .expect("true model")
+        .point(&count_fitted_query(signal), COUNT_FITTED_PRIOR)
+        .expect("true value")
+}
+
+/// One sample of `n` rows run through the compiled count-fitted interval: the published
+/// interval and the calibration basis the route reports it under. `None` when the route refuses.
+fn count_fitted_replicate(
+    signal: bool,
+    level: f64,
+    n: usize,
+    seed: u64,
+) -> Option<(f64, f64, antecedent_io_core::calibration::CalibrationBasisWire)> {
+    use antecedent::Study;
+    use antecedent::analysis::count_fitted_observation::{
+        CountFittedNodeWire, CountFittedObservation,
+    };
+    let mut draw = common::calibration::uniform(seed, 0xC0F1);
+    let (mut z, mut s, mut y) = (vec![0_u64; 2], vec![0_u64; 4], vec![0_u64; 8]);
+    for _ in 0..n {
+        let zi = usize::from(draw() < COUNT_TRUTH_Z);
+        let si = usize::from(draw() < COUNT_TRUTH_S_GIVEN_Z[zi]);
+        let yi = usize::from(draw() < COUNT_TRUTH_Y_GIVEN_ZS[zi * 2 + si]);
+        z[zi] += 1;
+        s[zi * 2 + si] += 1;
+        y[(zi * 2 + si) * 2 + yi] += 1;
+    }
+    let levels = || vec!["0".to_owned(), "1".to_owned()];
+    let fitted = |name: &str, parents: Vec<u32>, counts: Vec<u64>| CountFittedNodeWire {
+        name: name.into(),
+        levels: levels(),
+        parents,
+        counts: Some(counts),
+        declared_bits: None,
+    };
+    let mut nodes =
+        vec![fitted("Z", vec![], z), fitted("S", vec![0], s), fitted("Y", vec![0, 1], y)];
+    if signal {
+        nodes.push(CountFittedNodeWire {
+            name: "M".into(),
+            levels: levels(),
+            parents: vec![1],
+            counts: None,
+            declared_bits: Some(
+                [
+                    COUNT_FITTED_SPECIFICITY,
+                    1.0 - COUNT_FITTED_SPECIFICITY,
+                    1.0 - COUNT_FITTED_SENSITIVITY,
+                    COUNT_FITTED_SENSITIVITY,
+                ]
+                .iter()
+                .map(|p| p.to_bits())
+                .collect(),
+            ),
+        });
+    }
+    let evidence = [if signal { ("M", "1") } else { ("S", "1") }]
+        .map(|(node, level)| (node.to_owned(), level.to_owned()));
+    let observation =
+        CountFittedObservation::new(nodes, n as u64, "Y", "1", &evidence, Some(seed)).ok()?;
+    let observation = observation.with_draws(COUNT_FITTED_DRAWS).ok()?;
+    let run = Study::compile_count_fitted_interval(observation, level)
+        .ok()?
+        .execute(&ExecutionContext::for_tests(seed))
+        .ok()?;
+    let scalar = run.measured.report().scalars.first()?;
+    Some((scalar.lower, scalar.upper, scalar.calibration.basis.clone()?))
+}
+
+/// The posterior interval of the count-fitted observation query at `level`, scored against the
+/// true tables' value.
+fn measure_count_fitted(test: &'static str, dgp: &'static str, signal: bool, level: f64) {
+    let unit = "observation_query.calibrated_probability";
+    let n = common::calibration::grid_n(300);
+    let truth = count_fitted_true_value(signal);
+    let mut tally =
+        CoverageTally::for_record(RecordKey { test, dgp, interval: "posterior_quantile" }, level)
+            .measures("capability", unit)
+            .for_product(
+                "observation_query.calibrated_probability.count_fitted_posterior_interval.1",
+            );
+    let runs = common::calibration::map_replicates(common::calibration::n_sim(), |rep| {
+        count_fitted_replicate(signal, level, n, common::calibration::grid_seed(0x5b_0000 + rep))
+    });
+    for run in runs {
+        let Some((lower, upper, basis)) = run else {
+            tally.skip();
+            continue;
+        };
+        let key = basis.key;
+        tally.bind_validation(
+            &Construction {
+                query: key.query,
+                graph_class: key.graph_class,
+                structure: key.structure,
+                modality: key.modality,
+                inference: key.inference,
+                estimator: key.estimator,
+                interval_method: key.interval_method,
+                se_kind: key.se_kind,
+                dependence: key.dependence,
+                posterior: key.posterior,
+                functional: key.functional,
+                identification: key.identification,
+                reported_level: key.level,
+                unit: Some(format!("capability\t{unit}")),
+            },
+            ScopeFacts {
+                row_count: basis.scope.row_count,
+                replicates_ok: basis.scope.replicates_ok,
+                posterior_draws: basis.scope.posterior_draws,
+                unidentified_mass: basis.scope.unidentified_mass,
+            },
+            if key.validation.is_empty() { "unknown" } else { &key.validation },
+        );
+        tally.record(Some((lower, upper)), truth);
+    }
+    tally.assert();
+}
+
+const CONFOUNDED_SIGNAL_DGP: &str =
+    "common_cause_z_of_s_and_y_with_s_to_y_counts_fitted_dirichlet_posterior_evidence_s1";
+const MEASURED_SIGNAL_DGP: &str =
+    "common_cause_z_of_s_and_y_with_declared_measured_signal_se_090_sp_085_evidence_m1";
+
+#[doc = "antecedent-calibration-group 2344 grid"]
+#[doc = "antecedent-calibration-assay capability:observation_query.calibrated_probability observation_query.calibrated_probability.count_fitted_posterior_interval.1 cov.observation_conditional_probability.not_applicable.bayesian.posterior_quantile.l90.count_fitted_confounded_signal_l90.v2_validation_not_applicable"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn count_fitted_confounded_signal_l90() {
+    measure_count_fitted("count_fitted_confounded_signal_l90", CONFOUNDED_SIGNAL_DGP, false, 0.90);
+}
+
+#[doc = "antecedent-calibration-group 2345 grid"]
+#[doc = "antecedent-calibration-assay capability:observation_query.calibrated_probability observation_query.calibrated_probability.count_fitted_posterior_interval.1 cov.observation_conditional_probability.not_applicable.bayesian.posterior_quantile.l95.count_fitted_confounded_signal_l95.v2_validation_not_applicable"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn count_fitted_confounded_signal_l95() {
+    measure_count_fitted("count_fitted_confounded_signal_l95", CONFOUNDED_SIGNAL_DGP, false, 0.95);
+}
+
+#[doc = "antecedent-calibration-group 2346 grid"]
+#[doc = "antecedent-calibration-assay capability:observation_query.calibrated_probability observation_query.calibrated_probability.count_fitted_posterior_interval.1 cov.observation_conditional_probability.not_applicable.bayesian.posterior_quantile.l90.count_fitted_measured_signal_l90.v2_validation_not_applicable"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn count_fitted_measured_signal_l90() {
+    measure_count_fitted("count_fitted_measured_signal_l90", MEASURED_SIGNAL_DGP, true, 0.90);
+}
+
+#[doc = "antecedent-calibration-group 2347 grid"]
+#[doc = "antecedent-calibration-assay capability:observation_query.calibrated_probability observation_query.calibrated_probability.count_fitted_posterior_interval.1 cov.observation_conditional_probability.not_applicable.bayesian.posterior_quantile.l95.count_fitted_measured_signal_l95.v2_validation_not_applicable"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn count_fitted_measured_signal_l95() {
+    measure_count_fitted("count_fitted_measured_signal_l95", MEASURED_SIGNAL_DGP, true, 0.95);
+}

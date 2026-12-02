@@ -64,7 +64,7 @@ fn construction(dependence: &str) -> Construction {
         functional: "target_interventional_mean".into(),
         identification: "point".into(),
         reported_level: REPORTED_LEVEL,
-        unit: None,
+        unit: Some("capability\ttransport.multi_source_limited_experiment".into()),
     }
 }
 
@@ -227,6 +227,8 @@ fn measure(
 
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 700 grid"]
+#[doc = "antecedent-calibration-assay capability:transport.multi_source_limited_experiment target_interventional_mean cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.multi_source_mz_independent_studies.v2_validation_not_applicable"]
 fn multi_source_mz_independent_studies() {
     let (catalog, exact) = evidence();
     let catalog = with_studies(&catalog);
@@ -252,6 +254,8 @@ fn multi_source_mz_independent_studies() {
 
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 701 grid"]
+#[doc = "antecedent-calibration-assay capability:transport.multi_source_limited_experiment target_interventional_mean cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.multi_source_mz_shared_units.v2_validation_not_applicable"]
 fn multi_source_mz_shared_units() {
     let (catalog, exact) = evidence();
     // The declared catalog and law shapes; every replicate redraws the counts.

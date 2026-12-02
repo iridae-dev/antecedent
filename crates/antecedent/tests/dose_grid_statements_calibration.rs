@@ -134,7 +134,7 @@ impl Design {
             ),
             identification: "point".into(),
             reported_level: REPORTED_LEVEL,
-            unit: None,
+            unit: Some("capability\testimate.dose_grid_bias_aware".into()),
         }
     }
 
@@ -327,6 +327,13 @@ fn dose_grid_zero_bound_derivative_intervals_and_band() {
 /// at every grid dose and the bias-aware band, at least nominal.
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 1450 grid"]
+#[doc = "antecedent-calibration-assay capability:estimate.dose_grid_bias_aware level.bandwidth:3fe3333333333333.curvature_bound:3ff8000000000000 cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_bias_aware_level_intervals_and_band.v2_validation_not_applicable.level_1"]
+#[doc = "antecedent-calibration-assay capability:estimate.dose_grid_bias_aware level.bandwidth:3fe3333333333333.curvature_bound:3ff8000000000000 cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_bias_aware_level_intervals_and_band.v2_validation_not_applicable.level_1_5"]
+#[doc = "antecedent-calibration-assay capability:estimate.dose_grid_bias_aware level.bandwidth:3fe3333333333333.curvature_bound:3ff8000000000000 cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_bias_aware_level_intervals_and_band.v2_validation_not_applicable.level_2"]
+#[doc = "antecedent-calibration-assay capability:estimate.dose_grid_bias_aware level.bandwidth:3fe3333333333333.curvature_bound:3ff8000000000000 cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_bias_aware_level_intervals_and_band.v2_validation_not_applicable.level_2_5"]
+#[doc = "antecedent-calibration-assay capability:estimate.dose_grid_bias_aware level.bandwidth:3fe3333333333333.curvature_bound:3ff8000000000000 cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_bias_aware_level_intervals_and_band.v2_validation_not_applicable.level_3"]
+#[doc = "antecedent-calibration-assay capability:estimate.dose_grid_bias_aware level.bandwidth:3fe3333333333333.curvature_bound:3ff8000000000000 cov.dose_response.dag.frequentist.simultaneous_band.l95.dose_grid_bias_aware_level_intervals_and_band.v2_validation_not_applicable.band"]
 fn dose_grid_bias_aware_level_intervals_and_band() {
     measure(
         Design {
@@ -347,6 +354,13 @@ fn dose_grid_bias_aware_level_intervals_and_band() {
 /// derivative at every grid dose and the bias-aware band, at least nominal.
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 1451 grid"]
+#[doc = "antecedent-calibration-assay capability:estimate.dose_grid_bias_aware derivative.bandwidth:3fe3333333333333.curvature_bound:3ff8000000000000 cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_bias_aware_derivative_intervals_and_band.v2_validation_not_applicable.derivative_1"]
+#[doc = "antecedent-calibration-assay capability:estimate.dose_grid_bias_aware derivative.bandwidth:3fe3333333333333.curvature_bound:3ff8000000000000 cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_bias_aware_derivative_intervals_and_band.v2_validation_not_applicable.derivative_1_5"]
+#[doc = "antecedent-calibration-assay capability:estimate.dose_grid_bias_aware derivative.bandwidth:3fe3333333333333.curvature_bound:3ff8000000000000 cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_bias_aware_derivative_intervals_and_band.v2_validation_not_applicable.derivative_2"]
+#[doc = "antecedent-calibration-assay capability:estimate.dose_grid_bias_aware derivative.bandwidth:3fe3333333333333.curvature_bound:3ff8000000000000 cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_bias_aware_derivative_intervals_and_band.v2_validation_not_applicable.derivative_2_5"]
+#[doc = "antecedent-calibration-assay capability:estimate.dose_grid_bias_aware derivative.bandwidth:3fe3333333333333.curvature_bound:3ff8000000000000 cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_bias_aware_derivative_intervals_and_band.v2_validation_not_applicable.derivative_3"]
+#[doc = "antecedent-calibration-assay capability:estimate.dose_grid_bias_aware derivative.bandwidth:3fe3333333333333.curvature_bound:3ff8000000000000 cov.dose_response.dag.frequentist.simultaneous_band.l95.dose_grid_bias_aware_derivative_intervals_and_band.v2_validation_not_applicable.band"]
 fn dose_grid_bias_aware_derivative_intervals_and_band() {
     measure(
         Design {
@@ -367,6 +381,8 @@ fn dose_grid_bias_aware_derivative_intervals_and_band() {
 /// contrast of two levels, at least nominal. A contrast has no band.
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 1452 grid"]
+#[doc = "antecedent-calibration-assay capability:estimate.dose_grid_bias_aware contrast.bandwidth:3fe3333333333333.curvature_bound:3ff8000000000000 cov.dose_response.dag.frequentist.analytic_se.l95.dose_grid_bias_aware_contrast_interval.v2_validation_not_applicable.contrast_1_3"]
 fn dose_grid_bias_aware_contrast_interval() {
     let (from, to) = CONTRAST;
     measure(

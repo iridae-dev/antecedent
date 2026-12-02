@@ -133,6 +133,23 @@ fn draw(
 
 #[test]
 #[ignore = "calibration: run through assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 744 grid"]
+#[doc = "antecedent-calibration-assay capability:mnar_fixed_shift.compiled_candidate mnar_treated_shift_sd_0p0_0p5_missing_0p000_0p125 cov.average_effect.not_applicable.frequentist.delta_normal.l95.mnar_compiled_shift_delta_io_interval.v2_validation_not_applicable.mnar_treated_shift_sd_0p0_0p5_missing_0p000_0p125"]
+#[doc = "antecedent-calibration-assay capability:mnar_fixed_shift.compiled_candidate mnar_treated_shift_sd_0p0_0p5_missing_0p125_0p250 cov.average_effect.not_applicable.frequentist.delta_normal.l95.mnar_compiled_shift_delta_io_interval.v2_validation_not_applicable.mnar_treated_shift_sd_0p0_0p5_missing_0p125_0p250"]
+#[doc = "antecedent-calibration-assay capability:mnar_fixed_shift.compiled_candidate mnar_treated_shift_sd_0p0_0p5_missing_0p250_0p375 cov.average_effect.not_applicable.frequentist.delta_normal.l95.mnar_compiled_shift_delta_io_interval.v2_validation_not_applicable.mnar_treated_shift_sd_0p0_0p5_missing_0p250_0p375"]
+#[doc = "antecedent-calibration-assay capability:mnar_fixed_shift.compiled_candidate mnar_treated_shift_sd_0p0_0p5_missing_0p375_0p500 cov.average_effect.not_applicable.frequentist.delta_normal.l95.mnar_compiled_shift_delta_io_interval.v2_validation_not_applicable.mnar_treated_shift_sd_0p0_0p5_missing_0p375_0p500"]
+#[doc = "antecedent-calibration-assay capability:mnar_fixed_shift.compiled_candidate mnar_treated_shift_sd_0p5_1p0_missing_0p000_0p125 cov.average_effect.not_applicable.frequentist.delta_normal.l95.mnar_compiled_shift_delta_io_interval.v2_validation_not_applicable.mnar_treated_shift_sd_0p5_1p0_missing_0p000_0p125"]
+#[doc = "antecedent-calibration-assay capability:mnar_fixed_shift.compiled_candidate mnar_treated_shift_sd_0p5_1p0_missing_0p125_0p250 cov.average_effect.not_applicable.frequentist.delta_normal.l95.mnar_compiled_shift_delta_io_interval.v2_validation_not_applicable.mnar_treated_shift_sd_0p5_1p0_missing_0p125_0p250"]
+#[doc = "antecedent-calibration-assay capability:mnar_fixed_shift.compiled_candidate mnar_treated_shift_sd_0p5_1p0_missing_0p250_0p375 cov.average_effect.not_applicable.frequentist.delta_normal.l95.mnar_compiled_shift_delta_io_interval.v2_validation_not_applicable.mnar_treated_shift_sd_0p5_1p0_missing_0p250_0p375"]
+#[doc = "antecedent-calibration-assay capability:mnar_fixed_shift.compiled_candidate mnar_treated_shift_sd_0p5_1p0_missing_0p375_0p500 cov.average_effect.not_applicable.frequentist.delta_normal.l95.mnar_compiled_shift_delta_io_interval.v2_validation_not_applicable.mnar_treated_shift_sd_0p5_1p0_missing_0p375_0p500"]
+#[doc = "antecedent-calibration-assay capability:mnar_fixed_shift.compiled_candidate mnar_treated_shift_sd_1p0_1p5_missing_0p000_0p125 cov.average_effect.not_applicable.frequentist.delta_normal.l95.mnar_compiled_shift_delta_io_interval.v2_validation_not_applicable.mnar_treated_shift_sd_1p0_1p5_missing_0p000_0p125"]
+#[doc = "antecedent-calibration-assay capability:mnar_fixed_shift.compiled_candidate mnar_treated_shift_sd_1p0_1p5_missing_0p125_0p250 cov.average_effect.not_applicable.frequentist.delta_normal.l95.mnar_compiled_shift_delta_io_interval.v2_validation_not_applicable.mnar_treated_shift_sd_1p0_1p5_missing_0p125_0p250"]
+#[doc = "antecedent-calibration-assay capability:mnar_fixed_shift.compiled_candidate mnar_treated_shift_sd_1p0_1p5_missing_0p250_0p375 cov.average_effect.not_applicable.frequentist.delta_normal.l95.mnar_compiled_shift_delta_io_interval.v2_validation_not_applicable.mnar_treated_shift_sd_1p0_1p5_missing_0p250_0p375"]
+#[doc = "antecedent-calibration-assay capability:mnar_fixed_shift.compiled_candidate mnar_treated_shift_sd_1p0_1p5_missing_0p375_0p500 cov.average_effect.not_applicable.frequentist.delta_normal.l95.mnar_compiled_shift_delta_io_interval.v2_validation_not_applicable.mnar_treated_shift_sd_1p0_1p5_missing_0p375_0p500"]
+#[doc = "antecedent-calibration-assay capability:mnar_fixed_shift.compiled_candidate mnar_treated_shift_sd_1p5_2p0_missing_0p000_0p125 cov.average_effect.not_applicable.frequentist.delta_normal.l95.mnar_compiled_shift_delta_io_interval.v2_validation_not_applicable.mnar_treated_shift_sd_1p5_2p0_missing_0p000_0p125"]
+#[doc = "antecedent-calibration-assay capability:mnar_fixed_shift.compiled_candidate mnar_treated_shift_sd_1p5_2p0_missing_0p125_0p250 cov.average_effect.not_applicable.frequentist.delta_normal.l95.mnar_compiled_shift_delta_io_interval.v2_validation_not_applicable.mnar_treated_shift_sd_1p5_2p0_missing_0p125_0p250"]
+#[doc = "antecedent-calibration-assay capability:mnar_fixed_shift.compiled_candidate mnar_treated_shift_sd_1p5_2p0_missing_0p250_0p375 cov.average_effect.not_applicable.frequentist.delta_normal.l95.mnar_compiled_shift_delta_io_interval.v2_validation_not_applicable.mnar_treated_shift_sd_1p5_2p0_missing_0p250_0p375"]
+#[doc = "antecedent-calibration-assay capability:mnar_fixed_shift.compiled_candidate mnar_treated_shift_sd_1p5_2p0_missing_0p375_0p500 cov.average_effect.not_applicable.frequentist.delta_normal.l95.mnar_compiled_shift_delta_io_interval.v2_validation_not_applicable.mnar_treated_shift_sd_1p5_2p0_missing_0p375_0p500"]
 fn mnar_compiled_shift_delta_io_interval() {
     let rows = SIZES.n(BASE_ROWS);
     for shift_band in 0..SHIFT_BANDS {
@@ -156,7 +173,11 @@ fn mnar_compiled_shift_delta_io_interval() {
                     tally.skip();
                     continue;
                 };
-                candidate::bind(&mut tally, &sample.basis);
+                candidate::bind_owned(
+                    &mut tally,
+                    &sample.basis,
+                    "mnar_fixed_shift.compiled_candidate",
+                );
                 tally.record(Some(sample.interval), sample.truth);
             }
             let id = tally.record_id().expect("every cell binds at least one execution");
