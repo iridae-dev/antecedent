@@ -49,6 +49,8 @@ mod tiered_known_truth;
 mod transport_grid_missing_evidence_engineering;
 #[path = "transport_interference_cell_evidence_engineering.rs"]
 mod transport_interference_cell_evidence_engineering;
+#[path = "transport_revalidation_facade.rs"]
+mod transport_revalidation_facade;
 #[path = "transport_revalidation_facade_engineering.rs"]
 mod transport_revalidation_facade_engineering;
 #[path = "transport_scenarios.rs"]

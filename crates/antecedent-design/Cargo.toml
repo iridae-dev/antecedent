@@ -77,10 +77,6 @@ name = "suite_02"
 path = "tests/suite_02.rs"
 
 [[test]]
-name = "certified_program_search_reference"
-path = "tests/certified_program_search_reference.rs"
-
-[[test]]
 name = "decision_exact"
 path = "tests/decision_exact.rs"
 
@@ -101,10 +97,6 @@ name = "signal_provider_bayes_exact"
 path = "tests/signal_provider_bayes_exact.rs"
 
 [[test]]
-name = "structured_refusals_exact"
-path = "tests/structured_refusals_exact.rs"
-
-[[test]]
 name = "proposal_receipt_exact"
 path = "tests/proposal_receipt_exact.rs"
 
@@ -119,18 +111,6 @@ path = "tests/study_candidate_exact.rs"
 [[test]]
 name = "repair_search_exact"
 path = "tests/repair_search_exact.rs"
-
-[[test]]
-name = "native_authority_exact"
-path = "tests/native_authority_exact.rs"
-
-[[test]]
-name = "transported_decision_artifact_exact"
-path = "tests/transported_decision_artifact_exact.rs"
-
-[[test]]
-name = "external_provider_exact"
-path = "tests/external_provider_exact.rs"
 
 [[test]]
 name = "suite_engineering_01"

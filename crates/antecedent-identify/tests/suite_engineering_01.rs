@@ -42,6 +42,8 @@ mod idc_baked_levels;
 mod idc_rule2_enumeration;
 #[path = "identify_fixture_cases_fixtures_01.rs"]
 mod identify_fixture_cases_fixtures_01;
+#[path = "meta_transport_scm.rs"]
+mod meta_transport_scm;
 #[path = "meta_transport_scm_engineering.rs"]
 mod meta_transport_scm_engineering;
 #[path = "mixed_source_search.rs"]
@@ -82,6 +84,8 @@ mod tiered_closure_enumeration;
 mod transport_exact_scm_engineering;
 #[path = "transport_identification_status.rs"]
 mod transport_identification_status;
+#[path = "z_transport_negative_evidence.rs"]
+mod z_transport_negative_evidence;
 #[path = "z_transport_negative_evidence_engineering.rs"]
 mod z_transport_negative_evidence_engineering;
 #[path = "z_transport_outcome_inspection.rs"]

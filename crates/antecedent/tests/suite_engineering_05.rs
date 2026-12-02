@@ -4,8 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "continuous_dose_route.rs"]
-mod continuous_dose_route;
 #[path = "continuous_measurement_facade_engineering.rs"]
 mod continuous_measurement_facade_engineering;
 #[path = "continuous_program_search_reliability.rs"]
@@ -97,6 +95,8 @@ mod derivative_refuter_known_truth_engineering;
 mod derivative_validation_on_classes;
 #[path = "derived_treatment_engineering.rs"]
 mod derived_treatment_engineering;
+#[path = "descriptive_fallback.rs"]
+mod descriptive_fallback;
 #[path = "descriptive_fallback_engineering.rs"]
 mod descriptive_fallback_engineering;
 #[path = "design_ar_precision_calibration_engineering.rs"]

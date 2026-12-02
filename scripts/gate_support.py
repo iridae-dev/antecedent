@@ -442,9 +442,8 @@ def cited_checks(root: Path = ROOT) -> list[dict]:
             _, path, name = citation
             found.setdefault((path, name), {"evidence_test": path, "evidence_assertion": name,
                                             "id": f"{GRAPHLESS}::{graphless_ident(row)}", "fixtures": []})
-    compiled_publishers = compiled_capability_publishers(root)
     for record in _repo.load_toml(root / RECORDS).get("record") or []:
-        if not capability_product(record, compiled_publishers) \
+        if not unit_index.publishes_product("capability", record) \
                 or record.get("matrix_units") or record.get("graphless_units"):
             continue
         for fx in capability_citations(record)[0]:

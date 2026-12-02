@@ -8,7 +8,7 @@ use antecedent_kernels::{norm_cdf, norm_inv, norm_pdf};
 use antecedent_validate::predictive_assessment::{
     DependenceDeclaration, EnsembleCrpsForm, FiniteTruth, FitDeclaration, ForecastLaw, Horizon,
     LawSource, MAX_BINS, MAX_JOINT_DIMENSION, MAX_LAW_ATOMS, MAX_PREDICTORS, ObservationKey,
-    Outcome, OverlapPolicy, PredictiveAssessmentError, PredictiveAssessmentReport,
+    Outcome, OverlapPolicy, OverlapStatus, PredictiveAssessmentError, PredictiveAssessmentReport,
     PredictiveAssessmentSpec, PredictiveReplicates, PredictiveTarget, PredictorLaws,
     ProviderIdentity, ProviderTrustLabel, RealizedObservations, ScoreIntervalQuery,
     ScoreIntervalRequest, ScoreKind, ValidationDesign, assess_predictive_laws,
@@ -1138,4 +1138,29 @@ fn comparison_name_bytes_are_admitted_before_common_prefix_search() {
     assert!(needed > 1_000_000);
     assert!(admit_comparisons(2, &names, 1, &pairs, None, needed - 1).is_err());
     assert_eq!(admit_comparisons(2, &names, 1, &pairs, None, needed).unwrap(), needed);
+}
+
+// -- overlap with the data a law was fitted on ------------------------------------------
+
+#[test]
+fn overlap_is_detected_from_row_identities_and_labelled() {
+    // Fitted on rows 100..110: disjoint from the assessed rows 0..6.
+    let disjoint = FitDeclaration::FittedOn((100..110).map(key).collect());
+    let report =
+        assess_predictive_laws(&overlap_spec(disjoint, OverlapPolicy::RequireHeldOut), &ctx())
+            .unwrap();
+    assert_eq!(report.predictors[0].overlap, OverlapStatus::HeldOutVerified { fitted_on: 10 });
+    assert_eq!(report.predictors[0].overlap.label(), "held_out_verified");
+
+    // Fitted on rows 4..10: rows 4 and 5 are assessed too.
+    let shared = FitDeclaration::FittedOn((4..10).map(key).collect());
+    let labelled =
+        assess_predictive_laws(&overlap_spec(shared.clone(), OverlapPolicy::LabelOnly), &ctx())
+            .unwrap();
+    assert_eq!(labelled.predictors[0].overlap, OverlapStatus::InSample { shared: 2, assessed: 6 });
+    let (code, slot) = refusal(assess_predictive_laws(
+        &overlap_spec(shared, OverlapPolicy::RequireHeldOut),
+        &ctx(),
+    ));
+    assert_eq!((code.as_str(), slot.as_str()), ("evidence_double_counted", detail::IN_SAMPLE));
 }

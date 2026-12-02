@@ -4,10 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "learned_joint_transport_engineering.rs"]
-mod learned_joint_transport_engineering;
-#[path = "learned_joint_transport_reference.rs"]
-mod learned_joint_transport_reference;
 #[path = "linear_adjustment_reference.rs"]
 mod linear_adjustment_reference;
 #[path = "local_polynomial_ratio_calibration_engineering.rs"]
@@ -132,6 +128,8 @@ mod smoothed_dose_declared_reference;
 mod staggered_did_reference;
 #[path = "stratification_reference.rs"]
 mod stratification_reference;
+#[path = "support_coordinate_ess_exact.rs"]
+mod support_coordinate_ess_exact;
 #[path = "support_coordinate_ess_exact_engineering.rs"]
 mod support_coordinate_ess_exact_engineering;
 #[path = "switchback_calibration.rs"]
@@ -186,9 +184,13 @@ mod vector_treatment;
 mod vector_treatment_reference;
 #[path = "white_innovation_ljung_box_reference.rs"]
 mod white_innovation_ljung_box_reference;
+#[path = "z_transport_c_factor_exchange.rs"]
+mod z_transport_c_factor_exchange;
 #[path = "z_transport_c_factor_exchange_engineering.rs"]
 mod z_transport_c_factor_exchange_engineering;
 #[path = "z_transport_cited_evidence_engineering.rs"]
 mod z_transport_cited_evidence_engineering;
+#[path = "z_transport_sequential_exchange.rs"]
+mod z_transport_sequential_exchange;
 #[path = "z_transport_sequential_exchange_engineering.rs"]
 mod z_transport_sequential_exchange_engineering;

@@ -4,6 +4,8 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "static_mixture_calibration_engineering.rs"]
+mod static_mixture_calibration_engineering;
 #[path = "static_route_input_boundaries.rs"]
 mod static_route_input_boundaries;
 #[path = "static_route_table_weights.rs"]

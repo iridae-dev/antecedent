@@ -6,8 +6,8 @@
 use std::ops::Range;
 
 use antecedent::analysis::evidence_ledger::{
-    ClaimClass, Lineage, ObservationId, ResultId, Revalidation, SourceDeclaration, SourceId,
-    SourceKind, TransportIdentity,
+    ClaimClass, Lineage, ObservationId, Overlap, RelationKind, ResultId, Revalidation,
+    SourceDeclaration, SourceId, SourceKind, TransportIdentity,
 };
 use antecedent::{
     BetweenStudy, BorrowingRequest, DependenceRangeRequest, EvidenceLedgerRefusal,
@@ -1129,4 +1129,46 @@ fn equal_study_gaussian_pool_has_a_distinct_conservative_interval_and_durable_re
     let recomputed = consumed.synthesis_of(result).unwrap();
     assert_eq!(recomputed.method, "equal_study_gaussian");
     assert_eq!(recomputed.values, vec![5.0, 3.2]);
+}
+
+#[test]
+fn a_pooled_value_matches_the_hand_calculation_and_mass_counts_each_observation_once() {
+    let mut session = StudyBuilder::evidence_ledger();
+    let s1 = session.add_source(data("study_1", 0..40)).unwrap();
+    let s2 = session.add_source(data("study_2", 40..90)).unwrap();
+    let outcome = session
+        .pool_summaries(
+            pooling("pool", vec![summary(s1, 1.0, 1.0), summary(s2, 3.0, 4.0)]),
+            PoolingDeclaration::Independent,
+            &ctx(),
+        )
+        .unwrap();
+    let SynthesisValue::FixedEffect(fit) = &outcome.value else {
+        panic!("independent pooling is a fixed-effect pool");
+    };
+    close(fit.estimate, 1.4, "estimate");
+    close(fit.variance, 0.8, "variance");
+    close(fit.heterogeneity_q, 0.8, "Q");
+    close(fit.weights[0], 0.8, "weight 0");
+    close(fit.weights[1], 0.2, "weight 1");
+    assert_eq!(outcome.value.claim_label(), "point_only");
+    assert_eq!(outcome.claim_class, ClaimClass::PointOnly);
+    assert_eq!(outcome.mass.sources, 2);
+    assert_eq!(outcome.mass.declared_slots, 90);
+    assert_eq!(outcome.mass.distinct_observations, 90);
+    assert_eq!(outcome.mass.repeated_slots, 0);
+    assert!(outcome.mass.unknown_sources.is_empty());
+    assert_eq!(session.synthesis(outcome.result).unwrap(), Some(&outcome.value));
+
+    // The account of two disjoint studies, and of an overlapping pair.
+    let account = session.account_observations(&[s1, s2]).unwrap();
+    assert_eq!(account.pairs[0].overlap, Overlap::Independent);
+    assert_eq!(account.pairs[0].relation, RelationKind::Independent);
+    let s4 = session.add_source(data("study_4", 80..130)).unwrap();
+    let account = session.account_observations(&[s2, s4]).unwrap();
+    assert_eq!(account.pairs[0].overlap, Overlap::SharedObservations { shared: 10 });
+    // 50 + 50 slots over 90 distinct observations: 10 would be double counted.
+    assert_eq!(account.mass.declared_slots, 100);
+    assert_eq!(account.mass.distinct_observations, 90);
+    assert_eq!(account.mass.repeated_slots, 10);
 }

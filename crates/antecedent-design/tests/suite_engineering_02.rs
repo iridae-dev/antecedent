@@ -12,6 +12,8 @@ mod inverse_query_artifact;
 mod inverse_query_engineering;
 #[path = "model_distinguish_reference.rs"]
 mod model_distinguish_reference;
+#[path = "native_authority_exact.rs"]
+mod native_authority_exact;
 #[path = "native_authority_exact_engineering.rs"]
 mod native_authority_exact_engineering;
 #[path = "obligations_exact_engineering.rs"]
@@ -70,6 +72,8 @@ mod signal_provider;
 mod signal_provider_bayes_exact_engineering;
 #[path = "structured_refusals.rs"]
 mod structured_refusals;
+#[path = "structured_refusals_exact.rs"]
+mod structured_refusals_exact;
 #[path = "structured_refusals_exact_engineering.rs"]
 mod structured_refusals_exact_engineering;
 #[path = "study_candidate.rs"]
@@ -80,6 +84,8 @@ mod study_candidate_exact_engineering;
 mod transport_sensitivity_engineering;
 #[path = "transported_bridge_engineering.rs"]
 mod transported_bridge_engineering;
+#[path = "transported_decision_artifact_exact.rs"]
+mod transported_decision_artifact_exact;
 #[path = "transported_decision_artifact_exact_engineering.rs"]
 mod transported_decision_artifact_exact_engineering;
 #[path = "transported_evaluation_engineering.rs"]

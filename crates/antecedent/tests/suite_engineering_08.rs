@@ -4,6 +4,10 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "multilevel_interval_calibration_engineering.rs"]
+mod multilevel_interval_calibration_engineering;
+#[path = "mz_transport_lifecycle.rs"]
+mod mz_transport_lifecycle;
 #[path = "named_composed_prior_engineering.rs"]
 mod named_composed_prior_engineering;
 #[path = "nan_cell_ingest.rs"]
@@ -42,8 +46,6 @@ mod pag_admg_numeric_pins_engineering;
 mod pag_direct_identification_engineering;
 #[path = "pag_identified_envelope_numeric_pins_engineering.rs"]
 mod pag_identified_envelope_numeric_pins_engineering;
-#[path = "graphless_route_selection_engineering.rs"]
-mod graphless_route_selection_engineering;
 #[path = "panel_did_route.rs"]
 mod panel_did_route;
 #[path = "panel_link_contrast_route.rs"]
@@ -118,5 +120,3 @@ mod preference_decision_compiled_design_engineering;
 mod preference_decision_compiled_evidence_basis;
 #[path = "preference_decision_compiled_joint_law_engineering.rs"]
 mod preference_decision_compiled_joint_law_engineering;
-#[path = "preference_decision_compiled_outcomes.rs"]
-mod preference_decision_compiled_outcomes;

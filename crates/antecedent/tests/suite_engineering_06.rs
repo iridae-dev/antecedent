@@ -101,6 +101,8 @@ mod graph_posterior_weighted_target_calibration_engineering;
 mod graph_posterior_weighted_target_engineering;
 #[path = "graph_typed_inputs.rs"]
 mod graph_typed_inputs;
+#[path = "graphless_route_selection_engineering.rs"]
+mod graphless_route_selection_engineering;
 #[cfg(feature = "development")]
 #[path = "hawkes_marks_engineering.rs"]
 mod hawkes_marks_engineering;
@@ -120,5 +122,3 @@ mod identity_contract;
 mod integrated_schedule_decision_engineering;
 #[path = "interface_contract_facade.rs"]
 mod interface_contract_facade;
-#[path = "interference_estimators_known_truth_engineering.rs"]
-mod interference_estimators_known_truth_engineering;

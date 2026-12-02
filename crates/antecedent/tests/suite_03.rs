@@ -20,8 +20,6 @@ mod composed_uncertainty_facade;
 mod composition_facade;
 #[path = "composition_release_fixture.rs"]
 mod composition_release_fixture;
-#[path = "composition_verification_facade.rs"]
-mod composition_verification_facade;
 #[path = "cost_expansion_cells.rs"]
 mod cost_expansion_cells;
 #[path = "count_fitted_observation_facade.rs"]

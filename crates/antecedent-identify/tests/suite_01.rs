@@ -8,9 +8,5 @@
 mod cpdag_completion;
 #[path = "discovered_transport.rs"]
 mod discovered_transport;
-#[path = "meta_transport_scm.rs"]
-mod meta_transport_scm;
 #[path = "mixed_source_external_parity.rs"]
 mod mixed_source_external_parity;
-#[path = "z_transport_negative_evidence.rs"]
-mod z_transport_negative_evidence;

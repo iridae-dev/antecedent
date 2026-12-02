@@ -76,10 +76,6 @@ name = "discretized_scm"
 path = "tests/discretized_scm.rs"
 
 [[test]]
-name = "discretized_scm_reference"
-path = "tests/discretized_scm_reference.rs"
-
-[[test]]
 name = "evidence_requirement_reference"
 path = "tests/evidence_requirement_reference.rs"
 

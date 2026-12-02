@@ -192,3 +192,7 @@ mod latent_class_reference;
 mod learned_continuous_interval_construction;
 #[path = "learned_joint_calibration_engineering.rs"]
 mod learned_joint_calibration_engineering;
+#[path = "learned_joint_transport_engineering.rs"]
+mod learned_joint_transport_engineering;
+#[path = "learned_joint_transport_reference.rs"]
+mod learned_joint_transport_reference;

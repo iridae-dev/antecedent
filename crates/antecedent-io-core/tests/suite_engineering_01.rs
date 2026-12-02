@@ -52,6 +52,8 @@ mod scientific_bridge_artifact;
 mod selective_discovery_artifact;
 #[path = "transport_handoff_artifact.rs"]
 mod transport_handoff_artifact;
+#[path = "transport_handoff_provider_trust.rs"]
+mod transport_handoff_provider_trust;
 #[path = "transport_handoff_provider_trust_engineering.rs"]
 mod transport_handoff_provider_trust_engineering;
 #[path = "transport_revalidation_artifact.rs"]

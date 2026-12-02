@@ -4,8 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "bayesian_temporal_mediation_validation_targets.rs"]
-mod bayesian_temporal_mediation_validation_targets;
 #[path = "bayesian_temporal_white_innovation_known_truth.rs"]
 mod bayesian_temporal_white_innovation_known_truth;
 #[path = "bounds_association_calibration_engineering.rs"]
@@ -118,3 +116,7 @@ mod checked_codetermined_cell_aipw_response_route_evidence;
 mod checked_conditional_effect_route_evidence;
 #[path = "checked_counterfactual_route_evidence.rs"]
 mod checked_counterfactual_route_evidence;
+#[path = "checked_derivative_response_route_evidence.rs"]
+mod checked_derivative_response_route_evidence;
+#[path = "checked_graph_posterior_conditional_route_evidence.rs"]
+mod checked_graph_posterior_conditional_route_evidence;

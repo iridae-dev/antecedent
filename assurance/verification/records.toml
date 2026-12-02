@@ -172,16 +172,6 @@ recorded_at = "2026-11-15T05:43:38Z"
 dependency_manifest = "pass:scientific:antecedent-attribution::unit_change_reference::linear_mechanism_unit_contributions_are_slope_times_deviation_from_the_mean"
 
 [[record]]
-test = "antecedent-contract::adaptive_design_exact::three_delayed_looks_analyse_the_hand_derived_nested_sets"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "1726ce8a4c95c5a086996321faf60a69af5ddab9a945eaf0521d805fd8a8ad2c"
-recorded_at = "2026-11-09T21:11:28Z"
-dependency_manifest = "pass:scientific:antecedent-contract::adaptive_design_exact::three_delayed_looks_analyse_the_hand_derived_nested_sets"
-
-[[record]]
 test = "antecedent-contract::callback_consumers_exact::each_semantic_field_refuses_alone_and_the_matching_consumer_connects"
 roles = ["scientific"]
 passed = true
@@ -190,116 +180,6 @@ dirty = false
 fingerprint = "def1999c6e452849e028d8b1c7b1247e4f78a307036e555f5204b4f4d13350d2"
 recorded_at = "2026-11-09T21:11:50Z"
 dependency_manifest = "pass:scientific:antecedent-contract::callback_consumers_exact::each_semantic_field_refuses_alone_and_the_matching_consumer_connects"
-
-[[record]]
-test = "antecedent-contract::composition_provenance_exact::a_changed_link_changes_exactly_itself_and_its_descendants"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "b066d0566700a7b07eaf574525d27762f90e89fb0755c85d41d6f4f13745ab11"
-recorded_at = "2026-11-09T21:11:16Z"
-dependency_manifest = "pass:scientific:antecedent-contract::composition_provenance_exact::a_changed_link_changes_exactly_itself_and_its_descendants"
-
-[[record]]
-test = "antecedent-contract::external_negotiation_exact::each_provider_kind_can_declare_only_its_own_operations"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "4c260db3032eadbee08e76199292fb701bdaa3a55c8a44508ffbbc145385bed7"
-recorded_at = "2026-11-09T21:11:26Z"
-dependency_manifest = "pass:scientific:antecedent-contract::external_negotiation_exact::each_provider_kind_can_declare_only_its_own_operations"
-
-[[record]]
-test = "antecedent-contract::external_probe_enumeration::providers_whose_answers_differ_from_the_enumerated_law_are_refused_at_the_probe_that_sees_it"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "ee7418fa8dccf23003224f6238e30f2ab7562c1132afda0103fccb4bbb9907e8"
-recorded_at = "2026-11-09T21:11:18Z"
-dependency_manifest = "pass:scientific:antecedent-contract::external_probe_enumeration::providers_whose_answers_differ_from_the_enumerated_law_are_refused_at_the_probe_that_sees_it"
-
-[[record]]
-test = "antecedent-contract::external_trust_probe_verdicts::a_provider_receives_a_receipt_only_when_every_hand_derived_gap_is_within_tolerance"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "8693de193eb8f5e18cf6eda10f624142aede03cce183399224573594a4350835"
-recorded_at = "2026-11-09T21:12:31Z"
-dependency_manifest = "pass:scientific:antecedent-contract::external_trust_probe_verdicts::a_provider_receives_a_receipt_only_when_every_hand_derived_gap_is_within_tolerance"
-
-[[record]]
-test = "antecedent-contract::ledger_dependence_exact::disjoint_evidence_ports_are_met_by_exactly_the_row_disjoint_pairs"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "fa30e4e3adeb9a570abf80558e99287f4900182eec84f0bb6da8e20df9b390fa"
-recorded_at = "2026-11-09T21:13:04Z"
-dependency_manifest = "pass:scientific:antecedent-contract::ledger_dependence_exact::disjoint_evidence_ports_are_met_by_exactly_the_row_disjoint_pairs"
-
-[[record]]
-test = "antecedent-contract::ledger_dependence_exact::the_plan_names_exactly_the_sources_that_share_rows"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "fa30e4e3adeb9a570abf80558e99287f4900182eec84f0bb6da8e20df9b390fa"
-recorded_at = "2026-11-09T21:13:04Z"
-dependency_manifest = "pass:scientific:antecedent-contract::ledger_dependence_exact::the_plan_names_exactly_the_sources_that_share_rows"
-
-[[record]]
-test = "antecedent-contract::ledger_independence_exhaustive::declared_independence_matches_set_intersection_for_every_ordered_pair_of_sources"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "67b13cbd2e095d3b98a4b2464b2d41875c535d689debbe0ae217c124dfd5dd2b"
-recorded_at = "2026-11-09T21:11:52Z"
-dependency_manifest = "pass:scientific:antecedent-contract::ledger_independence_exhaustive::declared_independence_matches_set_intersection_for_every_ordered_pair_of_sources"
-
-[[record]]
-test = "antecedent-contract::ledger_transport_exact::citing_an_overlapping_pool_reports_its_hand_counted_union_each_time"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "2ee3cff9dd0fe087050471956ba37973575af4cb0a4775b52828e1cfc419831e"
-recorded_at = "2026-11-09T21:13:50Z"
-dependency_manifest = "pass:scientific:antecedent-contract::ledger_transport_exact::citing_an_overlapping_pool_reports_its_hand_counted_union_each_time"
-
-[[record]]
-test = "antecedent-contract::ledger_transport_exact::overlapping_transported_claims_pool_with_hand_counted_union_and_two_identities"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "2ee3cff9dd0fe087050471956ba37973575af4cb0a4775b52828e1cfc419831e"
-recorded_at = "2026-11-09T21:13:50Z"
-dependency_manifest = "pass:scientific:antecedent-contract::ledger_transport_exact::overlapping_transported_claims_pool_with_hand_counted_union_and_two_identities"
-
-[[record]]
-test = "antecedent-contract::ledger_transport_exact::repeated_use_over_overlapping_stages_counts_the_union_once"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "2ee3cff9dd0fe087050471956ba37973575af4cb0a4775b52828e1cfc419831e"
-recorded_at = "2026-11-09T21:13:50Z"
-dependency_manifest = "pass:scientific:antecedent-contract::ledger_transport_exact::repeated_use_over_overlapping_stages_counts_the_union_once"
-
-[[record]]
-test = "antecedent-contract::ledger_transport_exact::withdrawing_an_overlapping_source_reclassifies_and_the_recompute_recounts_the_union"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "2ee3cff9dd0fe087050471956ba37973575af4cb0a4775b52828e1cfc419831e"
-recorded_at = "2026-11-09T21:13:50Z"
-dependency_manifest = "pass:scientific:antecedent-contract::ledger_transport_exact::withdrawing_an_overlapping_source_reclassifies_and_the_recompute_recounts_the_union"
 
 [[record]]
 test = "antecedent-contract::lib::bridge::point_propagation::a_nonlinear_square_reports_the_bias_against_the_second_moment_closed_form"
@@ -332,36 +212,6 @@ recorded_at = "2026-11-09T21:17:24Z"
 dependency_manifest = "pass:scientific:antecedent-contract::lib::bridge::point_propagation::an_affine_map_with_declared_uncertainty_carries_the_hand_delta_variance"
 
 [[record]]
-test = "antecedent-contract::program_binding_exact::the_requested_coordinates_are_the_hand_derived_g_format_regimes_in_grid_order"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "72b1e7d3f531034ed87513a197c2b08af52557ba6184383ece8962a02c1ef05a"
-recorded_at = "2026-11-09T21:12:14Z"
-dependency_manifest = "pass:scientific:antecedent-contract::program_binding_exact::the_requested_coordinates_are_the_hand_derived_g_format_regimes_in_grid_order"
-
-[[record]]
-test = "antecedent-contract::provider_admission_table::admission_equals_the_specification_conjunction_over_the_full_factorial_table"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "c33044492f37f5b4590cf3aece657a3f50f967235ee45101c8224edf6b833ed7"
-recorded_at = "2026-11-09T21:11:58Z"
-dependency_manifest = "pass:scientific:antecedent-contract::provider_admission_table::admission_equals_the_specification_conjunction_over_the_full_factorial_table"
-
-[[record]]
-test = "antecedent-contract::suite_01::adaptive_design::the_registry_table_and_the_executable_matrix_agree_cell_by_cell"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "be841486aa2b7f249b319b8df78e29874f8bfa33dede82ea74e69b948615ad16"
-recorded_at = "2026-11-09T21:20:32Z"
-dependency_manifest = "pass:scientific:antecedent-contract::suite_01::adaptive_design::the_registry_table_and_the_executable_matrix_agree_cell_by_cell"
-
-[[record]]
 test = "antecedent-contract::suite_01::callback_protocol::reuse_follows_the_replay_contract_and_every_identity"
 roles = ["scientific"]
 passed = true
@@ -370,96 +220,6 @@ dirty = false
 fingerprint = "b0fba3db7b6a035368cc1a7c04d2b6ee4a287128d5a29ed2e28bc4e7e12599bf"
 recorded_at = "2026-11-09T21:20:32Z"
 dependency_manifest = "pass:scientific:antecedent-contract::suite_01::callback_protocol::reuse_follows_the_replay_contract_and_every_identity"
-
-[[record]]
-test = "antecedent-contract::suite_01::composition_verification::a_change_leaves_the_sibling_valid_and_recomputes_every_dependent"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "b291099130abfdecddc8ae8e5055e7688e0219900437cda2524aa2ffd70f958b"
-recorded_at = "2026-11-09T21:20:32Z"
-dependency_manifest = "pass:scientific:antecedent-contract::suite_01::composition_verification::a_change_leaves_the_sibling_valid_and_recomputes_every_dependent"
-
-[[record]]
-test = "antecedent-contract::suite_01::composition_verification::ledger_standings_drive_the_graph_classification"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "b291099130abfdecddc8ae8e5055e7688e0219900437cda2524aa2ffd70f958b"
-recorded_at = "2026-11-09T21:20:32Z"
-dependency_manifest = "pass:scientific:antecedent-contract::suite_01::composition_verification::ledger_standings_drive_the_graph_classification"
-
-[[record]]
-test = "antecedent-contract::suite_01::composition_verification::reusing_a_structural_derivation_after_data_replacement_keeps_no_fit_authority"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "b291099130abfdecddc8ae8e5055e7688e0219900437cda2524aa2ffd70f958b"
-recorded_at = "2026-11-09T21:20:32Z"
-dependency_manifest = "pass:scientific:antecedent-contract::suite_01::composition_verification::reusing_a_structural_derivation_after_data_replacement_keeps_no_fit_authority"
-
-[[record]]
-test = "antecedent-contract::suite_01::composition_verification::shared_data_comes_from_the_ledger_overlap_and_unknown_is_never_independent"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "b291099130abfdecddc8ae8e5055e7688e0219900437cda2524aa2ffd70f958b"
-recorded_at = "2026-11-09T21:20:32Z"
-dependency_manifest = "pass:scientific:antecedent-contract::suite_01::composition_verification::shared_data_comes_from_the_ledger_overlap_and_unknown_is_never_independent"
-
-[[record]]
-test = "antecedent-contract::suite_01::composition_verification::the_view_reports_lineage_boundaries_versions_and_unsupported_coordinates"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "b291099130abfdecddc8ae8e5055e7688e0219900437cda2524aa2ffd70f958b"
-recorded_at = "2026-11-09T21:20:32Z"
-dependency_manifest = "pass:scientific:antecedent-contract::suite_01::composition_verification::the_view_reports_lineage_boundaries_versions_and_unsupported_coordinates"
-
-[[record]]
-test = "antecedent-contract::suite_01::interface_adapters::a_measurement_model_is_produced_under_its_identity_and_consumers_state_the_model_they_rely_on"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "a11353a828b5d2ce7c5fd9eefb3517e1cf08008e34504d005c7db256f84756a2"
-recorded_at = "2026-11-09T21:20:32Z"
-dependency_manifest = "pass:scientific:antecedent-contract::suite_01::interface_adapters::a_measurement_model_is_produced_under_its_identity_and_consumers_state_the_model_they_rely_on"
-
-[[record]]
-test = "antecedent-contract::suite_01::interface_contract::inherited_calibration_resolves_against_the_upstream_that_holds_it"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "56a2a92785d961b9873199631f4aa31cd97493fc2f00298c596f2a1a5ba3d3ee"
-recorded_at = "2026-11-09T21:20:32Z"
-dependency_manifest = "pass:scientific:antecedent-contract::suite_01::interface_contract::inherited_calibration_resolves_against_the_upstream_that_holds_it"
-
-[[record]]
-test = "antecedent-contract::suite_01::interface_contract::provider_capabilities_disclose_operations_one_to_one"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "56a2a92785d961b9873199631f4aa31cd97493fc2f00298c596f2a1a5ba3d3ee"
-recorded_at = "2026-11-09T21:20:32Z"
-dependency_manifest = "pass:scientific:antecedent-contract::suite_01::interface_contract::provider_capabilities_disclose_operations_one_to_one"
-
-[[record]]
-test = "antecedent-contract::suite_01::interface_contract::support_containment_is_decided_by_declared_domains"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "56a2a92785d961b9873199631f4aa31cd97493fc2f00298c596f2a1a5ba3d3ee"
-recorded_at = "2026-11-09T21:20:32Z"
-dependency_manifest = "pass:scientific:antecedent-contract::suite_01::interface_contract::support_containment_is_decided_by_declared_domains"
 
 [[record]]
 test = "antecedent-contract::suite_01::scientific_bridge::a_measured_prevalence_is_the_latent_prevalence_only_through_the_model"
@@ -500,16 +260,6 @@ dirty = false
 fingerprint = "7c5e006abb6f9000ec044e7eeba3e8cf71c4e5cb6de4caaa88650727c3cdf958"
 recorded_at = "2026-11-09T21:20:32Z"
 dependency_manifest = "pass:scientific:antecedent-contract::suite_01::scientific_bridge::surrogate_bridge_matches_the_hand_computed_trial_level_regression"
-
-[[record]]
-test = "antecedent-contract::suite_01::transport_revalidation::changed_target_recomputes_a_point_claim_and_withdraws_a_claim_calibrated_elsewhere"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "9d60baaeefc4a0eb1b2e524fef469791062e842470bab16d4e36a96849675397"
-recorded_at = "2026-11-09T21:20:32Z"
-dependency_manifest = "pass:scientific:antecedent-contract::suite_01::transport_revalidation::changed_target_recomputes_a_point_claim_and_withdraws_a_claim_calibrated_elsewhere"
 
 [[record]]
 test = "antecedent-contract::typed_bridges_reference::rogan_gladen_inversion_and_forward_map_match_the_exact_reference_with_rate_variances"
@@ -602,16 +352,6 @@ recorded_at = "2026-11-09T21:15:48Z"
 dependency_manifest = "pass:scientific:antecedent-counterfactual::suite_01::whole_path_uncertainty::fixed_units_have_no_sampling_variance_and_one_unit_has_no_between_unit_variance"
 
 [[record]]
-test = "antecedent-design::certified_program_search_reference::the_certified_bound_is_sound_and_the_certificate_is_tight_against_independent_truth"
-roles = ["scientific"]
-passed = true
-commit = "4c3ee6bd8b27de4a7988f061858f33d47f0aa4c4"
-dirty = false
-fingerprint = "bfd91f28adfcc48b54714d139c7ffc9fca6205556eba235717fd010f24d6371a"
-recorded_at = "2026-11-09T11:50:59Z"
-dependency_manifest = "pass:scientific:antecedent-design::certified_program_search_reference::the_certified_bound_is_sound_and_the_certificate_is_tight_against_independent_truth"
-
-[[record]]
 test = "antecedent-design::composition_bundle_exact::claim_labels_statuses_and_readable_values_follow_the_hand_derivation"
 roles = ["scientific"]
 passed = true
@@ -662,26 +402,6 @@ recorded_at = "2026-11-09T21:09:43Z"
 dependency_manifest = "pass:scientific:antecedent-design::design_ranking_exact::net_value_ranking_matches_the_enumerated_evsi_and_cost"
 
 [[record]]
-test = "antecedent-design::external_provider_exact::a_bound_response_grid_gives_the_hand_derived_decision"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "71a8f3b3bdb3ee49bc4a589337a6c875c502858c1f57defc80f152d52982092c"
-recorded_at = "2026-11-09T21:12:56Z"
-dependency_manifest = "pass:scientific:antecedent-design::external_provider_exact::a_bound_response_grid_gives_the_hand_derived_decision"
-
-[[record]]
-test = "antecedent-design::external_provider_exact::a_negotiated_bernoulli_law_is_consumed_by_the_library_functionals"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "71a8f3b3bdb3ee49bc4a589337a6c875c502858c1f57defc80f152d52982092c"
-recorded_at = "2026-11-09T21:12:56Z"
-dependency_manifest = "pass:scientific:antecedent-design::external_provider_exact::a_negotiated_bernoulli_law_is_consumed_by_the_library_functionals"
-
-[[record]]
 test = "antecedent-design::lib::choice_evsi::hierarchical_evsi_matches_independent_three_option_grid"
 roles = ["scientific"]
 passed = true
@@ -700,16 +420,6 @@ dirty = false
 fingerprint = "1b73aeab3276d19b17a96862f6d9bbefeb66aeba56e730096e90008c46f62c76"
 recorded_at = "2026-11-09T21:09:39Z"
 dependency_manifest = "pass:scientific:antecedent-design::lib::identification_repair::tests::an_unmeasured_front_door_mediator_is_owed_as_a_joint_law"
-
-[[record]]
-test = "antecedent-design::native_authority_exact::requiring_native_leaves_only_the_executed_source_and_its_hand_values_decide"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "d9d8d9f8ea7f7ca43edea71403f986ac1b0a8993708f11835e354a84bad5b7d2"
-recorded_at = "2026-11-09T21:09:32Z"
-dependency_manifest = "pass:scientific:antecedent-design::native_authority_exact::requiring_native_leaves_only_the_executed_source_and_its_hand_values_decide"
 
 [[record]]
 test = "antecedent-design::obligations_exact::the_backdoor_obligation_names_the_minimal_adjustment_set_and_not_the_irrelevant_nodes"
@@ -760,16 +470,6 @@ dirty = false
 fingerprint = "7997415b97e5127dfcf9ecf9816c04598f51265e1a884d9ca3ee52294d02c401"
 recorded_at = "2026-11-09T21:09:30Z"
 dependency_manifest = "pass:scientific:antecedent-design::signal_provider_bayes_exact::external_posterior_derives_the_generating_likelihood_and_the_independent_posterior"
-
-[[record]]
-test = "antecedent-design::structured_refusals_exact::a_mixed_composition_scores_exactly_the_valid_actions_and_reports_the_predicted_refusal_set"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "666504288eb082c2f0f537fccc657be72ab687ab42f7e055af2ac2f606d65f9a"
-recorded_at = "2026-11-09T21:10:02Z"
-dependency_manifest = "pass:scientific:antecedent-design::structured_refusals_exact::a_mixed_composition_scores_exactly_the_valid_actions_and_reports_the_predicted_refusal_set"
 
 [[record]]
 test = "antecedent-design::study_candidate_exact::the_addressing_table_matches_the_hand_derivation_and_picks_the_cheapest"
@@ -1230,16 +930,6 @@ dirty = false
 fingerprint = "26424a30fcf8c8a54ee7abc30f2fac349b47d5e8f8ce5edff915ad51a1129dab"
 recorded_at = "2026-11-09T21:22:26Z"
 dependency_manifest = "pass:scientific:antecedent-design::suite_02::transported_synthesis::one_transport_serving_two_claims_shares_its_error"
-
-[[record]]
-test = "antecedent-design::transported_decision_artifact_exact::the_exported_decision_replays_the_hand_pooled_target_value"
-roles = ["scientific"]
-passed = true
-commit = "90184587dfe221f35221c4cc9d2fdc06a0cde79d"
-dirty = false
-fingerprint = "fab42956f4c89054a7fbeead0dd36c41c4905d8e6c8ef7af19283f66b2594a26"
-recorded_at = "2026-11-12T02:27:25Z"
-dependency_manifest = "pass:scientific:antecedent-design::transported_decision_artifact_exact::the_exported_decision_replays_the_hand_pooled_target_value"
 
 [[record]]
 test = "antecedent-discovery::bootstrap_stability_reference::tabulated_frequencies_equal_exact_counting_in_every_regime"
@@ -3442,16 +3132,6 @@ recorded_at = "2026-11-09T21:11:40Z"
 dependency_manifest = "pass:scientific:antecedent-estimate::shared_scenario_covariance_reference::exact_enumeration_matches_rational_reference_with_joint_dropping"
 
 [[record]]
-test = "antecedent-estimate::support_coordinate_ess_exact::labels_follow_the_threshold_applied_to_the_kish_size_in_dose_order"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "c413e7892577c5f76d64985a4be16d6b3fa8701f4106afb16e0814107b7ab02f"
-recorded_at = "2026-11-09T21:11:31Z"
-dependency_manifest = "pass:scientific:antecedent-estimate::support_coordinate_ess_exact::labels_follow_the_threshold_applied_to_the_kish_size_in_dose_order"
-
-[[record]]
 test = "antecedent-estimate::survival_posterior_reference::conjugate_updates_means_and_draw_moments_match_the_exact_reference"
 roles = ["scientific"]
 passed = true
@@ -3882,16 +3562,6 @@ recorded_at = "2026-11-09T21:13:35Z"
 dependency_manifest = "pass:scientific:antecedent-io-core::suite_01::joint_law_propagation_artifact::a_covariance_aware_contrast_replays_to_the_closed_form"
 
 [[record]]
-test = "antecedent-io-core::suite_01::transport_handoff_provider_trust::a_native_or_unverified_label_is_refused_and_an_edited_label_changes_identity"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "20ac985b382c72984db4e21b2b409baed52aa54bda6ae7bbe8dd99ff7a9384eb"
-recorded_at = "2026-11-09T21:13:35Z"
-dependency_manifest = "pass:scientific:antecedent-io-core::suite_01::transport_handoff_provider_trust::a_native_or_unverified_label_is_refused_and_an_edited_label_changes_identity"
-
-[[record]]
 test = "antecedent-io::lib::measured_inference::graph_candidate::paired_worlds_share_each_graph_and_coefficient_draw"
 roles = ["scientific"]
 passed = true
@@ -4042,16 +3712,6 @@ recorded_at = "2026-11-09T21:09:59Z"
 dependency_manifest = "pass:scientific:antecedent-model::discretized_scm::intervening_on_the_outcome_is_exact_and_has_zero_bound"
 
 [[record]]
-test = "antecedent-model::discretized_scm_reference::grid_tables_contrasts_and_bound_match_the_high_precision_reference"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "fcf8db2fdedea45137eaf2ab6acbd28c0df72b128408ac5f440350068589a62e"
-recorded_at = "2026-11-09T21:11:14Z"
-dependency_manifest = "pass:scientific:antecedent-model::discretized_scm_reference::grid_tables_contrasts_and_bound_match_the_high_precision_reference"
-
-[[record]]
 test = "antecedent-model::evidence_requirement_reference::binary_signal_counts_match_exact_arithmetic"
 roles = ["scientific"]
 passed = true
@@ -4132,26 +3792,6 @@ recorded_at = "2026-11-09T21:10:24Z"
 dependency_manifest = "pass:scientific:antecedent-model::mechanism_composition::composition_matches_the_hand_computed_gaussian_scm"
 
 [[record]]
-test = "antecedent-model::mechanism_selection::a_tree_ensemble_recovers_a_quadratic_mechanism"
-roles = ["scientific"]
-passed = true
-commit = "b965a3aeec7fd2c2caf0132c76bd891b17aac663"
-dirty = false
-fingerprint = "96e87b162d8ef53439489b51f70e1fea6b297570025510a01487fa50eebe7504"
-recorded_at = "2026-11-15T05:45:28Z"
-dependency_manifest = "pass:scientific:antecedent-model::mechanism_selection::a_tree_ensemble_recovers_a_quadratic_mechanism"
-
-[[record]]
-test = "antecedent-model::mechanism_selection::a_tree_ensemble_recovers_an_interaction_mechanism"
-roles = ["scientific"]
-passed = true
-commit = "b965a3aeec7fd2c2caf0132c76bd891b17aac663"
-dirty = false
-fingerprint = "96e87b162d8ef53439489b51f70e1fea6b297570025510a01487fa50eebe7504"
-recorded_at = "2026-11-15T05:45:28Z"
-dependency_manifest = "pass:scientific:antecedent-model::mechanism_selection::a_tree_ensemble_recovers_an_interaction_mechanism"
-
-[[record]]
 test = "antecedent-model::mechanism_selection::basis_families_recover_the_family_that_suits_each_known_truth"
 roles = ["scientific"]
 passed = true
@@ -4160,16 +3800,6 @@ dirty = false
 fingerprint = "96e87b162d8ef53439489b51f70e1fea6b297570025510a01487fa50eebe7504"
 recorded_at = "2026-11-15T05:45:28Z"
 dependency_manifest = "pass:scientific:antecedent-model::mechanism_selection::basis_families_recover_the_family_that_suits_each_known_truth"
-
-[[record]]
-test = "antecedent-model::mechanism_selection::time_ordered_splits_remove_the_inflation_that_serial_dependence_causes"
-roles = ["scientific"]
-passed = true
-commit = "b965a3aeec7fd2c2caf0132c76bd891b17aac663"
-dirty = false
-fingerprint = "96e87b162d8ef53439489b51f70e1fea6b297570025510a01487fa50eebe7504"
-recorded_at = "2026-11-15T05:45:28Z"
-dependency_manifest = "pass:scientific:antecedent-model::mechanism_selection::time_ordered_splits_remove_the_inflation_that_serial_dependence_causes"
 
 [[record]]
 test = "antecedent-model::mechanism_transport::a_native_target_mechanism_takes_precedence_over_an_invariant_carried_one"
@@ -5210,16 +4840,6 @@ dirty = false
 fingerprint = "e90a2d9c9aad9e377362c6618ee532279e840360261081de91e0d0c44c3dd614"
 recorded_at = "2026-11-09T21:18:12Z"
 dependency_manifest = "pass:scientific:antecedent-validate::suite_01::predictive_assessment::miscalibrated_generators_are_flagged_by_the_diagnostics"
-
-[[record]]
-test = "antecedent-validate::suite_01::predictive_assessment::overlap_is_detected_from_row_identities_and_labelled"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "e90a2d9c9aad9e377362c6618ee532279e840360261081de91e0d0c44c3dd614"
-recorded_at = "2026-11-09T21:18:12Z"
-dependency_manifest = "pass:scientific:antecedent-validate::suite_01::predictive_assessment::overlap_is_detected_from_row_identities_and_labelled"
 
 [[record]]
 test = "antecedent-validate::suite_01::predictive_assessment::reliability_and_the_discrete_pit_match_hand_values"
@@ -6664,16 +6284,6 @@ dirty = false
 fingerprint = "9d949710ce4b1f4c97c773f305a2578de8bcd1699d11c40aced79a84ae1f03b9"
 recorded_at = "2026-11-21T08:44:01Z"
 dependency_manifest = "pass:scientific:antecedent::joint_response_calibration::updated_contrast_reading_is_the_weighted_equal_tailed_interval"
-
-[[record]]
-test = "antecedent::joint_sensitivity_source_exact::the_replayed_surface_is_the_hand_derived_range_and_moves_with_the_law"
-roles = ["scientific"]
-passed = true
-commit = "1df8dceef57c220b45ecc588730b23659ddfd302"
-dirty = false
-fingerprint = "e3b290244bdea498a29b64e8885a5a3c04dd08c18c4c482f0d2c41703c377f02"
-recorded_at = "2026-11-21T08:39:54Z"
-dependency_manifest = "pass:scientific:antecedent::joint_sensitivity_source_exact::the_replayed_surface_is_the_hand_derived_range_and_moves_with_the_law"
 
 [[record]]
 test = "antecedent::lag_zero_average_effect_truth::lag_zero_average_effect_matches_the_structural_coefficient_on_every_temporal_cell"
@@ -8836,16 +8446,6 @@ recorded_at = "2026-11-21T08:41:14Z"
 dependency_manifest = "pass:scientific:antecedent::quasi_rollout_routes::fuzzy_rd_with_a_selected_bandwidth_and_diagnostics_recovers_the_effect"
 
 [[record]]
-test = "antecedent::recalc_attempt_exact_effect::attempts_are_the_hand_enumerated_components_and_the_values_are_the_hand_values"
-roles = ["scientific"]
-passed = true
-commit = "b965a3aeec7fd2c2caf0132c76bd891b17aac663"
-dirty = false
-fingerprint = "e9ac3609a6d0d52e27af7608e9cdb5b690909f20d7a54b701b9d17ffd835d9f6"
-recorded_at = "2026-11-15T05:52:44Z"
-dependency_manifest = "pass:scientific:antecedent::recalc_attempt_exact_effect::attempts_are_the_hand_enumerated_components_and_the_values_are_the_hand_values"
-
-[[record]]
 test = "antecedent::recalc_cell_exact_effect::cell_aipw_interaction_equals_the_hand_effect_with_25_first_run_fits_and_none_on_reuse"
 roles = ["scientific"]
 passed = true
@@ -9516,16 +9116,6 @@ recorded_at = "2026-11-16T23:59:20Z"
 dependency_manifest = "pass:scientific:antecedent::suite_03::composition_release_fixture::the_decision_reads_the_supported_mean_and_matches_the_hand_computed_utilities"
 
 [[record]]
-test = "antecedent::suite_03::composition_verification_facade::a_target_change_recomputes_the_law_and_never_inherits_its_calibration"
-roles = ["scientific"]
-passed = true
-commit = "b965a3aeec7fd2c2caf0132c76bd891b17aac663"
-dirty = false
-fingerprint = "9712247db5afd459c5fcb77335676c08037c8ef797f05887a754b2427267cefa"
-recorded_at = "2026-11-15T06:20:57Z"
-dependency_manifest = "pass:scientific:antecedent::suite_03::composition_verification_facade::a_target_change_recomputes_the_law_and_never_inherits_its_calibration"
-
-[[record]]
 test = "antecedent::suite_03::cost_expansion_cells::batch_retarget_cost_is_zero_fits_and_counts_claims_contrasts_and_rows"
 roles = ["scientific"]
 passed = true
@@ -9664,16 +9254,6 @@ dirty = false
 fingerprint = "2d46a3055e627cda29dee05eccc115b5a24d7e1eeda87bb13f71e67b6897fc89"
 recorded_at = "2026-11-12T03:12:55Z"
 dependency_manifest = "pass:scientific:antecedent::suite_04::effect_constancy_consumers::original_covariance_aware_contrast_replays_and_does_not_support_transport"
-
-[[record]]
-test = "antecedent::suite_04::evidence_ledger_facade::a_pooled_value_matches_the_hand_calculation_and_mass_counts_each_observation_once"
-roles = ["scientific"]
-passed = true
-commit = "b965a3aeec7fd2c2caf0132c76bd891b17aac663"
-dirty = false
-fingerprint = "6d99a834cacb3a03c89b875062298ebe77b0344a757393b88b13ddb620bda577"
-recorded_at = "2026-11-15T06:23:21Z"
-dependency_manifest = "pass:scientific:antecedent::suite_04::evidence_ledger_facade::a_pooled_value_matches_the_hand_calculation_and_mass_counts_each_observation_once"
 
 [[record]]
 test = "antecedent::suite_04::evidence_ledger_facade::pooled_intervals_use_the_actual_study_count_across_the_measured_family"
@@ -10306,16 +9886,6 @@ recorded_at = "2026-11-09T21:49:42Z"
 dependency_manifest = "pass:scientific:antecedent::suite_07::smoothed_dose_lifecycle::quadrature_matches_exact_integration_and_the_oracle_score_is_centred"
 
 [[record]]
-test = "antecedent::suite_07::source_projection::source_projection_original_native_mean_and_affine_utility_match_independent_truth"
-roles = ["scientific"]
-passed = true
-commit = "1df8dceef57c220b45ecc588730b23659ddfd302"
-dirty = false
-fingerprint = "6d9bf14a58dca8a0c028b589583be61049e4f5f02ba9589e47cfca888e231c54"
-recorded_at = "2026-11-21T08:47:47Z"
-dependency_manifest = "pass:scientific:antecedent::suite_07::source_projection::source_projection_original_native_mean_and_affine_utility_match_independent_truth"
-
-[[record]]
 test = "antecedent::suite_07::specification_conformance::the_clean_room_consumer_agrees_with_the_implementation_on_every_distinct_identity"
 roles = ["scientific"]
 passed = true
@@ -10724,16 +10294,6 @@ dirty = false
 fingerprint = "24014f06c912b13b6a57f416e58aff2feb9a0288660b101ae034828a90c9a57d"
 recorded_at = "2026-11-15T06:26:33Z"
 dependency_manifest = "pass:scientific:antecedent::suite_08::temporal_mediation_horizons::temporal_cpdag_mediation_returns_per_horizon_identified_sets"
-
-[[record]]
-test = "antecedent::suite_08::transport_revalidation_facade::a_changed_source_recomputes_only_the_claims_that_count_it"
-roles = ["scientific"]
-passed = true
-commit = "de323962fec4897e3f85b3bc976e18b786b29b10"
-dirty = false
-fingerprint = "de04f78adad5f85f9c123bdf53dbe8876cb9fbc5a20c4f076cf226931512913a"
-recorded_at = "2026-11-09T21:23:28Z"
-dependency_manifest = "pass:scientific:antecedent::suite_08::transport_revalidation_facade::a_changed_source_recomputes_only_the_claims_that_count_it"
 
 [[record]]
 test = "antecedent::suite_08::transport_scenarios_conditional::each_identified_scenario_matches_its_own_enumerated_truth"
