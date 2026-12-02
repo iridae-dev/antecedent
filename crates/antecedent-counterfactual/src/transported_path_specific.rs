@@ -107,6 +107,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use antecedent_contract::StructuredRefusal;
 use antecedent_graph::{Dag, DenseNodeId};
 
+use crate::selective::matrix::{
+    CapabilityStatus, ConditioningKind, CouplingKind, EvidenceKind, HistoryKind, MatrixRow,
+    ModelClass, PopulationKind, QuantityClass, executor_route,
+};
 use crate::transported_gate::{
     PopulationRole, RegimeFactorKey, TransportedCounterfactualPrerequisites,
     refuse_transported_counterfactual,
@@ -734,6 +738,29 @@ fn check_overlap(
     }
     Ok(())
 }
+
+/// The query this route serves under its own theorem: the transported path-specific contrast of
+/// the static additive linear SCM, with no factual evidence and a supplied fitted identity, in a
+/// target population. Cross-world selective execution does not run it; the capability matrix
+/// ([`crate::selective::matrix::rows`]) is derived from this declaration.
+pub(crate) const SERVES: [MatrixRow; 1] = [MatrixRow {
+    id: "transported.path_specific_static_additive_linear",
+    quantity: QuantityClass::TransportedCrossWorld,
+    model: ModelClass::AdditiveLinearStaticTransported,
+    conditioning: &[ConditioningKind::NoEvidence],
+    history: &[HistoryKind::NoHistory],
+    evidence: &[EvidenceKind::SuppliedFittedIdentity],
+    population: PopulationKind::Transported,
+    coupling: CouplingKind::SharedAbducedExogenous,
+    status: CapabilityStatus::ExistingTheoremRoute,
+    route: executor_route!(fn evaluate_transported_path_specific),
+    theorem: "Selection nodes only into covariates or the treatment, additive noise, \
+invariant noise law, support inclusion (transported_path_specific theorem). It keeps its own \
+boundary and does not abduce a target-population factual unit.",
+    refusal_code: None,
+    refusal_detail: None,
+    remedy: "",
+}];
 
 /// Evaluate the transported path-specific mean contrast `theta_T = sum_z P_T(z) G(z)`.
 ///

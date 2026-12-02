@@ -24,7 +24,8 @@
 //! The capability matrix ([`matrix`]) states which quantity, model class,
 //! conditioning, coupling, population and history combinations are executed,
 //! which keep their own theorem-scoped route, and which are closed with the
-//! prerequisites that would open them.
+//! prerequisites that would open them. Its executed rows are what each executor
+//! declares it serves; its closed rows are the typed [`UnsupportedRow`] refusals.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -52,7 +53,7 @@ pub use finite_scm::{
 pub use matrix::{
     CapabilityStatus, ConditioningKind, CouplingKind, EvidenceKind, HistoryKind, InterventionKind,
     MatrixDecision, MatrixRefusal, MatrixRequest, MatrixRow, ModelClass, PopulationKind,
-    QuantityClass, decide, rows,
+    QuantityClass, UnsupportedRow, decide, rows,
 };
 pub use refusal::{CrossWorldExecutionError, CrossWorldRefusal};
 pub use stages::{ExecutionStage, StageReceipt, StageStatus, WorkCounters, stream_identity};

@@ -36,8 +36,9 @@ use super::finite_scm::{
     validate_units, validate_worlds,
 };
 use super::matrix::{
-    CapabilityStatus, ConditioningKind, EvidenceKind, HistoryKind, InterventionKind, MatrixRefusal,
-    MatrixRequest, MatrixRow, ModelClass, PopulationKind, QuantityClass, decide,
+    CapabilityStatus, ConditioningKind, CouplingKind, EvidenceKind, HistoryKind, InterventionKind,
+    MatrixRefusal, MatrixRequest, MatrixRow, ModelClass, PopulationKind, QuantityClass, decide,
+    executor_route,
 };
 use super::refusal::{
     CrossWorldExecutionError, from_external, invalid, poll, refuse, refuse_missing,
@@ -301,6 +302,103 @@ pub struct FiniteScmExecutor {
     retained: BTreeMap<String, Arc<RetainedAbduction>>,
     counters: WorkCounters,
     max_retained: usize,
+}
+
+const FINITE_THEOREM: &str = "Markovian SCM over finite variables with independent finite \
+exogenous terms and declared mechanisms: the unit-level counterfactual joint law over worlds is \
+the push-forward of the exogenous posterior given the factual evidence (abduction-action-\
+prediction; Pearl 2009 ch. 7, Balke and Pearl 1994), enumerated exactly. Model adequacy is a \
+premise, not a check.";
+
+const SHARED_THEOREM: &str = "Fully declared SCM over finite variables in which an exogenous \
+term may feed several mechanisms, with every mechanism and every finite exogenous law declared: \
+the unit-level counterfactual joint law over worlds is the push-forward of the joint exogenous \
+posterior given the factual evidence (abduction-action-prediction; Pearl 2009 ch. 7, Balke and \
+Pearl 1994), enumerated exactly over the joint exogenous states. A shared term takes one value \
+that every mechanism reading it sees in every world, so latent confounding raises no \
+identification question when the model is declared. Model adequacy is a premise, not a check.";
+
+const FINITE_ROUTE: &str = executor_route!(type FiniteScmExecutor);
+
+/// One query class the finite executor serves on a fully declared finite SCM.
+const fn finite_row(
+    id: &'static str,
+    quantity: QuantityClass,
+    model: ModelClass,
+    coupling: CouplingKind,
+    theorem: &'static str,
+) -> MatrixRow {
+    MatrixRow {
+        id,
+        quantity,
+        model,
+        conditioning: &[ConditioningKind::NoEvidence, ConditioningKind::FactualEvidence],
+        history: &[HistoryKind::NoHistory],
+        evidence: &[EvidenceKind::DeclaredMechanisms],
+        population: PopulationKind::Single,
+        coupling,
+        status: CapabilityStatus::Executed,
+        route: FINITE_ROUTE,
+        theorem,
+        refusal_code: None,
+        refusal_detail: None,
+        remedy: "",
+    }
+}
+
+impl FiniteScmExecutor {
+    /// The queries this executor serves: the marginal, joint and natural path-specific
+    /// quantities on a Markovian or a shared-exogenous finite SCM with declared mechanisms, with
+    /// or without factual evidence. The capability matrix ([`super::matrix::rows`]) is derived
+    /// from this declaration and [`Self::execute`] admits a request through it.
+    pub(crate) const SERVES: [MatrixRow; 6] = [
+        finite_row(
+            "counterfactual.finite_markovian_scm.marginal",
+            QuantityClass::CounterfactualMarginal,
+            ModelClass::FiniteMarkovianScm,
+            CouplingKind::NotRequired,
+            FINITE_THEOREM,
+        ),
+        finite_row(
+            "counterfactual.finite_markovian_scm.joint",
+            QuantityClass::CounterfactualJoint,
+            ModelClass::FiniteMarkovianScm,
+            CouplingKind::SharedAbducedExogenous,
+            FINITE_THEOREM,
+        ),
+        finite_row(
+            "natural_path_specific.finite_markovian_scm",
+            QuantityClass::NaturalPathSpecific,
+            ModelClass::FiniteMarkovianScm,
+            CouplingKind::SharedAbducedExogenous,
+            "As the finite Markovian row; a world reads a parent from another world \
+(nested counterfactual, Pearl 2001 natural effects) and every world reads one exogenous \
+posterior state, so the contrast is computed from coupled worlds only.",
+        ),
+        finite_row(
+            "counterfactual.finite_shared_exogenous_scm.marginal",
+            QuantityClass::CounterfactualMarginal,
+            ModelClass::FiniteSharedExogenousScm,
+            CouplingKind::NotRequired,
+            SHARED_THEOREM,
+        ),
+        finite_row(
+            "counterfactual.finite_shared_exogenous_scm.joint",
+            QuantityClass::CounterfactualJoint,
+            ModelClass::FiniteSharedExogenousScm,
+            CouplingKind::SharedAbducedExogenous,
+            SHARED_THEOREM,
+        ),
+        finite_row(
+            "natural_path_specific.finite_shared_exogenous_scm",
+            QuantityClass::NaturalPathSpecific,
+            ModelClass::FiniteSharedExogenousScm,
+            CouplingKind::SharedAbducedExogenous,
+            "As the shared-exogenous finite row; a world reads a parent from another \
+world (nested counterfactual, Pearl 2001 natural effects) and every world reads one joint \
+exogenous posterior state, so the contrast is computed from coupled worlds only.",
+        ),
+    ];
 }
 
 impl Default for FiniteScmExecutor {
