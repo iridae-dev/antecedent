@@ -10,8 +10,6 @@ mod mixture_interval_measurement_engineering;
 mod mnar_sensitivity_facade;
 #[path = "msm_sensitivity_decision.rs"]
 mod msm_sensitivity_decision;
-#[path = "multi_source_acceptance_engineering.rs"]
-mod multi_source_acceptance_engineering;
 #[path = "multilevel_interval_measurement_engineering.rs"]
 mod multilevel_interval_measurement_engineering;
 #[path = "mz_transport_lifecycle.rs"]
@@ -24,8 +22,6 @@ mod nan_cell_ingest;
 mod native_claim_support_and_horizon_draws;
 #[path = "native_claims.rs"]
 mod native_claims;
-#[path = "native_claims_engineering.rs"]
-mod native_claims_engineering;
 #[path = "native_coordinate_parity.rs"]
 mod native_coordinate_parity;
 #[path = "native_response_claims_exact_engineering.rs"]

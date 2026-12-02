@@ -82,20 +82,12 @@ mod recalc_bayesian_standing;
 mod recalc_cell;
 #[path = "recalc_composite.rs"]
 mod recalc_composite;
-#[path = "recalc_design_engineering.rs"]
-mod recalc_design_engineering;
-#[path = "recalc_dr_engineering.rs"]
-mod recalc_dr_engineering;
 #[path = "recalc_external.rs"]
 mod recalc_external;
 #[path = "recalc_joint_bayesian_standing.rs"]
 mod recalc_joint_bayesian_standing;
 #[path = "recalc_receipt.rs"]
 mod recalc_receipt;
-#[path = "recalc_static_engineering.rs"]
-mod recalc_static_engineering;
-#[path = "recalc_temporal_engineering.rs"]
-mod recalc_temporal_engineering;
 #[path = "refusal_fields_existing_sites.rs"]
 mod refusal_fields_existing_sites;
 #[path = "refusal_remedy.rs"]

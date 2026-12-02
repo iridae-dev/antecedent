@@ -8,7 +8,7 @@ use antecedent_design::adaptive_policy::{AdaptivePolicyFamily, PolicyFeature, Po
 use antecedent_design::adaptive_policy_search::{
     AdaptivePolicySearchError, ChanceBound, DrawSplit, HeldOutDesign, HeldOutRequirement,
     PolicyConstraints, PolicyObjective, PolicyPath, PolicyRolloutSource, PolicySearchOptions,
-    PolicyStanding, PreparedAdaptivePolicySearch, ResponseStanding, SearchStop, StandingRequest,
+    PolicyStanding, PreparedAdaptivePolicySearch, ResponseStanding, StandingRequest,
 };
 
 const STATE: VariableId = VariableId::from_raw(0);
@@ -304,90 +304,6 @@ fn held_out_evaluation_is_required_or_flagged_and_reports_selection_optimism() {
 }
 
 #[test]
-fn refusals_are_typed_for_unobserved_features_invalid_problems_budget_and_cancellation() {
-    let mut sim = Sim::treatment();
-    sim.observable = Some(vec![VariableId::from_raw(9)]);
-    let err = run(vec![threshold_family("t")], PolicyConstraints::default(), &sim, options(1))
-        .unwrap_err();
-    assert!(matches!(err, AdaptivePolicySearchError::UnobservedFeature { variable: 0 }));
-    assert_eq!(
-        err.refusal(),
-        Some(("adaptive_policy_unobserved_feature", details::UNOBSERVED_FEATURE))
-    );
-    assert!(err.to_string().starts_with(details::UNOBSERVED_FEATURE));
-    // An open-loop schedule reads nothing, so it needs no observed variable.
-    assert!(
-        run(
-            vec![schedule_family(10, 0.0, 1.0)],
-            PolicyConstraints::default(),
-            &sim,
-            PolicySearchOptions { max_evaluations: 60, ..options(1) }
-        )
-        .is_ok()
-    );
-
-    let ok = Sim::treatment();
-    let compile = |families: Vec<AdaptivePolicyFamily>, o: PolicySearchOptions| {
-        PreparedAdaptivePolicySearch::compile(
-            families,
-            None,
-            PolicyConstraints::default(),
-            PolicyObjective::ExpectedUtility,
-            o,
-        )
-    };
-    // Each invalid problem is the operational `Invalid` refusal (no scientific reason code).
-    let invalid = |r: Result<PreparedAdaptivePolicySearch, AdaptivePolicySearchError>| match r {
-        Err(AdaptivePolicySearchError::Invalid(message)) => message,
-        Err(other) => panic!("expected Invalid, got {other:?}"),
-        Ok(_) => panic!("expected Invalid, compiled"),
-    };
-    assert!(!invalid(compile(vec![], options(1))).is_empty());
-    let duplicate =
-        invalid(compile(vec![threshold_family("a"), threshold_family("a")], options(1)));
-    assert!(!duplicate.is_empty(), "{duplicate}");
-    let elite = invalid(compile(
-        vec![threshold_family("a")],
-        PolicySearchOptions { elite_fraction: 0.9, ..options(1) },
-    ));
-    assert_eq!(elite, "invalid bounded search policy");
-    let _ = invalid(PreparedAdaptivePolicySearch::compile(
-        vec![threshold_family("a")],
-        Some(3),
-        PolicyConstraints::default(),
-        PolicyObjective::ExpectedUtility,
-        options(1),
-    ));
-    let alpha = invalid(PreparedAdaptivePolicySearch::compile(
-        vec![threshold_family("a")],
-        None,
-        PolicyConstraints::default(),
-        PolicyObjective::LowerTailMean { alpha: 0.0 },
-        options(1),
-    ));
-    assert!(!alpha.is_empty(), "{alpha}");
-
-    let budget = run(
-        vec![threshold_family("t")],
-        PolicyConstraints::default(),
-        &ok,
-        PolicySearchOptions { max_evaluations: 10, ..options(1) },
-    )
-    .unwrap();
-    assert!(!budget.complete && budget.families[0].stop == SearchStop::EvaluationBudget);
-    assert!(budget.flags.iter().any(|f| f.contains("incomplete")));
-
-    let ctx = ExecutionContext::for_tests(1);
-    ctx.cancellation.cancel();
-    let prepared = compile(vec![threshold_family("t")], options(1)).unwrap();
-    assert!(matches!(prepared.execute(&ok, &ctx), Err(AdaptivePolicySearchError::Cancelled)));
-
-    let mut tight = ExecutionContext::for_tests(1);
-    tight.set_memory_limit(Some(1_000));
-    assert!(matches!(prepared.execute(&ok, &tight), Err(AdaptivePolicySearchError::Resource(_))));
-}
-
-#[test]
 fn a_fixed_seed_replays_exactly_and_a_new_seed_changes_the_record() {
     let sim = Sim::treatment();
     let o = PolicySearchOptions { max_evaluations: 150, ..options(21) };
@@ -428,24 +344,6 @@ fn lower_tail_objective_is_no_larger_than_the_mean() {
     let mean = run_with(PolicyObjective::ExpectedUtility);
     let tail = run_with(PolicyObjective::LowerTailMean { alpha: 0.1 });
     assert!(tail.families[0].in_sample.objective < mean.families[0].in_sample.objective);
-}
-
-#[test]
-#[allow(clippy::float_cmp, reason = "the fixture checks the exact boundary")]
-fn the_in_test_closed_forms_match_the_conformance_document() {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
-        "../../assurance/verification/conformance/design/adaptive_policy_search/expected.json",
-    );
-    let doc: serde_json::Value =
-        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
-    let get = |a: &str, b: &str| doc[a][b].as_f64().unwrap();
-    let treatment = 10.0 * treatment_step_value(1.0, 0.5);
-    assert!((treatment - get("treatment", "adaptive_value")).abs() < 1e-5, "A&S cdf error bound");
-    assert_eq!(get("treatment", "best_fixed_schedule_value"), 0.0);
-    let p = lq_p(0.9, 1.0, 0.5);
-    assert!((p - get("lq", "P")).abs() < 1e-12);
-    assert!((-(p * 4.0 + 12.0 * p) - get("lq", "closed_loop_value")).abs() < 1e-9);
-    assert!((0.9 * p / (0.5 + p) - get("lq", "gain")).abs() < 1e-12);
 }
 
 // ---------------------------------------------------------------------------

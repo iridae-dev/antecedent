@@ -210,6 +210,78 @@ fn the_report_matches_the_high_precision_evaluation() {
     }
 }
 
+#[test]
+fn too_few_rows_for_the_conditioning_set_is_an_error_not_a_verdict() {
+    // Node 3 has two parents; its local Markov tests need n - 2 - 2 > 0 residual degrees.
+    let result =
+        ModelEvaluator::default().evaluate(&model(), &data(4), &ExecutionContext::for_tests(1));
+    let message = result.expect_err("df = 0 must not produce a p-value").to_string();
+    assert!(message.contains("non-positive residual df"), "{message}");
+    let empty =
+        ModelEvaluator::default().evaluate(&model(), &data(0), &ExecutionContext::for_tests(1));
+    let message = empty.expect_err("empty data").to_string();
+    assert!(message.contains("empty data"), "{message}");
+}
+
+#[test]
+fn a_permutation_baseline_is_a_mean_over_shuffles_of_the_last_node_only() {
+    let model = model();
+    let report = ModelEvaluator { alpha: 0.05, n_permutations: 400, seed: 11 }
+        .evaluate(&model, &data(N), &ExecutionContext::for_tests(1))
+        .unwrap();
+    // The last node's outcome is shuffled; the other nodes' terms are unchanged. Exact
+    // bounds: every shuffle of the last node's column scores a log-likelihood between the
+    // best and the worst assignment of its own values to its own parents' means.
+    let last = *model.node_order.last().unwrap();
+    let li = last.as_usize();
+    let cols: [&[f64]; 5] = [&COL0, &COL1, &COL2, &COL3, &COL4];
+    let mean = |r: usize| -> f64 {
+        let mut m = INTERCEPT[li];
+        for (p, c, w) in EDGES {
+            if c as usize == li {
+                m += w * cols[p as usize][r];
+            }
+        }
+        m
+    };
+    let term = |y: f64, m: f64| {
+        -(2.0 * std::f64::consts::PI * SIGMA[li] * SIGMA[li]).ln() / 2.0
+            - (y - m) * (y - m) / (2.0 * SIGMA[li] * SIGMA[li])
+    };
+    let others: f64 = (0..5)
+        .filter(|&i| i != li)
+        .map(|i| {
+            (0..N)
+                .map(|r| {
+                    let mut m = INTERCEPT[i];
+                    for (p, c, w) in EDGES {
+                        if c as usize == i {
+                            m += w * cols[p as usize][r];
+                        }
+                    }
+                    let y = cols[i][r];
+                    -(2.0 * std::f64::consts::PI * SIGMA[i] * SIGMA[i]).ln() / 2.0
+                        - (y - m) * (y - m) / (2.0 * SIGMA[i] * SIGMA[i])
+                })
+                .sum::<f64>()
+        })
+        .sum();
+    // Expectation over a uniform shuffle: E[(y_pi(r) - m_r)^2] = mean_r over all pairs.
+    let mut pair_sum = 0.0;
+    for r in 0..N {
+        for s in 0..N {
+            pair_sum += term(cols[li][s], mean(r));
+        }
+    }
+    let expected = (others + pair_sum / N as f64) / (5 * N) as f64;
+    // 400 shuffles of 14 values: observed deviation 1.3e-3, so 0.01 is several standard errors.
+    assert!(
+        (report.permutation_loglik - expected).abs() < 0.01,
+        "baseline {} vs exact expectation {expected}",
+        report.permutation_loglik
+    );
+}
+
 /* Generator of the constants above (run with `uv run --with mpmath python`):
 
 import random

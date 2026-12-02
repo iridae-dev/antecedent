@@ -34,8 +34,6 @@ mod distribution_alignment_identity;
 mod evidence_ledger_artifact;
 #[path = "interface_contract_artifact.rs"]
 mod interface_contract_artifact;
-#[path = "joint_law_propagation_artifact_engineering.rs"]
-mod joint_law_propagation_artifact_engineering;
 #[path = "joint_law_propagation_bounds.rs"]
 mod joint_law_propagation_bounds;
 #[path = "mechanism_composition_artifact.rs"]

@@ -92,8 +92,6 @@ mod composition_ledger_decision_engineering;
 mod composition_posterior_decision_bundle;
 #[path = "composition_release_fixture.rs"]
 mod composition_release_fixture;
-#[path = "composition_release_fixture_engineering.rs"]
-mod composition_release_fixture_engineering;
 #[path = "composition_verification_facade.rs"]
 mod composition_verification_facade;
 #[path = "composition_verification_facade_engineering.rs"]

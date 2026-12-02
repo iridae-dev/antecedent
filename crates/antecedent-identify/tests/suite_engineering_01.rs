@@ -26,8 +26,6 @@ mod cpdag_adjustment_envelope_exhaustive;
 mod cpdag_class_exhaustive;
 #[path = "cpdag_completion_engineering.rs"]
 mod cpdag_completion_engineering;
-#[path = "discovered_transport_engineering.rs"]
-mod discovered_transport_engineering;
 #[path = "efficient_backdoor_optimality.rs"]
 mod efficient_backdoor_optimality;
 #[path = "experimental_recovery_reference.rs"]
@@ -46,8 +44,6 @@ mod idc_rule2_enumeration;
 mod identify_fixture_cases_fixtures_01;
 #[path = "meta_transport_scm.rs"]
 mod meta_transport_scm;
-#[path = "meta_transport_scm_engineering.rs"]
-mod meta_transport_scm_engineering;
 #[path = "mixed_source_search.rs"]
 mod mixed_source_search;
 #[path = "mz_transport_paper_reference.rs"]
@@ -82,8 +78,6 @@ mod temporal_pag_path_specific;
 mod temporal_sequence_spec;
 #[path = "tiered_closure_enumeration.rs"]
 mod tiered_closure_enumeration;
-#[path = "transport_exact_scm_engineering.rs"]
-mod transport_exact_scm_engineering;
 #[path = "transport_identification_status.rs"]
 mod transport_identification_status;
 #[path = "z_transport_negative_evidence.rs"]

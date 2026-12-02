@@ -138,3 +138,52 @@ fn regenerate_rust_fixtures() {
     )
     .unwrap();
 }
+
+/// Negative: a changed semantic ID or a wrong distribution meaning refuses, and
+/// independent marginals refuse the joint operations with the shared detail.
+#[test]
+fn changed_semantic_id_wrong_meaning_and_marginals_refuse() {
+    let bytes = read_fixture("py_joint_law.bin");
+    for changed in [
+        identity(DistributionMeaningWire::InterventionalPredictive, DrawAlignment::Joint, "z"),
+        identity(DistributionMeaningWire::Bootstrap, DrawAlignment::Joint, "y"),
+        identity(DistributionMeaningWire::CausalFunctionalPosterior, DrawAlignment::Joint, "y"),
+    ] {
+        let error = DistributionArtifact::from_bytes(&bytes, &changed).unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains(antecedent_core::reason_details::aligned_joint_draws::IDENTITY_EXPECTED),
+            "{error}"
+        );
+    }
+    let marginals = law(identity(
+        DistributionMeaningWire::InterventionalPredictive,
+        DrawAlignment::IndependentMarginals,
+        "y",
+    ));
+    let error = marginals.covariance(0, 1).unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains(antecedent_core::reason_details::aligned_joint_draws::MARGINALS_NOT_JOINT),
+        "{error}"
+    );
+}
+
+/// Artifact: both directions round-trip through the one bounded wire format; the
+/// Rust-built bytes are written for Python and the Python-built bytes survive here.
+#[test]
+fn both_directions_round_trip_through_one_wire_format() {
+    let python = read_fixture("py_joint_law.bin");
+    let loaded = DistributionArtifact::from_bytes(&python, &expected_identity()).unwrap();
+    let again = loaded.to_bytes("joint-law").unwrap();
+    let reloaded = DistributionArtifact::from_bytes(&again, &expected_identity()).unwrap();
+    assert_enumerated_truth(&reloaded);
+    assert_eq!(reloaded.draws(), loaded.draws());
+    // A flipped byte of the Python-built artifact is refused.
+    let mut tampered = python;
+    let last = tampered.len() - 1;
+    tampered[last] ^= 0xff;
+    assert!(DistributionArtifact::from_bytes(&tampered, &expected_identity()).is_err());
+}

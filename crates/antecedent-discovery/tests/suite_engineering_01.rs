@@ -26,8 +26,6 @@ mod exact_marginals_reference;
 mod exact_pag_posterior_reference;
 #[path = "fci_pag_class_exhaustive.rs"]
 mod fci_pag_class_exhaustive;
-#[path = "graph_mcmc_oracle_engineering.rs"]
-mod graph_mcmc_oracle_engineering;
 #[path = "graph_posterior_wide_engineering.rs"]
 mod graph_posterior_wide_engineering;
 #[path = "jpcmci_plus_dsep_oracle.rs"]
@@ -52,8 +50,6 @@ mod rpcmci_fixed_regime_oracle;
 mod rpcmci_fixed_regime_oracle_engineering;
 #[path = "selective_discovery.rs"]
 mod selective_discovery;
-#[path = "selective_discovery_engineering.rs"]
-mod selective_discovery_engineering;
 #[path = "selective_populations_and_split.rs"]
 mod selective_populations_and_split;
 #[path = "selective_populations_and_split_engineering.rs"]

@@ -97,3 +97,18 @@ fn every_form_matches_the_exact_posterior_under_both_priors() {
         assert!((fit.upper - case["upper"].as_f64().unwrap()).abs() < 0.03 * sd, "{name} upper");
     }
 }
+
+#[test]
+fn the_prior_moves_the_posterior_as_the_reference_says() {
+    // The diffuse and informative references differ in mean by more than the tolerance, so a
+    // sampler ignoring the declared prior scale could not pass the test above.
+    let all = cases();
+    for form in ["cross_section", "panel", "augmented"] {
+        let pick = |tag: &str| {
+            all.iter().find(|c| c["name"] == format!("{form}_{tag}")).unwrap()["mean"]
+                .as_f64()
+                .unwrap()
+        };
+        assert!((pick("diffuse") - pick("informative")).abs() > 0.05, "{form}");
+    }
+}

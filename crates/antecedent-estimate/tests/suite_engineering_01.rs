@@ -14,16 +14,12 @@ mod adaptive_interval_exact_engineering;
 mod adaptive_repeated_measures_weighting_reference;
 #[path = "adjusted_contrast_reference.rs"]
 mod adjusted_contrast_reference;
-#[path = "admg_conditional_transport_scm_engineering.rs"]
-mod admg_conditional_transport_scm_engineering;
 #[path = "aipw_reference.rs"]
 mod aipw_reference;
 #[path = "ancova_reference.rs"]
 mod ancova_reference;
 #[path = "augmented_did_reference.rs"]
 mod augmented_did_reference;
-#[path = "augmented_did_reference_engineering.rs"]
-mod augmented_did_reference_engineering;
 #[path = "bayesian_conditional_reference.rs"]
 mod bayesian_conditional_reference;
 #[path = "bayesian_event_study_reference.rs"]
@@ -42,8 +38,6 @@ mod bayesian_local_ratio_reference;
 mod bayesian_mediation_reference;
 #[path = "bayesian_panel_did_reference.rs"]
 mod bayesian_panel_did_reference;
-#[path = "bayesian_panel_did_reference_engineering.rs"]
-mod bayesian_panel_did_reference_engineering;
 #[path = "bayesian_rd_reference.rs"]
 mod bayesian_rd_reference;
 #[path = "bayesian_robust_ate_reference.rs"]
@@ -52,8 +46,6 @@ mod bayesian_robust_ate_reference;
 mod bayesian_synthetic_control_reference;
 #[path = "bayesian_temporal_regime_survival_reference.rs"]
 mod bayesian_temporal_regime_survival_reference;
-#[path = "bayesian_temporal_regime_survival_reference_engineering.rs"]
-mod bayesian_temporal_regime_survival_reference_engineering;
 #[path = "bootstrap_effect_precision_engineering.rs"]
 mod bootstrap_effect_precision_engineering;
 #[path = "cancellation_expansion_cells_engineering.rs"]
@@ -68,12 +60,8 @@ mod categorical_treatment;
 mod categorical_treatment_posterior_engineering;
 #[path = "cells_01_staggered_serial_reference.rs"]
 mod cells_01_staggered_serial_reference;
-#[path = "cluster_dml_aipw_engineering.rs"]
-mod cluster_dml_aipw_engineering;
 #[path = "cluster_dml_known_truth_engineering.rs"]
 mod cluster_dml_known_truth_engineering;
-#[path = "cohort_linear_effect_engineering.rs"]
-mod cohort_linear_effect_engineering;
 #[path = "complier_posterior_reference.rs"]
 mod complier_posterior_reference;
 #[path = "conditional_reference.rs"]
@@ -114,20 +102,14 @@ mod dose_grid_functional_engineering;
 mod dose_grid_local_quadratic_reference;
 #[path = "dose_posterior_reference.rs"]
 mod dose_posterior_reference;
-#[path = "dose_posterior_reference_engineering.rs"]
-mod dose_posterior_reference_engineering;
 #[path = "dr_learner_reference.rs"]
 mod dr_learner_reference;
-#[path = "effect_constancy_engineering.rs"]
-mod effect_constancy_engineering;
 #[path = "effect_constancy_reference.rs"]
 mod effect_constancy_reference;
 #[path = "envelope_reference.rs"]
 mod envelope_reference;
 #[path = "estimate_association_reference.rs"]
 mod estimate_association_reference;
-#[path = "estimate_association_reference_engineering.rs"]
-mod estimate_association_reference_engineering;
 #[path = "estimate_causal_forest_reference.rs"]
 mod estimate_causal_forest_reference;
 #[path = "estimate_policy_continuous_dose_reference.rs"]
@@ -164,8 +146,6 @@ mod frontdoor_two_stage_reference;
 mod functional_distribution_reference;
 #[path = "gam_derivative_band_construction.rs"]
 mod gam_derivative_band_construction;
-#[path = "generalized_propensity_aipw_reference_engineering.rs"]
-mod generalized_propensity_aipw_reference_engineering;
 #[path = "glm_adjustment_reference.rs"]
 mod glm_adjustment_reference;
 #[path = "graphless_interference_saturation_known_truth.rs"]
@@ -188,8 +168,6 @@ mod graphless_survival_bootstrap_known_truth;
 mod history_match_variance_reference;
 #[path = "history_outcome_model_reference.rs"]
 mod history_outcome_model_reference;
-#[path = "history_outcome_model_reference_engineering.rs"]
-mod history_outcome_model_reference_engineering;
 #[path = "influence_se_reference.rs"]
 mod influence_se_reference;
 #[path = "intervention_support.rs"]

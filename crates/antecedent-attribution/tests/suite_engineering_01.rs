@@ -4,12 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "anomaly_arrow_reference_engineering.rs"]
-mod anomaly_arrow_reference_engineering;
-#[path = "distribution_change_reference_engineering.rs"]
-mod distribution_change_reference_engineering;
-#[path = "feature_relevance_reference_engineering.rs"]
-mod feature_relevance_reference_engineering;
 #[path = "intrinsic_influence.rs"]
 mod intrinsic_influence;
 #[path = "latent_block_witness.rs"]

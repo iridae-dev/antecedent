@@ -17,6 +17,10 @@
 use std::sync::Arc;
 
 use antecedent_contract::bridge::{
+    AnalyticLaw, AssumptionKind, MappingUncertainty, TrialEffectPair, TrialLevelValidation,
+    nonlinear_expectation,
+};
+use antecedent_contract::bridge::{
     BridgeAssumption, BridgeContract, BridgeEndpoint, BridgeKind, BridgeMapping, BridgeScope,
     BridgeSource, NonlinearMap, QuantityClass, SourceMappingDependence, ValueKind,
     derive_bridged_claim_propagating,
@@ -227,4 +231,147 @@ fn rogan_gladen_inversion_and_forward_map_match_the_exact_reference_with_rate_va
             &format!("{name} forward variance"),
         );
     }
+}
+
+fn assumption(id: &str, kind: AssumptionKind) -> BridgeAssumption {
+    BridgeAssumption {
+        id: id.into(),
+        kind,
+        statement: format!("{id} holds"),
+        evidence: Some("study:fixture".into()),
+    }
+}
+
+fn dependence(covariance: f64) -> SourceMappingDependence {
+    if covariance == 0.0 {
+        SourceMappingDependence::Independent { evidence: "disjoint-samples".into() }
+    } else {
+        SourceMappingDependence::SlopeCovariance { covariance, evidence: "joint-study".into() }
+    }
+}
+
+#[test]
+fn trial_level_fit_range_and_mean_line_variance_match_the_exact_reference() {
+    for f in lines("trial") {
+        let name = f[1];
+        let (x0, se, cov) = (num(&f, 2), num(&f, 3), num(&f, 4));
+        let trials: Vec<TrialEffectPair> = f[f.len() - 1]
+            .split(',')
+            .map(|p| {
+                let (x, y) = p.split_once(':').unwrap();
+                TrialEffectPair {
+                    surrogate_effect: x.parse().unwrap(),
+                    terminal_effect: y.parse().unwrap(),
+                }
+            })
+            .collect();
+        let source_q =
+            quantity("trial:biomarker", "mmol_per_l", "average_effect", "adults", "do(t=1)");
+        let contract = BridgeContract {
+            kind: BridgeKind::SurrogateTerminalOutcome,
+            source: endpoint(source_q.clone(), QuantityClass::SurrogateEndpoint),
+            target: endpoint(
+                quantity("trial:survival", "log_hazard", "average_effect", "adults", "do(t=1)"),
+                QuantityClass::TerminalOutcome,
+            ),
+            source_value: ValueKind::Mean,
+            target_value: ValueKind::Mean,
+            evidence_scope: BridgeScope {
+                population_id: "adults".into(),
+                regime_id: "do(t=1)".into(),
+            },
+            mapping: BridgeMapping::TrialLevelLinear(TrialLevelValidation {
+                trials: trials.clone(),
+                min_trials: 3,
+                min_r_squared: 0.5,
+            }),
+            assumptions: vec![assumption("validation", AssumptionKind::SurrogateValidation)],
+            transport: None,
+            mapping_uncertainty: None,
+            source_dependence: Some(dependence(cov)),
+            estimand_bridge: None,
+        };
+        let bridged = propagate(&contract, &source_q, "mmol_per_l", x0, se, None);
+        let fit = bridged.fit.expect("fit");
+        // Slope and intercept are conditioned by the surrogate offset; the relative error of the
+        // centered two-pass sums stays well inside 1e-9 on every set.
+        close(fit.slope, num(&f, 5), 1e-9, &format!("{name} slope"));
+        close(fit.intercept, num(&f, 6), 1e-9, &format!("{name} intercept"));
+        close(fit.r_squared, num(&f, 7), 1e-9, &format!("{name} r2"));
+        close(bridged.value, num(&f, 8), 1e-9, &format!("{name} value"));
+        close(fit.surrogate_min, num(&f, 12), 0.0, &format!("{name} min"));
+        close(fit.surrogate_max, num(&f, 13), 0.0, &format!("{name} max"));
+        let propagation = bridged.propagation.as_ref().expect("propagation");
+        close(propagation.mean, num(&f, 9), 1e-9, &format!("{name} mean"));
+        close(propagation.variance, num(&f, 10), 1e-7, &format!("{name} variance"));
+        // The same line through a declared square map.
+        let squared =
+            propagate(&contract, &source_q, "mmol_per_l", x0, se, Some(NonlinearMap::Square));
+        let nonlinear = squared.propagation.unwrap().nonlinear.expect("square");
+        close(nonlinear.expectation, num(&f, 11), 1e-7, &format!("{name} E[x^2]"));
+    }
+}
+
+#[test]
+fn affine_propagation_matches_the_exact_variance_with_declared_dependence() {
+    for f in lines("affine") {
+        let name = f[1];
+        let (intercept, slope, x0, se) = (num(&f, 2), num(&f, 3), num(&f, 4), num(&f, 5));
+        let (va, vb, cab, cov) = (num(&f, 6), num(&f, 7), num(&f, 8), num(&f, 9));
+        let source_q = quantity("survey:intent", "probability", "uptake", "panel", "observational");
+        let contract = BridgeContract {
+            kind: BridgeKind::PreferenceRealizedBehavior,
+            source: endpoint(source_q.clone(), QuantityClass::StatedPreference),
+            target: endpoint(
+                quantity("behavior:uptake", "probability", "uptake", "panel", "observational"),
+                QuantityClass::RealizedBehavior,
+            ),
+            source_value: ValueKind::Mean,
+            target_value: ValueKind::Mean,
+            evidence_scope: BridgeScope {
+                population_id: "panel".into(),
+                regime_id: "observational".into(),
+            },
+            mapping: BridgeMapping::Affine { intercept, slope },
+            assumptions: vec![assumption("linkage", AssumptionKind::BehavioralLinkage)],
+            transport: None,
+            mapping_uncertainty: Some(MappingUncertainty {
+                id: "calibration".into(),
+                intercept_variance: va,
+                slope_variance: vb,
+                intercept_slope_covariance: cab,
+            }),
+            source_dependence: Some(dependence(cov)),
+            estimand_bridge: None,
+        };
+        let bridged = propagate(&contract, &source_q, "probability", x0, se, None);
+        close(bridged.value, num(&f, 10), 1e-12, &format!("{name} value"));
+        let propagation = bridged.propagation.as_ref().expect("propagation");
+        close(propagation.mean, num(&f, 11), 1e-12, &format!("{name} mean"));
+        close(propagation.variance, num(&f, 12), 1e-9, &format!("{name} variance"));
+        let squared =
+            propagate(&contract, &source_q, "probability", x0, se, Some(NonlinearMap::Square));
+        close(
+            squared.propagation.unwrap().nonlinear.unwrap().expectation,
+            num(&f, 13),
+            1e-9,
+            &format!("{name} E[x^2]"),
+        );
+    }
+}
+
+#[test]
+fn the_exponential_map_uses_the_normal_mgf_and_is_refused_for_a_two_moment_law() {
+    let normal = AnalyticLaw::Normal { mean: 0.4, variance: 0.09 };
+    let moment = nonlinear_expectation(NonlinearMap::Exponential, &normal).unwrap();
+    // exp(mu + sigma^2 / 2) with mu = 0.4 and sigma^2 = 0.09.
+    close(moment.expectation, (0.4_f64 + 0.045).exp(), 1e-14, "mgf");
+    close(moment.map_of_mean, 0.4_f64.exp(), 1e-14, "map of mean");
+    let two = AnalyticLaw::SecondMoment { mean: 0.4, variance: 0.09 };
+    assert!(nonlinear_expectation(NonlinearMap::Exponential, &two).is_err());
+    let square = nonlinear_expectation(NonlinearMap::Square, &two).unwrap();
+    close(square.expectation, 0.16 + 0.09, 1e-14, "square");
+    assert!(
+        nonlinear_expectation(NonlinearMap::Square, &AnalyticLaw::MeanOnly { mean: 1.0 }).is_err()
+    );
 }

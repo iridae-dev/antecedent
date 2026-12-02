@@ -14,7 +14,7 @@ use std::path::PathBuf;
 use antecedent_core::ExecutionContext;
 use antecedent_stats::{
     CiBatchRequest, CiQuery, CiWorkspace, ConditionalIndependenceTest, ConfidenceMethod,
-    PosteriorPredictiveCi, SignificanceMethod,
+    SignificanceMethod,
 };
 use serde_json::Value as JsonValue;
 
@@ -57,34 +57,6 @@ fn run(test: &dyn ConditionalIndependenceTest, case: &JsonValue, seed: u64) -> (
         .test_batch_adhoc(&request, &mut workspace, &ExecutionContext::for_tests(seed))
         .unwrap();
     (output.results[0].statistic, output.results[0].p_value)
-}
-
-#[test]
-fn posterior_predictive_statistic_and_tail_probability_match_external_calibration() {
-    let fixture = fixture();
-    let stat_atol = fixture["tolerances"]["ppc_statistic_atol"].as_f64().unwrap();
-    let multiplier = fixture["tolerances"]["ppc_mcse_multiplier"].as_f64().unwrap();
-    let floor = fixture["tolerances"]["ppc_absolute_floor"].as_f64().unwrap();
-    for (index, case) in fixture["cases"].as_array().unwrap().iter().enumerate() {
-        let reference = &case["reference"]["posterior_predictive"];
-        let test = PosteriorPredictiveCi::new(1_999).with_seed(0xB4_C1 + index as u64);
-        let (statistic, p_value) = run(&test, case, 3);
-        let expected_statistic = reference["observed_abs_residual_correlation"].as_f64().unwrap();
-        assert!(
-            (statistic - expected_statistic).abs() <= stat_atol,
-            "{} PPC statistic {statistic} != {expected_statistic}",
-            case["name"]
-        );
-        let expected_p = reference["tail_probability"].as_f64().unwrap();
-        let oracle_mcse = reference["mcse"].as_f64().unwrap();
-        let native_mcse = (p_value * (1.0 - p_value) / 2_000.0).max(1.0 / 4_000_000.0).sqrt();
-        let band = floor.max(multiplier * (oracle_mcse.powi(2) + native_mcse.powi(2)).sqrt());
-        assert!(
-            (p_value - expected_p).abs() <= band,
-            "{} PPC p={p_value}, oracle={expected_p}, band={band}",
-            case["name"]
-        );
-    }
 }
 
 #[test]

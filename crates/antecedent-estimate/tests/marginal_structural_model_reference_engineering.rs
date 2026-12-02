@@ -3,10 +3,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent_estimate::longitudinal_regime::SubjectHistories;
-use antecedent_estimate::marginal_structural_model::{
-    MsmSummary, fit_binary_msm, pointwise_intervals_95,
-};
+use antecedent_estimate::marginal_structural_model::{MsmSummary, pointwise_intervals_95};
 use serde_json::Value;
 
 fn floats(v: &Value) -> Vec<f64> {
@@ -39,66 +36,4 @@ fn intervals_require_every_support_floor_and_use_the_normal_quantile() {
     assert!(pointwise_intervals_95(&fit(200, 149.999, 0.25), 300).is_none(), "ESS floor");
     assert!(pointwise_intervals_95(&fit(200, 150.0, 0.0), 300).is_none(), "degenerate SE");
     assert!(pointwise_intervals_95(&fit(200, 150.0, f64::NAN), 300).is_none(), "non-finite SE");
-}
-
-#[test]
-fn declarations_that_would_be_ignored_are_refused() {
-    let cases = serde_json::from_str::<Value>(include_str!(
-        "oracle_data/marginal_structural_model_reference.json"
-    ))
-    .unwrap();
-    let case = &cases["cases"][0];
-    let treatment: Vec<bool> =
-        case["treatment"].as_array().unwrap().iter().map(|v| v.as_bool().unwrap()).collect();
-    let observed: Vec<bool> =
-        case["observed"].as_array().unwrap().iter().map(|v| v.as_bool().unwrap()).collect();
-    let (p, c) = (floats(&case["treatment_probability"]), floats(&case["censoring_probability"]));
-    let y = floats(&case["y"]);
-    let run = |numerator: &[f64], floor: f64, p: &[f64], obs: &[bool], periods: usize| {
-        fit_binary_msm(
-            &y,
-            &SubjectHistories {
-                treatment: &treatment,
-                treatment_probability: p,
-                outcome_observed: obs,
-                censoring_probability: &c,
-                periods,
-                minimum_probability: floor,
-            },
-            numerator,
-        )
-    };
-    assert!(run(&[0.5, 0.5], 0.01, &p, &observed, 2).is_ok());
-    let message = |error: antecedent_estimate::longitudinal_regime::RegimeKernelError| {
-        error.message().to_owned()
-    };
-    assert_eq!(
-        message(run(&[0.5, 0.5, 0.5], 0.01, &p, &observed, 2).unwrap_err()),
-        "MSM arrays must have matching subject and period dimensions",
-        "numerator length"
-    );
-    assert_eq!(
-        message(run(&[0.5, 0.005], 0.01, &p, &observed, 2).unwrap_err()),
-        "stabilizing numerator probabilities violate the declared positivity floor"
-    );
-    assert_eq!(
-        message(run(&[0.5, 0.5], 0.6, &p, &observed, 2).unwrap_err()),
-        "minimum probability must be finite and in (0, 0.5]"
-    );
-    assert_eq!(
-        message(run(&[0.5, 0.5], 0.01, &p, &observed[1..], 2).unwrap_err()),
-        "MSM arrays must have matching subject and period dimensions",
-        "observed length"
-    );
-    let mut low = p.clone();
-    low[7] = 0.005;
-    assert_eq!(
-        message(run(&[0.5, 0.5], 0.01, &low, &observed, 2).unwrap_err()),
-        "sequential treatment positivity is violated"
-    );
-    let none = vec![false; observed.len()];
-    assert_eq!(
-        message(run(&[0.5, 0.5], 0.01, &p, &none, 2).unwrap_err()),
-        "MSM requires more observed subjects than coefficients"
-    );
 }

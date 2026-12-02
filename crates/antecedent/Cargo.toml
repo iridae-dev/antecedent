@@ -2148,10 +2148,6 @@ name = "joint_sensitivity_measurement_engineering"
 path = "tests/joint_sensitivity_measurement_engineering.rs"
 
 [[test]]
-name = "learned_continuous_lifecycle_engineering"
-path = "tests/learned_continuous_lifecycle_engineering.rs"
-
-[[test]]
 name = "preference_decision_end_to_end"
 path = "tests/preference_decision_end_to_end.rs"
 

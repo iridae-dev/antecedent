@@ -30,8 +30,6 @@ mod matching_ties;
 mod measurement_exposure_reference;
 #[path = "measurement_models_engineering.rs"]
 mod measurement_models_engineering;
-#[path = "mechanism_discrepancy_engineering.rs"]
-mod mechanism_discrepancy_engineering;
 #[path = "mechanism_discrepancy_measurement_engineering.rs"]
 mod mechanism_discrepancy_measurement_engineering;
 #[path = "mechanism_discrepancy_reference.rs"]
@@ -44,8 +42,6 @@ mod multiple_imputation_dynamics;
 mod multiple_imputation_engineering;
 #[path = "multiple_imputation_vector.rs"]
 mod multiple_imputation_vector;
-#[path = "mz_transport_execution_engineering.rs"]
-mod mz_transport_execution_engineering;
 #[path = "mz_transport_interval_construction.rs"]
 mod mz_transport_interval_construction;
 #[path = "nested_markov_binary.rs"]
@@ -56,20 +52,14 @@ mod nested_markov_fisher_reference;
 mod nested_markov_uncertainty_engineering;
 #[path = "neyman_randomization_enumeration.rs"]
 mod neyman_randomization_enumeration;
-#[path = "neyman_randomization_enumeration_engineering.rs"]
-mod neyman_randomization_enumeration_engineering;
 #[path = "nonlinear_mediation.rs"]
 mod nonlinear_mediation;
 #[path = "nonlinear_mediation_reference.rs"]
 mod nonlinear_mediation_reference;
-#[path = "observation_recovery_execution_engineering.rs"]
-mod observation_recovery_execution_engineering;
 #[path = "observational_policy_value.rs"]
 mod observational_policy_value;
 #[path = "observational_survival_effects.rs"]
 mod observational_survival_effects;
-#[path = "ordered_response_recovery_chain_truth_engineering.rs"]
-mod ordered_response_recovery_chain_truth_engineering;
 #[path = "overlap_reference.rs"]
 mod overlap_reference;
 #[path = "penalized_aipw_engineering.rs"]
@@ -78,8 +68,6 @@ mod penalized_aipw_engineering;
 mod policy_value_posterior_reference;
 #[path = "policy_value_reference.rs"]
 mod policy_value_reference;
-#[path = "policy_value_reference_engineering.rs"]
-mod policy_value_reference_engineering;
 #[path = "population_aipw.rs"]
 mod population_aipw;
 #[path = "posterior_mean_linear.rs"]
@@ -128,8 +116,6 @@ mod responder_weighted_reference;
 mod sampled_count_validation;
 #[path = "sampling_weights_engineering.rs"]
 mod sampling_weights_engineering;
-#[path = "scenario_covariance_engineering.rs"]
-mod scenario_covariance_engineering;
 #[path = "scenario_invariance_report.rs"]
 mod scenario_invariance_report;
 #[path = "score_posterior_interval_known_truth.rs"]
@@ -140,8 +126,6 @@ mod score_posterior_interval_known_truth_engineering;
 mod sequential_aipw_noisy_reference;
 #[path = "sequential_contrast_reference.rs"]
 mod sequential_contrast_reference;
-#[path = "shared_scenario_covariance_reference_engineering.rs"]
-mod shared_scenario_covariance_reference_engineering;
 #[path = "smoothed_dose_declared_reference.rs"]
 mod smoothed_dose_declared_reference;
 #[path = "staggered_did_reference.rs"]
@@ -174,8 +158,6 @@ mod temporal_design_excursion_bayesian_bootstrap_reference;
 mod temporal_design_excursion_bayesian_bootstrap_reference_engineering;
 #[path = "temporal_design_excursion_reference.rs"]
 mod temporal_design_excursion_reference;
-#[path = "temporal_initial_state_engineering.rs"]
-mod temporal_initial_state_engineering;
 #[path = "temporal_linear_adjustment_reference.rs"]
 mod temporal_linear_adjustment_reference;
 #[path = "temporal_linear_predictor_reference.rs"]
@@ -198,8 +180,6 @@ mod temporal_regime_survival_reference;
 mod temporal_response_gcomp_reference;
 #[path = "temporal_sequential_reference.rs"]
 mod temporal_sequential_reference;
-#[path = "temporal_transport_execution_engineering.rs"]
-mod temporal_transport_execution_engineering;
 #[path = "transport_design_reference.rs"]
 mod transport_design_reference;
 #[path = "transport_response_grid_reference.rs"]

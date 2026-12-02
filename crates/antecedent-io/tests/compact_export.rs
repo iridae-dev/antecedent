@@ -5,6 +5,7 @@ use antecedent_io::compact_export::{
     CompactExport, ExportInput, ExportQuery, ExportSpec, InputSupport, TermSpec,
 };
 use antecedent_io::quantity_wire::ScientificQuantityWire;
+use serde_json::Value;
 
 fn quantity(id: &str, role: &str, units: &str) -> ScientificQuantityWire {
     ScientificQuantityWire {
@@ -74,6 +75,83 @@ fn compact_quadratic_point_and_se_match_hand_values() {
     let at_ten = export.evaluate(&x_query(10.0)).unwrap();
     approx(at_ten.point, -29.0);
     assert!((at_ten.model_based_se - 2.154_065_922_853_802).abs() < 1e-9);
+}
+
+fn reference_floats(v: &Value) -> Vec<f64> {
+    v.as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).collect()
+}
+
+fn reference_terms(v: &Value) -> Vec<TermSpec> {
+    v.as_array()
+        .unwrap()
+        .iter()
+        .map(|t| match t["kind"].as_str().unwrap() {
+            "intercept" => TermSpec::Intercept,
+            "linear" => TermSpec::Linear { quantity: t["quantity"].as_str().unwrap().into() },
+            "power" => TermSpec::Power {
+                quantity: t["quantity"].as_str().unwrap().into(),
+                degree: u32::try_from(t["degree"].as_u64().unwrap()).expect("fixture value fits"),
+            },
+            _ => TermSpec::OneHot {
+                quantity: t["quantity"].as_str().unwrap().into(),
+                level: t["level"].as_str().unwrap().into(),
+            },
+        })
+        .collect()
+}
+
+fn reference_spec(case: &Value) -> ExportSpec {
+    let with_levels = case["queries"][0]["g"].is_string();
+    let mut inputs = vec![ExportInput {
+        quantity: quantity("x", "treatment", "mg"),
+        support: InputSupport::Range { lo: 0.0, hi: 10.0 },
+    }];
+    if with_levels {
+        inputs.push(ExportInput {
+            quantity: quantity("g", "covariate", "category"),
+            support: InputSupport::Levels { levels: vec!["a".into(), "b".into(), "c".into()] },
+        });
+    }
+    ExportSpec {
+        response: quantity("y", "outcome", "mmHg"),
+        inputs,
+        terms: reference_terms(&case["terms"]),
+        coefficients: reference_floats(&case["coefficients"]),
+        covariance: reference_floats(&case["covariance"]),
+        mask: vec![],
+    }
+}
+
+#[test]
+fn compact_point_and_se_equal_the_exact_rational_quadratic_form() {
+    let cases: Vec<Value> =
+        serde_json::from_str(include_str!("oracle_data/compact_export_reference.json")).unwrap();
+    assert_eq!(cases.len(), 2);
+    let mut checked = 0;
+    for case in &cases {
+        let export = CompactExport::build(reference_spec(case)).unwrap();
+        for q in case["queries"].as_array().unwrap() {
+            let mut query = ExportQuery::new().with_number("x", q["x"].as_f64().unwrap());
+            if let Some(level) = q["g"].as_str() {
+                query = query.with_level("g", level);
+            }
+            let got = export.evaluate(&query).unwrap();
+            let (point, se) = (q["point"].as_f64().unwrap(), q["se"].as_f64().unwrap());
+            let name = case["name"].as_str().unwrap();
+            assert!(
+                (got.point - point).abs() <= 1e-12 * point.abs().max(1.0),
+                "{name} point {} vs {point}",
+                got.point
+            );
+            assert!(
+                (got.model_based_se - se).abs() <= 1e-10 * se.max(1e-3),
+                "{name} se {} vs {se}",
+                got.model_based_se
+            );
+            checked += 1;
+        }
+    }
+    assert_eq!(checked, 6 + 18);
 }
 
 // Exact rational reference: `oracle_data/compact_export_reference.py` evaluates f(x) = b'phi(x)
