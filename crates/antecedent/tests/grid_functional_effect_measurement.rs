@@ -820,54 +820,36 @@ fn ps_coverage(test: &'static str, family: u64, class: &str, mode: Mode, variant
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/explicit/Frequentist/cheap all_observed.point_accuracy cov.path_specific_effect.cpdag.frequentist.none.l95.path_specific_dag_given_frequentist_coverage.v2_validation_cheap"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/accepted/Frequentist/cheap all_observed cov.path_specific_effect.cpdag.frequentist.bootstrap_se.l95.path_specific_dag_given_frequentist_coverage.v2_validation_cheap.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/accepted/Frequentist/cheap all_observed.point_accuracy cov.path_specific_effect.cpdag.frequentist.none.l95.path_specific_dag_given_frequentist_coverage.v2_validation_cheap.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/graph_posterior/Frequentist/cheap all_observed cov.path_specific_effect.cpdag.frequentist.bootstrap_se.l95.path_specific_dag_given_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/graph_posterior/Frequentist/cheap all_observed.point_accuracy cov.path_specific_effect.cpdag.frequentist.none.l95.path_specific_dag_given_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/explicit/Frequentist/full all_observed cov.path_specific_effect.cpdag.frequentist.bootstrap_se.l95.path_specific_dag_given_frequentist_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/explicit/Frequentist/full all_observed.point_accuracy cov.path_specific_effect.cpdag.frequentist.none.l95.path_specific_dag_given_frequentist_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/accepted/Frequentist/full all_observed cov.path_specific_effect.cpdag.frequentist.bootstrap_se.l95.path_specific_dag_given_frequentist_coverage.v2_validation_full.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/accepted/Frequentist/full all_observed.point_accuracy cov.path_specific_effect.cpdag.frequentist.none.l95.path_specific_dag_given_frequentist_coverage.v2_validation_full.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/graph_posterior/Frequentist/full all_observed cov.path_specific_effect.cpdag.frequentist.bootstrap_se.l95.path_specific_dag_given_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/graph_posterior/Frequentist/full all_observed.point_accuracy cov.path_specific_effect.cpdag.frequentist.none.l95.path_specific_dag_given_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/explicit/Frequentist/none all_observed cov.path_specific_effect.cpdag.frequentist.bootstrap_se.l95.path_specific_dag_given_frequentist_coverage.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/explicit/Frequentist/none all_observed.point_accuracy cov.path_specific_effect.cpdag.frequentist.none.l95.path_specific_dag_given_frequentist_coverage.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/accepted/Frequentist/none all_observed cov.path_specific_effect.cpdag.frequentist.bootstrap_se.l95.path_specific_dag_given_frequentist_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/accepted/Frequentist/none all_observed.point_accuracy cov.path_specific_effect.cpdag.frequentist.none.l95.path_specific_dag_given_frequentist_coverage.v2_validation_none.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/graph_posterior/Frequentist/none all_observed cov.path_specific_effect.cpdag.frequentist.bootstrap_se.l95.path_specific_dag_given_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/graph_posterior/Frequentist/none all_observed.point_accuracy cov.path_specific_effect.cpdag.frequentist.none.l95.path_specific_dag_given_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/explicit/Frequentist/cheap all_observed cov.path_specific_effect.dag.frequentist.bootstrap_se.l95.path_specific_dag_given_frequentist_coverage.v2_validation_cheap"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/explicit/Frequentist/cheap all_observed.point_accuracy cov.path_specific_effect.dag.frequentist.none.l95.path_specific_dag_given_frequentist_coverage.v2_validation_cheap"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/accepted/Frequentist/cheap all_observed cov.path_specific_effect.dag.frequentist.bootstrap_se.l95.path_specific_dag_given_frequentist_coverage.v2_validation_cheap.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/accepted/Frequentist/cheap all_observed.point_accuracy cov.path_specific_effect.dag.frequentist.none.l95.path_specific_dag_given_frequentist_coverage.v2_validation_cheap.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/graph_posterior/Frequentist/cheap all_observed cov.path_specific_effect.dag.frequentist.bootstrap_se.l95.path_specific_dag_given_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/graph_posterior/Frequentist/cheap all_observed.point_accuracy cov.path_specific_effect.dag.frequentist.none.l95.path_specific_dag_given_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/explicit/Frequentist/full all_observed cov.path_specific_effect.dag.frequentist.bootstrap_se.l95.path_specific_dag_given_frequentist_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/explicit/Frequentist/full all_observed.point_accuracy cov.path_specific_effect.dag.frequentist.none.l95.path_specific_dag_given_frequentist_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/accepted/Frequentist/full all_observed cov.path_specific_effect.dag.frequentist.bootstrap_se.l95.path_specific_dag_given_frequentist_coverage.v2_validation_full.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/accepted/Frequentist/full all_observed.point_accuracy cov.path_specific_effect.dag.frequentist.none.l95.path_specific_dag_given_frequentist_coverage.v2_validation_full.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/graph_posterior/Frequentist/full all_observed cov.path_specific_effect.dag.frequentist.bootstrap_se.l95.path_specific_dag_given_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/graph_posterior/Frequentist/full all_observed.point_accuracy cov.path_specific_effect.dag.frequentist.none.l95.path_specific_dag_given_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/accepted/Frequentist/none all_observed cov.path_specific_effect.dag.frequentist.bootstrap_se.l95.path_specific_dag_given_frequentist_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/accepted/Frequentist/none all_observed.point_accuracy cov.path_specific_effect.dag.frequentist.none.l95.path_specific_dag_given_frequentist_coverage.v2_validation_none.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/graph_posterior/Frequentist/none all_observed cov.path_specific_effect.dag.frequentist.bootstrap_se.l95.path_specific_dag_given_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/graph_posterior/Frequentist/none all_observed.point_accuracy cov.path_specific_effect.dag.frequentist.none.l95.path_specific_dag_given_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/explicit/Frequentist/cheap all_observed cov.path_specific_effect.pag.frequentist.bootstrap_se.l95.path_specific_dag_given_frequentist_coverage.v2_validation_cheap"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/explicit/Frequentist/cheap all_observed.point_accuracy cov.path_specific_effect.pag.frequentist.none.l95.path_specific_dag_given_frequentist_coverage.v2_validation_cheap"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/accepted/Frequentist/cheap all_observed cov.path_specific_effect.pag.frequentist.bootstrap_se.l95.path_specific_dag_given_frequentist_coverage.v2_validation_cheap.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/accepted/Frequentist/cheap all_observed.point_accuracy cov.path_specific_effect.pag.frequentist.none.l95.path_specific_dag_given_frequentist_coverage.v2_validation_cheap.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/graph_posterior/Frequentist/cheap all_observed cov.path_specific_effect.pag.frequentist.bootstrap_se.l95.path_specific_dag_given_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/graph_posterior/Frequentist/cheap all_observed.point_accuracy cov.path_specific_effect.pag.frequentist.none.l95.path_specific_dag_given_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/explicit/Frequentist/full all_observed cov.path_specific_effect.pag.frequentist.bootstrap_se.l95.path_specific_dag_given_frequentist_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/explicit/Frequentist/full all_observed.point_accuracy cov.path_specific_effect.pag.frequentist.none.l95.path_specific_dag_given_frequentist_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/accepted/Frequentist/full all_observed cov.path_specific_effect.pag.frequentist.bootstrap_se.l95.path_specific_dag_given_frequentist_coverage.v2_validation_full.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/accepted/Frequentist/full all_observed.point_accuracy cov.path_specific_effect.pag.frequentist.none.l95.path_specific_dag_given_frequentist_coverage.v2_validation_full.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/graph_posterior/Frequentist/full all_observed cov.path_specific_effect.pag.frequentist.bootstrap_se.l95.path_specific_dag_given_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/graph_posterior/Frequentist/full all_observed.point_accuracy cov.path_specific_effect.pag.frequentist.none.l95.path_specific_dag_given_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/explicit/Frequentist/none all_observed cov.path_specific_effect.pag.frequentist.bootstrap_se.l95.path_specific_dag_given_frequentist_coverage.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/explicit/Frequentist/none all_observed.point_accuracy cov.path_specific_effect.pag.frequentist.none.l95.path_specific_dag_given_frequentist_coverage.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/accepted/Frequentist/none all_observed cov.path_specific_effect.pag.frequentist.bootstrap_se.l95.path_specific_dag_given_frequentist_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/accepted/Frequentist/none all_observed.point_accuracy cov.path_specific_effect.pag.frequentist.none.l95.path_specific_dag_given_frequentist_coverage.v2_validation_none.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/graph_posterior/Frequentist/none all_observed cov.path_specific_effect.pag.frequentist.bootstrap_se.l95.path_specific_dag_given_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/graph_posterior/Frequentist/none all_observed.point_accuracy cov.path_specific_effect.pag.frequentist.none.l95.path_specific_dag_given_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn path_specific_dag_given_frequentist_coverage() {
@@ -899,33 +881,69 @@ fn path_specific_dag_given_frequentist_coverage() {
                 &PS_GIVEN,
             );
         }
-        {
-            ps_coverage(
-                "path_specific_dag_given_frequentist_coverage",
-                0xFE10_0000,
-                "Dag",
-                Mode::Frequentist,
-                &PS_POSTERIOR,
-            );
-        }
-        {
-            ps_coverage(
-                "path_specific_dag_given_frequentist_coverage",
-                0xFE10_0000,
-                "Cpdag",
-                Mode::Frequentist,
-                &PS_POSTERIOR,
-            );
-        }
-        {
-            ps_coverage(
-                "path_specific_dag_given_frequentist_coverage",
-                0xFE10_0000,
-                "Pag",
-                Mode::Frequentist,
-                &PS_POSTERIOR,
-            );
-        }
+    });
+}
+
+#[doc = "antecedent-measurement-group 2472 grid"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/graph_posterior/Frequentist/cheap all_observed cov.path_specific_effect.dag.frequentist.bootstrap_se.l95.path_specific_dag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/graph_posterior/Frequentist/cheap all_observed.point_accuracy cov.path_specific_effect.dag.frequentist.none.l95.path_specific_dag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/graph_posterior/Frequentist/full all_observed cov.path_specific_effect.dag.frequentist.bootstrap_se.l95.path_specific_dag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/graph_posterior/Frequentist/full all_observed.point_accuracy cov.path_specific_effect.dag.frequentist.none.l95.path_specific_dag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/graph_posterior/Frequentist/none all_observed cov.path_specific_effect.dag.frequentist.bootstrap_se.l95.path_specific_dag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/graph_posterior/Frequentist/none all_observed.point_accuracy cov.path_specific_effect.dag.frequentist.none.l95.path_specific_dag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn path_specific_dag_graph_posterior_frequentist_coverage() {
+    sharing_base(|| {
+        ps_coverage(
+            "path_specific_dag_graph_posterior_frequentist_coverage",
+            0xFE10_0400,
+            "Dag",
+            Mode::Frequentist,
+            &PS_POSTERIOR,
+        );
+    });
+}
+
+#[doc = "antecedent-measurement-group 2473 grid"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/graph_posterior/Frequentist/cheap all_observed cov.path_specific_effect.cpdag.frequentist.bootstrap_se.l95.path_specific_cpdag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/graph_posterior/Frequentist/cheap all_observed.point_accuracy cov.path_specific_effect.cpdag.frequentist.none.l95.path_specific_cpdag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/graph_posterior/Frequentist/full all_observed cov.path_specific_effect.cpdag.frequentist.bootstrap_se.l95.path_specific_cpdag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/graph_posterior/Frequentist/full all_observed.point_accuracy cov.path_specific_effect.cpdag.frequentist.none.l95.path_specific_cpdag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/graph_posterior/Frequentist/none all_observed cov.path_specific_effect.cpdag.frequentist.bootstrap_se.l95.path_specific_cpdag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/graph_posterior/Frequentist/none all_observed.point_accuracy cov.path_specific_effect.cpdag.frequentist.none.l95.path_specific_cpdag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn path_specific_cpdag_graph_posterior_frequentist_coverage() {
+    sharing_base(|| {
+        ps_coverage(
+            "path_specific_cpdag_graph_posterior_frequentist_coverage",
+            0xFE10_0401,
+            "Cpdag",
+            Mode::Frequentist,
+            &PS_POSTERIOR,
+        );
+    });
+}
+
+#[doc = "antecedent-measurement-group 2474 grid"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/graph_posterior/Frequentist/cheap all_observed cov.path_specific_effect.pag.frequentist.bootstrap_se.l95.path_specific_pag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/graph_posterior/Frequentist/cheap all_observed.point_accuracy cov.path_specific_effect.pag.frequentist.none.l95.path_specific_pag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/graph_posterior/Frequentist/full all_observed cov.path_specific_effect.pag.frequentist.bootstrap_se.l95.path_specific_pag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/graph_posterior/Frequentist/full all_observed.point_accuracy cov.path_specific_effect.pag.frequentist.none.l95.path_specific_pag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/graph_posterior/Frequentist/none all_observed cov.path_specific_effect.pag.frequentist.bootstrap_se.l95.path_specific_pag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/graph_posterior/Frequentist/none all_observed.point_accuracy cov.path_specific_effect.pag.frequentist.none.l95.path_specific_pag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn path_specific_pag_graph_posterior_frequentist_coverage() {
+    sharing_base(|| {
+        ps_coverage(
+            "path_specific_pag_graph_posterior_frequentist_coverage",
+            0xFE10_0402,
+            "Pag",
+            Mode::Frequentist,
+            &PS_POSTERIOR,
+        );
     });
 }
 
@@ -934,54 +952,36 @@ fn path_specific_dag_given_frequentist_coverage() {
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/explicit/Bayesian/cheap all_observed.point_accuracy cov.path_specific_effect.cpdag.bayesian.none.l95.path_specific_dag_given_bayesian_coverage.v2_validation_cheap"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/accepted/Bayesian/cheap all_observed cov.path_specific_effect.cpdag.bayesian.posterior_quantile.l95.path_specific_dag_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/accepted/Bayesian/cheap all_observed.point_accuracy cov.path_specific_effect.cpdag.bayesian.none.l95.path_specific_dag_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/graph_posterior/Bayesian/cheap all_observed cov.path_specific_effect.cpdag.bayesian.posterior_quantile.l95.path_specific_dag_given_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/graph_posterior/Bayesian/cheap all_observed.point_accuracy cov.path_specific_effect.cpdag.bayesian.none.l95.path_specific_dag_given_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/explicit/Bayesian/full all_observed cov.path_specific_effect.cpdag.bayesian.posterior_quantile.l95.path_specific_dag_given_bayesian_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/explicit/Bayesian/full all_observed.point_accuracy cov.path_specific_effect.cpdag.bayesian.none.l95.path_specific_dag_given_bayesian_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/accepted/Bayesian/full all_observed cov.path_specific_effect.cpdag.bayesian.posterior_quantile.l95.path_specific_dag_given_bayesian_coverage.v2_validation_full.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/accepted/Bayesian/full all_observed.point_accuracy cov.path_specific_effect.cpdag.bayesian.none.l95.path_specific_dag_given_bayesian_coverage.v2_validation_full.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/graph_posterior/Bayesian/full all_observed cov.path_specific_effect.cpdag.bayesian.posterior_quantile.l95.path_specific_dag_given_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/graph_posterior/Bayesian/full all_observed.point_accuracy cov.path_specific_effect.cpdag.bayesian.none.l95.path_specific_dag_given_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/explicit/Bayesian/none all_observed cov.path_specific_effect.cpdag.bayesian.posterior_quantile.l95.path_specific_dag_given_bayesian_coverage.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/explicit/Bayesian/none all_observed.point_accuracy cov.path_specific_effect.cpdag.bayesian.none.l95.path_specific_dag_given_bayesian_coverage.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/accepted/Bayesian/none all_observed cov.path_specific_effect.cpdag.bayesian.posterior_quantile.l95.path_specific_dag_given_bayesian_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/accepted/Bayesian/none all_observed.point_accuracy cov.path_specific_effect.cpdag.bayesian.none.l95.path_specific_dag_given_bayesian_coverage.v2_validation_none.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/graph_posterior/Bayesian/none all_observed cov.path_specific_effect.cpdag.bayesian.posterior_quantile.l95.path_specific_dag_given_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/graph_posterior/Bayesian/none all_observed.point_accuracy cov.path_specific_effect.cpdag.bayesian.none.l95.path_specific_dag_given_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/explicit/Bayesian/cheap all_observed cov.path_specific_effect.dag.bayesian.posterior_quantile.l95.path_specific_dag_given_bayesian_coverage.v2_validation_cheap"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/explicit/Bayesian/cheap all_observed.point_accuracy cov.path_specific_effect.dag.bayesian.none.l95.path_specific_dag_given_bayesian_coverage.v2_validation_cheap"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/accepted/Bayesian/cheap all_observed cov.path_specific_effect.dag.bayesian.posterior_quantile.l95.path_specific_dag_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/accepted/Bayesian/cheap all_observed.point_accuracy cov.path_specific_effect.dag.bayesian.none.l95.path_specific_dag_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/graph_posterior/Bayesian/cheap all_observed cov.path_specific_effect.dag.bayesian.posterior_quantile.l95.path_specific_dag_given_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/graph_posterior/Bayesian/cheap all_observed.point_accuracy cov.path_specific_effect.dag.bayesian.none.l95.path_specific_dag_given_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/explicit/Bayesian/full all_observed cov.path_specific_effect.dag.bayesian.posterior_quantile.l95.path_specific_dag_given_bayesian_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/explicit/Bayesian/full all_observed.point_accuracy cov.path_specific_effect.dag.bayesian.none.l95.path_specific_dag_given_bayesian_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/accepted/Bayesian/full all_observed cov.path_specific_effect.dag.bayesian.posterior_quantile.l95.path_specific_dag_given_bayesian_coverage.v2_validation_full.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/accepted/Bayesian/full all_observed.point_accuracy cov.path_specific_effect.dag.bayesian.none.l95.path_specific_dag_given_bayesian_coverage.v2_validation_full.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/graph_posterior/Bayesian/full all_observed cov.path_specific_effect.dag.bayesian.posterior_quantile.l95.path_specific_dag_given_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/graph_posterior/Bayesian/full all_observed.point_accuracy cov.path_specific_effect.dag.bayesian.none.l95.path_specific_dag_given_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/accepted/Bayesian/none all_observed cov.path_specific_effect.dag.bayesian.posterior_quantile.l95.path_specific_dag_given_bayesian_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/accepted/Bayesian/none all_observed.point_accuracy cov.path_specific_effect.dag.bayesian.none.l95.path_specific_dag_given_bayesian_coverage.v2_validation_none.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/graph_posterior/Bayesian/none all_observed cov.path_specific_effect.dag.bayesian.posterior_quantile.l95.path_specific_dag_given_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/graph_posterior/Bayesian/none all_observed.point_accuracy cov.path_specific_effect.dag.bayesian.none.l95.path_specific_dag_given_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/explicit/Bayesian/cheap all_observed cov.path_specific_effect.pag.bayesian.posterior_quantile.l95.path_specific_dag_given_bayesian_coverage.v2_validation_cheap"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/explicit/Bayesian/cheap all_observed.point_accuracy cov.path_specific_effect.pag.bayesian.none.l95.path_specific_dag_given_bayesian_coverage.v2_validation_cheap"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/accepted/Bayesian/cheap all_observed cov.path_specific_effect.pag.bayesian.posterior_quantile.l95.path_specific_dag_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/accepted/Bayesian/cheap all_observed.point_accuracy cov.path_specific_effect.pag.bayesian.none.l95.path_specific_dag_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/graph_posterior/Bayesian/cheap all_observed cov.path_specific_effect.pag.bayesian.posterior_quantile.l95.path_specific_dag_given_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/graph_posterior/Bayesian/cheap all_observed.point_accuracy cov.path_specific_effect.pag.bayesian.none.l95.path_specific_dag_given_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/explicit/Bayesian/full all_observed cov.path_specific_effect.pag.bayesian.posterior_quantile.l95.path_specific_dag_given_bayesian_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/explicit/Bayesian/full all_observed.point_accuracy cov.path_specific_effect.pag.bayesian.none.l95.path_specific_dag_given_bayesian_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/accepted/Bayesian/full all_observed cov.path_specific_effect.pag.bayesian.posterior_quantile.l95.path_specific_dag_given_bayesian_coverage.v2_validation_full.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/accepted/Bayesian/full all_observed.point_accuracy cov.path_specific_effect.pag.bayesian.none.l95.path_specific_dag_given_bayesian_coverage.v2_validation_full.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/graph_posterior/Bayesian/full all_observed cov.path_specific_effect.pag.bayesian.posterior_quantile.l95.path_specific_dag_given_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/graph_posterior/Bayesian/full all_observed.point_accuracy cov.path_specific_effect.pag.bayesian.none.l95.path_specific_dag_given_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/explicit/Bayesian/none all_observed cov.path_specific_effect.pag.bayesian.posterior_quantile.l95.path_specific_dag_given_bayesian_coverage.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/explicit/Bayesian/none all_observed.point_accuracy cov.path_specific_effect.pag.bayesian.none.l95.path_specific_dag_given_bayesian_coverage.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/accepted/Bayesian/none all_observed cov.path_specific_effect.pag.bayesian.posterior_quantile.l95.path_specific_dag_given_bayesian_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/accepted/Bayesian/none all_observed.point_accuracy cov.path_specific_effect.pag.bayesian.none.l95.path_specific_dag_given_bayesian_coverage.v2_validation_none.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/graph_posterior/Bayesian/none all_observed cov.path_specific_effect.pag.bayesian.posterior_quantile.l95.path_specific_dag_given_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/graph_posterior/Bayesian/none all_observed.point_accuracy cov.path_specific_effect.pag.bayesian.none.l95.path_specific_dag_given_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn path_specific_dag_given_bayesian_coverage() {
@@ -1013,33 +1013,69 @@ fn path_specific_dag_given_bayesian_coverage() {
                 &PS_GIVEN,
             );
         }
-        {
-            ps_coverage(
-                "path_specific_dag_given_bayesian_coverage",
-                0xFE10_0001,
-                "Dag",
-                Mode::Bayesian,
-                &PS_POSTERIOR,
-            );
-        }
-        {
-            ps_coverage(
-                "path_specific_dag_given_bayesian_coverage",
-                0xFE10_0001,
-                "Cpdag",
-                Mode::Bayesian,
-                &PS_POSTERIOR,
-            );
-        }
-        {
-            ps_coverage(
-                "path_specific_dag_given_bayesian_coverage",
-                0xFE10_0001,
-                "Pag",
-                Mode::Bayesian,
-                &PS_POSTERIOR,
-            );
-        }
+    });
+}
+
+#[doc = "antecedent-measurement-group 2475 grid"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/graph_posterior/Bayesian/cheap all_observed cov.path_specific_effect.dag.bayesian.posterior_quantile.l95.path_specific_dag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/graph_posterior/Bayesian/cheap all_observed.point_accuracy cov.path_specific_effect.dag.bayesian.none.l95.path_specific_dag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/graph_posterior/Bayesian/full all_observed cov.path_specific_effect.dag.bayesian.posterior_quantile.l95.path_specific_dag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/graph_posterior/Bayesian/full all_observed.point_accuracy cov.path_specific_effect.dag.bayesian.none.l95.path_specific_dag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/graph_posterior/Bayesian/none all_observed cov.path_specific_effect.dag.bayesian.posterior_quantile.l95.path_specific_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Dag/graph_posterior/Bayesian/none all_observed.point_accuracy cov.path_specific_effect.dag.bayesian.none.l95.path_specific_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn path_specific_dag_graph_posterior_bayesian_coverage() {
+    sharing_base(|| {
+        ps_coverage(
+            "path_specific_dag_graph_posterior_bayesian_coverage",
+            0xFE10_0403,
+            "Dag",
+            Mode::Bayesian,
+            &PS_POSTERIOR,
+        );
+    });
+}
+
+#[doc = "antecedent-measurement-group 2476 grid"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/graph_posterior/Bayesian/cheap all_observed cov.path_specific_effect.cpdag.bayesian.posterior_quantile.l95.path_specific_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/graph_posterior/Bayesian/cheap all_observed.point_accuracy cov.path_specific_effect.cpdag.bayesian.none.l95.path_specific_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/graph_posterior/Bayesian/full all_observed cov.path_specific_effect.cpdag.bayesian.posterior_quantile.l95.path_specific_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/graph_posterior/Bayesian/full all_observed.point_accuracy cov.path_specific_effect.cpdag.bayesian.none.l95.path_specific_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/graph_posterior/Bayesian/none all_observed cov.path_specific_effect.cpdag.bayesian.posterior_quantile.l95.path_specific_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Cpdag/graph_posterior/Bayesian/none all_observed.point_accuracy cov.path_specific_effect.cpdag.bayesian.none.l95.path_specific_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn path_specific_cpdag_graph_posterior_bayesian_coverage() {
+    sharing_base(|| {
+        ps_coverage(
+            "path_specific_cpdag_graph_posterior_bayesian_coverage",
+            0xFE10_0404,
+            "Cpdag",
+            Mode::Bayesian,
+            &PS_POSTERIOR,
+        );
+    });
+}
+
+#[doc = "antecedent-measurement-group 2477 grid"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/graph_posterior/Bayesian/cheap all_observed cov.path_specific_effect.pag.bayesian.posterior_quantile.l95.path_specific_pag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/graph_posterior/Bayesian/cheap all_observed.point_accuracy cov.path_specific_effect.pag.bayesian.none.l95.path_specific_pag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/graph_posterior/Bayesian/full all_observed cov.path_specific_effect.pag.bayesian.posterior_quantile.l95.path_specific_pag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/graph_posterior/Bayesian/full all_observed.point_accuracy cov.path_specific_effect.pag.bayesian.none.l95.path_specific_pag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/graph_posterior/Bayesian/none all_observed cov.path_specific_effect.pag.bayesian.posterior_quantile.l95.path_specific_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:PathSpecificEffect/Pag/graph_posterior/Bayesian/none all_observed.point_accuracy cov.path_specific_effect.pag.bayesian.none.l95.path_specific_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn path_specific_pag_graph_posterior_bayesian_coverage() {
+    sharing_base(|| {
+        ps_coverage(
+            "path_specific_pag_graph_posterior_bayesian_coverage",
+            0xFE10_0405,
+            "Pag",
+            Mode::Bayesian,
+            &PS_POSTERIOR,
+        );
     });
 }
 
@@ -1494,120 +1530,140 @@ fn mediation_temporal_admg_given_bayesian_coverage() {
 }
 
 #[doc = "antecedent-measurement-group 812 grid"]
-#[doc = "antecedent-measurement-assay matrix:MediationEffect/Admg/graph_posterior/Frequentist/cheap natural_direct.all_observed cov.mediation_effect.admg.frequentist.bootstrap_se.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:MediationEffect/Admg/graph_posterior/Frequentist/cheap natural_direct.all_observed.point_accuracy cov.mediation_effect.admg.frequentist.none.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:MediationEffect/Admg/graph_posterior/Frequentist/full natural_direct.all_observed cov.mediation_effect.admg.frequentist.bootstrap_se.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:MediationEffect/Admg/graph_posterior/Frequentist/full natural_direct.all_observed.point_accuracy cov.mediation_effect.admg.frequentist.none.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:MediationEffect/Admg/graph_posterior/Frequentist/none natural_direct.all_observed cov.mediation_effect.admg.frequentist.bootstrap_se.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:MediationEffect/Admg/graph_posterior/Frequentist/none natural_direct.all_observed.point_accuracy cov.mediation_effect.admg.frequentist.none.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/explicit/Frequentist/cheap natural_direct.all_observed cov.mediation_effect.cpdag.frequentist.bootstrap_se.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_cheap"]
 #[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/explicit/Frequentist/cheap natural_direct.all_observed.point_accuracy cov.mediation_effect.cpdag.frequentist.none.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_cheap"]
 #[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/accepted/Frequentist/cheap natural_direct.all_observed cov.mediation_effect.cpdag.frequentist.bootstrap_se.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_cheap.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/accepted/Frequentist/cheap natural_direct.all_observed.point_accuracy cov.mediation_effect.cpdag.frequentist.none.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_cheap.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/graph_posterior/Frequentist/cheap natural_direct.all_observed cov.mediation_effect.cpdag.frequentist.bootstrap_se.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/graph_posterior/Frequentist/cheap natural_direct.all_observed.point_accuracy cov.mediation_effect.cpdag.frequentist.none.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/explicit/Frequentist/full natural_direct.all_observed cov.mediation_effect.cpdag.frequentist.bootstrap_se.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/explicit/Frequentist/full natural_direct.all_observed.point_accuracy cov.mediation_effect.cpdag.frequentist.none.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/accepted/Frequentist/full natural_direct.all_observed cov.mediation_effect.cpdag.frequentist.bootstrap_se.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_full.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/accepted/Frequentist/full natural_direct.all_observed.point_accuracy cov.mediation_effect.cpdag.frequentist.none.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_full.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/graph_posterior/Frequentist/full natural_direct.all_observed cov.mediation_effect.cpdag.frequentist.bootstrap_se.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/graph_posterior/Frequentist/full natural_direct.all_observed.point_accuracy cov.mediation_effect.cpdag.frequentist.none.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/explicit/Frequentist/none natural_direct.all_observed cov.mediation_effect.cpdag.frequentist.bootstrap_se.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/explicit/Frequentist/none natural_direct.all_observed.point_accuracy cov.mediation_effect.cpdag.frequentist.none.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/accepted/Frequentist/none natural_direct.all_observed cov.mediation_effect.cpdag.frequentist.bootstrap_se.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/accepted/Frequentist/none natural_direct.all_observed.point_accuracy cov.mediation_effect.cpdag.frequentist.none.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_none.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/graph_posterior/Frequentist/none natural_direct.all_observed cov.mediation_effect.cpdag.frequentist.bootstrap_se.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/graph_posterior/Frequentist/none natural_direct.all_observed.point_accuracy cov.mediation_effect.cpdag.frequentist.none.l95.mediation_cpdag_given_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn mediation_cpdag_given_frequentist_coverage() {
     sharing_base(|| {
-        {
-            med_measure(
-                "mediation_cpdag_given_frequentist_coverage",
-                0xFE20_0005,
-                MedClass::Cpdag,
-                Mode::Frequentist,
-                MED_GIVEN,
-            );
-        }
-        {
-            med_measure(
-                "mediation_cpdag_given_frequentist_coverage",
-                0xFE20_0005,
-                MedClass::Admg,
-                Mode::Frequentist,
-                MED_POSTERIOR,
-            );
-        }
-        {
-            med_measure(
-                "mediation_cpdag_given_frequentist_coverage",
-                0xFE20_0005,
-                MedClass::Cpdag,
-                Mode::Frequentist,
-                MED_POSTERIOR,
-            );
-        }
+        med_measure(
+            "mediation_cpdag_given_frequentist_coverage",
+            0xFE20_0005,
+            MedClass::Cpdag,
+            Mode::Frequentist,
+            MED_GIVEN,
+        );
+    });
+}
+
+#[doc = "antecedent-measurement-group 2478 grid"]
+#[doc = "antecedent-measurement-assay matrix:MediationEffect/Admg/graph_posterior/Frequentist/cheap natural_direct.all_observed cov.mediation_effect.admg.frequentist.bootstrap_se.l95.mediation_admg_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:MediationEffect/Admg/graph_posterior/Frequentist/cheap natural_direct.all_observed.point_accuracy cov.mediation_effect.admg.frequentist.none.l95.mediation_admg_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:MediationEffect/Admg/graph_posterior/Frequentist/full natural_direct.all_observed cov.mediation_effect.admg.frequentist.bootstrap_se.l95.mediation_admg_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:MediationEffect/Admg/graph_posterior/Frequentist/full natural_direct.all_observed.point_accuracy cov.mediation_effect.admg.frequentist.none.l95.mediation_admg_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:MediationEffect/Admg/graph_posterior/Frequentist/none natural_direct.all_observed cov.mediation_effect.admg.frequentist.bootstrap_se.l95.mediation_admg_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:MediationEffect/Admg/graph_posterior/Frequentist/none natural_direct.all_observed.point_accuracy cov.mediation_effect.admg.frequentist.none.l95.mediation_admg_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn mediation_admg_graph_posterior_frequentist_coverage() {
+    sharing_base(|| {
+        med_measure(
+            "mediation_admg_graph_posterior_frequentist_coverage",
+            0xFE20_0400,
+            MedClass::Admg,
+            Mode::Frequentist,
+            MED_POSTERIOR,
+        );
+    });
+}
+
+#[doc = "antecedent-measurement-group 2479 grid"]
+#[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/graph_posterior/Frequentist/cheap natural_direct.all_observed cov.mediation_effect.cpdag.frequentist.bootstrap_se.l95.mediation_cpdag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/graph_posterior/Frequentist/cheap natural_direct.all_observed.point_accuracy cov.mediation_effect.cpdag.frequentist.none.l95.mediation_cpdag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/graph_posterior/Frequentist/full natural_direct.all_observed cov.mediation_effect.cpdag.frequentist.bootstrap_se.l95.mediation_cpdag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/graph_posterior/Frequentist/full natural_direct.all_observed.point_accuracy cov.mediation_effect.cpdag.frequentist.none.l95.mediation_cpdag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/graph_posterior/Frequentist/none natural_direct.all_observed cov.mediation_effect.cpdag.frequentist.bootstrap_se.l95.mediation_cpdag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/graph_posterior/Frequentist/none natural_direct.all_observed.point_accuracy cov.mediation_effect.cpdag.frequentist.none.l95.mediation_cpdag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn mediation_cpdag_graph_posterior_frequentist_coverage() {
+    sharing_base(|| {
+        med_measure(
+            "mediation_cpdag_graph_posterior_frequentist_coverage",
+            0xFE20_0401,
+            MedClass::Cpdag,
+            Mode::Frequentist,
+            MED_POSTERIOR,
+        );
     });
 }
 
 #[doc = "antecedent-measurement-group 813 grid"]
-#[doc = "antecedent-measurement-assay matrix:MediationEffect/Admg/graph_posterior/Bayesian/cheap natural_direct.all_observed cov.mediation_effect.admg.bayesian.posterior_quantile.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:MediationEffect/Admg/graph_posterior/Bayesian/cheap natural_direct.all_observed.point_accuracy cov.mediation_effect.admg.bayesian.none.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:MediationEffect/Admg/graph_posterior/Bayesian/full natural_direct.all_observed cov.mediation_effect.admg.bayesian.posterior_quantile.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:MediationEffect/Admg/graph_posterior/Bayesian/full natural_direct.all_observed.point_accuracy cov.mediation_effect.admg.bayesian.none.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:MediationEffect/Admg/graph_posterior/Bayesian/none natural_direct.all_observed cov.mediation_effect.admg.bayesian.posterior_quantile.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:MediationEffect/Admg/graph_posterior/Bayesian/none natural_direct.all_observed.point_accuracy cov.mediation_effect.admg.bayesian.none.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/explicit/Bayesian/cheap natural_direct.all_observed cov.mediation_effect.cpdag.bayesian.posterior_quantile.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_cheap"]
 #[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/explicit/Bayesian/cheap natural_direct.all_observed.point_accuracy cov.mediation_effect.cpdag.bayesian.none.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_cheap"]
 #[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/accepted/Bayesian/cheap natural_direct.all_observed cov.mediation_effect.cpdag.bayesian.posterior_quantile.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/accepted/Bayesian/cheap natural_direct.all_observed.point_accuracy cov.mediation_effect.cpdag.bayesian.none.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/graph_posterior/Bayesian/cheap natural_direct.all_observed cov.mediation_effect.cpdag.bayesian.posterior_quantile.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/graph_posterior/Bayesian/cheap natural_direct.all_observed.point_accuracy cov.mediation_effect.cpdag.bayesian.none.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/explicit/Bayesian/full natural_direct.all_observed cov.mediation_effect.cpdag.bayesian.posterior_quantile.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/explicit/Bayesian/full natural_direct.all_observed.point_accuracy cov.mediation_effect.cpdag.bayesian.none.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/accepted/Bayesian/full natural_direct.all_observed cov.mediation_effect.cpdag.bayesian.posterior_quantile.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_full.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/accepted/Bayesian/full natural_direct.all_observed.point_accuracy cov.mediation_effect.cpdag.bayesian.none.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_full.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/graph_posterior/Bayesian/full natural_direct.all_observed cov.mediation_effect.cpdag.bayesian.posterior_quantile.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/graph_posterior/Bayesian/full natural_direct.all_observed.point_accuracy cov.mediation_effect.cpdag.bayesian.none.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/explicit/Bayesian/none natural_direct.all_observed cov.mediation_effect.cpdag.bayesian.posterior_quantile.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/explicit/Bayesian/none natural_direct.all_observed.point_accuracy cov.mediation_effect.cpdag.bayesian.none.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/accepted/Bayesian/none natural_direct.all_observed cov.mediation_effect.cpdag.bayesian.posterior_quantile.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/accepted/Bayesian/none natural_direct.all_observed.point_accuracy cov.mediation_effect.cpdag.bayesian.none.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_none.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/graph_posterior/Bayesian/none natural_direct.all_observed cov.mediation_effect.cpdag.bayesian.posterior_quantile.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/graph_posterior/Bayesian/none natural_direct.all_observed.point_accuracy cov.mediation_effect.cpdag.bayesian.none.l95.mediation_cpdag_given_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn mediation_cpdag_given_bayesian_coverage() {
     sharing_base(|| {
-        {
-            med_measure(
-                "mediation_cpdag_given_bayesian_coverage",
-                0xFE20_0006,
-                MedClass::Cpdag,
-                Mode::Bayesian,
-                MED_GIVEN,
-            );
-        }
-        {
-            med_measure(
-                "mediation_cpdag_given_bayesian_coverage",
-                0xFE20_0006,
-                MedClass::Admg,
-                Mode::Bayesian,
-                MED_POSTERIOR,
-            );
-        }
-        {
-            med_measure(
-                "mediation_cpdag_given_bayesian_coverage",
-                0xFE20_0006,
-                MedClass::Cpdag,
-                Mode::Bayesian,
-                MED_POSTERIOR,
-            );
-        }
+        med_measure(
+            "mediation_cpdag_given_bayesian_coverage",
+            0xFE20_0006,
+            MedClass::Cpdag,
+            Mode::Bayesian,
+            MED_GIVEN,
+        );
+    });
+}
+
+#[doc = "antecedent-measurement-group 2480 grid"]
+#[doc = "antecedent-measurement-assay matrix:MediationEffect/Admg/graph_posterior/Bayesian/cheap natural_direct.all_observed cov.mediation_effect.admg.bayesian.posterior_quantile.l95.mediation_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:MediationEffect/Admg/graph_posterior/Bayesian/cheap natural_direct.all_observed.point_accuracy cov.mediation_effect.admg.bayesian.none.l95.mediation_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:MediationEffect/Admg/graph_posterior/Bayesian/full natural_direct.all_observed cov.mediation_effect.admg.bayesian.posterior_quantile.l95.mediation_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:MediationEffect/Admg/graph_posterior/Bayesian/full natural_direct.all_observed.point_accuracy cov.mediation_effect.admg.bayesian.none.l95.mediation_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:MediationEffect/Admg/graph_posterior/Bayesian/none natural_direct.all_observed cov.mediation_effect.admg.bayesian.posterior_quantile.l95.mediation_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:MediationEffect/Admg/graph_posterior/Bayesian/none natural_direct.all_observed.point_accuracy cov.mediation_effect.admg.bayesian.none.l95.mediation_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn mediation_admg_graph_posterior_bayesian_coverage() {
+    sharing_base(|| {
+        med_measure(
+            "mediation_admg_graph_posterior_bayesian_coverage",
+            0xFE20_0402,
+            MedClass::Admg,
+            Mode::Bayesian,
+            MED_POSTERIOR,
+        );
+    });
+}
+
+#[doc = "antecedent-measurement-group 2481 grid"]
+#[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/graph_posterior/Bayesian/cheap natural_direct.all_observed cov.mediation_effect.cpdag.bayesian.posterior_quantile.l95.mediation_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/graph_posterior/Bayesian/cheap natural_direct.all_observed.point_accuracy cov.mediation_effect.cpdag.bayesian.none.l95.mediation_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/graph_posterior/Bayesian/full natural_direct.all_observed cov.mediation_effect.cpdag.bayesian.posterior_quantile.l95.mediation_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/graph_posterior/Bayesian/full natural_direct.all_observed.point_accuracy cov.mediation_effect.cpdag.bayesian.none.l95.mediation_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/graph_posterior/Bayesian/none natural_direct.all_observed cov.mediation_effect.cpdag.bayesian.posterior_quantile.l95.mediation_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:MediationEffect/Cpdag/graph_posterior/Bayesian/none natural_direct.all_observed.point_accuracy cov.mediation_effect.cpdag.bayesian.none.l95.mediation_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn mediation_cpdag_graph_posterior_bayesian_coverage() {
+    sharing_base(|| {
+        med_measure(
+            "mediation_cpdag_graph_posterior_bayesian_coverage",
+            0xFE20_0403,
+            MedClass::Cpdag,
+            Mode::Bayesian,
+            MED_POSTERIOR,
+        );
     });
 }
 
@@ -3650,45 +3706,51 @@ fn average_effect_dag_given_bayesian_functional_effect_coverage() {
 #[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/explicit/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.temporal_admg.frequentist.none.l95.average_effect_temporal_admg_given_frequentist_coverage.v2_validation_cheap"]
 #[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/accepted/Frequentist/cheap all_observed.mean cov.average_effect.temporal_admg.frequentist.circular_block_se.l95.average_effect_temporal_admg_given_frequentist_coverage.v2_validation_cheap.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/accepted/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.temporal_admg.frequentist.none.l95.average_effect_temporal_admg_given_frequentist_coverage.v2_validation_cheap.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/graph_posterior/Frequentist/cheap all_observed.mean cov.average_effect.temporal_admg.frequentist.circular_block_se.l95.average_effect_temporal_admg_given_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/graph_posterior/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.temporal_admg.frequentist.none.l95.average_effect_temporal_admg_given_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/explicit/Frequentist/full all_observed.mean cov.average_effect.temporal_admg.frequentist.circular_block_se.l95.average_effect_temporal_admg_given_frequentist_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/explicit/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.temporal_admg.frequentist.none.l95.average_effect_temporal_admg_given_frequentist_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/accepted/Frequentist/full all_observed.mean cov.average_effect.temporal_admg.frequentist.circular_block_se.l95.average_effect_temporal_admg_given_frequentist_coverage.v2_validation_full.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/accepted/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.temporal_admg.frequentist.none.l95.average_effect_temporal_admg_given_frequentist_coverage.v2_validation_full.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/graph_posterior/Frequentist/full all_observed.mean cov.average_effect.temporal_admg.frequentist.circular_block_se.l95.average_effect_temporal_admg_given_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/graph_posterior/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.temporal_admg.frequentist.none.l95.average_effect_temporal_admg_given_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/explicit/Frequentist/none all_observed.mean cov.average_effect.temporal_admg.frequentist.circular_block_se.l95.average_effect_temporal_admg_given_frequentist_coverage.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/explicit/Frequentist/none all_observed.mean.point_accuracy cov.average_effect.temporal_admg.frequentist.none.l95.average_effect_temporal_admg_given_frequentist_coverage.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/accepted/Frequentist/none all_observed.mean cov.average_effect.temporal_admg.frequentist.circular_block_se.l95.average_effect_temporal_admg_given_frequentist_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/accepted/Frequentist/none all_observed.mean.point_accuracy cov.average_effect.temporal_admg.frequentist.none.l95.average_effect_temporal_admg_given_frequentist_coverage.v2_validation_none.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/graph_posterior/Frequentist/none all_observed.mean cov.average_effect.temporal_admg.frequentist.circular_block_se.l95.average_effect_temporal_admg_given_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/graph_posterior/Frequentist/none all_observed.mean.point_accuracy cov.average_effect.temporal_admg.frequentist.none.l95.average_effect_temporal_admg_given_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn average_effect_temporal_admg_given_frequentist_coverage() {
     sharing_base(|| {
-        {
-            ae_measure(
-                "average_effect_temporal_admg_given_frequentist_coverage",
-                0xFE40_0006,
-                &ae_frontdoor_design(true),
-                Mode::Frequentist,
-                &[
-                    (Explicit, RefuteSuite::None),
-                    (Accepted, RefuteSuite::None),
-                    (Explicit, RefuteSuite::Cheap),
-                    (Accepted, RefuteSuite::Cheap),
-                    (Explicit, RefuteSuite::Full),
-                    (Accepted, RefuteSuite::Full),
-                ],
-            );
-        }
+        ae_measure(
+            "average_effect_temporal_admg_given_frequentist_coverage",
+            0xFE40_0006,
+            &ae_frontdoor_design(true),
+            Mode::Frequentist,
+            &[
+                (Explicit, RefuteSuite::None),
+                (Accepted, RefuteSuite::None),
+                (Explicit, RefuteSuite::Cheap),
+                (Accepted, RefuteSuite::Cheap),
+                (Explicit, RefuteSuite::Full),
+                (Accepted, RefuteSuite::Full),
+            ],
+        );
+    });
+}
+
+#[doc = "antecedent-measurement-group 2482 grid"]
+#[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/graph_posterior/Frequentist/cheap all_observed.mean cov.average_effect.temporal_admg.frequentist.circular_block_se.l95.average_effect_temporal_admg_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/graph_posterior/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.temporal_admg.frequentist.none.l95.average_effect_temporal_admg_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/graph_posterior/Frequentist/full all_observed.mean cov.average_effect.temporal_admg.frequentist.circular_block_se.l95.average_effect_temporal_admg_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/graph_posterior/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.temporal_admg.frequentist.none.l95.average_effect_temporal_admg_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/graph_posterior/Frequentist/none all_observed.mean cov.average_effect.temporal_admg.frequentist.circular_block_se.l95.average_effect_temporal_admg_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/graph_posterior/Frequentist/none all_observed.mean.point_accuracy cov.average_effect.temporal_admg.frequentist.none.l95.average_effect_temporal_admg_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn average_effect_temporal_admg_graph_posterior_frequentist_coverage() {
+    sharing_base(|| {
         // The front-door average effect, Frequentist, one-atom `TemporalAdmg` graph posterior.
         {
             ae_measure(
-                "average_effect_temporal_admg_given_frequentist_coverage",
-                0xFE40_0006,
+                "average_effect_temporal_admg_graph_posterior_frequentist_coverage",
+                0xFE40_0400,
                 &ae_frontdoor_design(true),
                 Mode::Frequentist,
                 &[
@@ -3708,45 +3770,51 @@ fn average_effect_temporal_admg_given_frequentist_coverage() {
 #[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/explicit/Bayesian/cheap all_observed.mean.point_accuracy cov.average_effect.temporal_admg.bayesian.none.l95.average_effect_temporal_admg_given_bayesian_coverage.v2_validation_cheap"]
 #[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/accepted/Bayesian/cheap all_observed.mean cov.average_effect.temporal_admg.bayesian.posterior_quantile.l95.average_effect_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/accepted/Bayesian/cheap all_observed.mean.point_accuracy cov.average_effect.temporal_admg.bayesian.none.l95.average_effect_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/graph_posterior/Bayesian/cheap all_observed.mean cov.average_effect.temporal_admg.bayesian.posterior_quantile.l95.average_effect_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/graph_posterior/Bayesian/cheap all_observed.mean.point_accuracy cov.average_effect.temporal_admg.bayesian.none.l95.average_effect_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/explicit/Bayesian/full all_observed.mean cov.average_effect.temporal_admg.bayesian.posterior_quantile.l95.average_effect_temporal_admg_given_bayesian_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/explicit/Bayesian/full all_observed.mean.point_accuracy cov.average_effect.temporal_admg.bayesian.none.l95.average_effect_temporal_admg_given_bayesian_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/accepted/Bayesian/full all_observed.mean cov.average_effect.temporal_admg.bayesian.posterior_quantile.l95.average_effect_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/accepted/Bayesian/full all_observed.mean.point_accuracy cov.average_effect.temporal_admg.bayesian.none.l95.average_effect_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/graph_posterior/Bayesian/full all_observed.mean cov.average_effect.temporal_admg.bayesian.posterior_quantile.l95.average_effect_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/graph_posterior/Bayesian/full all_observed.mean.point_accuracy cov.average_effect.temporal_admg.bayesian.none.l95.average_effect_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/explicit/Bayesian/none all_observed.mean cov.average_effect.temporal_admg.bayesian.posterior_quantile.l95.average_effect_temporal_admg_given_bayesian_coverage.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/explicit/Bayesian/none all_observed.mean.point_accuracy cov.average_effect.temporal_admg.bayesian.none.l95.average_effect_temporal_admg_given_bayesian_coverage.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/accepted/Bayesian/none all_observed.mean cov.average_effect.temporal_admg.bayesian.posterior_quantile.l95.average_effect_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/accepted/Bayesian/none all_observed.mean.point_accuracy cov.average_effect.temporal_admg.bayesian.none.l95.average_effect_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/graph_posterior/Bayesian/none all_observed.mean cov.average_effect.temporal_admg.bayesian.posterior_quantile.l95.average_effect_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/graph_posterior/Bayesian/none all_observed.mean.point_accuracy cov.average_effect.temporal_admg.bayesian.none.l95.average_effect_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn average_effect_temporal_admg_given_bayesian_coverage() {
     sharing_base(|| {
-        {
-            ae_measure(
-                "average_effect_temporal_admg_given_bayesian_coverage",
-                0xFE40_0008,
-                &ae_frontdoor_design(true),
-                Mode::Bayesian,
-                &[
-                    (Explicit, RefuteSuite::None),
-                    (Accepted, RefuteSuite::None),
-                    (Explicit, RefuteSuite::Cheap),
-                    (Accepted, RefuteSuite::Cheap),
-                    (Explicit, RefuteSuite::Full),
-                    (Accepted, RefuteSuite::Full),
-                ],
-            );
-        }
+        ae_measure(
+            "average_effect_temporal_admg_given_bayesian_coverage",
+            0xFE40_0008,
+            &ae_frontdoor_design(true),
+            Mode::Bayesian,
+            &[
+                (Explicit, RefuteSuite::None),
+                (Accepted, RefuteSuite::None),
+                (Explicit, RefuteSuite::Cheap),
+                (Accepted, RefuteSuite::Cheap),
+                (Explicit, RefuteSuite::Full),
+                (Accepted, RefuteSuite::Full),
+            ],
+        );
+    });
+}
+
+#[doc = "antecedent-measurement-group 2483 grid"]
+#[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/graph_posterior/Bayesian/cheap all_observed.mean cov.average_effect.temporal_admg.bayesian.posterior_quantile.l95.average_effect_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/graph_posterior/Bayesian/cheap all_observed.mean.point_accuracy cov.average_effect.temporal_admg.bayesian.none.l95.average_effect_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/graph_posterior/Bayesian/full all_observed.mean cov.average_effect.temporal_admg.bayesian.posterior_quantile.l95.average_effect_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/graph_posterior/Bayesian/full all_observed.mean.point_accuracy cov.average_effect.temporal_admg.bayesian.none.l95.average_effect_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/graph_posterior/Bayesian/none all_observed.mean cov.average_effect.temporal_admg.bayesian.posterior_quantile.l95.average_effect_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:AverageEffect/TemporalAdmg/graph_posterior/Bayesian/none all_observed.mean.point_accuracy cov.average_effect.temporal_admg.bayesian.none.l95.average_effect_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn average_effect_temporal_admg_graph_posterior_bayesian_coverage() {
+    sharing_base(|| {
         // The front-door average effect, Bayesian, one-atom `TemporalAdmg` graph posterior.
         {
             ae_measure(
-                "average_effect_temporal_admg_given_bayesian_coverage",
-                0xFE40_0008,
+                "average_effect_temporal_admg_graph_posterior_bayesian_coverage",
+                0xFE40_0401,
                 &ae_frontdoor_design(true),
                 Mode::Bayesian,
                 &[
@@ -4571,10 +4639,6 @@ rs_coverage_tests! {
     #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/accepted/Frequentist/cheap all_observed.mean.complete.point_accuracy cov.response_curve.temporal_admg.frequentist.none.l95.response_curve_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_cheap.v2_structure_accepted.t_0"]
     #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/accepted/Frequentist/cheap all_observed.mean.complete cov.response_curve.temporal_admg.frequentist.bootstrap_se.l95.response_curve_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_cheap.v2_structure_accepted.t_1"]
     #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/accepted/Frequentist/cheap all_observed.mean.complete.point_accuracy cov.response_curve.temporal_admg.frequentist.none.l95.response_curve_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_cheap.v2_structure_accepted.t_1"]
-    #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/graph_posterior/Frequentist/cheap all_observed.mean.complete cov.response_curve.temporal_admg.frequentist.bootstrap_se.l95.response_curve_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_cheap.v2_structure_graph_posterior.t_0"]
-    #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/graph_posterior/Frequentist/cheap all_observed.mean.complete.point_accuracy cov.response_curve.temporal_admg.frequentist.none.l95.response_curve_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_cheap.v2_structure_graph_posterior.t_0"]
-    #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/graph_posterior/Frequentist/cheap all_observed.mean.complete cov.response_curve.temporal_admg.frequentist.bootstrap_se.l95.response_curve_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_cheap.v2_structure_graph_posterior.t_1"]
-    #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/graph_posterior/Frequentist/cheap all_observed.mean.complete.point_accuracy cov.response_curve.temporal_admg.frequentist.none.l95.response_curve_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_cheap.v2_structure_graph_posterior.t_1"]
     #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/explicit/Frequentist/full all_observed.mean.complete cov.response_curve.temporal_admg.frequentist.bootstrap_se.l95.response_curve_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_full.t_0"]
     #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/explicit/Frequentist/full all_observed.mean.complete.point_accuracy cov.response_curve.temporal_admg.frequentist.none.l95.response_curve_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_full.t_0"]
     #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/explicit/Frequentist/full all_observed.mean.complete cov.response_curve.temporal_admg.frequentist.bootstrap_se.l95.response_curve_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_full.t_1"]
@@ -4583,10 +4647,6 @@ rs_coverage_tests! {
     #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/accepted/Frequentist/full all_observed.mean.complete.point_accuracy cov.response_curve.temporal_admg.frequentist.none.l95.response_curve_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_full.v2_structure_accepted.t_0"]
     #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/accepted/Frequentist/full all_observed.mean.complete cov.response_curve.temporal_admg.frequentist.bootstrap_se.l95.response_curve_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_full.v2_structure_accepted.t_1"]
     #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/accepted/Frequentist/full all_observed.mean.complete.point_accuracy cov.response_curve.temporal_admg.frequentist.none.l95.response_curve_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_full.v2_structure_accepted.t_1"]
-    #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/graph_posterior/Frequentist/full all_observed.mean.complete cov.response_curve.temporal_admg.frequentist.bootstrap_se.l95.response_curve_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_full.v2_structure_graph_posterior.t_0"]
-    #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/graph_posterior/Frequentist/full all_observed.mean.complete.point_accuracy cov.response_curve.temporal_admg.frequentist.none.l95.response_curve_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_full.v2_structure_graph_posterior.t_0"]
-    #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/graph_posterior/Frequentist/full all_observed.mean.complete cov.response_curve.temporal_admg.frequentist.bootstrap_se.l95.response_curve_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_full.v2_structure_graph_posterior.t_1"]
-    #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/graph_posterior/Frequentist/full all_observed.mean.complete.point_accuracy cov.response_curve.temporal_admg.frequentist.none.l95.response_curve_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_full.v2_structure_graph_posterior.t_1"]
     #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/explicit/Frequentist/none all_observed.mean.complete cov.response_curve.temporal_admg.frequentist.bootstrap_se.l95.response_curve_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_none.t_0"]
     #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/explicit/Frequentist/none all_observed.mean.complete.point_accuracy cov.response_curve.temporal_admg.frequentist.none.l95.response_curve_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_none.t_0"]
     #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/explicit/Frequentist/none all_observed.mean.complete cov.response_curve.temporal_admg.frequentist.bootstrap_se.l95.response_curve_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_none.t_1"]
@@ -4595,15 +4655,25 @@ rs_coverage_tests! {
     #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/accepted/Frequentist/none all_observed.mean.complete.point_accuracy cov.response_curve.temporal_admg.frequentist.none.l95.response_curve_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_none.v2_structure_accepted.t_0"]
     #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/accepted/Frequentist/none all_observed.mean.complete cov.response_curve.temporal_admg.frequentist.bootstrap_se.l95.response_curve_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_none.v2_structure_accepted.t_1"]
     #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/accepted/Frequentist/none all_observed.mean.complete.point_accuracy cov.response_curve.temporal_admg.frequentist.none.l95.response_curve_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_none.v2_structure_accepted.t_1"]
-    #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.temporal_admg.frequentist.bootstrap_se.l95.response_curve_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_none.v2_structure_graph_posterior.t_0"]
-    #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/graph_posterior/Frequentist/none all_observed.mean.complete.point_accuracy cov.response_curve.temporal_admg.frequentist.none.l95.response_curve_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_none.v2_structure_graph_posterior.t_0"]
-    #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.temporal_admg.frequentist.bootstrap_se.l95.response_curve_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_none.v2_structure_graph_posterior.t_1"]
-    #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/graph_posterior/Frequentist/none all_observed.mean.complete.point_accuracy cov.response_curve.temporal_admg.frequentist.none.l95.response_curve_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_none.v2_structure_graph_posterior.t_1"]
     response_curve_temporal_admg_given_frequentist_functional_effect_coverage: 0xFE50_000A,
         FrontDoor, TemporalAdmg, Curve, Frequentist, true [
             (Explicit, None), (Accepted, None), (Explicit, Cheap), (Accepted, Cheap),
             (Explicit, Full), (Accepted, Full),
-        ],
+        ];
+    #[doc = "antecedent-measurement-group 2484 grid"]
+    #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/graph_posterior/Frequentist/cheap all_observed.mean.complete cov.response_curve.temporal_admg.frequentist.bootstrap_se.l95.response_curve_temporal_admg_graph_posterior_frequentist_functional_effect_coverage.v2_validation_cheap.v2_structure_graph_posterior.t_0"]
+    #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/graph_posterior/Frequentist/cheap all_observed.mean.complete.point_accuracy cov.response_curve.temporal_admg.frequentist.none.l95.response_curve_temporal_admg_graph_posterior_frequentist_functional_effect_coverage.v2_validation_cheap.v2_structure_graph_posterior.t_0"]
+    #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/graph_posterior/Frequentist/cheap all_observed.mean.complete cov.response_curve.temporal_admg.frequentist.bootstrap_se.l95.response_curve_temporal_admg_graph_posterior_frequentist_functional_effect_coverage.v2_validation_cheap.v2_structure_graph_posterior.t_1"]
+    #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/graph_posterior/Frequentist/cheap all_observed.mean.complete.point_accuracy cov.response_curve.temporal_admg.frequentist.none.l95.response_curve_temporal_admg_graph_posterior_frequentist_functional_effect_coverage.v2_validation_cheap.v2_structure_graph_posterior.t_1"]
+    #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/graph_posterior/Frequentist/full all_observed.mean.complete cov.response_curve.temporal_admg.frequentist.bootstrap_se.l95.response_curve_temporal_admg_graph_posterior_frequentist_functional_effect_coverage.v2_validation_full.v2_structure_graph_posterior.t_0"]
+    #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/graph_posterior/Frequentist/full all_observed.mean.complete.point_accuracy cov.response_curve.temporal_admg.frequentist.none.l95.response_curve_temporal_admg_graph_posterior_frequentist_functional_effect_coverage.v2_validation_full.v2_structure_graph_posterior.t_0"]
+    #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/graph_posterior/Frequentist/full all_observed.mean.complete cov.response_curve.temporal_admg.frequentist.bootstrap_se.l95.response_curve_temporal_admg_graph_posterior_frequentist_functional_effect_coverage.v2_validation_full.v2_structure_graph_posterior.t_1"]
+    #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/graph_posterior/Frequentist/full all_observed.mean.complete.point_accuracy cov.response_curve.temporal_admg.frequentist.none.l95.response_curve_temporal_admg_graph_posterior_frequentist_functional_effect_coverage.v2_validation_full.v2_structure_graph_posterior.t_1"]
+    #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.temporal_admg.frequentist.bootstrap_se.l95.response_curve_temporal_admg_graph_posterior_frequentist_functional_effect_coverage.v2_validation_none.v2_structure_graph_posterior.t_0"]
+    #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/graph_posterior/Frequentist/none all_observed.mean.complete.point_accuracy cov.response_curve.temporal_admg.frequentist.none.l95.response_curve_temporal_admg_graph_posterior_frequentist_functional_effect_coverage.v2_validation_none.v2_structure_graph_posterior.t_0"]
+    #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.temporal_admg.frequentist.bootstrap_se.l95.response_curve_temporal_admg_graph_posterior_frequentist_functional_effect_coverage.v2_validation_none.v2_structure_graph_posterior.t_1"]
+    #[doc = "antecedent-measurement-assay matrix:ResponseCurve/TemporalAdmg/graph_posterior/Frequentist/none all_observed.mean.complete.point_accuracy cov.response_curve.temporal_admg.frequentist.none.l95.response_curve_temporal_admg_graph_posterior_frequentist_functional_effect_coverage.v2_validation_none.v2_structure_graph_posterior.t_1"]
+    response_curve_temporal_admg_graph_posterior_frequentist_functional_effect_coverage: 0xFE50_0400,
         // The front-door curve `[0.314, 0.596]` over a one-atom `TemporalAdmg` posterior.
         FrontDoor, TemporalAdmg, Curve, Frequentist, true [
             (Posterior, None), (Posterior, Cheap), (Posterior, Full),
@@ -4706,25 +4776,27 @@ rs_coverage_tests! {
     #[doc = "antecedent-measurement-assay matrix:InterventionResponse/TemporalAdmg/explicit/Frequentist/cheap all_observed.mean.complete.point_accuracy cov.intervention_response.temporal_admg.frequentist.none.l95.intervention_response_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_cheap"]
     #[doc = "antecedent-measurement-assay matrix:InterventionResponse/TemporalAdmg/accepted/Frequentist/cheap all_observed.mean.complete cov.intervention_response.temporal_admg.frequentist.bootstrap_se.l95.intervention_response_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_cheap.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay matrix:InterventionResponse/TemporalAdmg/accepted/Frequentist/cheap all_observed.mean.complete.point_accuracy cov.intervention_response.temporal_admg.frequentist.none.l95.intervention_response_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_cheap.v2_structure_accepted"]
-    #[doc = "antecedent-measurement-assay matrix:InterventionResponse/TemporalAdmg/graph_posterior/Frequentist/cheap all_observed.mean.complete cov.intervention_response.temporal_admg.frequentist.bootstrap_se.l95.intervention_response_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
-    #[doc = "antecedent-measurement-assay matrix:InterventionResponse/TemporalAdmg/graph_posterior/Frequentist/cheap all_observed.mean.complete.point_accuracy cov.intervention_response.temporal_admg.frequentist.none.l95.intervention_response_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
     #[doc = "antecedent-measurement-assay matrix:InterventionResponse/TemporalAdmg/explicit/Frequentist/full all_observed.mean.complete cov.intervention_response.temporal_admg.frequentist.bootstrap_se.l95.intervention_response_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_full"]
     #[doc = "antecedent-measurement-assay matrix:InterventionResponse/TemporalAdmg/explicit/Frequentist/full all_observed.mean.complete.point_accuracy cov.intervention_response.temporal_admg.frequentist.none.l95.intervention_response_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_full"]
     #[doc = "antecedent-measurement-assay matrix:InterventionResponse/TemporalAdmg/accepted/Frequentist/full all_observed.mean.complete cov.intervention_response.temporal_admg.frequentist.bootstrap_se.l95.intervention_response_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_full.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay matrix:InterventionResponse/TemporalAdmg/accepted/Frequentist/full all_observed.mean.complete.point_accuracy cov.intervention_response.temporal_admg.frequentist.none.l95.intervention_response_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_full.v2_structure_accepted"]
-    #[doc = "antecedent-measurement-assay matrix:InterventionResponse/TemporalAdmg/graph_posterior/Frequentist/full all_observed.mean.complete cov.intervention_response.temporal_admg.frequentist.bootstrap_se.l95.intervention_response_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_full.v2_structure_graph_posterior"]
-    #[doc = "antecedent-measurement-assay matrix:InterventionResponse/TemporalAdmg/graph_posterior/Frequentist/full all_observed.mean.complete.point_accuracy cov.intervention_response.temporal_admg.frequentist.none.l95.intervention_response_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_full.v2_structure_graph_posterior"]
     #[doc = "antecedent-measurement-assay matrix:InterventionResponse/TemporalAdmg/explicit/Frequentist/none all_observed.mean.complete cov.intervention_response.temporal_admg.frequentist.bootstrap_se.l95.intervention_response_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_none"]
     #[doc = "antecedent-measurement-assay matrix:InterventionResponse/TemporalAdmg/explicit/Frequentist/none all_observed.mean.complete.point_accuracy cov.intervention_response.temporal_admg.frequentist.none.l95.intervention_response_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_none"]
     #[doc = "antecedent-measurement-assay matrix:InterventionResponse/TemporalAdmg/accepted/Frequentist/none all_observed.mean.complete cov.intervention_response.temporal_admg.frequentist.bootstrap_se.l95.intervention_response_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_none.v2_structure_accepted"]
     #[doc = "antecedent-measurement-assay matrix:InterventionResponse/TemporalAdmg/accepted/Frequentist/none all_observed.mean.complete.point_accuracy cov.intervention_response.temporal_admg.frequentist.none.l95.intervention_response_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_none.v2_structure_accepted"]
-    #[doc = "antecedent-measurement-assay matrix:InterventionResponse/TemporalAdmg/graph_posterior/Frequentist/none all_observed.mean.complete cov.intervention_response.temporal_admg.frequentist.bootstrap_se.l95.intervention_response_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_none.v2_structure_graph_posterior"]
-    #[doc = "antecedent-measurement-assay matrix:InterventionResponse/TemporalAdmg/graph_posterior/Frequentist/none all_observed.mean.complete.point_accuracy cov.intervention_response.temporal_admg.frequentist.none.l95.intervention_response_temporal_admg_given_frequentist_functional_effect_coverage.v2_validation_none.v2_structure_graph_posterior"]
     intervention_response_temporal_admg_given_frequentist_functional_effect_coverage: 0xFE50_000E,
         FrontDoor, TemporalAdmg, Level, Frequentist, true [
             (Explicit, None), (Accepted, None), (Explicit, Cheap), (Accepted, Cheap),
             (Explicit, Full), (Accepted, Full),
-        ],
+        ];
+    #[doc = "antecedent-measurement-group 2485 grid"]
+    #[doc = "antecedent-measurement-assay matrix:InterventionResponse/TemporalAdmg/graph_posterior/Frequentist/cheap all_observed.mean.complete cov.intervention_response.temporal_admg.frequentist.bootstrap_se.l95.intervention_response_temporal_admg_graph_posterior_frequentist_functional_effect_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-measurement-assay matrix:InterventionResponse/TemporalAdmg/graph_posterior/Frequentist/cheap all_observed.mean.complete.point_accuracy cov.intervention_response.temporal_admg.frequentist.none.l95.intervention_response_temporal_admg_graph_posterior_frequentist_functional_effect_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-measurement-assay matrix:InterventionResponse/TemporalAdmg/graph_posterior/Frequentist/full all_observed.mean.complete cov.intervention_response.temporal_admg.frequentist.bootstrap_se.l95.intervention_response_temporal_admg_graph_posterior_frequentist_functional_effect_coverage.v2_validation_full.v2_structure_graph_posterior"]
+    #[doc = "antecedent-measurement-assay matrix:InterventionResponse/TemporalAdmg/graph_posterior/Frequentist/full all_observed.mean.complete.point_accuracy cov.intervention_response.temporal_admg.frequentist.none.l95.intervention_response_temporal_admg_graph_posterior_frequentist_functional_effect_coverage.v2_validation_full.v2_structure_graph_posterior"]
+    #[doc = "antecedent-measurement-assay matrix:InterventionResponse/TemporalAdmg/graph_posterior/Frequentist/none all_observed.mean.complete cov.intervention_response.temporal_admg.frequentist.bootstrap_se.l95.intervention_response_temporal_admg_graph_posterior_frequentist_functional_effect_coverage.v2_validation_none.v2_structure_graph_posterior"]
+    #[doc = "antecedent-measurement-assay matrix:InterventionResponse/TemporalAdmg/graph_posterior/Frequentist/none all_observed.mean.complete.point_accuracy cov.intervention_response.temporal_admg.frequentist.none.l95.intervention_response_temporal_admg_graph_posterior_frequentist_functional_effect_coverage.v2_validation_none.v2_structure_graph_posterior"]
+    intervention_response_temporal_admg_graph_posterior_frequentist_functional_effect_coverage: 0xFE50_0401,
         // `E[Y | do(T = 1)] = 0.596` over a one-atom `TemporalAdmg` posterior on the table.
         FrontDoor, TemporalAdmg, Level, Frequentist, true [
             (Posterior, None), (Posterior, Cheap), (Posterior, Full),
@@ -5250,42 +5322,46 @@ fn tw_measure(test: &'static str, family: u64, mode: Mode, design: TwDesign, var
 #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/explicit/Frequentist/cheap sustained:2.h2.all_observed.point_accuracy cov.sustained_effect.temporal_admg.frequentist.none.l95.sustained_effect_temporal_admg_given_frequentist_coverage.v2_validation_cheap"]
 #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/accepted/Frequentist/cheap sustained:2.h2.all_observed cov.sustained_effect.temporal_admg.frequentist.circular_block_se.l95.sustained_effect_temporal_admg_given_frequentist_coverage.v2_validation_cheap.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/accepted/Frequentist/cheap sustained:2.h2.all_observed.point_accuracy cov.sustained_effect.temporal_admg.frequentist.none.l95.sustained_effect_temporal_admg_given_frequentist_coverage.v2_validation_cheap.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/graph_posterior/Frequentist/cheap sustained:2.h2.all_observed cov.sustained_effect.temporal_admg.frequentist.circular_block_se.l95.sustained_effect_temporal_admg_given_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/graph_posterior/Frequentist/cheap sustained:2.h2.all_observed.point_accuracy cov.sustained_effect.temporal_admg.frequentist.none.l95.sustained_effect_temporal_admg_given_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/explicit/Frequentist/full sustained:2.h2.all_observed cov.sustained_effect.temporal_admg.frequentist.circular_block_se.l95.sustained_effect_temporal_admg_given_frequentist_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/explicit/Frequentist/full sustained:2.h2.all_observed.point_accuracy cov.sustained_effect.temporal_admg.frequentist.none.l95.sustained_effect_temporal_admg_given_frequentist_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/accepted/Frequentist/full sustained:2.h2.all_observed cov.sustained_effect.temporal_admg.frequentist.circular_block_se.l95.sustained_effect_temporal_admg_given_frequentist_coverage.v2_validation_full.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/accepted/Frequentist/full sustained:2.h2.all_observed.point_accuracy cov.sustained_effect.temporal_admg.frequentist.none.l95.sustained_effect_temporal_admg_given_frequentist_coverage.v2_validation_full.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/graph_posterior/Frequentist/full sustained:2.h2.all_observed cov.sustained_effect.temporal_admg.frequentist.circular_block_se.l95.sustained_effect_temporal_admg_given_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/graph_posterior/Frequentist/full sustained:2.h2.all_observed.point_accuracy cov.sustained_effect.temporal_admg.frequentist.none.l95.sustained_effect_temporal_admg_given_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/explicit/Frequentist/none sustained:2.h2.all_observed cov.sustained_effect.temporal_admg.frequentist.circular_block_se.l95.sustained_effect_temporal_admg_given_frequentist_coverage.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/explicit/Frequentist/none sustained:2.h2.all_observed.point_accuracy cov.sustained_effect.temporal_admg.frequentist.none.l95.sustained_effect_temporal_admg_given_frequentist_coverage.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/accepted/Frequentist/none sustained:2.h2.all_observed cov.sustained_effect.temporal_admg.frequentist.circular_block_se.l95.sustained_effect_temporal_admg_given_frequentist_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/accepted/Frequentist/none sustained:2.h2.all_observed.point_accuracy cov.sustained_effect.temporal_admg.frequentist.none.l95.sustained_effect_temporal_admg_given_frequentist_coverage.v2_validation_none.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/graph_posterior/Frequentist/none sustained:2.h2.all_observed cov.sustained_effect.temporal_admg.frequentist.circular_block_se.l95.sustained_effect_temporal_admg_given_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/graph_posterior/Frequentist/none sustained:2.h2.all_observed.point_accuracy cov.sustained_effect.temporal_admg.frequentist.none.l95.sustained_effect_temporal_admg_given_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_admg_given_frequentist_coverage() {
     sharing_base(|| {
-        {
-            tw_measure(
-                "sustained_effect_temporal_admg_given_frequentist_coverage",
-                0xFE60_0002,
-                Mode::Frequentist,
-                TwDesign::Sustained,
-                TW_GIVEN,
-            );
-        }
-        {
-            tw_measure(
-                "sustained_effect_temporal_admg_given_frequentist_coverage",
-                0xFE60_0002,
-                Mode::Frequentist,
-                TwDesign::Sustained,
-                TW_POSTERIOR,
-            );
-        }
+        tw_measure(
+            "sustained_effect_temporal_admg_given_frequentist_coverage",
+            0xFE60_0002,
+            Mode::Frequentist,
+            TwDesign::Sustained,
+            TW_GIVEN,
+        );
+    });
+}
+
+#[doc = "antecedent-measurement-group 2486 grid"]
+#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/graph_posterior/Frequentist/cheap sustained:2.h2.all_observed cov.sustained_effect.temporal_admg.frequentist.circular_block_se.l95.sustained_effect_temporal_admg_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/graph_posterior/Frequentist/cheap sustained:2.h2.all_observed.point_accuracy cov.sustained_effect.temporal_admg.frequentist.none.l95.sustained_effect_temporal_admg_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/graph_posterior/Frequentist/full sustained:2.h2.all_observed cov.sustained_effect.temporal_admg.frequentist.circular_block_se.l95.sustained_effect_temporal_admg_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/graph_posterior/Frequentist/full sustained:2.h2.all_observed.point_accuracy cov.sustained_effect.temporal_admg.frequentist.none.l95.sustained_effect_temporal_admg_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/graph_posterior/Frequentist/none sustained:2.h2.all_observed cov.sustained_effect.temporal_admg.frequentist.circular_block_se.l95.sustained_effect_temporal_admg_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/graph_posterior/Frequentist/none sustained:2.h2.all_observed.point_accuracy cov.sustained_effect.temporal_admg.frequentist.none.l95.sustained_effect_temporal_admg_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn sustained_effect_temporal_admg_graph_posterior_frequentist_coverage() {
+    sharing_base(|| {
+        tw_measure(
+            "sustained_effect_temporal_admg_graph_posterior_frequentist_coverage",
+            0xFE60_0400,
+            Mode::Frequentist,
+            TwDesign::Sustained,
+            TW_POSTERIOR,
+        );
     });
 }
 
@@ -5294,42 +5370,46 @@ fn sustained_effect_temporal_admg_given_frequentist_coverage() {
 #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/explicit/Bayesian/cheap sustained:2.h2.all_observed.point_accuracy cov.sustained_effect.temporal_admg.bayesian.none.l95.sustained_effect_temporal_admg_given_bayesian_coverage.v2_validation_cheap"]
 #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/accepted/Bayesian/cheap sustained:2.h2.all_observed cov.sustained_effect.temporal_admg.bayesian.posterior_quantile.l95.sustained_effect_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/accepted/Bayesian/cheap sustained:2.h2.all_observed.point_accuracy cov.sustained_effect.temporal_admg.bayesian.none.l95.sustained_effect_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/graph_posterior/Bayesian/cheap sustained:2.h2.all_observed cov.sustained_effect.temporal_admg.bayesian.posterior_quantile.l95.sustained_effect_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/graph_posterior/Bayesian/cheap sustained:2.h2.all_observed.point_accuracy cov.sustained_effect.temporal_admg.bayesian.none.l95.sustained_effect_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/explicit/Bayesian/full sustained:2.h2.all_observed cov.sustained_effect.temporal_admg.bayesian.posterior_quantile.l95.sustained_effect_temporal_admg_given_bayesian_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/explicit/Bayesian/full sustained:2.h2.all_observed.point_accuracy cov.sustained_effect.temporal_admg.bayesian.none.l95.sustained_effect_temporal_admg_given_bayesian_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/accepted/Bayesian/full sustained:2.h2.all_observed cov.sustained_effect.temporal_admg.bayesian.posterior_quantile.l95.sustained_effect_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/accepted/Bayesian/full sustained:2.h2.all_observed.point_accuracy cov.sustained_effect.temporal_admg.bayesian.none.l95.sustained_effect_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/graph_posterior/Bayesian/full sustained:2.h2.all_observed cov.sustained_effect.temporal_admg.bayesian.posterior_quantile.l95.sustained_effect_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/graph_posterior/Bayesian/full sustained:2.h2.all_observed.point_accuracy cov.sustained_effect.temporal_admg.bayesian.none.l95.sustained_effect_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/explicit/Bayesian/none sustained:2.h2.all_observed cov.sustained_effect.temporal_admg.bayesian.posterior_quantile.l95.sustained_effect_temporal_admg_given_bayesian_coverage.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/explicit/Bayesian/none sustained:2.h2.all_observed.point_accuracy cov.sustained_effect.temporal_admg.bayesian.none.l95.sustained_effect_temporal_admg_given_bayesian_coverage.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/accepted/Bayesian/none sustained:2.h2.all_observed cov.sustained_effect.temporal_admg.bayesian.posterior_quantile.l95.sustained_effect_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/accepted/Bayesian/none sustained:2.h2.all_observed.point_accuracy cov.sustained_effect.temporal_admg.bayesian.none.l95.sustained_effect_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/graph_posterior/Bayesian/none sustained:2.h2.all_observed cov.sustained_effect.temporal_admg.bayesian.posterior_quantile.l95.sustained_effect_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/graph_posterior/Bayesian/none sustained:2.h2.all_observed.point_accuracy cov.sustained_effect.temporal_admg.bayesian.none.l95.sustained_effect_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_admg_given_bayesian_coverage() {
     sharing_base(|| {
-        {
-            tw_measure(
-                "sustained_effect_temporal_admg_given_bayesian_coverage",
-                0xFE60_0003,
-                Mode::Bayesian,
-                TwDesign::Sustained,
-                TW_GIVEN,
-            );
-        }
-        {
-            tw_measure(
-                "sustained_effect_temporal_admg_given_bayesian_coverage",
-                0xFE60_0003,
-                Mode::Bayesian,
-                TwDesign::Sustained,
-                TW_POSTERIOR,
-            );
-        }
+        tw_measure(
+            "sustained_effect_temporal_admg_given_bayesian_coverage",
+            0xFE60_0003,
+            Mode::Bayesian,
+            TwDesign::Sustained,
+            TW_GIVEN,
+        );
+    });
+}
+
+#[doc = "antecedent-measurement-group 2487 grid"]
+#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/graph_posterior/Bayesian/cheap sustained:2.h2.all_observed cov.sustained_effect.temporal_admg.bayesian.posterior_quantile.l95.sustained_effect_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/graph_posterior/Bayesian/cheap sustained:2.h2.all_observed.point_accuracy cov.sustained_effect.temporal_admg.bayesian.none.l95.sustained_effect_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/graph_posterior/Bayesian/full sustained:2.h2.all_observed cov.sustained_effect.temporal_admg.bayesian.posterior_quantile.l95.sustained_effect_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/graph_posterior/Bayesian/full sustained:2.h2.all_observed.point_accuracy cov.sustained_effect.temporal_admg.bayesian.none.l95.sustained_effect_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/graph_posterior/Bayesian/none sustained:2.h2.all_observed cov.sustained_effect.temporal_admg.bayesian.posterior_quantile.l95.sustained_effect_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalAdmg/graph_posterior/Bayesian/none sustained:2.h2.all_observed.point_accuracy cov.sustained_effect.temporal_admg.bayesian.none.l95.sustained_effect_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn sustained_effect_temporal_admg_graph_posterior_bayesian_coverage() {
+    sharing_base(|| {
+        tw_measure(
+            "sustained_effect_temporal_admg_graph_posterior_bayesian_coverage",
+            0xFE60_0401,
+            Mode::Bayesian,
+            TwDesign::Sustained,
+            TW_POSTERIOR,
+        );
     });
 }
 
@@ -5338,42 +5418,46 @@ fn sustained_effect_temporal_admg_given_bayesian_coverage() {
 #[doc = "antecedent-measurement-assay matrix:TemporalConditionalPulse/TemporalAdmg/explicit/Bayesian/cheap pulse.h2.all_observed.point_accuracy cov.temporal_conditional_pulse.temporal_admg.bayesian.none.l95.temporal_conditional_pulse_temporal_admg_given_bayesian_coverage.v2_validation_cheap"]
 #[doc = "antecedent-measurement-assay matrix:TemporalConditionalPulse/TemporalAdmg/accepted/Bayesian/cheap pulse.h2.all_observed cov.temporal_conditional_pulse.temporal_admg.bayesian.posterior_quantile.l95.temporal_conditional_pulse_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:TemporalConditionalPulse/TemporalAdmg/accepted/Bayesian/cheap pulse.h2.all_observed.point_accuracy cov.temporal_conditional_pulse.temporal_admg.bayesian.none.l95.temporal_conditional_pulse_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:TemporalConditionalPulse/TemporalAdmg/graph_posterior/Bayesian/cheap pulse.h2.all_observed cov.temporal_conditional_pulse.temporal_admg.bayesian.posterior_quantile.l95.temporal_conditional_pulse_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:TemporalConditionalPulse/TemporalAdmg/graph_posterior/Bayesian/cheap pulse.h2.all_observed.point_accuracy cov.temporal_conditional_pulse.temporal_admg.bayesian.none.l95.temporal_conditional_pulse_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:TemporalConditionalPulse/TemporalAdmg/explicit/Bayesian/full pulse.h2.all_observed cov.temporal_conditional_pulse.temporal_admg.bayesian.posterior_quantile.l95.temporal_conditional_pulse_temporal_admg_given_bayesian_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:TemporalConditionalPulse/TemporalAdmg/explicit/Bayesian/full pulse.h2.all_observed.point_accuracy cov.temporal_conditional_pulse.temporal_admg.bayesian.none.l95.temporal_conditional_pulse_temporal_admg_given_bayesian_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:TemporalConditionalPulse/TemporalAdmg/accepted/Bayesian/full pulse.h2.all_observed cov.temporal_conditional_pulse.temporal_admg.bayesian.posterior_quantile.l95.temporal_conditional_pulse_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:TemporalConditionalPulse/TemporalAdmg/accepted/Bayesian/full pulse.h2.all_observed.point_accuracy cov.temporal_conditional_pulse.temporal_admg.bayesian.none.l95.temporal_conditional_pulse_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:TemporalConditionalPulse/TemporalAdmg/graph_posterior/Bayesian/full pulse.h2.all_observed cov.temporal_conditional_pulse.temporal_admg.bayesian.posterior_quantile.l95.temporal_conditional_pulse_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:TemporalConditionalPulse/TemporalAdmg/graph_posterior/Bayesian/full pulse.h2.all_observed.point_accuracy cov.temporal_conditional_pulse.temporal_admg.bayesian.none.l95.temporal_conditional_pulse_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:TemporalConditionalPulse/TemporalAdmg/explicit/Bayesian/none pulse.h2.all_observed cov.temporal_conditional_pulse.temporal_admg.bayesian.posterior_quantile.l95.temporal_conditional_pulse_temporal_admg_given_bayesian_coverage.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:TemporalConditionalPulse/TemporalAdmg/explicit/Bayesian/none pulse.h2.all_observed.point_accuracy cov.temporal_conditional_pulse.temporal_admg.bayesian.none.l95.temporal_conditional_pulse_temporal_admg_given_bayesian_coverage.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:TemporalConditionalPulse/TemporalAdmg/accepted/Bayesian/none pulse.h2.all_observed cov.temporal_conditional_pulse.temporal_admg.bayesian.posterior_quantile.l95.temporal_conditional_pulse_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:TemporalConditionalPulse/TemporalAdmg/accepted/Bayesian/none pulse.h2.all_observed.point_accuracy cov.temporal_conditional_pulse.temporal_admg.bayesian.none.l95.temporal_conditional_pulse_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:TemporalConditionalPulse/TemporalAdmg/graph_posterior/Bayesian/none pulse.h2.all_observed cov.temporal_conditional_pulse.temporal_admg.bayesian.posterior_quantile.l95.temporal_conditional_pulse_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:TemporalConditionalPulse/TemporalAdmg/graph_posterior/Bayesian/none pulse.h2.all_observed.point_accuracy cov.temporal_conditional_pulse.temporal_admg.bayesian.none.l95.temporal_conditional_pulse_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn temporal_conditional_pulse_temporal_admg_given_bayesian_coverage() {
     sharing_base(|| {
-        {
-            tw_measure(
-                "temporal_conditional_pulse_temporal_admg_given_bayesian_coverage",
-                0xFE60_0005,
-                Mode::Bayesian,
-                TwDesign::ConditionalPulse,
-                TW_GIVEN,
-            );
-        }
-        {
-            tw_measure(
-                "temporal_conditional_pulse_temporal_admg_given_bayesian_coverage",
-                0xFE60_0005,
-                Mode::Bayesian,
-                TwDesign::ConditionalPulse,
-                TW_POSTERIOR,
-            );
-        }
+        tw_measure(
+            "temporal_conditional_pulse_temporal_admg_given_bayesian_coverage",
+            0xFE60_0005,
+            Mode::Bayesian,
+            TwDesign::ConditionalPulse,
+            TW_GIVEN,
+        );
+    });
+}
+
+#[doc = "antecedent-measurement-group 2488 grid"]
+#[doc = "antecedent-measurement-assay matrix:TemporalConditionalPulse/TemporalAdmg/graph_posterior/Bayesian/cheap pulse.h2.all_observed cov.temporal_conditional_pulse.temporal_admg.bayesian.posterior_quantile.l95.temporal_conditional_pulse_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:TemporalConditionalPulse/TemporalAdmg/graph_posterior/Bayesian/cheap pulse.h2.all_observed.point_accuracy cov.temporal_conditional_pulse.temporal_admg.bayesian.none.l95.temporal_conditional_pulse_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:TemporalConditionalPulse/TemporalAdmg/graph_posterior/Bayesian/full pulse.h2.all_observed cov.temporal_conditional_pulse.temporal_admg.bayesian.posterior_quantile.l95.temporal_conditional_pulse_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:TemporalConditionalPulse/TemporalAdmg/graph_posterior/Bayesian/full pulse.h2.all_observed.point_accuracy cov.temporal_conditional_pulse.temporal_admg.bayesian.none.l95.temporal_conditional_pulse_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:TemporalConditionalPulse/TemporalAdmg/graph_posterior/Bayesian/none pulse.h2.all_observed cov.temporal_conditional_pulse.temporal_admg.bayesian.posterior_quantile.l95.temporal_conditional_pulse_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:TemporalConditionalPulse/TemporalAdmg/graph_posterior/Bayesian/none pulse.h2.all_observed.point_accuracy cov.temporal_conditional_pulse.temporal_admg.bayesian.none.l95.temporal_conditional_pulse_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn temporal_conditional_pulse_temporal_admg_graph_posterior_bayesian_coverage() {
+    sharing_base(|| {
+        tw_measure(
+            "temporal_conditional_pulse_temporal_admg_graph_posterior_bayesian_coverage",
+            0xFE60_0402,
+            Mode::Bayesian,
+            TwDesign::ConditionalPulse,
+            TW_POSTERIOR,
+        );
     });
 }
 
@@ -5382,42 +5466,46 @@ fn temporal_conditional_pulse_temporal_admg_given_bayesian_coverage() {
 #[doc = "antecedent-measurement-assay matrix:TemporalConditionalSustained/TemporalAdmg/explicit/Bayesian/cheap sustained:2.h2.all_observed.point_accuracy cov.temporal_conditional_sustained.temporal_admg.bayesian.none.l95.temporal_conditional_sustained_temporal_admg_given_bayesian_coverage.v2_validation_cheap"]
 #[doc = "antecedent-measurement-assay matrix:TemporalConditionalSustained/TemporalAdmg/accepted/Bayesian/cheap sustained:2.h2.all_observed cov.temporal_conditional_sustained.temporal_admg.bayesian.posterior_quantile.l95.temporal_conditional_sustained_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:TemporalConditionalSustained/TemporalAdmg/accepted/Bayesian/cheap sustained:2.h2.all_observed.point_accuracy cov.temporal_conditional_sustained.temporal_admg.bayesian.none.l95.temporal_conditional_sustained_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:TemporalConditionalSustained/TemporalAdmg/graph_posterior/Bayesian/cheap sustained:2.h2.all_observed cov.temporal_conditional_sustained.temporal_admg.bayesian.posterior_quantile.l95.temporal_conditional_sustained_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:TemporalConditionalSustained/TemporalAdmg/graph_posterior/Bayesian/cheap sustained:2.h2.all_observed.point_accuracy cov.temporal_conditional_sustained.temporal_admg.bayesian.none.l95.temporal_conditional_sustained_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:TemporalConditionalSustained/TemporalAdmg/explicit/Bayesian/full sustained:2.h2.all_observed cov.temporal_conditional_sustained.temporal_admg.bayesian.posterior_quantile.l95.temporal_conditional_sustained_temporal_admg_given_bayesian_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:TemporalConditionalSustained/TemporalAdmg/explicit/Bayesian/full sustained:2.h2.all_observed.point_accuracy cov.temporal_conditional_sustained.temporal_admg.bayesian.none.l95.temporal_conditional_sustained_temporal_admg_given_bayesian_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:TemporalConditionalSustained/TemporalAdmg/accepted/Bayesian/full sustained:2.h2.all_observed cov.temporal_conditional_sustained.temporal_admg.bayesian.posterior_quantile.l95.temporal_conditional_sustained_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:TemporalConditionalSustained/TemporalAdmg/accepted/Bayesian/full sustained:2.h2.all_observed.point_accuracy cov.temporal_conditional_sustained.temporal_admg.bayesian.none.l95.temporal_conditional_sustained_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:TemporalConditionalSustained/TemporalAdmg/graph_posterior/Bayesian/full sustained:2.h2.all_observed cov.temporal_conditional_sustained.temporal_admg.bayesian.posterior_quantile.l95.temporal_conditional_sustained_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:TemporalConditionalSustained/TemporalAdmg/graph_posterior/Bayesian/full sustained:2.h2.all_observed.point_accuracy cov.temporal_conditional_sustained.temporal_admg.bayesian.none.l95.temporal_conditional_sustained_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:TemporalConditionalSustained/TemporalAdmg/explicit/Bayesian/none sustained:2.h2.all_observed cov.temporal_conditional_sustained.temporal_admg.bayesian.posterior_quantile.l95.temporal_conditional_sustained_temporal_admg_given_bayesian_coverage.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:TemporalConditionalSustained/TemporalAdmg/explicit/Bayesian/none sustained:2.h2.all_observed.point_accuracy cov.temporal_conditional_sustained.temporal_admg.bayesian.none.l95.temporal_conditional_sustained_temporal_admg_given_bayesian_coverage.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:TemporalConditionalSustained/TemporalAdmg/accepted/Bayesian/none sustained:2.h2.all_observed cov.temporal_conditional_sustained.temporal_admg.bayesian.posterior_quantile.l95.temporal_conditional_sustained_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:TemporalConditionalSustained/TemporalAdmg/accepted/Bayesian/none sustained:2.h2.all_observed.point_accuracy cov.temporal_conditional_sustained.temporal_admg.bayesian.none.l95.temporal_conditional_sustained_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:TemporalConditionalSustained/TemporalAdmg/graph_posterior/Bayesian/none sustained:2.h2.all_observed cov.temporal_conditional_sustained.temporal_admg.bayesian.posterior_quantile.l95.temporal_conditional_sustained_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:TemporalConditionalSustained/TemporalAdmg/graph_posterior/Bayesian/none sustained:2.h2.all_observed.point_accuracy cov.temporal_conditional_sustained.temporal_admg.bayesian.none.l95.temporal_conditional_sustained_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn temporal_conditional_sustained_temporal_admg_given_bayesian_coverage() {
     sharing_base(|| {
-        {
-            tw_measure(
-                "temporal_conditional_sustained_temporal_admg_given_bayesian_coverage",
-                0xFE60_0007,
-                Mode::Bayesian,
-                TwDesign::ConditionalSustained,
-                TW_GIVEN,
-            );
-        }
-        {
-            tw_measure(
-                "temporal_conditional_sustained_temporal_admg_given_bayesian_coverage",
-                0xFE60_0007,
-                Mode::Bayesian,
-                TwDesign::ConditionalSustained,
-                TW_POSTERIOR,
-            );
-        }
+        tw_measure(
+            "temporal_conditional_sustained_temporal_admg_given_bayesian_coverage",
+            0xFE60_0007,
+            Mode::Bayesian,
+            TwDesign::ConditionalSustained,
+            TW_GIVEN,
+        );
+    });
+}
+
+#[doc = "antecedent-measurement-group 2489 grid"]
+#[doc = "antecedent-measurement-assay matrix:TemporalConditionalSustained/TemporalAdmg/graph_posterior/Bayesian/cheap sustained:2.h2.all_observed cov.temporal_conditional_sustained.temporal_admg.bayesian.posterior_quantile.l95.temporal_conditional_sustained_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:TemporalConditionalSustained/TemporalAdmg/graph_posterior/Bayesian/cheap sustained:2.h2.all_observed.point_accuracy cov.temporal_conditional_sustained.temporal_admg.bayesian.none.l95.temporal_conditional_sustained_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:TemporalConditionalSustained/TemporalAdmg/graph_posterior/Bayesian/full sustained:2.h2.all_observed cov.temporal_conditional_sustained.temporal_admg.bayesian.posterior_quantile.l95.temporal_conditional_sustained_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:TemporalConditionalSustained/TemporalAdmg/graph_posterior/Bayesian/full sustained:2.h2.all_observed.point_accuracy cov.temporal_conditional_sustained.temporal_admg.bayesian.none.l95.temporal_conditional_sustained_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:TemporalConditionalSustained/TemporalAdmg/graph_posterior/Bayesian/none sustained:2.h2.all_observed cov.temporal_conditional_sustained.temporal_admg.bayesian.posterior_quantile.l95.temporal_conditional_sustained_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:TemporalConditionalSustained/TemporalAdmg/graph_posterior/Bayesian/none sustained:2.h2.all_observed.point_accuracy cov.temporal_conditional_sustained.temporal_admg.bayesian.none.l95.temporal_conditional_sustained_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn temporal_conditional_sustained_temporal_admg_graph_posterior_bayesian_coverage() {
+    sharing_base(|| {
+        tw_measure(
+            "temporal_conditional_sustained_temporal_admg_graph_posterior_bayesian_coverage",
+            0xFE60_0403,
+            Mode::Bayesian,
+            TwDesign::ConditionalSustained,
+            TW_POSTERIOR,
+        );
     });
 }
 
@@ -5602,42 +5690,46 @@ fn temporal_conditional_sustained_temporal_admg_graph_posterior_frequentist_cove
 #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/explicit/Frequentist/cheap natural_indirect.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_admg.frequentist.none.l95.temporal_mediation_effect_temporal_admg_given_frequentist_coverage.v2_validation_cheap"]
 #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/accepted/Frequentist/cheap natural_indirect.all_observed cov.temporal_mediation_effect.temporal_admg.frequentist.circular_block_se.l95.temporal_mediation_effect_temporal_admg_given_frequentist_coverage.v2_validation_cheap.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/accepted/Frequentist/cheap natural_indirect.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_admg.frequentist.none.l95.temporal_mediation_effect_temporal_admg_given_frequentist_coverage.v2_validation_cheap.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/graph_posterior/Frequentist/cheap natural_indirect.all_observed cov.temporal_mediation_effect.temporal_admg.frequentist.circular_block_se.l95.temporal_mediation_effect_temporal_admg_given_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/graph_posterior/Frequentist/cheap natural_indirect.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_admg.frequentist.none.l95.temporal_mediation_effect_temporal_admg_given_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/explicit/Frequentist/full natural_indirect.all_observed cov.temporal_mediation_effect.temporal_admg.frequentist.circular_block_se.l95.temporal_mediation_effect_temporal_admg_given_frequentist_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/explicit/Frequentist/full natural_indirect.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_admg.frequentist.none.l95.temporal_mediation_effect_temporal_admg_given_frequentist_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/accepted/Frequentist/full natural_indirect.all_observed cov.temporal_mediation_effect.temporal_admg.frequentist.circular_block_se.l95.temporal_mediation_effect_temporal_admg_given_frequentist_coverage.v2_validation_full.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/accepted/Frequentist/full natural_indirect.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_admg.frequentist.none.l95.temporal_mediation_effect_temporal_admg_given_frequentist_coverage.v2_validation_full.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/graph_posterior/Frequentist/full natural_indirect.all_observed cov.temporal_mediation_effect.temporal_admg.frequentist.circular_block_se.l95.temporal_mediation_effect_temporal_admg_given_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/graph_posterior/Frequentist/full natural_indirect.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_admg.frequentist.none.l95.temporal_mediation_effect_temporal_admg_given_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/explicit/Frequentist/none natural_indirect.all_observed cov.temporal_mediation_effect.temporal_admg.frequentist.circular_block_se.l95.temporal_mediation_effect_temporal_admg_given_frequentist_coverage.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/explicit/Frequentist/none natural_indirect.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_admg.frequentist.none.l95.temporal_mediation_effect_temporal_admg_given_frequentist_coverage.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/accepted/Frequentist/none natural_indirect.all_observed cov.temporal_mediation_effect.temporal_admg.frequentist.circular_block_se.l95.temporal_mediation_effect_temporal_admg_given_frequentist_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/accepted/Frequentist/none natural_indirect.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_admg.frequentist.none.l95.temporal_mediation_effect_temporal_admg_given_frequentist_coverage.v2_validation_none.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/graph_posterior/Frequentist/none natural_indirect.all_observed cov.temporal_mediation_effect.temporal_admg.frequentist.circular_block_se.l95.temporal_mediation_effect_temporal_admg_given_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/graph_posterior/Frequentist/none natural_indirect.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_admg.frequentist.none.l95.temporal_mediation_effect_temporal_admg_given_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn temporal_mediation_effect_temporal_admg_given_frequentist_coverage() {
     sharing_base(|| {
-        {
-            tw_measure(
-                "temporal_mediation_effect_temporal_admg_given_frequentist_coverage",
-                0xFE60_0010,
-                Mode::Frequentist,
-                TwDesign::MediationAdmg,
-                TW_GIVEN,
-            );
-        }
-        {
-            tw_measure(
-                "temporal_mediation_effect_temporal_admg_given_frequentist_coverage",
-                0xFE60_0010,
-                Mode::Frequentist,
-                TwDesign::MediationAdmg,
-                TW_POSTERIOR,
-            );
-        }
+        tw_measure(
+            "temporal_mediation_effect_temporal_admg_given_frequentist_coverage",
+            0xFE60_0010,
+            Mode::Frequentist,
+            TwDesign::MediationAdmg,
+            TW_GIVEN,
+        );
+    });
+}
+
+#[doc = "antecedent-measurement-group 2490 grid"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/graph_posterior/Frequentist/cheap natural_indirect.all_observed cov.temporal_mediation_effect.temporal_admg.frequentist.circular_block_se.l95.temporal_mediation_effect_temporal_admg_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/graph_posterior/Frequentist/cheap natural_indirect.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_admg.frequentist.none.l95.temporal_mediation_effect_temporal_admg_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/graph_posterior/Frequentist/full natural_indirect.all_observed cov.temporal_mediation_effect.temporal_admg.frequentist.circular_block_se.l95.temporal_mediation_effect_temporal_admg_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/graph_posterior/Frequentist/full natural_indirect.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_admg.frequentist.none.l95.temporal_mediation_effect_temporal_admg_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/graph_posterior/Frequentist/none natural_indirect.all_observed cov.temporal_mediation_effect.temporal_admg.frequentist.circular_block_se.l95.temporal_mediation_effect_temporal_admg_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/graph_posterior/Frequentist/none natural_indirect.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_admg.frequentist.none.l95.temporal_mediation_effect_temporal_admg_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn temporal_mediation_effect_temporal_admg_graph_posterior_frequentist_coverage() {
+    sharing_base(|| {
+        tw_measure(
+            "temporal_mediation_effect_temporal_admg_graph_posterior_frequentist_coverage",
+            0xFE60_0404,
+            Mode::Frequentist,
+            TwDesign::MediationAdmg,
+            TW_POSTERIOR,
+        );
     });
 }
 
@@ -5646,42 +5738,46 @@ fn temporal_mediation_effect_temporal_admg_given_frequentist_coverage() {
 #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/explicit/Bayesian/cheap natural_indirect.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_admg.bayesian.none.l95.temporal_mediation_effect_temporal_admg_given_bayesian_coverage.v2_validation_cheap"]
 #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/accepted/Bayesian/cheap natural_indirect.all_observed cov.temporal_mediation_effect.temporal_admg.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/accepted/Bayesian/cheap natural_indirect.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_admg.bayesian.none.l95.temporal_mediation_effect_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/graph_posterior/Bayesian/cheap natural_indirect.all_observed cov.temporal_mediation_effect.temporal_admg.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/graph_posterior/Bayesian/cheap natural_indirect.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_admg.bayesian.none.l95.temporal_mediation_effect_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/explicit/Bayesian/full natural_indirect.all_observed cov.temporal_mediation_effect.temporal_admg.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_admg_given_bayesian_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/explicit/Bayesian/full natural_indirect.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_admg.bayesian.none.l95.temporal_mediation_effect_temporal_admg_given_bayesian_coverage.v2_validation_full"]
 #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/accepted/Bayesian/full natural_indirect.all_observed cov.temporal_mediation_effect.temporal_admg.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/accepted/Bayesian/full natural_indirect.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_admg.bayesian.none.l95.temporal_mediation_effect_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/graph_posterior/Bayesian/full natural_indirect.all_observed cov.temporal_mediation_effect.temporal_admg.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/graph_posterior/Bayesian/full natural_indirect.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_admg.bayesian.none.l95.temporal_mediation_effect_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/explicit/Bayesian/none natural_indirect.all_observed cov.temporal_mediation_effect.temporal_admg.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_admg_given_bayesian_coverage.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/explicit/Bayesian/none natural_indirect.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_admg.bayesian.none.l95.temporal_mediation_effect_temporal_admg_given_bayesian_coverage.v2_validation_none"]
 #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/accepted/Bayesian/none natural_indirect.all_observed cov.temporal_mediation_effect.temporal_admg.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/accepted/Bayesian/none natural_indirect.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_admg.bayesian.none.l95.temporal_mediation_effect_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted"]
-#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/graph_posterior/Bayesian/none natural_indirect.all_observed cov.temporal_mediation_effect.temporal_admg.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
-#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/graph_posterior/Bayesian/none natural_indirect.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_admg.bayesian.none.l95.temporal_mediation_effect_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn temporal_mediation_effect_temporal_admg_given_bayesian_coverage() {
     sharing_base(|| {
-        {
-            tw_measure(
-                "temporal_mediation_effect_temporal_admg_given_bayesian_coverage",
-                0xFE60_0011,
-                Mode::Bayesian,
-                TwDesign::MediationAdmg,
-                TW_GIVEN,
-            );
-        }
-        {
-            tw_measure(
-                "temporal_mediation_effect_temporal_admg_given_bayesian_coverage",
-                0xFE60_0011,
-                Mode::Bayesian,
-                TwDesign::MediationAdmg,
-                TW_POSTERIOR,
-            );
-        }
+        tw_measure(
+            "temporal_mediation_effect_temporal_admg_given_bayesian_coverage",
+            0xFE60_0011,
+            Mode::Bayesian,
+            TwDesign::MediationAdmg,
+            TW_GIVEN,
+        );
+    });
+}
+
+#[doc = "antecedent-measurement-group 2491 grid"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/graph_posterior/Bayesian/cheap natural_indirect.all_observed cov.temporal_mediation_effect.temporal_admg.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/graph_posterior/Bayesian/cheap natural_indirect.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_admg.bayesian.none.l95.temporal_mediation_effect_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/graph_posterior/Bayesian/full natural_indirect.all_observed cov.temporal_mediation_effect.temporal_admg.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/graph_posterior/Bayesian/full natural_indirect.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_admg.bayesian.none.l95.temporal_mediation_effect_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/graph_posterior/Bayesian/none natural_indirect.all_observed cov.temporal_mediation_effect.temporal_admg.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalAdmg/graph_posterior/Bayesian/none natural_indirect.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_admg.bayesian.none.l95.temporal_mediation_effect_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn temporal_mediation_effect_temporal_admg_graph_posterior_bayesian_coverage() {
+    sharing_base(|| {
+        tw_measure(
+            "temporal_mediation_effect_temporal_admg_graph_posterior_bayesian_coverage",
+            0xFE60_0405,
+            Mode::Bayesian,
+            TwDesign::MediationAdmg,
+            TW_POSTERIOR,
+        );
     });
 }
 
