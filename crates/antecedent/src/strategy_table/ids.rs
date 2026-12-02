@@ -2371,6 +2371,53 @@ pub fn validate_path_specific_pair(
     Ok(())
 }
 
+// What an estimator states wherever a recipe admits it; an estimator without a statement states
+// its variant doc (ADR 0034).
+
+crate::support::statement! {
+    operation: EstimatorId::BayesianRobustAte,
+    states: "Cross-fitted orthogonal ATE with shared Bayesian-bootstrap nuisance refits, for an \
+        AllObserved binary mean ATE on a fixed DAG: it refits cross-fitted weighted ridge outcome \
+        and ridge-logistic propensity nuisances under each shared Exp(1) Bayesian-bootstrap \
+        row-weight draw, then computes the orthogonal AIPW score using those same weights. Its \
+        interval is a modular bootstrap pushforward conditional on observed rows, stable row IDs, \
+        folds, linear nuisance bases, fixed penalties, and propensity clipping. It refuses other \
+        populations, nonbinary treatment, and transferred priors.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::BayesianRdLocalLinear,
+    states: "Bayesian sharp regression discontinuity: a sharp-assignment local-linear Gaussian \
+        model with the caller-declared rectangular bandwidth, plug-in outcome variance, and \
+        isotropic prior_scale.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::BayesianIvJointLinear,
+    states: "Joint Gaussian structural IV model with one instrument, no covariates, independent \
+        unit-variance stage disturbances, and a fixed unit loading of the treatment disturbance \
+        in the outcome equation, under an isotropic Normal prior; a first-stage F below 10 is \
+        refused. The free-loading control-function candidate is not exposed.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::BayesianGcomp,
+    states: "Bayesian g-computation with a Gaussian identity-link outcome regression linear in \
+        the treatment and each adjustment column with no treatment × covariate interaction \
+        (assumption bayesian.gcomp.linear_gaussian_outcome); its credible interval is for that \
+        model's treatment contrast. The hmc backend floors under-specified draw counts to clear \
+        the MCMC publication gate.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::BayesianBasisGcomp,
+    states: "Bayesian g-computation with Gaussian quadratic covariate terms and \
+        treatment-by-covariate interactions under an isotropic shrinkage prior, for AllObserved \
+        only. Its conditional effect conditions on the complete adjustment set, so declared \
+        effect modifiers must equal that set; other modifier projections are refused. It refuses \
+        other populations, nonbinary treatment, and transferred priors.",
+}
+
 #[cfg(test)]
 mod names {
     use super::{EstimatorId, IdentifierId};

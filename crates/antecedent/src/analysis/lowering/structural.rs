@@ -2879,6 +2879,842 @@ crate::support::statement! {
         factors?",
 }
 
+// What each route cell this module lowers states, on the coordinates it holds on (ADR 0034).
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmClass,
+    states: "A series is read on the lag-aligned design (the first rows repeat the first period) \
+        and a contemporaneous edge of a template repeats in every period.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmClass,
+    when: [crate::support::SupportInference::Bayesian],
+    states: "The Bayesian row-weight posterior is held to its closed-form Dirichlet moments; \
+        members that disagree keep their posteriors on their atoms and publish none.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmClass,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportGraphClass::Admg, crate::support::SupportStructure::Accepted],
+    states: "The anomaly scores and Shapley noise contributions on an Admg (attributed to the \
+        noise blocks of its ancestral sub-graph), accepted (the record is the structure's \
+        provenance, not a different graph).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmClass,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportGraphClass::Admg, crate::support::SupportStructure::Explicit],
+    states: "The anomaly scores and Shapley noise contributions on an Admg (attributed to the \
+        noise blocks of its ancestral sub-graph), supplied.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmClass,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportGraphClass::Admg, crate::support::SupportValidation::Cheap],
+    states: "Anomaly attribution on an Admg (attributed to the noise blocks of its ancestral \
+        sub-graph) at validation cheap: the whole vector of mean scores and per-component \
+        contributions is refitted by the same compiled program on random row subsets (the \
+        held-out-population check of the fitted mechanisms) and, under full, on bootstrap \
+        resamples, each refuter reporting one joint chi-square statistic.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmClass,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportGraphClass::Admg, crate::support::SupportValidation::Full],
+    states: "Anomaly attribution on an Admg (attributed to the noise blocks of its ancestral \
+        sub-graph) at validation full: the whole vector of mean scores and per-component \
+        contributions is refitted by the same compiled program on random row subsets (the \
+        held-out-population check of the fitted mechanisms) and, under full, on bootstrap \
+        resamples, each refuter reporting one joint chi-square statistic.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmClass,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportGraphClass::Cpdag, crate::support::SupportStructure::Accepted],
+    states: "The anomaly scores and Shapley noise contributions on a Cpdag (member by member over \
+        its DAG completions), accepted (the record is the structure's provenance, not a different \
+        graph).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmClass,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportGraphClass::Cpdag, crate::support::SupportStructure::Explicit],
+    states: "The anomaly scores and Shapley noise contributions on a Cpdag (member by member over \
+        its DAG completions), supplied.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmClass,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportGraphClass::Cpdag, crate::support::SupportValidation::Cheap],
+    states: "Anomaly attribution on a Cpdag (member by member over its DAG completions) at \
+        validation cheap: the whole vector of mean scores and per-component contributions is \
+        refitted by the same compiled program on random row subsets (the held-out-population \
+        check of the fitted mechanisms) and, under full, on bootstrap resamples, each refuter \
+        reporting one joint chi-square statistic.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmClass,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportGraphClass::Cpdag, crate::support::SupportValidation::Full],
+    states: "Anomaly attribution on a Cpdag (member by member over its DAG completions) at \
+        validation full: the whole vector of mean scores and per-component contributions is \
+        refitted by the same compiled program on random row subsets (the held-out-population \
+        check of the fitted mechanisms) and, under full, on bootstrap resamples, each refuter \
+        reporting one joint chi-square statistic.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmClass,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportGraphClass::Pag, crate::support::SupportStructure::Accepted],
+    states: "The anomaly scores and Shapley noise contributions on a Pag (member by member over \
+        its MAG completions, each read as its most-confounded mixed graph), accepted (the record \
+        is the structure's provenance, not a different graph).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmClass,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportGraphClass::Pag, crate::support::SupportStructure::Explicit],
+    states: "The anomaly scores and Shapley noise contributions on a Pag (member by member over \
+        its MAG completions, each read as its most-confounded mixed graph), supplied.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmClass,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportGraphClass::Pag, crate::support::SupportValidation::Cheap],
+    states: "Anomaly attribution on a Pag (member by member over its MAG completions, each read \
+        as its most-confounded mixed graph) at validation cheap: the whole vector of mean scores \
+        and per-component contributions is refitted by the same compiled program on random row \
+        subsets (the held-out-population check of the fitted mechanisms) and, under full, on \
+        bootstrap resamples, each refuter reporting one joint chi-square statistic.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmClass,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportGraphClass::Pag, crate::support::SupportValidation::Full],
+    states: "Anomaly attribution on a Pag (member by member over its MAG completions, each read \
+        as its most-confounded mixed graph) at validation full: the whole vector of mean scores \
+        and per-component contributions is refitted by the same compiled program on random row \
+        subsets (the held-out-population check of the fitted mechanisms) and, under full, on \
+        bootstrap resamples, each refuter reporting one joint chi-square statistic.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmClass,
+    when: [crate::support::SupportQuery::ChangeAttribution, crate::support::SupportGraphClass::Admg, crate::support::SupportStructure::Accepted, crate::support::SupportValidation::None],
+    states: "The mechanism-swap Shapley contributions to the change of the mean on an Admg \
+        (attributed to the noise blocks of its ancestral sub-graph), accepted (the record is the \
+        structure's provenance, not a different graph).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmClass,
+    when: [crate::support::SupportQuery::ChangeAttribution, crate::support::SupportGraphClass::Admg, crate::support::SupportStructure::Explicit, crate::support::SupportValidation::None],
+    states: "The mechanism-swap Shapley contributions to the change of the mean on an Admg \
+        (attributed to the noise blocks of its ancestral sub-graph), supplied.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmClass,
+    when: [crate::support::SupportQuery::ChangeAttribution, crate::support::SupportGraphClass::Cpdag, crate::support::SupportStructure::Accepted, crate::support::SupportValidation::None],
+    states: "The mechanism-swap Shapley contributions to the change of the mean on a Cpdag \
+        (member by member over its DAG completions), accepted (the record is the structure's \
+        provenance, not a different graph).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmClass,
+    when: [crate::support::SupportQuery::ChangeAttribution, crate::support::SupportGraphClass::Cpdag, crate::support::SupportStructure::Explicit, crate::support::SupportValidation::None],
+    states: "The mechanism-swap Shapley contributions to the change of the mean on a Cpdag \
+        (member by member over its DAG completions), supplied.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmClass,
+    when: [crate::support::SupportQuery::ChangeAttribution, crate::support::SupportGraphClass::Pag, crate::support::SupportStructure::Accepted, crate::support::SupportValidation::None],
+    states: "The mechanism-swap Shapley contributions to the change of the mean on a Pag (member \
+        by member over its MAG completions, each read as its most-confounded mixed graph), \
+        accepted (the record is the structure's provenance, not a different graph).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmClass,
+    when: [crate::support::SupportQuery::ChangeAttribution, crate::support::SupportGraphClass::Pag, crate::support::SupportStructure::Explicit, crate::support::SupportValidation::None],
+    states: "The mechanism-swap Shapley contributions to the change of the mean on a Pag (member \
+        by member over its MAG completions, each read as its most-confounded mixed graph), \
+        supplied.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmDag,
+    when: [crate::support::SupportQuery::AnomalyAttribution],
+    states: "A temporal series is windowed circularly (every period equally often) and \
+        block-resampled as gathered series.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmDag,
+    when: [crate::support::SupportQuery::Counterfactual],
+    states: "Every family is scored by its mean held-out predictive log-likelihood on one shared \
+        seeded 5-fold partition (stratified on the outcome for categorical families) less a \
+        BIC-scaled parameter-count penalty (k ln n / 2n per row), so a richer family wins only by \
+        predicting rows it did not fit, and the score shifts by exactly minus the log of the \
+        outcome's scale when the outcome is rescaled. Basis families are refused (recorded in \
+        failed_families) for a node with fewer than two parents or fewer than 10 rows per \
+        expanded column. Selection is invariant to the units of the outcome and of every parent. \
+        Parents are standardized inside every basis and parent-conditional categorical fit and \
+        back-transformed, so a rescaled parent gives the same mechanism; a categorical fit that \
+        still does not converge is refused with reason mechanism_fit_not_converged. Diagnostic \
+        gcm.counterfactual.support reports the pooled treatment range and, per unit \
+        (counterfactual.unit_extrapolative), whether the unit's covariate cell or its abducted \
+        additive disturbance lies outside the range observed in the arm it is predicted into; \
+        flagged units are still predicted, by the fitted surface's extrapolation. Unit-level ITEs \
+        are exact only for invertible additive-noise mechanisms (linear-Gaussian, \
+        linear_interactions, linear_spline, hierarchical linear, BVAR, state-space residual path, \
+        constant, GP predictive mean, dynamic), whose disturbances are recovered by exact \
+        inversion (diagnostic gcm.counterfactual reports noise_inference=Invertible). State-space \
+        mechanisms recover their residual path by exact inversion.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmDag,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportInference::Bayesian],
+    states: "Conditional on mechanism-family selection from unweighted observed data; each draw \
+        refits all mechanisms under shared Dirichlet row weights while holding observed marginal \
+        reference statistics fixed.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmDag,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportQuery::ChangeAttribution, crate::support::SupportInference::Bayesian],
+    states: "Does not address model misspecification or identification uncertainty.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmDag,
+    when: [crate::support::SupportQuery::Counterfactual, crate::support::SupportInference::Bayesian],
+    states: "Discrete mechanisms are many-to-one: their disturbance is drawn uniformly within the \
+        observed category's CDF bin (noise_inference=PosteriorNoise). The categorical-node noise \
+        is drawn once per posterior draw and replayed under both interventions, so the posterior \
+        integrates over it rather than resting on one seeded draw; unit effects downstream of \
+        those nodes rest on a rank-preserving coupling recorded in the result's notes and are not \
+        a point-identified unit ITE. Bayesian bootstrap over fitted GCM mechanisms, then \
+        abduction-action-prediction on the original units for every draw. Identifier \
+        gcm.parametric, estimator gcm.fit.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmDag,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportInference::Frequentist],
+    states: "Not an average treatment effect.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmDag,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportQuery::ChangeAttribution, crate::support::SupportInference::Frequentist],
+    states: "Identification is parametric (gcm.parametric); estimator gcm.fit.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmDag,
+    when: [crate::support::SupportQuery::Counterfactual, crate::support::SupportInference::Frequentist],
+    states: "Same GCM parametric identification, gcm.fit estimator, and two-world ITE. \
+        One-treatment, one-outcome two-world ITE Y(a)-Y(a0) under fitted GCM mechanisms and \
+        abducted disturbances, not a factual-versus-counterfactual residual. Control lives on the \
+        query (default hard set of treatment to 0). Mechanisms refit on each data click. Sampling \
+        uncertainty is unavailable: neither mean_ite nor unit_effects carries an interval \
+        (counterfactual.unit_effect_intervals is None; diagnostic \
+        gcm.counterfactual.uncertainty_unavailable). The per-unit None is deliberate: a unit's \
+        ITE is not identified from data, only computed under the fitted SCM; it depends jointly \
+        on every path mechanism's parameters and on disturbances abducted with those same \
+        parameters (or one seeded noise draw downstream of a discrete mechanism), and each \
+        mechanism family is selected on the same data, so a delta-method interval conditional on \
+        the selected family would ignore selection. Identification is parametric \
+        (gcm.parametric). Execution records estimator `gcm.fit`, not linear ATE.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmDag,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportValidation::Cheap, crate::support::SupportValidation::Full],
+    states: "ATE-shaped contrast refuters do not apply; the Bayesian study runs the same data \
+        refuters and no prior-sensitivity state.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmDag,
+    when: [crate::support::SupportQuery::Counterfactual, crate::support::SupportValidation::Cheap, crate::support::SupportValidation::Full],
+    states: "Mean unit effect of the fitted structural model on a supplied or accepted DAG, \
+        validated by the functional refuter state: the placebo treatment (the permuted treatment \
+        removes the mechanism the abducted noise is pushed through), the cross-world sensitivity \
+        range, subset stability and, under full, the placebo outcome and the bootstrap stability \
+        of the whole procedure. Subset stability of a homogeneous linear effect has a constant \
+        target across subsets and is reported as a refuter that did not run, not asserted.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmDag,
+    when: [crate::support::SupportQuery::Counterfactual, crate::support::SupportValidation::None],
+    states: "Mechanisms are selected per node on validation score from linear-Gaussian, \
+        linear_interactions (every cross-parent product) and linear_spline (additive cubic \
+        regression spline, three fixed quantile knots per parent with at least five distinct \
+        values, plus cross-parent products of every smooth column) for continuous nodes, and from \
+        discrete, discrete_interactions and discrete_spline (the same expansions inside the \
+        multinomial logit) for categorical nodes; constant is admissible only for a degenerate \
+        column. The per-unit effects are disclosed as equal by construction \
+        (estimate.unit_effects_homogeneous = true, diagnostic \
+        gcm.counterfactual.unit_effects_homogeneous, Python homogeneous-mechanism marker) only \
+        when every path mechanism is additively separable and no heterogeneity-capable family was \
+        successfully fit on those paths; when one was fit and lost, equal effects are an \
+        empirical finding and diagnostic gcm.counterfactual.heterogeneity_rejected names the \
+        rejected families and scores instead.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmDag,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Bayesian],
+    states: "Bayesian-bootstrap posterior of target mean anomaly scores on an accepted Dag, \
+        attributed exactly as a supplied structure: the accepted record is the structure's \
+        provenance, not a different graph.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmDag,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Bayesian],
+    states: "Bayesian-bootstrap posterior of target mean anomaly scores on an explicit Dag.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmDag,
+    when: [crate::support::SupportQuery::ChangeAttribution, crate::support::SupportInference::Bayesian, crate::support::SupportValidation::None],
+    states: "Conditional on mechanism-family selection from unweighted populations; one Dirichlet \
+        row-weight vector per population is shared across its mechanism factors.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmDag,
+    when: [crate::support::SupportQuery::Counterfactual, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Bayesian],
+    states: "Accepted-structure counterpart of Counterfactual × Dag × explicit × Bayesian × none. \
+        Same Dirichlet mechanism-refit posterior and gcm.fit estimator. Graph source and review \
+        provenance stay on the AcceptedGraph; acceptance does not remove parametric GCM \
+        assumptions.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmDag,
+    when: [crate::support::SupportQuery::Counterfactual, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Bayesian],
+    states: "Four axes published; unit_effects are the posterior mean of the per-draw unit ITEs. \
+        The posterior draws, standard error, and credible interval describe mean_ite, the average \
+        contrast over the observed units, and carry mechanism-refit uncertainty only: abducted \
+        disturbances are recomputed from the observed rows, so it is not an interval for a \
+        population beyond the observed units (diagnostic gcm.counterfactual.bayesian).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmDag,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist],
+    states: "GCM anomaly scores on an accepted Dag, attributed exactly as a supplied structure: \
+        the accepted record is the structure's provenance, not a different graph.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmDag,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Frequentist],
+    states: "GCM anomaly scores on a supplied explicit Dag. With no replicate count (the default) \
+        the route publishes the scores and no interval, standard error or posterior; the \
+        point-only claim is about that default.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmDag,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportInference::Frequentist, crate::support::SupportValidation::None],
+    states: "Python analyze(data, graph=Dag, query=AnomalyAttribution(...)) and the Rust Study \
+        API run this cell and retain a study; a second-click refuter suite refuses with \
+        option_not_applicable.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmDag,
+    when: [crate::support::SupportQuery::ChangeAttribution, crate::support::SupportInference::Frequentist, crate::support::SupportValidation::None],
+    states: "Python analyze(data, graph=Dag, query=ChangeAttribution(...)) and the Rust Study API \
+        run this cell and retain a study; a second-click refuter suite refuses with \
+        option_not_applicable.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmDag,
+    when: [crate::support::SupportQuery::Counterfactual, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist],
+    states: "Accepted-structure counterpart of Counterfactual × Dag × explicit × Frequentist × \
+        none. Like the explicit cell, neither mean_ite nor unit_effects carries an interval \
+        (counterfactual.unit_effect_intervals is None, for the reasons recorded there; diagnostic \
+        gcm.counterfactual.uncertainty_unavailable). Graph source, schema binding, and review \
+        provenance stay on the AcceptedGraph; acceptance does not establish the counterfactual \
+        mechanism model.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmDag,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportStructure::Accepted, crate::support::SupportValidation::Cheap],
+    states: "Anomaly attribution on a accepted Dag at validation cheap: the whole vector of mean \
+        scores and per-component Shapley contributions is refitted by the same compiled program \
+        on random row subsets (the held-out-population check of the fitted mechanisms) and, under \
+        full, on bootstrap resamples, each refuter reporting one joint chi-square statistic.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmDag,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportStructure::Accepted, crate::support::SupportValidation::Full],
+    states: "Anomaly attribution on a accepted Dag at validation full: the whole vector of mean \
+        scores and per-component Shapley contributions is refitted by the same compiled program \
+        on random row subsets (the held-out-population check of the fitted mechanisms) and, under \
+        full, on bootstrap resamples, each refuter reporting one joint chi-square statistic.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmDag,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportStructure::Explicit, crate::support::SupportValidation::Cheap],
+    states: "Anomaly attribution on a explicit Dag at validation cheap: the whole vector of mean \
+        scores and per-component Shapley contributions is refitted by the same compiled program \
+        on random row subsets (the held-out-population check of the fitted mechanisms) and, under \
+        full, on bootstrap resamples, each refuter reporting one joint chi-square statistic.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmDag,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportStructure::Explicit, crate::support::SupportValidation::Full],
+    states: "Anomaly attribution on a explicit Dag at validation full: the whole vector of mean \
+        scores and per-component Shapley contributions is refitted by the same compiled program \
+        on random row subsets (the held-out-population check of the fitted mechanisms) and, under \
+        full, on bootstrap resamples, each refuter reporting one joint chi-square statistic.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmDag,
+    when: [crate::support::SupportQuery::ChangeAttribution, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Bayesian, crate::support::SupportValidation::None],
+    states: "Bayesian-bootstrap posterior of mechanism-change Shapley contributions on an \
+        accepted Dag, attributed exactly as a supplied structure: the accepted record is the \
+        structure's provenance, not a different graph.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmDag,
+    when: [crate::support::SupportQuery::ChangeAttribution, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Bayesian, crate::support::SupportValidation::None],
+    states: "Bayesian-bootstrap posterior of mechanism-change Shapley contributions on two \
+        time-range populations.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmDag,
+    when: [crate::support::SupportQuery::ChangeAttribution, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist, crate::support::SupportValidation::None],
+    states: "GCM distribution-change Shapley, two time-range populations on an accepted Dag, \
+        attributed exactly as a supplied structure: the accepted record is the structure's \
+        provenance, not a different graph.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmDag,
+    when: [crate::support::SupportQuery::ChangeAttribution, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Frequentist, crate::support::SupportValidation::None],
+    states: "GCM distribution-change Shapley on a supplied explicit Dag, two time-range \
+        populations. With no replicate count (the default) the route publishes the total change \
+        and its allocation and no interval, standard error or posterior; the point-only claim is \
+        about that default.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporal,
+    when: [crate::support::SupportInference::Bayesian],
+    states: "Does not address model misspecification or identification uncertainty.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporal,
+    when: [crate::support::SupportInference::Frequentist],
+    states: "Interval (when bootstrap_replicates is requested): a whole-procedure circular-block \
+        multinomial bootstrap of the lag-aligned times (blocks of at least the lag span plus one \
+        rows, each drawn at a uniform start and wrapping); every mechanism is refit under the \
+        replicate's frequency weights and the published quantity (total change, or the first \
+        target's mean anomaly score) is recomputed; the SE is the replicate SD (IntervalMethod \
+        CircularBlockSe, dependence circular_block:row_block). A declared independent-subject or \
+        clustered design refuses the block resample. Without replicates the point is published \
+        alone.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporal,
+    when: [crate::support::SupportQuery::AnomalyAttribution],
+    states: "A temporal series is windowed circularly (every period equally often) and \
+        block-resampled as gathered series.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporal,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportInference::Bayesian],
+    states: "Conditional on mechanism-family selection from unweighted observed data.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporal,
+    when: [crate::support::SupportStructure::Explicit, crate::support::SupportInference::Bayesian],
+    states: "Each draw places Dirichlet weights on contiguous blocks of lag-aligned times (one \
+        Exp(1) weight per block of at least the lag span plus one rows, shared by every row of \
+        the block) and refits every mechanism under them; the posterior and its equal-tailed \
+        credible interval are published.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporal,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportValidation::Cheap, crate::support::SupportValidation::Full],
+    states: "ATE-shaped contrast refuters do not apply; the Bayesian study runs the same data \
+        refuters and no prior-sensitivity state.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporal,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Bayesian],
+    states: "Bayesian-bootstrap posterior of target mean anomaly scores on an accepted \
+        TemporalDag unfolded to a lag-aligned static SCM, attributed exactly as a supplied \
+        structure: the accepted record is the structure's provenance, not a different graph.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporal,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Bayesian],
+    states: "Posterior mean of target mean anomaly scores on an explicit TemporalDag unfolded to \
+        a lag-aligned static SCM.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporal,
+    when: [crate::support::SupportQuery::ChangeAttribution, crate::support::SupportInference::Bayesian, crate::support::SupportValidation::None],
+    states: "Conditional on mechanism-family selection from unweighted populations.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporal,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist],
+    states: "GCM anomaly scores on an accepted TemporalDag unfolded to a lag-aligned static SCM, \
+        attributed exactly as a supplied structure: the accepted record is the structure's \
+        provenance, not a different graph.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporal,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Frequentist],
+    states: "GCM anomaly scores on an explicit TemporalDag unfolded to a lag-aligned static SCM.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporal,
+    when: [crate::support::SupportQuery::ChangeAttribution, crate::support::SupportInference::Frequentist, crate::support::SupportValidation::None],
+    states: "Identification is parametric (gcm.parametric); estimator gcm.fit.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporal,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportStructure::Accepted, crate::support::SupportValidation::Cheap],
+    states: "Anomaly attribution on a accepted TemporalDag at validation cheap: the whole vector \
+        of mean scores and per-component Shapley contributions is refitted by the same compiled \
+        program on random row subsets (the held-out-population check of the fitted mechanisms) \
+        and, under full, on bootstrap resamples, each refuter reporting one joint chi-square \
+        statistic.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporal,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportStructure::Accepted, crate::support::SupportValidation::Full],
+    states: "Anomaly attribution on a accepted TemporalDag at validation full: the whole vector \
+        of mean scores and per-component Shapley contributions is refitted by the same compiled \
+        program on random row subsets (the held-out-population check of the fitted mechanisms) \
+        and, under full, on bootstrap resamples, each refuter reporting one joint chi-square \
+        statistic.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporal,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportStructure::Explicit, crate::support::SupportValidation::Cheap],
+    states: "Anomaly attribution on a explicit TemporalDag at validation cheap: the whole vector \
+        of mean scores and per-component Shapley contributions is refitted by the same compiled \
+        program on random row subsets (the held-out-population check of the fitted mechanisms) \
+        and, under full, on bootstrap resamples, each refuter reporting one joint chi-square \
+        statistic.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporal,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportStructure::Explicit, crate::support::SupportValidation::Full],
+    states: "Anomaly attribution on a explicit TemporalDag at validation full: the whole vector \
+        of mean scores and per-component Shapley contributions is refitted by the same compiled \
+        program on random row subsets (the held-out-population check of the fitted mechanisms) \
+        and, under full, on bootstrap resamples, each refuter reporting one joint chi-square \
+        statistic.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporal,
+    when: [crate::support::SupportQuery::ChangeAttribution, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Bayesian, crate::support::SupportValidation::None],
+    states: "Bayesian-bootstrap posterior of mechanism-change Shapley contributions on an \
+        accepted TemporalDag unfolded to a lag-aligned static SCM, attributed exactly as a \
+        supplied structure: the accepted record is the structure's provenance, not a different \
+        graph.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporal,
+    when: [crate::support::SupportQuery::ChangeAttribution, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Bayesian, crate::support::SupportValidation::None],
+    states: "Posterior mean of mechanism-change Shapley contributions on an explicit TemporalDag \
+        unfolded to a lag-aligned static SCM.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporal,
+    when: [crate::support::SupportQuery::ChangeAttribution, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist, crate::support::SupportValidation::None],
+    states: "GCM distribution-change Shapley, two time-range populations on an accepted \
+        TemporalDag unfolded to a lag-aligned static SCM, attributed exactly as a supplied \
+        structure: the accepted record is the structure's provenance, not a different graph.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporal,
+    when: [crate::support::SupportQuery::ChangeAttribution, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Frequentist, crate::support::SupportValidation::None],
+    states: "GCM distribution-change Shapley on an explicit TemporalDag unfolded to a lag-aligned \
+        static SCM, two time-range populations.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporalClass,
+    states: "A series is read on the lag-aligned design (the first rows repeat the first period) \
+        and a contemporaneous edge of a template repeats in every period.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporalClass,
+    when: [crate::support::SupportInference::Bayesian],
+    states: "The Bayesian row-weight posterior is held to its closed-form Dirichlet moments; \
+        members that disagree keep their posteriors on their atoms and publish none.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporalClass,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportGraphClass::TemporalAdmg, crate::support::SupportStructure::Accepted],
+    states: "The anomaly scores and Shapley noise contributions on a TemporalAdmg (the template \
+        unrolled over the window its longest lag spans), accepted (the record is the structure's \
+        provenance, not a different graph).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporalClass,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportGraphClass::TemporalAdmg, crate::support::SupportStructure::Explicit],
+    states: "The anomaly scores and Shapley noise contributions on a TemporalAdmg (the template \
+        unrolled over the window its longest lag spans), supplied.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporalClass,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportGraphClass::TemporalAdmg, crate::support::SupportValidation::Cheap],
+    states: "Anomaly attribution on a TemporalAdmg (the template unrolled over the window its \
+        longest lag spans) at validation cheap: the whole vector of mean scores and per-component \
+        contributions is refitted by the same compiled program on random row subsets (the \
+        held-out-population check of the fitted mechanisms) and, under full, on bootstrap \
+        resamples, each refuter reporting one joint chi-square statistic.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporalClass,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportGraphClass::TemporalAdmg, crate::support::SupportValidation::Full],
+    states: "Anomaly attribution on a TemporalAdmg (the template unrolled over the window its \
+        longest lag spans) at validation full: the whole vector of mean scores and per-component \
+        contributions is refitted by the same compiled program on random row subsets (the \
+        held-out-population check of the fitted mechanisms) and, under full, on bootstrap \
+        resamples, each refuter reporting one joint chi-square statistic.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporalClass,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportStructure::Accepted],
+    states: "The anomaly scores and Shapley noise contributions on a TemporalCpdag (member by \
+        member over its temporal DAG completions), accepted (the record is the structure's \
+        provenance, not a different graph).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporalClass,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportStructure::Explicit],
+    states: "The anomaly scores and Shapley noise contributions on a TemporalCpdag (member by \
+        member over its temporal DAG completions), supplied.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporalClass,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportValidation::Cheap],
+    states: "Anomaly attribution on a TemporalCpdag (member by member over its temporal DAG \
+        completions) at validation cheap: the whole vector of mean scores and per-component \
+        contributions is refitted by the same compiled program on random row subsets (the \
+        held-out-population check of the fitted mechanisms) and, under full, on bootstrap \
+        resamples, each refuter reporting one joint chi-square statistic.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporalClass,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportValidation::Full],
+    states: "Anomaly attribution on a TemporalCpdag (member by member over its temporal DAG \
+        completions) at validation full: the whole vector of mean scores and per-component \
+        contributions is refitted by the same compiled program on random row subsets (the \
+        held-out-population check of the fitted mechanisms) and, under full, on bootstrap \
+        resamples, each refuter reporting one joint chi-square statistic.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporalClass,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportGraphClass::TemporalPag, crate::support::SupportStructure::Accepted],
+    states: "The anomaly scores and Shapley noise contributions on a TemporalPag (member by \
+        member over its temporal MAG completions), accepted (the record is the structure's \
+        provenance, not a different graph).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporalClass,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportGraphClass::TemporalPag, crate::support::SupportStructure::Explicit],
+    states: "The anomaly scores and Shapley noise contributions on a TemporalPag (member by \
+        member over its temporal MAG completions), supplied.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporalClass,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportGraphClass::TemporalPag, crate::support::SupportValidation::Cheap],
+    states: "Anomaly attribution on a TemporalPag (member by member over its temporal MAG \
+        completions) at validation cheap: the whole vector of mean scores and per-component \
+        contributions is refitted by the same compiled program on random row subsets (the \
+        held-out-population check of the fitted mechanisms) and, under full, on bootstrap \
+        resamples, each refuter reporting one joint chi-square statistic.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporalClass,
+    when: [crate::support::SupportQuery::AnomalyAttribution, crate::support::SupportGraphClass::TemporalPag, crate::support::SupportValidation::Full],
+    states: "Anomaly attribution on a TemporalPag (member by member over its temporal MAG \
+        completions) at validation full: the whole vector of mean scores and per-component \
+        contributions is refitted by the same compiled program on random row subsets (the \
+        held-out-population check of the fitted mechanisms) and, under full, on bootstrap \
+        resamples, each refuter reporting one joint chi-square statistic.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporalClass,
+    when: [crate::support::SupportQuery::ChangeAttribution, crate::support::SupportGraphClass::TemporalAdmg, crate::support::SupportStructure::Accepted, crate::support::SupportValidation::None],
+    states: "The mechanism-swap Shapley contributions to the change of the mean on a TemporalAdmg \
+        (the template unrolled over the window its longest lag spans), accepted (the record is \
+        the structure's provenance, not a different graph).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporalClass,
+    when: [crate::support::SupportQuery::ChangeAttribution, crate::support::SupportGraphClass::TemporalAdmg, crate::support::SupportStructure::Explicit, crate::support::SupportValidation::None],
+    states: "The mechanism-swap Shapley contributions to the change of the mean on a TemporalAdmg \
+        (the template unrolled over the window its longest lag spans), supplied.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporalClass,
+    when: [crate::support::SupportQuery::ChangeAttribution, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportStructure::Accepted, crate::support::SupportValidation::None],
+    states: "The mechanism-swap Shapley contributions to the change of the mean on a \
+        TemporalCpdag (member by member over its temporal DAG completions), accepted (the record \
+        is the structure's provenance, not a different graph).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporalClass,
+    when: [crate::support::SupportQuery::ChangeAttribution, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportStructure::Explicit, crate::support::SupportValidation::None],
+    states: "The mechanism-swap Shapley contributions to the change of the mean on a \
+        TemporalCpdag (member by member over its temporal DAG completions), supplied.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporalClass,
+    when: [crate::support::SupportQuery::ChangeAttribution, crate::support::SupportGraphClass::TemporalPag, crate::support::SupportStructure::Accepted, crate::support::SupportValidation::None],
+    states: "The mechanism-swap Shapley contributions to the change of the mean on a TemporalPag \
+        (member by member over its temporal MAG completions), accepted (the record is the \
+        structure's provenance, not a different graph).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::GcmTemporalClass,
+    when: [crate::support::SupportQuery::ChangeAttribution, crate::support::SupportGraphClass::TemporalPag, crate::support::SupportStructure::Explicit, crate::support::SupportValidation::None],
+    states: "The mechanism-swap Shapley contributions to the change of the mean on a TemporalPag \
+        (member by member over its temporal MAG completions), supplied.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticMediationDag,
+    when: [crate::support::SupportQuery::MediationEffect],
+    states: "Indirect contrasts report total − direct (the total natural indirect effect) while \
+        identification certifies the pure natural indirect effect; they coincide under the \
+        no-interaction restriction, recorded as assumption mediation.no_interaction. The \
+        identification claim is downgraded to IdentifiedUnderParametricRestrictions with the \
+        mediation.linear_no_interaction restriction whenever mediation.linear runs.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticMediationDag,
+    when: [crate::support::SupportQuery::NestedCounterfactualEffect],
+    states: "Natural direct effect Y(active, M(control)) - Y(control, M(control)) on a supplied \
+        or accepted DAG under the shared-exogenous linear-Gaussian route, point only. Validation \
+        runs the functional refuter state: the placebo treatment (which removes the direct and \
+        indirect paths the cross-world functional reads), the mediator placebo (which returns the \
+        total effect), the cross-world sensitivity range, subset stability and, under full, the \
+        placebo outcome and the bootstrap stability of the whole procedure. No interval is \
+        published. The accepted-structure cell executes exactly as the supplied one; acceptance \
+        does not establish the cross-world assumptions.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticMediationDag,
+    when: [crate::support::SupportQuery::MediationEffect, crate::support::SupportInference::Bayesian],
+    states: "Bayesian linear natural effects: mechanism posterior then natural-effect product. \
+        Identifier path_specific.natural, estimator mediation.linear. Cheap/full run \
+        refute_static_mediation. A shared coefficient prior assigned to both mechanisms is \
+        refused.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticMediationDag,
+    when: [crate::support::SupportQuery::NestedCounterfactualEffect, crate::support::SupportInference::Bayesian],
+    states: "Same natural direct effect as the Frequentist cell: Y(active, M(control)) - \
+        Y(control, M(control)) on the fixed Markovian DAG treatment -> mediator, treatment -> \
+        outcome, mediator -> outcome. A shared coefficient prior, an unmapped prior artifact, or \
+        an external power prior is refused by the mediation prior contract.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticMediationDag,
+    when: [crate::support::SupportQuery::MediationEffect, crate::support::SupportInference::Frequentist],
+    states: "Static complete-data DAG. Additive linear parent regressions with independent \
+        disturbances and no treatment-mediator interaction; Direct/Mediated aliases denote \
+        natural direct/indirect effects in this model. Identification is path-specific natural: a \
+        treatment-induced intermediate covariate that is not listed as a mediator and starts both \
+        a mediated and an unmediated directed path is a recanting witness, and the query is \
+        refused as not identified (as are empty and truncated path sets). Cheap/full run a static \
+        mediation-native suite: placebo mediator targets the indirect effect, RCC and subset \
+        target the requested contrast. The Frequentist interval is the pairs-bootstrap SD \
+        (se_bootstrap; se_analytic is NaN).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticMediationDag,
+    when: [crate::support::SupportQuery::NestedCounterfactualEffect, crate::support::SupportInference::Frequentist],
+    states: "Natural direct effect Y(active, M(control)) - Y(control, M(control)) for the fixed \
+        Markovian DAG treatment -> mediator, treatment -> outcome, mediator -> outcome under the \
+        compatible linear-Gaussian SCM. The mediator's control-world value and both outcome \
+        worlds are replayed from one abduced exogenous table. This is a point-only claim: no \
+        sampling interval or repeated-sampling coverage is published.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticMediationDag,
+    when: [crate::support::SupportQuery::NestedCounterfactualEffect, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Bayesian],
+    states: "The published number is the posterior mean of that effect under the isotropic \
+        conjugate Gaussian prior (the Study Bayesian conjugate configuration, including its prior \
+        scale).",
+}
+
 #[cfg(test)]
 #[path = "structural_tests.rs"]
 mod tests;

@@ -6,7 +6,8 @@ A statement is written beside the code of the operation it is about, with the
 that state something:
 
   RouteCell::X                  a route cell of `route_lowerings!`
-  EstimatorId::X                an estimator a recipe admits
+  EstimatorId::X                an estimator a recipe admits (its variant doc comment states
+                                it when no statement names it)
   Construction::X               a construction the builder attaches to a coordinate
   GraphlessRoute::X             a graphless route
   units_generated::X            the capability unit a lowering row names
@@ -233,6 +234,28 @@ def _estimator_variants(root: Path) -> dict[str, str]:
 
 
 @cache
+def estimator_docs(root: Path = ROOT) -> dict[str, str]:
+    """Wire name -> the doc comment of its `EstimatorId` variant, which states the estimator
+    when no `statement!` names it."""
+    text = (root / IDS).read_text(encoding="utf-8")
+    body = text[text.index("pub enum EstimatorId {"):]
+    body = body[:body.index("\n}")]
+    docs: dict[str, str] = {}
+    pending: list[str] = []
+    for line in body.splitlines()[1:]:
+        stripped = line.strip()
+        if stripped.startswith("///"):
+            pending.append(stripped[3:].strip())
+        elif re.fullmatch(r"\w+,", stripped):
+            docs[stripped[:-1]] = " ".join(pending)
+            pending = []
+        elif stripped:
+            pending = []
+    wire = _estimator_variants(root)
+    return {wire[variant]: doc for variant, doc in docs.items() if variant in wire and doc}
+
+
+@cache
 def _construction_keys(root: Path) -> dict[str, str]:
     text = (root / CONSTRUCTION).read_text(encoding="utf-8")
     body = text[text.index("pub const fn key(self)"):]
@@ -443,10 +466,14 @@ def _cell_parts(cell: dict[str, str], route: str, estimators: list[str],
     for found in _matching(ops.get(("route", route), []), cell):
         used.append(found)
         parts.append(found.text["states"])
+    docs = estimator_docs()
     for estimator in estimators:
-        for found in _matching(ops.get(("estimator", estimator), []), cell):
+        stated = _matching(ops.get(("estimator", estimator), []), cell)
+        for found in stated:
             used.append(found)
             parts.append(f"Estimator {estimator}: {found.text['states']}")
+        if not ops.get(("estimator", estimator)) and docs.get(estimator):
+            parts.append(f"Estimator {estimator}: {docs[estimator]}")
     return parts, used
 
 
@@ -470,7 +497,9 @@ def matrix_claim(ident: str, unit: dict, root: Path = ROOT) -> tuple[dict, list[
     missing = []
     if not ops.get(("route", unit["route"])):
         missing.append(f"route {unit['route']}")
-    missing.extend(f"estimator {e}" for e in unit["estimators"] if not ops.get(("estimator", e)))
+    docs = estimator_docs(root)
+    missing.extend(f"estimator {e}" for e in unit["estimators"]
+                   if not ops.get(("estimator", e)) and not docs.get(e))
     refusals = _refuses(used) + neighbour_refusals(cell, root)
     claim = {
         "estimand": _fields(used, ("estimand",)).get("estimand", cell["query"]),

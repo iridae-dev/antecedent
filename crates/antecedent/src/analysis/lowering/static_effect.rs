@@ -1133,6 +1133,971 @@ crate::support::statement! {
         diagnostics does its own design carry, and which are unavailable and why?",
 }
 
+// What each route cell this module lowers states, on the coordinates it holds on (ADR 0034).
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAteDag,
+    states: "Average treatment effect on a fixed DAG, identified by back-door adjustment (or by \
+        the front-door, instrumental-variable or sharp regression-discontinuity design an \
+        estimator declares) and evaluated by the estimator the study selects among those the \
+        recipe admits.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAteDag,
+    when: [crate::support::SupportInference::Frequentist],
+    states: "Frequentist uncertainty is the estimator's own: an analytic standard error (HC1 or \
+        the declared se_kind, which Python selects through estimator_config={'se_kind': ...} or \
+        quasi.SharpRegressionDiscontinuity(..., se=...)) or a row bootstrap when replicates are \
+        requested. Propensity-score estimators clip propensities into [0.01, 0.99] and trim \
+        nothing by default; a configured overlap clip or trim changes the inference binding. \
+        rd.sharp requires an rd_config.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAteDag,
+    when: [crate::support::SupportInference::Bayesian],
+    states: "The Bayesian estimators publish a posterior mean with posterior draws. \
+        Bayesian(likelihood=logit|probit|poisson) fits a Bernoulli or Poisson GLM instead and \
+        averages the inverse-link contrast over the rows; the conjugate backend and a transferred \
+        prior refuse a non-Gaussian likelihood (likelihood_not_supported), and a Gaussian fit to \
+        a 0/1 or count outcome reports estimate.bayesian.gaussian_likelihood_discrete_outcome.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAteDag,
+    when: [crate::support::SupportInference::Frequentist, crate::support::SupportValidation::Full],
+    states: "For the estimators that do not refit the linear back-door path (AIPW, IPW, matching, \
+        stratification, front-door, IV, rd.sharp) the full suite reduces to overlap and the \
+        overlap rule, E-value, nonparametric sensitivity and Riesz sensitivity (binary treatment \
+        only); placebo, dummy outcome, random and unobserved common cause, bootstrap coverage, \
+        data subset, drop-covariate graph and linear or partial-linear sensitivity are \
+        NotApplicable for them.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAteDag,
+    when: [crate::support::SupportValidation::Cheap],
+    states: "The cheap suite is overlap and the E-value (and, under Bayesian inference, the prior \
+        and posterior predictive checks).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAtePag,
+    states: "Average treatment effect on a PAG read as its envelope of MAG completions: each \
+        completion whose treatment edges are visible is identified by generalized adjustment, the \
+        point is the mixture over the identified completions with frozen completion weights, and \
+        unidentified completions are reported as unidentified mass with GraphDependent status. A \
+        PAG whose treatment edges are invisible in every completion is refused.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAtePag,
+    when: [crate::support::SupportInference::Frequentist],
+    states: "The standard error is the joint influence-function standard error of the mixture \
+        functional on the shared rows, not the spread of the completion-specific effects; \
+        estimate.envelope.se_omits_between_atom_variance is emitted only when that standard error \
+        is non-finite.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAtePag,
+    when: [crate::support::SupportInference::Bayesian],
+    states: "Each identified completion keeps its own conjugate posterior; the published draws \
+        are the posterior of the frozen-weight mixture functional, with completions rank-coupled \
+        by their influence-function correlation on the shared rows \
+        (estimate.envelope.bayesian_mixture_functional). They are not a distribution over \
+        completion-specific effects.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAtePag,
+    when: [crate::support::SupportGraphClass::Pag, crate::support::SupportValidation::Cheap],
+    states: "The cheap suite runs overlap and the E-value mixed across the identified completions \
+        (with the mixture-weighted predictive checks under Bayesian inference).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAtePag,
+    when: [crate::support::SupportGraphClass::Pag, crate::support::SupportValidation::Full],
+    states: "The full suite runs the ATE-shaped refuters on each identified completion against \
+        its own estimate and mixes them (with the mixture-weighted predictive checks and prior \
+        sensitivity under Bayesian inference).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAtePag,
+    when: [crate::support::SupportGraphClass::Unknown],
+    states: "On an Unknown tier background the effect is read under the two declared orientation \
+        scenarios (the treatment precedes every same-tier peer: the pretreatment set; the \
+        treatment follows every peer: the tier closure), never collapsed: the headline effect is \
+        NaN, the identification status is GraphDependent, and scenario_effects and \
+        scenario_intervals hold the pair. The scenarios are neither exhaustive completions of the \
+        unknown class nor bounds over it.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAtePag,
+    when: [crate::support::SupportGraphClass::Unknown, crate::support::SupportInference::Frequentist],
+    states: "The two scenario intervals form a 95% simultaneous max-t band from the joint \
+        influence-function covariance.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAtePag,
+    when: [crate::support::SupportGraphClass::Unknown, crate::support::SupportInference::Bayesian],
+    states: "Each scenario has its own Bayesian g-computation posterior and credible interval, \
+        marginal rather than simultaneous; no cross-scenario posterior or mixture of the \
+        scenarios is published.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAteCpdag,
+    states: "Average treatment effect on a CPDAG read as its Markov equivalence class: every DAG \
+        completion is identified by back-door adjustment and the point is the mass-weighted mean \
+        over the completions with frozen completion weights; the runtime class stays Cpdag, and \
+        completions are envelope atoms, not relabelled DAG posteriors.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAteCpdag,
+    when: [crate::support::SupportInference::Frequentist],
+    states: "The standard error is the joint influence-function standard error of the multi-atom \
+        mixture on the shared rows with the completion weights frozen.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAteCpdag,
+    when: [crate::support::SupportInference::Bayesian],
+    states: "Each completion keeps its own conjugate posterior and the published draws are the \
+        posterior of the frozen-weight mixture functional, completions rank-coupled by their \
+        influence-function correlation on the shared rows.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAteCpdag,
+    when: [crate::support::SupportValidation::Cheap],
+    states: "The cheap suite runs overlap and the E-value (with the mixture-weighted predictive \
+        checks under Bayesian inference).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAteCpdag,
+    when: [crate::support::SupportValidation::Full],
+    states: "The full suite runs the ATE-shaped refuters (under Bayesian inference: the \
+        mixture-weighted predictive checks, prior sensitivity and the effect refuters on each \
+        completion against its own posterior mean).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAteMixed,
+    states: "Average treatment effect on a latent-confounded ADMG, identified by the complete ID \
+        algorithm (general.id) and evaluated by the identified functional.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAteMixed,
+    when: [crate::support::SupportGraphClass::Admg],
+    states: "On an Admg the estimator is functional.effect: the discrete plug-in of the \
+        identified functional (for example the front-door formula).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAteMixed,
+    when: [crate::support::SupportGraphClass::Admg, crate::support::SupportInference::Bayesian],
+    states: "The Bayesian evaluator draws the Rubin Bayesian-bootstrap Dirichlet row law over the \
+        identified conditional probability factors.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAteMixed,
+    when: [crate::support::SupportGraphClass::Admg, crate::support::SupportValidation::Cheap, crate::support::SupportValidation::Full],
+    states: "The cheap suite runs overlap and the E-value; the full suite adds the ATE-shaped \
+        refuters on the functional.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAteMixed,
+    when: [crate::support::SupportGraphClass::CoDetermined],
+    states: "On a CoDetermined tier background the effect is the binary ATE (or ExceedanceGrid) \
+        on the background's own closure ADMG: the certified adjustment set is the O(p) closure, \
+        not a search over a supplied ADMG, and a caller graph set alongside tiered_background is \
+        a CausalError::Conflict.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAteMixed,
+    when: [crate::support::SupportGraphClass::CoDetermined, crate::support::SupportInference::Bayesian],
+    states: "Bayesian g-computation on the closure ADMG: one posterior of the closure functional \
+        under the declared Gaussian outcome regression on the treatment and the certified \
+        adjustment columns, with a credible interval and posterior draws; the prior supplies no \
+        identification.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAteMixed,
+    when: [crate::support::SupportGraphClass::TemporalAdmg],
+    states: "On a TemporalAdmg the rows are read as the consecutive times of one series and the \
+        functional is the static ADMG functional of the contemporaneous projection (each variable \
+        once, at lag 0, with the template's directed and bidirected edges); general.id and the \
+        static estimator run on that projection. A variable at more than one lag is refused \
+        rather than retargeted.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAteMixed,
+    when: [crate::support::SupportGraphClass::TemporalAdmg, crate::support::SupportInference::Frequentist],
+    states: "The whole projected plug-in is refit on circular blocks of consecutive rows (block \
+        length the structural rule for a lag span of one; IntervalMethod CircularBlockSe, \
+        dependence circular_block:row_block). A declared independent-subject or clustered-panel \
+        design refuses the draw with a typed reason naming the next attempt; without replicates \
+        the point stands.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAteMixed,
+    when: [crate::support::SupportGraphClass::TemporalAdmg, crate::support::SupportInference::Bayesian],
+    states: "The Bayesian bootstrap shares one Dirichlet weight per block of consecutive rows.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::ConditionalDag,
+    states: "Conditional average effect over the distribution of declared pre-treatment effect \
+        modifiers on a fixed DAG with every variable observed, identified by back-door adjustment \
+        augmented with the modifiers.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::ConditionalDag,
+    when: [crate::support::SupportInference::Frequentist],
+    states: "conditional.linear.adjustment fits a linear treatment-by-modifier interaction \
+        regression and reports b_t + b_tx * mean(modifier), the effect averaged over the \
+        modifier's distribution; its influence function and standard error include the sampling \
+        variance of the modifier mean. Exceedance and quantile outcome functionals on binary 0/1 \
+        arms are computed from cross-fitted AIPW scores with the modifier added to the adjustment \
+        set (estimate.conditional.crossfit_aipw_scores), not from the interaction model.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::ConditionalDag,
+    when: [crate::support::SupportInference::Bayesian],
+    states: "conditional.bayesian fits a Gaussian, Bernoulli logit or probit, or Poisson log-link \
+        interaction regression with a centred treatment-by-modifier interaction, averaged over \
+        the declared modifiers on the outcome scale; each posterior draw adds Bayesian-bootstrap \
+        uncertainty in the modifier mean.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::ConditionalDag,
+    when: [crate::support::SupportInference::Frequentist, crate::support::SupportValidation::Cheap],
+    states: "The cheap suite is overlap and the E-value on this scalar.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::ConditionalDag,
+    when: [crate::support::SupportInference::Frequentist, crate::support::SupportValidation::Full],
+    states: "The full suite runs the effect refuters by refitting the interaction model that \
+        produced the scalar.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::ConditionalDag,
+    when: [crate::support::SupportInference::Bayesian, crate::support::SupportValidation::Cheap, crate::support::SupportValidation::Full],
+    states: "The cheap suite is binary propensity overlap or the continuous conditional \
+        residual-support assessment, the E-value and the predictive checks; the full suite adds \
+        prior sensitivity.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::ConditionalCpdag,
+    states: "Conditional average effect over pre-treatment effect modifiers on a CPDAG, read over \
+        its Markov equivalence class as for the CPDAG average effect: only the completions in \
+        which the modifier is pre-treatment and the augmented conditioning set blocks the \
+        back-door paths contribute, the rest are retained as unverified mass and the status is \
+        GraphDependent; the runtime class stays Cpdag.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::ConditionalCpdag,
+    when: [crate::support::SupportInference::Frequentist],
+    states: "conditional.linear.adjustment per completion; the standard error is the joint \
+        influence-function standard error of the frozen-weight mixture on the shared rows, and \
+        the conditional influence function includes the sampling variance of the modifier mean. \
+        Exceedance and quantile outcome functionals on binary 0/1 arms use cross-fitted AIPW \
+        scores with the modifier in the adjustment set \
+        (estimate.conditional.crossfit_aipw_scores).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::ConditionalCpdag,
+    when: [crate::support::SupportInference::Bayesian],
+    states: "conditional.bayesian per completion, with Bayesian-bootstrap uncertainty in the \
+        modifier mean; the completions are combined as the rank-coupled posterior of the \
+        frozen-weight mixture functional.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::ConditionalCpdag,
+    when: [crate::support::SupportValidation::Cheap],
+    states: "The cheap suite mixes overlap and the E-value across the envelope atoms, each \
+        checked against its own conditional effect.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::ConditionalCpdag,
+    when: [crate::support::SupportValidation::Full],
+    states: "The full suite mixes the effect refuters across the envelope atoms, each checked \
+        against its own conditional effect.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::ConditionalPag,
+    states: "Conditional average effect over pre-treatment effect modifiers on a PAG, read over \
+        its MAG completions as for the PAG average effect: the modifier must be pre-treatment in \
+        every contributing completion and the augmented conditioning set must block the back-door \
+        paths there; the runtime class stays Pag.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::ConditionalPag,
+    when: [crate::support::SupportInference::Frequentist],
+    states: "conditional.linear.adjustment reports b_t + b_tx * mean(x) per completion, the \
+        effect averaged over the modifier distribution, with an influence function and analytic \
+        standard error that include the sampling variance of the modifier mean; the mixture's \
+        standard error is joint over the shared rows and \
+        estimate.envelope.se_omits_between_atom_variance is emitted only when it is non-finite. \
+        Exceedance and quantile outcome functionals on binary 0/1 arms use cross-fitted AIPW \
+        scores with the modifier in the adjustment set \
+        (estimate.conditional.crossfit_aipw_scores).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::ConditionalPag,
+    when: [crate::support::SupportInference::Bayesian],
+    states: "conditional.bayesian gives each identified completion its own conjugate posterior \
+        with a centred treatment-by-modifier interaction and Bayesian-bootstrap uncertainty in \
+        the modifier mean; the published draws are the posterior of the frozen-weight mixture \
+        functional, rank-coupled across completions \
+        (estimate.envelope.bayesian_mixture_functional), not a distribution over \
+        completion-specific effects.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::ConditionalPag,
+    when: [crate::support::SupportValidation::Cheap],
+    states: "The cheap suite mixes overlap and the E-value across the envelope atoms, each \
+        checked against its own conditional effect (with the mixture-weighted predictive checks \
+        under Bayesian inference).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::ConditionalPag,
+    when: [crate::support::SupportValidation::Full],
+    states: "The full suite mixes the effect refuters across the envelope atoms, each checked \
+        against its own conditional effect (with the mixture-weighted predictive checks and prior \
+        sensitivity under Bayesian inference).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::ConditionalMixed,
+    states: "Mean contrast E[Y | do(active), Z] - E[Y | do(control), Z] averaged over the \
+        observed law of one or more pre-treatment modifiers Z, identified by IDC (general.id) on \
+        a latent-confounded ADMG and evaluated by functional.effect on discrete data; the same \
+        quantity the DAG, CPDAG and PAG conditional routes report. A modifier that is a \
+        descendant of the treatment, a repeated modifier, or a contrast IDC does not identify is \
+        refused; a prior does not identify an unidentified contrast.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::ConditionalMixed,
+    when: [crate::support::SupportInference::Frequentist],
+    states: "Frequentist: the plug-in of the contrast, with a bootstrap interval when replicates \
+        are requested.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::ConditionalMixed,
+    when: [crate::support::SupportInference::Bayesian],
+    states: "Bayesian: the Dirichlet row-law posterior of the same contrast (procedure \
+        functional.dirichlet), not conditional.bayesian.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::ConditionalMixed,
+    when: [crate::support::SupportValidation::Cheap, crate::support::SupportValidation::Full],
+    states: "Cheap and full run the functional refuter state on the contrast: a placebo treatment \
+        (the permuted treatment removes the effect the identified functional reads; exact null \
+        0), subset stability and, under full, the placebo outcome and bootstrap stability of the \
+        whole procedure, each a joint statistic over the refitted value (Bayesian: placebo \
+        treatment, prior sensitivity and, under full, the placebo outcome).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::ConditionalMixed,
+    when: [crate::support::SupportGraphClass::TemporalAdmg],
+    states: "On a TemporalAdmg the tabular rows carry no time index, so the contrast is that of \
+        the contemporaneous projection of the template (each variable once, at lag 0, with the \
+        template's directed and bidirected edges): IDC at the two hard-set levels for a \
+        latent-confounded projection, the DAG conditional route for a latent-free one. It is not \
+        the temporal conditional contrast (TemporalConditionalPulse or \
+        TemporalConditionalSustained). A template whose variable repeats across lags has no \
+        projection and is refused.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::DistributionDag,
+    states: "Interventional distribution of a finite-discrete outcome on a supplied or accepted \
+        DAG, evaluated by the finite discrete CPT evaluator; the identifier stays \
+        path_specific.natural or general.id and the estimator is functional.distribution. \
+        Analysis masks are honored. No scalar-mean surrogate or continuous density is claimed.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::DistributionDag,
+    when: [crate::support::SupportInference::Frequentist],
+    states: "Every atom probability publishes a 95% logit-scale delta-method interval from its \
+        own bootstrap SE, expit(logit p̂ ± z·se/(p̂(1 − p̂))), which always lies inside [0, 1]; a \
+        binary {0, 1} outcome's interventional mean uses the Y = 1 atom's interval.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::DistributionDag,
+    when: [crate::support::SupportInference::Bayesian],
+    states: "The functional Bayesian evaluator draws one shared Rubin Bayesian-bootstrap \
+        Dirichlet(1,...,1)/Exp(1) row law for all identified CPT factors and evaluates the \
+        compiled functional on each draw; published atoms are posterior mean probabilities with \
+        joint atom draws, joint outcomes and full conditional tables keep their probability \
+        uncertainty, and a scalar mean posterior is included only when defined.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::DistributionDag,
+    when: [crate::support::SupportInference::Frequentist, crate::support::SupportValidation::Cheap],
+    states: "The cheap suite checks per-stratum normalization and full-table total-variation \
+        stability over twenty 80-percent subsets.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::DistributionDag,
+    when: [crate::support::SupportInference::Frequentist, crate::support::SupportValidation::Full],
+    states: "The full suite adds twenty 50-percent subset total-variation stability after the \
+        cheap checks.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::DistributionDag,
+    when: [crate::support::SupportInference::Bayesian, crate::support::SupportValidation::Cheap, crate::support::SupportValidation::Full],
+    states: "The cheap and full suites reuse the path and distribution subset-stability suites.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::DistributionMixed,
+    states: "Unconditional finite-discrete interventional distribution on a supplied or accepted \
+        ADMG, CPDAG, PAG or the contemporaneous projection of a TemporalAdmg, identified by \
+        general ID (bidirected edges are not dropped to coerce a DAG) and evaluated by the \
+        finite-discrete plug-in; a nonidentified graph refuses rather than publishing a table, \
+        and no continuous density is claimed. Acceptance does not add identification.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::DistributionMixed,
+    when: [crate::support::SupportInference::Frequentist],
+    states: "Frequentist: the identified functional is evaluated by the finite-discrete plug-in, \
+        with a bootstrap of the rows for uncertainty when replicates are requested.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::DistributionMixed,
+    when: [crate::support::SupportInference::Bayesian],
+    states: "Bayesian: the same identified functional under the Dirichlet row posterior of the \
+        FunctionalDistribution CPT path; no transferred prior.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::DistributionMixed,
+    when: [crate::support::SupportGraphClass::Cpdag],
+    states: "A class whose completions disagree leaves the distribution partially identified and \
+        publishes, atom by atom, the lowest and highest probability over the identified \
+        completions with the enumeration-weighted mean beside them \
+        (estimate.distribution.class_envelope), never a probability over completions; a \
+        completion the algorithm refuses is unidentified mass.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::DistributionMixed,
+    when: [crate::support::SupportGraphClass::Pag],
+    states: "A PAG whose candidates disagree publishes the per-atom envelope, and one refused \
+        candidate refuses the distribution, since no functional is then correct for every model \
+        the PAG represents.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::DistributionMixed,
+    when: [crate::support::SupportGraphClass::TemporalAdmg],
+    states: "On a TemporalAdmg the rows are read as the consecutive times of one series and the \
+        functional is the static ADMG functional of the contemporaneous projection (each variable \
+        once, at lag 0, with the same directed and bidirected edges); a variable at more than one \
+        lag is refused rather than retargeted onto a different estimand.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::DistributionMixed,
+    when: [crate::support::SupportGraphClass::TemporalAdmg, crate::support::SupportInference::Frequentist],
+    states: "The whole projected plug-in is refit on circular blocks of consecutive rows (block \
+        length the structural rule for a lag span of one; IntervalMethod CircularBlockSe, \
+        dependence circular_block:row_block). A declared independent-subject or clustered-panel \
+        design refuses the draw with a typed reason naming the next attempt; without replicates \
+        the frequentist point stands.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::DistributionMixed,
+    when: [crate::support::SupportGraphClass::TemporalAdmg, crate::support::SupportInference::Bayesian],
+    states: "The Bayesian bootstrap shares one Dirichlet weight per block of consecutive rows.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::DistributionMixed,
+    when: [crate::support::SupportValidation::Cheap],
+    states: "Validation cheap refits the compiled program on perturbed copies of the table (the \
+        distribution placebo and subset stability; the Bayesian cell runs the prior sensitivity \
+        in place of the stability refuters), each a joint statistic over the vector of atom \
+        probabilities. The atoms are levels of a law, so the treatment-keyed null refuters do not \
+        apply, and a resample that empties a cell the functional reads has that refuter refused \
+        with its reason.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::DistributionMixed,
+    when: [crate::support::SupportValidation::Full],
+    states: "Validation full refits the compiled program on perturbed copies of the table (the \
+        distribution placebo, subset stability and bootstrap stability; the Bayesian cell runs \
+        the prior sensitivity in place of the stability refuters), each a joint statistic over \
+        the vector of atom probabilities. The atoms are levels of a law, so the treatment-keyed \
+        null refuters do not apply, and a resample that empties a cell the functional reads has \
+        that refuter refused with its reason.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificDag,
+    states: "Natural path-specific effect of one treatment on one outcome through a selected set \
+        of paths on a supplied or accepted DAG, evaluated by the discrete natural path \
+        functional; the selected path and cross-world identification assumptions are not tested. \
+        A directed treatment-outcome path outside the selected set is handled by the edge \
+        g-formula (Avin, Shpitser & Pearl 2005; Shpitser 2013): each P(v | pa(v)) over the \
+        outcome's ancestors takes the treatment at the active level on edges that start a \
+        selected path and at the control level elsewhere, minus the all-control g-formula; when \
+        every path is selected the effect is the total effect and general ID runs on the surgical \
+        graph. A recanting witness (a treatment child that starts both a selected and an \
+        unselected directed path) and a truncated path enumeration are refused as not identified.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificDag,
+    when: [crate::support::SupportInference::Bayesian],
+    states: "Each Dirichlet draw of the functional Bayesian evaluator (one shared Rubin \
+        Bayesian-bootstrap row law for all identified CPT factors) evaluates the path functional \
+        on one row law; the estimator is functional.effect, not bayesian.gcomp.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificDag,
+    when: [crate::support::SupportInference::Frequentist, crate::support::SupportValidation::Cheap, crate::support::SupportValidation::Full],
+    states: "The cheap suite refits twenty 80-percent subsets and the full suite adds twenty \
+        50-percent subsets; these are path-contrast stability diagnostics, not ATE refuters, and \
+        sparse CPT failures refuse.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificDag,
+    when: [crate::support::SupportInference::Bayesian, crate::support::SupportValidation::Cheap, crate::support::SupportValidation::Full],
+    states: "The cheap and full suites reuse the path and distribution subset-stability suites.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificMixed,
+    when: [crate::support::SupportQuery::MediationEffect],
+    states: "Mediation decomposition of one treatment on one outcome through the declared \
+        mediators on an unconditional finite-discrete table: the total, natural direct and pure \
+        natural indirect effect E[Y(a0, M(a1))] - E[Y(a0)], each identified by the path-specific \
+        identifier and evaluated by the finite-discrete plug-in. The pure indirect effect is \
+        never total minus direct, and a mediator-outcome confounder the graph states is refused \
+        as not identified.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificMixed,
+    when: [crate::support::SupportQuery::PathSpecificEffect],
+    states: "Natural path-restricted effect of one treatment on one outcome through a selected \
+        set of mediator nodes on an unconditional finite-discrete table; a latent common cause of \
+        the selected and the complementary child is refused as a recanting district.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificMixed,
+    when: [crate::support::SupportQuery::MediationEffect, crate::support::SupportQuery::PathSpecificEffect, crate::support::SupportInference::Frequentist],
+    states: "Frequentist: the identified functional is evaluated by the finite-discrete plug-in, \
+        with a bootstrap of the rows for uncertainty when replicates are requested.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificMixed,
+    when: [crate::support::SupportQuery::NestedCounterfactualEffect],
+    states: "Accepted structures execute as supplied ones; acceptance does not establish the \
+        cross-world assumptions. Natural direct effect as the path-specific effect along the \
+        edges that avoid the mediator on a supplied or accepted ADMG, identified by the \
+        path-specific identifier (the edge g-formula without latent confounding on the outcome's \
+        ancestors, Shpitser's district formula with it) and evaluated by the finite-discrete \
+        plug-in. A mediator-outcome latent confounder leaves the effect unidentified and it is \
+        refused.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificMixed,
+    when: [crate::support::SupportQuery::NestedCounterfactualEffect, crate::support::SupportInference::Frequentist],
+    states: "Frequentist: point only, no interval is reported.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificMixed,
+    when: [crate::support::SupportQuery::NestedCounterfactualEffect, crate::support::SupportValidation::Cheap, crate::support::SupportValidation::Full],
+    states: "Cheap and full validation run the functional refuter state: the placebo treatment, \
+        the placebo outcome and bootstrap stability under full, and, on a supplied or accepted \
+        ADMG, the cross-world sensitivity range, which passes the front-door table and flags a \
+        planted weak effect as sign-fragile; on the other classes the range is reported as a \
+        refuter that did not run, with the reason.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificMixed,
+    when: [crate::support::SupportQuery::PathSpecificEffect, crate::support::SupportValidation::Cheap],
+    states: "Validation cheap refits the compiled program on perturbed copies of the table \
+        (placebo treatment, subset stability and the sensitivity grid; the Bayesian cell runs the \
+        prior sensitivity in place of the stability refuters); a resample that empties a cell the \
+        functional reads has that refuter refused with its reason.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificMixed,
+    when: [crate::support::SupportQuery::PathSpecificEffect, crate::support::SupportValidation::Full],
+    states: "Validation full refits the compiled program on perturbed copies of the table \
+        (placebo treatment, placebo outcome, subset stability, bootstrap stability of the whole \
+        procedure and the sensitivity grid; the Bayesian cell runs the prior sensitivity in place \
+        of the stability refuters); a resample that empties a cell the functional reads has that \
+        refuter refused with its reason.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificMixed,
+    when: [crate::support::SupportQuery::MediationEffect, crate::support::SupportValidation::Cheap],
+    states: "Validation cheap runs the mediation-native suite: sequential-ignorability \
+        sensitivity, a mediator placebo, and subset stability of the three components refitted \
+        together.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificMixed,
+    when: [crate::support::SupportQuery::MediationEffect, crate::support::SupportValidation::Full],
+    states: "Validation full runs the mediation-native suite: sequential-ignorability \
+        sensitivity, a mediator placebo, and subset stability of the three components with \
+        further stability refits, refitted together.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificCpdag,
+    when: [crate::support::SupportQuery::MediationEffect],
+    states: "Mediation decomposition of one treatment on one outcome through the declared \
+        mediators on an unconditional finite-discrete table: the total, natural direct and pure \
+        natural indirect effect E[Y(a0, M(a1))] - E[Y(a0)], each identified by the path-specific \
+        identifier and evaluated by the finite-discrete plug-in. The pure indirect effect is \
+        never total minus direct, and a mediator-outcome confounder the graph states is refused \
+        as not identified. Each component is the class result of the path-specific executor; the \
+        frequentist components are resampled separately and no joint is disclosed, while the \
+        Bayesian-bootstrap draws are paired and estimate.mediation.joint discloses them.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificCpdag,
+    when: [crate::support::SupportQuery::PathSpecificEffect],
+    states: "Natural path-restricted effect of one treatment on one outcome through a selected \
+        set of mediator nodes on an unconditional finite-discrete table; a latent common cause of \
+        the selected and the complementary child is refused as a recanting district.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificCpdag,
+    when: [crate::support::SupportQuery::MediationEffect, crate::support::SupportQuery::PathSpecificEffect, crate::support::SupportInference::Frequentist],
+    states: "Frequentist: the identified functional is evaluated by the finite-discrete plug-in, \
+        with a bootstrap of the rows for uncertainty when replicates are requested.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificCpdag,
+    when: [crate::support::SupportQuery::NestedCounterfactualEffect],
+    states: "Accepted structures execute as supplied ones; acceptance does not establish the \
+        cross-world assumptions. The natural direct effect as the path-specific effect along the \
+        edges that avoid the mediator, identified in every DAG completion of the equivalence \
+        class.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificCpdag,
+    when: [crate::support::SupportQuery::NestedCounterfactualEffect, crate::support::SupportInference::Frequentist],
+    states: "Frequentist: point only, no interval is reported.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificCpdag,
+    when: [crate::support::SupportQuery::NestedCounterfactualEffect, crate::support::SupportValidation::Cheap, crate::support::SupportValidation::Full],
+    states: "Cheap and full validation run the functional refuter state: the placebo treatment, \
+        the placebo outcome and bootstrap stability under full, and, on a supplied or accepted \
+        ADMG, the cross-world sensitivity range, which passes the front-door table and flags a \
+        planted weak effect as sign-fragile; on the other classes the range is reported as a \
+        refuter that did not run, with the reason.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificCpdag,
+    when: [crate::support::SupportQuery::PathSpecificEffect, crate::support::SupportValidation::Cheap],
+    states: "Validation cheap refits the compiled program on perturbed copies of the table \
+        (placebo treatment, subset stability and the sensitivity grid; the Bayesian cell runs the \
+        prior sensitivity in place of the stability refuters); a resample that empties a cell the \
+        functional reads has that refuter refused with its reason.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificCpdag,
+    when: [crate::support::SupportQuery::PathSpecificEffect, crate::support::SupportValidation::Full],
+    states: "Validation full refits the compiled program on perturbed copies of the table \
+        (placebo treatment, placebo outcome, subset stability, bootstrap stability of the whole \
+        procedure and the sensitivity grid; the Bayesian cell runs the prior sensitivity in place \
+        of the stability refuters); a resample that empties a cell the functional reads has that \
+        refuter refused with its reason.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificCpdag,
+    when: [crate::support::SupportQuery::MediationEffect, crate::support::SupportValidation::Cheap],
+    states: "Validation cheap runs the mediation-native suite: sequential-ignorability \
+        sensitivity, a mediator placebo, and subset stability of the three components refitted \
+        together.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificCpdag,
+    when: [crate::support::SupportQuery::MediationEffect, crate::support::SupportValidation::Full],
+    states: "Validation full runs the mediation-native suite: sequential-ignorability \
+        sensitivity, a mediator placebo, and subset stability of the three components with \
+        further stability refits, refitted together.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificPag,
+    when: [crate::support::SupportQuery::MediationEffect],
+    states: "Mediation decomposition of one treatment on one outcome through the declared \
+        mediators on an unconditional finite-discrete table: the total, natural direct and pure \
+        natural indirect effect E[Y(a0, M(a1))] - E[Y(a0)], each identified by the path-specific \
+        identifier and evaluated by the finite-discrete plug-in. The pure indirect effect is \
+        never total minus direct, and a mediator-outcome confounder the graph states is refused \
+        as not identified. Each component is the class result of the path-specific executor; the \
+        Bayesian cell publishes the components' posterior means without draws, and no \
+        estimate.mediation.joint is disclosed over a PAG.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificPag,
+    when: [crate::support::SupportQuery::PathSpecificEffect],
+    states: "Natural path-restricted effect of one treatment on one outcome through a selected \
+        set of mediator nodes on an unconditional finite-discrete table; a latent common cause of \
+        the selected and the complementary child is refused as a recanting district. A PAG whose \
+        candidates disagree publishes the identified set and a single refused candidate refuses \
+        the effect.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificPag,
+    when: [crate::support::SupportQuery::MediationEffect, crate::support::SupportQuery::PathSpecificEffect, crate::support::SupportInference::Frequentist],
+    states: "Frequentist: the identified functional is evaluated by the finite-discrete plug-in, \
+        with a bootstrap of the rows for uncertainty when replicates are requested.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificPag,
+    when: [crate::support::SupportQuery::NestedCounterfactualEffect],
+    states: "Accepted structures execute as supplied ones; acceptance does not establish the \
+        cross-world assumptions. The natural direct effect read through the ADMGs that share the \
+        m-separation model of each MAG completion and reported only when every one is identified; \
+        a PAG with an invisible edge that leaves a candidate unidentified refuses the effect.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificPag,
+    when: [crate::support::SupportQuery::NestedCounterfactualEffect, crate::support::SupportInference::Frequentist],
+    states: "Frequentist: point only, no interval is reported.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificPag,
+    when: [crate::support::SupportQuery::NestedCounterfactualEffect, crate::support::SupportValidation::Cheap, crate::support::SupportValidation::Full],
+    states: "Cheap and full validation run the functional refuter state: the placebo treatment, \
+        the placebo outcome and bootstrap stability under full, and, on a supplied or accepted \
+        ADMG, the cross-world sensitivity range, which passes the front-door table and flags a \
+        planted weak effect as sign-fragile; on the other classes the range is reported as a \
+        refuter that did not run, with the reason.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificPag,
+    when: [crate::support::SupportQuery::PathSpecificEffect, crate::support::SupportValidation::Cheap],
+    states: "Validation cheap refits the compiled program on perturbed copies of the table \
+        (placebo treatment, subset stability and the sensitivity grid; the Bayesian cell runs the \
+        prior sensitivity in place of the stability refuters); a resample that empties a cell the \
+        functional reads has that refuter refused with its reason.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificPag,
+    when: [crate::support::SupportQuery::PathSpecificEffect, crate::support::SupportValidation::Full],
+    states: "Validation full refits the compiled program on perturbed copies of the table \
+        (placebo treatment, placebo outcome, subset stability, bootstrap stability of the whole \
+        procedure and the sensitivity grid; the Bayesian cell runs the prior sensitivity in place \
+        of the stability refuters); a resample that empties a cell the functional reads has that \
+        refuter refused with its reason.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificPag,
+    when: [crate::support::SupportQuery::MediationEffect, crate::support::SupportValidation::Cheap],
+    states: "Validation cheap runs the mediation-native suite: sequential-ignorability \
+        sensitivity, a mediator placebo, and subset stability of the three components refitted \
+        together.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificPag,
+    when: [crate::support::SupportQuery::MediationEffect, crate::support::SupportValidation::Full],
+    states: "Validation full runs the mediation-native suite: sequential-ignorability \
+        sensitivity, a mediator placebo, and subset stability of the three components with \
+        further stability refits, refitted together.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificMixed,
+    when: [crate::support::SupportGraphClass::TemporalAdmg],
+    states: "On a TemporalAdmg the functional is that of the contemporaneous projection of the \
+        template.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::PathSpecificMixed,
+    when: [crate::support::SupportQuery::MediationEffect, crate::support::SupportGraphClass::Admg],
+    states: "A frequentist bootstrap replicate evaluates the three components at one resampled \
+        table and estimate.mediation.joint discloses the paired draws.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::CounterfactualClass,
+    states: "Accepted structures execute as supplied ones; acceptance does not establish the \
+        cross-world assumptions.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::CounterfactualClass,
+    when: [crate::support::SupportInference::Frequentist],
+    states: "Frequentist: point only, no interval is reported, except on a supplied ADMG or \
+        TemporalAdmg without validation, where a normal interval from the bootstrap SE of the \
+        identified functional is reported when replicates are requested.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::CounterfactualClass,
+    when: [crate::support::SupportGraphClass::Admg, crate::support::SupportGraphClass::Cpdag, crate::support::SupportGraphClass::TemporalAdmg, crate::support::SupportValidation::Cheap, crate::support::SupportValidation::Full],
+    states: "Cheap and full validation run the functional refuter state: the placebo treatment, \
+        the placebo outcome and bootstrap stability under full, and, on a supplied or accepted \
+        ADMG, the cross-world sensitivity range, which passes the front-door table and flags a \
+        planted weak effect as sign-fragile; on the other classes the range is reported as a \
+        refuter that did not run, with the reason.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::CounterfactualClass,
+    when: [crate::support::SupportGraphClass::Cpdag],
+    states: "A CPDAG assumes causal sufficiency, so the per-unit counterfactual route runs on \
+        every DAG completion.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::CounterfactualClass,
+    when: [crate::support::SupportGraphClass::Admg, crate::support::SupportGraphClass::TemporalAdmg],
+    states: "Population-level cross-world mean E[Y_x | X = x'] - E[Y | X = x'] on a supplied or \
+        accepted ADMG, decided by ID* from the observational joint over finite-discrete variables \
+        and evaluated on the empirical cell table; latent confounding breaks unit-level noise \
+        abduction, so this is not a per-unit counterfactual. An unidentified query (a bow arc) is \
+        refused with the typed ID* witness, which is not a proof of non-identifiability.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::CounterfactualClass,
+    when: [crate::support::SupportGraphClass::Pag],
+    states: "The population-level cross-world mean read through every maximal-ancestral-graph \
+        completion of a PAG and every ADMG each stands for, published when the candidates agree; \
+        a candidate that leaves the query unidentified refuses it.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAteDag,
+    when: [crate::support::SupportInference::Bayesian, crate::support::SupportValidation::Full],
+    states: "Prior sensitivity perturbs the prior in force (variance-multiplier grid around a \
+        staged or transferred prior, alpha grid for a prior-bank compose, isotropic scale grid \
+        only when no prior was supplied; the summary records the family) and the prior predictive \
+        check simulates from that prior.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAtePag,
+    when: [crate::support::SupportInference::Bayesian, crate::support::SupportValidation::Full],
+    states: "Prior sensitivity perturbs the prior in force (variance-multiplier grid around a \
+        staged or transferred prior, alpha grid for a prior-bank compose, isotropic scale grid \
+        only when no prior was supplied; the summary records the family) and the prior predictive \
+        check simulates from that prior.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::StaticAteCpdag,
+    when: [crate::support::SupportInference::Bayesian, crate::support::SupportValidation::Full],
+    states: "Prior sensitivity perturbs the prior in force (variance-multiplier grid around a \
+        staged or transferred prior, alpha grid for a prior-bank compose, isotropic scale grid \
+        only when no prior was supplied; the summary records the family) and the prior predictive \
+        check simulates from that prior.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::ConditionalDag,
+    when: [crate::support::SupportInference::Bayesian, crate::support::SupportValidation::Full],
+    states: "Prior sensitivity perturbs the prior in force (variance-multiplier grid around a \
+        staged or transferred prior, alpha grid for a prior-bank compose, isotropic scale grid \
+        only when no prior was supplied; the summary records the family) and the prior predictive \
+        check simulates from that prior.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::ConditionalCpdag,
+    when: [crate::support::SupportInference::Bayesian, crate::support::SupportValidation::Full],
+    states: "Prior sensitivity perturbs the prior in force (variance-multiplier grid around a \
+        staged or transferred prior, alpha grid for a prior-bank compose, isotropic scale grid \
+        only when no prior was supplied; the summary records the family) and the prior predictive \
+        check simulates from that prior.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::ConditionalPag,
+    when: [crate::support::SupportInference::Bayesian, crate::support::SupportValidation::Full],
+    states: "Prior sensitivity perturbs the prior in force (variance-multiplier grid around a \
+        staged or transferred prior, alpha grid for a prior-bank compose, isotropic scale grid \
+        only when no prior was supplied; the summary records the family) and the prior predictive \
+        check simulates from that prior.",
+}
+
 #[cfg(test)]
 #[path = "static_effect_tests.rs"]
 mod tests;

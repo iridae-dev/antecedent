@@ -1428,3 +1428,1545 @@ crate::support::statement! {
     question: "On an explicitly time-ordered graph, what is the path-specific contrast of a \
         treatment in the target population, transported from the source evidence?",
 }
+
+// What each route cell this module lowers states, on the coordinates it holds on (ADR 0034).
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalCrossWorldClass,
+    states: "The sampling weights of a resampled series are read by the slope fits. A mapped \
+        coefficient prior and a nonempty back-door set refuse. Linear point on each identified \
+        completion whose back-door set is empty, using the existing temporal linear adjustment \
+        slopes. The published point is the completion-weighted mean; enumeration is not a \
+        posterior probability. Nested is the direct slope times the treatment contrast. \
+        Path-specific is the one-mediator edge product. Counterfactual is the total slope times \
+        the contrast. InterventionalDistribution publishes the linear interventional mean. The \
+        Bayesian point is the completion-weighted mean of isotropic posterior means. A nonempty \
+        back-door set and a mapped coefficient prior are refused.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalCrossWorldClass,
+    when: [crate::support::SupportInference::Bayesian],
+    states: "Interval: each identified completion's functional is drawn from the tempered \
+        Gaussian-likelihood slope posterior of its regressions; one completion publishes that \
+        posterior and its equal-tailed credible interval, several publish an interval for the \
+        identified set over the completion posteriors (enumeration weights are not posterior \
+        mass, so the completion posteriors are not mixed).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalCrossWorldClass,
+    when: [crate::support::SupportInference::Frequentist],
+    states: "Interval: one shared circular-block bootstrap of series times refits every \
+        regression of every identified completion on the same resampled times and reapplies the \
+        frozen completion weights (CircularBlockSe for the reported completion-weighted point); \
+        with several completions an Imbens-Manski interval for the identified set over the \
+        completions is read off the same replicates. Withheld when no replicates are requested, \
+        the bootstrap is cancelled, or too few replicates survive.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalCrossWorldClass,
+    when: [crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportStructure::Accepted],
+    states: "Linear unfolded point of a temporal cross-world effect on a TemporalCpdag accepted \
+        with one lag: the nested direct effect, the path-specific effect through the mediator, \
+        the total effect of a counterfactual and the interventional-mean contrast, read from the \
+        temporal linear adjustment slopes under the back-door set of the declared graph; a class \
+        graph runs on every completion and publishes the completion-weighted mean.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalCrossWorldClass,
+    when: [crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportStructure::Explicit],
+    states: "Linear unfolded point of a temporal cross-world effect on a TemporalCpdag supplied \
+        with one lag: the nested direct effect, the path-specific effect through the mediator, \
+        the total effect of a counterfactual and the interventional-mean contrast, read from the \
+        temporal linear adjustment slopes under the back-door set of the declared graph; a class \
+        graph runs on every completion and publishes the completion-weighted mean.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalCrossWorldClass,
+    when: [crate::support::SupportGraphClass::TemporalPag, crate::support::SupportStructure::Accepted],
+    states: "Linear unfolded point of a temporal cross-world effect on a TemporalPag accepted \
+        with one lag: the nested direct effect, the path-specific effect through the mediator, \
+        the total effect of a counterfactual and the interventional-mean contrast, read from the \
+        temporal linear adjustment slopes under the back-door set of the declared graph; a class \
+        graph runs on every completion and publishes the completion-weighted mean.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalCrossWorldClass,
+    when: [crate::support::SupportGraphClass::TemporalPag, crate::support::SupportStructure::Explicit],
+    states: "Linear unfolded point of a temporal cross-world effect on a TemporalPag supplied \
+        with one lag: the nested direct effect, the path-specific effect through the mediator, \
+        the total effect of a counterfactual and the interventional-mean contrast, read from the \
+        temporal linear adjustment slopes under the back-door set of the declared graph; a class \
+        graph runs on every completion and publishes the completion-weighted mean.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalCrossWorldClass,
+    when: [crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Bayesian],
+    states: "TemporalCpdag, accepted, Bayesian.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalCrossWorldClass,
+    when: [crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Bayesian],
+    states: "TemporalCpdag, explicit, Bayesian.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalCrossWorldClass,
+    when: [crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist],
+    states: "TemporalCpdag, accepted, Frequentist.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalCrossWorldClass,
+    when: [crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Frequentist],
+    states: "TemporalCpdag, explicit, Frequentist.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalCrossWorldClass,
+    when: [crate::support::SupportGraphClass::TemporalPag, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Bayesian],
+    states: "TemporalPag, accepted, Bayesian.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalCrossWorldClass,
+    when: [crate::support::SupportGraphClass::TemporalPag, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Bayesian],
+    states: "TemporalPag, explicit, Bayesian.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalCrossWorldClass,
+    when: [crate::support::SupportGraphClass::TemporalPag, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist],
+    states: "TemporalPag, accepted, Frequentist.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalCrossWorldClass,
+    when: [crate::support::SupportGraphClass::TemporalPag, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Frequentist],
+    states: "TemporalPag, explicit, Frequentist.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalCrossWorldDag,
+    states: "The sampling weights of a resampled series are read by the slope fits. A mapped \
+        coefficient prior and a nonempty back-door set refuse. A mapped coefficient prior is \
+        refused.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalCrossWorldDag,
+    when: [crate::support::SupportInference::Frequentist],
+    states: "Interval: one shared circular-block bootstrap of series times (the dependent-series \
+        design; each design row keeps its lag window from the original series) refits every \
+        regression the point reads on each replicate, nuisance and adjustment coefficients and \
+        any modifier mean included; the replicate SD carries the circular fixed-b and Bartlett \
+        kernel-bias factors (CircularBlockSe at the reported level). No interval is published \
+        when no replicates are requested, the bootstrap is cancelled, or too few replicates \
+        survive.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalCrossWorldDag,
+    when: [crate::support::SupportQuery::InterventionalDistribution],
+    states: "Linear unfolded point on an explicit or accepted TemporalDag, one lag, empty \
+        back-door set. Nested is the direct slope times the treatment contrast. Path-specific is \
+        the one-mediator edge product. Counterfactual is the total slope times the contrast. \
+        InterventionalDistribution publishes the linear interventional mean, not a discrete atom \
+        table.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalCrossWorldDag,
+    when: [crate::support::SupportQuery::NestedCounterfactualEffect],
+    states: "Linear unfolded point on an explicit or accepted TemporalDag, one lag, empty \
+        back-door set. Nested is the direct slope times the treatment contrast. Path-specific is \
+        the one-mediator edge product. Counterfactual is the total slope times the contrast. \
+        InterventionalDistribution publishes the linear interventional mean, not a discrete atom \
+        table.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalCrossWorldDag,
+    when: [crate::support::SupportQuery::PathSpecificEffect],
+    states: "Linear unfolded point on an explicit or accepted TemporalDag, one lag, empty \
+        back-door set. Nested is the direct slope times the treatment contrast. Path-specific is \
+        the one-mediator edge product. Counterfactual is the total slope times the contrast. \
+        InterventionalDistribution publishes the linear interventional mean, not a discrete atom \
+        table.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalCrossWorldDag,
+    when: [crate::support::SupportStructure::Accepted],
+    states: "Linear unfolded point of a temporal cross-world effect on a TemporalDag accepted \
+        with one lag: the nested direct effect, the path-specific effect through the mediator, \
+        the total effect of a counterfactual and the interventional-mean contrast, read from the \
+        temporal linear adjustment slopes under the back-door set of the declared graph.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalCrossWorldDag,
+    when: [crate::support::SupportStructure::Explicit],
+    states: "Linear unfolded point of a temporal cross-world effect on a TemporalDag supplied \
+        with one lag: the nested direct effect, the path-specific effect through the mediator, \
+        the total effect of a counterfactual and the interventional-mean contrast, read from the \
+        temporal linear adjustment slopes under the back-door set of the declared graph.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalCrossWorldDag,
+    when: [crate::support::SupportQuery::Counterfactual, crate::support::SupportInference::Bayesian],
+    states: "Bayesian unit counterfactual on an explicit or accepted TemporalDag, one lag, empty \
+        back-door set: the posterior of the total slope (estimator bayesian.temporal.gcomp) times \
+        the treatment contrast, published with an equal-tailed credible interval and its \
+        posterior draws.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalCrossWorldDag,
+    when: [crate::support::SupportQuery::InterventionalDistribution, crate::support::SupportQuery::NestedCounterfactualEffect, crate::support::SupportQuery::PathSpecificEffect, crate::support::SupportInference::Bayesian],
+    states: "Interval: equal-tailed credible interval from joint draws of every regression's \
+        Gaussian-likelihood posterior under the isotropic slope prior (residual variance plugged \
+        in; covariance widened by the aligned rows over the effective rows of the slope scores); \
+        draw d of every regression enters draw d of the functional, and the published point is \
+        the functional at the posterior-mean coefficients.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalCrossWorldDag,
+    when: [crate::support::SupportQuery::Counterfactual, crate::support::SupportInference::Frequentist],
+    states: "Linear unfolded point on an explicit or accepted TemporalDag, one lag, empty \
+        back-door set. Nested is the direct slope times the treatment contrast. Path-specific is \
+        the one-mediator edge product. Counterfactual is the total slope times the contrast. \
+        InterventionalDistribution publishes the linear interventional mean, not a discrete atom \
+        table.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectAdmg,
+    states: "The window holds three periods (the history, the treated period and the outcome \
+        period) and is identified by the complete ID algorithm (IDC for a conditional contrast). \
+        A window that holds a hedge is refused with the next attempts, and a modifier a treated \
+        period can reach is refused. Contemporaneous atoms and multiple outcome horizons are \
+        refused.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectAdmg,
+    when: [crate::support::SupportInference::Frequentist],
+    states: "Frequentist: the identified functional is evaluated by the finite-discrete plug-in \
+        on the lag-aligned window table, with circular blocks of consecutive windows (never \
+        shorter than the window) for uncertainty when replicates are requested.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectAdmg,
+    when: [crate::support::SupportQuery::PulseEffect],
+    states: "Contrast of a pulse of the treatment at the first treated period read at the next \
+        period, on a supplied or accepted TemporalAdmg, unconditional on any variable but the \
+        modifier, finite-discrete series.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectAdmg,
+    when: [crate::support::SupportQuery::SustainedEffect],
+    states: "Contrast of the treatment held at the first treated period and the one after it, \
+        read at the second, on a supplied or accepted TemporalAdmg, unconditional on any variable \
+        but the modifier, finite-discrete series.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectAdmg,
+    when: [crate::support::SupportQuery::TemporalConditionalPulse],
+    states: "Contrast of a pulse of the treatment contrasted within the levels of a modifier read \
+        at the first treated period and averaged over the modifier, on a supplied or accepted \
+        TemporalAdmg, unconditional on any variable but the modifier, finite-discrete series.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectAdmg,
+    when: [crate::support::SupportQuery::TemporalConditionalSustained],
+    states: "Contrast of the held treatment contrasted within the levels of a modifier read at \
+        the first treated period and averaged over the modifier, on a supplied or accepted \
+        TemporalAdmg, unconditional on any variable but the modifier, finite-discrete series.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectAdmg,
+    when: [crate::support::SupportValidation::Cheap],
+    states: "Validation cheap: Cheap validation refits the plug-in on a random contiguous stretch \
+        of 80% of the windows and on windows whose treatment columns are rotated together by \
+        whole windows; full adds a 50% stretch and a split-half stationarity test.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectAdmg,
+    when: [crate::support::SupportValidation::Full],
+    states: "Validation full: Cheap validation refits the plug-in on a random contiguous stretch \
+        of 80% of the windows and on windows whose treatment columns are rotated together by \
+        whole windows; full adds a 50% stretch and a split-half stationarity test.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::AverageEffect],
+    states: "An AverageEffect on one series under a temporal graph denotes the lag-0 contrast \
+        E[Y_t | do(X_t = active)] - E[Y_t | do(X_t = control)]. A class graph posterior under \
+        Bayesian inference mixes the frequentist-style suite (no predictive checks, no prior \
+        sensitivity). The e-value passes only through the confidence limit of the effect, so a \
+        TemporalDag Frequentist study without bootstrap replicates (no standard error) reports it \
+        uninformative and failed, correctly, while the class and graph-posterior studies pass it. \
+        Effect modifiers, a non-mean functional and a population other than AllObserved are \
+        refused (next attempt: TemporalConditionalPulse or a temporal ResponseCurve).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::TemporalConditionalPulse, crate::support::SupportQuery::TemporalConditionalSustained],
+    states: "The circular-block bootstrap stability of a conditional effect is refused, not run: \
+        the interaction design reads no sampling weights, and a weighted series is refused by the \
+        class path as it is by the TemporalDag path. One-modifier marginal effect on each \
+        identified completion of the temporal class, using the existing temporal linear \
+        adjustment fit. The published point is the completion-weighted mean; enumeration is not a \
+        posterior probability. W is contemporaneous with the outcome. A single step only. The \
+        Bayesian point is the completion-weighted mean of isotropic posterior means. More than \
+        one modifier, a multi-step window and a mapped coefficient prior are refused.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::PulseEffect, crate::support::SupportInference::Bayesian],
+    states: "Per identified TemporalDag/MAG completion: bayesian_temporal_gcomp. With ClassPrior, \
+        aggregate_effect_envelope mixes draws and retains unidentified mass. Runtime class stays \
+        incomplete. cheap/full run envelope refuters/PPC on the mixed contrast.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::PulseEffect, crate::support::SupportQuery::SustainedEffect, crate::support::SupportInference::Bayesian],
+    states: "Every completion or graph atom is fitted under this correction before mixing. The \
+        prior PPC simulates from the prior in force.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::SustainedEffect, crate::support::SupportInference::Bayesian],
+    states: "Single-step shares the Bayesian Pulse combiner. Multi-step uses sequential g-comp on \
+        directed completions; bidirected MAG completions are unevaluable (mass retained).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::TemporalConditionalPulse, crate::support::SupportQuery::TemporalConditionalSustained, crate::support::SupportInference::Bayesian],
+    states: "Interval: each identified completion's functional is drawn from the tempered \
+        Gaussian-likelihood slope posterior of its regressions; one completion publishes that \
+        posterior and its equal-tailed credible interval, several publish an interval for the \
+        identified set over the completion posteriors (enumeration weights are not posterior \
+        mass, so the completion posteriors are not mixed).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::PulseEffect, crate::support::SupportInference::Frequentist],
+    states: "Completing the graph yourself is still the TemporalDag coordinate.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::PulseEffect, crate::support::SupportQuery::SustainedEffect, crate::support::SupportInference::Frequentist],
+    states: "Requested replicates share one circular-block resample across completions with \
+        frozen weights; unidentified mass is not mixed into the SE. \
+        estimate.envelope.se_omits_between_atom_variance is emitted only when that SE is \
+        non-finite. Frequentist uncertainty (when replicates are requested) is a shared \
+        circular-block bootstrap over lag-aligned series times: blocks of consecutive times are \
+        resampled over the window where every completion's maximal lag window is available, each \
+        completion's lag-aligned design keeps its rows' original lag windows (no row pairs an \
+        outcome with lags from an unrelated block), every contributing completion is refit on the \
+        same resampled times, and the replicate SD is scaled by the circular-Bartlett fixed-b \
+        factor. Block length is max(span, ⌈m^{1/3}⌉) over the m shared times (span = the unfolded \
+        history + horizon window), lengthened to ⌈b_PW·m^{1/6}⌉ (the Politis-White length at the \
+        fixed-b testing rate) when any completion's influence, the mixture score, or any fitted \
+        regression's normal-equation score (residuals included) is persistently dependent; \
+        estimate.temporal.circular_block_se.short_series warns when the score effective rows (the \
+        smallest over every atom's and the mixture's score of the lag-1 and block-length \
+        readings) fall below 155 (docs/short-series-thresholds.md). The scalar identified set \
+        carries identified_set_interval, an Imbens-Manski interval with per-completion endpoints \
+        from the same replicates that covers the true effect with asymptotic probability at least \
+        90% whenever it is one retained identified completion's effect (conservative while \
+        completions nearly agree relative to their SDs; flagged truncated, with a warning, when \
+        the completion enumeration or its equivalence audit is capped).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::SustainedEffect, crate::support::SupportInference::Frequentist],
+    states: "Multi-step Sustained identifies each completion, then sequential g-comp on directed \
+        members; bidirected MAG completions stay unevaluable.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::TemporalConditionalPulse, crate::support::SupportQuery::TemporalConditionalSustained, crate::support::SupportInference::Frequentist],
+    states: "Interval: one shared circular-block bootstrap of series times refits every \
+        regression of every identified completion on the same resampled times and reapplies the \
+        frozen completion weights (CircularBlockSe for the reported completion-weighted point); \
+        with several completions an Imbens-Manski interval for the identified set over the \
+        completions is read off the same replicates. Withheld when no replicates are requested, \
+        the bootstrap is cancelled, or too few replicates survive.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::TemporalConditionalPulse, crate::support::SupportQuery::TemporalConditionalSustained, crate::support::SupportValidation::Cheap, crate::support::SupportValidation::Full],
+    states: "The functional refuter state runs the circular-shift placebo treatment, \
+        contiguous-window subset stability and, under full, the placebo outcome and the \
+        negative-control outcome, pre-trend and anticipation checks (Bayesian: placebo treatment, \
+        prior sensitivity and, under full, the placebo outcome, the posterior predictive check of \
+        a lag-aware reference model and the same control checks); the placebo and control checks \
+        sit at the exact null 0 and the stability checks at the original value, and a planted \
+        effect of the treatment of the pulse period is detected by the pre-trend check.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::PulseEffect, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportInference::Bayesian],
+    states: "With ClassPrior, aggregate_effect_envelope mixes draws and retains unidentified \
+        mass; the blended mean is identified-mass-only under default EnvelopeOptions.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::PulseEffect, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportInference::Frequentist],
+    states: "Completions are TemporalDag MEC members; each is identified with \
+        temporal.backdoor.unfolded and estimated with temporal.linear.adjustment, then \
+        mass-weighted.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::SustainedEffect, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportInference::Frequentist],
+    states: "Single-step Sustained shares the TemporalCpdag Pulse envelope.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::PulseEffect, crate::support::SupportGraphClass::TemporalPag, crate::support::SupportInference::Frequentist],
+    states: "Circle marks refine to directed or bidirected MAG members; each is identified with \
+        temporal MAG adjustment after a visibility check, then mass-weighted. Finite-window \
+        equivalence is audited; a capped audit cannot confer class-wide point identification. \
+        Tail-tail selection edges refuse.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::SustainedEffect, crate::support::SupportGraphClass::TemporalPag, crate::support::SupportInference::Frequentist],
+    states: "Single-step Sustained shares the TemporalPag Pulse envelope.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::PulseEffect, crate::support::SupportInference::Bayesian, crate::support::SupportValidation::Full],
+    states: "Full prior sensitivity perturbs the prior in force (variance-multiplier grid around \
+        a staged or transferred prior, alpha grid for a prior-bank compose, isotropic scale grid \
+        only when no prior was supplied); the prior PPC simulates from that prior and the \
+        posterior PPC adds a lag-1 residual-autocorrelation (serial) discrepancy.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::PulseEffect, crate::support::SupportQuery::SustainedEffect, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Bayesian],
+    states: "Accepted structure shares the explicit combiner.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::SustainedEffect, crate::support::SupportInference::Bayesian, crate::support::SupportValidation::Full],
+    states: "Full prior sensitivity perturbs the prior in force (variance-multiplier grid around \
+        a staged or transferred prior, alpha grid for a prior-bank compose, isotropic scale grid \
+        only when no prior was supplied, which is always the case for multi-step windows because \
+        they refuse transfer); the prior PPC simulates from that prior and the posterior PPC adds \
+        a lag-1 residual-autocorrelation (serial) discrepancy.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::PulseEffect, crate::support::SupportInference::Frequentist, crate::support::SupportValidation::Full],
+    states: "Full suite runs on each completion against its own pulse, mixed by completion mass.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::SustainedEffect, crate::support::SupportInference::Frequentist, crate::support::SupportValidation::Full],
+    states: "Full suite on each completion against its own single-step Sustained effect, mixed by \
+        completion mass.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::PulseEffect, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Bayesian],
+    states: "Transfer binds lag-aware coefficient names (coef_<var>@lag<k>): identical-subspace \
+        or effect-functional transfer across a different lag, window, or covariate layout, or \
+        from an artifact without lag-aware names, fails closed unless an explicit NamedParameters \
+        mapping is declared.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::PulseEffect, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportInference::Bayesian, crate::support::SupportValidation::None],
+    states: "A capped completion search cannot confer class-wide identification (full_mass_scope, \
+        truncated_atoms) and cannot publish a full-class mixture.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::TemporalConditionalPulse, crate::support::SupportQuery::TemporalConditionalSustained, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Bayesian],
+    states: "TemporalCpdag, accepted, Bayesian.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::TemporalConditionalPulse, crate::support::SupportQuery::TemporalConditionalSustained, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Bayesian],
+    states: "TemporalCpdag, explicit, Bayesian.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::PulseEffect, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist],
+    states: "Accepted TemporalCpdag uses the same mass-weighted temporal-backdoor envelope as \
+        explicit.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::PulseEffect, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportInference::Frequentist, crate::support::SupportValidation::Cheap],
+    states: "Cheap suite runs on each completion against its own pulse, mixed by completion mass; \
+        OverlapRefuter is NotApplicable on a temporal-unfolded design.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::SustainedEffect, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist],
+    states: "Accepted TemporalCpdag single-step Sustained shares the explicit Pulse envelope.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::SustainedEffect, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportInference::Frequentist, crate::support::SupportValidation::Cheap],
+    states: "Cheap suite on each completion against its own Sustained effect, mixed by completion \
+        mass, including multi-step sequential refits per directed completion.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::TemporalConditionalPulse, crate::support::SupportQuery::TemporalConditionalSustained, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist],
+    states: "TemporalCpdag, accepted, Frequentist.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::TemporalConditionalPulse, crate::support::SupportQuery::TemporalConditionalSustained, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Frequentist],
+    states: "TemporalCpdag, explicit, Frequentist.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::TemporalConditionalPulse, crate::support::SupportQuery::TemporalConditionalSustained, crate::support::SupportGraphClass::TemporalPag, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Bayesian],
+    states: "TemporalPag, accepted, Bayesian.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::TemporalConditionalPulse, crate::support::SupportQuery::TemporalConditionalSustained, crate::support::SupportGraphClass::TemporalPag, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Bayesian],
+    states: "TemporalPag, explicit, Bayesian.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::PulseEffect, crate::support::SupportGraphClass::TemporalPag, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist],
+    states: "Accepted TemporalPag uses the same mass-weighted completion envelope as explicit.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::PulseEffect, crate::support::SupportGraphClass::TemporalPag, crate::support::SupportInference::Frequentist, crate::support::SupportValidation::Cheap],
+    states: "Cheap suite runs on each completion against its own pulse, mixed by completion mass.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::SustainedEffect, crate::support::SupportGraphClass::TemporalPag, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist],
+    states: "Accepted TemporalPag single-step Sustained shares the explicit Pulse envelope.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::SustainedEffect, crate::support::SupportGraphClass::TemporalPag, crate::support::SupportInference::Frequentist, crate::support::SupportValidation::Cheap],
+    states: "Cheap suite on each completion against its own single-step Sustained effect, mixed \
+        by completion mass.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::TemporalConditionalPulse, crate::support::SupportQuery::TemporalConditionalSustained, crate::support::SupportGraphClass::TemporalPag, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist],
+    states: "TemporalPag, accepted, Frequentist.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::TemporalConditionalPulse, crate::support::SupportQuery::TemporalConditionalSustained, crate::support::SupportGraphClass::TemporalPag, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Frequentist],
+    states: "TemporalPag, explicit, Frequentist.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::PulseEffect, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist, crate::support::SupportValidation::Cheap],
+    states: "Accepted TemporalCpdag cheap suite shares the explicit envelope estimator.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::PulseEffect, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist, crate::support::SupportValidation::Full],
+    states: "Accepted TemporalCpdag full suite shares the explicit envelope estimator.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::PulseEffect, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Frequentist, crate::support::SupportValidation::None],
+    states: "Incomplete TemporalCpdag stays TemporalCpdag, including a fully oriented supplied \
+        graph.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::SustainedEffect, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist, crate::support::SupportValidation::Cheap],
+    states: "Accepted TemporalCpdag cheap single-step Sustained shares the explicit envelope.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::SustainedEffect, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist, crate::support::SupportValidation::Full],
+    states: "Accepted TemporalCpdag full single-step Sustained shares the explicit envelope.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::PulseEffect, crate::support::SupportGraphClass::TemporalPag, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist, crate::support::SupportValidation::Cheap],
+    states: "Accepted TemporalPag cheap suite shares the explicit envelope estimator.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::PulseEffect, crate::support::SupportGraphClass::TemporalPag, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist, crate::support::SupportValidation::Full],
+    states: "Accepted TemporalPag full suite shares the explicit envelope estimator.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::PulseEffect, crate::support::SupportGraphClass::TemporalPag, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Frequentist, crate::support::SupportValidation::None],
+    states: "Incomplete TemporalPag stays TemporalPag, including a fully oriented supplied graph.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::SustainedEffect, crate::support::SupportGraphClass::TemporalPag, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist, crate::support::SupportValidation::Cheap],
+    states: "Accepted TemporalPag cheap single-step Sustained shares the explicit envelope.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectClass,
+    when: [crate::support::SupportQuery::SustainedEffect, crate::support::SupportGraphClass::TemporalPag, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist, crate::support::SupportValidation::Full],
+    states: "Accepted TemporalPag full single-step Sustained shares the explicit envelope.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::AverageEffect],
+    states: "An AverageEffect on one series under a temporal graph denotes the lag-0 contrast \
+        E[Y_t | do(X_t = active)] - E[Y_t | do(X_t = control)]. A class graph posterior under \
+        Bayesian inference mixes the frequentist-style suite (no predictive checks, no prior \
+        sensitivity). The e-value passes only through the confidence limit of the effect, so a \
+        TemporalDag Frequentist study without bootstrap replicates (no standard error) reports it \
+        uninformative and failed, correctly, while the class and graph-posterior studies pass it. \
+        Effect modifiers, a non-mean functional and a population other than AllObserved are \
+        refused (next attempt: TemporalConditionalPulse or a temporal ResponseCurve).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::PulseEffect],
+    states: "When unfolding cannot certify because an ancestor of the treatment lies on a lagged \
+        cycle (for example an autoregressive treatment edge t[t-1] -> t[t], as PCMCI commonly \
+        discovers), the single-step pulse is identified by parent adjustment: Z = pa(T[t]), its \
+        lagged and contemporaneous parents, derivation rule temporal.parent_adjustment. Its \
+        premises are recorded as identification assumptions and enter the identification-product \
+        identity: causal sufficiency (the accepted TemporalDag carries no latent or bidirected \
+        structure) and every parent an oriented edge observed at its lag; a parent beyond \
+        max_history_lag refuses. The fit is the same estimator on the declared set. Multi-step \
+        Sustained, TemporalCpdag/TemporalPag completions and graph-posterior atoms are identified \
+        by unfolding alone.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::SustainedEffect],
+    states: "Multi-step windows additionally use temporal.sequential.gcomp: every treatment \
+        offset is intervened on, on an identified unfolded linear-additive Dag, AllObserved \
+        complete rows, no split.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::TemporalConditionalPulse, crate::support::SupportQuery::TemporalConditionalSustained],
+    states: "The circular-block bootstrap stability of a conditional effect is refused, not run: \
+        the interaction design reads no sampling weights, and a weighted series is refused by the \
+        class path as it is by the TemporalDag path.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::PulseEffect, crate::support::SupportInference::Bayesian],
+    states: "Not a matrix axis.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::PulseEffect, crate::support::SupportQuery::SustainedEffect, crate::support::SupportInference::Bayesian],
+    states: "The prior PPC simulates from the prior in force.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::SustainedEffect, crate::support::SupportInference::Bayesian],
+    states: "Transfer binds lag-aware coefficient names (coef_<var>@lag<k>): identical-subspace \
+        or effect-functional transfer across a different lag, window, or covariate layout, or \
+        from an artifact without lag-aware names, fails closed unless an explicit NamedParameters \
+        mapping is declared. Bayesian conjugate/Laplace fit each stationary Gaussian mechanism \
+        once on its complete observed rows and reuse its coefficient draws across time copies. \
+        HMC composition requires derived-contrast diagnostics and is refused. Multi-step windows \
+        keep isotropic per-mechanism priors.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::TemporalConditionalPulse, crate::support::SupportInference::Bayesian],
+    states: "Same marginal pulse as the Frequentist cell. A mapped coefficient prior is refused.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::TemporalConditionalPulse, crate::support::SupportQuery::TemporalConditionalSustained, crate::support::SupportInference::Bayesian],
+    states: "Interval: equal-tailed credible interval from joint draws of every regression's \
+        Gaussian-likelihood posterior under the isotropic slope prior (residual variance plugged \
+        in; covariance widened by the aligned rows over the effective rows of the slope scores); \
+        draw d of every regression enters draw d of the functional, and the published point is \
+        the functional at the posterior-mean coefficients.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::PulseEffect, crate::support::SupportInference::Frequentist],
+    states: "Dispatches through execute_temporal to TemporalLinearAdjustment directly, not by \
+        slicing a ResponseCurve surface; agrees numerically with surface[active]-surface[control] \
+        at the pulse lag and horizon on temporal_dose_horizon via shared adjustment machinery.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::SustainedEffect, crate::support::SupportInference::Frequentist],
+    states: "Multi-step Frequentist uncertainty resamples circular blocks of consecutive \
+        lag-aligned rows shared across mechanisms (block at least max(max lag + 1, ⌈n^{1/3}⌉) \
+        rows, lengthened to ⌈b_PW·n^{1/6}⌉, at most n/3, when the contrast influence or any \
+        mechanism's normal-equation score (residuals included) is persistently dependent), and \
+        the replicate SD is scaled by the circular-Bartlett fixed-b factor.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::TemporalConditionalPulse, crate::support::SupportInference::Frequentist],
+    states: "W is contemporaneous with the outcome. A single step only. More than one modifier, a \
+        multi-step window and a mapped coefficient prior are refused.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::TemporalConditionalPulse, crate::support::SupportQuery::TemporalConditionalSustained, crate::support::SupportInference::Frequentist],
+    states: "Interval: one shared circular-block bootstrap of series times (the dependent-series \
+        design; each design row keeps its lag window from the original series) refits every \
+        regression the point reads on each replicate, nuisance and adjustment coefficients and \
+        any modifier mean included; the replicate SD carries the circular fixed-b and Bartlett \
+        kernel-bias factors (CircularBlockSe at the reported level). No interval is published \
+        when no replicates are requested, the bootstrap is cancelled, or too few replicates \
+        survive.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::TemporalConditionalSustained, crate::support::SupportInference::Frequentist],
+    states: "Same functional as the conditional pulse. Multi-step windows are refused.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::SustainedEffect, crate::support::SupportValidation::Cheap, crate::support::SupportValidation::Full],
+    states: "Multi-step cheap/full refit the actual sequential model; single-regression \
+        sensitivity formulas are explicitly inapplicable, with sequential unobserved-confounder \
+        perturbations available.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::TemporalConditionalPulse, crate::support::SupportQuery::TemporalConditionalSustained, crate::support::SupportValidation::Cheap, crate::support::SupportValidation::Full],
+    states: "The functional refuter state runs the circular-shift placebo treatment, \
+        contiguous-window subset stability and, under full, the placebo outcome and the \
+        negative-control outcome, pre-trend and anticipation checks (Bayesian: placebo treatment, \
+        prior sensitivity and, under full, the placebo outcome, the posterior predictive check of \
+        a lag-aware reference model and the same control checks); the placebo and control checks \
+        sit at the exact null 0 and the stability checks at the original value, and a planted \
+        effect of the treatment of the pulse period is detected by the pre-trend check.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::PulseEffect, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Bayesian],
+    states: "Transfer binds lag-aware coefficient names (coef_<var>@lag<k>): identical-subspace \
+        or effect-functional transfer across a different lag, window, or covariate layout, or \
+        from an artifact without lag-aware names, fails closed unless an explicit NamedParameters \
+        mapping is declared.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::PulseEffect, crate::support::SupportInference::Bayesian, crate::support::SupportValidation::Full],
+    states: "Full prior sensitivity perturbs the prior in force (variance-multiplier grid around \
+        a staged or transferred prior, alpha grid for a prior-bank compose, isotropic scale grid \
+        only when no prior was supplied); the prior PPC simulates from that prior and the \
+        posterior PPC adds a lag-1 residual-autocorrelation (serial) discrepancy.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::PulseEffect, crate::support::SupportQuery::SustainedEffect, crate::support::SupportInference::Bayesian, crate::support::SupportValidation::Cheap],
+    states: "Cheap suite runs only sensitivity.evalue (plus PPC: execute_bayesian runs PPC under \
+        any non-None refute suite); OverlapRefuter is NotApplicable on a temporal-unfolded design \
+        (per-run skip surfaced as a refute.validator.not_applicable diagnostic, not the support \
+        matrix's not_applicable).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::SustainedEffect, crate::support::SupportInference::Bayesian, crate::support::SupportValidation::Cheap, crate::support::SupportValidation::Full],
+    states: "Bayesian PPC checks each stationary mechanism separately; full prior sensitivity \
+        refits the composed effect.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::SustainedEffect, crate::support::SupportInference::Bayesian, crate::support::SupportValidation::Full],
+    states: "Full prior sensitivity perturbs the prior in force (variance-multiplier grid around \
+        a staged or transferred prior, alpha grid for a prior-bank compose, isotropic scale grid \
+        only when no prior was supplied, which is always the case for multi-step windows because \
+        they refuse transfer); the prior PPC simulates from that prior and the posterior PPC adds \
+        a lag-1 residual-autocorrelation (serial) discrepancy.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::TemporalConditionalPulse, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Bayesian],
+    states: "Same Bayesian posterior-mean pulse as the explicit cell, on an accepted TemporalDag.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::TemporalConditionalPulse, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Bayesian],
+    states: "The published number is the posterior mean of that functional under an isotropic \
+        Gaussian prior on the slope coefficients, with the least-squares residual variance \
+        plugged in.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::TemporalConditionalSustained, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Bayesian],
+    states: "Same Bayesian single-step conditional sustained effect as the explicit cell, on an \
+        accepted TemporalDag.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::TemporalConditionalSustained, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Bayesian],
+    states: "Posterior mean of the single-step conditional sustained effect under the isotropic \
+        slope prior.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::PulseEffect, crate::support::SupportQuery::SustainedEffect, crate::support::SupportInference::Frequentist, crate::support::SupportValidation::Cheap],
+    states: "Cheap suite runs only sensitivity.evalue; OverlapRefuter is NotApplicable on a \
+        temporal-unfolded design (per-run skip surfaced as a refute.validator.not_applicable \
+        diagnostic, not the support matrix's not_applicable).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::TemporalConditionalPulse, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist],
+    states: "Same one-modifier marginal pulse as the explicit TemporalDag cell, on an accepted \
+        TemporalDag.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::TemporalConditionalPulse, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Frequentist],
+    states: "One-modifier marginal pulse on an explicit TemporalDag: (beta_T + beta_TxW * \
+        mean(W)) * (active - control) on the unfolded temporal backdoor rows.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::TemporalConditionalSustained, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist],
+    states: "Same single-step conditional sustained effect as the explicit cell, on an accepted \
+        TemporalDag.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalEffectDag,
+    when: [crate::support::SupportQuery::TemporalConditionalSustained, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Frequentist],
+    states: "One-modifier marginal effect of a single-step sustained intervention on an explicit \
+        TemporalDag.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalMediationAdmg,
+    states: "Natural mediation of one treatment on one outcome at the pulse period through the \
+        declared mediator, on a supplied or accepted TemporalAdmg, finite-discrete series: the \
+        path-specific identifier decides the total, natural direct and pure natural indirect \
+        effects on the unrolled window ADMG (the edge g-formula, or the district formula with the \
+        recanting-district criterion). The treatment is the pulse period's coordinate, the \
+        outcome the horizon period's coordinate and the mediators the declared variable at every \
+        period between them. A latent common cause of the mediator and the outcome in the same \
+        period is refused as not identified. One outcome horizon per study.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalMediationAdmg,
+    when: [crate::support::SupportInference::Frequentist],
+    states: "Frequentist: the identified functional is evaluated by the finite-discrete plug-in \
+        on the lag-aligned window table, with circular blocks of consecutive windows (never \
+        shorter than the window) for uncertainty when replicates are requested.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalMediationAdmg,
+    when: [crate::support::SupportValidation::Cheap],
+    states: "Validation cheap: Cheap and full validation run the mediation-native suite on the \
+        window table.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalMediationAdmg,
+    when: [crate::support::SupportValidation::Full],
+    states: "Validation full: Cheap and full validation run the mediation-native suite on the \
+        window table.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalMediationCpdag,
+    when: [crate::support::SupportInference::Bayesian],
+    states: "Per completion × horizon: existing TemporalMediationIdentifier + Bayesian mediation \
+        compose. Per-horizon identified sets, each completion adjusting its own S(h) = I(h) plus \
+        its mediator-outcome confounders; primary scalar is non-authoritative without a \
+        ClassPrior. TemporalPag mediation stays closed. cheap/full run per-completion mediation \
+        refuters. Mapped mechanism-prior transfer binds per completion and cannot upgrade \
+        identification or invent class probabilities.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalMediationCpdag,
+    when: [crate::support::SupportInference::Frequentist],
+    states: "The reported result remains a completion identified set. Completions that fit \
+        different designs, an unidentified or capped completion, and several requested horizons \
+        keep an unbanded identified set: per-completion iid analytic SEs are NaN. The reported \
+        result remains a completion identified set, not an enumeration-weighted mean. The \
+        existing linear temporal mediation identifier runs independently on every valid \
+        TemporalDag completion and horizon, each completion adjusting its own S(h) = I(h) plus \
+        its mediator-outcome confounders. Completion-specific effects are returned as identified \
+        sets, never an enumeration-weighted mean. TemporalPag latent-confounded natural mediation \
+        is not claimed.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalMediationCpdag,
+    when: [crate::support::SupportStructure::Accepted, crate::support::SupportInference::Bayesian],
+    states: "Accepted structure shares the explicit per-completion evaluator.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalMediationCpdag,
+    when: [crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist],
+    states: "Accepted structure shares the explicit TemporalCpdag completion identified-set \
+        evaluator.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalMediationCpdag,
+    when: [crate::support::SupportInference::Frequentist, crate::support::SupportValidation::Cheap],
+    states: "Cheap mediation refuters run on every identified completion and horizon against that \
+        completion's point effect.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalMediationCpdag,
+    when: [crate::support::SupportInference::Frequentist, crate::support::SupportValidation::Full],
+    states: "Full adds contiguous-window stability to the cheap per-completion mediation refuters.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalMediationCpdag,
+    when: [crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist, crate::support::SupportValidation::Cheap],
+    states: "Accepted TemporalCpdag cheap suite shares the explicit per-completion mediation \
+        refuters.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalMediationCpdag,
+    when: [crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist, crate::support::SupportValidation::Full],
+    states: "Accepted TemporalCpdag full suite shares the explicit per-completion mediation \
+        refuters.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalMediationDag,
+    states: "One mediator, lag-one treatment, linear additive mechanisms without \
+        treatment-mediator interaction; the mediator (M ~ T + S), outcome (Y ~ T + M + S) and \
+        reduced-form (Y ~ T + S) regressions and the refuters share one adjustment set per \
+        horizon, S(h) = I(h) (the T→Y back-door set) plus every parent of M and Y that is not a \
+        treatment or mediator descendant, certified on the unfolded DAG as a T→M, joint (T, M)→Y \
+        and T→Y back-door set; S(h) is recorded in the temporal_mediation.adjustment_sets \
+        assumption and the mediation_grid slice adjustment. A horizon whose mediator-outcome \
+        confounding only a treatment descendant would block is refused (NotCertified). \
+        Treatment-induced intermediate covariates require a larger path model. Natural effects \
+        use the explicit no-interaction alias.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalMediationDag,
+    when: [crate::support::SupportInference::Bayesian],
+    states: "Bayesian mode composes independent Gaussian mechanism posteriors, retaining per-draw \
+        decomposition.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalMediationDag,
+    when: [crate::support::SupportInference::Frequentist],
+    states: "With zero replicates no SE is published.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalMediationDag,
+    when: [crate::support::SupportInference::Bayesian, crate::support::SupportValidation::Cheap],
+    states: "Cheap runs placebo-mediator and RCC contrast refits plus empirical binary \
+        mediator-range overlap when applicable, plus mechanism PPC.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalMediationDag,
+    when: [crate::support::SupportInference::Bayesian, crate::support::SupportValidation::Full],
+    states: "Full adds contiguous-window stability and contrast prior sensitivity to the cheap \
+        mediation refuters and mechanism PPC.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalMediationDag,
+    when: [crate::support::SupportInference::Frequentist, crate::support::SupportValidation::Cheap],
+    states: "Cheap runs placebo-mediator and RCC contrast refits plus empirical binary \
+        mediator-range overlap when applicable.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalMediationDag,
+    when: [crate::support::SupportInference::Frequentist, crate::support::SupportValidation::Full],
+    states: "Full adds contiguous-window stability to the cheap mediation refuters \
+        (placebo-mediator, RCC, empirical binary mediator-range overlap when applicable).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalMediationPag,
+    states: "Natural mediation of one treatment on one outcome at the pulse period through the \
+        declared mediator, on a supplied or accepted TemporalPag, finite-discrete series: each \
+        stationary MAG completion of the template is unfolded one template lag further back than \
+        the window, marginalized onto it by the inducing-path rule and read through the ADMGs \
+        that share its MAG; the contrast is reported only when every candidate identifies it, as \
+        a point when the candidates yield one functional and as the identified set over the \
+        distinct functionals otherwise. The treatment is the pulse period's coordinate, the \
+        outcome the horizon period's coordinate and the mediators the declared variable at every \
+        period between them. A treatment with only invisible edges is refused as not identified. \
+        One outcome horizon per study.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalMediationPag,
+    when: [crate::support::SupportInference::Frequentist],
+    states: "Frequentist: the identified functional is evaluated by the finite-discrete plug-in \
+        on the lag-aligned window table, with circular blocks of consecutive windows (never \
+        shorter than the window) for uncertainty when replicates are requested.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalMediationPag,
+    when: [crate::support::SupportValidation::Cheap],
+    states: "Validation cheap: Cheap and full validation run the mediation-native suite on the \
+        window table.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalMediationPag,
+    when: [crate::support::SupportValidation::Full],
+    states: "Validation full: Cheap and full validation run the mediation-native suite on the \
+        window table.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseAdmg,
+    states: "The ADMG is read as the unrolled window of its template and identified by the \
+        adjustment criterion on its proper back-door graph, so a latent common cause stays in the \
+        graph; the estimator is fitted on that set and is checked against the exact rational \
+        least-squares structural slope of a confounded lag-one linear law (the confounded slope \
+        is not what a route publishes).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseAdmg,
+    when: [crate::support::SupportInference::Bayesian, crate::support::SupportValidation::Cheap, crate::support::SupportValidation::Full],
+    states: "Bayesian studies add the prior and posterior predictive checks of the witness \
+        regression and, under full, prior sensitivity.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseAdmg,
+    when: [crate::support::SupportQuery::AverageDerivative, crate::support::SupportQuery::PointDerivative, crate::support::SupportQuery::ResponseJacobian, crate::support::SupportValidation::Cheap],
+    states: "The refuter state checks support at the evaluation point (a point beyond the \
+        observed series fails the check), and for an identity-scale first derivative the \
+        unit-step difference of the identified levels against the published slope and the E-value \
+        sensitivity of the Pulse witness.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseAdmg,
+    when: [crate::support::SupportQuery::AverageDerivative, crate::support::SupportQuery::PointDerivative, crate::support::SupportQuery::ResponseJacobian, crate::support::SupportValidation::Full],
+    states: "The refuter state checks support at the evaluation point (a point beyond the \
+        observed series fails the check), and for an identity-scale first derivative the \
+        unit-step difference of the identified levels against the published slope and runs the \
+        E-value and nonparametric sensitivity of the Pulse witness.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseAdmg,
+    when: [crate::support::SupportQuery::DirectionalDerivative, crate::support::SupportQuery::Elasticity, crate::support::SupportQuery::SemiElasticity, crate::support::SupportValidation::Cheap],
+    states: "The refuter state checks support at the evaluation point (a point beyond the \
+        observed series fails the check) and the E-value sensitivity of the Pulse witness.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseAdmg,
+    when: [crate::support::SupportQuery::DirectionalDerivative, crate::support::SupportQuery::Elasticity, crate::support::SupportQuery::SemiElasticity, crate::support::SupportValidation::Full],
+    states: "The refuter state checks support at the evaluation point (a point beyond the \
+        observed series fails the check) and runs the E-value and nonparametric sensitivity of \
+        the Pulse witness.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseClass,
+    when: [crate::support::SupportQuery::AverageDerivative, crate::support::SupportQuery::DirectionalDerivative, crate::support::SupportQuery::Elasticity, crate::support::SupportQuery::PointDerivative, crate::support::SupportQuery::ResponseJacobian, crate::support::SupportQuery::SemiElasticity],
+    states: "Local linear slope on each identified completion, using the existing temporal \
+        derivative response. The published point is the completion-weighted mean of those slopes; \
+        enumeration is not a posterior probability. The Bayesian point is the completion-weighted \
+        mean of isotropic posterior means. Order other than one, more than one horizon and a \
+        mapped coefficient prior are refused.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseClass,
+    when: [crate::support::SupportQuery::InterventionResponse],
+    states: "Completions and horizons are not mixed; a disagreement diagnostic reports how far \
+        the completions' witness effects spread.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseClass,
+    when: [crate::support::SupportQuery::ResponseCurve],
+    states: "The random common cause is not applicable: the adjustment of each horizon is a \
+        certified set of lagged nodes of the supplied graph, so an independent series is not a \
+        node of any certified adjustment, and that is reported with this reason.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseClass,
+    when: [crate::support::SupportQuery::AverageDerivative, crate::support::SupportQuery::DirectionalDerivative, crate::support::SupportQuery::Elasticity, crate::support::SupportQuery::PointDerivative, crate::support::SupportQuery::ResponseJacobian, crate::support::SupportQuery::SemiElasticity, crate::support::SupportInference::Bayesian],
+    states: "Band: each identified completion's derivative is drawn from the tempered \
+        Gaussian-likelihood slope posterior; one completion publishes its credible band (sup-t \
+        simultaneous band for several coordinates), several publish the union of the completions' \
+        credible intervals as an envelope band for the identified set (completion posteriors are \
+        not mixed).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseClass,
+    when: [crate::support::SupportQuery::InterventionResponse, crate::support::SupportQuery::ResponseCurve, crate::support::SupportInference::Bayesian],
+    states: "A ClassPrior publishes conditional_on_identified only when every identified atom is \
+        aligned and unidentified mass is zero.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseClass,
+    when: [crate::support::SupportQuery::AverageDerivative, crate::support::SupportQuery::DirectionalDerivative, crate::support::SupportQuery::Elasticity, crate::support::SupportQuery::PointDerivative, crate::support::SupportQuery::ResponseJacobian, crate::support::SupportQuery::SemiElasticity, crate::support::SupportInference::Frequentist],
+    states: "Band: one shared circular-block bootstrap of series times refits every outcome \
+        regression of every identified completion and reapplies the frozen completion weights; a \
+        scalar interval or pointwise band for the completion-weighted derivative, with a sup-t \
+        simultaneous band for several coordinates (CircularBlockSe). Withheld when no replicates \
+        are requested, the bootstrap is cancelled, or too few replicates survive.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseClass,
+    when: [crate::support::SupportQuery::InterventionResponse, crate::support::SupportQuery::ResponseCurve, crate::support::SupportInference::Frequentist],
+    states: "Per horizon x completion: TemporalResponseEstimator (curves, Set/Shift/Soft) or \
+        unfolded sequential g-comp (multi-step / joint Sequence, Soft multiplicative and \
+        truncated_shift) on each identified completion. Supported observation pairs ride per \
+        completion: curve atoms use the tuple-level outer circular-block bootstrap; a \
+        multi-completion identified set withholds the class band; observation-adjusted Sequence \
+        atoms refit the nuisance and every unfolded sequential mechanism on the same resampled \
+        tuples.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseClass,
+    when: [crate::support::SupportQuery::InterventionResponse, crate::support::SupportValidation::Cheap, crate::support::SupportValidation::Full],
+    states: "Cheap and full InterventionResponse on a TemporalDag, TemporalCpdag or TemporalPag \
+        run the TemporalDag Pulse-native suite on each requested horizon's own Pulse witness (the \
+        unit contrast with the response's intervention as the active arm, under that completion's \
+        proof and lag indexer): overlap, the placebo and sensitivity checks and, under full, the \
+        subset and bootstrap checks of the dependent-series design; Bayesian studies add the \
+        predictive checks and prior sensitivity of each witness.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseClass,
+    when: [crate::support::SupportQuery::ResponseCurve, crate::support::SupportValidation::Cheap],
+    states: "The whole temporal executor (horizon proofs, every identified completion and the \
+        class mixing, estimation) is re-run on perturbed series: support of the published curve; \
+        a placebo treatment (the treatment series with its time-ordered blocks of about n^(1/3) \
+        steps shuffled, which keeps the serial structure inside a block and removes every link to \
+        the outcome and the adjustment lags; the refit curve must be flat).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseClass,
+    when: [crate::support::SupportQuery::ResponseCurve, crate::support::SupportValidation::Cheap, crate::support::SupportValidation::Full],
+    states: "These verdicts speak to the estimator's behaviour under perturbation of the data it \
+        was given and do not certify identification. ATE-shaped contrast refuters do not apply.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseClass,
+    when: [crate::support::SupportQuery::ResponseCurve, crate::support::SupportValidation::Full],
+    states: "The whole temporal executor (horizon proofs, every identified completion and the \
+        class mixing, estimation) is re-run on perturbed series: support of the published curve; \
+        a placebo treatment (the treatment series with its time-ordered blocks of about n^(1/3) \
+        steps shuffled, which keeps the serial structure inside a block and removes every link to \
+        the outcome and the adjustment lags; the refit curve must be flat); under full, a \
+        circular 80% window of the series (every step is kept with equal probability, so the \
+        window curves are centred on the full-sample curve; every retained step keeps its true \
+        predecessor except the one after the wrap) is added and the full-sample curve must be a \
+        typical draw among the window curves.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseClass,
+    when: [crate::support::SupportQuery::InterventionResponse, crate::support::SupportQuery::ResponseCurve, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportInference::Frequentist],
+    states: "The published object is a completion-enumeration identified set: pointwise min/max \
+        over completion point surfaces, with no weighted mean and no class-level sampling band.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseClass,
+    when: [crate::support::SupportQuery::InterventionResponse, crate::support::SupportQuery::ResponseCurve, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportStructure::Accepted],
+    states: "Accepted structure shares the explicit TemporalCpdag identified-set evaluator.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseClass,
+    when: [crate::support::SupportQuery::InterventionResponse, crate::support::SupportQuery::ResponseCurve, crate::support::SupportGraphClass::TemporalPag, crate::support::SupportInference::Frequentist],
+    states: "The published object is a MAG-completion identified set: pointwise min/max over \
+        completion point surfaces, with no weighted mean and no class-level sampling band.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseClass,
+    when: [crate::support::SupportQuery::InterventionResponse, crate::support::SupportQuery::ResponseCurve, crate::support::SupportGraphClass::TemporalPag, crate::support::SupportStructure::Accepted],
+    states: "Accepted structure shares the explicit TemporalPag identified-set evaluator.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseClass,
+    when: [crate::support::SupportQuery::AverageDerivative, crate::support::SupportQuery::DirectionalDerivative, crate::support::SupportQuery::Elasticity, crate::support::SupportQuery::PointDerivative, crate::support::SupportQuery::ResponseJacobian, crate::support::SupportQuery::SemiElasticity, crate::support::SupportInference::Bayesian, crate::support::SupportValidation::Cheap, crate::support::SupportValidation::Full],
+    states: "Bayesian studies add the prior and posterior predictive checks of the witness \
+        regression and, under full, prior sensitivity.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseClass,
+    when: [crate::support::SupportQuery::AverageDerivative, crate::support::SupportQuery::DirectionalDerivative, crate::support::SupportQuery::Elasticity, crate::support::SupportQuery::PointDerivative, crate::support::SupportQuery::ResponseJacobian, crate::support::SupportQuery::SemiElasticity, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Bayesian],
+    states: "TemporalCpdag, accepted, Bayesian.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseClass,
+    when: [crate::support::SupportQuery::AverageDerivative, crate::support::SupportQuery::DirectionalDerivative, crate::support::SupportQuery::Elasticity, crate::support::SupportQuery::PointDerivative, crate::support::SupportQuery::ResponseJacobian, crate::support::SupportQuery::SemiElasticity, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Bayesian],
+    states: "TemporalCpdag, explicit, Bayesian.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseClass,
+    when: [crate::support::SupportQuery::AverageDerivative, crate::support::SupportQuery::DirectionalDerivative, crate::support::SupportQuery::Elasticity, crate::support::SupportQuery::PointDerivative, crate::support::SupportQuery::ResponseJacobian, crate::support::SupportQuery::SemiElasticity, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist],
+    states: "TemporalCpdag, accepted, Frequentist.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseClass,
+    when: [crate::support::SupportQuery::AverageDerivative, crate::support::SupportQuery::DirectionalDerivative, crate::support::SupportQuery::Elasticity, crate::support::SupportQuery::PointDerivative, crate::support::SupportQuery::ResponseJacobian, crate::support::SupportQuery::SemiElasticity, crate::support::SupportGraphClass::TemporalCpdag, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Frequentist],
+    states: "TemporalCpdag, explicit, Frequentist.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseClass,
+    when: [crate::support::SupportQuery::AverageDerivative, crate::support::SupportQuery::DirectionalDerivative, crate::support::SupportQuery::Elasticity, crate::support::SupportQuery::PointDerivative, crate::support::SupportQuery::ResponseJacobian, crate::support::SupportQuery::SemiElasticity, crate::support::SupportGraphClass::TemporalPag, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Bayesian],
+    states: "TemporalPag, accepted, Bayesian.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseClass,
+    when: [crate::support::SupportQuery::AverageDerivative, crate::support::SupportQuery::DirectionalDerivative, crate::support::SupportQuery::Elasticity, crate::support::SupportQuery::PointDerivative, crate::support::SupportQuery::ResponseJacobian, crate::support::SupportQuery::SemiElasticity, crate::support::SupportGraphClass::TemporalPag, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Bayesian],
+    states: "TemporalPag, explicit, Bayesian.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseClass,
+    when: [crate::support::SupportQuery::AverageDerivative, crate::support::SupportQuery::DirectionalDerivative, crate::support::SupportQuery::Elasticity, crate::support::SupportQuery::PointDerivative, crate::support::SupportQuery::ResponseJacobian, crate::support::SupportQuery::SemiElasticity, crate::support::SupportGraphClass::TemporalPag, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist],
+    states: "TemporalPag, accepted, Frequentist.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseClass,
+    when: [crate::support::SupportQuery::AverageDerivative, crate::support::SupportQuery::DirectionalDerivative, crate::support::SupportQuery::Elasticity, crate::support::SupportQuery::PointDerivative, crate::support::SupportQuery::ResponseJacobian, crate::support::SupportQuery::SemiElasticity, crate::support::SupportGraphClass::TemporalPag, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Frequentist],
+    states: "TemporalPag, explicit, Frequentist.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseDag,
+    when: [crate::support::SupportQuery::AverageDerivative, crate::support::SupportQuery::DirectionalDerivative, crate::support::SupportQuery::Elasticity, crate::support::SupportQuery::PointDerivative, crate::support::SupportQuery::ResponseJacobian, crate::support::SupportQuery::SemiElasticity],
+    states: "Local linear slope of the unfolded temporal back-door fit at one horizon. Identity, \
+        log, elasticity, observed-weight average, Jacobian and directional derivatives are that \
+        slope, rescaled at the requested point. Order other than one, uniform or custom \
+        weighting, more than one horizon, and a mapped coefficient prior are refused.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseDag,
+    when: [crate::support::SupportQuery::InterventionResponse],
+    states: "Completions and horizons are not mixed; a disagreement diagnostic reports how far \
+        the completions' witness effects spread. Nested Sequence remains refused.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseDag,
+    when: [crate::support::SupportQuery::ResponseCurve],
+    states: "The random common cause is not applicable: the adjustment of each horizon is a \
+        certified set of lagged nodes of the supplied graph, so an independent series is not a \
+        node of any certified adjustment, and that is reported with this reason.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseDag,
+    when: [crate::support::SupportQuery::AverageDerivative, crate::support::SupportQuery::DirectionalDerivative, crate::support::SupportQuery::Elasticity, crate::support::SupportQuery::PointDerivative, crate::support::SupportQuery::ResponseJacobian, crate::support::SupportQuery::SemiElasticity, crate::support::SupportInference::Bayesian],
+    states: "Band: equal-tailed credible interval, or a pointwise credible band with a sup-t \
+        simultaneous band for several coordinates, from joint draws of every outcome regression's \
+        tempered Gaussian-likelihood posterior under the isotropic slope prior.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseDag,
+    when: [crate::support::SupportQuery::InterventionResponse, crate::support::SupportInference::Bayesian],
+    states: "Multi-step / joint Sequence overlays use sequential mechanism posteriors (same \
+        engine as multi-step Sustained), not bayesian.gcomp.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseDag,
+    when: [crate::support::SupportQuery::InterventionResponse, crate::support::SupportQuery::ResponseCurve, crate::support::SupportInference::Bayesian],
+    states: "response.temporal.bayesian with per-horizon identified designs; Gaussian additive \
+        outcome regression, one treatment, AllObserved; complete observations use this backend. \
+        Known linear surfaces and posterior projection checks. Pointwise credible intervals and a \
+        simultaneous credible band over the grid (response.simultaneous_band.*; max-studentized \
+        deviation of posterior draws; across horizons a product of independent per-horizon \
+        posteriors, not a joint horizon posterior) condition on the observed covariate and \
+        treatment average. Each horizon's likelihood is tempered by 1/kappa_h (a generalized \
+        power posterior; kappa_h is the largest autoregressive-prewhitened (AR(1), plus a \
+        BIC-selected AR(q ≤ 4)) Newey-West long-run-variance ratio of that horizon's grid-cell \
+        level scores, floored at 1; support diagnostic response.temporal_bayesian.tempering), \
+        because lag-aligned h-step residuals are MA(h-1) whenever the outcome or treatment is \
+        persistent and serially dependent under autocorrelated innovations; heteroskedasticity \
+        and mean misspecification are not corrected; no nonlinear, derivative, stochastic-policy \
+        or graph-posterior response claim. The five supported non-Complete temporal observation \
+        pairs instead use estimate.temporal_observed_bayes: Gaussian SEM latent-trajectory Gibbs \
+        under declared ignorable joint-trajectory CAR and distinct priors, with pointwise \
+        posterior bands and a joint-draw simultaneous credible band.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseDag,
+    when: [crate::support::SupportQuery::ResponseCurve, crate::support::SupportInference::Bayesian],
+    states: "Not a matrix axis.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseDag,
+    when: [crate::support::SupportQuery::AverageDerivative, crate::support::SupportQuery::DirectionalDerivative, crate::support::SupportQuery::Elasticity, crate::support::SupportQuery::PointDerivative, crate::support::SupportQuery::ResponseJacobian, crate::support::SupportQuery::SemiElasticity, crate::support::SupportInference::Frequentist],
+    states: "Band: one shared circular-block bootstrap of series times (the dependent-series \
+        design; each design row keeps its lag window) refits every outcome regression of the \
+        derivative on each replicate; a scalar interval, or a pointwise band with a sup-t \
+        simultaneous band from the same joint replicates for several coordinates, with the \
+        circular fixed-b and Bartlett kernel-bias factors (CircularBlockSe). Withheld when no \
+        replicates are requested, the bootstrap is cancelled, or too few replicates survive.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseDag,
+    when: [crate::support::SupportQuery::InterventionResponse, crate::support::SupportInference::Frequentist],
+    states: "The selected-AIPW outcome nuisance conditions on the declared observation set and on \
+        every downstream design column (each horizon's lag-aligned treatment and adjustment \
+        columns; the outcome mechanism's parents for Sequence overlays), so the pseudo-outcome \
+        regression is orthogonal to the estimated selection probability; with the declared set \
+        alone the nuisance omitted the second treatment lag and the iid Selected Sequence band \
+        over-covered. Joint single-time Sequence is supported when every coordinate is \
+        identified. Soft multiplicative scales the structural assignment. Soft truncated_shift \
+        defines the population-mean-targeting shift f_policy=f+clip(mu+delta,l,u)-mu, mu=E[f] \
+        under preceding interventions, preserving parent effects and innovations; outcomes are \
+        not clipped.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseDag,
+    when: [crate::support::SupportQuery::InterventionResponse, crate::support::SupportQuery::ResponseCurve, crate::support::SupportInference::Frequentist],
+    states: "TemporalResponseSpec is required. Unsupported non-Complete pairs refuse at compile. \
+        Uncertainty: with bootstrap replicates (Study default 199) pointwise SEs come from a \
+        joint circular-block bootstrap of lag-aligned rows (block max(max(unfolded span, \
+        ceil(sqrt(n))), min(ceil(b_PW·n^(1/6)), n/3)), b_PW the largest Politis-White length over \
+        the level's estimating scores (normal-equation scores and centered covariate columns), \
+        recorded as response.temporal.block_length; every horizon refit on the same resampled \
+        calendar times over their common window, covariate averages recomputed per replicate, \
+        deviations scaled by the circular-Bartlett fixed-b critical-value ratio for b = \
+        block/rows and the HC1 factor, and by each cell's kernel-bias factor 1/sqrt(f) \
+        (response.temporal.kernel_bias_factor), f the share of the long-run variance of the \
+        autoregression fitted to that cell's influence (Kendall AR(1), or the BIC-selected \
+        AR(q<=4) when larger) that the block's Bartlett kernel keeps; \
+        response.temporal.effective_rows carries each cell's effective rows and \
+        response.temporal.block.short_series warns below 15); the pointwise band is mean +/- 1.96 \
+        SE for the population level E[Y_h | do(A)], and a simultaneous band over the whole dose x \
+        horizon grid (max-studentized deviation, at least 40 replicates) is published next to it \
+        as support diagnostics response.simultaneous_band.{lower,upper,critical}. With zero \
+        replicates no band is published (estimate.temporal_response.no_band_method): the analytic \
+        homoskedastic band would treat lag-aligned rows as independent. Observation-adjusted \
+        curves and single Set/Shift responses: the outer circular-block bootstrap resamples \
+        lag-aligned outcome-time tuples, refits the observation nuisance and every horizon, and \
+        publishes pointwise (mean +/- 1.96 SE of the same fixed-b-scaled replicates) and \
+        simultaneous bands. A declared feedback mechanism (Pulse or single-step Sustained) \
+        publishes the finite-horizon rollout of the declared dynamics, \
+        model.delayed_feedback.finite_horizon, in place of the fitted surface; the dynamics are \
+        declared, not fitted, and no band is published for them.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseDag,
+    when: [crate::support::SupportQuery::ResponseCurve, crate::support::SupportInference::Frequentist],
+    states: "IndependentGiven(Z) lag-aligns Z at the policy treatment offset. Bayesian \
+        observation uses its own Gaussian observed-data likelihood route, not IPCW.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseDag,
+    when: [crate::support::SupportQuery::AverageDerivative, crate::support::SupportQuery::DirectionalDerivative, crate::support::SupportQuery::Elasticity, crate::support::SupportQuery::PointDerivative, crate::support::SupportQuery::ResponseJacobian, crate::support::SupportQuery::SemiElasticity, crate::support::SupportValidation::Cheap, crate::support::SupportValidation::Full],
+    states: "The state checks support at the evaluation point (a point beyond the observed series \
+        fails the check), and for an identity-scale first derivative the unit-step difference of \
+        the identified levels (the Pulse witness effect) against the published slope and runs the \
+        TemporalDag Pulse-native suite on the Pulse witness at that horizon (treatment placebo \
+        and data subset; full adds, under Frequentist inference, the circular-block bootstrap \
+        stability).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseDag,
+    when: [crate::support::SupportQuery::InterventionResponse, crate::support::SupportValidation::Cheap, crate::support::SupportValidation::Full],
+    states: "Cheap and full InterventionResponse on a TemporalDag, TemporalCpdag or TemporalPag \
+        run the TemporalDag Pulse-native suite on each requested horizon's own Pulse witness (the \
+        unit contrast with the response's intervention as the active arm, under that completion's \
+        proof and lag indexer): overlap, the placebo and sensitivity checks and, under full, the \
+        subset and bootstrap checks of the dependent-series design; Bayesian studies add the \
+        predictive checks and prior sensitivity of each witness.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseDag,
+    when: [crate::support::SupportQuery::ResponseCurve, crate::support::SupportValidation::Cheap],
+    states: "The whole temporal executor (horizon proofs, estimation) is re-run on perturbed \
+        series: support of the published curve; a placebo treatment (the treatment series with \
+        its time-ordered blocks of about n^(1/3) steps shuffled, which keeps the serial structure \
+        inside a block and removes every link to the outcome and the adjustment lags; the refit \
+        curve must be flat).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseDag,
+    when: [crate::support::SupportQuery::ResponseCurve, crate::support::SupportValidation::Cheap, crate::support::SupportValidation::Full],
+    states: "These verdicts speak to the estimator's behaviour under perturbation of the data it \
+        was given and do not certify identification. ATE-shaped contrast refuters do not apply.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseDag,
+    when: [crate::support::SupportQuery::ResponseCurve, crate::support::SupportValidation::Full],
+    states: "The whole temporal executor (horizon proofs, estimation) is re-run on perturbed \
+        series: support of the published curve; a placebo treatment (the treatment series with \
+        its time-ordered blocks of about n^(1/3) steps shuffled, which keeps the serial structure \
+        inside a block and removes every link to the outcome and the adjustment lags; the refit \
+        curve must be flat); under full, a circular 80% window of the series (every step is kept \
+        with equal probability, so the window curves are centred on the full-sample curve; every \
+        retained step keeps its true predecessor except the one after the wrap) is added and the \
+        full-sample curve must be a typical draw among the window curves.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseDag,
+    when: [crate::support::SupportQuery::AverageDerivative, crate::support::SupportQuery::DirectionalDerivative, crate::support::SupportQuery::Elasticity, crate::support::SupportQuery::PointDerivative, crate::support::SupportQuery::ResponseJacobian, crate::support::SupportQuery::SemiElasticity, crate::support::SupportInference::Bayesian, crate::support::SupportValidation::Cheap, crate::support::SupportValidation::Full],
+    states: "Bayesian studies add the prior and posterior predictive checks of the witness \
+        regression and, under full, prior sensitivity.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseDag,
+    when: [crate::support::SupportQuery::InterventionResponse, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist],
+    states: "The accepted-structure axis shares the explicit TemporalDag estimator, including \
+        multi-step and joint Sequence overlays on unfolded sequential g-comp (identifier \
+        temporal.backdoor.unfolded).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TemporalResponseDag,
+    when: [crate::support::SupportQuery::ResponseCurve, crate::support::SupportStructure::Accepted, crate::support::SupportInference::Frequentist],
+    states: "The accepted-structure axis runs the same temporal backdoor and g-computation path \
+        as explicit TemporalDag.",
+}

@@ -4677,3 +4677,284 @@ crate::support::statement! {
     closed_question: "The exact Rust publisher and known-answer assertion are available. Current \
         release scientific evidence is owed.",
 }
+
+// What each route cell this module lowers states, on the coordinates it holds on (ADR 0034).
+
+crate::support::statement! {
+    operation: super::RouteCell::InterferenceDag,
+    states: "The contrast is identified by the known assignment mechanism and the exposure \
+        mapping on the fixed network (the assignment is independent of the potential outcomes by \
+        design), so no edge of the structure enters the identification: a latent confounder or an \
+        unresolved orientation cannot move it, and the structure binds only the unit schema (its \
+        width must equal the unit table's).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::InterferenceDag,
+    when: [crate::support::SupportGraphClass::Admg],
+    states: "An InterferenceQuery on an Admg states the exposure contrast under that structure \
+        class.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::InterferenceDag,
+    when: [crate::support::SupportGraphClass::Cpdag],
+    states: "An InterferenceQuery on a Cpdag states the exposure contrast under that structure \
+        class.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::InterferenceDag,
+    when: [crate::support::SupportGraphClass::Pag],
+    states: "An InterferenceQuery on a Pag states the exposure contrast under that structure \
+        class.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::InterferenceDag,
+    when: [crate::support::SupportGraphClass::TemporalAdmg],
+    states: "An InterferenceQuery on a TemporalAdmg read as its contemporaneous projection states \
+        the exposure contrast under that structure class.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::InterferenceDag,
+    when: [crate::support::SupportValidation::Cheap, crate::support::SupportValidation::Full],
+    states: "ATE-shaped contrast refuters do not apply.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::InterferenceDag,
+    when: [crate::support::SupportValidation::Full],
+    states: "Full validation adds a re-randomization test that the contrast is unbiased around \
+        zero under the sharp null with the outcomes held fixed (the enumerated two-unit design \
+        has re-drawn contrasts of mean zero and variance 18); the Gaussian posterior has no \
+        re-randomization.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::InterferenceDag,
+    when: [crate::support::SupportGraphClass::Admg, crate::support::SupportStructure::Accepted],
+    states: "An InterferenceQuery on an Admg supplied as an accepted structure states the \
+        exposure contrast under that structure class.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::InterferenceDag,
+    when: [crate::support::SupportGraphClass::Cpdag, crate::support::SupportStructure::Accepted],
+    states: "An InterferenceQuery on a Cpdag supplied as an accepted structure states the \
+        exposure contrast under that structure class.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::InterferenceDag,
+    when: [crate::support::SupportGraphClass::Dag, crate::support::SupportInference::Bayesian],
+    states: "Analytic conjugate Gaussian backend, variance fixed to one, and independent \
+        Normal(0, prior_sd²) coefficient prior. The estimand is the finite-network average \
+        to-minus-from contrast; inference conditions on the realized assignment and is model \
+        based, with no superpopulation or design-based randomization guarantee. Refresh refits \
+        outcomes under the frozen network and assignment.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::InterferenceDag,
+    when: [crate::support::SupportGraphClass::Dag, crate::support::SupportInference::Frequentist],
+    states: "Design-based Horvitz–Thompson / Hájek exposure contrast. The Dag binds \
+        schema/outcome; it does not identify the contrast. Variance is the conservative Young \
+        bound, not Aronow–Samii. A custom exposure mapping, and a cluster assignment with a \
+        mapping other than NeighborFraction, refuse with construction_not_supported; under \
+        Bayesian inference only Bernoulli assignment with NeighborCount exposure is admitted. The \
+        network and realized assignment freeze at prepare; the unit table is the data, so a \
+        refresh executes on new outcomes under the frozen design.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::InterferenceDag,
+    when: [crate::support::SupportGraphClass::Dag, crate::support::SupportStructure::Accepted],
+    states: "An InterferenceQuery on an explicit Dag supplied as an accepted structure states the \
+        exposure contrast under that structure class.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::InterferenceDag,
+    when: [crate::support::SupportGraphClass::Dag, crate::support::SupportStructure::Explicit],
+    states: "An InterferenceQuery on an explicit Dag states the exposure contrast under that \
+        structure class.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::InterferenceDag,
+    when: [crate::support::SupportGraphClass::Pag, crate::support::SupportStructure::Accepted],
+    states: "An InterferenceQuery on a Pag supplied as an accepted structure states the exposure \
+        contrast under that structure class.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::InterferenceDag,
+    when: [crate::support::SupportGraphClass::TemporalAdmg, crate::support::SupportStructure::Accepted],
+    states: "An InterferenceQuery on a TemporalAdmg read as its contemporaneous projection \
+        supplied as an accepted structure states the exposure contrast under that structure class.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::InterferenceDag,
+    when: [crate::support::SupportGraphClass::Dag, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Bayesian],
+    states: "Finite-network posterior for the supplied units and fixed graph under \
+        Y_i(z,g)=alpha+beta*z+gamma*g+epsilon_i, with the same unit disturbance shared across \
+        exposure-specific potential outcomes.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::InterferenceDag,
+    when: [crate::support::SupportGraphClass::Dag, crate::support::SupportInference::Bayesian, crate::support::SupportValidation::None],
+    states: "Requires a full-rank observed intercept/own-treatment/neighbor-count design and both \
+        queried exposure levels represented in the realized assignment.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::InterferenceDag,
+    when: [crate::support::SupportGraphClass::Dag, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Frequentist],
+    states: "Observational network-exposure contrasts with supplied exposure propensities and \
+        explicit network-exchangeability assumptions also execute on this query through a \
+        separate off-axis estimator.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::InterferenceDag,
+    when: [crate::support::SupportGraphClass::Dag, crate::support::SupportInference::Frequentist, crate::support::SupportValidation::None],
+    states: "Python analyze(data, graph=Dag or edges, query=InterferenceQuery(..., network=, \
+        realized_assignment=)) and the Rust Study API run this cell and retain a study; retarget \
+        refuses with population_not_estimable and a second-click refuter suite with \
+        option_not_applicable.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TransportMixed,
+    states: "The contrast is estimated by the trial-to-target weighting of the supplied selection \
+        and treatment probabilities (binary Dahabreh IPW from caller-supplied trial membership \
+        and known probabilities). RecursiveFactorization and NotCertified refuse.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TransportMixed,
+    when: [crate::support::SupportGraphClass::Admg],
+    states: "A TransportQuery on an accepted Admg reads the supplied selection diagram \
+        (identified by the implemented sID subset: Direct, or an S-admissible standardization) \
+        exactly as the explicit one.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TransportMixed,
+    when: [crate::support::SupportGraphClass::Cpdag, crate::support::SupportGraphClass::Pag],
+    states: "A TransportQuery reads a selection diagram, which is an ADMG. A Cpdag or Pag stands \
+        for several diagrams that can disagree on the transport formula, so sID decides every \
+        member on its own selection diagram with the declared selection targets: each DAG \
+        completion of a Cpdag (read as the ADMG with no bidirected edge), and every ADMG that \
+        shares the m-separation model of each MAG completion of a Pag. Members that certify the \
+        same formula identify the transported quantity by it; members that certify different \
+        formulas leave it partially identified, one case per distinct formula (the open chain a - \
+        y - z with z as the selection target has three completions, two direct and one \
+        standardizing); a member sID does not certify is unidentified mass. Every certified case \
+        is estimated by the one trial-to-target weighting, which reads a formula only through its \
+        certificate, so the identified set over the evaluated cases is the one transported \
+        contrast and the full bootstrap reports one range for it; a certified recursive \
+        factorization the weighting cannot evaluate is unevaluable mass. Completion weights are \
+        enumeration weights, not posterior probabilities.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TransportMixed,
+    when: [crate::support::SupportGraphClass::Dag],
+    states: "A TransportQuery on a Dag reads the Dag as the selection diagram of a model with no \
+        latent confounding: its ADMG embedding (every edge directed, no bidirected edge) with the \
+        declared selection nodes, identified by the implemented sID subset (Direct, or an \
+        S-admissible standardization).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TransportMixed,
+    when: [crate::support::SupportGraphClass::TemporalAdmg],
+    states: "A TransportQuery on an accepted TemporalAdmg reads the supplied selection diagram \
+        (identified by the implemented sID subset: Direct, or an S-admissible standardization) \
+        exactly as the explicit one. The TemporalAdmg functional is the static ADMG functional \
+        after the contemporaneous projection: each variable appears once, at lag 0, with the same \
+        directed and bidirected edges. general.id and the static estimator run on that \
+        projection. A variable at more than one lag is refused rather than retargeted onto a \
+        different estimand. The rows are read as the consecutive times of one series. A declared \
+        independent-subject or clustered-panel design refuses the draw with a typed reason naming \
+        the next attempt (a row-level draw is not allowed under either, and the table has no \
+        subject or cluster labels); without replicates the frequentist point stands.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TransportMixed,
+    when: [crate::support::SupportValidation::Cheap, crate::support::SupportValidation::Full],
+    states: "ATE-shaped contrast refuters do not apply.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TransportMixed,
+    when: [crate::support::SupportValidation::Full],
+    states: "Full validation adds to the cheap transport-native suite a whole-procedure bootstrap \
+        of the transported contrast (rows, or circular blocks on one series) whose 95% percentile \
+        range must contain the published value; replicates whose resampled table has no trial \
+        row, no target row or a single arm are failed and not counted.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TransportMixed,
+    when: [crate::support::SupportGraphClass::Admg, crate::support::SupportInference::Frequentist],
+    states: "Identification is the implemented sID subset (Direct or S-admissible standardize). A \
+        derivative or non-mean inner response, an embedded population, observation mechanism or \
+        temporal attachment, and RecursiveFactorization refuse with construction_not_supported; \
+        NotCertified refuses at identification.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TransportMixed,
+    when: [crate::support::SupportGraphClass::Cpdag, crate::support::SupportGraphClass::Dag, crate::support::SupportGraphClass::Pag, crate::support::SupportStructure::Accepted],
+    states: "The structure is supplied as an accepted graph.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TransportMixed,
+    when: [crate::support::SupportGraphClass::TemporalAdmg, crate::support::SupportStructure::Explicit],
+    states: "Frequentist: the whole projected plug-in is refit on circular blocks of consecutive \
+        rows (block length the structural rule for a lag span of one; IntervalMethod \
+        CircularBlockSe, dependence circular_block:row_block), and the trial-to-target IPW SE is \
+        the Newey-West long-run variance of its per-row influence at that length. Bayesian: the \
+        Bayesian bootstrap shares one Dirichlet weight per block of consecutive rows (trial rows \
+        of a transport share their block's weight).",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TransportMixed,
+    when: [crate::support::SupportGraphClass::Admg, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Bayesian],
+    states: "Single-source direct or S-admissible standardize identification, binary \
+        trial-to-target IPW, explicit Admg, complete all-observed mean response. \
+        Dirichlet(1,...,1) posterior over observed trial rows conditions on the supplied \
+        selection and treatment probabilities, the selected trial sample size, and the target \
+        sample size; no uncertainty from fitted probability models or target sampling. The \
+        backend and coefficient-prior settings do not define this nonparametric posterior; \
+        supplied coefficient and transferred priors refuse.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TransportMixed,
+    when: [crate::support::SupportGraphClass::Admg, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Frequentist],
+    states: "Single-source selection diagram on an explicit Admg. This cell estimates the binary \
+        trial-to-target ATE via Dahabreh IPW from caller-supplied trial membership and known \
+        selection/treatment probabilities, with the delta-method SE of that ratio-of-means over \
+        iid rows; the inner ResponseCurve names treatment/outcome only and is not a dose-response \
+        estimate. Selection diagram and trial column bindings freeze at prepare; each execution \
+        reads the trial columns from its own data.",
+}
+
+crate::support::statement! {
+    operation: super::RouteCell::TransportMixed,
+    when: [crate::support::SupportGraphClass::Admg, crate::support::SupportStructure::Explicit, crate::support::SupportInference::Frequentist, crate::support::SupportValidation::None],
+    states: "Python analyze(data, graph=Admg, query=TransportQuery(..., trial=, \
+        selection_probability=, treatment_probability=)) and the Rust Study API run this cell and \
+        retain a study; retarget refuses with population_not_estimable and a second-click refuter \
+        suite with option_not_applicable.",
+}
