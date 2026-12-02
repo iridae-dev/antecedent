@@ -51,7 +51,7 @@ class ClaimProductExecutionTests(TestCase):
 
         def changed(definition, root):
             return original(definition, root).replace(
-                "cohort_decision.declared_shift", "cohort_decision.mean_contrast"
+                "ProgramCell::CohortDeclaredShift", "ProgramCell::CohortMeanContrast"
             )
 
         path = "antecedent::analysis::cohort_decision::FittedEffectModel::decision_source"

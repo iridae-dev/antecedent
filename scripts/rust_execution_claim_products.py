@@ -23,7 +23,7 @@ _BINDINGS = {
     _RELIABILITY: "b5eef7be8686a16ba82045a2473d86dab3dac03e0642ce7e231623d26824f967",
     _INVERSE: "bab6cdbeb5a0e1b3a3e8df255edd61f90f156dac699f24de5fbdf2f70344c1b2",
     _CLAIM: "bb5c12108d01e28d7c4d6d1d5cbb49715d9596aeeb7b18c8b7cad5da16e6b557",
-    _COHORT: "eeffe96705c36719c031cffc436f4363130cc99628d011bed97950ea626ec8c2",
+    _COHORT: "9939b68a963bdf7ca41116a12a7835e06c6205ea094061a3b930835cc51748db",
     _REPAIR: "2797dc13a994877416267028e80e1bf8ec21193a4bfdc835313090c30fec6b03",
 }
 _PUBLICATION = (
@@ -31,6 +31,13 @@ _PUBLICATION = (
      "ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384"),
     (_UNIT, "UnitPublication", "finish",
      "3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8"),
+)
+_TERMINAL = "crates/antecedent/src/analysis/supplied_terminal.rs"
+_FAMILY_PUBLICATION = (
+    (_TERMINAL, None, "enter_family",
+     "3c432efce733a27a08609bb3139e54f8de7c8a8f35726692047a851cbf9b1b20"),
+    (_TERMINAL, "FamilyPublication", "finish",
+     "072cc1f4b83421a5fa07277dc65d232c66de3ce19e3906d5bf7dae4c2d095ea7"),
 )
 _ENTRIES = {
     "antecedent::analysis::decision_reliability::consume_derived_uncertainty": (
@@ -90,9 +97,9 @@ _ENTRIES = {
     ),
     "antecedent::analysis::cohort_decision::FittedEffectModel::decision_source": (
         _COHORT,
-        "8de9f832cb6bcf8ffc9e31bf6de689626e8d6ff9e391502937b864a3653dd01f",
+        "1150cef576be64f8e8b2860148c068c02694cc89cb87c9d1af9b1ad931224905",
         (
-            *_PUBLICATION,
+            *_FAMILY_PUBLICATION,
             (_COHORT_BUILD, "CohortDecisionSource", "build",
              "a8db3c2969e1e990a343a16d963af6ea3267ad68d756cb683075d1d3d5d74f96"),
             (_COHORT_BUILD, "CohortDecisionSource", "build_within",

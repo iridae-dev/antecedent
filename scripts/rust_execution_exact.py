@@ -108,7 +108,8 @@ def classify_exact(root, fn, definition, body: str) -> dict | None:
     if name == "estimate_retained" and retained:
         source = mask_rust((root / _SOURCE).read_text(encoding="utf-8")).code
         if re.search(r'\bconst\s+EXACT_LAW\s*:\s*UnitId\s*=\s*UnitId::new\("transport.exact_law"\);', source) and (
-            body == 'letpublication=begin_publication(Some(ctx),&SupportKey::Unit(EXACT_LAW),"")'
+            body == 'let(_,publication)=enter_family(ctx,ProgramCell::ExactLawTransport,"",'
+            'rendered_question("",&[&self.state.identities,&self.state.request,&self.state.limits]))'
             ".map_err(|error|IoError::Refused{code:error.code(),message:error.message().to_owned()})?;"
             "publication.finish(self.evaluate_retained(ctx).map(|mutresult|"
             "{result.publisher=Some(EXACT_LAW);result}))"

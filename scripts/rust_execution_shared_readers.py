@@ -89,7 +89,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/mixed_source.rs',
         'Checks archived proof and provider identities and returns only replayed distributions.',
-        'a44887674a7796ba49d83ff51b7d5953fb6abba42a9386880236ac67b55a4e31',
+        '657a812d279142947ef2c15a36e22e7c5ce285eb880d2a189e140e3836cb6031',
         {
             'antecedent::analysis::api::consume_mixed_source_artifact':
                 'b11b2a3257b999c7c71e466928b5eb143eeb388a56568774622628e45ef91008',
@@ -115,7 +115,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/predictive_assessment.rs',
         "Replays the retained candidate and validation information under the caller's limits and verifies its expected identity.",
-        '9f8435376ecefae2740591f0cf12f0ad97fdae3dad8f7756ddd9cc4a80f6ab24',
+        'c42bf0f26ce2c9a0aa03b3df23172a0c01ac326e9b1b34e54a876c3097c435ea',
         {
             'antecedent::analysis::api::consume_predictive_assessment_artifact':
                 '727ad9e58050d8119e5ed0ba0fd472f124df361fc0136b292f90d3dc880731f2',
@@ -167,7 +167,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/latent_class_effects.rs',
         'Replays the retained latent-class fit with the required data and validates the reported result.',
-        '91c118639694cfa1469303b8f0b65cba48b78a6ad7b04f6e5307889654b78650',
+        '3a597591701578cb548a6cd41c1cb2c2f15ae994c9d0219a66e19bb2d174a3e8',
         {
             'antecedent::analysis::latent_class_effects::LatentClassEffects::consume_with':
                 'e1df2f53c5f7f00d3eb6efc418e96b396aa7a73fa7973f164b196a66a9eeb43b',
@@ -232,7 +232,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/cross_world_execution.rs',
         'Checks the retained cross-world execution identities and replay.',
-        '145bc32c5b5a45b2d8200571dbe3b255c97a81f33248e82eb427a8d626ab4af8',
+        '2bab730f3991fe2c55b81e62ec480010da37bfa6c0b12ccef01b3f7c0eec76c2',
         {
             'antecedent::analysis::cross_world_execution::CrossWorldExecution::consume':
                 '4d693ddb70ece9c09710154ae3d5c18a456792fffef9dda2dc9d98a5b95b681c',
@@ -245,7 +245,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/bayesian_posterior_row.rs',
         'Checks the retained posterior row and carries its replay context and observed facts.',
-        'fbf088e93da85beb2665cb2b490b9f297822f29f12737f1af8e44e76ef8ef726',
+        '1bfc331c14fbe363fa571d9b22c89e585ff057ddef9ac1c79fcb0d8a5e536d0e',
         {
             'antecedent::analysis::bayesian_posterior_row::BayesianPosteriorRow::consume_with_context':
                 'cec4b49e63e4701450c22a5a3a54423f94f6a1a5ff686fce235306942ef8c6a0',
@@ -273,7 +273,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/discretized_composition.rs',
         'Checks the retained discretized composition against the expected identity.',
-        '4b3322bc23a649f79a4a359be8e887eae5b64a00dad6222e60ec197f6be44663',
+        '53ec53ca8329cf7a6575a04bba02f46d941270d19ce8a7fa5f7455178ad4f1a5',
         {
             'antecedent::analysis::discretized_composition::consume_discretized_composition':
                 '260411262aee49588660a3556eb3fa0fb7cff72dd78b2fbf44ec42cf9e077c29',
@@ -642,14 +642,14 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/cross_world_execution.rs',
         'Re-derives the uncertainty from the retained execution and compares the complete supplied account.',
-        '145bc32c5b5a45b2d8200571dbe3b255c97a81f33248e82eb427a8d626ab4af8',
+        '2bab730f3991fe2c55b81e62ec480010da37bfa6c0b12ccef01b3f7c0eec76c2',
         {
             'antecedent::analysis::cross_world_execution::WholePathAccount::verify_against':
                 'e5491583a3c31a0efe89f79b814412993beb6a8e990e69c6bddd9b994dde931e',
         },
         {
             'crates/antecedent/src/analysis/cross_world_execution.rs':
-                'ff115a3bf43d8aca4284f0da4ac67ee4447856177908fcf670d1746b35efeebd',
+                '08c6f86774f077bc729fe39c8a986afbe6bc4af0e4d04cfc01d29b0c95cb6e40',
             'crates/antecedent-io-core/src/cross_world_execution_artifact.rs':
                 '9f6e3e4860244c1e9ce68d518145f3441f3617a5bd715d2cfc9e8266e70ff301',
         },

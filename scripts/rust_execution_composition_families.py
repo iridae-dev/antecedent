@@ -90,7 +90,7 @@ _HELPERS = {
     ),
     'plan_over_routes': (
         _ANALYSIS + 'evidence_plan.rs', None, 'plan_over_routes',
-        '12917edde5abbaf511c86092df98d0b98c749936e6dc6a06fde50132dd796821',
+        '810320e84043c0a0bc6a6e4856db713a29b6f33d9c8fc8033812883ac8063779',
     ),
     'failure': (
         _ANALYSIS + 'evidence_plan.rs', 'PreparedStudy', 'failure',
@@ -134,7 +134,7 @@ _HELPERS = {
     ),
     'rank_designs_bound': (
         'crates/antecedent/src/design.rs', None, 'rank_designs_bound',
-        '4d1296000bf37ea9baa8af625dc11c65f55b16b46227935f7234f1fddd39250a',
+        '52bcfec1ff87def56d3870640f28741feadcae21694b9f3df63505aacf28de0c',
     ),
     'verified_unlocks': (
         'crates/antecedent-design/src/candidate_generation.rs', None, 'verified_unlocks',
@@ -218,28 +218,28 @@ _HELPERS = {
     ),
     'estimate_parent_set_effect_with_knowledge': (
         _ANALYSIS + 'sample_split_parent_set_effect.rs', None, 'estimate_parent_set_effect_with_knowledge',
-        'e7b68b2dcedd0633f798274ae59f8830549ddeb805c1931d9f19512edd9802c0',
+        '45929b76c2fea9fb3123b8a3e813a10395efeb5ab7e2290e4730319068e546d9',
     ),
 }
 
 _ENTRIES = {
     (_ANALYSIS + 'choice_inference.rs', 'antecedent::ChoiceInferenceSession', 'operating_characteristics'): (
-        '61999e3cc0726cab318f81c3837df1395409cf240922bde9c291f2124a9301d2',
-        ('begin_publication', 'finish', 'choice_operating_characteristics'),
+        '3d26d02788545be5a16ae4c3be50d166d3e563196b8d64a04e7479ef04648e21',
+        ('enter_family', 'FamilyPublication.finish', 'choice_operating_characteristics'),
         'computed',
         'The checked choice contract supplies this exact procedure or ranking. Its distinct Rust '
         'unit admits and returns its own successful computation.',
     ),
     (_ANALYSIS + 'choice_inference.rs', 'antecedent::ChoiceInferenceSession', 'rank_studies'): (
-        '0ac5fc171c42b05e0c9bff6b94109576cfb7cb722f8191eeba987bef55ad0a7b',
-        ('begin_publication', 'finish', 'rank_studies_with_context'),
+        '0cc2a04213c7c644bee7c8158eabefa1544c0452de3ccbc5cb618520baa6973c',
+        ('enter_family', 'FamilyPublication.finish', 'rank_studies_with_context'),
         'computed',
         'The checked choice contract supplies this exact procedure or ranking. Its distinct Rust '
         'unit admits and returns its own successful computation.',
     ),
     (_ANALYSIS + 'choice_inference.rs', 'antecedent::ChoiceInferenceSession', 'rank_hierarchical_studies'): (
-        'd9e24de4bc2968bb6f8652b92caaa5649e93c5f89e5af257e1cb13a7268739fb',
-        ('begin_publication', 'finish', 'rank_hierarchical_studies'),
+        'dd6d014573cb791e8ae2c3fb67f713be6855ef0e4f713f416b7aae94fb82b390',
+        ('enter_family', 'FamilyPublication.finish', 'rank_hierarchical_studies'),
         'computed',
         'The checked choice contract supplies this exact procedure or ranking. Its distinct Rust '
         'unit admits and returns its own successful computation.',
@@ -268,22 +268,22 @@ _ENTRIES = {
         'distinct decision publisher returns only after its own scoring succeeds.',
     ),
     (_ANALYSIS + 'evidence_plan.rs', None, 'plan_over_routes'): (
-        '12917edde5abbaf511c86092df98d0b98c749936e6dc6a06fde50132dd796821',
-        ('begin_publication', 'finish', 'evaluate_for_evidence_plan'),
+        '810320e84043c0a0bc6a6e4856db713a29b6f33d9c8fc8033812883ac8063779',
+        ('enter_family', 'FamilyPublication.finish', 'evaluate_for_evidence_plan'),
         'computed',
         'The admitted plan owns fresh theorem-checked structure repairs and optionally ranks '
         'their value. Ranking is internal and emits no unreturned sibling receipt.',
     ),
     (_ANALYSIS + 'evidence_plan.rs', 'antecedent::PreparedStudy', 'evidence_plan'): (
         'fb789b4caac047fcce6da50e4aa72f52a9680501dd81f1285439fd48ffe2b5ee',
-        ('plan_over_routes', 'evaluate_for_evidence_plan', 'begin_publication', 'finish', 'failure'),
+        ('plan_over_routes', 'evaluate_for_evidence_plan', 'enter_family', 'FamilyPublication.finish', 'failure'),
         'computed',
         'Reads the prepared identification failure and forwards the completed plan unchanged from '
         'its admitted plan publisher.',
     ),
     (_ANALYSIS + 'evidence_plan.rs', 'antecedent::Study', 'evidence_plan'): (
         '9bd0bf4794abdc529be3d6782dbc1f21d23758d9f963cd023b53b97f4fdc988b',
-        ('plan_over_routes', 'evaluate_for_evidence_plan', 'begin_publication', 'finish',
+        ('plan_over_routes', 'evaluate_for_evidence_plan', 'enter_family', 'FamilyPublication.finish',
          'retained_failure'),
         'computed',
         'Reads the lowered identification failure and forwards the completed plan unchanged from '
@@ -304,8 +304,8 @@ _ENTRIES = {
         'Its nested EVSI receipt is discarded; only the sealed artifact earns.',
     ),
     ('crates/antecedent/src/design.rs', None, 'rank_designs_bound'): (
-        '4d1296000bf37ea9baa8af625dc11c65f55b16b46227935f7234f1fddd39250a',
-        ('begin_publication', 'rank_designs', 'preview_design_rank', 'remap_ranking',
+        '52bcfec1ff87def56d3870640f28741feadcae21694b9f3df63505aacf28de0c',
+        ('enter_family', 'rank_designs', 'preview_design_rank', 'remap_ranking',
          'require_rankable_contract'),
         'computed',
         'The admitted contract-bound design ranking evaluates only eligible candidates, restores '
@@ -313,15 +313,15 @@ _ENTRIES = {
     ),
     (_ANALYSIS + 'contract.rs', 'antecedent::PreparedStudy', 'rank_designs_bound'): (
         'ff9ee64c346e833ec6875044775d6bcc97cef940af0360c4280f17cfbac5617e',
-        ('rank_designs_bound', 'rank_designs', 'preview_design_rank', 'begin_publication',
+        ('rank_designs_bound', 'rank_designs', 'preview_design_rank', 'enter_family',
          'require_rankable_contract'),
         'computed',
         'Forwards the Rust contract-bound ranker result with the prepared contract without '
         'changing scores or their ownership.',
     ),
     ('crates/antecedent/src/design.rs', None, 'rank_studies_bound'): (
-        'ddf7fe98b49fe8ee29c64e330834da3a8081343884a256b6a3e86a97f062e27b',
-        ('begin_publication', 'rank_designs', 'preview_design_rank', 'verified_unlocks',
+        'acea1fb52ca39a56d105c1f282e154d76f1c268b1193b8491e5cda110e198310',
+        ('enter_family', 'rank_designs', 'preview_design_rank', 'verified_unlocks',
          'remap_ranked', 'require_rankable_contract'),
         'computed',
         'The admitted repair-bound ranking derives unlocks from verified studies and emits only a '
@@ -419,8 +419,8 @@ _ENTRIES = {
         'Rust unit.',
     ),
     (_ANALYSIS + 'sample_split_parent_set_effect.rs', None, 'estimate_parent_set_effect_with_knowledge'): (
-        'e7b68b2dcedd0633f798274ae59f8830549ddeb805c1931d9f19512edd9802c0',
-        ('begin_publication', 'finish', 'table_roles', 'split_parent_set_effect.run'),
+        '45929b76c2fea9fb3123b8a3e813a10395efeb5ab7e2290e4730319068e546d9',
+        ('enter_family', 'FamilyPublication.finish', 'table_roles', 'split_parent_set_effect.run'),
         'computed',
         'The admitted parent-set effect returns only after its exact kernel and knowledge-bound '
         'source both succeed.',

@@ -84,12 +84,12 @@ _HELPERS = {
 
 _ENTRIES = {
     (_TARGET, None, 'refute_prepared_target'): (
-        '56e0f2b05929722e85711a12f3d363528b8af6f08d69ebe48a8fda6a451a8751',
+        '521c2cc1c03f5770e9c63572c2b4214a6aa67d54811549e222b45b0d9ca4ce6b',
         ('begin', 'returned', 'target_evaluation', 'automatic_target', 'capture_refits', 'target_input', 'target_run', 'target_certify'),
         'The explicit supplied-data refuter checks the exact producing rows and target, suppresses private refit publications and publishes only if at least one native report completed.',
     ),
     (_TARGET, 'antecedent::PreparedStudy', 'refute_retained_target'): (
-        '16668dd6161093e8136a7bd5c1751b70340486418ca9867c175cbfd726dafaaa',
+        '702dca7a5b6f4ad5200f4204eb936b612d37e8c433da5e38e74dcd47465884dd',
         ('begin', 'returned', 'target_evaluation', 'automatic_target', 'capture_refits', 'target_input', 'target_run', 'target_certify'),
         'The retained-data refuter selects the exact modality from the prepared study and shares the checked refits without publishing the supplied-data unit.',
     ),

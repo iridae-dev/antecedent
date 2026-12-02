@@ -36,8 +36,8 @@ class TrajectoryPublicationTests(unittest.TestCase):
 
         def changed(definition, root):
             contents = original(definition, root)
-            self.assertIn('publication.returned_interval("percentile_bootstrap");', contents)
-            return contents.replace('publication.returned_interval("percentile_bootstrap");',
+            self.assertIn('publication.returned_interval(ProgramCell::TrajectorySurvivalBootstrap, "percentile_bootstrap");', contents)
+            return contents.replace('publication.returned_interval(ProgramCell::TrajectorySurvivalBootstrap, "percentile_bootstrap");',
                                     "publication.returned();")
 
         with patch.object(trajectory, "_entry_contents", side_effect=changed):

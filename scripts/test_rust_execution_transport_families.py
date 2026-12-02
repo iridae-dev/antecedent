@@ -58,7 +58,7 @@ class TransportExecutionTests(unittest.TestCase):
         def borrow(definition, root):
             source = original(definition, root)
             return source.replace(
-                '"transport.mixed_source_point"', '"identify.mixed_source_proof_search"'
+                "ProgramCell::MixedSourcePoint", "ProgramCell::AdmgConditionalTransport"
             )
 
         with patch.object(transport, "_entry_contents", side_effect=borrow):
