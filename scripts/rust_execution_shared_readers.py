@@ -737,19 +737,19 @@ _BY_SIGNATURE = {signature: review for review in _REVIEWS for signature in revie
 _CHAIN_DECISION_ROUTES = {
     'crates/antecedent/src/analysis/trial_ipw_transport_decision.rs': (
         'trial_ipw', 'TrialIpw', 'transport',
-        'cd7cfebd7e8a3054d235ebf197259c69b2da507d7d98cd9b0361776d2f896955',
+        '6e64939212553db41daf5eac788be951b065bc0aad53e6256877f6b70637e1a1',
     ),
     'crates/antecedent/src/analysis/trial_ipw_predictive_decision.rs': (
         'trial_ipw', 'TrialIpw', 'predictive',
-        'c72da3aa5d55c09c71ff4016eba4004f6503c9e5d76c6536fe41ca6c6fcb5ec9',
+        '6f1029e503b6ee6e85b9c1b6304b02057d50202501de5bfecb326620ab34dd81',
     ),
     'crates/antecedent/src/analysis/joint_transport_effect_decision.rs': (
         'joint_transport', 'JointTransport', 'effect',
-        '85a81a793fc86558d76f7a6dbc172e216569d1a1eca5a3dcfe144a1c5fb9017d',
+        '6953143094fe21d4fc89977e90f8ad18a3a0f6c7994a8bdab8797c6385019d76',
     ),
     'crates/antecedent/src/analysis/joint_transport_predictive_decision.rs': (
         'joint_transport', 'JointTransport', 'predictive',
-        '7d031e3b0731028f0e458396bd14dc60fcf74485efe73a0adf0c2e30f4931d65',
+        '74c5ab08a21d081f0e02df4b64c47908cbd1e7172c7971e3f6e0d1e84e87ea6e',
     ),
 }
 _CHAIN_DECISION_DEPENDENCIES = {
