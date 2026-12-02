@@ -285,6 +285,17 @@ macro_rules! route_table {
             ("ExperimentPlanning", PLANNING_UNIT),
             ("PropagationChain", PROPAGATION_CHAIN_UNIT),
         ];
+
+        /// Every route outside the support matrix that runs under a capability unit, with the
+        /// family that lowers it: the program families, the route cells whose row names a unit
+        /// and the string-carrying routes. A unit's canonical id is derived from these two.
+        pub(crate) const CAPABILITY_ROUTE_FAMILIES: &[(&str, RouteFamily)] = &[
+            $((stringify!($program), RouteFamily::$program_kind),)+
+            $($(unit_row!($cell_unit, (stringify!($cell), RouteFamily::$kind)),)?)+
+            ("CyclicFamily", RouteFamily::Cyclic),
+            ("ExperimentPlanning", RouteFamily::Planning),
+            ("PropagationChain", RouteFamily::PropagationChain),
+        ];
     };
 }
 
@@ -295,6 +306,13 @@ macro_rules! cell_unit {
     };
     ($unit:literal) => {
         Some($unit)
+    };
+}
+
+/// A row of a table over the route cells that name a unit; the unit literal only selects them.
+macro_rules! unit_row {
+    ($unit:literal, $row:expr) => {
+        $row
     };
 }
 
@@ -383,4 +401,37 @@ route_lowerings! {
 /// families, then the route cells whose row names a unit and the string-carrying routes.
 pub(crate) fn capability_route_units() -> impl Iterator<Item = (&'static str, &'static str)> {
     PROGRAM_UNITS.iter().chain(ROUTE_CELL_UNITS).copied()
+}
+
+/// The canonical unit id of a capability route: a function of the lowered program's route
+/// alone, `<family>.<route>` with the route's stable name in `snake_case`. No author writes it,
+/// and a route renamed or moved to another family is a different unit.
+#[must_use]
+pub(crate) fn canonical_capability_unit(route: &str, family: RouteFamily) -> String {
+    let mut id = String::with_capacity(family.as_str().len() + 1 + route.len() * 2);
+    id.push_str(family.as_str());
+    id.push('.');
+    for (index, ch) in route.char_indices() {
+        if ch.is_ascii_uppercase() {
+            if index > 0 {
+                id.push('_');
+            }
+            id.push(ch.to_ascii_lowercase());
+        } else {
+            id.push(ch);
+        }
+    }
+    id
+}
+
+/// Every capability route with its canonical unit id ([`canonical_capability_unit`]) and the
+/// unit its registry row names today, in table order.
+pub(crate) fn capability_route_identities()
+-> impl Iterator<Item = (&'static str, String, &'static str)> {
+    CAPABILITY_ROUTE_FAMILIES.iter().zip(capability_route_units()).map(
+        |(&(route, family), (named, unit))| {
+            debug_assert_eq!(route, named, "the identity and unit tables share one row order");
+            (route, canonical_capability_unit(route, family), unit)
+        },
+    )
 }

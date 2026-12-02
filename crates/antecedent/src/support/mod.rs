@@ -110,6 +110,14 @@ pub fn capability_route_units() -> impl Iterator<Item = (&'static str, &'static 
     crate::analysis::lowering::capability_route_units()
 }
 
+/// Every compiled route that runs under a capability unit, with the canonical unit id derived
+/// from its lowered program's route and family, and the unit its registry row names today.
+/// Data-free; backs the generated unit identity table.
+#[doc(hidden)]
+pub fn capability_route_identities() -> impl Iterator<Item = (&'static str, String, &'static str)> {
+    crate::analysis::lowering::capability_route_identities()
+}
+
 /// Every construction unit the compiler lowers: for each coordinate with a recipe, the
 /// constructions its builder attaches to it (`<cell>#<key>`), by the builder's own scope match.
 /// Data-free; backs the generated construction units.
