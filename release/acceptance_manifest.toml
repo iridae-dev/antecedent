@@ -2008,7 +2008,7 @@ configuration = { candidates = 3, monte_carlo_budget = 4000, calibration_grid_po
 expected = { kind = "replicated_interval", outputs = ["selection-corrected reliability interval using the actual candidate count"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 1523068, n = 1000, candidates = 3, gaps = "mixed", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-design/tests/decision_reliability_interval_calibration.rs::selection_corrected_three_candidates_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_three_candidates_l95" }
 
 [[case]]
 id = "decision_reliability_5_candidates_calibrated"
@@ -2018,7 +2018,7 @@ configuration = { candidates = 5, monte_carlo_budget = 4000, calibration_grid_po
 expected = { kind = "replicated_interval", outputs = ["selection-corrected reliability interval using the actual candidate count"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 4606406, n = 1000, candidates = 5, gaps = "mixed", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-design/tests/decision_reliability_interval_calibration.rs::selection_corrected_five_candidates_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_five_candidates_l95" }
 
 [[case]]
 id = "decision_reliability_16_candidates_calibrated"
@@ -2028,7 +2028,7 @@ configuration = { candidates = 16, monte_carlo_budget = 4000, calibration_grid_p
 expected = { kind = "replicated_interval", outputs = ["selection-corrected reliability interval using the actual candidate count"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 3645273, n = 1000, candidates = 16, gaps = "mixed", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-design/tests/decision_reliability_interval_calibration.rs::selection_corrected_sixteen_candidates_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_sixteen_candidates_l95" }
 
 [[case]]
 id = "decision_reliability_32_candidates_calibrated"
@@ -2038,7 +2038,7 @@ configuration = { candidates = 32, monte_carlo_budget = 4000, calibration_grid_p
 expected = { kind = "replicated_interval", outputs = ["selection-corrected reliability interval using the actual candidate count"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 3357509, n = 1000, candidates = 32, gaps = "mixed", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-design/tests/decision_reliability_interval_calibration.rs::selection_corrected_thirty_two_candidates_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_thirty_two_candidates_l95" }
 
 [[case]]
 id = "decision_reliability_100_candidates_calibrated"
@@ -2048,7 +2048,7 @@ configuration = { candidates = 100, monte_carlo_budget = 4000, calibration_grid_
 expected = { kind = "replicated_interval", outputs = ["selection-corrected reliability interval using the actual candidate count"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 6418422, n = 1000, candidates = 100, gaps = "mixed", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-design/tests/decision_reliability_interval_calibration.rs::selection_corrected_one_hundred_candidates_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_one_hundred_candidates_l95" }
 
 [[case]]
 id = "decision_reliability_small_monte_carlo_budget_validated"
@@ -2058,7 +2058,7 @@ configuration = { candidates = 16, monte_carlo_budget = 500 }
 expected = { kind = "replicated_interval", outputs = ["interval or precise refusal at low budget"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 4652829, n = 1000, candidates = 16, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-design/tests/decision_reliability_interval_calibration.rs::selection_corrected_sixteen_candidates_budget_500_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_sixteen_candidates_budget_500_l95" }
 
 [[case]]
 id = "decision_reliability_large_monte_carlo_budget_validated"
@@ -2068,7 +2068,7 @@ configuration = { candidates = 16, monte_carlo_budget = 65536, calibration_grid_
 expected = { kind = "replicated_interval", outputs = ["interval at the extended budget"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 8527420, n = 1000, candidates = 16, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-design/tests/decision_reliability_interval_calibration.rs::selection_corrected_sixteen_candidates_budget_32768_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_sixteen_candidates_budget_32768_l95" }
 
 [[case]]
 id = "decision_reliability_exact_ties_validated"
@@ -2078,7 +2078,7 @@ configuration = { candidates = 16, ties = true }
 expected = { kind = "replicated_interval", outputs = ["tie policy honoured"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 2635241, n = 1000, candidates = 16, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-design/tests/decision_reliability_interval_calibration.rs::selection_corrected_sixteen_equal_candidates_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_sixteen_equal_candidates_l95" }
 
 [[case]]
 id = "decision_reliability_near_ties_validated"
@@ -2088,7 +2088,7 @@ configuration = { candidates = 16, gap = 0.01 }
 expected = { kind = "replicated_interval", outputs = ["near-tie coverage maintained"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 9123874, n = 1000, candidates = 16, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-design/tests/decision_reliability_interval_calibration.rs::selection_corrected_sixteen_near_tie_candidates_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_sixteen_near_tie_candidates_l95" }
 
 [[case]]
 id = "decision_reliability_shared_random_streams_validated"
@@ -2098,7 +2098,7 @@ configuration = { candidates = 16, streams = "shared" }
 expected = { kind = "replicated_interval", outputs = ["shared-stream correlation accounted"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 1440433, n = 1000, candidates = 16, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-design/tests/decision_reliability_interval_calibration.rs::ranking_probability_sixteen_candidates_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::ranking_probability_sixteen_candidates_l95" }
 
 [[case]]
 id = "decision_reliability_separate_random_streams_validated"
@@ -2108,7 +2108,7 @@ configuration = { candidates = 16, streams = "separate" }
 expected = { kind = "replicated_interval", outputs = ["separate-stream coverage"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 4511146, n = 1000, candidates = 16, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-design/tests/decision_reliability_interval_calibration.rs::selection_corrected_sixteen_candidates_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_sixteen_candidates_l95" }
 
 [[case]]
 id = "decision_reliability_numerical_precision_validated"
@@ -2118,7 +2118,7 @@ configuration = { candidates = 16, precision = "f64 vs extended" }
 expected = { kind = "replicated_interval", outputs = ["agreement with extended precision oracle within tolerance"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 2233530, n = 1000, candidates = 16, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-design/tests/decision_reliability_interval_calibration.rs::selection_corrected_sixteen_candidates_large_offset_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_sixteen_candidates_large_offset_l95" }
 
 [[case]]
 id = "decision_reliability_candidate_counts_outside_old_set_validated"
@@ -2128,7 +2128,7 @@ configuration = { candidates = 4 }
 expected = { kind = "replicated_interval", outputs = ["candidate counts not in {2, 8, 64} supported"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 1775079, n = 1000, candidates = 4, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-design/tests/decision_reliability_interval_calibration.rs::selection_corrected_four_candidates_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_four_candidates_l95" }
 
 [[case]]
 id = "decision_reliability_candidate_counts_outside_old_set_validated_7"
@@ -2138,7 +2138,7 @@ configuration = { candidates = 7 }
 expected = { kind = "replicated_interval", outputs = ["candidate counts not in {2, 8, 64} supported"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 1775079, n = 1000, candidates = 7, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-design/tests/decision_reliability_interval_calibration.rs::selection_corrected_seven_candidates_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_seven_candidates_l95" }
 
 [[case]]
 id = "decision_reliability_candidate_counts_outside_old_set_validated_10"
@@ -2148,7 +2148,7 @@ configuration = { candidates = 10 }
 expected = { kind = "replicated_interval", outputs = ["candidate counts not in {2, 8, 64} supported"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 1775079, n = 1000, candidates = 10, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-design/tests/decision_reliability_interval_calibration.rs::selection_corrected_ten_candidates_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_ten_candidates_l95" }
 
 [[case]]
 id = "decision_reliability_candidate_counts_outside_old_set_validated_50"
@@ -2158,7 +2158,7 @@ configuration = { candidates = 50 }
 expected = { kind = "replicated_interval", outputs = ["candidate counts not in {2, 8, 64} supported"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 1775079, n = 1000, candidates = 50, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-design/tests/decision_reliability_interval_calibration.rs::selection_corrected_fifty_candidates_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_fifty_candidates_l95" }
 
 [[case]]
 id = "decision_reliability_multiplicity_uses_actual_candidate_count"
