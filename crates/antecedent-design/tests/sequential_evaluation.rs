@@ -35,6 +35,7 @@
 
 use std::collections::BTreeMap;
 
+use antecedent_contract::evidence_ledger::EvidenceLedger;
 use antecedent_core::ExecutionContext;
 use antecedent_core::measurement_model::{
     ArmBinding, ErrorStructure, MeasurementBinding, MeasurementKind, MeasurementModel,
@@ -46,6 +47,7 @@ use antecedent_design::sequential_evaluation::{
     EvaluationLimits, FiniteSequentialModel, HistoryKey, HistoryStep, NodeKind, ObservationChannel,
     StoppingBoundary, evaluate_policy,
 };
+use antecedent_design::sequential_evaluation::{LoggedStep, LoggedTrajectory, evaluate_off_policy};
 
 const INSPECT: usize = 1;
 const SHIP: usize = 2;
@@ -451,6 +453,367 @@ fn history_and_decision_receipts_account_for_the_value() {
     assert_eq!(evaluation.measurement_identities.len(), 1);
     assert_eq!(evaluation.measurement_identities[0].0, INSPECT);
     assert_eq!(evaluation.measurement_identities[0].1.len(), 64);
+}
+
+const WAIT: usize = 0;
+
+const PILOT: usize = 4;
+
+fn act_now_ship() -> Table {
+    det(&[(&[], SHIP)])
+}
+
+fn act_now_repair() -> Table {
+    det(&[(&[], REPAIR)])
+}
+
+fn inspect_then_act() -> Table {
+    det(&[(&[], INSPECT), (&[(INSPECT, ALARM)], REPAIR), (&[(INSPECT, NEGATIVE)], SHIP)])
+}
+
+fn pilot_inspect_act() -> Table {
+    det(&[
+        (&[], PILOT),
+        (&[(PILOT, 0)], INSPECT),
+        (&[(PILOT, 0), (INSPECT, ALARM)], REPAIR),
+        (&[(PILOT, 0), (INSPECT, NEGATIVE)], SHIP),
+    ])
+}
+
+fn wait_three() -> Table {
+    det(&[(&[], WAIT), (&[(WAIT, 0)], WAIT), (&[(WAIT, 0), (WAIT, 0)], WAIT)])
+}
+
+fn stochastic_root() -> Table {
+    let mut table = det(&[(&[(INSPECT, NEGATIVE)], SHIP), (&[(INSPECT, ALARM)], REPAIR)]);
+    table.insert(Vec::new(), vec![(INSPECT, 0.5), (REPAIR, 0.5)]);
+    table
+}
+
+fn value(spec: &Spec, table: &Table) -> f64 {
+    evaluate_policy(&build(spec), &policy_of("v", table), EvaluationLimits::default(), &ctx())
+        .unwrap()
+        .value
+}
+
+// ---------------------------------------------------------------------------
+// Exact values
+// ---------------------------------------------------------------------------
+
+#[test]
+fn exact_values_match_hand_computation_and_the_independent_oracle() {
+    let spec = base_spec(true);
+    // (policy, hand value, how it was worked out)
+    let cases: Vec<(&str, Table, f64)> = vec![
+        // ship now: 0.5 * 10 + 0.5 * (-10)
+        ("act_now_ship", act_now_ship(), 0.0),
+        // repair now: sound 10 - 4 = 6, faulty (0.5*10 + 0.5*(-10)) - 4 = -4: 0.5*6 + 0.5*(-4)
+        ("act_now_repair", act_now_repair(), 1.0),
+        // inspect (cost 1/4), then repair after an alarm (P(faulty) = 3/4:
+        // 6/4 - 4*3/4 = -1.5) and ship after no alarm (P(faulty) = 1/4:
+        // 10*3/4 - 10/4 = 5): -0.25 + 0.5 * (-1.5) + 0.5 * 5
+        ("inspect_then_act", inspect_then_act(), 1.5),
+        // two inspections (cost 1/2). AA: P = 0.3125, P(faulty) = 0.9 -> forced
+        // repair 6*0.1 - 4*0.9 = -3. NN: P = 0.3125, P(faulty) = 0.1 -> forced
+        // ship 10*0.9 - 10*0.1 = 8. Mixed: P = 0.375, P(faulty) = 0.5 -> repair 1.
+        // -0.5 + 0.3125*(-3) + 0.3125*8 + 0.375*1
+        ("inspect_twice", inspect_twice(), 1.4375),
+        // pilot (1/4), inspect (1/4), the pilot outcome falls due at time two:
+        // 3 - 4 P(faulty): 0 after an alarm, 2 after none -> expected 1; then
+        // repair after an alarm (-1.5) / ship after none (5): expected 1.75.
+        ("pilot_inspect_act", pilot_inspect_act(), 2.25),
+        // pilot, then ship before the outcome is due: ship is worth 0 and the
+        // pending outcome is evolved one step under ship's transition (the
+        // identity): 3*0.5 - 0.5 = 1. -0.25 + 0 + 1
+        ("pilot_then_ship", det(&[(&[], PILOT), (&[(PILOT, 0)], SHIP)]), 0.75),
+        // pilot, then repair: step -4, own outcome one step later: belief
+        // (0.75, 0.25) -> 10*0.75 - 10*0.25 = 5; the pending outcome one step
+        // later: 3*0.75 - 0.25 = 2. -0.25 + (-4 + 5 + 2)
+        ("pilot_then_repair", det(&[(&[], PILOT), (&[(PILOT, 0)], REPAIR)]), 2.75),
+        // wait to the horizon: P(faulty) 0.5 -> 0.625 -> 0.71875 -> 0.7890625,
+        // terminal 2 - 4 * 0.7890625
+        ("wait_three", wait_three(), -1.15625),
+        // wait once, then repair at P(faulty) = 0.625: 6*0.375 - 4*0.625
+        ("wait_then_repair", det(&[(&[], WAIT), (&[(WAIT, 0)], REPAIR)]), -0.25),
+        // a coin between inspect-then-act (1.5) and repair now (1.0)
+        ("stochastic_root", stochastic_root(), 1.25),
+    ];
+    for (name, table, hand) in cases {
+        let library = value(&spec, &table);
+        let independent = oracle(&spec, &table);
+        assert!((library - hand).abs() < 1e-12, "{name}: library {library} vs hand {hand}");
+        assert!((independent - hand).abs() < 1e-12, "{name}: oracle {independent} vs hand {hand}");
+        assert!((library - independent).abs() < 1e-12, "{name}: library vs oracle");
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Off-policy evaluation from logged finite data
+// ---------------------------------------------------------------------------
+
+fn mu(history: &History) -> Vec<(usize, f64)> {
+    let inspections = history.iter().filter(|(a, _)| *a == INSPECT).count();
+    if inspections >= 2 {
+        vec![(SHIP, 0.5), (REPAIR, 0.5)]
+    } else {
+        vec![(INSPECT, 0.5), (SHIP, 0.25), (REPAIR, 0.25)]
+    }
+}
+
+/// Unnormalized `P(history, state)` by the forward recursion.
+fn forward(spec: &Spec, hist: &History) -> [f64; 2] {
+    let mut joint = spec.init;
+    for &(a, symbol) in hist {
+        let act = &spec.acts[a];
+        let mut next = [0.0; 2];
+        for from in 0..2 {
+            for to in 0..2 {
+                let lik = act.lik.map_or(1.0, |l| l[symbol][to]);
+                next[to] += joint[from] * act.trans[from][to] * lik;
+            }
+        }
+        joint = next;
+    }
+    joint
+}
+
+type Step = (usize, Option<usize>, f64);
+
+#[allow(clippy::too_many_arguments, reason = "an explicit recursion state for the data generator")]
+fn emit(
+    spec: &Spec,
+    hist: &History,
+    state: usize,
+    steps: &[Step],
+    prob: f64,
+    outcome: f64,
+    pending: &[(usize, usize)],
+    out: &mut Vec<(Vec<Step>, f64, f64)>,
+) {
+    let t = hist.len();
+    let mut outcome = outcome;
+    let mut remaining = Vec::new();
+    for &(a, due) in pending {
+        if due == t {
+            outcome += spec.acts[a].delayed.unwrap().1[state];
+        } else {
+            remaining.push((a, due));
+        }
+    }
+    if t == spec.horizon {
+        out.push((steps.to_vec(), outcome + spec.terminal[state], prob));
+        return;
+    }
+    let joint = forward(spec, hist);
+    let mass = joint[0] + joint[1];
+    let post = [joint[0] / mass, joint[1] / mass];
+    let mut distribution = mu(hist);
+    for b in &spec.boundaries {
+        let m: f64 = b.states.iter().map(|&s| post[s]).sum();
+        if b.upper.is_some_and(|u| m >= u) || b.lower.is_some_and(|l| m <= l) {
+            distribution = vec![(b.stop, 1.0)];
+            break;
+        }
+    }
+    for (a, p) in distribution {
+        let act = &spec.acts[a];
+        let here = outcome + act.imm[state];
+        if act.commit {
+            let mut items = remaining.clone();
+            if let Some((delay, _)) = act.delayed {
+                items.push((a, t + delay));
+            }
+            let last = items.iter().map(|&(_, due)| due).max().unwrap_or(t);
+            let mut extended = steps.to_vec();
+            extended.push((a, None, p));
+            expand(spec, act, state, t, last, &items, prob * p, here, &extended, out);
+        } else {
+            let mut next_pending = remaining.clone();
+            if let Some((delay, _)) = act.delayed {
+                next_pending.push((a, t + delay));
+            }
+            let symbols = if act.lik.is_some() { 2 } else { 1 };
+            for to in 0..2 {
+                for symbol in 0..symbols {
+                    let lik = act.lik.map_or(1.0, |l| l[symbol][to]);
+                    let pl = act.trans[state][to] * lik;
+                    if pl <= 0.0 {
+                        continue;
+                    }
+                    let mut child = hist.clone();
+                    child.push((a, symbol));
+                    let mut extended = steps.to_vec();
+                    extended.push((a, Some(symbol), p));
+                    emit(spec, &child, to, &extended, prob * p * pl, here, &next_pending, out);
+                }
+            }
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments, reason = "an explicit recursion state for the data generator")]
+fn expand(
+    spec: &Spec,
+    act: &Act,
+    state: usize,
+    step: usize,
+    last: usize,
+    items: &[(usize, usize)],
+    prob: f64,
+    outcome: f64,
+    steps: &[Step],
+    out: &mut Vec<(Vec<Step>, f64, f64)>,
+) {
+    if step == last {
+        out.push((steps.to_vec(), outcome, prob));
+        return;
+    }
+    for to in 0..2 {
+        let pt = act.trans[state][to];
+        if pt <= 0.0 {
+            continue;
+        }
+        let mut o = outcome;
+        for &(ia, due) in items {
+            if due == step + 1 {
+                o += spec.acts[ia].delayed.unwrap().1[to];
+            }
+        }
+        expand(spec, act, to, step + 1, last, items, prob * pt, o, steps, out);
+    }
+}
+
+const LOG_SIZE: f64 = 65_536.0;
+
+/// The full finite population of trajectories under the logging policy, with
+/// each distinct (history, outcome) repeated in proportion to its exact
+/// probability. Every probability here is a dyadic rational.
+fn log_under(spec: &Spec) -> Vec<LoggedTrajectory> {
+    let mut leaves = Vec::new();
+    for state in 0..2 {
+        emit(spec, &Vec::new(), state, &[], spec.init[state], 0.0, &[], &mut leaves);
+    }
+    let mut groups: BTreeMap<String, (Vec<Step>, f64, f64)> = BTreeMap::new();
+    for (steps, outcome, prob) in leaves {
+        let id = format!("{steps:?}|{}", outcome.to_bits());
+        groups.entry(id).or_insert((steps, outcome, 0.0)).2 += prob;
+    }
+    let mut log = Vec::new();
+    for (group, (steps, outcome, prob)) in groups.values().enumerate() {
+        let count = prob * LOG_SIZE;
+        assert!((count - count.round()).abs() < 1e-9, "non-dyadic group probability {prob}");
+        for copy in 0..(count.round() as usize) {
+            log.push(LoggedTrajectory {
+                id: format!("t{group:04}-{copy:05}"),
+                steps: steps
+                    .iter()
+                    .map(|&(action, observation, p)| LoggedStep {
+                        action,
+                        observation,
+                        assignment_probability: p,
+                    })
+                    .collect(),
+                outcome_utility: *outcome,
+            });
+        }
+    }
+    log
+}
+
+fn behaviour_policy() -> ContingentPolicy {
+    let mut table: Table = BTreeMap::new();
+    let mut frontier: Vec<History> = vec![Vec::new()];
+    while let Some(history) = frontier.pop() {
+        let distribution = mu(&history);
+        table.insert(history.clone(), distribution.clone());
+        for (action, _) in distribution {
+            if action == INSPECT && history.iter().filter(|(a, _)| *a == INSPECT).count() < 2 {
+                for symbol in [NEGATIVE, ALARM] {
+                    let mut child = history.clone();
+                    child.push((INSPECT, symbol));
+                    frontier.push(child);
+                }
+            }
+        }
+    }
+    policy_of("logging_v1", &table)
+}
+
+#[test]
+fn off_policy_weighting_recovers_the_enumerated_value_and_the_log_is_counted_once() {
+    let spec = base_spec(true);
+    let model = build(&spec);
+    let log = log_under(&spec);
+    assert_eq!(log.len(), 65_536);
+    let target = policy_of("inspect_then_act_v1", &inspect_then_act());
+    let behaviour = behaviour_policy();
+    let mut ledger = EvidenceLedger::new();
+    let estimate = evaluate_off_policy(
+        &model,
+        &target,
+        &behaviour,
+        &log,
+        &mut ledger,
+        EvaluationLimits::default(),
+        &ctx(),
+    )
+    .unwrap();
+    // The log is the whole population, so the importance-weighted mean is the
+    // g-formula value (hand value 1.5) up to rounding.
+    assert!((estimate.ordinary - 1.5).abs() < 1e-9, "{}", estimate.ordinary);
+    assert!((estimate.self_normalized - 1.5).abs() < 1e-9);
+    assert!((estimate.ordinary - oracle(&spec, &inspect_then_act())).abs() < 1e-9);
+    // weights are 8 on the consistent quarter... mass: P(inspect then the
+    // targeted commit) = 0.5 * 0.25 = 1/8, so a fraction 1/8 of trajectories
+    // carry weight 8: ESS = N/8.
+    assert!((estimate.max_weight - 8.0).abs() < 1e-12);
+    assert!((estimate.effective_sample_size - LOG_SIZE / 8.0).abs() < 1e-6);
+    assert_eq!(estimate.inference, "point_only");
+    assert!(estimate.uncalibrated_standard_error.unwrap() > 0.0);
+    let interval = estimate.interval.as_ref().expect("an interval above one trajectory");
+    assert_eq!(interval.level, 0.95);
+    assert!(interval.lower < estimate.ordinary && estimate.ordinary < interval.upper);
+    assert_eq!(
+        interval.calibration.status,
+        antecedent_io_core::contract_section::CalibrationStatus::NotMeasured
+    );
+    assert_eq!(estimate.trajectories, 65_536);
+    assert!(!estimate.reused_recorded_log);
+    assert!(estimate.records_counted > 65_536);
+
+    // evaluating the same log again re-uses the recorded observations
+    let state = ledger.state_digest();
+    let again = evaluate_off_policy(
+        &model,
+        &policy_of("another_policy", &act_now_ship()),
+        &behaviour,
+        &log,
+        &mut ledger,
+        EvaluationLimits::default(),
+        &ctx(),
+    )
+    .unwrap();
+    assert!(again.reused_recorded_log);
+    assert_eq!(ledger.state_digest(), state);
+    // ship now: the log's own value of "ship at the root" is 0
+    assert!((again.ordinary - 0.0).abs() < 1e-9);
+
+    // permutation invariance: a reversed log is the same estimate, bit for bit
+    let mut reversed = log.clone();
+    reversed.reverse();
+    let mut fresh = EvidenceLedger::new();
+    let permuted = evaluate_off_policy(
+        &model,
+        &target,
+        &behaviour,
+        &reversed,
+        &mut fresh,
+        EvaluationLimits::default(),
+        &ctx(),
+    )
+    .unwrap();
+    assert_eq!(permuted.ordinary.to_bits(), estimate.ordinary.to_bits());
+    assert_eq!(permuted.ledger_state, estimate.ledger_state);
 }
 
 // ---------------------------------------------------------------------------

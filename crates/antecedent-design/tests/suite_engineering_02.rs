@@ -8,12 +8,8 @@
 mod inverse_forward_source_engineering;
 #[path = "inverse_observational_scenarios.rs"]
 mod inverse_observational_scenarios;
-#[path = "inverse_observational_scenarios_engineering.rs"]
-mod inverse_observational_scenarios_engineering;
 #[path = "inverse_query_artifact.rs"]
 mod inverse_query_artifact;
-#[path = "inverse_query_engineering.rs"]
-mod inverse_query_engineering;
 #[path = "model_distinguish_reference.rs"]
 mod model_distinguish_reference;
 #[path = "native_authority_exact.rs"]
@@ -46,8 +42,6 @@ mod preference_model;
 mod preference_set_learning_engineering;
 #[path = "preference_shape_learning_engineering.rs"]
 mod preference_shape_learning_engineering;
-#[path = "prior_signal_engineering.rs"]
-mod prior_signal_engineering;
 #[path = "proposal_receipt.rs"]
 mod proposal_receipt;
 #[path = "proposal_receipt_exact_engineering.rs"]
@@ -62,8 +56,6 @@ mod repair_facade;
 mod repair_search_exact_engineering;
 #[path = "route_evidence_sequential_evaluation.rs"]
 mod route_evidence_sequential_evaluation;
-#[path = "sensitivity_decision_engineering.rs"]
-mod sensitivity_decision_engineering;
 #[path = "sequential_evaluation_engineering.rs"]
 mod sequential_evaluation_engineering;
 #[path = "sequential_evaluation_interval_construction.rs"]
@@ -84,16 +76,10 @@ mod structured_refusals_exact_engineering;
 mod study_candidate;
 #[path = "study_candidate_exact_engineering.rs"]
 mod study_candidate_exact_engineering;
-#[path = "transport_sensitivity_engineering.rs"]
-mod transport_sensitivity_engineering;
-#[path = "transported_bridge_engineering.rs"]
-mod transported_bridge_engineering;
 #[path = "transported_decision_artifact_exact.rs"]
 mod transported_decision_artifact_exact;
 #[path = "transported_decision_artifact_exact_engineering.rs"]
 mod transported_decision_artifact_exact_engineering;
-#[path = "transported_evaluation_engineering.rs"]
-mod transported_evaluation_engineering;
 #[path = "transported_route_variants.rs"]
 mod transported_route_variants;
 #[path = "transported_synthesis_engineering.rs"]

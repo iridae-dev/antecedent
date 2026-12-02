@@ -24,7 +24,7 @@ upstream_implementations_observed = [
 test_sources = [
  "crates/antecedent-stats/src/fdr.rs unit tests",
  "crates/antecedent-discovery/tests/multiplicity_oracle.rs::all_adjustment_methods_match_statsmodels",
- "crates/antecedent-discovery/tests/multiplicity_oracle_engineering.rs::discovery_family_routing_matches_statsmodels_with_and_without_lag_zero",
+ "crates/antecedent-discovery/tests/multiplicity_oracle.rs::discovery_family_routing_matches_statsmodels_with_and_without_lag_zero",
  "assurance/verification/conformance/discovery/multiplicity/expected.json and assurance/verification/conformance/stats/ols_wls/reference.py",
 ]
 

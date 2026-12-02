@@ -4,8 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "effect_constancy_consumers_engineering.rs"]
-mod effect_constancy_consumers_engineering;
 #[path = "envelope_prior_anchor.rs"]
 mod envelope_prior_anchor;
 #[path = "envelope_refuter_targets.rs"]
@@ -16,8 +14,6 @@ mod estimate_noisy_estimators;
 mod estimate_response_kennedy_dr_declarations;
 #[path = "estimate_uncertainty_reference.rs"]
 mod estimate_uncertainty_reference;
-#[path = "estimate_uncertainty_reference_engineering.rs"]
-mod estimate_uncertainty_reference_engineering;
 #[cfg(feature = "development")]
 #[path = "estimator_support_enumeration.rs"]
 mod estimator_support_enumeration;

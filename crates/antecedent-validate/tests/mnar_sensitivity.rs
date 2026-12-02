@@ -25,6 +25,10 @@ use antecedent_validate::mnar_sensitivity::{
     ArmLoading, MnarConclusionKind, MnarData, MnarDecision, MnarMechanism, MnarModel,
     MnarSensitivityError, MnarSensitivitySpec, mnar_sensitivity,
 };
+use antecedent_validate::mnar_sensitivity::{
+    ArmLoading, MnarData, MnarDecision, MnarMechanism, MnarModel, MnarSensitivitySpec,
+    mnar_sensitivity,
+};
 
 fn close(actual: f64, expected: f64, tolerance: f64) {
     assert!((actual - expected).abs() <= tolerance, "{actual} vs {expected}");
@@ -81,4 +85,104 @@ fn mnar_shift_tipping_points_match_the_closed_form() {
     let sign = result.tipping.iter().find(|t| t.kind == MnarConclusionKind::Sign).unwrap();
     close(sign.positive.unwrap().parameter, 15.0, 1e-9);
     assert!(sign.negative.is_none());
+}
+
+/// The analysis agrees with the retained standard-library reference
+/// (`assurance/verification/conformance/validate/mnar_sensitivity/reference.py`) on effects, sampling standard errors
+/// and tipping points, including the selection model evaluated through its selection mechanism.
+#[test]
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "the fixed reference fixture preserves its exact values and bounded setup"
+)]
+fn mnar_matches_the_independent_reference() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../assurance/verification/conformance/validate/mnar_sensitivity/expected.json");
+    let document: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let level = document["level"].as_f64().unwrap();
+    for case in document["cases"].as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let treatment: Vec<f64> = case["data"]["treatment"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_f64().unwrap())
+            .collect();
+        let outcome: Vec<Option<f64>> = case["data"]["outcome"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(serde_json::Value::as_f64)
+            .collect();
+        let model = match case["model"].as_str().unwrap() {
+            "delta" => MnarModel::DeltaPatternMixture,
+            _ => MnarModel::ExponentialTiltingSelection,
+        };
+        let loading = case["loading"].as_array().unwrap();
+        let mechanism = MnarMechanism {
+            model,
+            loading: ArmLoading {
+                treated: loading[0].as_f64().unwrap(),
+                control: loading[1].as_f64().unwrap(),
+            },
+        };
+        let mut spec = MnarSensitivitySpec::new(
+            mechanism,
+            case["lower"].as_f64().unwrap(),
+            case["upper"].as_f64().unwrap(),
+        );
+        spec.grid_points = case["grid_points"].as_u64().unwrap() as usize;
+        spec.level = level;
+        spec.decisions = case["decisions"]
+            .as_object()
+            .unwrap()
+            .iter()
+            .map(|(name, threshold)| MnarDecision {
+                name: name.clone(),
+                threshold: threshold.as_f64().unwrap(),
+            })
+            .collect();
+        let data = (treatment, outcome);
+        let result = run(&data, &spec).unwrap();
+        let candidate = antecedent_validate::mnar_sensitivity::mnar_sensitivity(
+            &MnarData::new(&data.0, &data.1),
+            &spec,
+        )
+        .unwrap();
+        for probe in case["probe"].as_array().unwrap() {
+            let parameter = probe["parameter"].as_f64().unwrap();
+            let point = result
+                .grid
+                .iter()
+                .find(|p| (p.parameter - parameter).abs() < 1e-9)
+                .unwrap_or_else(|| panic!("{name}: no grid point at {parameter}"));
+            close(point.effect, probe["effect"].as_f64().unwrap(), 1e-9);
+            assert!(point.sampling.is_some());
+            {
+                let candidate_point = candidate
+                    .grid
+                    .iter()
+                    .find(|p| (p.parameter - parameter).abs() < 1e-9)
+                    .expect("candidate contains the same grid point");
+                close(
+                    candidate_point.sampling.unwrap().standard_error,
+                    probe["standard_error"].as_f64().unwrap(),
+                    1e-6,
+                );
+            }
+        }
+        for tipping in &result.tipping {
+            let expected = &case["tipping"][tipping.label.as_str()];
+            for (side, key) in [(tipping.negative, "negative"), (tipping.positive, "positive")] {
+                match (side, expected[key].as_f64()) {
+                    (None, None) => {}
+                    (Some(side), Some(reference)) => close(side.parameter, reference, 1e-7),
+                    (side, reference) => {
+                        panic!("{name} {} {key}: {side:?} vs {reference:?}", tipping.label)
+                    }
+                }
+            }
+        }
+    }
 }

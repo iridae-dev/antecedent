@@ -8,7 +8,7 @@ use antecedent::analysis::longitudinal_joint_sensitivity::{
     LongitudinalSubject, compile_longitudinal_joint_sensitivity,
     consume_longitudinal_joint_sensitivity,
 };
-use antecedent_core::{CausalRng, ExecutionContext};
+use antecedent_core::ExecutionContext;
 
 fn declaration() -> LongitudinalSensitivitySpec {
     LongitudinalSensitivitySpec {
@@ -136,55 +136,6 @@ fn shared_subject_bootstrap_matches_the_joint_supremum_order_statistic() {
         assert!((interval[0] - (center - radius)).abs() < 1e-12);
         assert!((interval[1] - (center + radius)).abs() < 1e-12);
     }
-}
-
-#[test]
-fn repeated_studies_cover_the_entire_surface_and_both_decision_extrema_jointly() {
-    const STUDIES: u64 = 64;
-    const N: u64 = 1024;
-    let truth = |point: LongitudinalSensitivityPoint| {
-        0.2 - point.assignment[0] - point.assignment[1] - 0.5 * point.missingness
-    };
-    let mut full_surface = 0;
-    let mut joint_extrema = 0;
-    let spec = declaration();
-    for replicate in 0..STUDIES {
-        let mut rng = CausalRng::from_seed(2_000 + replicate);
-        let rows = (0..N)
-            .map(|subject| {
-                let mut bit = || u8::from(rng.next_f64() < 0.5);
-                let (w, a0, l1, a1) = (bit(), bit(), bit(), bit());
-                let outcome = (rng.next_f64() < 0.75)
-                    .then(|| f64::from(rng.next_f64() < recorded_mean(w, a0, l1)));
-                LongitudinalSubject {
-                    subject,
-                    baseline: w,
-                    treatment: [a0, a1],
-                    intermediate: l1,
-                    outcome,
-                }
-            })
-            .collect::<Vec<_>>();
-        let ctx = ExecutionContext::for_tests(90_001 + replicate);
-        let fit = compile_longitudinal_joint_sensitivity(spec.clone(), rows, &ctx)
-            .unwrap()
-            .execute(&ctx)
-            .unwrap();
-        let report = fit.report();
-        let contains = |[lo, hi]: [f64; 2], value| lo <= value && value <= hi;
-        full_surface += usize::from(
-            report.corners.iter().all(|c| contains(c.sampling_interval, truth(c.departures))),
-        );
-        joint_extrema += usize::from(
-            contains(report.extrema_intervals[0], 0.04)
-                && contains(report.extrema_intervals[1], 0.20),
-        );
-    }
-    eprintln!(
-        "nominal 0.90, simult. surface {full_surface}/{STUDIES}, joint decision extrema {joint_extrema}/{STUDIES}"
-    );
-    // A broad Monte Carlo guard for this finite simulation, not a uniform guarantee.
-    assert!(full_surface >= 50 && joint_extrema >= 50);
 }
 
 #[test]

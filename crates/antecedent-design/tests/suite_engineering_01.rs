@@ -32,16 +32,12 @@ mod composition_bundle;
 mod composition_bundle_exact_engineering;
 #[path = "composition_exact_engineering.rs"]
 mod composition_exact_engineering;
-#[path = "composition_verifiers_engineering.rs"]
-mod composition_verifiers_engineering;
 #[path = "coordinate_parity.rs"]
 mod coordinate_parity;
 #[path = "cross_surface_bundle.rs"]
 mod cross_surface_bundle;
 #[path = "cross_surface_decision.rs"]
 mod cross_surface_decision;
-#[path = "decision_acceptance_engineering.rs"]
-mod decision_acceptance_engineering;
 #[path = "decision_adapters_engineering.rs"]
 mod decision_adapters_engineering;
 #[path = "decision_artifact.rs"]
@@ -58,12 +54,8 @@ mod decision_mean_source;
 mod decision_reliability_candidate_counts;
 #[path = "decision_reliability_engineering.rs"]
 mod decision_reliability_engineering;
-#[path = "decision_reliability_intervals_engineering.rs"]
-mod decision_reliability_intervals_engineering;
 #[path = "decision_reliability_producers.rs"]
 mod decision_reliability_producers;
-#[path = "decision_reliability_producers_engineering.rs"]
-mod decision_reliability_producers_engineering;
 #[path = "decision_reliability_reference.rs"]
 mod decision_reliability_reference;
 #[path = "decision_reliability_resources.rs"]
@@ -90,8 +82,6 @@ mod design_ranking_artifact;
 mod design_ranking_replay_reference;
 #[path = "effect_width_reference.rs"]
 mod effect_width_reference;
-#[path = "evidence_plan_engineering.rs"]
-mod evidence_plan_engineering;
 #[path = "evsi_conjugate_reference.rs"]
 mod evsi_conjugate_reference;
 #[path = "evsi_engineering.rs"]

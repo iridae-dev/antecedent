@@ -25,7 +25,9 @@ use antecedent_data::{
     Float64Column, OwnedColumn, OwnedColumnarStorage, SamplingRegularity, TimeIndex,
     TimeSeriesData, ValidityBitmap,
 };
+use antecedent_discovery::AdjacencyMask;
 use antecedent_discovery::adjacency_mask::mask_is_dag;
+use antecedent_discovery::adjacency_mask::set_edge;
 use antecedent_discovery::dbn_posterior::temporal_dag_from_dbn_atoms;
 use antecedent_graph::{TemporalDag, ensure_lagged};
 use antecedent_identify::{
@@ -1558,4 +1560,181 @@ fn dose_horizon_sustained_accepted_full_completes_with_data_subset_refuter() {
             .expect("RefuteSuite::Full completes for TemporalDag Frequentist");
     assert_dose_horizon_ate(&result);
     assert_full_suite_data_subset_refuter_ran(&result);
+}
+
+/// Two identified DBN atoms (the known-truth atom and a variant adding the
+/// lagged mediator edge `M_{t-1} → Y_t`) plus the unidentified atom: the
+/// published contrasts are the fixed-weight means of the atom fits, and one
+/// shared circular-block replicate refits both atoms for all three SEs.
+#[test]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one scenario kept in one body: the fixture, the run and the pinned assertions for manufacturing dbn posterior frequentist mediation mixes atoms in one replicate"
+)]
+fn manufacturing_dbn_posterior_frequentist_mediation_mixes_atoms_in_one_replicate() {
+    let expected: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
+    ))
+    .unwrap();
+    let pin = &expected["temporal_mediation"];
+    let n = usize::try_from(pin["n"].as_u64().unwrap()).unwrap();
+    let tolerance = pin["effect_abs_tolerance"].as_f64().unwrap();
+    let effect_truth = pin["expected_effect_given_identified"].as_f64().unwrap();
+    let c = pin["identified_atom"]["contemporaneous_mask"].as_u64().unwrap();
+    let l = pin["identified_atom"]["lag_mask"].as_u64().unwrap();
+    let unidentified_l = pin["unidentified_atom"]["lag_mask"].as_u64().unwrap();
+    // Lag-mask bit `from * 3 + to`: M_{t-1} → Y_t is bit 5.
+    let lagged_mediator = l | (1 << 5);
+    let weights = [0.5, 0.3, 0.2];
+    let zeros = vec![0.0; 9];
+    let gp = GraphPosterior::from_atoms(
+        3,
+        weights.to_vec(),
+        vec![c, c, c],
+        zeros.clone(),
+        zeros,
+        SamplingSummary {
+            ess: 1.0 / weights.iter().map(|w| w * w).sum::<f64>(),
+            diagnostics: InferenceDiagnostics::analytic("known_truth_mixtures"),
+            rejected_invalid: 0,
+        },
+    )
+    .unwrap()
+    .with_lagged_marginals(1, vec![0.2, 1.0, 1.0, 0.0, 0.0, 0.3, 0.0, 0.0, 0.0])
+    .unwrap()
+    .with_lag_masks(vec![l, lagged_mediator, unidentified_l])
+    .unwrap()
+    .with_algorithm("known_truth_fixture");
+    let (series, q) = mediation_series(n);
+    let result = Study::series(series)
+        .graph_posterior(gp)
+        .query(CausalQuery::Mediation(q))
+        .inference(InferenceMode::Frequentist)
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(40)
+        .build()
+        .unwrap()
+        .run(&ExecutionContext::for_tests(pin["seed"].as_u64().unwrap()))
+        .unwrap();
+    let structural = result.structural_response.as_ref().expect("structured posterior mass");
+    assert!(has_structural_aggregation_policy(
+        &result,
+        StructuralAggregationPolicy::GraphDependentAtoms,
+    ));
+    assert!((structural.identified_mass - 0.8).abs() < 1e-12, "{structural:?}");
+    assert!((structural.unidentified_mass - 0.2).abs() < 1e-12);
+    assert!(structural.unevaluable_mass.abs() < 1e-15);
+    let atom_values: Vec<(f64, f64)> = structural
+        .atoms
+        .iter()
+        .filter_map(|atom| match atom.value {
+            Some(antecedent_core::ResponseValue::Scalar(v)) => Some((atom.weight, v)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(atom_values.len(), 2);
+    // The lagged-mediator atom names another S(h), so the atoms disagree on estimand
+    // identity: no frozen-weight mean, no bootstrap band for one, and a graph-dependent
+    // status. The atoms keep their own values and the range of those values is published.
+    let effect = result.estimate().as_effect().unwrap();
+    assert!(effect.ate.is_nan(), "{}", effect.ate);
+    assert!(effect.se_bootstrap().is_none());
+    assert_eq!(result.identification.status, antecedent_core::IdentificationStatus::GraphDependent);
+    assert!(structural.conditional_on_identified.is_none());
+    // The known-truth atom recovers 0.44; the lagged-mediator atom is a
+    // different graph with its own S(h) and its own (graph-specific) value.
+    assert_close("med atom0", atom_values[0].1, effect_truth, tolerance.min(0.015));
+    assert!((atom_values[0].1 - atom_values[1].1).abs() > 1e-6, "{atom_values:?}");
+    assert!(
+        result
+            .diagnostics
+            .iter()
+            .any(|d| d.code.as_ref() == "identify.dbn_posterior.atom_horizon_sets_differ")
+    );
+    let lower = atom_values.iter().map(|(_, v)| *v).fold(f64::INFINITY, f64::min);
+    let upper = atom_values.iter().map(|(_, v)| *v).fold(f64::NEG_INFINITY, f64::max);
+    let set = structural.identified_set.as_ref().expect("atom range");
+    assert_eq!((set.lower[0], set.upper[0]), (lower, upper));
+    let slice = &result.mediation_grid().unwrap().slices[0];
+    let slice_set = slice.identified_set.as_ref().expect("the horizon's identified set");
+    assert_eq!((slice_set.lower, slice_set.upper), (lower, upper));
+    assert!(matches!(
+        slice.uncertainty,
+        antecedent_estimate::TemporalMediationUncertainty::Unavailable
+    ));
+    let codes: Vec<&str> = result.diagnostics.iter().map(|d| d.code.as_ref()).collect();
+    assert!(codes.contains(&"estimate.dbn_posterior.mediation.no_scalar_method"), "{codes:?}");
+    assert!(!codes.contains(&"estimate.dbn_posterior.mediation.shared_block"), "{codes:?}");
+}
+
+#[test]
+fn dbn_posterior_response_agrees_with_independent_atom_mix() {
+    // Both atoms share one backdoor-free adjustment set (the extra contemporaneous edge
+    // p_t -> d_t is not a confounder of p_{t-1} -> d_t), so they agree and the frozen-weight mix
+    // must reproduce that common value; the known truth {0, 0.9} is asserted independently. The
+    // weighting itself is pinned where atoms differ, by the mediation mixture test.
+    let (series, graph_a, q) = white_noise_pulse_series(80, 7);
+    let mut graph_b = graph_a.clone();
+    let p0 = ensure_lagged(&mut graph_b, VariableId::from_raw(0), Lag::CONTEMPORANEOUS).unwrap();
+    let d0 = ensure_lagged(&mut graph_b, VariableId::from_raw(1), Lag::CONTEMPORANEOUS).unwrap();
+    graph_b.insert_directed(p0, d0).unwrap();
+    let response = temporal_mean_curve(&q);
+    let inference = InferenceMode::Frequentist;
+    let a = run_explicit_temporal_response(&series, graph_a, response.clone(), inference.clone());
+    let b = run_explicit_temporal_response(&series, graph_b, response.clone(), inference.clone());
+    let values_a = response_values(&a);
+    let values_b = response_values(&b);
+    assert_eq!(values_a.len(), values_b.len());
+    assert_close("atom A truth", values_a[1], 0.9, 1e-9);
+    assert_close("atom B truth", values_b[1], 0.9, 1e-9);
+    let w_a = 0.55;
+    let w_b = 0.45;
+    let expected: Vec<f64> = values_a
+        .iter()
+        .zip(values_b.iter())
+        .map(|(left, right)| (w_a * left + w_b * right) / (w_a + w_b))
+        .collect();
+
+    let contemporaneous_a = AdjacencyMask::EMPTY;
+    let lag = 2u64;
+    let contemporaneous_b = set_edge(0, 2, 0, 1, true);
+    let gp = GraphPosterior::from_atoms(
+        2,
+        vec![w_a, w_b],
+        vec![contemporaneous_a, contemporaneous_b],
+        vec![0.0; 4],
+        vec![0.0; 4],
+        SamplingSummary {
+            ess: 1.0,
+            diagnostics: InferenceDiagnostics::analytic("independent_response_mix"),
+            rejected_invalid: 0,
+        },
+    )
+    .unwrap()
+    .with_lagged_marginals(1, vec![1.0, 0.0, 0.0, 0.0])
+    .unwrap()
+    .with_lag_masks(vec![lag, lag])
+    .unwrap();
+    let mixed = Study::series(series)
+        .graph_posterior(gp)
+        .query(CausalQuery::Response(response))
+        .inference(inference)
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .build()
+        .unwrap()
+        .run(&ExecutionContext::for_tests(11))
+        .unwrap();
+    assert_eq!(mixed.support_status().unwrap().as_str(), "supported");
+    // Both atoms share the same horizon estimand identity even though the DAGs
+    // differ; the functional mix is still a frozen-weight mean.
+    assert!(has_structural_aggregation_policy(
+        &mixed,
+        StructuralAggregationPolicy::SameEstimandWeightedMean,
+    ));
+    let got = response_values(&mixed);
+    assert_eq!(got.len(), expected.len());
+    for (value, want) in got.iter().zip(expected.iter()) {
+        assert!((value - want).abs() < 1e-8, "independent mix {value} != {want}");
+    }
 }

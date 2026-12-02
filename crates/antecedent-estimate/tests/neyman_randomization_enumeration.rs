@@ -14,6 +14,7 @@
 //! for cluster totals, for the 2x2 factorial (four fixed cell sizes) and for the Hajek
 //! estimator with known arm probabilities.
 
+use antecedent_estimate::randomized_neyman::weighted_itt;
 use antecedent_estimate::randomized_neyman::{
     blocked_unit_itt, complete_cluster_itt, complete_unit_itt, factorial_2x2,
 };
@@ -242,4 +243,28 @@ fn factorial_main_effects_and_interaction_match_the_four_cell_randomization_law(
     assert!(variance(2) <= inter_bound / count + 1e-12);
     assert!(variance(0) <= main_bound / count + 1e-12);
     assert!(variance(1) <= main_bound / count + 1e-12);
+}
+
+#[test]
+fn hajek_contrast_with_constant_arm_probabilities_is_the_complete_randomization_contrast() {
+    let y1 = y1();
+    let n1 = 4;
+    let (p1, p0) = (n1 as f64 / 9.0, 1.0 - n1 as f64 / 9.0);
+    for treated in combinations(9, n1) {
+        let mut outcomes = Vec::new();
+        let mut flags = Vec::new();
+        let mut probs = Vec::new();
+        for i in 0..9 {
+            let t = treated.contains(&i);
+            outcomes.push(if t { y1[i] } else { Y0[i] });
+            flags.push(t);
+            probs.push(if t { p1 } else { p0 });
+        }
+        let weighted = weighted_itt(&outcomes, &flags, &probs, &[1.0; 9]).expect("weighted");
+        let t: Vec<f64> = treated.iter().map(|&i| y1[i]).collect();
+        let c: Vec<f64> = (0..9).filter(|i| !treated.contains(i)).map(|i| Y0[i]).collect();
+        let plain = complete_unit_itt(&t, &c).expect("plain");
+        close(weighted.effect, plain.effect, "effect");
+        close(weighted.variance, plain.variance_upper_bound, "variance");
+    }
 }

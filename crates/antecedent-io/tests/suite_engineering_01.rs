@@ -20,8 +20,6 @@ mod bayesian_posterior_row_artifact;
 mod categorical_treatment_artifact;
 #[path = "choice_inference_result_artifact.rs"]
 mod choice_inference_result_artifact;
-#[path = "choice_inference_result_artifact_engineering.rs"]
-mod choice_inference_result_artifact_engineering;
 #[path = "cohort_interval_artifact.rs"]
 mod cohort_interval_artifact;
 #[path = "compact_export_engineering.rs"]
@@ -32,12 +30,8 @@ mod composition_cross_surface;
 mod cpdag_completion_artifact;
 #[path = "cross_surface_external_claim.rs"]
 mod cross_surface_external_claim;
-#[path = "cross_surface_joint_law_engineering.rs"]
-mod cross_surface_joint_law_engineering;
 #[path = "cyclic_family_typed.rs"]
 mod cyclic_family_typed;
-#[path = "distribution_artifact_engineering.rs"]
-mod distribution_artifact_engineering;
 #[path = "distribution_meanings_engineering.rs"]
 mod distribution_meanings_engineering;
 #[path = "dose_grid_artifact.rs"]

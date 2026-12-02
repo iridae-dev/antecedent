@@ -79,3 +79,65 @@ fn coefficients_variances_and_weights_match_the_exact_reference() {
         assert_eq!(got.observed_subjects as u64, want["observed"].as_u64().unwrap(), "{name}");
     }
 }
+
+#[test]
+fn declarations_that_would_be_ignored_are_refused() {
+    let cases = serde_json::from_str::<Value>(include_str!(
+        "oracle_data/marginal_structural_model_reference.json"
+    ))
+    .unwrap();
+    let case = &cases["cases"][0];
+    let treatment: Vec<bool> =
+        case["treatment"].as_array().unwrap().iter().map(|v| v.as_bool().unwrap()).collect();
+    let observed: Vec<bool> =
+        case["observed"].as_array().unwrap().iter().map(|v| v.as_bool().unwrap()).collect();
+    let (p, c) = (floats(&case["treatment_probability"]), floats(&case["censoring_probability"]));
+    let y = floats(&case["y"]);
+    let run = |numerator: &[f64], floor: f64, p: &[f64], obs: &[bool], periods: usize| {
+        fit_binary_msm(
+            &y,
+            &SubjectHistories {
+                treatment: &treatment,
+                treatment_probability: p,
+                outcome_observed: obs,
+                censoring_probability: &c,
+                periods,
+                minimum_probability: floor,
+            },
+            numerator,
+        )
+    };
+    assert!(run(&[0.5, 0.5], 0.01, &p, &observed, 2).is_ok());
+    let message = |error: antecedent_estimate::longitudinal_regime::RegimeKernelError| {
+        error.message().to_owned()
+    };
+    assert_eq!(
+        message(run(&[0.5, 0.5, 0.5], 0.01, &p, &observed, 2).unwrap_err()),
+        "MSM arrays must have matching subject and period dimensions",
+        "numerator length"
+    );
+    assert_eq!(
+        message(run(&[0.5, 0.005], 0.01, &p, &observed, 2).unwrap_err()),
+        "stabilizing numerator probabilities violate the declared positivity floor"
+    );
+    assert_eq!(
+        message(run(&[0.5, 0.5], 0.6, &p, &observed, 2).unwrap_err()),
+        "minimum probability must be finite and in (0, 0.5]"
+    );
+    assert_eq!(
+        message(run(&[0.5, 0.5], 0.01, &p, &observed[1..], 2).unwrap_err()),
+        "MSM arrays must have matching subject and period dimensions",
+        "observed length"
+    );
+    let mut low = p.clone();
+    low[7] = 0.005;
+    assert_eq!(
+        message(run(&[0.5, 0.5], 0.01, &low, &observed, 2).unwrap_err()),
+        "sequential treatment positivity is violated"
+    );
+    let none = vec![false; observed.len()];
+    assert_eq!(
+        message(run(&[0.5, 0.5], 0.01, &p, &none, 2).unwrap_err()),
+        "MSM requires more observed subjects than coefficients"
+    );
+}

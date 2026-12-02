@@ -12,8 +12,6 @@ mod adaptive_design_engineering;
 mod adaptive_design_exact;
 #[path = "callback_consumers_exact_engineering.rs"]
 mod callback_consumers_exact_engineering;
-#[path = "callback_protocol_engineering.rs"]
-mod callback_protocol_engineering;
 #[path = "checked_world_composition.rs"]
 mod checked_world_composition;
 #[path = "choice_design.rs"]
@@ -26,8 +24,6 @@ mod composition_provenance_exact;
 mod composition_provenance_exact_engineering;
 #[path = "composition_verification.rs"]
 mod composition_verification;
-#[path = "composition_verification_engineering.rs"]
-mod composition_verification_engineering;
 #[path = "evidence_ledger.rs"]
 mod evidence_ledger;
 #[path = "evidence_obligation.rs"]
@@ -46,12 +42,8 @@ mod external_trust_probe_verdicts_engineering;
 mod external_verification_exact;
 #[path = "interface_adapters.rs"]
 mod interface_adapters;
-#[path = "interface_adapters_engineering.rs"]
-mod interface_adapters_engineering;
 #[path = "interface_contract.rs"]
 mod interface_contract;
-#[path = "interface_contract_engineering.rs"]
-mod interface_contract_engineering;
 #[path = "interface_cyclic_composition_reference.rs"]
 mod interface_cyclic_composition_reference;
 #[path = "ledger_dependence_exact_engineering.rs"]
@@ -80,7 +72,3 @@ mod scientific_bridge_engineering;
 mod transport_identity_binding;
 #[path = "transport_revalidation.rs"]
 mod transport_revalidation;
-#[path = "transport_revalidation_engineering.rs"]
-mod transport_revalidation_engineering;
-#[path = "typed_bridges_reference_engineering.rs"]
-mod typed_bridges_reference_engineering;

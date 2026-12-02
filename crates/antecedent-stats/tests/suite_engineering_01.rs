@@ -28,8 +28,6 @@ mod adaptive_procedure_bounds;
 mod adaptive_procedure_capacity;
 #[path = "adaptive_procedure_law_reference.rs"]
 mod adaptive_procedure_law_reference;
-#[path = "adaptive_procedure_uncertainty_oracle_engineering.rs"]
-mod adaptive_procedure_uncertainty_oracle_engineering;
 #[path = "adaptive_repeated_measures_oracle_engineering.rs"]
 mod adaptive_repeated_measures_oracle_engineering;
 #[path = "adaptive_repeated_measures_reference.rs"]
@@ -78,8 +76,6 @@ mod graphless_g_formula_interval_known_truth;
 mod group_sequential_reference;
 #[path = "hierarchical_choice_reference.rs"]
 mod hierarchical_choice_reference;
-#[path = "hierarchical_choice_reference_engineering.rs"]
-mod hierarchical_choice_reference_engineering;
 #[path = "identified_set_reference.rs"]
 mod identified_set_reference;
 #[path = "interference_enumeration.rs"]
@@ -96,8 +92,6 @@ mod local_quadratic_precision_reference;
 mod local_quadratic_reference;
 #[path = "longitudinal_regime_reference.rs"]
 mod longitudinal_regime_reference;
-#[path = "measurement_continuous_reference_engineering.rs"]
-mod measurement_continuous_reference_engineering;
 #[path = "measurement_correction_reference.rs"]
 mod measurement_correction_reference;
 #[path = "multinomial_offset_reference.rs"]

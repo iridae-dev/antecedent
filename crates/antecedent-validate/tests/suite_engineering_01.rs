@@ -24,8 +24,6 @@ mod joint_uncertainty_reference;
 mod linear_sensitivity_reference;
 #[path = "mnar_sensitivity_engineering.rs"]
 mod mnar_sensitivity_engineering;
-#[path = "msm_sensitivity_engineering.rs"]
-mod msm_sensitivity_engineering;
 #[path = "msm_sensitivity_reference.rs"]
 mod msm_sensitivity_reference;
 #[path = "predictive_assessment_engineering.rs"]

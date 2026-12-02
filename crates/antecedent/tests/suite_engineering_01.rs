@@ -6,8 +6,6 @@
 
 #[path = "acyclic_identity_regression.rs"]
 mod acyclic_identity_regression;
-#[path = "adaptive_inference_facade_engineering.rs"]
-mod adaptive_inference_facade_engineering;
 #[path = "adaptive_participant_acceptance_engineering.rs"]
 mod adaptive_participant_acceptance_engineering;
 #[path = "adaptive_participant_facade_engineering.rs"]
@@ -93,8 +91,6 @@ mod bayesian_policy_regime_routes;
 mod bayesian_prior_in_force;
 #[path = "bayesian_randomized_measurement_engineering.rs"]
 mod bayesian_randomized_measurement_engineering;
-#[path = "bayesian_randomized_routes_engineering.rs"]
-mod bayesian_randomized_routes_engineering;
 #[path = "bayesian_rd_known_truth.rs"]
 mod bayesian_rd_known_truth;
 #[path = "bayesian_static_known_truth.rs"]

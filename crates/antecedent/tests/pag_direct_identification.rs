@@ -11,6 +11,7 @@ use std::sync::Arc;
 use antecedent::analysis::composition::{
     BundleBuilder, NodeKind, SuppliedSources, consume, detect_node_kind, export_bundle,
 };
+use antecedent::analysis::pag_identification::PagReplayError;
 use antecedent::analysis::pag_identification::{
     PagIdentificationProblem, PagIdentificationProof, compile_pag_identification,
     consume_pag_identification,
@@ -354,4 +355,68 @@ fn observationally_equal_two_vertex_models_have_different_do_laws() {
     .execute(&ExecutionContext::for_tests(1))
     .unwrap();
     assert!(matches!(identified.proof(), PagIdentificationProof::MarginalObstruction { .. }));
+}
+
+#[test]
+fn retained_search_stop_replays_under_its_original_budget() {
+    use antecedent::analysis::pag_identification::PagResourceStop;
+    use antecedent_core::{SearchBudget, SearchLimits, SearchStop};
+    let plan = compile_pag_identification(
+        fixture("conditional_obstruction"),
+        &ExecutionContext::for_tests(0),
+    )
+    .unwrap();
+    let ctx = ExecutionContext::for_tests(90);
+    let short = ctx.clone().with_id_work_limit(2);
+    let stopped = plan.execute_retaining_stop(&short).unwrap();
+    let limits = SearchLimits { operations: 2, depth: 1 };
+    let mut reference = SearchBudget::new(limits, &short).unwrap();
+    reference.charge(0, 0).unwrap();
+    reference.charge(0, 0).unwrap();
+    let stop = reference.charge(0, 0).unwrap_err();
+    assert_eq!(stop, SearchStop::Operations);
+    let receipt = reference.receipt(stop, Vec::new(), Vec::new());
+    assert!(matches!(
+        stopped.proof(),
+        PagIdentificationProof::ResourceStop {
+            limit: PagResourceStop::Work,
+            work,
+            work_limit,
+            depth_limit: None,
+        } if usize::try_from(*work).ok() == receipt.operations_consumed
+            && usize::try_from(*work_limit) == Ok(receipt.operations_limit)
+    ));
+    let problem = stopped.problem();
+    let mass = 0.5_f64.powi(i32::try_from(problem.graph.node_count).unwrap());
+    let observational = law(problem.graph.node_count, |_| mass);
+    let bindings =
+        problem.actions.iter().chain(&problem.given).map(|&id| (id, 0)).collect::<Vec<_>>();
+    assert!(matches!(
+        stopped.evaluate(observational, &assign(&bindings), ExactEvaluationLimits::default(), &ctx),
+        Err(PagReplayError::Invalid("PAG result is not identified"))
+    ));
+    let bytes = stopped.to_bytes().unwrap();
+    let replayed =
+        consume_pag_identification(&bytes, stopped.identity(), plan.lowered().identity(), &ctx)
+            .unwrap();
+    assert_eq!(replayed.proof(), stopped.proof());
+    assert!(
+        consume_pag_identification(
+            &bytes,
+            stopped.identity(),
+            plan.lowered().identity(),
+            &ctx.clone().with_id_work_limit(1)
+        )
+        .is_err()
+    );
+    let completed = plan.execute_retaining_stop(&ctx).unwrap();
+    assert!(matches!(completed.proof(), PagIdentificationProof::ConditionalObstruction { .. }));
+    assert_ne!(completed.identity(), stopped.identity());
+    let mut builder = BundleBuilder::new();
+    builder.add_detected_artifact(Some("stopped"), &bytes).unwrap();
+    let bundle = builder.build().unwrap();
+    let encoded = export_bundle(&bundle, "retained-PAG-stop").unwrap();
+    assert!(
+        consume(&encoded, bundle.identity(), &SuppliedSources::default()).unwrap().all_replayed()
+    );
 }
