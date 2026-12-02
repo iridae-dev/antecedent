@@ -4,12 +4,19 @@
 //! (`crates/antecedent/src/analysis/lowering/graphless_routes.rs`) name each route's key and
 //! its run-time thresholds. The route table here (`data/graphless_routes.rs`) is generated
 //! from those routes, so artifact verification reads the thresholds the compiler admitted
-//! under, not a hand list. A route's claim is composed from the statement beside its row in the
-//! compiler (ADR 0034) and is not embedded here; it never decides support. The facade's checked
-//! execution and artifact verification both decide through [`GraphlessThresholds::admits`], so
-//! the two cannot drift apart.
+//! under, not a hand list. The claim published beside each route (its limitations and the tests
+//! that verify it) is composed from the statement beside its row in the compiler (ADR 0034) and
+//! generated into `support_graphless_data.rs` by `scripts/generate_graphless_support.py`; it
+//! never decides support. The facade's checked execution and artifact verification both decide
+//! through [`GraphlessThresholds::admits`], so the two cannot drift apart.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
+
+#[path = "support_graphless_data.rs"]
+mod data;
+
+use data::CLAIMS;
+use data::GraphlessClaimRow;
 
 /// Exact graphless design, method, and inference claim to classify.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -434,18 +441,15 @@ pub fn graphless_route_by_id(id: &str) -> Option<&'static GraphlessRouteRow> {
 pub enum GraphlessSupportStatus {
     /// Exact support and assignment support matched.
     Supported {
-        /// Empty. A route's limitations are its claim, composed from the statement of its
-        /// operation and published with the unit's claim, not embedded in the classifier.
-        #[deprecated(note = "empty: a graphless route's claim is composed from its operation \
-                             statement and is not embedded in the classifier")]
+        /// Scope restrictions published with the support: the route's claim, composed from
+        /// the statement of its operation.
         limitations: &'static str,
-        /// Empty. The tests that verify a route are the ones that declare its unit.
-        #[deprecated(note = "empty: the tests that verify a graphless route are the ones that \
-                             declare its unit")]
+        /// The tests that verify the route's unit (`path::test`, separated by `; `).
         known_truth_test: &'static str,
-        /// Empty. The tests that verify a route are the ones that declare its unit.
-        #[deprecated(note = "empty: the tests that verify a graphless route are the ones that \
-                             declare its unit")]
+        /// Empty: no record names a separate retained-route test; the tests that verify the
+        /// route are in `known_truth_test`.
+        #[deprecated(note = "empty: the tests that verify a graphless route are in \
+                             known_truth_test")]
         retained_route_test: &'static str,
     },
     /// No exact row or too little independent assignment support.
@@ -736,21 +740,32 @@ pub fn graphless_admits(
     find_support(key, observed).is_some()
 }
 
+/// The claim of the route `key` names.
+fn claim_of(key: GraphlessSupportKey<'_>) -> Option<&'static GraphlessClaimRow> {
+    CLAIMS.iter().find(|row| {
+        row.family == key.family
+            && row.design == key.design
+            && row.method == key.method
+            && row.inference_claim == key.inference_claim
+    })
+}
+
 /// Classify a graphless design against the compiler's graphless routes.
 /// This lookup cannot grant a geometric support-matrix cell by analogy.
 #[must_use]
-#[allow(deprecated, reason = "the deprecated fields stay in the public variant, empty")]
+#[allow(deprecated, reason = "the deprecated field stays in the public variant, empty")]
 pub fn classify_graphless(
     key: GraphlessSupportKey<'_>,
     observed: GraphlessAssignmentSupport,
 ) -> GraphlessSupportStatus {
-    find_support(key, observed).map_or(GraphlessSupportStatus::Refused, |_| {
-        GraphlessSupportStatus::Supported {
-            limitations: "",
-            known_truth_test: "",
+    find_support(key, observed).and_then(|route| claim_of(route.support_key())).map_or(
+        GraphlessSupportStatus::Refused,
+        |claim| GraphlessSupportStatus::Supported {
+            limitations: claim.limitations,
+            known_truth_test: claim.tests,
             retained_route_test: "",
-        }
-    })
+        },
+    )
 }
 
 /// Support key of the independent-factor Horvitz–Thompson 2×2 reading of a four-cell multi-arm
