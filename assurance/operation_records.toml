@@ -1263,11 +1263,11 @@ id = "antecedent_contract::adaptive_design::declaration::AdaptiveDesignContract:
 file = "crates/antecedent-contract/src/adaptive_design/declaration.rs"
 item = "impl:AdaptiveDesignContract#0/fn:new#0"
 tests = [
-    "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::identity_is_deterministic_and_sensitive_to_every_element",
-    "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::every_missing_element_is_its_own_typed_refusal",
-    "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::inconsistent_records_are_refused_with_distinct_details",
-    "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::interim_looks_count_each_observation_once",
-    "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::the_looks_are_never_pooled_as_independent_evidence",
+    "unit:crates/antecedent-contract/tests/adaptive_design.rs::identity_is_deterministic_and_sensitive_to_every_element",
+    "unit:crates/antecedent-contract/tests/adaptive_design.rs::every_missing_element_is_its_own_typed_refusal",
+    "unit:crates/antecedent-contract/tests/adaptive_design.rs::inconsistent_records_are_refused_with_distinct_details",
+    "unit:crates/antecedent-contract/tests/adaptive_design.rs::interim_looks_count_each_observation_once",
+    "unit:crates/antecedent-contract/tests/adaptive_design.rs::the_looks_are_never_pooled_as_independent_evidence",
     "unit:crates/antecedent-io-core/tests/adaptive_monitoring_contract_artifact.rs::resealed_semantic_mutations_are_refused",
     "python:python/tests/test_adaptive_inference.py::test_every_missing_element_at_once_names_each_exactly_once",
     "python:python/tests/test_adaptive_inference.py::test_fixed_sample_inference_of_adaptive_data_is_refused_but_the_posterior_runs",
@@ -1283,11 +1283,11 @@ output = "none: a validated contract and its canonical identity."
 premises = []
 transformation = "Validate a declaration."
 justification = [
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::identity_is_deterministic_and_sensitive_to_every_element" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::every_missing_element_is_its_own_typed_refusal" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::inconsistent_records_are_refused_with_distinct_details" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::interim_looks_count_each_observation_once" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::the_looks_are_never_pooled_as_independent_evidence" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/adaptive_design.rs::identity_is_deterministic_and_sensitive_to_every_element" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/adaptive_design.rs::every_missing_element_is_its_own_typed_refusal" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/adaptive_design.rs::inconsistent_records_are_refused_with_distinct_details" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/adaptive_design.rs::interim_looks_count_each_observation_once" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/adaptive_design.rs::the_looks_are_never_pooled_as_independent_evidence" },
     { kind = "test", test = "unit:crates/antecedent-io-core/tests/adaptive_monitoring_contract_artifact.rs::resealed_semantic_mutations_are_refused" },
     { kind = "test", test = "python:python/tests/test_adaptive_inference.py::test_every_missing_element_at_once_names_each_exactly_once" },
     { kind = "test", test = "python:python/tests/test_adaptive_inference.py::test_fixed_sample_inference_of_adaptive_data_is_refused_but_the_posterior_runs" },
@@ -1307,9 +1307,9 @@ id = "antecedent_contract::adaptive_design::matrix::procedure_status"
 file = "crates/antecedent-contract/src/adaptive_design/matrix.rs"
 item = "fn:procedure_status#0"
 tests = [
-    "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::exactly_the_delivered_cells_are_supported_with_their_own_paradigms",
+    "unit:crates/antecedent-contract/tests/adaptive_design.rs::exactly_the_delivered_cells_are_supported_with_their_own_paradigms",
     "unit:crates/antecedent-contract/tests/adaptive_design.rs::the_executable_matrix_lists_every_cell_once_and_classifies_each",
-    "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::incoherent_undelivered_and_unpaired_cells_are_refused_with_their_own_details",
+    "unit:crates/antecedent-contract/tests/adaptive_design.rs::incoherent_undelivered_and_unpaired_cells_are_refused_with_their_own_details",
     "unit:crates/antecedent-io-core/tests/adaptive_monitoring_contract_artifact.rs::a_paradigm_the_design_may_not_use_is_refused_on_consumption",
     "python:python/tests/test_adaptive_inference.py::test_the_procedure_matrix_lists_every_cell_once_and_is_classified_by_the_executable_matrix",
     "python:python/tests/test_adaptive_inference.py::test_group_sequential_with_adaptive_assignment_is_a_pairing_not_supported",
@@ -1320,9 +1320,9 @@ output = "none: a cell classification."
 premises = []
 transformation = "antecedent_contract::adaptive_design::procedure_status and procedure_cells."
 justification = [
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::exactly_the_delivered_cells_are_supported_with_their_own_paradigms" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/adaptive_design.rs::exactly_the_delivered_cells_are_supported_with_their_own_paradigms" },
     { kind = "test", test = "unit:crates/antecedent-contract/tests/adaptive_design.rs::the_executable_matrix_lists_every_cell_once_and_classifies_each" },
-    { kind = "test", test = "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::incoherent_undelivered_and_unpaired_cells_are_refused_with_their_own_details" },
+    { kind = "test", test = "unit:crates/antecedent-contract/tests/adaptive_design.rs::incoherent_undelivered_and_unpaired_cells_are_refused_with_their_own_details" },
     { kind = "test", test = "unit:crates/antecedent-io-core/tests/adaptive_monitoring_contract_artifact.rs::a_paradigm_the_design_may_not_use_is_refused_on_consumption" },
     { kind = "test", test = "python:python/tests/test_adaptive_inference.py::test_the_procedure_matrix_lists_every_cell_once_and_is_classified_by_the_executable_matrix" },
     { kind = "test", test = "python:python/tests/test_adaptive_inference.py::test_group_sequential_with_adaptive_assignment_is_a_pairing_not_supported" },
