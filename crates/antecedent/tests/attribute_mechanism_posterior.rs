@@ -867,10 +867,11 @@ fn a_small_change_attribution_posterior_is_referred_to_its_student_t_reference()
             n_samples: 4_000,
             seed: 3,
         };
-        let query = CausalQuery::Attribute(AttributeQuery::new(AttributeTarget::DistributionChange {
-            change,
-            estimator,
-        }));
+        let query =
+            CausalQuery::Attribute(AttributeQuery::new(AttributeTarget::DistributionChange {
+                change,
+                estimator,
+            }));
         let study = Study::tabular(data)
             .graph(two_node_dag())
             .query(query)

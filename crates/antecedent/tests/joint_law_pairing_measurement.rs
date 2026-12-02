@@ -94,7 +94,11 @@ fn selector() -> Vec<CyclicEvidenceSelector> {
     vec![CyclicEvidenceSelector::Response { world: 0, noise_row: 0, variable: 1 }]
 }
 
-fn branch(source: &ExecutedCyclicFamily, level: f64, ctx: &ExecutionContext) -> ExecutedCyclicFamily {
+fn branch(
+    source: &ExecutedCyclicFamily,
+    level: f64,
+    ctx: &ExecutionContext,
+) -> ExecutedCyclicFamily {
     source
         .prepare_recovered_worlds(
             vec![CyclicWorldWire {
@@ -112,10 +116,8 @@ fn branch(source: &ExecutedCyclicFamily, level: f64, ctx: &ExecutionContext) -> 
 
 /// Two world branches (`do(A = 3)` and `do(A = 4)`) of one retained cyclic family.
 fn branches(ctx: &ExecutionContext) -> (CyclicEvidence, CyclicEvidence) {
-    let source = Study::prepare_cyclic_family(&request(19), ctx)
-        .unwrap()
-        .execute_retained(ctx)
-        .unwrap();
+    let source =
+        Study::prepare_cyclic_family(&request(19), ctx).unwrap().execute_retained(ctx).unwrap();
     let left = branch(&source, 3.0, ctx).evidence(schema("A3"), selector(), ctx).unwrap();
     let right = branch(&source, 4.0, ctx).evidence(schema("A4"), selector(), ctx).unwrap();
     (left, right)

@@ -103,7 +103,8 @@ fn factorial_contrasts_are_unbiased_over_the_full_independent_factor_law() {
         let probability: f64 =
             (0..free).map(|unit| cell_probability(unit, free_cells[unit])).product();
         total_probability += probability;
-        let cells: Vec<usize> = held_cell.iter().copied().chain(free_cells.iter().copied()).collect();
+        let cells: Vec<usize> =
+            held_cell.iter().copied().chain(free_cells.iter().copied()).collect();
         let y: Vec<f64> = held_y
             .iter()
             .copied()

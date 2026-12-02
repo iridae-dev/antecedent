@@ -532,7 +532,9 @@ fn measure_iv(test: &'static str, bayesian: bool, side: CoverageSide, seed_base:
     let n = grid_n(IV_ROWS);
     let law = mixture_population_law();
     let (truth, what) = match &side {
-        CoverageSide::Lower => (balke_pearl_lower(&law), "true sharp lower bound of the average effect"),
+        CoverageSide::Lower => {
+            (balke_pearl_lower(&law), "true sharp lower bound of the average effect")
+        }
         _ => (balke_pearl_upper(&law), "true sharp upper bound of the average effect"),
     };
     let interval = if bayesian { IV_BAYESIAN_INTERVAL } else { IV_FREQUENTIST_INTERVAL };

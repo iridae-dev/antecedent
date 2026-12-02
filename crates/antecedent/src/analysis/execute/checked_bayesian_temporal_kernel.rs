@@ -201,10 +201,7 @@ mod tests {
             .unwrap()
             .run(&context)
             .unwrap();
-        assert_eq!(
-            result.unit().map(crate::support::UnitRef::record_id).as_deref(),
-            Some(UNIT)
-        );
+        assert_eq!(result.unit().map(crate::support::UnitRef::record_id).as_deref(), Some(UNIT));
         let published = result.estimate().as_effect().unwrap().ate;
         assert!((published - 2.0).abs() < 0.2, "published posterior effect {published}");
     }
