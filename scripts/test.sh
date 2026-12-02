@@ -154,6 +154,17 @@ if [[ "${ANTECEDENT_TEST_RECEIPT_ACTIVE:-0}" != 1 ]]; then
 fi
 workspace=(--workspace --features antecedent/development,antecedent/measurement-internal,antecedent-identify/test-util,antecedent-io/measurement-internal,antecedent-validate/measurement-internal,antecedent-learn/ml-full,antecedent-learn/ml-neural,antecedent-learn/development,antecedent-model/gaussian-process,antecedent-model/ml-full,antecedent-model/development)
 rust_run_index=0
+# One interpreter for every Cargo invocation of these lanes: the extension build and the Rust
+# test build share pyo3's library artifacts only when pyo3-build-config sees the same
+# interpreter, and the `antecedent-py` test harness links that interpreter's libpython.
+# Verification builds in its own environment and never reads this.
+pyo3_python="${PYO3_PYTHON:-}"
+if [[ -z "$pyo3_python" && -x "$ROOT/python/.venv/bin/python" ]]; then
+  pyo3_python="$ROOT/python/.venv/bin/python"
+fi
+with_pyo3_python() {
+  if [[ -n "$pyo3_python" ]]; then PYO3_PYTHON="$pyo3_python" "$@"; else "$@"; fi
+}
 report_directory="$ROOT/target/test-performance/$(date -u +%Y%m%dT%H%M%SZ)-$$"
 
 rust_tests() {
@@ -167,10 +178,10 @@ rust_tests() {
   rm -f "$report"
   if [[ "$suite" == engineering && -n "${ANTECEDENT_RC_RECEIPTS:-}" ]]; then
     local binaries="$ANTECEDENT_RC_RECEIPTS/binaries-$rust_run_index.json"
-    cargo nextest list --locked --timings --profile ci --list-type binaries-only --message-format json "$@" > "$binaries" || return "$?"
-    cargo nextest run --profile ci --no-tests fail --binaries-metadata "$binaries" || status=$?
+    with_pyo3_python cargo nextest list --locked --timings --profile ci --list-type binaries-only --message-format json "$@" > "$binaries" || return "$?"
+    with_pyo3_python cargo nextest run --profile ci --no-tests fail --binaries-metadata "$binaries" || status=$?
   else
-    cargo nextest run --locked --profile ci --no-tests fail --timings "$@" || status=$?
+    with_pyo3_python cargo nextest run --locked --profile ci --no-tests fail --timings "$@" || status=$?
   fi
   if [[ -f "$report" ]]; then
     mkdir -p "$report_directory"
@@ -202,7 +213,7 @@ engineering_tests_of() {
   rust_tests "${engineering_config[@]}" "$@" "${engineering_targets[@]}"
 }
 doctests() {
-  cargo test --locked --doc "$@"
+  with_pyo3_python cargo test --locked --doc "$@"
 }
 # The extension the engineering Python tests load: the binding crate built with the profile
 # settings and features of the lane's Rust test build. Cargo's dev and test profiles share
@@ -210,7 +221,7 @@ doctests() {
 # for both and only the binding is compiled here. `--examples` selects the dev-dependency
 # features the test build resolves.
 engineering_extension() {
-  local python="$ROOT/python/.venv/bin/python" target_dir="${CARGO_TARGET_DIR:-$ROOT/target}" built suffix
+  local python="${pyo3_python:-$ROOT/python/.venv/bin/python}" target_dir="${CARGO_TARGET_DIR:-$ROOT/target}" built suffix
   CARGO_PROFILE_DEV_OPT_LEVEL="$CARGO_PROFILE_TEST_OPT_LEVEL" CARGO_PROFILE_DEV_DEBUG="$CARGO_PROFILE_TEST_DEBUG" \
     PYO3_PYTHON="$python" cargo build --locked "${extension_config[@]}" "${workspace[@]}" --lib --examples || return
   for built in "$target_dir/debug/lib_native.dylib" "$target_dir/debug/lib_native.so" "$target_dir/debug/_native.dll"; do
@@ -314,7 +325,7 @@ case "$suite" in
     selection="$(python3 "$ROOT/scripts/evidence_audit.py" rust-measurement-filter)"
     mkdir -p "$report_directory"
     listing="$report_directory/measurement-acceptance-discovery.json"
-    cargo nextest list --locked "${workspace[@]}" --ignore-default-filter --message-format json -E "$selection" > "$listing"
+    with_pyo3_python cargo nextest list --locked "${workspace[@]}" --ignore-default-filter --message-format json -E "$selection" > "$listing"
     python3 "$ROOT/scripts/evidence_audit.py" rust-measurement-filter --listing "$listing" > /dev/null
     rust_tests "${workspace[@]}" --ignore-default-filter -E "$selection"
     ;;
@@ -323,7 +334,7 @@ case "$suite" in
     selection="$(python3 "$ROOT/scripts/check_ignored_tests.py" slow-filter)"
     mkdir -p "$report_directory"
     listing="$report_directory/slow-discovery.json"
-    cargo nextest list --locked "${workspace[@]}" --run-ignored only --message-format json -E "$selection" > "$listing"
+    with_pyo3_python cargo nextest list --locked "${workspace[@]}" --run-ignored only --message-format json -E "$selection" > "$listing"
     python3 "$ROOT/scripts/check_ignored_tests.py" slow-filter --listing "$listing" > /dev/null
     rust_tests "${workspace[@]}" --run-ignored only -E "$selection"
     ;;

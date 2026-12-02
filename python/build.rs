@@ -39,7 +39,9 @@ fn main() {
     let Some(lib_name) = config.lib_name() else {
         return;
     };
-    if !config.shared() {
+    // Several distributions (Conda, Homebrew frameworks) report a static build in
+    // `sysconfig` and still install the shared library in the same directory.
+    if !config.shared() && !installs_shared_library(config.lib_dir(), lib_name) {
         println!(
             "cargo:warning=antecedent-py tests need a shared libpython; `{lib_name}` is static"
         );
@@ -61,6 +63,17 @@ fn main() {
          unsafe extern \"C\" {{}}\n"
     );
     fs::write(out.join("python_test_link.rs"), link).expect("write python_test_link.rs");
+}
+
+/// Whether `dir`, the interpreter's library directory as pyo3 reports it, holds a shared
+/// `lib<name>` the test harness can link and load.
+fn installs_shared_library(dir: Option<&str>, lib_name: &str) -> bool {
+    let Some(dir) = dir else {
+        return false;
+    };
+    ["dylib", "so"]
+        .iter()
+        .any(|suffix| PathBuf::from(dir).join(format!("lib{lib_name}.{suffix}")).is_file())
 }
 
 /// Point the test executable at `dir` without recording that path on the cdylib.
