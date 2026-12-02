@@ -809,6 +809,9 @@ def _named(text: str, name: str) -> bool:
 
 
 _PATTERNS: dict[tuple[str, frozenset], tuple[re.Pattern, ...]] = {}
+# The literal text each pattern needs, per pattern key: a source without the literal cannot
+# match, and a substring test is far cheaper than a regex scan of a whole production file.
+_LITERALS: dict[tuple[str, frozenset], tuple[str, ...]] = {}
 
 
 def _patterns(surface: Surface) -> tuple[re.Pattern, ...]:
@@ -817,18 +820,25 @@ def _patterns(surface: Surface) -> tuple[re.Pattern, ...]:
     key = (surface.id, surface.names)
     if key not in _PATTERNS:
         if surface.kind == "entry":
-            _PATTERNS[key] = tuple(re.compile(rf"\b{re.escape(name)}\b") for name in sorted(surface.names))
+            names = sorted(surface.names)
+            _PATTERNS[key] = tuple(re.compile(rf"\b{re.escape(name)}\b") for name in names)
+            _LITERALS[key] = tuple(names)
         else:
             kind = surface.id.removeprefix("format:")
             spelled = []
+            literals = []
             for name in sorted(surface.names):
                 if name.endswith("::"):
                     spelled.append(rf"\b{re.escape(name)}")
+                    literals.append(name)
                 elif surface.kind == "format" and name == kind:
                     spelled.append(re.escape(f'"{name}"'))
+                    literals.append(f'"{name}"')
                 else:
                     spelled.append(rf"\b{re.escape(name)}\b")
+                    literals.append(name)
             _PATTERNS[key] = (re.compile("|".join(spelled)),) if spelled else ()
+            _LITERALS[key] = tuple(literals)
     return _PATTERNS[key]
 
 
@@ -837,9 +847,12 @@ def _calls(text: str, surface: Surface) -> bool:
     its owner (or module) together, a format or boundary by its module path, a distinctive public
     function of its module, or (a format) its quoted manifest kind."""
     patterns = _patterns(surface)
+    literals = _LITERALS[(surface.id, surface.names)]
     if surface.kind == "entry":
-        return bool(patterns) and all(pattern.search(text) for pattern in patterns)
-    return bool(patterns) and patterns[0].search(text) is not None
+        return (bool(patterns) and all(literal in text for literal in literals)
+                and all(pattern.search(text) for pattern in patterns))
+    return (bool(patterns) and any(literal in text for literal in literals)
+            and patterns[0].search(text) is not None)
 
 
 # Code that refuses an input at run time: an error or refusal it constructs, a refusal it maps
