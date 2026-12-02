@@ -40,7 +40,7 @@ upstream_implementations_observed = []
 
 test_sources = [
  "crates/antecedent/tests/attribute_mechanism_posterior.rs (every simulation target, interventional draws, policy value, unit effects and counterfactual, publishes a posterior of the declared draw count with finite means under Bayesian inference and a disclosed refit bootstrap under a replicate count; a temporal rollout holds x at one and recovers the fitted lag to y near 3, publishes sixteen posterior quantities (four steps by two variables as means and as simulated paths), simulated-path spread near the innovation sd and more than three times the refit spread of the mean, and a circular-block bootstrap disclosure)",
- "crates/antecedent/src/analysis/execute/checked_attribution.rs (in-module tests: mechanism_refit_reference_matches_the_student_t_variance_and_keeps_sums, fitted_model_bootstrap_publishes_the_standard_error_of_the_published_quantity)",
+ "crates/antecedent/src/analysis/execute/checked_attribution.rs (in-module test: fitted_model_bootstrap_publishes_the_standard_error_of_the_published_quantity)",
  "crates/antecedent-model/tests/intervention_programs.rs (the program semantics the simulated interventions are built from, reviewed in model.intervention_programs)",
 ]
 
@@ -61,7 +61,7 @@ findings_resolved = [
  "No defect found by reading: simulate_replicate draws one weight or count vector per replicate, refits all mechanisms from the held assignments, reruns the same simulation query on the refit (on the unfolding for a rollout) and returns named quantities; the rollout's extra path uses a seed drawn from the replicate stream so that its innovation noise differs in every refit while the mean columns share the query seed; path columns are skipped by the Student-t reference; a policy value's point is the paired mean difference.",
  "Executing evidence is smoke and band assertions, not an independent closed-form comparison of a refit interval of a simulation; the limitation is stated rather than resolved.",
 ]
-record_sha256 = "97ff9b5ebc8fa86661390993d3e62296176bc60883b4ea2999139502aee202ac"
+record_sha256 = "306922967bc00d0b4bc27df6bf8af8f822b644a34faca00f9c369da688d94545"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -72,11 +72,11 @@ sha256 = "85113469ce12bf0a4a8f78cc1931499e1724760ce8f8517323ef67f94369fa36"
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent/src/analysis/execute/checked_attribution.rs"
-items = ["fn disclose_model_bootstrap", "fn rollout_query", "struct Replicates", "impl Replicates", "fn fitted_model_bootstrap_publishes_the_standard_error_of_the_published_quantity", "fn mechanism_refit_reference_matches_the_student_t_variance_and_keeps_sums"]
-sha256 = "ae82be10048844c9a8d3912b7dbdeb33783abd4bb8cf238c52e19833ef758b39"
+items = ["fn disclose_model_bootstrap", "fn rollout_query", "struct Replicates", "impl Replicates", "fn fitted_model_bootstrap_publishes_the_standard_error_of_the_published_quantity"]
+sha256 = "eb316c537604b4d483ca73aa57b6036fdec5d2bb0b42899f00aa328c04164672"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/attribute_mechanism_posterior.rs"
-items = ["fn ctx", "fn on_large_stack", "struct Stream", "impl Stream", "fn bayesian", "fn chain_table", "fn chain_dag", "fn shifted_series", "fn series_with_shift", "fn temporal_chain", "fn rollout_study", "fn every_simulation_target_carries_refit_uncertainty_in_both_modes", "fn a_temporal_rollout_steps_the_fitted_dynamics_and_carries_block_refit_uncertainty"]
-sha256 = "0ca7827531bbc222e43d02464facd3122a9a660875064a5a9e9bc58d8091115f"
+items = ["fn ctx", "fn on_large_stack", "struct Stream", "impl Stream", "fn bayesian", "fn chain_table", "fn chain_dag", "fn shifted_series", "fn series_with_shift", "fn temporal_chain", "fn rollout_study", "fn every_simulation_target_carries_refit_uncertainty_in_both_modes", "fn a_temporal_rollout_steps_the_fitted_dynamics_and_carries_block_refit_uncertainty", "fn a_small_change_attribution_posterior_is_referred_to_its_student_t_reference"]
+sha256 = "54fd5a67a166f4049569fbbc87935b7c92489962be5e2ca2181a633234d27a52"

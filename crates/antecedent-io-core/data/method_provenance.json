@@ -11029,7 +11029,7 @@
     "Mechanism-change detection has no refit uncertainty (a two-sample test, not a smooth functional of the refit mechanisms); intrinsic influence keeps the nested refits its own engine returns, capped at 100 draws unless the draw count is set.",
     "On a lag-aligned series the refit resamples (frequentist) or weights (Bayesian) blocks of consecutive times, with run-aware streams; a block that straddles a seam of the circular resample pairs times that were not observed together and that share of windows is not corrected."
    ],
-   "digest": "8b0572573f1883cfa2b13c9136b34212c2f007aaf8455c5ce21aed8355a03d92",
+   "digest": "4bf673036628e2c3b469c80a74c36dc6177b09789da02e2407a16ab60cda8523",
    "id": "gcm.attribute.mechanism_refit",
    "review": "method_review",
    "scope_limits": [
@@ -11168,7 +11168,7 @@
     "Under Bayesian inference the mean-type columns are referred to the Student-t reference posterior of a mean of K independently weighted units by the repository's own construction (see gcm.attribute.mechanism_refit); it is exact for a linear functional of weighted means and a calibration device for a nonlinear functional of the refit.",
     "Under a replicate count the published uncertainty is the standard deviation over the completed replicates as the standard error of a normal interval; a failed replicate is failed mass and never redrawn, and under Bayesian inference a failed refit is an error. A standalone temporal rollout requires a TemporalDag and is refused otherwise."
    ],
-   "digest": "97ff9b5ebc8fa86661390993d3e62296176bc60883b4ea2999139502aee202ac",
+   "digest": "306922967bc00d0b4bc27df6bf8af8f822b644a34faca00f9c369da688d94545",
    "id": "gcm.simulate.mechanism_refit",
    "review": "method_review",
    "scope_limits": [

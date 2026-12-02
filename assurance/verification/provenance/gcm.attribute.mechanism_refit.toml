@@ -44,9 +44,9 @@ implementation_deviations = [
 upstream_implementations_observed = []
 
 test_sources = [
- "crates/antecedent/tests/attribute_mechanism_posterior.rs (a Bayesian change attribution has a posterior whose total and components add up, whose mean is the exact intercept shift of 5 and whose spread is positive; the replicate-count counterpart publishes a bootstrap standard error whose ratio to the posterior standard deviation lies in (0.6, 1.6); every refit target publishes a posterior and a bootstrap; a TemporalDag resamples blocks in both inference modes; mechanism-change detection publishes no posterior and says why)",
+ "crates/antecedent/tests/attribute_mechanism_posterior.rs (a Bayesian change attribution has a posterior whose total and components add up, whose mean is the exact intercept shift of 5 and whose spread is positive; the replicate-count counterpart publishes a bootstrap standard error whose ratio to the posterior standard deviation lies in (0.6, 1.6); every refit target publishes a posterior and a bootstrap; a TemporalDag resamples blocks in both inference modes; mechanism-change detection publishes no posterior and says why; a_small_change_attribution_posterior_is_referred_to_its_student_t_reference: with eight rows per population the published posterior variance of the total is within 15% of the Student-t scale-mixture reference and every draw's components sum to its total)",
  "crates/antecedent/tests/gcm_bayesian_refit_reference.rs (change_attribution_draws_use_one_weight_vector_per_population_and_stay_coupled: sixteen draws against the closed form of the weighted covariate means of regenerated per-population Dirichlet weights, exact intercept component, efficiency)",
- "crates/antecedent/src/analysis/execute/checked_attribution.rs (in-module tests: mechanism_refit_reference_matches_the_student_t_variance_and_keeps_sums, fitted_model_bootstrap_publishes_the_standard_error_of_the_published_quantity)",
+ "crates/antecedent/src/analysis/execute/checked_attribution.rs (in-module test: fitted_model_bootstrap_publishes_the_standard_error_of_the_published_quantity)",
 ]
 
 [method_review]
@@ -66,7 +66,7 @@ findings_resolved = [
  "No defect found by reading: every replicate refits all selected mechanisms from the original assignments under the replicate's weights or counts and recomputes the attribution on that refit; a change, root-cause or structure-change target draws one weight vector per population from separately derived streams and the other targets draw one whole-table vector; the column set is checked to be identical across replicates; a failed replicate is failed mass under counts and an error under weights; the Student-t reference leaves path columns and non-finite columns as drawn and re-centres each scaled column, so sums across columns are kept.",
  "Executing evidence for the weight-draw wiring is limited to the change route (closed-form comparison with regenerated weights); the other targets are covered by smoke assertions that a posterior with finite means and positive spread and a disclosed bootstrap exist.",
 ]
-record_sha256 = "8b0572573f1883cfa2b13c9136b34212c2f007aaf8455c5ce21aed8355a03d92"
+record_sha256 = "4bf673036628e2c3b469c80a74c36dc6177b09789da02e2407a16ab60cda8523"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -77,14 +77,14 @@ sha256 = "e493dd55933ff7c8e690a80af98a3ee3dab3f248f0f0fe2b75a2c70bd0f4e8d3"
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent/src/analysis/execute/checked_attribution.rs"
-items = ["fn attribute_bootstrap_supported", "fn attribute_posterior_supported", "fn attribute_refit_covered", "fn disclose_model_bootstrap", "fn population_refit", "struct Replicates", "impl Replicates", "fn fitted_model_bootstrap_publishes_the_standard_error_of_the_published_quantity", "fn mechanism_refit_reference_matches_the_student_t_variance_and_keeps_sums"]
-sha256 = "04169b0a9074b0839953909a166e15bde97020785342a4922b5d7399efde4c82"
+items = ["fn attribute_bootstrap_supported", "fn attribute_posterior_supported", "fn attribute_refit_covered", "fn disclose_model_bootstrap", "fn population_refit", "struct Replicates", "impl Replicates", "fn fitted_model_bootstrap_publishes_the_standard_error_of_the_published_quantity"]
+sha256 = "e7c17968b3c698d014bed11c137271e42196dfea83a62177f21e76db1f90c86b"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/attribute_mechanism_posterior.rs"
-items = ["fn ctx", "fn on_large_stack", "struct Stream", "impl Stream", "fn two_period_table", "fn two_node_dag", "fn change_target", "fn bayesian", "fn change_study", "fn refit_targets", "fn target_study", "fn shifted_series", "fn series_with_shift", "fn temporal_chain", "fn temporal_study", "fn a_change_attribution_has_a_posterior_over_the_mechanisms", "fn a_change_attribution_has_a_bootstrap_beside_its_posterior", "fn every_refit_target_has_a_posterior_and_a_bootstrap", "fn mechanism_change_detection_has_no_posterior_and_says_why", "fn a_temporal_dag_attribution_resamples_blocks_in_both_inference_modes"]
-sha256 = "f5d3eb12f661c739e2d6dc6f106167116b86da0bab6aa2272332e074cd726561"
+items = ["fn ctx", "fn on_large_stack", "struct Stream", "impl Stream", "fn two_period_table", "fn two_node_dag", "fn change_target", "fn bayesian", "fn change_study", "fn refit_targets", "fn target_study", "fn shifted_series", "fn series_with_shift", "fn temporal_chain", "fn temporal_study", "fn a_change_attribution_has_a_posterior_over_the_mechanisms", "fn a_change_attribution_has_a_bootstrap_beside_its_posterior", "fn every_refit_target_has_a_posterior_and_a_bootstrap", "fn mechanism_change_detection_has_no_posterior_and_says_why", "fn a_temporal_dag_attribution_resamples_blocks_in_both_inference_modes", "fn a_small_change_attribution_posterior_is_referred_to_its_student_t_reference"]
+sha256 = "7fac00b27b41abbb273650a50c87c07b83cc7486be489e290d2ad8e9a760e763"
 
 [[method_review.artifacts]]
 role = "assertion"
