@@ -4278,7 +4278,7 @@ evidence_test = "crates/antecedent/tests/mechanism_refit_bootstrap_construction.
 evidence_assertion = "the_change_refit_bootstrap_interval_is_published_on_every_structure"
 basis = ["declares"]
 fixtures = []
-why = "The change attribution's bootstrap interval on every structure of its scope (validation none). Two periods share `y = 1 + 2 x + 0.5 e` but the second shifts the intercept by 3, so the total change of the outcome is 3."
+why = "The change attribution's bootstrap interval on every coordinate of its scope. Two periods share `y = 1 + 2 x + 0.5 e` but the second shifts the intercept by 3, so the total change of the outcome is 3."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/mechanism_refit_bootstrap_construction.rs"

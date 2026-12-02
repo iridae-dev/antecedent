@@ -128,14 +128,14 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/adaptive_inference.rs',
         'Reads the retained adaptive result after verifying the monitoring contract and numerical replay.',
-        '0dfe6166054d94f265d491934f0f6e3b04c1650cd97ec8ff7cbbddffc309eb7c',
+        '827da34c8290f4c9930cdbf5c371ba3745474dc7fc95cf5bba096e1e20d99bae',
         {
             'antecedent::analysis::adaptive_inference::consume_adaptive_inference_result_artifact':
                 '8f5f1436800fa0991ff4efb65f2ef05452bb5d3e01adf819dbd5bb2994b42ba4',
         },
         {
             'crates/antecedent-io/src/adaptive_inference_result_artifact.rs':
-                'b688c81288c0cfc29727a3e94103a476138d5170bc617562cf86cbb240cfbe72',
+                '06b1e24661c3dbe222c13313fa73eb819b7221a7d78c28bde1cacf834ebd553d',
         },
     ),
     _review(

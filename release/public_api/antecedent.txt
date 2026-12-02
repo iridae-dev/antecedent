@@ -296,10 +296,12 @@
 #[doc(hidden)] #[deprecated(since = "3.1.0")] pub fn antecedent::discovery::discover_structure_mcmc(data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], params: &antecedent::discovery::BayesianDiscoverParams, schedule: &antecedent::discovery::GraphMcmcSchedule, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::graph_posterior::GraphPosterior, antecedent::CausalError>
 #[doc(hidden)] #[deprecated(since = "3.1.0")] pub fn antecedent::estimate::estimate_smoothed_dose_with_factories(id: &antecedent_identify::transport::TransportIdentification, query: &antecedent_core::query::smoothed_dose::SmoothedDoseTransportQuery, input: &antecedent_estimate::smoothed_dose::SmoothedDoseInput, options: &antecedent_estimate::smoothed_dose::SmoothedDoseOptions, ctx: &antecedent_core::execution::context::ExecutionContext, outcome: &dyn antecedent_learn::learner::LearnerFactory, membership: &dyn antecedent_learn::learner::LearnerFactory) -> core::result::Result<antecedent_estimate::smoothed_dose::SmoothedDoseEstimate, antecedent_estimate::error::EstimationError>
 #[doc(hidden)] #[deprecated(since = "3.1.0")] pub fn antecedent::estimate::fit_factorized_joint_cells_with_factories(data: &antecedent_data::dataset::TabularData, treatments: &[antecedent_core::ids::VariableId], outcome: antecedent_core::ids::VariableId, adjustment: &[antecedent_core::ids::VariableId], orderings: &[alloc::vec::Vec<usize>], config: &antecedent_estimate::joint_cell_factorized::FactorizedJointConfig, ctx: &antecedent_core::execution::context::ExecutionContext, outcome_factory: &dyn antecedent_learn::learner::LearnerFactory, propensity_factory: &dyn antecedent_learn::learner::LearnerFactory) -> core::result::Result<antecedent_estimate::joint_cell_factorized::FactorizedJointFit, antecedent_estimate::error::EstimationError>
+#[doc(hidden)] #[non_exhaustive] pub enum antecedent::support::Construction
 #[doc(hidden)] #[non_exhaustive] pub enum antecedent::support::GraphlessRoute
 #[doc(hidden)] #[non_exhaustive] pub enum antecedent::support::RecipeRefusal
 #[doc(hidden)] pub const fn antecedent::error::is_runtime_refusal_code(code: &str) -> bool
 #[doc(hidden)] pub enum antecedent::analysis::file_table::RowFault
+#[doc(hidden)] pub enum antecedent::support::AxisScope<T: 'static>
 #[doc(hidden)] pub fn <antecedent::EvidenceLedgerSession>::fn pooled_interval_candidate(&self, result: antecedent_contract::evidence_ledger::ids::ResultId) -> core::result::Result<antecedent::analysis::evidence_ledger::PooledIntervalCandidate, antecedent::EvidenceLedgerRefusal>
 #[doc(hidden)] pub fn <antecedent::ExactStudyResult>::fn publication_unit(&self) -> core::option::Option<&'static str>
 #[doc(hidden)] pub fn <antecedent::StudyResult>::fn estimate_mut(&mut self) -> &mut antecedent::PrimaryEstimate
@@ -320,12 +322,15 @@
 #[doc(hidden)] pub fn antecedent::support::caller_thread() -> std::thread::builder::Builder
 #[doc(hidden)] pub fn antecedent::support::capability_route_identities() -> impl core::iter::traits::iterator::Iterator<Item = (&'static str, alloc::string::String, &'static str)>
 #[doc(hidden)] pub fn antecedent::support::capability_route_units() -> impl core::iter::traits::iterator::Iterator<Item = (&'static str, &'static str)>
+#[doc(hidden)] pub fn antecedent::support::construction_cells(construction: antecedent::support::Construction) -> alloc::vec::Vec<antecedent::SupportCell>
 #[doc(hidden)] pub fn antecedent::support::construction_estimators() -> alloc::vec::Vec<(&'static str, &'static str)>
 #[doc(hidden)] pub fn antecedent::support::construction_units() -> alloc::vec::Vec<alloc::string::String>
 #[doc(hidden)] pub fn antecedent::support::declare_unit(kind: &str, id: &str)
 #[doc(hidden)] pub fn antecedent::support::recipe(cell: antecedent::SupportCell) -> core::result::Result<antecedent::support::Recipe, antecedent::support::RecipeRefusal>
 #[doc(hidden)] pub mod antecedent::support::raw_native
 #[doc(hidden)] pub struct antecedent::analysis::evidence_ledger::PooledIntervalCandidate
+#[doc(hidden)] pub struct antecedent::support::CellScope
+#[doc(hidden)] pub struct antecedent::support::ConstructionCheck
 #[doc(hidden)] pub struct antecedent::support::RawNativeEvidence
 #[doc(hidden)] pub struct antecedent::support::Recipe
 #[non_exhaustive] pub enum antecedent::AttributionOutcome
@@ -2096,6 +2101,9 @@ impl core::clone::Clone for antecedent::strategy_table::TemporalDesignShape
 impl core::clone::Clone for antecedent::strategy_table::TemporalPolicyShape
 impl core::clone::Clone for antecedent::strategy_table::UnknownStrategy
 impl core::clone::Clone for antecedent::strategy_table::ValidationTarget
+impl core::clone::Clone for antecedent::support::CellScope
+impl core::clone::Clone for antecedent::support::Construction
+impl core::clone::Clone for antecedent::support::ConstructionCheck
 impl core::clone::Clone for antecedent::support::GraphlessRoute
 impl core::clone::Clone for antecedent::support::Recipe
 impl core::clone::Clone for antecedent::support::RecipeRefusal
@@ -2361,6 +2369,9 @@ impl core::cmp::Eq for antecedent::strategy_table::TemporalDesignShape
 impl core::cmp::Eq for antecedent::strategy_table::TemporalPolicyShape
 impl core::cmp::Eq for antecedent::strategy_table::UnknownStrategy
 impl core::cmp::Eq for antecedent::strategy_table::ValidationTarget
+impl core::cmp::Eq for antecedent::support::CellScope
+impl core::cmp::Eq for antecedent::support::Construction
+impl core::cmp::Eq for antecedent::support::ConstructionCheck
 impl core::cmp::Eq for antecedent::support::GraphlessRoute
 impl core::cmp::Eq for antecedent::support::Recipe
 impl core::cmp::Eq for antecedent::support::RecipeRefusal
@@ -2372,6 +2383,7 @@ impl core::cmp::Ord for antecedent::SupportQuery
 impl core::cmp::Ord for antecedent::SupportStructure
 impl core::cmp::Ord for antecedent::SupportValidation
 impl core::cmp::Ord for antecedent::analysis::recalc_receipt::RecalcSessionKind
+impl core::cmp::Ord for antecedent::support::Construction
 impl core::cmp::Ord for antecedent::support::GraphlessRoute
 impl core::cmp::PartialEq for antecedent::ActionConstraint
 impl core::cmp::PartialEq for antecedent::ActionOutcome
@@ -3094,6 +3106,9 @@ impl core::cmp::PartialEq for antecedent::strategy_table::TemporalDesignShape
 impl core::cmp::PartialEq for antecedent::strategy_table::TemporalPolicyShape
 impl core::cmp::PartialEq for antecedent::strategy_table::UnknownStrategy
 impl core::cmp::PartialEq for antecedent::strategy_table::ValidationTarget
+impl core::cmp::PartialEq for antecedent::support::CellScope
+impl core::cmp::PartialEq for antecedent::support::Construction
+impl core::cmp::PartialEq for antecedent::support::ConstructionCheck
 impl core::cmp::PartialEq for antecedent::support::GraphlessRoute
 impl core::cmp::PartialEq for antecedent::support::Recipe
 impl core::cmp::PartialEq for antecedent::support::RecipeRefusal
@@ -3105,6 +3120,7 @@ impl core::cmp::PartialOrd for antecedent::SupportQuery
 impl core::cmp::PartialOrd for antecedent::SupportStructure
 impl core::cmp::PartialOrd for antecedent::SupportValidation
 impl core::cmp::PartialOrd for antecedent::analysis::recalc_receipt::RecalcSessionKind
+impl core::cmp::PartialOrd for antecedent::support::Construction
 impl core::cmp::PartialOrd for antecedent::support::GraphlessRoute
 impl core::convert::From<&antecedent::AcceptedGraph> for antecedent::analysis::structure_members::DeclaredStructure
 impl core::convert::From<&antecedent::analysis::structure_members::DeclaredStructure> for antecedent::analysis::structure_members::DeclaredStructure
@@ -4979,6 +4995,9 @@ impl core::fmt::Debug for antecedent::strategy_table::TemporalDesignShape
 impl core::fmt::Debug for antecedent::strategy_table::TemporalPolicyShape
 impl core::fmt::Debug for antecedent::strategy_table::UnknownStrategy
 impl core::fmt::Debug for antecedent::strategy_table::ValidationTarget
+impl core::fmt::Debug for antecedent::support::CellScope
+impl core::fmt::Debug for antecedent::support::Construction
+impl core::fmt::Debug for antecedent::support::ConstructionCheck
 impl core::fmt::Debug for antecedent::support::GraphlessRoute
 impl core::fmt::Debug for antecedent::support::Recipe
 impl core::fmt::Debug for antecedent::support::RecipeRefusal
@@ -5157,6 +5176,7 @@ impl core::hash::Hash for antecedent::planner::statistical::ResamplingMethod
 impl core::hash::Hash for antecedent::planner::statistical::ResamplingPlan
 impl core::hash::Hash for antecedent::report::ReportFormat
 impl core::hash::Hash for antecedent::retained_refresh::RefreshFamily
+impl core::hash::Hash for antecedent::support::Construction
 impl core::hash::Hash for antecedent::support::GraphlessRoute
 impl core::hash::Hash for antecedent::support::RecipeRefusal
 impl core::hash::Hash for antecedent::support::UnitId
@@ -5378,6 +5398,9 @@ impl core::marker::Copy for antecedent::strategy_table::TemporalAccept
 impl core::marker::Copy for antecedent::strategy_table::TemporalDesignShape
 impl core::marker::Copy for antecedent::strategy_table::TemporalPolicyShape
 impl core::marker::Copy for antecedent::strategy_table::ValidationTarget
+impl core::marker::Copy for antecedent::support::CellScope
+impl core::marker::Copy for antecedent::support::Construction
+impl core::marker::Copy for antecedent::support::ConstructionCheck
 impl core::marker::Copy for antecedent::support::GraphlessRoute
 impl core::marker::Copy for antecedent::support::RecipeRefusal
 impl core::marker::Copy for antecedent::support::UnitId
@@ -9149,6 +9172,9 @@ impl core::marker::StructuralPartialEq for antecedent::strategy_table::TemporalD
 impl core::marker::StructuralPartialEq for antecedent::strategy_table::TemporalPolicyShape
 impl core::marker::StructuralPartialEq for antecedent::strategy_table::UnknownStrategy
 impl core::marker::StructuralPartialEq for antecedent::strategy_table::ValidationTarget
+impl core::marker::StructuralPartialEq for antecedent::support::CellScope
+impl core::marker::StructuralPartialEq for antecedent::support::Construction
+impl core::marker::StructuralPartialEq for antecedent::support::ConstructionCheck
 impl core::marker::StructuralPartialEq for antecedent::support::GraphlessRoute
 impl core::marker::StructuralPartialEq for antecedent::support::Recipe
 impl core::marker::StructuralPartialEq for antecedent::support::RecipeRefusal
@@ -15862,9 +15888,15 @@ impl<S> core::marker::Sync for antecedent::PreparedStudy<S> where S: core::marke
 impl<S> core::marker::Unpin for antecedent::PreparedStudy<S> where S: core::marker::Unpin [auto]
 impl<S> core::panic::unwind_safe::RefUnwindSafe for antecedent::PreparedStudy<S> where S: core::panic::unwind_safe::RefUnwindSafe [auto]
 impl<S> core::panic::unwind_safe::UnwindSafe for antecedent::PreparedStudy<S> where S: core::panic::unwind_safe::UnwindSafe [auto]
+impl<T: 'static> core::marker::StructuralPartialEq for antecedent::support::AxisScope<T>
+impl<T: core::clone::Clone + 'static> core::clone::Clone for antecedent::support::AxisScope<T>
 impl<T: core::clone::Clone> core::clone::Clone for antecedent::analysis::joint_panel::JointResponseReading<T>
+impl<T: core::cmp::Eq + 'static> core::cmp::Eq for antecedent::support::AxisScope<T>
+impl<T: core::cmp::PartialEq + 'static> core::cmp::PartialEq for antecedent::support::AxisScope<T>
 impl<T: core::cmp::PartialEq> core::cmp::PartialEq for antecedent::analysis::joint_panel::JointResponseReading<T>
+impl<T: core::fmt::Debug + 'static> core::fmt::Debug for antecedent::support::AxisScope<T>
 impl<T: core::fmt::Debug> core::fmt::Debug for antecedent::analysis::joint_panel::JointResponseReading<T>
+impl<T: core::marker::Copy + 'static> core::marker::Copy for antecedent::support::AxisScope<T>
 impl<T> core::marker::Freeze for antecedent::analysis::joint_panel::JointResponseReading<T> where T: core::marker::Freeze [auto]
 impl<T> core::marker::Send for antecedent::analysis::joint_panel::JointResponseReading<T> where T: core::marker::Send [auto]
 impl<T> core::marker::StructuralPartialEq for antecedent::analysis::joint_panel::JointResponseReading<T>
@@ -15901,6 +15933,7 @@ pub const <antecedent::analysis::file_table::SummaryMissing>::ALL: &'static [Sel
 pub const <antecedent::analysis::recalc_receipt::RecalcRequestCode>::ALL: &'static [Self]
 pub const <antecedent::analysis::sample_split_analysis::SplitAnalysisEffect>::TARGET_POPULATION: &'static str
 pub const <antecedent::host::HostStatus>::ALL: [Self; 3]
+pub const <antecedent::support::Construction>::ALL: [Self; 9]
 pub const <antecedent::support::GraphlessRoute>::ALL: &'static [Self]
 pub const <antecedent::support::RecipeRefusal>::ALL: [Self; 12]
 pub const antecedent::BATCH_RETARGET_SCOPE_NOTE: &str
@@ -20481,6 +20514,8 @@ pub field antecedent::strategy_table::TemporalAccept::plain: &'static [anteceden
 pub field antecedent::strategy_table::UnknownStrategy::expected: &'static [&'static str]
 pub field antecedent::strategy_table::UnknownStrategy::got: alloc::string::String
 pub field antecedent::strategy_table::UnknownStrategy::kind: &'static str
+pub field antecedent::support::ConstructionCheck::scope: antecedent::support::CellScope
+pub field antecedent::support::ConstructionCheck::test: &'static str
 pub field antecedent::support::RawNativeEvidence::id: &'static str
 pub field antecedent::support::RawNativeEvidence::interval: &'static str
 pub field antecedent::support::RawNativeEvidence::missing: alloc::vec::Vec<&'static str>
@@ -24720,6 +24755,17 @@ pub fn <antecedent::review::PendingGraphReview>::fn graph(&self) -> &antecedent_
 pub fn <antecedent::review::PendingGraphReview>::fn new(review: antecedent_graph::unfold::TemporalGraphReview) -> Self
 pub fn <antecedent::review::PendingGraphReview>::fn require_edge(self, from: antecedent_core::temporal::TemporalNodeKey, to: antecedent_core::temporal::TemporalNodeKey) -> core::result::Result<Self, antecedent::CausalError>
 pub fn <antecedent::strategy_table::GraphScope>::fn allows(self, class: antecedent::GraphClass) -> bool
+pub fn <antecedent::support::AxisScope<T>>::fn admits(self, value: T) -> bool
+pub fn <antecedent::support::AxisScope<T>>::fn render(self, name: impl core::ops::function::Fn(T) -> &'static str) -> alloc::string::String
+pub fn <antecedent::support::CellScope>::fn axes(&self) -> [alloc::string::String; 5]
+pub fn <antecedent::support::CellScope>::fn contains(&self, cell: &antecedent::SupportCell) -> bool
+pub fn <antecedent::support::Construction>::const fn checks(self) -> &'static [antecedent::support::ConstructionCheck]
+pub fn <antecedent::support::Construction>::const fn estimator(self) -> core::option::Option<antecedent::EstimatorId>
+pub fn <antecedent::support::Construction>::const fn key(self) -> &'static str
+pub fn <antecedent::support::Construction>::const fn scope(self) -> antecedent::support::CellScope
+pub fn <antecedent::support::Construction>::fn applies(self, cell: &antecedent::SupportCell, estimator: core::option::Option<antecedent::EstimatorId>) -> bool
+pub fn <antecedent::support::Construction>::fn from_key(key: &str) -> core::option::Option<Self>
+pub fn <antecedent::support::Construction>::fn route_name(self) -> core::option::Option<&'static str>
 pub fn <antecedent::support::GraphlessRoute>::const fn key(self) -> antecedent_io_core::graphless_support::GraphlessSupportKey<'static>
 pub fn <antecedent::support::GraphlessRoute>::const fn plan_route(self) -> antecedent::planner::PlanRoute
 pub fn <antecedent::support::GraphlessRoute>::const fn thresholds(self) -> antecedent_io_core::graphless_support::GraphlessThresholds
@@ -27730,6 +27776,7 @@ pub struct antecedent::strategy_table::Site
 pub struct antecedent::strategy_table::StaticEstimateInput<'a>
 pub struct antecedent::strategy_table::TemporalAccept
 pub struct antecedent::strategy_table::UnknownStrategy
+pub struct antecedent::support::CellScope has private fields
 pub struct antecedent::support::Recipe has private fields
 pub struct antecedent::support::UnitId
 pub struct antecedent::support::UnitId has private fields
@@ -28200,6 +28247,8 @@ pub use antecedent::analysis::adapt_finite_scenarios = decision_contract_facade:
 pub use antecedent::analysis::adapt_graph_dependent_claims = decision_contract_facade::adapt_graph_dependent_claims
 pub use antecedent::analysis::adapt_point_claim = decision_contract_facade::adapt_point_claim
 pub use antecedent::analysis::adapt_weighted_graph_atoms = decision_contract_facade::adapt_weighted_graph_atoms
+pub use antecedent::analysis::adaptive_inference::ADAPTIVE_ANALYZERS = antecedent_contract::adaptive_design::ADAPTIVE_ANALYZERS
+pub use antecedent::analysis::adaptive_inference::AdaptiveAnalyzer = antecedent_contract::adaptive_design::AdaptiveAnalyzer
 pub use antecedent::analysis::adaptive_inference::AdaptiveDesignContract = antecedent_contract::adaptive_design::AdaptiveDesignContract
 pub use antecedent::analysis::adaptive_inference::AdaptiveDesignDeclaration = antecedent_contract::adaptive_design::AdaptiveDesignDeclaration
 pub use antecedent::analysis::adaptive_inference::AdaptiveInferenceOutcome = antecedent::AdaptiveInferenceOutcome
@@ -28220,11 +28269,14 @@ pub use antecedent::analysis::adaptive_inference::OutcomeAvailability = antecede
 pub use antecedent::analysis::adaptive_inference::OutcomeStructure = antecedent_contract::adaptive_design::OutcomeStructure
 pub use antecedent::analysis::adaptive_inference::PolicyEpoch = antecedent_contract::adaptive_design::PolicyEpoch
 pub use antecedent::analysis::adaptive_inference::ProcedureCell = antecedent_contract::adaptive_design::ProcedureCell
+pub use antecedent::analysis::adaptive_inference::ProcedureComponent = antecedent_contract::adaptive_design::ProcedureComponent
+pub use antecedent::analysis::adaptive_inference::ProcedureRefusal = antecedent_contract::adaptive_design::ProcedureRefusal
 pub use antecedent::analysis::adaptive_inference::SpendingKind = antecedent_contract::adaptive_design::SpendingKind
 pub use antecedent::analysis::adaptive_inference::StoppingRuleDeclaration = antecedent_contract::adaptive_design::StoppingRuleDeclaration
 pub use antecedent::analysis::adaptive_inference::StoppingRuleKind = antecedent_contract::adaptive_design::StoppingRuleKind
 pub use antecedent::analysis::adaptive_inference::StoppingSpec = antecedent_contract::adaptive_design::StoppingSpec
 pub use antecedent::analysis::adaptive_inference::procedure_cells = antecedent_contract::adaptive_design::procedure_cells
+pub use antecedent::analysis::adaptive_inference::procedure_refusal = antecedent_contract::adaptive_design::procedure_refusal
 pub use antecedent::analysis::adaptive_inference::procedure_status = antecedent_contract::adaptive_design::procedure_status
 pub use antecedent::analysis::adaptive_inference::supported_routes = antecedent_contract::adaptive_design::supported_routes
 pub use antecedent::analysis::adaptive_participant_procedure::ParticipantHistoryReport = antecedent::analysis::ParticipantHistoryReport
@@ -34936,6 +34988,17 @@ pub variant antecedent::strategy_table::TemporalPolicyShape::SustainedMultiStep
 pub variant antecedent::strategy_table::TemporalPolicyShape::SustainedOneStep
 pub variant antecedent::strategy_table::ValidationTarget::Any
 pub variant antecedent::strategy_table::ValidationTarget::NoneOnly
+pub variant antecedent::support::AxisScope::Any
+pub variant antecedent::support::AxisScope::Only(&'static [T])
+pub variant antecedent::support::Construction::JointHorizonBlockWeightPosterior
+pub variant antecedent::support::Construction::MechanismRefitBootstrapInterval
+pub variant antecedent::support::Construction::MultiEnvironmentTemporalEffect
+pub variant antecedent::support::Construction::PanelTemporalEffectClass
+pub variant antecedent::support::Construction::PanelTemporalEffectDag
+pub variant antecedent::support::Construction::PanelTemporalResponseClass
+pub variant antecedent::support::Construction::PanelTemporalResponseDag
+pub variant antecedent::support::Construction::UntemperedWhiteInnovationPosterior
+pub variant antecedent::support::Construction::WeightedOrDependentCellAipwInterval
 pub variant antecedent::support::GraphlessRoute::AdditiveMsm
 pub variant antecedent::support::GraphlessRoute::AugmentedPanel
 pub variant antecedent::support::GraphlessRoute::BernoulliAncova

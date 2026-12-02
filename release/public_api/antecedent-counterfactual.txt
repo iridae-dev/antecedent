@@ -3,6 +3,7 @@
 # One line per public item; do not edit by hand.
 #[non_exhaustive] pub enum antecedent_counterfactual::CounterfactualError
 #[non_exhaustive] pub enum antecedent_counterfactual::selective::CrossWorldExecutionError
+#[non_exhaustive] pub enum antecedent_counterfactual::selective::UnsupportedRow
 #[non_exhaustive] pub enum antecedent_counterfactual::temporal_cross_world::TemporalCounterfactualError
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent_counterfactual::CounterfactualEngine [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent_counterfactual::CounterfactualEngine [auto]
@@ -55,6 +56,7 @@ impl core::clone::Clone for antecedent_counterfactual::selective::TemporalExecut
 impl core::clone::Clone for antecedent_counterfactual::selective::UnitAnswer
 impl core::clone::Clone for antecedent_counterfactual::selective::UnitEnvelope
 impl core::clone::Clone for antecedent_counterfactual::selective::UnitSpread
+impl core::clone::Clone for antecedent_counterfactual::selective::UnsupportedRow
 impl core::clone::Clone for antecedent_counterfactual::selective::WorkCounters
 impl core::clone::Clone for antecedent_counterfactual::selective::WorldAtom
 impl core::clone::Clone for antecedent_counterfactual::selective::WorldRoute
@@ -138,6 +140,7 @@ impl core::cmp::Eq for antecedent_counterfactual::selective::PopulationKind
 impl core::cmp::Eq for antecedent_counterfactual::selective::QuantityClass
 impl core::cmp::Eq for antecedent_counterfactual::selective::StageReceipt
 impl core::cmp::Eq for antecedent_counterfactual::selective::StageStatus
+impl core::cmp::Eq for antecedent_counterfactual::selective::UnsupportedRow
 impl core::cmp::Eq for antecedent_counterfactual::selective::WorkCounters
 impl core::cmp::Eq for antecedent_counterfactual::selective::WorldAtom
 impl core::cmp::Eq for antecedent_counterfactual::selective::WorldRoute
@@ -171,6 +174,7 @@ impl core::cmp::Ord for antecedent_counterfactual::selective::InterventionKind
 impl core::cmp::Ord for antecedent_counterfactual::selective::ModelClass
 impl core::cmp::Ord for antecedent_counterfactual::selective::PopulationKind
 impl core::cmp::Ord for antecedent_counterfactual::selective::QuantityClass
+impl core::cmp::Ord for antecedent_counterfactual::selective::UnsupportedRow
 impl core::cmp::Ord for antecedent_counterfactual::selective::whole_path_uncertainty::UncertaintySource
 impl core::cmp::Ord for antecedent_counterfactual::temporal_cross_world::HistoryId
 impl core::cmp::Ord for antecedent_counterfactual::temporal_cross_world::SnapshotId
@@ -221,6 +225,7 @@ impl core::cmp::PartialEq for antecedent_counterfactual::selective::TemporalExec
 impl core::cmp::PartialEq for antecedent_counterfactual::selective::UnitAnswer
 impl core::cmp::PartialEq for antecedent_counterfactual::selective::UnitEnvelope
 impl core::cmp::PartialEq for antecedent_counterfactual::selective::UnitSpread
+impl core::cmp::PartialEq for antecedent_counterfactual::selective::UnsupportedRow
 impl core::cmp::PartialEq for antecedent_counterfactual::selective::WorkCounters
 impl core::cmp::PartialEq for antecedent_counterfactual::selective::WorldAtom
 impl core::cmp::PartialEq for antecedent_counterfactual::selective::WorldRoute
@@ -285,6 +290,7 @@ impl core::cmp::PartialOrd for antecedent_counterfactual::selective::Interventio
 impl core::cmp::PartialOrd for antecedent_counterfactual::selective::ModelClass
 impl core::cmp::PartialOrd for antecedent_counterfactual::selective::PopulationKind
 impl core::cmp::PartialOrd for antecedent_counterfactual::selective::QuantityClass
+impl core::cmp::PartialOrd for antecedent_counterfactual::selective::UnsupportedRow
 impl core::cmp::PartialOrd for antecedent_counterfactual::selective::whole_path_uncertainty::UncertaintySource
 impl core::cmp::PartialOrd for antecedent_counterfactual::temporal_cross_world::HistoryId
 impl core::cmp::PartialOrd for antecedent_counterfactual::temporal_cross_world::SnapshotId
@@ -361,6 +367,7 @@ impl core::fmt::Debug for antecedent_counterfactual::selective::TemporalExecutor
 impl core::fmt::Debug for antecedent_counterfactual::selective::UnitAnswer
 impl core::fmt::Debug for antecedent_counterfactual::selective::UnitEnvelope
 impl core::fmt::Debug for antecedent_counterfactual::selective::UnitSpread
+impl core::fmt::Debug for antecedent_counterfactual::selective::UnsupportedRow
 impl core::fmt::Debug for antecedent_counterfactual::selective::WorkCounters
 impl core::fmt::Debug for antecedent_counterfactual::selective::WorldAtom
 impl core::fmt::Debug for antecedent_counterfactual::selective::WorldRoute
@@ -431,6 +438,7 @@ impl core::hash::Hash for antecedent_counterfactual::selective::InterventionKind
 impl core::hash::Hash for antecedent_counterfactual::selective::ModelClass
 impl core::hash::Hash for antecedent_counterfactual::selective::PopulationKind
 impl core::hash::Hash for antecedent_counterfactual::selective::QuantityClass
+impl core::hash::Hash for antecedent_counterfactual::selective::UnsupportedRow
 impl core::hash::Hash for antecedent_counterfactual::selective::whole_path_uncertainty::UncertaintySource
 impl core::hash::Hash for antecedent_counterfactual::temporal_cross_world::HistoryId
 impl core::hash::Hash for antecedent_counterfactual::temporal_cross_world::SnapshotId
@@ -458,6 +466,7 @@ impl core::marker::Copy for antecedent_counterfactual::selective::NoiseCoupling
 impl core::marker::Copy for antecedent_counterfactual::selective::PopulationKind
 impl core::marker::Copy for antecedent_counterfactual::selective::QuantityClass
 impl core::marker::Copy for antecedent_counterfactual::selective::StageStatus
+impl core::marker::Copy for antecedent_counterfactual::selective::UnsupportedRow
 impl core::marker::Copy for antecedent_counterfactual::selective::WorkCounters
 impl core::marker::Copy for antecedent_counterfactual::selective::WorldAtom
 impl core::marker::Copy for antecedent_counterfactual::selective::WorldRoute
@@ -522,6 +531,7 @@ impl core::marker::Freeze for antecedent_counterfactual::selective::TemporalExec
 impl core::marker::Freeze for antecedent_counterfactual::selective::UnitAnswer [auto]
 impl core::marker::Freeze for antecedent_counterfactual::selective::UnitEnvelope [auto]
 impl core::marker::Freeze for antecedent_counterfactual::selective::UnitSpread [auto]
+impl core::marker::Freeze for antecedent_counterfactual::selective::UnsupportedRow [auto]
 impl core::marker::Freeze for antecedent_counterfactual::selective::WorkCounters [auto]
 impl core::marker::Freeze for antecedent_counterfactual::selective::WorldAtom [auto]
 impl core::marker::Freeze for antecedent_counterfactual::selective::WorldRoute [auto]
@@ -629,6 +639,7 @@ impl core::marker::Send for antecedent_counterfactual::selective::TemporalExecut
 impl core::marker::Send for antecedent_counterfactual::selective::UnitAnswer [auto]
 impl core::marker::Send for antecedent_counterfactual::selective::UnitEnvelope [auto]
 impl core::marker::Send for antecedent_counterfactual::selective::UnitSpread [auto]
+impl core::marker::Send for antecedent_counterfactual::selective::UnsupportedRow [auto]
 impl core::marker::Send for antecedent_counterfactual::selective::WorkCounters [auto]
 impl core::marker::Send for antecedent_counterfactual::selective::WorldAtom [auto]
 impl core::marker::Send for antecedent_counterfactual::selective::WorldRoute [auto]
@@ -726,6 +737,7 @@ impl core::marker::StructuralPartialEq for antecedent_counterfactual::selective:
 impl core::marker::StructuralPartialEq for antecedent_counterfactual::selective::UnitAnswer
 impl core::marker::StructuralPartialEq for antecedent_counterfactual::selective::UnitEnvelope
 impl core::marker::StructuralPartialEq for antecedent_counterfactual::selective::UnitSpread
+impl core::marker::StructuralPartialEq for antecedent_counterfactual::selective::UnsupportedRow
 impl core::marker::StructuralPartialEq for antecedent_counterfactual::selective::WorkCounters
 impl core::marker::StructuralPartialEq for antecedent_counterfactual::selective::WorldAtom
 impl core::marker::StructuralPartialEq for antecedent_counterfactual::selective::WorldRoute
@@ -832,6 +844,7 @@ impl core::marker::Sync for antecedent_counterfactual::selective::TemporalExecut
 impl core::marker::Sync for antecedent_counterfactual::selective::UnitAnswer [auto]
 impl core::marker::Sync for antecedent_counterfactual::selective::UnitEnvelope [auto]
 impl core::marker::Sync for antecedent_counterfactual::selective::UnitSpread [auto]
+impl core::marker::Sync for antecedent_counterfactual::selective::UnsupportedRow [auto]
 impl core::marker::Sync for antecedent_counterfactual::selective::WorkCounters [auto]
 impl core::marker::Sync for antecedent_counterfactual::selective::WorldAtom [auto]
 impl core::marker::Sync for antecedent_counterfactual::selective::WorldRoute [auto]
@@ -939,6 +952,7 @@ impl core::marker::Unpin for antecedent_counterfactual::selective::TemporalExecu
 impl core::marker::Unpin for antecedent_counterfactual::selective::UnitAnswer [auto]
 impl core::marker::Unpin for antecedent_counterfactual::selective::UnitEnvelope [auto]
 impl core::marker::Unpin for antecedent_counterfactual::selective::UnitSpread [auto]
+impl core::marker::Unpin for antecedent_counterfactual::selective::UnsupportedRow [auto]
 impl core::marker::Unpin for antecedent_counterfactual::selective::WorkCounters [auto]
 impl core::marker::Unpin for antecedent_counterfactual::selective::WorldAtom [auto]
 impl core::marker::Unpin for antecedent_counterfactual::selective::WorldRoute [auto]
@@ -1045,6 +1059,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_counterfactual::sele
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_counterfactual::selective::UnitAnswer [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_counterfactual::selective::UnitEnvelope [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_counterfactual::selective::UnitSpread [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_counterfactual::selective::UnsupportedRow [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_counterfactual::selective::WorkCounters [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_counterfactual::selective::WorldAtom [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_counterfactual::selective::WorldRoute [auto]
@@ -1151,6 +1166,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_counterfactual::selecti
 impl core::panic::unwind_safe::UnwindSafe for antecedent_counterfactual::selective::UnitAnswer [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_counterfactual::selective::UnitEnvelope [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_counterfactual::selective::UnitSpread [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_counterfactual::selective::UnsupportedRow [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_counterfactual::selective::WorkCounters [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_counterfactual::selective::WorldAtom [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_counterfactual::selective::WorldRoute [auto]
@@ -1232,6 +1248,7 @@ impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_counterfactual::Nes
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_counterfactual::selective::finite_scm::CompiledScm<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_counterfactual::transported_path_specific::TransportedPathSpecificInput<'a> [auto]
 pub const <antecedent_counterfactual::selective::ExecutionStage>::ALL: [antecedent_counterfactual::selective::ExecutionStage; 5]
+pub const <antecedent_counterfactual::selective::UnsupportedRow>::ALL: [Self; 6]
 pub const <antecedent_counterfactual::selective::whole_path_uncertainty::UncertaintySource>::ALL: [antecedent_counterfactual::selective::whole_path_uncertainty::UncertaintySource; 4]
 pub const <antecedent_counterfactual::temporal_cross_world::TemporalNode>::ALL: [antecedent_counterfactual::temporal_cross_world::TemporalNode; 5]
 pub const antecedent_counterfactual::RANK_PRESERVING_ASSUMPTION: &str
@@ -1689,6 +1706,9 @@ pub fn <antecedent_counterfactual::selective::TemporalExecutor>::fn execute(&mut
 pub fn <antecedent_counterfactual::selective::TemporalExecutor>::fn new() -> Self
 pub fn <antecedent_counterfactual::selective::TemporalExecutor>::fn retained_len(&self) -> usize
 pub fn <antecedent_counterfactual::selective::TemporalExecutor>::fn with_max_retained(max_retained: usize) -> Self
+pub fn <antecedent_counterfactual::selective::UnsupportedRow>::const fn row(self) -> antecedent_counterfactual::selective::MatrixRow
+pub fn <antecedent_counterfactual::selective::UnsupportedRow>::fn refusal(self) -> antecedent_counterfactual::selective::MatrixRefusal
+pub fn <antecedent_counterfactual::selective::UnsupportedRow>::fn refuses(self, request: &antecedent_counterfactual::selective::MatrixRequest) -> bool
 pub fn <antecedent_counterfactual::selective::WorkCounters>::fn since(self, earlier: Self) -> Self
 pub fn <antecedent_counterfactual::selective::finite_scm::CompiledScm<'_>>::fn decode(&self, joint: usize) -> alloc::vec::Vec<usize>
 pub fn <antecedent_counterfactual::selective::finite_scm::CompiledScm<'_>>::fn enumerable(&self) -> bool
@@ -1902,6 +1922,7 @@ pub use antecedent_counterfactual::selective::matrix::MatrixRow = antecedent_cou
 pub use antecedent_counterfactual::selective::matrix::ModelClass = antecedent_counterfactual::selective::ModelClass
 pub use antecedent_counterfactual::selective::matrix::PopulationKind = antecedent_counterfactual::selective::PopulationKind
 pub use antecedent_counterfactual::selective::matrix::QuantityClass = antecedent_counterfactual::selective::QuantityClass
+pub use antecedent_counterfactual::selective::matrix::UnsupportedRow = antecedent_counterfactual::selective::UnsupportedRow
 pub use antecedent_counterfactual::selective::matrix::decide = antecedent_counterfactual::selective::decide
 pub use antecedent_counterfactual::selective::refusal::CrossWorldExecutionError = antecedent_counterfactual::selective::CrossWorldExecutionError
 pub use antecedent_counterfactual::selective::refusal::CrossWorldRefusal = antecedent_counterfactual::selective::CrossWorldRefusal
@@ -1975,6 +1996,12 @@ pub variant antecedent_counterfactual::selective::QuantityClass::TransportedCros
 pub variant antecedent_counterfactual::selective::StageStatus::Computed
 pub variant antecedent_counterfactual::selective::StageStatus::Declared
 pub variant antecedent_counterfactual::selective::StageStatus::Reused
+pub variant antecedent_counterfactual::selective::UnsupportedRow::FitFromData
+pub variant antecedent_counterfactual::selective::UnsupportedRow::IncompatibleHistory
+pub variant antecedent_counterfactual::selective::UnsupportedRow::NonparametricAdmg
+pub variant antecedent_counterfactual::selective::UnsupportedRow::SemiMarkovian
+pub variant antecedent_counterfactual::selective::UnsupportedRow::SoftIntervention
+pub variant antecedent_counterfactual::selective::UnsupportedRow::TransportedCrossWorld
 pub variant antecedent_counterfactual::selective::whole_path_uncertainty::SourceTreatment::Exact { observed_weight_defect: f64 }
 pub variant antecedent_counterfactual::selective::whole_path_uncertainty::SourceTreatment::NotApplicable(&'static str)
 pub variant antecedent_counterfactual::selective::whole_path_uncertainty::SourceTreatment::Premise

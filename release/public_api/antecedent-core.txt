@@ -7921,6 +7921,18 @@ pub const antecedent_core::reason_details::adaptive_inference::WRONG_CONTRACT: &
 pub const antecedent_core::reason_details::adaptive_policy_search::HELD_OUT_UNSUPPORTED: &str
 pub const antecedent_core::reason_details::adaptive_policy_search::IDENTIFICATION_UNSUPPORTED: &str
 pub const antecedent_core::reason_details::adaptive_policy_search::UNOBSERVED_FEATURE: &str
+pub const antecedent_core::reason_details::adaptive_procedure::ADAPTIVE_ASSIGNMENT_ON_CHOICE: &str
+pub const antecedent_core::reason_details::adaptive_procedure::BATCHED_ASSIGNMENT: &str
+pub const antecedent_core::reason_details::adaptive_procedure::CONTEXTUAL_ASSIGNMENT: &str
+pub const antecedent_core::reason_details::adaptive_procedure::CONTINUOUS_MONITORING: &str
+pub const antecedent_core::reason_details::adaptive_procedure::DECISION_RULE_UNDER_ALPHA_SPENDING: &str
+pub const antecedent_core::reason_details::adaptive_procedure::FUTILITY_BOUNDARIES: &str
+pub const antecedent_core::reason_details::adaptive_procedure::HIERARCHICAL_OUTCOME: &str
+pub const antecedent_core::reason_details::adaptive_procedure::LOOKS_WITHOUT_STOPPING_RULE: &str
+pub const antecedent_core::reason_details::adaptive_procedure::PAIRING_NOT_SUPPORTED: &str
+pub const antecedent_core::reason_details::adaptive_procedure::RESOURCE_STOPPING: &str
+pub const antecedent_core::reason_details::adaptive_procedure::STOPPING_RULE_WITHOUT_LOOKS: &str
+pub const antecedent_core::reason_details::adaptive_procedure::UPPER_CONFIDENCE_BOUND: &str
 pub const antecedent_core::reason_details::adaptive_transport::ARMS: &str
 pub const antecedent_core::reason_details::adaptive_transport::ASSIGNMENT_BELOW_FLOOR: &str
 pub const antecedent_core::reason_details::adaptive_transport::ASSIGNMENT_MONITORING_CONTRACT_MISSING: &str
@@ -13655,6 +13667,7 @@ pub mod antecedent_core::reason_details
 pub mod antecedent_core::reason_details::accepted_preferences
 pub mod antecedent_core::reason_details::adaptive_inference
 pub mod antecedent_core::reason_details::adaptive_policy_search
+pub mod antecedent_core::reason_details::adaptive_procedure
 pub mod antecedent_core::reason_details::adaptive_transport
 pub mod antecedent_core::reason_details::admg_conditional_posterior
 pub mod antecedent_core::reason_details::admg_transport

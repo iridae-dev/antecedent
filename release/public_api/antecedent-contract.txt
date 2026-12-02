@@ -39,6 +39,8 @@
 #[non_exhaustive] pub enum antecedent_contract::adaptive_design::InferenceParadigm
 #[non_exhaustive] pub enum antecedent_contract::adaptive_design::MonitoringStrategy
 #[non_exhaustive] pub enum antecedent_contract::adaptive_design::OutcomeStructure
+#[non_exhaustive] pub enum antecedent_contract::adaptive_design::ProcedureComponent
+#[non_exhaustive] pub enum antecedent_contract::adaptive_design::ProcedureRefusal
 #[non_exhaustive] pub enum antecedent_contract::adaptive_design::SpendingKind
 #[non_exhaustive] pub enum antecedent_contract::adaptive_design::StoppingRuleKind
 #[non_exhaustive] pub enum antecedent_contract::adaptive_design::StoppingSpec
@@ -113,6 +115,7 @@
 #[non_exhaustive] pub struct antecedent_contract::TransformationReport
 #[non_exhaustive] pub struct antecedent_contract::UncertaintyComponent
 #[non_exhaustive] pub struct antecedent_contract::UncertaintySlot
+#[non_exhaustive] pub struct antecedent_contract::adaptive_design::AdaptiveAnalyzer
 #[non_exhaustive] pub struct antecedent_contract::bridge::BridgedClaim
 #[non_exhaustive] pub struct antecedent_contract::bridge::BridgedDistributionClaim
 impl antecedent_core::refusal::Refused for antecedent_contract::ChainRefusal
@@ -314,6 +317,7 @@ impl core::clone::Clone for antecedent_contract::VerificationProbeKind
 impl core::clone::Clone for antecedent_contract::VerifiedContractKind
 impl core::clone::Clone for antecedent_contract::VerifiedRequest
 impl core::clone::Clone for antecedent_contract::WorldTime
+impl core::clone::Clone for antecedent_contract::adaptive_design::AdaptiveAnalyzer
 impl core::clone::Clone for antecedent_contract::adaptive_design::AdaptiveContractError
 impl core::clone::Clone for antecedent_contract::adaptive_design::AdaptiveDesignContract
 impl core::clone::Clone for antecedent_contract::adaptive_design::AdaptiveDesignDeclaration
@@ -335,6 +339,8 @@ impl core::clone::Clone for antecedent_contract::adaptive_design::OutcomeAvailab
 impl core::clone::Clone for antecedent_contract::adaptive_design::OutcomeStructure
 impl core::clone::Clone for antecedent_contract::adaptive_design::PolicyEpoch
 impl core::clone::Clone for antecedent_contract::adaptive_design::ProcedureCell
+impl core::clone::Clone for antecedent_contract::adaptive_design::ProcedureComponent
+impl core::clone::Clone for antecedent_contract::adaptive_design::ProcedureRefusal
 impl core::clone::Clone for antecedent_contract::adaptive_design::RetainedChoiceProof
 impl core::clone::Clone for antecedent_contract::adaptive_design::RetainedChoiceSource
 impl core::clone::Clone for antecedent_contract::adaptive_design::RouteAuthorization
@@ -698,6 +704,7 @@ impl core::cmp::Eq for antecedent_contract::UtilityMonotonicity
 impl core::cmp::Eq for antecedent_contract::VerificationProbeKind
 impl core::cmp::Eq for antecedent_contract::VerifiedContractKind
 impl core::cmp::Eq for antecedent_contract::WorldTime
+impl core::cmp::Eq for antecedent_contract::adaptive_design::AdaptiveAnalyzer
 impl core::cmp::Eq for antecedent_contract::adaptive_design::AssignmentFamily
 impl core::cmp::Eq for antecedent_contract::adaptive_design::BoundarySidedness
 impl core::cmp::Eq for antecedent_contract::adaptive_design::CellStatus
@@ -710,6 +717,8 @@ impl core::cmp::Eq for antecedent_contract::adaptive_design::OutcomeAvailability
 impl core::cmp::Eq for antecedent_contract::adaptive_design::OutcomeStructure
 impl core::cmp::Eq for antecedent_contract::adaptive_design::PolicyEpoch
 impl core::cmp::Eq for antecedent_contract::adaptive_design::ProcedureCell
+impl core::cmp::Eq for antecedent_contract::adaptive_design::ProcedureComponent
+impl core::cmp::Eq for antecedent_contract::adaptive_design::ProcedureRefusal
 impl core::cmp::Eq for antecedent_contract::adaptive_design::RetainedChoiceProof
 impl core::cmp::Eq for antecedent_contract::adaptive_design::RouteAuthorization
 impl core::cmp::Eq for antecedent_contract::adaptive_design::SpendingKind
@@ -1116,6 +1125,7 @@ impl core::cmp::PartialEq for antecedent_contract::VerificationProbeKind
 impl core::cmp::PartialEq for antecedent_contract::VerifiedContractKind
 impl core::cmp::PartialEq for antecedent_contract::VerifiedRequest
 impl core::cmp::PartialEq for antecedent_contract::WorldTime
+impl core::cmp::PartialEq for antecedent_contract::adaptive_design::AdaptiveAnalyzer
 impl core::cmp::PartialEq for antecedent_contract::adaptive_design::AdaptiveContractError
 impl core::cmp::PartialEq for antecedent_contract::adaptive_design::AdaptiveDesignContract
 impl core::cmp::PartialEq for antecedent_contract::adaptive_design::AdaptiveDesignDeclaration
@@ -1134,6 +1144,8 @@ impl core::cmp::PartialEq for antecedent_contract::adaptive_design::OutcomeAvail
 impl core::cmp::PartialEq for antecedent_contract::adaptive_design::OutcomeStructure
 impl core::cmp::PartialEq for antecedent_contract::adaptive_design::PolicyEpoch
 impl core::cmp::PartialEq for antecedent_contract::adaptive_design::ProcedureCell
+impl core::cmp::PartialEq for antecedent_contract::adaptive_design::ProcedureComponent
+impl core::cmp::PartialEq for antecedent_contract::adaptive_design::ProcedureRefusal
 impl core::cmp::PartialEq for antecedent_contract::adaptive_design::RetainedChoiceProof
 impl core::cmp::PartialEq for antecedent_contract::adaptive_design::RetainedChoiceSource
 impl core::cmp::PartialEq for antecedent_contract::adaptive_design::RouteAuthorization
@@ -1633,6 +1645,7 @@ impl core::fmt::Debug for antecedent_contract::VerificationProbeKind
 impl core::fmt::Debug for antecedent_contract::VerifiedContractKind
 impl core::fmt::Debug for antecedent_contract::VerifiedRequest
 impl core::fmt::Debug for antecedent_contract::WorldTime
+impl core::fmt::Debug for antecedent_contract::adaptive_design::AdaptiveAnalyzer
 impl core::fmt::Debug for antecedent_contract::adaptive_design::AdaptiveContractError
 impl core::fmt::Debug for antecedent_contract::adaptive_design::AdaptiveDesignContract
 impl core::fmt::Debug for antecedent_contract::adaptive_design::AdaptiveDesignDeclaration
@@ -1654,6 +1667,8 @@ impl core::fmt::Debug for antecedent_contract::adaptive_design::OutcomeAvailabil
 impl core::fmt::Debug for antecedent_contract::adaptive_design::OutcomeStructure
 impl core::fmt::Debug for antecedent_contract::adaptive_design::PolicyEpoch
 impl core::fmt::Debug for antecedent_contract::adaptive_design::ProcedureCell
+impl core::fmt::Debug for antecedent_contract::adaptive_design::ProcedureComponent
+impl core::fmt::Debug for antecedent_contract::adaptive_design::ProcedureRefusal
 impl core::fmt::Debug for antecedent_contract::adaptive_design::RetainedChoiceProof
 impl core::fmt::Debug for antecedent_contract::adaptive_design::RetainedChoiceSource
 impl core::fmt::Debug for antecedent_contract::adaptive_design::RouteAuthorization
@@ -1972,6 +1987,8 @@ impl core::hash::Hash for antecedent_contract::adaptive_design::InferenceParadig
 impl core::hash::Hash for antecedent_contract::adaptive_design::MonitoringStrategy
 impl core::hash::Hash for antecedent_contract::adaptive_design::OutcomeStructure
 impl core::hash::Hash for antecedent_contract::adaptive_design::ProcedureCell
+impl core::hash::Hash for antecedent_contract::adaptive_design::ProcedureComponent
+impl core::hash::Hash for antecedent_contract::adaptive_design::ProcedureRefusal
 impl core::hash::Hash for antecedent_contract::adaptive_design::SpendingKind
 impl core::hash::Hash for antecedent_contract::adaptive_design::StoppingRuleKind
 impl core::hash::Hash for antecedent_contract::bridge::AssumptionKind
@@ -2106,6 +2123,7 @@ impl core::marker::Copy for antecedent_contract::UtilityMonotonicity
 impl core::marker::Copy for antecedent_contract::VerificationProbe
 impl core::marker::Copy for antecedent_contract::VerificationProbeKind
 impl core::marker::Copy for antecedent_contract::VerifiedContractKind
+impl core::marker::Copy for antecedent_contract::adaptive_design::AdaptiveAnalyzer
 impl core::marker::Copy for antecedent_contract::adaptive_design::AssignmentFamily
 impl core::marker::Copy for antecedent_contract::adaptive_design::BoundarySidedness
 impl core::marker::Copy for antecedent_contract::adaptive_design::CellStatus
@@ -2117,6 +2135,8 @@ impl core::marker::Copy for antecedent_contract::adaptive_design::MonitoringStra
 impl core::marker::Copy for antecedent_contract::adaptive_design::OutcomeStructure
 impl core::marker::Copy for antecedent_contract::adaptive_design::PolicyEpoch
 impl core::marker::Copy for antecedent_contract::adaptive_design::ProcedureCell
+impl core::marker::Copy for antecedent_contract::adaptive_design::ProcedureComponent
+impl core::marker::Copy for antecedent_contract::adaptive_design::ProcedureRefusal
 impl core::marker::Copy for antecedent_contract::adaptive_design::RouteAuthorization
 impl core::marker::Copy for antecedent_contract::adaptive_design::SpendingKind
 impl core::marker::Copy for antecedent_contract::adaptive_design::StoppingRuleDeclaration
@@ -2397,6 +2417,7 @@ impl core::marker::Freeze for antecedent_contract::VerificationProbeKind [auto]
 impl core::marker::Freeze for antecedent_contract::VerifiedContractKind [auto]
 impl core::marker::Freeze for antecedent_contract::VerifiedRequest [auto]
 impl core::marker::Freeze for antecedent_contract::WorldTime [auto]
+impl core::marker::Freeze for antecedent_contract::adaptive_design::AdaptiveAnalyzer [auto]
 impl core::marker::Freeze for antecedent_contract::adaptive_design::AdaptiveContractError [auto]
 impl core::marker::Freeze for antecedent_contract::adaptive_design::AdaptiveDesignContract [auto]
 impl core::marker::Freeze for antecedent_contract::adaptive_design::AdaptiveDesignDeclaration [auto]
@@ -2418,6 +2439,8 @@ impl core::marker::Freeze for antecedent_contract::adaptive_design::OutcomeAvail
 impl core::marker::Freeze for antecedent_contract::adaptive_design::OutcomeStructure [auto]
 impl core::marker::Freeze for antecedent_contract::adaptive_design::PolicyEpoch [auto]
 impl core::marker::Freeze for antecedent_contract::adaptive_design::ProcedureCell [auto]
+impl core::marker::Freeze for antecedent_contract::adaptive_design::ProcedureComponent [auto]
+impl core::marker::Freeze for antecedent_contract::adaptive_design::ProcedureRefusal [auto]
 impl core::marker::Freeze for antecedent_contract::adaptive_design::RetainedChoiceProof [auto]
 impl core::marker::Freeze for antecedent_contract::adaptive_design::RetainedChoiceSource [auto]
 impl core::marker::Freeze for antecedent_contract::adaptive_design::RouteAuthorization [auto]
@@ -2826,6 +2849,7 @@ impl core::marker::Send for antecedent_contract::VerificationProbeKind [auto]
 impl core::marker::Send for antecedent_contract::VerifiedContractKind [auto]
 impl core::marker::Send for antecedent_contract::VerifiedRequest [auto]
 impl core::marker::Send for antecedent_contract::WorldTime [auto]
+impl core::marker::Send for antecedent_contract::adaptive_design::AdaptiveAnalyzer [auto]
 impl core::marker::Send for antecedent_contract::adaptive_design::AdaptiveContractError [auto]
 impl core::marker::Send for antecedent_contract::adaptive_design::AdaptiveDesignContract [auto]
 impl core::marker::Send for antecedent_contract::adaptive_design::AdaptiveDesignDeclaration [auto]
@@ -2847,6 +2871,8 @@ impl core::marker::Send for antecedent_contract::adaptive_design::OutcomeAvailab
 impl core::marker::Send for antecedent_contract::adaptive_design::OutcomeStructure [auto]
 impl core::marker::Send for antecedent_contract::adaptive_design::PolicyEpoch [auto]
 impl core::marker::Send for antecedent_contract::adaptive_design::ProcedureCell [auto]
+impl core::marker::Send for antecedent_contract::adaptive_design::ProcedureComponent [auto]
+impl core::marker::Send for antecedent_contract::adaptive_design::ProcedureRefusal [auto]
 impl core::marker::Send for antecedent_contract::adaptive_design::RetainedChoiceProof [auto]
 impl core::marker::Send for antecedent_contract::adaptive_design::RetainedChoiceSource [auto]
 impl core::marker::Send for antecedent_contract::adaptive_design::RouteAuthorization [auto]
@@ -3254,6 +3280,7 @@ impl core::marker::StructuralPartialEq for antecedent_contract::VerificationProb
 impl core::marker::StructuralPartialEq for antecedent_contract::VerifiedContractKind
 impl core::marker::StructuralPartialEq for antecedent_contract::VerifiedRequest
 impl core::marker::StructuralPartialEq for antecedent_contract::WorldTime
+impl core::marker::StructuralPartialEq for antecedent_contract::adaptive_design::AdaptiveAnalyzer
 impl core::marker::StructuralPartialEq for antecedent_contract::adaptive_design::AdaptiveContractError
 impl core::marker::StructuralPartialEq for antecedent_contract::adaptive_design::AdaptiveDesignContract
 impl core::marker::StructuralPartialEq for antecedent_contract::adaptive_design::AdaptiveDesignDeclaration
@@ -3272,6 +3299,8 @@ impl core::marker::StructuralPartialEq for antecedent_contract::adaptive_design:
 impl core::marker::StructuralPartialEq for antecedent_contract::adaptive_design::OutcomeStructure
 impl core::marker::StructuralPartialEq for antecedent_contract::adaptive_design::PolicyEpoch
 impl core::marker::StructuralPartialEq for antecedent_contract::adaptive_design::ProcedureCell
+impl core::marker::StructuralPartialEq for antecedent_contract::adaptive_design::ProcedureComponent
+impl core::marker::StructuralPartialEq for antecedent_contract::adaptive_design::ProcedureRefusal
 impl core::marker::StructuralPartialEq for antecedent_contract::adaptive_design::RetainedChoiceProof
 impl core::marker::StructuralPartialEq for antecedent_contract::adaptive_design::RetainedChoiceSource
 impl core::marker::StructuralPartialEq for antecedent_contract::adaptive_design::RouteAuthorization
@@ -3676,6 +3705,7 @@ impl core::marker::Sync for antecedent_contract::VerificationProbeKind [auto]
 impl core::marker::Sync for antecedent_contract::VerifiedContractKind [auto]
 impl core::marker::Sync for antecedent_contract::VerifiedRequest [auto]
 impl core::marker::Sync for antecedent_contract::WorldTime [auto]
+impl core::marker::Sync for antecedent_contract::adaptive_design::AdaptiveAnalyzer [auto]
 impl core::marker::Sync for antecedent_contract::adaptive_design::AdaptiveContractError [auto]
 impl core::marker::Sync for antecedent_contract::adaptive_design::AdaptiveDesignContract [auto]
 impl core::marker::Sync for antecedent_contract::adaptive_design::AdaptiveDesignDeclaration [auto]
@@ -3697,6 +3727,8 @@ impl core::marker::Sync for antecedent_contract::adaptive_design::OutcomeAvailab
 impl core::marker::Sync for antecedent_contract::adaptive_design::OutcomeStructure [auto]
 impl core::marker::Sync for antecedent_contract::adaptive_design::PolicyEpoch [auto]
 impl core::marker::Sync for antecedent_contract::adaptive_design::ProcedureCell [auto]
+impl core::marker::Sync for antecedent_contract::adaptive_design::ProcedureComponent [auto]
+impl core::marker::Sync for antecedent_contract::adaptive_design::ProcedureRefusal [auto]
 impl core::marker::Sync for antecedent_contract::adaptive_design::RetainedChoiceProof [auto]
 impl core::marker::Sync for antecedent_contract::adaptive_design::RetainedChoiceSource [auto]
 impl core::marker::Sync for antecedent_contract::adaptive_design::RouteAuthorization [auto]
@@ -4105,6 +4137,7 @@ impl core::marker::Unpin for antecedent_contract::VerificationProbeKind [auto]
 impl core::marker::Unpin for antecedent_contract::VerifiedContractKind [auto]
 impl core::marker::Unpin for antecedent_contract::VerifiedRequest [auto]
 impl core::marker::Unpin for antecedent_contract::WorldTime [auto]
+impl core::marker::Unpin for antecedent_contract::adaptive_design::AdaptiveAnalyzer [auto]
 impl core::marker::Unpin for antecedent_contract::adaptive_design::AdaptiveContractError [auto]
 impl core::marker::Unpin for antecedent_contract::adaptive_design::AdaptiveDesignContract [auto]
 impl core::marker::Unpin for antecedent_contract::adaptive_design::AdaptiveDesignDeclaration [auto]
@@ -4126,6 +4159,8 @@ impl core::marker::Unpin for antecedent_contract::adaptive_design::OutcomeAvaila
 impl core::marker::Unpin for antecedent_contract::adaptive_design::OutcomeStructure [auto]
 impl core::marker::Unpin for antecedent_contract::adaptive_design::PolicyEpoch [auto]
 impl core::marker::Unpin for antecedent_contract::adaptive_design::ProcedureCell [auto]
+impl core::marker::Unpin for antecedent_contract::adaptive_design::ProcedureComponent [auto]
+impl core::marker::Unpin for antecedent_contract::adaptive_design::ProcedureRefusal [auto]
 impl core::marker::Unpin for antecedent_contract::adaptive_design::RetainedChoiceProof [auto]
 impl core::marker::Unpin for antecedent_contract::adaptive_design::RetainedChoiceSource [auto]
 impl core::marker::Unpin for antecedent_contract::adaptive_design::RouteAuthorization [auto]
@@ -4534,6 +4569,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::Verificati
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::VerifiedContractKind [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::VerifiedRequest [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::WorldTime [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::adaptive_design::AdaptiveAnalyzer [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::adaptive_design::AdaptiveContractError [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::adaptive_design::AdaptiveDesignContract [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::adaptive_design::AdaptiveDesignDeclaration [auto]
@@ -4555,6 +4591,8 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::adaptive_d
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::adaptive_design::OutcomeStructure [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::adaptive_design::PolicyEpoch [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::adaptive_design::ProcedureCell [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::adaptive_design::ProcedureComponent [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::adaptive_design::ProcedureRefusal [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::adaptive_design::RetainedChoiceProof [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::adaptive_design::RetainedChoiceSource [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_contract::adaptive_design::RouteAuthorization [auto]
@@ -4963,6 +5001,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::VerificationP
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::VerifiedContractKind [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::VerifiedRequest [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::WorldTime [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::adaptive_design::AdaptiveAnalyzer [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::adaptive_design::AdaptiveContractError [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::adaptive_design::AdaptiveDesignContract [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::adaptive_design::AdaptiveDesignDeclaration [auto]
@@ -4984,6 +5023,8 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::adaptive_desi
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::adaptive_design::OutcomeStructure [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::adaptive_design::PolicyEpoch [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::adaptive_design::ProcedureCell [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::adaptive_design::ProcedureComponent [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::adaptive_design::ProcedureRefusal [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::adaptive_design::RetainedChoiceProof [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::adaptive_design::RetainedChoiceSource [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_contract::adaptive_design::RouteAuthorization [auto]
@@ -5392,14 +5433,27 @@ pub const antecedent_contract::POINT_ONLY_LABEL: &str
 pub const antecedent_contract::UNCALIBRATED_SPREAD_LABEL: &str
 pub const antecedent_contract::UNREPRESENTABLE_ASSUMPTION_FAMILY: &str
 pub const antecedent_contract::VERSION: &str
+pub const antecedent_contract::adaptive_design::ADAPTIVE_ANALYZERS: &[antecedent_contract::adaptive_design::AdaptiveAnalyzer]
 pub const antecedent_contract::adaptive_design::ADAPTIVE_DESIGN_VERSION: u64
+pub const antecedent_contract::adaptive_design::ADAPTIVE_WEIGHTING: antecedent_contract::adaptive_design::AdaptiveAnalyzer
+pub const antecedent_contract::adaptive_design::ARM_CONFIDENCE_SEQUENCE: antecedent_contract::adaptive_design::AdaptiveAnalyzer
+pub const antecedent_contract::adaptive_design::BETA_BERNOULLI_POSTERIOR: antecedent_contract::adaptive_design::AdaptiveAnalyzer
 pub const antecedent_contract::adaptive_design::CHOICE_DESIGN_VERSION: u64
+pub const antecedent_contract::adaptive_design::CHOICE_POSTERIOR: antecedent_contract::adaptive_design::AdaptiveAnalyzer
+pub const antecedent_contract::adaptive_design::CHOICE_STOPPING: antecedent_contract::adaptive_design::AdaptiveAnalyzer
+pub const antecedent_contract::adaptive_design::FIXED_SAMPLE: antecedent_contract::adaptive_design::AdaptiveAnalyzer
+pub const antecedent_contract::adaptive_design::GROUP_SEQUENTIAL: antecedent_contract::adaptive_design::AdaptiveAnalyzer
+pub const antecedent_contract::adaptive_design::HIERARCHICAL_CHOICE_POSTERIOR: antecedent_contract::adaptive_design::AdaptiveAnalyzer
+pub const antecedent_contract::adaptive_design::HIERARCHICAL_CHOICE_STOPPING: antecedent_contract::adaptive_design::AdaptiveAnalyzer
 pub const antecedent_contract::adaptive_design::INTERIM_REUSE_STAGE: &str
 pub const antecedent_contract::adaptive_design::MAX_CHOICES_PER_RESPONDENT: u32
 pub const antecedent_contract::adaptive_design::MAX_CHOICE_CONTRACT_OPTIONS: usize
 pub const antecedent_contract::adaptive_design::MAX_CHOICE_RESPONDENTS: usize
 pub const antecedent_contract::adaptive_design::MAX_CHOICE_SOURCES: usize
 pub const antecedent_contract::adaptive_design::MAX_CONTRACT_UNITS: usize
+pub const antecedent_contract::adaptive_design::PARTICIPANT_PROCEDURE: antecedent_contract::adaptive_design::AdaptiveAnalyzer
+pub const antecedent_contract::adaptive_design::POSTERIOR_EXPECTED_LOSS_STOPPING: antecedent_contract::adaptive_design::AdaptiveAnalyzer
+pub const antecedent_contract::adaptive_design::REPEATED_MEASURES_WEIGHTING: antecedent_contract::adaptive_design::AdaptiveAnalyzer
 pub const antecedent_contract::bridge::BRIDGE_CLAIM_IDENTITY_VERSION: u64
 pub const antecedent_contract::bridge::BRIDGE_IDENTITY_VERSION: u64
 pub const antecedent_contract::bridge::BRIDGE_SOURCE_PORT: &str
@@ -6081,6 +6135,11 @@ pub field antecedent_contract::WorldPointParent::claim: &'a antecedent_contract:
 pub field antecedent_contract::WorldPointParent::target: &'a antecedent_core::scientific_target::identity::ScientificTarget
 pub field antecedent_contract::WorldTime::time_id: alloc::sync::Arc<str>
 pub field antecedent_contract::WorldTime::world_id: alloc::sync::Arc<str>
+pub field antecedent_contract::adaptive_design::AdaptiveAnalyzer::assignments: &'static [antecedent_contract::adaptive_design::AssignmentFamily]
+pub field antecedent_contract::adaptive_design::AdaptiveAnalyzer::looks: &'static [(antecedent_contract::adaptive_design::MonitoringStrategy, antecedent_contract::adaptive_design::StoppingRuleKind)]
+pub field antecedent_contract::adaptive_design::AdaptiveAnalyzer::name: &'static str
+pub field antecedent_contract::adaptive_design::AdaptiveAnalyzer::outcomes: &'static [antecedent_contract::adaptive_design::OutcomeStructure]
+pub field antecedent_contract::adaptive_design::AdaptiveAnalyzer::paradigms: &'static [antecedent_contract::adaptive_design::InferenceParadigm]
 pub field antecedent_contract::adaptive_design::AdaptiveContractError::refusals: alloc::vec::Vec<antecedent_contract::ExternalRefusal>
 pub field antecedent_contract::adaptive_design::AdaptiveDesignDeclaration::arm_labels: alloc::vec::Vec<alloc::string::String>
 pub field antecedent_contract::adaptive_design::AdaptiveDesignDeclaration::assigned_arm: alloc::vec::Vec<u32>
@@ -7003,6 +7062,8 @@ pub fn <antecedent_contract::VerifiedRequest>::fn contract_digest(&self) -> &str
 pub fn <antecedent_contract::VerifiedRequest>::fn from_parts(identity: antecedent_contract::ProviderObjectIdentity, kind: antecedent_contract::VerifiedContractKind, contract_digest: alloc::string::String, probes: alloc::vec::Vec<antecedent_contract::VerificationProbe>) -> core::result::Result<Self, antecedent_contract::ExternalVerificationError>
 pub fn <antecedent_contract::VerifiedRequest>::fn identity(&self) -> &antecedent_contract::ProviderObjectIdentity
 pub fn <antecedent_contract::VerifiedRequest>::fn probes(&self) -> &[antecedent_contract::VerificationProbe]
+pub fn <antecedent_contract::adaptive_design::AdaptiveAnalyzer>::fn handles(&self, cell: &antecedent_contract::adaptive_design::ProcedureCell) -> bool
+pub fn <antecedent_contract::adaptive_design::AdaptiveAnalyzer>::fn serves(&self, cell: &antecedent_contract::adaptive_design::ProcedureCell, paradigm: antecedent_contract::adaptive_design::InferenceParadigm) -> bool
 pub fn <antecedent_contract::adaptive_design::AdaptiveContractError>::fn details(&self) -> alloc::vec::Vec<&str>
 pub fn <antecedent_contract::adaptive_design::AdaptiveDesignContract>::const fn cell(&self) -> antecedent_contract::adaptive_design::ProcedureCell
 pub fn <antecedent_contract::adaptive_design::AdaptiveDesignContract>::const fn declaration(&self) -> &antecedent_contract::adaptive_design::AdaptiveDesignDeclaration
@@ -7045,6 +7106,12 @@ pub fn <antecedent_contract::adaptive_design::OutcomeStructure>::const fn as_str
 pub fn <antecedent_contract::adaptive_design::OutcomeStructure>::fn from_name(name: &str) -> core::option::Option<Self>
 pub fn <antecedent_contract::adaptive_design::ProcedureCell>::const fn is_adaptive(&self) -> bool
 pub fn <antecedent_contract::adaptive_design::ProcedureCell>::fn identifier(&self) -> alloc::string::String
+pub fn <antecedent_contract::adaptive_design::ProcedureComponent>::const fn of(cell: &antecedent_contract::adaptive_design::ProcedureCell) -> [Self; 4]
+pub fn <antecedent_contract::adaptive_design::ProcedureComponent>::fn is_delivered(self) -> bool
+pub fn <antecedent_contract::adaptive_design::ProcedureRefusal>::const fn detail(self) -> &'static str
+pub fn <antecedent_contract::adaptive_design::ProcedureRefusal>::fn owner(self) -> core::option::Option<&'static str>
+pub fn <antecedent_contract::adaptive_design::ProcedureRefusal>::fn status(self) -> antecedent_contract::adaptive_design::CellStatus
+pub fn <antecedent_contract::adaptive_design::ProcedureRefusal>::fn text(self) -> &'static str
 pub fn <antecedent_contract::adaptive_design::SpendingKind>::const fn as_str(self) -> &'static str
 pub fn <antecedent_contract::adaptive_design::SpendingKind>::fn from_name(name: &str) -> core::option::Option<Self>
 pub fn <antecedent_contract::adaptive_design::StoppingRuleKind>::const fn as_str(self) -> &'static str
@@ -7525,6 +7592,7 @@ pub fn <antecedent_contract::transport_revalidation::TransportRevalidation>::fn 
 pub fn <antecedent_contract::transport_revalidation::TransportRevalidation>::fn removed(&self) -> &[alloc::string::String]
 pub fn <antecedent_contract::transport_revalidation::TransportScene>::fn graph(&self) -> core::result::Result<antecedent_contract::composition_verification::CompositionGraph, antecedent_contract::composition_verification::GraphError>
 pub fn antecedent_contract::adaptive_design::procedure_cells() -> alloc::vec::Vec<antecedent_contract::adaptive_design::ProcedureCell>
+pub fn antecedent_contract::adaptive_design::procedure_refusal(cell: &antecedent_contract::adaptive_design::ProcedureCell) -> core::option::Option<antecedent_contract::adaptive_design::ProcedureRefusal>
 pub fn antecedent_contract::adaptive_design::procedure_status(cell: &antecedent_contract::adaptive_design::ProcedureCell) -> antecedent_contract::adaptive_design::CellStatus
 pub fn antecedent_contract::adaptive_design::supported_routes() -> alloc::vec::Vec<(antecedent_contract::adaptive_design::ProcedureCell, &'static [antecedent_contract::adaptive_design::InferenceParadigm])>
 pub fn antecedent_contract::admit_composition_targets<'a>(targets: impl core::iter::traits::collect::IntoIterator<Item = &'a antecedent_core::scientific_target::identity::ScientificTarget>, premise_quote: antecedent_core::scientific_target::composition_quote::CompositionTargetQuote, limits: &antecedent_contract::CheckedWorldPointLimits, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::sync::Arc<antecedent_core::execution::admission::AdmissionLease>, antecedent_contract::CheckedWorldPointError>
@@ -8717,6 +8785,16 @@ pub variant antecedent_contract::adaptive_design::OutcomeStructure::Hierarchical
 pub variant antecedent_contract::adaptive_design::OutcomeStructure::RepeatedChoice
 pub variant antecedent_contract::adaptive_design::OutcomeStructure::RepeatedMeasures
 pub variant antecedent_contract::adaptive_design::OutcomeStructure::SingleOutcome
+pub variant antecedent_contract::adaptive_design::ProcedureComponent::Assignment(antecedent_contract::adaptive_design::AssignmentFamily)
+pub variant antecedent_contract::adaptive_design::ProcedureComponent::Monitoring(antecedent_contract::adaptive_design::MonitoringStrategy)
+pub variant antecedent_contract::adaptive_design::ProcedureComponent::Outcome(antecedent_contract::adaptive_design::OutcomeStructure)
+pub variant antecedent_contract::adaptive_design::ProcedureComponent::Stopping(antecedent_contract::adaptive_design::StoppingRuleKind)
+pub variant antecedent_contract::adaptive_design::ProcedureRefusal::AdaptiveAssignmentOnChoice
+pub variant antecedent_contract::adaptive_design::ProcedureRefusal::DecisionRuleUnderAlphaSpending
+pub variant antecedent_contract::adaptive_design::ProcedureRefusal::LooksWithoutStoppingRule
+pub variant antecedent_contract::adaptive_design::ProcedureRefusal::NotDelivered(antecedent_contract::adaptive_design::ProcedureComponent)
+pub variant antecedent_contract::adaptive_design::ProcedureRefusal::PairingNotSupported
+pub variant antecedent_contract::adaptive_design::ProcedureRefusal::StoppingRuleWithoutLooks
 pub variant antecedent_contract::adaptive_design::SpendingKind::OBrienFlemingType
 pub variant antecedent_contract::adaptive_design::SpendingKind::PocockType
 pub variant antecedent_contract::adaptive_design::StoppingRuleKind::DecisionTheoretic

@@ -1992,6 +1992,10 @@ path = "antecedent_contract::adaptive_design::procedure_cells"
 disposition = "not_scientific"
 reason = "contract declaration, refusal or verification helper; computes no estimate"
 [[row]]
+path = "antecedent_contract::adaptive_design::procedure_refusal"
+disposition = "not_scientific"
+reason = "contract declaration, refusal or verification helper; computes no estimate"
+[[row]]
 path = "antecedent_contract::adaptive_design::procedure_status"
 disposition = "not_scientific"
 reason = "contract declaration, refusal or verification helper; computes no estimate"
