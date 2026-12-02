@@ -214,7 +214,7 @@ fn run_grid(test: &'static str, binary: bool, world: usize) {
                 functional: basis.functional.to_string(),
                 identification: basis.identification.to_string(),
                 reported_level: basis.level,
-                unit: None,
+                unit: Some("capability\tgraph_imputation.compiled_decision".to_owned()),
             };
             tally.bind_validation(
                 &construction,
@@ -235,21 +235,29 @@ fn run_grid(test: &'static str, binary: bool, world: usize) {
     tally.assert();
 }
 
+#[doc = "antecedent-calibration-group 1804 grid whole"]
+#[doc = "antecedent-calibration-assay capability:graph_imputation.compiled_decision binary_target_predictive_worlds:construction=886db1302be25bee2ec2f1dec17d933cadf67ca92dcd0257d2ccdc688421074b:world=0 cov.predictive_outcome.dag.bayesian.predictive_binary_success_probability_rubin_logit.l95.graph_imputation_bernoulli_predictive_control_l95.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graph_imputation_bernoulli_predictive_control_l95() {
     run_grid("graph_imputation_bernoulli_predictive_control_l95", true, 0);
 }
+#[doc = "antecedent-calibration-group 1805 grid whole"]
+#[doc = "antecedent-calibration-assay capability:graph_imputation.compiled_decision binary_target_predictive_worlds:construction=886db1302be25bee2ec2f1dec17d933cadf67ca92dcd0257d2ccdc688421074b:world=1 cov.predictive_outcome.dag.bayesian.predictive_binary_success_probability_rubin_logit.l95.graph_imputation_bernoulli_predictive_active_l95.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graph_imputation_bernoulli_predictive_active_l95() {
     run_grid("graph_imputation_bernoulli_predictive_active_l95", true, 1);
 }
+#[doc = "antecedent-calibration-group 1806 grid whole"]
+#[doc = "antecedent-calibration-assay capability:graph_imputation.compiled_decision gaussian_target_predictive_worlds:construction=43f4a666ad25a9077786b0f4561bf60dd36f27a6c9ea46d8f93226bcf02cc3bc:world=0 cov.predictive_outcome.dag.bayesian.predictive_gaussian_worlds.l95.graph_imputation_gaussian_predictive_control_l95.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graph_imputation_gaussian_predictive_control_l95() {
     run_grid("graph_imputation_gaussian_predictive_control_l95", false, 0);
 }
+#[doc = "antecedent-calibration-group 1807 grid whole"]
+#[doc = "antecedent-calibration-assay capability:graph_imputation.compiled_decision gaussian_target_predictive_worlds:construction=43f4a666ad25a9077786b0f4561bf60dd36f27a6c9ea46d8f93226bcf02cc3bc:world=1 cov.predictive_outcome.dag.bayesian.predictive_gaussian_worlds.l95.graph_imputation_gaussian_predictive_active_l95.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graph_imputation_gaussian_predictive_active_l95() {

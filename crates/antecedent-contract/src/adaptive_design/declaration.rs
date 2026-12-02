@@ -437,7 +437,14 @@ fn check_monitoring(declaration: &AdaptiveDesignDeclaration, refusals: &mut Vec<
         ));
     }
     let wanted_single = declaration.cell.monitoring == MonitoringStrategy::FinalAnalysisOnly;
-    if ordered && ((looks.len() == 1) != wanted_single) {
+    // A trial its stopping rule ended at the first planned look performed one look under
+    // interim monitoring: that look is the final one, not a missing analysis.
+    let stopped_at_first_look =
+        !wanted_single && declaration.stopping_rule.as_ref().is_some_and(|rule| rule.ended_by_rule);
+    if ordered
+        && ((looks.len() == 1) != wanted_single)
+        && !(looks.len() == 1 && stopped_at_first_look)
+    {
         refusals.push(invalid(
             antecedent_core::reason_details::adaptive_inference::RULE_MISMATCH,
             "the number of interim analyses disagrees with the declared monitoring strategy",

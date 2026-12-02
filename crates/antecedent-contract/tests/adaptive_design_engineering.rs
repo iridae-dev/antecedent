@@ -485,6 +485,26 @@ fn inconsistent_records_are_refused_with_distinct_details() {
     }
 }
 
+/// A trial its rule stopped at the first planned look performed one look; the same single look
+/// without the rule having ended the trial is a missing analysis.
+#[test]
+fn a_trial_stopped_at_its_first_look_has_one_look() {
+    let mut stopped = thompson();
+    stopped.interim_analyses =
+        Some(vec![InterimAnalysis { units_enrolled: 8, information_fraction: 1.0 }]);
+    stopped.availability.as_mut().unwrap().available_at_look = vec![Some(0); 8];
+    let mut unstopped = stopped.clone();
+    stopped.stopping_rule.as_mut().unwrap().ended_by_rule = true;
+    assert!(AdaptiveDesignContract::new(stopped).is_ok());
+    let error = AdaptiveDesignContract::new(unstopped.clone()).expect_err("one look, not stopped");
+    assert_eq!(
+        details(&error),
+        [antecedent_core::reason_details::adaptive_inference::RULE_MISMATCH]
+    );
+    unstopped.interim_analyses = None;
+    assert!(AdaptiveDesignContract::new(unstopped).is_err());
+}
+
 // -- identity -----------------------------------------------------------------------------------
 
 #[test]
