@@ -244,7 +244,7 @@ def live_projection(root: Path) -> tuple[list[dict], set[str]]:
 
 
 def zero_cell_queries(root: Path) -> list[str]:
-    axes = load_required(root, "assurance/support/support_axes.toml").get("queries") or []
+    axes = load_required(root, "assurance/support/generated/support_axes.toml").get("queries") or []
     recipes = load_required(root, "assurance/support/generated/matrix_recipes.toml").get("recipes", {})
     supported = {coordinate.split("/", 1)[0] for coordinate in recipes}
     return [query for query in axes if query not in supported]
@@ -766,8 +766,8 @@ def self_test() -> int:
         (root / "docs/release-notes").mkdir(parents=True)
         (root / RECORDS).write_text(_toml(recs), encoding="utf-8", newline="\n")
         (root / COVERAGE).write_text("", encoding="utf-8", newline="\n")
-        (root / "assurance/support/support_axes.toml").write_text('queries = []\n', encoding="utf-8")
         (root / "assurance/support/generated").mkdir(parents=True)
+        (root / "assurance/support/generated/support_axes.toml").write_text('queries = []\n', encoding="utf-8")
         (root / "assurance/support/generated/matrix_recipes.toml").write_text('[recipes]\n', encoding="utf-8")
         (root / "Cargo.toml").write_text(
             '[workspace.package]\nversion = "9.9.9"\n', encoding="utf-8", newline="\n"

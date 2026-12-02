@@ -197,7 +197,7 @@ for ident, cell in derived_units.matrix(root).items():
 
 # ---- [gates] registry scopes name real queries ----
 axes_queries = set(
-    load_toml(root / "assurance/support/support_axes.toml").get(
+    load_toml(root / "assurance/support/generated/support_axes.toml").get(
         "queries", []
     )
 )

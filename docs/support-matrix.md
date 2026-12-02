@@ -94,6 +94,7 @@ supported. A cell is exactly one of supported / n/a / not supported.
 - `Counterfactual`
 - `DirectionalDerivative`
 - `Elasticity`
+- `InterferenceQuery`
 - `InterventionalDistribution`
 - `InterventionResponse`
 - `MediationEffect`
@@ -109,7 +110,6 @@ supported. A cell is exactly one of supported / n/a / not supported.
 - `TemporalConditionalSustained`
 - `TemporalMediationEffect`
 - `TransportQuery`
-- `InterferenceQuery`
 
 **Graph classes** (`GraphClass`, plus classification-only `CoDetermined` / `Unknown`):
 

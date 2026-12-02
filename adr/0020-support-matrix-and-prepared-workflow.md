@@ -24,7 +24,7 @@ machine-checkable.
 
 ### Support matrix
 
-The public support is `assurance/support/support_axes.toml` +
+The public support is `assurance/support/generated/support_axes.toml` +
 `assurance/support/support_n_a.toml` + `assurance/support/support_cells.toml`, gated by
 `scripts/gate_support.py`. Docs are generated from those files.
 
