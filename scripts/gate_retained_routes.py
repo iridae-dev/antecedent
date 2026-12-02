@@ -80,7 +80,6 @@ PROGRAM_ONLY_SITES = {
     FRESH_KIND: (f"{ANALYSIS}/execute/dispatch.rs", 1),
 }
 ESTIMATOR_IDS = f"{SRC}/strategy_table/ids.rs"
-ESTIMATOR_TABLE = f"{ANALYSIS}/prepared/sealers/estimator.rs"
 _SWALLOWED = re.compile(
     r"reason_code\(\)\s*==\s*Some\(\s*\"route_not_lowered\"\s*\)|\"route_not_lowered\"\s*\)\s*=>\s*None"
 )
@@ -301,31 +300,28 @@ ESTIMATOR_FAMILY_CELLS = (
 
 
 def estimator_table_problems(root: Path, served: dict[str, set[str]]) -> list[str]:
-    """The family sealer's table lists its residual; every other id has a specialised sealer."""
+    """Each estimator's declared family sealing matches the specialised sealers that serve it."""
     ids_text = rust_mask(_read(root, ESTIMATOR_IDS) or "")
     start = ids_text.find("pub enum EstimatorId")
     block = ids_text[start : ids_text.find("\n}", start)] if start >= 0 else ""
     ids = set(re.findall(r"^    ([A-Z][A-Za-z0-9]*)\s*[,=({]", block, re.M))
-    table_text = rust_mask(_read(root, ESTIMATOR_TABLE) or "")
-    start = table_text.find("FAMILY_ESTIMATORS: &[FamilyEstimator] = &[")
-    table = table_text[start : table_text.find("\n];", start)] if start >= 0 else ""
-    if not ids or not table:
-        return [f"{ESTIMATOR_TABLE}: estimator-family table not found; update the gate"]
     rows = re.findall(
-        r"id:\s*EstimatorId::([A-Z][A-Za-z0-9]*),\s*served_for_other_shapes:\s*(true|false),",
-        table,
+        r"EstimatorId::([A-Z][A-Za-z0-9]*) => EstimatorData \{[^}]*?"
+        r"sealing:\s*FamilySealing::(Specialised|Residual|DeclinedShapes)\b",
+        ids_text,
     )
-    listed = {name for name, _ in rows}
-    residual = listed
-    flagged = {name for name, flag in rows if flag == "true"}
+    if not ids or not rows:
+        return [f"{ESTIMATOR_IDS}: the estimators' family sealing was not found; update the gate"]
+    declared = {name for name, _ in rows}
+    residual = {name for name, kind in rows if kind != "Specialised"}
+    flagged = {name for name, kind in rows if kind == "DeclinedShapes"}
     problems = [
-        f"the estimator-family table lists {name} twice"
-        for name in sorted(listed)
+        f"estimator {name} declares its family sealing twice"
+        for name in sorted(declared)
         if sum(1 for n, _ in rows if n == name) > 1
     ]
     problems.extend(
-        f"the estimator-family table lists {n}, which is not an EstimatorId"
-        for n in sorted(listed - ids)
+        f"estimator {name} declares no family sealing" for name in sorted(ids - declared)
     )
     sealer_sources = "".join(
         rust_mask(path.read_text(encoding="utf-8"))
@@ -345,16 +341,16 @@ def estimator_table_problems(root: Path, served: dict[str, set[str]]) -> list[st
     for name in sorted(ids):
         if name in residual and serves(name) and name not in flagged:
             problems.append(
-                f"the estimator-family table lists {name}, which a specialised sealer serves; flag it "
-                "served_for_other_shapes and state the shapes that fall here"
+                f"estimator {name} declares FamilySealing::Residual, but a specialised sealer serves "
+                "it; declare DeclinedShapes and state the shapes that fall here"
             )
         if name in flagged and not serves(name):
             problems.append(
-                f"the estimator-family table flags {name} as served by a specialised sealer, which names it nowhere"
+                f"estimator {name} declares DeclinedShapes, but no specialised sealer names it"
             )
         if name not in residual and not serves(name):
             problems.append(
-                f"estimator {name} is served by no specialised sealer and is not in the estimator-family table"
+                f"estimator {name} declares FamilySealing::Specialised, but no specialised sealer serves it"
             )
     return problems
 
