@@ -16,8 +16,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 use antecedent_io::release_migration::{
-    CurrentMethod, ManifestRouteRecord, PreviousReleaseError, RouteAxis, RouteRecordError,
-    RouteRecordOutcome, added_methods, consume_previous_route_records, migrate_route_record,
+    added_methods, consume_previous_route_records, migrate_route_record, CurrentMethod,
+    ManifestRouteRecord, PreviousReleaseError, RouteAxis, RouteRecordError, RouteRecordOutcome,
 };
 
 struct Route {
@@ -151,6 +151,8 @@ fn routes_and_methods() -> (Vec<Route>, Vec<CurrentMethod>) {
     let constructions = read("assurance/support/generated/construction_units.toml");
     let (listed, selected) =
         constructions.split_once("\n[estimators]\n").unwrap_or((&constructions, ""));
+    // The estimator table ends where the declared constructions begin.
+    let selected = selected.split("\n[[").next().unwrap_or("");
     for (estimator, key) in selected.lines().filter_map(|line| line.split_once(" = ")) {
         let (estimator, key) = (estimator.trim_matches('"'), key.trim_matches('"'));
         for unit in listed.split('"').skip(1).step_by(2) {

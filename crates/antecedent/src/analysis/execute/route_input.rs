@@ -7,8 +7,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::{
-    AnalysisRoute, CausalError, CausalQuery, DataClassification, DataInput, GraphClass, GraphRef,
-    Study, classify_analysis_route,
+    classify_analysis_route, AnalysisRoute, CausalError, CausalQuery, DataClassification,
+    DataInput, GraphClass, GraphRef, Study,
 };
 use crate::analysis::lowering::RouteCell;
 use crate::graph::{Admg, Cpdag, Dag, Pag, TemporalDag};
@@ -380,6 +380,32 @@ impl Study {
             Some(route) => bind_route(self, route.ok()?),
             None => off_matrix_route_input(self),
         }
+    }
+
+    /// The payload one-shot dispatch offers its sealers: the study's own route payload, or, for a
+    /// graph-posterior study, the payload of the route its atoms run.
+    pub(crate) fn one_shot_route_input(&self) -> Option<RouteInput<'_>> {
+        if self.graph_posterior.is_some() {
+            return self.graph_posterior_atom_route_input();
+        }
+        self.route_input_classified()
+    }
+
+    /// The payload the one-shot sealers read for a graph-posterior study: the route its atoms
+    /// run, which is the route of the same coordinate read on an explicit structure of the
+    /// placeholder graph's class. The posterior coordinate's own route answers the mixture
+    /// over atoms; the sealed operations open each atom's cell on the placeholder graph.
+    fn graph_posterior_atom_route_input(&self) -> Option<RouteInput<'_>> {
+        let series = matches!(&self.data, DataInput::Temporal(_) | DataInput::Event(_));
+        let cell = crate::support::support_cell_named_for_data(
+            &self.query,
+            self.graph.class().as_str(),
+            crate::support::StructureSource::Explicit,
+            &self.settings.inference,
+            self.settings.refute,
+            series,
+        )?;
+        bind_route(self, crate::support::route_for_data(cell, series).ok()?)
     }
 
     /// The route cell this study runs when it is on the support matrix: its coordinate's

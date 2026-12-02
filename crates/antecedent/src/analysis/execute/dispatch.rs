@@ -857,7 +857,7 @@ impl super::Study {
         // Shape is parsed once. Estimator, validation, and structure-source checks
         // stay here: they choose which sealed operation to commit to, and a match
         // that does not retain that operation is still a compile error.
-        let route = self.route_input_classified();
+        let route = self.one_shot_route_input();
         // Bind one-shot Bernoulli and complete-randomization interference to the actual
         // checked operation, as prepared execution does, so its result carries that
         // execution's contract.

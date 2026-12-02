@@ -13,10 +13,10 @@
 use antecedent_core::{ExecutionContext, StreamDomain, VariableId};
 use antecedent_data::{TableView, TabularData};
 use antecedent_estimate::{
+    declared_joint_nuisance, fit_factorized_joint_cells, orderings_for,
+    provenance_withholds_interval, refuse_joint_inference, refuse_joint_learner_inference,
     CellStatus, EstimationError, FactorizedJointConfig, FactorizedJointFit, JointContrast,
-    LearnerSpec, LinearSpec, RidgeTuning, ScoreTable, declared_joint_nuisance,
-    fit_factorized_joint_cells, orderings_for, provenance_withholds_interval,
-    refuse_joint_inference, refuse_joint_learner_inference,
+    LearnerSpec, LinearSpec, RidgeTuning, ScoreTable,
 };
 use antecedent_kernels::standard_normal;
 
@@ -499,12 +499,16 @@ fn an_auto_or_unavailable_learner_is_refused_before_any_fit() {
             learner: declared_joint_nuisance("random_forest").unwrap(),
             ..config()
         };
-        let (code, message) = refused(run(&data, 2, &["z"], &orderings, &forest).unwrap_err());
-        assert_eq!(code, "route_not_supported");
-        assert!(
-            message.contains(antecedent_core::reason_details::joint_cells::LEARNER_UNAVAILABLE),
-            "{message}"
-        );
+        // A workspace build can unify the forest provider in through another crate's feature;
+        // then the learner resolves and fits, and only a build without it refuses.
+        if let Err(error) = run(&data, 2, &["z"], &orderings, &forest) {
+            let (code, message) = refused(error);
+            assert_eq!(code, "route_not_supported");
+            assert!(
+                message.contains(antecedent_core::reason_details::joint_cells::LEARNER_UNAVAILABLE),
+                "{message}"
+            );
+        }
     }
 }
 
