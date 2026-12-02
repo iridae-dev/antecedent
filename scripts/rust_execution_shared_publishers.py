@@ -269,11 +269,11 @@ _ENTRIES = {
         'Checks declared source roles, adjustment and observed values and retains only preflight diagnostics.',
     ),
     ('crates/antecedent/src/analysis/derived_treatment.rs', None, 'estimate_derived_joint_cells'): (
-        '944534a6160351947d4e2393939599c8a7f1a10cd037079fd1e0111af1685ca2',
-        (_UNIT_BEGIN, _UNIT_FINISH) + (
+        'e6eb3ed7050a1cbee74895f4ad2a892e33e7c0e61cde7970fe8ac031880e9524',
+        (_FAMILY_ENTER, _FAMILY_FINISH) + (
             ('crates/antecedent/src/analysis/derived_treatment.rs', None, 'check_derived_treatment', '201946a324d51185e35842f9aefafd89021c5bd028aa6761793767ff2da48452'),
         ),
-        (('crates/antecedent/src/analysis/derived_treatment.rs', _UNIT_IMPORT),),
+        (('crates/antecedent/src/analysis/derived_treatment.rs', _FAMILY_IMPORT),),
         'computed',
         'Validates the declared adjustment and publishes the exact factorized joint-cell fit only after success.',
     ),
@@ -522,9 +522,9 @@ _ENTRIES = {
 # Reviewed native facade boundaries.
 _ENTRIES.update({
     ('crates/antecedent/src/analysis/file_table.rs', None, 'summarize_weighted_gaussian'): (
-        '8ea1eea5c7dde899cd4f996b2c8643a795cd1a3ede3c4e4d761c3a4ceb347b4b',
-        (_UNIT_BEGIN,
-         _UNIT_FINISH,
+        '5361ba730549a89080e1afd91477de4fcb9ca86f641eedbbde7c7f69ef2f05a4',
+        (_FAMILY_ENTER,
+         _FAMILY_FINISH,
          ('crates/antecedent/src/analysis/file_table.rs', None, 'summarize_with_fault', '590749fc10faf7967ec78e6267d268c0f74225fa9ed269966a938d97e57cc7d8'),),
         (),
         'computed',
@@ -626,9 +626,9 @@ _ENTRIES.update({
         'Admits the declared multilevel adjustment and records its interval only when returned.',
     ),
     ('crates/antecedent/src/analysis/observational_survival.rs', 'antecedent::analysis::observational_survival::ObservationalSurvivalEffect', 'evaluate'): (
-        '7e7c882e10b15d9c666cdeadab0895b848459fdea7294bdcaeb392a218c657f8',
-        (_UNIT_BEGIN,
-         _UNIT_FINISH,
+        '9ceccc2a8a42d4560e07252c44af868e8c3d4fab513255c9b3ff6f6eef673d32',
+        (_FAMILY_ENTER,
+         _FAMILY_FINISH,
          ('crates/antecedent/src/analysis/observational_survival.rs', 'ObservationalSurvivalEffect', 'evaluate_retained', '2598da7ff6d56a2ef05feaac787fd94eae3d5c6d3db1549784d32cb8ad66adb0'),),
         (),
         'computed',
@@ -670,9 +670,9 @@ _ENTRIES.update({
         'Admits the checked joint response and publishes after validating its scientific target and evaluating the shared law.',
     ),
     ('crates/antecedent/src/analysis/recipe_glm.rs', None, 'logistic_standardized_effect'): (
-        'e486007c29789a56836ed5600c0a1170b772f003de493fbfb94980ff9c046001',
-        (_UNIT_BEGIN,
-         _UNIT_FINISH,),
+        '77c758bbd5a75baa18b6219838256ec9acf84fcfa6c05bd02af131a4f9db8c39',
+        (_FAMILY_ENTER,
+         _FAMILY_FINISH,),
         (),
         'computed',
         'Admits the logistic standardization and publishes only after verifying the score and solving both arms.',
@@ -686,9 +686,9 @@ _ENTRIES.update({
         'Publishes the exact root-cause ranking only after the checked ranking completes.',
     ),
     ('crates/antecedent/src/gcm/counterfactual_engine.rs', None, 'counterfactual_contrasts'): (
-        '678a69e6d4f7093111fe273706a0d98a40a2bf602595e20c3e71d59125a9aea9',
-        (_UNIT_BEGIN,
-         _UNIT_FINISH,
+        'f6e82743bcc62ffbd65dca5f855da49a8db7fa0ba8e94c3a0734db4f35dd732c',
+        (_FAMILY_ENTER,
+         _FAMILY_FINISH,
          ('crates/antecedent/src/gcm/counterfactual_engine.rs', None, 'contrasts_from_abduction', '99c675c3bee315951da1ad56d40362f200d1089a922255db4d2d3fb53bd1469e'),),
         (),
         'computed',

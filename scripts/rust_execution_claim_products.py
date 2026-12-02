@@ -1,6 +1,8 @@
 """Verify derived reliability, composed forward source and checked-claim boundaries."""
 
-from rust_execution_shared_publishers import _digest, _entry_contents, _has_binding, _item_contents
+from rust_execution_shared_publishers import (
+    _FAMILY_ENTER, _FAMILY_FINISH, _digest, _entry_contents, _has_binding, _item_contents,
+)
 from rust_execution_shared_readers import _bindings
 
 _ANALYSIS = "crates/antecedent/src/analysis/"
@@ -21,8 +23,8 @@ _TRACE = "crates/antecedent/src/support/trace.rs"
 
 _BINDINGS = {
     _RELIABILITY: "b5eef7be8686a16ba82045a2473d86dab3dac03e0642ce7e231623d26824f967",
-    _INVERSE: "bab6cdbeb5a0e1b3a3e8df255edd61f90f156dac699f24de5fbdf2f70344c1b2",
-    _CLAIM: "bb5c12108d01e28d7c4d6d1d5cbb49715d9596aeeb7b18c8b7cad5da16e6b557",
+    _INVERSE: "8829b56dce8a54a9c99b228c224317459ce65f97ad818caf6d5fb1fc8439396d",
+    _CLAIM: "e37cf6b9eda516726f6787494028e0cdd168b3fda442fa2294d4987dcb61075a",
     _COHORT: "eeffe96705c36719c031cffc436f4363130cc99628d011bed97950ea626ec8c2",
     _REPAIR: "2797dc13a994877416267028e80e1bf8ec21193a4bfdc835313090c30fec6b03",
 }
@@ -32,6 +34,7 @@ _PUBLICATION = (
     (_UNIT, "UnitPublication", "finish",
      "3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8"),
 )
+_FAMILY_PUBLICATION = (_FAMILY_ENTER, _FAMILY_FINISH)
 _ENTRIES = {
     "antecedent::analysis::decision_reliability::consume_derived_uncertainty": (
         _RELIABILITY,
@@ -56,9 +59,9 @@ _ENTRIES = {
     ),
     "antecedent::PreparedMechanismComposition::inverse_forward_source_typed": (
         _INVERSE,
-        "6ed558d401e20d59d9277fe5b5f9831164fcea6d3e19c6927aaf982cb95ce173",
+        "649f6caa9e2377583629cbeb2409d6a0cf93fe86f693a5bfa76fe81e6a5092e4",
         (
-            *_PUBLICATION,
+            *_FAMILY_PUBLICATION,
             (_TRACE, "DeferredPublications", "capture",
              "eb50c7f120ef1c968b374724d1ddd2802e3624ecf5366d5c0d265cb86933a951"),
             (_MECHANISM, "PreparedMechanismComposition", "export",
@@ -74,9 +77,9 @@ _ENTRIES = {
     ),
     "antecedent::analysis::api::compose_checked_study_claims": (
         _CLAIM,
-        "582e7c4dcc9e60bb59f57dfaf5662acd0165a885aa138235083f68aad865e01f",
+        "64f97a8dd5ac0e1c9e1f2796259b409c18a9be45e7da6a8eb6e2789be0f0da80",
         (
-            *_PUBLICATION,
+            *_FAMILY_PUBLICATION,
             (_CLAIM, None, "admit_checked_claim_composition",
              "aa27af7fab867adc44dfe9b1044ca7493a54552b1eb3f7635a0e58a712957845"),
             (_CLAIM, None, "add_target_coefficients",

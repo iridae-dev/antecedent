@@ -25,7 +25,9 @@ use antecedent_estimate::observational_survival::{
 use serde::{Deserialize, Serialize};
 
 use super::multi_level_treatment::AdjustmentColumn;
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
 use crate::error::CausalError;
+use crate::planner::lowered::ProgramCell;
 
 /// Calibration standing of the reported standard errors: the state of the observational
 /// survival unit.
@@ -165,12 +167,11 @@ impl ObservationalSurvivalEffect {
         request: &ObservationalSurvivalRequest,
         ctx: &ExecutionContext,
     ) -> Result<ObservationalSurvivalReportWire, CausalError> {
-        use crate::support::unit::{SupportKey, UnitId, begin_publication};
-
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("estimate.observational_survival_effect")),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::ObservationalSurvivalEffect,
             "ObservationalSurvivalEffect::evaluate",
+            rendered_question("antecedent.observational_survival_effect.v1", &[request]),
         )?;
         publication.finish(Self::evaluate_retained(request, ctx))
     }

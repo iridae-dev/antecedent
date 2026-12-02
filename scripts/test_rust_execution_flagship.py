@@ -35,7 +35,7 @@ class FlagshipExecutionTests(TestCase):
 
         def replaced(definition, root):
             return original(definition, root).replace(
-                "composition.flagship_utility_update", "composition.flagship_prior_update"
+                "ProgramCell::FlagshipUtilityUpdate", "ProgramCell::FlagshipPriorUpdate"
             )
 
         with patch.object(flagship, "_entry_contents", side_effect=replaced):

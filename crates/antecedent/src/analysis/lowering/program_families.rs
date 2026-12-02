@@ -612,6 +612,84 @@ macro_rules! program_families {
             RetainedSensitivityMsmParametersEValuePosterior => DesignBased, unit "sensitivity.retained_msm_parameters_evalue_posterior";
             /// The omitted-variable-bias posterior of a retained marginal structural model.
             RetainedSensitivityMsmParametersOvbPosterior => DesignBased, unit "sensitivity.retained_msm_parameters_ovb_posterior";
+            // Entries of the live adaptive-inference session, the flagship workflow, the learned
+            // trial transports, the artifact moment readers and the file, derived-treatment,
+            // survival, vector-treatment, temporal, cohort, ranking and discovered-transport
+            // facades.
+            /// The Bayesian posterior result of a live adaptive-inference session.
+            AdaptiveLiveBayesianPosterior => PropagationChain, unit "adaptive_inference.bayesian_posterior";
+            /// The posterior stopping result of a live adaptive-inference session.
+            AdaptiveLiveStopping => PropagationChain, unit "adaptive_inference.decision_theoretic_stopping";
+            /// The repeated-measures adaptive-weighting result of a live adaptive-inference session.
+            AdaptiveLiveRepeatedMeasuresWeighting => PropagationChain, unit "adaptive_inference.repeated_measures_weighting";
+            /// The adaptive-weighting result of a live adaptive-inference session.
+            AdaptiveLiveWeighting => PropagationChain, unit "adaptive_inference.adaptive_weighting";
+            /// The anytime-valid confidence sequence of a live adaptive-inference session.
+            AdaptiveLiveConfidenceSequence => PropagationChain, unit "adaptive_inference.anytime_valid_sequence";
+            /// The group-sequential result of a live adaptive-inference session.
+            AdaptiveLiveGroupSequential => PropagationChain, unit "adaptive_inference.group_sequential";
+            /// A weighted Gaussian summary streamed from a table file.
+            FileWeightedGaussian => Associational, unit "data.file_weighted_gaussian";
+            /// The mixed-module decision of the flagship workflow.
+            FlagshipMixed => PropagationChain, unit "composition.flagship_mixed";
+            /// A utility replay of the flagship workflow.
+            FlagshipUtilityUpdate => PropagationChain, unit "composition.flagship_utility_update";
+            /// A prior replay of the flagship workflow.
+            FlagshipPriorUpdate => PropagationChain, unit "composition.flagship_prior_update";
+            /// A period replay of the flagship workflow.
+            FlagshipPeriodUpdate => PropagationChain, unit "composition.flagship_period_update";
+            /// The trial-compatible estimate of a discovered transport class.
+            DiscoveredTrialCompatibleEstimate => DesignBased, unit "transport.discovered_trial_compatible_estimate";
+            /// The trial-compatible confidence set of a discovered transport class.
+            DiscoveredTrialConfidenceSet => DesignBased, unit "transport.discovered_trial_confidence_set";
+            /// Factorized joint-cell estimation of a derived treatment.
+            FactorizedJointCells => DesignBased, unit "estimate.factorized_joint_cells";
+            /// A bounded conditional synthesis of checked study claims.
+            CheckedStudyClaimComposition => PropagationChain, unit "composition.checked_study_claim";
+            /// The survival effect of an observational request.
+            ObservationalSurvivalEffect => DesignBased, unit "estimate.observational_survival_effect";
+            /// A logistic standardization of a declared recipe.
+            RecipeLogisticStandardization => DesignBased, unit "estimate.recipe_logistic_standardization";
+            /// The resolution of a declared source evidence against its preparation.
+            SourceEvidenceResolution => PropagationChain, unit "composition.source_evidence";
+            /// The binary nested Markov pilot fit.
+            BinaryNestedMarkovPilot => Discovery, unit "identify.binary_nested_markov";
+            /// The selective execution of a temporal counterfactual request.
+            TemporalSelectiveExecution => Temporal, unit "cross_world_execution.temporal_selective";
+            /// The temporal counterfactual of a fixed population.
+            TemporalFixedPopulation => Temporal, unit "counterfactual.temporal_fixed_population";
+            /// The joint fit of a vector of treatments.
+            VectorTreatmentFit => DesignBased, unit "estimate.vector_treatment";
+            /// The contrast set of two intervention worlds of a graphical causal model.
+            GcmContrastSet => Structural, unit "counterfactual.gcm_contrast_set";
+            /// The covariate-shift transport of a result to a cohort.
+            CohortTransportFromResult => DesignBased, unit "transport.covariate_shift_cohort_effect";
+            /// The ranking of declared candidate designs by their value of information.
+            DesignRankingEvaluation => Planning, unit "design.ranking_artifact";
+            /// The learned trial transport point.
+            LearnedTrialAipwPoint => DesignBased, unit "transport.learned_trial_aipw.point";
+            /// The learned trial transport bootstrap interval.
+            LearnedTrialAipwBootstrap => DesignBased, unit "transport.learned_trial_aipw.bootstrap";
+            /// The learned continuous trial transport point.
+            LearnedContinuousTrialPoint => DesignBased, unit "transport.learned_continuous_trial";
+            /// The learned continuous trial transport analytic interval.
+            LearnedContinuousTrialAnalytic => DesignBased, unit "transport.learned_continuous_trial.analytic_interval";
+            /// The learned continuous trial transport bootstrap interval.
+            LearnedContinuousTrialBootstrap => DesignBased, unit "transport.learned_continuous_trial.bootstrap_interval";
+            /// The moments of an aligned joint distribution artifact.
+            JointDistributionMoments => PropagationChain, unit "distribution.joint_alignment";
+            /// The moments and exceedance of a weighted aligned joint artifact.
+            AlignedDrawMoments => PropagationChain, unit "distribution.aligned_joint_draws";
+            /// The moments of an aligned joint artifact loaded from bytes.
+            LoadedJointMoments => PropagationChain, unit "composition.language_parity";
+            /// The exceedance probability of an interventional predictive law.
+            InterventionalProbabilityAbove => PropagationChain, unit "distribution.meanings";
+            /// The equal-tailed interval of a causal-functional posterior coordinate.
+            PosteriorIntervalAlignedDraws => PropagationChain, unit "distribution.aligned_joint_draws";
+            /// The equal-tailed interval of a posterior coordinate of another meaning.
+            PosteriorIntervalMeaning => PropagationChain, unit "distribution.meanings";
+            /// The forward source of a mechanism composition's declared actions.
+            ComposedForwardSource => PropagationChain, unit "inverse.composed_forward_source";
         }
     };
 }

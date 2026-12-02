@@ -8,10 +8,24 @@ use antecedent_io::{IoError, learned_trial_wire::LearnedTrialWire};
 use std::sync::Arc;
 
 use super::transport_common::err;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
 
-const TRIAL_POINT: UnitId = UnitId::new("transport.learned_trial_aipw.point");
-const TRIAL_BOOTSTRAP: UnitId = UnitId::new("transport.learned_trial_aipw.bootstrap");
+/// The identity of the rows of a trial input: every column, treatment, membership and
+/// randomization value by its exact bits, and the declared sampling design.
+pub(super) fn input_identity(input: &TrialAipwInput) -> [u8; 32] {
+    let mut writer = antecedent_core::CanonicalWriter::new("antecedent.trial_aipw_input.v1");
+    writer.words(&input.features.iter().map(|feature| u64::from(*feature)).collect::<Vec<_>>());
+    for column in &input.covariates {
+        writer.words(&column.iter().map(|value| value.to_bits()).collect::<Vec<_>>());
+    }
+    writer.words(&input.outcome.iter().map(|value| value.to_bits()).collect::<Vec<_>>());
+    writer.words(&input.treatment.iter().map(|value| u64::from(*value)).collect::<Vec<_>>());
+    writer.words(&input.source.iter().map(|value| u64::from(*value)).collect::<Vec<_>>());
+    writer.words(&input.randomization.iter().map(|value| value.to_bits()).collect::<Vec<_>>());
+    writer.text(&format!("{:?}", input.sampling));
+    writer.finish()
+}
 
 pub(super) fn learned_transport_refusal(error: antecedent_core::NotSupported) -> IoError {
     IoError::Refused { code: error.code(), message: error.message().to_owned() }
@@ -241,7 +255,12 @@ impl PreparedStudy<LearnedTrialState> {
     /// # Errors
     /// Fit, support, budget, or cancellation failure.
     pub fn estimate(&self, ctx: &ExecutionContext) -> Result<LearnedTrialResult, IoError> {
-        fit_with_publication(ctx, self.state.options.bootstrap != 0, || self.fit_retained(ctx))
+        fit_with_publication(
+            ctx,
+            self.state.options.bootstrap != 0,
+            fit_question(&self.state),
+            || self.fit_retained(ctx),
+        )
     }
 
     fn fit_retained(&self, ctx: &ExecutionContext) -> Result<LearnedTrialResult, IoError> {
@@ -301,7 +320,8 @@ impl PreparedStudy<LearnedTrialState> {
         ctx: &ExecutionContext,
     ) -> Result<LearnedTrialResult, IoError> {
         let candidate = self.bind_snapshot(input, ctx)?;
-        fit_with_publication(ctx, candidate.state.options.bootstrap != 0, || {
+        let question = fit_question(&candidate.state);
+        fit_with_publication(ctx, candidate.state.options.bootstrap != 0, question, || {
             let result = candidate.fit_retained(ctx)?;
             *self = candidate;
             Ok(result)
@@ -309,16 +329,32 @@ impl PreparedStudy<LearnedTrialState> {
     }
 }
 
+/// The identity of the declared inputs of a trial fit: the diagram, the query, the options,
+/// the seed and the exact rows, under the tag of the family the options select.
+fn fit_question(state: &LearnedTrialState) -> [u8; 32] {
+    let tag = if state.options.bootstrap != 0 {
+        "antecedent.learned_trial_aipw_bootstrap.v1"
+    } else {
+        "antecedent.learned_trial_aipw_point.v1"
+    };
+    rendered_question(
+        tag,
+        &[&state.diagram, &state.query, &state.options, &state.seed, &input_identity(&state.input)],
+    )
+}
+
 fn fit_with_publication(
     ctx: &ExecutionContext,
     bootstrap: bool,
+    question: [u8; 32],
     fit: impl FnOnce() -> Result<LearnedTrialResult, IoError>,
 ) -> Result<LearnedTrialResult, IoError> {
     if bootstrap {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(TRIAL_BOOTSTRAP),
-            TRIAL_BOOTSTRAP.as_str(),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::LearnedTrialAipwBootstrap,
+            "transport.learned_trial_aipw.bootstrap",
+            question,
         )
         .map_err(learned_transport_refusal)?;
         let result = fit()?;
@@ -329,9 +365,13 @@ fn fit_with_publication(
         }
         Ok(result)
     } else {
-        let publication =
-            begin_publication(Some(ctx), &SupportKey::Unit(TRIAL_POINT), TRIAL_POINT.as_str())
-                .map_err(learned_transport_refusal)?;
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::LearnedTrialAipwPoint,
+            "transport.learned_trial_aipw.point",
+            question,
+        )
+        .map_err(learned_transport_refusal)?;
         publication.finish(fit())
     }
 }

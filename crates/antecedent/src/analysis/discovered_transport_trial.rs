@@ -31,7 +31,9 @@ use super::discovered_transport_estimate::{
     discovered_transport_io_failure, estimate_selected_discovered_transport,
     validate_evidence_query, verify_trial_member_estimate,
 };
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
+use crate::support::unit::UnitId;
 
 mod fisher;
 
@@ -479,10 +481,14 @@ pub fn estimate_trial_compatible_discovered_transport(
     options: TrialCompatibilityOptions,
     ctx: &ExecutionContext,
 ) -> Result<TrialCompatibleTransportEstimate, DiscoveredTransportError> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(TRIAL_ESTIMATE_UNIT),
+    let (_, publication) = enter_family(
+        ctx,
+        ProgramCell::DiscoveredTrialCompatibleEstimate,
         "estimate_trial_compatible_discovered_transport",
+        rendered_question(
+            "antecedent.discovered_trial_compatible_estimate.v1",
+            &[report, query, &evidence_question(evidence), &options],
+        ),
     )
     .map_err(trial_publication_refusal)?;
     let proof = trial_compatibility_proof(report, query, evidence, options)?;
@@ -962,10 +968,14 @@ pub fn estimate_trial_compatible_transport_confidence_set(
     support: TransportOutcomeSupport,
     ctx: &ExecutionContext,
 ) -> Result<TrialCompatibleTransportConfidenceSet, DiscoveredTransportError> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(TRIAL_CONFIDENCE_SET_UNIT),
+    let (_, publication) = enter_family(
+        ctx,
+        ProgramCell::DiscoveredTrialConfidenceSet,
         "estimate_trial_compatible_transport_confidence_set",
+        rendered_question(
+            "antecedent.discovered_trial_confidence_set.v1",
+            &[report, query, &evidence_question(evidence), &options, &support],
+        ),
     )
     .map_err(trial_publication_refusal)?;
     let mut set = evaluate_trial_confidence_set(report, query, evidence, options, support, ctx)?;
@@ -976,6 +986,21 @@ pub fn estimate_trial_compatible_transport_confidence_set(
         publication.returned();
     }
     Ok(set)
+}
+
+/// The declared evidence of an entry: the content of each table and every declared option.
+fn evidence_question(evidence: &TransportEvidence<'_>) -> String {
+    format!(
+        "{:?}|{:?}|{:?}|{}|{}|{:?}|{:?}|{:?}",
+        evidence.source.storage().content_digest(),
+        evidence.target.storage().content_digest(),
+        evidence.target_sampling,
+        evidence.rows_independent,
+        evidence.bootstrap_replicates,
+        evidence.block_length,
+        evidence.limits,
+        evidence.sid_limits,
+    )
 }
 
 fn trial_publication_refusal(

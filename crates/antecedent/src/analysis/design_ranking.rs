@@ -48,7 +48,9 @@ use antecedent_design::{
 use antecedent_io::quantity_wire::ScientificQuantityWire;
 use serde::Deserialize;
 
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
 use crate::planner::PhysicalExecutionPlan;
+use crate::planner::lowered::ProgramCell;
 use crate::support::DeferredPublications;
 use crate::support::unit::{SupportKey, UnitId, begin_publication, require_program};
 use crate::{CausalError, CompileCause, Study};
@@ -756,10 +758,11 @@ pub fn evaluate(
     wire: DesignRankingRequestWire,
     ctx: &ExecutionContext,
 ) -> Result<DesignRankingEvaluation, DesignRankingError> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("design.ranking_artifact")),
+    let (_, publication) = enter_family(
+        ctx,
+        ProgramCell::DesignRankingEvaluation,
         "design_ranking::evaluate",
+        rendered_question("antecedent.design_ranking_evaluation.v1", &[&wire]),
     )?;
     let prepared = Prepared::try_from(wire)?;
     publication.finish(evaluate_prepared(&prepared, ctx, None))

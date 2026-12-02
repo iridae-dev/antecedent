@@ -171,8 +171,8 @@ _BODIES = {
     ('sequential_policy_reliability.rs', 'SequentialPolicyReliabilityPlan', 'evaluate_within_program'): "50e3aeba9e7c7eb0735ff15cdd99b085dfbd4cf829e3b1da7d515c25f2f13b2f",
     ('sequential_policy_reliability.rs', 'SequentialPolicyReliabilityPlan', 'export'): "a8c3ae51a49f965520aff501af5dc96c0ffb6a2c5ac52af9677e4237b7a7ba6f",
     ('sequential_policy_reliability.rs', 'SequentialPolicyReliabilityPlan', 'recompute'): "085fe7c9725401d5d79f32b13aad836100ebd01852782f05bd453380b1b28114",
-    ('temporal_counterfactual.rs', 'TemporalCounterfactual', 'evaluate'): "4269b85fa13d7043ad4aaa22bb653c59514e83e78afff4ae5146ad080efa9beb",
-    ('vector_treatment.rs', 'VectorTreatment', 'evaluate_with'): "786ef134af328e7d1de7380b18ecd88485983959057df1421bae59660015eb54",
+    ('temporal_counterfactual.rs', 'TemporalCounterfactual', 'evaluate'): "aaab69f67074fbece8fdafffcd0056e70db122ea6d02df70226d129c60aac491",
+    ('vector_treatment.rs', 'VectorTreatment', 'evaluate_with'): "61e3516555c722c98450db5d5fcae1214b530b221cbf62178bcc652232ed6452",
 }
 
 

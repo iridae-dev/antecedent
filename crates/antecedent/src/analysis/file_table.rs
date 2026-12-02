@@ -246,14 +246,16 @@ pub fn summarize_weighted_gaussian(
     options: &CapacityOptions,
     ctx: &ExecutionContext,
 ) -> Result<FileGaussianSummary, FileTableError> {
-    use crate::support::unit::{SupportKey, UnitId, begin_publication};
+    use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+    use crate::planner::lowered::ProgramCell;
 
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("data.file_weighted_gaussian")),
+    let (scoped, publication) = enter_family(
+        ctx,
+        ProgramCell::FileWeightedGaussian,
         "summarize_weighted_gaussian",
+        rendered_question("antecedent.file_weighted_gaussian.v1", &[file, spec, &control, options]),
     )?;
-    publication.finish(summarize_with_fault(file, spec, control, options, ctx, None))
+    publication.finish(summarize_with_fault(file, spec, control, options, &scoped, None))
 }
 
 /// [`summarize_weighted_gaussian`] with a defect injected into the lowering stage.

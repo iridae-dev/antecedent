@@ -6,7 +6,6 @@ import unittest
 from unittest.mock import patch
 
 from gate_compiled_path import Snapshots
-from gate_support import standalone_capability_publishers
 from rust_execution_audit import _method_body
 from rust_execution_sources import RustExecutionSources
 import rust_execution_learned_transport as learned
@@ -40,8 +39,13 @@ class LearnedTransportExecutionTests(unittest.TestCase):
                 self.assertEqual(result and result["disposition"], "computed")
 
     def test_static_publisher_inventory_can_resolve_every_owner(self):
-        owners = set(learned._TRIAL_UNITS.values()) | set(learned._CONTINUOUS_UNITS.values())
-        self.assertEqual(owners & standalone_capability_publishers(ROOT), owners)
+        families = (ROOT / "crates/antecedent/src/analysis/lowering/program_families.rs").read_text(
+            encoding="utf-8"
+        )
+        registered = set(re.findall(r'unit "([^"]+)";', families))
+        owners = {evaluator.strip('"') for evaluator in learned._TRIAL_EVALUATORS}
+        owners |= set(learned._CONTINUOUS_UNITS.values())
+        self.assertEqual(owners & registered, owners)
 
     def test_trial_bootstrap_cannot_borrow_point_standing(self):
         local = learned._local
@@ -49,9 +53,9 @@ class LearnedTransportExecutionTests(unittest.TestCase):
         def borrowed(root, source, name):
             body = local(root, source, name)
             if (source, name) == (learned._TRIAL, "fit_with_publication"):
-                before = "SupportKey::Unit(TRIAL_BOOTSTRAP)"
+                before = "ProgramCell::LearnedTrialAipwBootstrap"
                 self.assertIn(before, body)
-                return body.replace(before, "SupportKey::Unit(TRIAL_POINT)")
+                return body.replace(before, "ProgramCell::LearnedTrialAipwPoint")
             return body
 
         self.assertTrue(learned._trial_output(ROOT))

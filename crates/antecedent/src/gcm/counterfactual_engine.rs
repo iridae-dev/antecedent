@@ -100,12 +100,17 @@ pub fn counterfactual_contrasts(
     worlds: (&[Intervention], &[Intervention]),
     ctx: &ExecutionContext,
 ) -> Result<ContrastSetResult, CausalError> {
-    use crate::support::unit::{SupportKey, UnitId, begin_publication};
+    use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+    use crate::planner::lowered::ProgramCell;
 
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("counterfactual.gcm_contrast_set")),
+    let (_, publication) = enter_family(
+        ctx,
+        ProgramCell::GcmContrastSet,
         "counterfactual_contrasts",
+        rendered_question(
+            "antecedent.gcm_contrast_set.v1",
+            &[&data.storage().content_digest(), &outcomes, &worlds],
+        ),
     )?;
     let (active, control) = worlds;
     let request = ContrastRequest { outcomes, active, control, allow_nested: false };

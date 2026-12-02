@@ -46,8 +46,9 @@ pub use antecedent_io::temporal_counterfactual_general_artifact::{
     GeneralTemporalRequestWire, GeneralWorldWire,
 };
 
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
 use crate::error::CausalError;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use crate::planner::lowered::ProgramCell;
 
 /// Execute a request through a selective temporal executor, reusing a retained abduction whose
 /// key matches, and report it as the one-shot evaluator would.
@@ -63,10 +64,11 @@ pub fn execute_selective(
     request: &TemporalCounterfactualRequestWire,
     ctx: &ExecutionContext,
 ) -> Result<SelectiveTemporalReport, TemporalCounterfactualArtifactError> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("cross_world_execution.temporal_selective")),
+    let (_, publication) = enter_family(
+        ctx,
+        ProgramCell::TemporalSelectiveExecution,
         "temporal_counterfactual::execute_selective",
+        rendered_question("antecedent.temporal_selective_execution.v1", &[request]),
     )
     .map_err(|error| {
         TemporalCounterfactualArtifactError::Refused(Box::new(RefusalWire {
@@ -104,10 +106,11 @@ impl TemporalCounterfactual {
         request: &TemporalCounterfactualRequestWire,
         ctx: &ExecutionContext,
     ) -> Result<Self, TemporalCounterfactualArtifactError> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("counterfactual.temporal_fixed_population")),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::TemporalFixedPopulation,
             "TemporalCounterfactual::evaluate",
+            rendered_question("antecedent.temporal_fixed_population.v1", &[request]),
         )
         .map_err(|error| {
             TemporalCounterfactualArtifactError::Refused(Box::new(RefusalWire {
