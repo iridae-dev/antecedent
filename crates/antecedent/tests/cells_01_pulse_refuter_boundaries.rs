@@ -85,7 +85,7 @@ fn cells_01_a_pulse_on_every_static_graph_class_is_not_applicable() {
             .to_string();
         assert!(error.contains("not_applicable"), "{class}: {error}");
         assert!(
-            error.contains("Temporal contrast queries require a temporal graph class"),
+            error.contains("a static graph class has no time index"),
             "{class}: {error}"
         );
     }

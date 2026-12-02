@@ -360,7 +360,16 @@ fn a_supported_child_under_an_unsupported_decision_unit_is_refused_or_recorded()
             panic!("the decision's unit is recorded once: {recorded:?}");
         };
         assert_eq!(entry.code, "not_supported");
-        assert_eq!(entry.missing, ["preference_decision.exact.truth"]);
+        // The named evidence comes first; a development build adds what the unit's measurement
+        // and the entry points' surface records still owe.
+        assert_eq!(entry.missing[0], "preference_decision.exact.truth");
+        assert!(
+            entry.missing[1..].iter().all(|reason| {
+                reason.starts_with("measurement ") || reason.starts_with("surface records ")
+            }),
+            "{:?}",
+            entry.missing
+        );
         assert_eq!(run.would_refuse, recorded, "the execution states what was recorded");
         // The gate changes no number: the decision is the one a supported unit gives.
         let supported = compiled
