@@ -36,6 +36,6 @@ upstream_implementations_observed = []
 test_sources = [
  "crates/antecedent/tests/sampling_assumption_union_known_truth.rs",
  "crates/antecedent/src/analysis/sampling_assumption_union.rs",
- "crates/antecedent/tests/iid_sampling_assumption_union_calibration.rs",
- "crates/antecedent/tests/cluster_sampling_assumption_union_calibration.rs",
+ "crates/antecedent/tests/iid_sampling_assumption_union_measurement.rs",
+ "crates/antecedent/tests/cluster_sampling_assumption_union_measurement.rs",
 ]

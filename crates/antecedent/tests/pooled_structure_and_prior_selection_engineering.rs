@@ -27,7 +27,7 @@ use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_prob::{
     ExternalPriorSource, ExternalPriorWeight, GaussianCoefficientPrior, PriorSet, PriorSpec,
 };
-use common::calibration::{gaussian, uniform};
+use common::measurement::{gaussian, uniform};
 
 const ROWS: usize = 2_000;
 const TABLES: usize = 4;

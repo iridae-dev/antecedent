@@ -3,8 +3,8 @@
 //!
 #![allow(clippy::cast_precision_loss, reason = "bounded row and draw counts")]
 
-#[path = "../../antecedent/tests/common/calibration.rs"]
-mod calibration;
+#[path = "../../antecedent/tests/common/measurement.rs"]
+mod measurement;
 
 use antecedent_core::{
     CausalRng, DeclaredSamplingDesign, ExecutionContext, ResamplingRule, Value, VariableId,
@@ -28,7 +28,7 @@ use antecedent_identify::experimental_recovery::{
     RecoveredCoefficientUncertainty, UnresolvedReason,
 };
 use antecedent_kernels::standard_normal;
-use calibration::quantile_interval;
+use measurement::quantile_interval;
 
 const EVIDENCE: &str = "held-out-regime-evidence";
 const SOURCE: &str = "clamp-experiment-recovery";

@@ -4,8 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "adaptive_policy_search.rs"]
-mod adaptive_policy_search;
 #[path = "choice_record_reference.rs"]
 mod choice_record_reference;
 #[path = "evidence_plan.rs"]

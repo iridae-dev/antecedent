@@ -14,30 +14,30 @@ The record closure fails when:
   * a compiled route produced a result no unit decided, or a route whose unit is decided as it
     executes (a route cell outside the derived capability routes) ran under no traced test;
   * a publisher owes current synthetic performance evidence, or a coverage record has no unit;
-  * a unit's calibration reason contradicts its records: it says it measured nothing or
+  * a unit's measurement reason contradicts its records: it says it measured nothing or
     reports no interval while a record measures it, or it names a boundary record and none
     measures it;
-  * a cell declares a `calibration_reason`: it is derived from the cell's interval
-    declaration and records (`unit_index.calibration_reason`);
-  * an interval publisher has no calibration record or reason, or states no_interval_reported;
-  * crate source that can read `antecedent_io_core::unit_calibration` states a calibration
-    as a literal (`calibration: "not_measured"`, a `&str` constant of it, or a comparison
+  * a cell declares a `measurement_reason`: it is derived from the cell's interval
+    declaration and records (`unit_index.measurement_reason`);
+  * an interval publisher has no measurement record or reason, or states no_interval_reported;
+  * crate source that can read `antecedent_io_core::unit_calibration` states a measurement
+    as a literal (`measurement: "not_measured"`, a `&str` constant of it, or a comparison
     with it) instead of reading its unit's state.
 
 `--claims` fails when a publisher the compiler can reach owes a claim: an `EstimatorId`, a
 `PlanRoute` the lowering table or a program family introduces, a cell, a graphless row, a
 temporal modality route or an `owner` row of assurance/support/compiled_path.toml without a
-verification check and a calibration declaration (a coverage record the unit index links, a
+verification check and a measurement declaration (a coverage record the unit index links, a
 source-owned assay, a reason, or no interval published).
 
-The calibration declaration is an annotation; it never decides whether a unit runs.
+The measurement declaration is an annotation; it never decides whether a unit runs.
 
 Open capabilities are everything a release can neither support nor close for a stated reason:
 
   capability    a capability record that is not supported and names no closed question, or
                 a capability unit the support gate (`gate_support.check_capability`) does
                 not find supported, with the gate's missing evidence
-  measurement   a calibration row still owed in `assurance/measurement/pending_measurement.toml`
+  measurement   a measurement row still owed in `assurance/measurement/pending_measurement.toml`
   statement     a published uncertainty statement no measurement covers
                 (`assurance/measurement/unmeasured_statements.toml`)
 """
@@ -104,7 +104,7 @@ def problems() -> list[str]:
     eligible.update(key for key in ui.construction_units(sources)
                     if ("matrix", key[1].partition("#")[0]) in eligible)
     eligible.update(key for key in index if key[0] == "method")
-    out.extend(verification_problems(index, ui.recorded_scientific_passes(), eligible))
+    out.extend(verification_problems(index, ui.recorded_verification_passes(), eligible))
     out.extend(performance_problems(index))
 
     out.extend(reason_problems(index, sources, interval_records))
@@ -122,30 +122,30 @@ def problems() -> list[str]:
     published = published_intervals(index, coverage.get("record", []),
                                     links.get("historical_observations", {}), links, verified)
     out.extend(interval_problems(
-        {key: unit.get("calibration_reason") for key, unit in index.items()}, published,
-        {key for key, unit in index.items() if set(unit["calibration"]) & interval_records}))
-    out.extend(calibration_literal_problems())
+        {key: unit.get("measurement_reason") for key, unit in index.items()}, published,
+        {key for key, unit in index.items() if set(unit["measurement"]) & interval_records}))
+    out.extend(measurement_literal_problems())
     return out
 
 
 def reason_problems(index: dict[tuple[str, str], dict], sources: dict[tuple[str, str], dict],
                     interval_records: set[str]) -> list[str]:
-    """A unit's calibration reason agrees with its records, and no cell declares one."""
+    """A unit's measurement reason agrees with its records, and no cell declares one."""
     out = []
     for (kind, ident), unit in sorted(index.items()):
         row = sources.get((kind, ident)) or {}
-        reason = unit.get("calibration_reason")
-        if kind == "matrix" and "calibration_reason" in row:
-            out.append(f"{kind}:{ident}: declares calibration_reason; a cell's reason is derived "
+        reason = unit.get("measurement_reason")
+        if kind == "matrix" and "measurement_reason" in row:
+            out.append(f"{kind}:{ident}: declares measurement_reason; a cell's reason is derived "
                        "from its interval declaration and records")
-        intervals = set(unit["calibration"]) & interval_records
-        if reason == UNMEASURED and unit["calibration"]:
-            out.append(f"{kind}:{ident}: states {reason} while {len(unit['calibration'])} "
+        intervals = set(unit["measurement"]) & interval_records
+        if reason == UNMEASURED and unit["measurement"]:
+            out.append(f"{kind}:{ident}: states {reason} while {len(unit['measurement'])} "
                        "coverage record(s) measure it")
         elif reason == NO_INTERVAL and intervals:
             out.append(f"{kind}:{ident}: states {reason} while {len(intervals)} "
                        "coverage record(s) measure it")
-        if reason == "boundary_record" and not unit["calibration"]:
+        if reason == "boundary_record" and not unit["measurement"]:
             out.append(f"{kind}:{ident}: states boundary_record and no coverage record measures it")
     return out
 
@@ -157,9 +157,9 @@ def verification_problems(index: dict[tuple[str, str], dict], recorded: set[str]
     held = set()
     for (kind, ident), unit in sorted(index.items()):
         label = f"{kind}:{ident}"
-        refs = set(unit["scientific"])
-        current = set(unit["scientific_current"])
-        witnessed = set(unit.get("scientific_executed", ()))
+        refs = set(unit["verification"])
+        current = set(unit["verification_current"])
+        witnessed = set(unit.get("verification_executed", ()))
         held.update(refs)
         for selector in sorted(refs - recorded):
             problems.append(f"{label}: {selector} has no passing verification record")
@@ -170,7 +170,7 @@ def verification_problems(index: dict[tuple[str, str], dict], recorded: set[str]
         elif unit["state"]["support"] in SUPPORTED and not (current & witnessed):
             problems.append(f"{label}: supported without a current verification pass that exercised this unit")
     missing = [key for key in sorted(eligible)
-               if index.get(key, {}).get("state", {}).get("scientific") != "current"]
+               if index.get(key, {}).get("state", {}).get("verification") != "current"]
     problems.extend(f"{kind}:{ident}: current verification evidence owed" for kind, ident in missing[:20])
     if len(missing) > 20:
         problems.append(f"... and {len(missing) - 20} more units owe current verification evidence")
@@ -182,9 +182,9 @@ def verification_problems(index: dict[tuple[str, str], dict], recorded: set[str]
 
 
 def performance_problems(index: dict[tuple[str, str], dict]) -> list[str]:
-    owed = [(kind, ident, unit["state"]["calibration_evidence"])
+    owed = [(kind, ident, unit["state"]["measurement_evidence"])
             for (kind, ident), unit in sorted(index.items())
-            if unit["publishes_product"] and unit["state"]["calibration_evidence"] != "current"]
+            if unit["publishes_product"] and unit["state"]["measurement_evidence"] != "current"]
     out = [f"{kind}:{ident}: output performance evidence {state}" for kind, ident, state in owed[:20]]
     if len(owed) > 20:
         out.append(f"... and {len(owed) - 20} more publishers need a current synthetic performance measurement")
@@ -192,9 +192,9 @@ def performance_problems(index: dict[tuple[str, str], dict]) -> list[str]:
 
 
 LOOKUP = "antecedent-io-core"
-CALIBRATION_LITERAL = re.compile(
-    r'calibration\w*"?\s*(?::|!=|==|,)\s*(?:&\w+\s*=\s*)?"not_measured"'
-    r'|const\s+\w*CALIBRATION\w*\s*:\s*&(?:\'static\s+)?str\s*=\s*"not_measured"', re.I)
+MEASUREMENT_LITERAL = re.compile(
+    r'measurement\w*"?\s*(?::|!=|==|,)\s*(?:&\w+\s*=\s*)?"not_measured"'
+    r'|const\s+\w*MEASUREMENT\w*\s*:\s*&(?:\'static\s+)?str\s*=\s*"not_measured"', re.I)
 TEST_MODULE = re.compile(r"#\[cfg\(test\)\]\s*\n\s*(?:pub(?:\(\w+\))?\s+)?mod\s+\w+\s*\{")
 
 
@@ -217,7 +217,7 @@ def without_test_modules(text: str) -> str:
 
 
 def lookup_crates() -> set[str]:
-    """The unit calibration lookup's crate and the crates whose manifests depend on it."""
+    """The unit measurement lookup's crate and the crates whose manifests depend on it."""
     out = {LOOKUP}
     for manifest in (ROOT / "crates").glob("*/Cargo.toml"):
         text = manifest.read_text(encoding="utf-8")
@@ -226,7 +226,7 @@ def lookup_crates() -> set[str]:
     return out
 
 
-def calibration_literal_problems(text_of=None) -> list[str]:
+def measurement_literal_problems(text_of=None) -> list[str]:
     out = []
     for crate in sorted(lookup_crates()):
         for path in sorted((ROOT / "crates" / crate / "src").rglob("*.rs")):
@@ -234,8 +234,8 @@ def calibration_literal_problems(text_of=None) -> list[str]:
                 continue
             text = text_of(path) if text_of else path.read_text(encoding="utf-8")
             for n, line in enumerate(without_test_modules(text).splitlines(), 1):
-                if not line.lstrip().startswith("//") and CALIBRATION_LITERAL.search(line):
-                    out.append(f"{path.relative_to(ROOT)}:{n}: states calibration as a literal; "
+                if not line.lstrip().startswith("//") and MEASUREMENT_LITERAL.search(line):
+                    out.append(f"{path.relative_to(ROOT)}:{n}: states measurement as a literal; "
                                "read antecedent_io_core::unit_calibration for its unit")
     return out
 
@@ -247,7 +247,7 @@ def published_intervals(index: dict[tuple[str, str], dict], records: list[dict],
                         if record.get("interval_method") not in (None, "", "none")}
     out: dict[tuple[str, str], set[str]] = {}
     for key, unit in index.items():
-        methods = {interval_methods[name] for name in unit["calibration"] if name in interval_methods}
+        methods = {interval_methods[name] for name in unit["measurement"] if name in interval_methods}
         if methods:
             out[key] = methods
     for trace in observations:
@@ -269,7 +269,7 @@ def interval_problems(reasons: dict[tuple[str, str], str | None],
             out.append(f"{kind}:{ident}: states no_interval_reported while its publisher returned "
                        f"{', '.join(sorted(methods))} intervals")
         elif measured is not None and key in reasons and not reason and key not in measured:
-            out.append(f"{kind}:{ident}: publishes an interval and owes a calibration record or reason")
+            out.append(f"{kind}:{ident}: publishes an interval and owes a measurement record or reason")
     return out
 
 
@@ -324,17 +324,17 @@ def publishes_interval(row: dict) -> bool:
 
 
 @functools.cache
-def indexed_calibration(root: Path) -> dict[tuple[str, str], tuple[int, str | None]]:
+def indexed_measurement(root: Path) -> dict[tuple[str, str], tuple[int, str | None]]:
     """(kind, id) -> how many coverage records assurance/unit_index.json links to the unit,
-    and the unit's calibration reason there."""
+    and the unit's measurement reason there."""
     path = root / "assurance" / "unit_index.json"
     if not path.is_file():
         return {}
     data = json.loads(path.read_text(encoding="utf-8"))
-    return {(u["kind"], u["id"]): (len(u["calibration"]), u.get("calibration_reason")) for u in data["units"]}
+    return {(u["kind"], u["id"]): (len(u["measurement"]), u.get("measurement_reason")) for u in data["units"]}
 
 
-def declares_calibration(row: dict, measured: bool = False, reason: str | None = None) -> bool:
+def declares_measurement(row: dict, measured: bool = False, reason: str | None = None) -> bool:
     """A coverage record measures the unit, it states a reason, or it publishes no interval."""
     if measured or reason in REASONS:
         return True
@@ -348,13 +348,13 @@ def has_check(row: dict) -> bool:
 
 
 def unit_claim_problems(root: Path = ROOT) -> list[str]:
-    """Every publisher the compiler can reach is a unit with a claim and a calibration
+    """Every publisher the compiler can reach is a unit with a claim and a measurement
     declaration. A name with neither is a missing publisher. A flagged pass is a different
     failure and is not decided here."""
     import gate_support
     import unit_index
     import unit_sources
-    from calibration_source_groups import source_groups
+    from measurement_source_groups import source_groups
 
     problems = gate_support.raw_native_publication_problems(root)
     sources = unit_sources.claim_sources()
@@ -370,11 +370,11 @@ def unit_claim_problems(root: Path = ROOT) -> list[str]:
         for group in source_groups(root).values()
         for owner, _, _ in group.get("assays", ())
     }
-    indexed = indexed_calibration(root)
+    indexed = indexed_measurement(root)
 
     def declared(kind: str, ident: str, row: dict) -> bool:
         count, reason = indexed.get((kind, ident), (0, None))
-        return f"{kind}:{ident}" in source_declared or declares_calibration(row, bool(count), reason)
+        return f"{kind}:{ident}" in source_declared or declares_measurement(row, bool(count), reason)
 
     def publisher(unit: str) -> bool:
         record = records.get(unit)

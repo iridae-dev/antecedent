@@ -6,7 +6,7 @@
 //! tally. That property is what lets `scripts/gate_calibration_attestation.sh`
 //! attest a record by the commit it was measured at instead of re-measuring it.
 //! These cells run the calibration gate's own harness
-//! (`crates/antecedent/tests/common/calibration.rs`) on a few small replicates
+//! (`crates/antecedent/tests/common/measurement.rs`) on a few small replicates
 //! twice with the same seeds and require identical tallies and identical
 //! per-replicate estimates, so hidden nondeterminism (unordered iteration, a
 //! clock- or address-derived seed, an unseeded resample) fails ordinary CI in
@@ -18,7 +18,7 @@
 //! ignores its seeds.
 //!
 //! The sample-size grid keeps that property per grid point: this binary
-//! re-runs itself at each `ANTECEDENT_CALIBRATION_GRID_POINT` and requires the
+//! re-runs itself at each `ANTECEDENT_MEASUREMENT_GRID_POINT` and requires the
 //! same point to reproduce its tally, the points to measure different data at
 //! strictly growing sample sizes, and the unset variable to be exactly the
 //! base point (so the base point's data is the data measured before the grid).
@@ -38,10 +38,10 @@ use antecedent_estimate::{
 };
 use antecedent_expr::{ExprId, IdentifiedEstimand};
 
-#[path = "../../antecedent/tests/common/calibration.rs"]
-mod calibration;
+#[path = "../../antecedent/tests/common/measurement.rs"]
+mod measurement;
 
-use calibration::{
+use measurement::{
     BASE_GRID_POINT, CoverageTally, GRID_POINT_ENV, GRID_POINTS, SHORT_SERIES_MAX_BASE, SampleGrid,
     Z95, gaussian, grid_for, grid_n, grid_point, grid_seed, normal_interval, uniform,
 };

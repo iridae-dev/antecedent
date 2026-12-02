@@ -10,6 +10,8 @@ mod admg_conditional_transport;
 mod artifact_compat_recovery_identity;
 #[path = "binary_iv_lp_oracle.rs"]
 mod binary_iv_lp_oracle;
+#[path = "causaleffect_transport_subset.rs"]
+mod causaleffect_transport_subset;
 #[path = "causaleffect_transport_subset_engineering.rs"]
 mod causaleffect_transport_subset_engineering;
 #[path = "clamp_experiment_constraints.rs"]

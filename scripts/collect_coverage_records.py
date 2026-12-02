@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
-"""Collect `calibration-record` lines into the coverage registry.
+"""Collect `measurement-record` lines into the coverage registry.
 
-One command after a calibration run:
+One command after a measurement run:
 
     python3 scripts/collect_coverage_records.py
 
-It reads `target/calibration-records/*.log` (written by
-`assurance/measurement/calibration_groups.py run`), writes `assurance/measurement/records.toml` stamped
+It reads `target/measurement-records/*.log` (written by
+`assurance/measurement/measurement_groups.py run`), writes `assurance/measurement/records.toml` stamped
 with the SHA of the commit the logs were measured at, validates the supported cells'
-scientific calibration ownership (records attach to units by execution,
+verification measurement ownership (records attach to units by execution,
 `assurance/unit_index.json`, never here), refreshes estimator rows, and regenerates
 `crates/antecedent-io-core/data/coverage_records.json`
 (loaded by `crates/antecedent-io-core/src/coverage_records_data.rs`;
 `assurance/measurement/records.toml` remains the registry).
 
 Every record is measured at each point of its sample-size grid
-(`ANTECEDENT_CALIBRATION_GRID_POINT`, `SampleGrid` in
-crates/antecedent/tests/common/calibration.rs): the gate runs each group once
+(`ANTECEDENT_MEASUREMENT_GRID_POINT`, `SampleGrid` in
+crates/antecedent/tests/common/measurement.rs): the gate runs each group once
 per point and writes `<group>.p<k>.log`. The lines of one record id, one per
 point, are merged into one registry row by `merge_grid`: `grid` holds the
 coverage measured at every point, `n_min..n_max` spans the points, and the row
@@ -27,7 +27,7 @@ the grid cannot claim a range.
 
 A boundary record can recover the passing part of its range, but only after an
 independent confirmation: the gate re-measures the passing points with fresh
-seeds (`ANTECEDENT_CALIBRATION_CONFIRMATION=1`, logs `<group>.p<k>.confirm.log`),
+seeds (`ANTECEDENT_MEASUREMENT_CONFIRMATION=1`, logs `<group>.p<k>.confirm.log`),
 and the collector keeps those tallies apart from the measurement's, in the
 record's `confirmation`. When a contiguous run of at least two grid points, at
 the top or the bottom of the grid, passed in the measurement and again in the
@@ -42,11 +42,11 @@ A grid point that was rechecked at more replicates writes
 `<group>.p<k>.recheck.log`; its lines replace that point's first run, because
 the recheck's verdict is the one the gate takes. When the gate re-ran only some
 of a group's tests (a whole-file group; the log names them in
-`calibration-rechecked-test` lines), only those tests' records are replaced.
+`measurement-rechecked-test` lines), only those tests' records are replaced.
 
 Every record measured at HEAD is written with `fingerprint`: the dependency
 fingerprint of its `test` target (`scripts/evidence_fingerprint.py`) at the
-commit it was measured at. `assurance/measurement/calibration_status.py` compares it with the
+commit it was measured at. `assurance/measurement/measurement_status.py` compares it with the
 fingerprint of the tree to say whether the record is current; nothing here or
 there fails a code change. Existing records the logs do not re-measure stay in
 the registry with the fingerprint they were measured with:
@@ -55,10 +55,10 @@ the registry with the fingerprint they were measured with:
 
 Without it the registry is exactly the logs.
 
-Each `calibration-record` line carries `prefix_digests`: the chained digests of
+Each `measurement-record` line carries `prefix_digests`: the chained digests of
 the first 10 / 32 / 100 / 320 / 1000 replicates of that grid point. The merge
 stores them as the record's `probe` table (`probe = { p0 = { 10 = "…", … }, p1 =
-…, p2 = … }`), which `assurance/measurement/calibration_probe.py` later compares against a
+…, p2 = … }`), which `assurance/measurement/measurement_probe.py` later compares against a
 re-run at another commit. A line without digests leaves the record without a
 `probe`; such a record can only become current again by a re-measurement.
 
@@ -71,20 +71,20 @@ coordinate and declared estimator ownership. It leaves the global gate ledger an
 alone; preserving an older row does not attest or re-support it.
 
 `--smoke --log-dir <dir> --out <file>` collects the lines of a wiring smoke run
-(`ANTECEDENT_CALIBRATION_SMOKE=1` at a reduced replicate count) into a scratch
+(`ANTECEDENT_MEASUREMENT_SMOKE=1` at a reduced replicate count) into a scratch
 registry. Smoke lines measure nothing: every other invocation refuses them, and
 `--smoke` refuses to write `assurance/measurement/records.toml` or touch any registry.
 
 Every log must show a passing `test result: ok. N passed` with N >= 1 and no
-failure, and end with the `calibration-measured-at <sha>` line the gate wrote
-(assurance/measurement/calibration_runner.py); all logs must agree on that sha and it must equal
+failure, and end with the `measurement-measured-at <sha>` line the gate wrote
+(assurance/measurement/measurement_runner.py); all logs must agree on that sha and it must equal
 the stamped one. A run whose groups failed, matched no test, or was measured at
 another commit than the one being stamped is refused. Without `--keep-not_measured`
 the registry is exactly the logs, and the collector refuses to drop a record id
 the registry already holds unless it is named with `--allow-removal <id>`.
 
 `--sha <sha>` stamps that commit instead of HEAD (for logs measured at another
-commit, which must say so in their `calibration-measured-at` line); `--no-cells` leaves the registries alone. Without `--sha` the
+commit, which must say so in their `measurement-measured-at` line); `--no-cells` leaves the registries alone. Without `--sha` the
 collector refuses to stamp HEAD while the sources a fingerprint reads differ
 from HEAD, because the logs would then describe uncommitted code.
 """
@@ -114,32 +114,32 @@ import tempfile
 import tomllib
 from pathlib import Path
 
-import calibration_decision as coverage_decision
-import calibration_decision_logs as coverage_decision_logs
-import calibration_family
-import calibration_probe
-import calibration_status
+import measurement_decision as coverage_decision
+import measurement_decision_logs as coverage_decision_logs
+import measurement_family
+import measurement_probe
+import measurement_status
 from _repo import REPO_ROOT as ROOT
 from _repo import load_toml, read_text, strict_git_head, write_text
 
 # The schema reader consumes this module's historical configuration reader.
-coverage_family = calibration_family
+coverage_family = measurement_family
 
-LOG_DIR = ROOT / "target" / "calibration-records"
+LOG_DIR = ROOT / "target" / "measurement-records"
 OUT = ROOT / "assurance" / "measurement" / "records.toml"
-GATES = ROOT / "assurance" / "measurement" / "calibration_gates.toml"
+GATES = ROOT / "assurance" / "measurement" / "measurement_gates.toml"
 GENERATOR = ROOT / "scripts" / "generate_support_matrix_docs.py"
 
 HEADER = """# Coverage records bound onto executions at claim time.
 #
-# Every row is a `calibration-record` line emitted by a coverage test through
-# `CoverageTally::for_record` (crates/antecedent/tests/common/calibration.rs)
+# Every row is a `measurement-record` line emitted by a coverage test through
+# `CoverageTally::for_record` (crates/antecedent/tests/common/measurement.rs)
 # and collected by `scripts/collect_coverage_records.py`, which stamps the SHA
 # of the commit the logs were measured at. Do not edit rows by hand; re-run
-# the collector. `assurance/measurement/calibration_status.py --check` checks every row. The pass/fail
-# groups that emit no record are attested in assurance/measurement/calibration_gates.toml. Each
+# the collector. `assurance/measurement/measurement_status.py --check` checks every row. The pass/fail
+# groups that emit no record are attested in assurance/measurement/measurement_gates.toml. Each
 # row's `fingerprint` is the dependency fingerprint of its `test` target at
-# `calibration_sha` (scripts/evidence_fingerprint.py); assurance/measurement/calibration_status.py
+# `measurement_sha` (scripts/evidence_fingerprint.py); assurance/measurement/measurement_status.py
 # compares it with the tree. It is an annotation: no code change fails on it.
 """
 
@@ -171,12 +171,12 @@ FIELDS = (
     "grid",
     "dgp",
     "test",
-    "calibration_sha",
+    "measurement_sha",
 )
 
 # Fields only some records carry, written after `role` when present: a
 # `one_sided` record (CoverageTally::assert_one_sided in
-# crates/antecedent/tests/common/calibration.rs) states the side whose true
+# crates/antecedent/tests/common/measurement.rs) states the side whose true
 # extremal bound it covers and its target, `{ side = "lower"|"upper", target }`.
 # A boundary record that passed an independent confirmation also states the
 # confirmation's points (shaped like `grid`) and the `confirmed_passing_range`
@@ -269,7 +269,7 @@ def conservative_point_problem(record: dict) -> str | None:
 
 
 # Sample-size grid points every record is measured at
-# (`GRID_POINTS` in crates/antecedent/tests/common/calibration.rs).
+# (`GRID_POINTS` in crates/antecedent/tests/common/measurement.rs).
 GRID_POINTS = 3
 # Fields measured per grid point; every other emitted field is the construction
 # and provenance, which must be the same at every point.
@@ -294,7 +294,7 @@ POINT_FIELDS = (
     "prefix_digests",
 )
 # Prefix lengths a `prefix_digests` table may carry (`DIGEST_PREFIXES` in
-# crates/antecedent/tests/common/calibration.rs).
+# crates/antecedent/tests/common/measurement.rs).
 DIGEST_PREFIXES = (10, 32, 100, 320, 1000)
 GRID_ENTRY_FIELDS = (
     "point",
@@ -308,13 +308,13 @@ GRID_ENTRY_FIELDS = (
 )
 
 
-RECHECKED_TEST = re.compile(r"^calibration-rechecked-test (\S+)$", re.M)
+RECHECKED_TEST = re.compile(r"^measurement-rechecked-test (\S+)$", re.M)
 
 
 def rechecked_tests(recheck_log: Path) -> set[str] | None:
     """The test functions a recheck log re-ran, when the gate re-ran only some
-    of a group's tests (`calibration-rechecked-test` lines, written by
-    assurance/measurement/calibration_runner.py); `None` when it re-ran the whole group."""
+    of a group's tests (`measurement-rechecked-test` lines, written by
+    assurance/measurement/measurement_runner.py); `None` when it re-ran the whole group."""
     found = RECHECKED_TEST.findall(read_text(recheck_log, errors="ignore"))
     return {name.rpartition("::")[2] for name in found} or None
 
@@ -324,9 +324,9 @@ def study_record_lines(text: str) -> list[dict]:
     records = []
     counts = {}
     for line in text.splitlines():
-        if line.startswith("calibration-record "):
+        if line.startswith("measurement-record "):
             records.append(json.loads(line.partition(" ")[2]))
-        elif line.startswith("calibration-design-counts "):
+        elif line.startswith("measurement-design-counts "):
             report = json.loads(line.partition(" ")[2])
             key = (report["id"], report["grid_point"])
             values = report["counts"]
@@ -358,7 +358,7 @@ def measurement_owner(record: dict) -> str | None:
 
 
 # The skip cap of `CoverageTally` (`SKIP_CAP_NUM`/`SKIP_CAP_DEN` and `skips_within_cap` in
-# crates/antecedent/tests/common/calibration.rs).
+# crates/antecedent/tests/common/measurement.rs).
 SKIP_CAP = 1 / 100
 
 
@@ -394,22 +394,22 @@ def measurement_product(record: dict) -> str:
     return product
 
 
-def calibration_log_group(log: Path) -> str:
+def measurement_log_group(log: Path) -> str:
     stem = log.name.removesuffix(".log").removesuffix(".recheck").removesuffix(".confirm")
     return re.sub(r"\.p[012]$", "", stem)
 
 
 def required_records_at(sha: str) -> dict[str, list[str]]:
     """Read the required coverage outputs from the revision the gate ran."""
-    path = "assurance/measurement/calibration_obligations.toml"
+    path = "assurance/measurement/measurement_obligations.toml"
     try:
         # Distinguish commits before the obligations existed from an unreadable
         # revision. A failed git read cannot waive a registered requirement.
         if not subprocess.check_output(["git", "ls-tree", sha, "--", path], cwd=ROOT):
             return {}
-        obligations = tomllib.loads(calibration_family.read_source(ROOT, path, sha).decode())
+        obligations = tomllib.loads(measurement_family.read_source(ROOT, path, sha).decode())
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
-        raise SystemExit(f"cannot read calibration obligations at {sha}: {error}") from error
+        raise SystemExit(f"cannot read measurement obligations at {sha}: {error}") from error
     return {
         label.translate(str.maketrans(" /:", "___")): records
         for label, records in obligations.get("required_records", {}).items()
@@ -418,7 +418,7 @@ def required_records_at(sha: str) -> dict[str, list[str]]:
 
 def source_assays(root: Path, sha: str | None = None) -> dict[str, dict]:
     """The source-declared owner, product and protocol of each exact Rust assay."""
-    from calibration_source_groups import source_groups
+    from measurement_source_groups import source_groups
 
     return {
         rid: {
@@ -455,7 +455,7 @@ def record_lines(
     assays: dict[str, dict] | None = None,
     rejected: dict[str, dict] | None = None,
 ) -> dict[str, dict[int, dict]]:
-    """`calibration-record` payloads by record id and grid point.
+    """`measurement-record` payloads by record id and grid point.
 
     A record that does not match its defining Rust assay (no exact owner on every answered
     attempt, another unit, product, test or grid, or an undeclared id of a migrated test)
@@ -486,7 +486,7 @@ def record_lines(
         rejected.setdefault(group, {"reasons": [], "ids": set()})["reasons"].append(message)
 
     for log in sorted(logs):
-        group = calibration_log_group(log)
+        group = measurement_log_group(log)
         if group not in missing:
             missing[group] = {rid: set(range(GRID_POINTS)) for rid in required_records.get(group, ())}
             if not confirmation:
@@ -575,7 +575,7 @@ def record_lines(
         if points
     ]
     if incomplete:
-        raise SystemExit("missing required calibration records:\n  " + "\n  ".join(incomplete))
+        raise SystemExit("missing required measurement records:\n  " + "\n  ".join(incomplete))
     return out
 
 
@@ -987,7 +987,7 @@ def drop_failed_confirmations(logs: list[Path]) -> list[Path]:
 
 
 CARGO_RESULT = re.compile(r"^test result: (ok|FAILED)\. (\d+) passed; (\d+) failed;", re.M)
-MEASURED_AT = re.compile(r"^calibration-measured-at ([0-9a-f]{40})$", re.M)
+MEASURED_AT = re.compile(r"^measurement-measured-at ([0-9a-f]{40})$", re.M)
 
 
 def log_problems(log: Path) -> tuple[list[str], set[str]]:
@@ -999,8 +999,8 @@ def log_problems(log: Path) -> tuple[list[str], set[str]]:
     text = read_text(log, errors="ignore")
     results = CARGO_RESULT.findall(text)
     problems = []
-    if re.search(r"^(?:test \S+ \.\.\. )?calibration-smoke ", text, re.M):
-        problems.append(f"{log.name}: a smoke slice cannot earn a calibration record")
+    if re.search(r"^(?:test \S+ \.\.\. )?measurement-smoke ", text, re.M):
+        problems.append(f"{log.name}: a smoke slice cannot earn a measurement record")
     from graph_reliability_report import check_report, parse_report, required_report
     required = required_report(log.stem)
     if required is not None:
@@ -1026,18 +1026,18 @@ def check_logs(logs: list[Path], sha: str) -> None:
         problems += found
         if not log.name.endswith(".recheck.log"):
             output = read_text(log, errors="ignore")
-            if re.search(r"^(?:test \S+ \.\.\. )?calibration-recheck ", output, re.M):
+            if re.search(r"^(?:test \S+ \.\.\. )?measurement-recheck ", output, re.M):
                 partner = log.with_suffix(".recheck.log")
                 if partner not in selected:
                     problems.append(f"{log.name}: requested recheck is missing from the collection")
                 else:
                     reran = rechecked_tests(partner)
-                    requested = set(re.findall(r"^calibration-recheck-test (\S+)", output, re.M))
+                    requested = set(re.findall(r"^measurement-recheck-test (\S+)", output, re.M))
                     if reran is not None and requested - reran:
                         problems.append(f"{log.name}: requested tests are missing from the recheck")
         if not measured:
             problems.append(
-                f"{log.name}: no calibration-measured-at line (not written by the gate)"
+                f"{log.name}: no measurement-measured-at line (not written by the gate)"
             )
         elif measured != {sha}:
             problems.append(f"{log.name}: measured at {', '.join(sorted(measured))}, not at {sha}")
@@ -1049,13 +1049,13 @@ def check_logs(logs: list[Path], sha: str) -> None:
         raise SystemExit(f"invalid frozen-family decision log: {error}") from error
 
 
-GATES_HEADER = """# Pass/fail calibration groups that emit no coverage record (CI Type I error,
+GATES_HEADER = """# Pass/fail measurement groups that emit no coverage record (CI Type I error,
 # permutation uniformity, discovery FPR/power, SBC, response calibration).
 #
-# One row per group log the calibration gate (`assurance/measurement/calibration_groups.py`) wrote and
+# One row per group log the measurement gate (`assurance/measurement/measurement_groups.py`) wrote and
 # `scripts/collect_coverage_records.py` accepted: the group ran, passed at least
-# one test and failed none, at `calibration_sha`. Do not edit rows by hand; re-run
-# the collector. `assurance/measurement/calibration_status.py --check` checks every row.
+# one test and failed none, at `measurement_sha`. Do not edit rows by hand; re-run
+# the collector. `assurance/measurement/measurement_status.py --check` checks every row.
 """
 
 
@@ -1072,14 +1072,14 @@ def gate_ledger(logs: list[Path], sha: str) -> dict[str, dict]:
         if (
             is_confirmation_log(log)
             or log.name.endswith(".recheck.log")
-            or any(line.startswith("calibration-record ") for line in text.splitlines())
+            or any(line.startswith("measurement-record ") for line in text.splitlines())
         ):
             continue
         passed = sum(int(n) for _, n, _ in CARGO_RESULT.findall(text))
         rows[log.name.removesuffix(".log")] = {
             "group": log.name.removesuffix(".log"),
             "passed": passed,
-            "calibration_sha": sha,
+            "measurement_sha": sha,
         }
         from graph_reliability_report import check_report, parse_report, required_report
         if required := required_report(log.stem):
@@ -1105,7 +1105,7 @@ def gate_ledger(logs: list[Path], sha: str) -> dict[str, dict]:
         contexts = [
             json.loads(line.partition(" ")[2])
             for line in text.splitlines()
-            if line.startswith("calibration-decision-context ")
+            if line.startswith("measurement-decision-context ")
         ]
         if contexts:
             rows[log.name.removesuffix(".log")]["coverage_decisions"] = raw
@@ -1119,7 +1119,7 @@ def gate_ledger(logs: list[Path], sha: str) -> dict[str, dict]:
         }
         if protocols:
             if len(protocols) != 1 or not re.fullmatch(r"[a-z][a-z0-9_]*", next(iter(protocols))):
-                raise SystemExit(f"{log.name}: invalid or conflicting calibration protocol markers")
+                raise SystemExit(f"{log.name}: invalid or conflicting measurement protocol markers")
             rows[log.name.removesuffix(".log")]["protocol"] = next(iter(protocols))
     return rows
 
@@ -1133,7 +1133,7 @@ def write_gate_ledger(rows: dict[str, dict], keep: dict[str, dict] | None = None
             "[[gate]]",
             f"group = {toml_value('group', group)}",
             f"passed = {int(row['passed'])}",
-            f"calibration_sha = {toml_value('calibration_sha', row['calibration_sha'])}",
+            f"measurement_sha = {toml_value('measurement_sha', row['measurement_sha'])}",
         ]
         for optional in ("decision_protocol", "coverage_decisions", "executed_files", "graph_reliability"):
             if optional in row:
@@ -1146,7 +1146,7 @@ def write_gate_ledger(rows: dict[str, dict], keep: dict[str, dict] | None = None
 
 def completed_owed_logs(log_dir: Path, sha: str, offset: int) -> list[Path]:
     """Only complete groups whose runner verdicts were appended in this invocation."""
-    from calibration_groups import TIMINGS, gate_groups, task_label
+    from measurement_groups import TIMINGS, gate_groups, task_label
 
     if offset < 0:
         raise SystemExit("invalid timing file offset")
@@ -1175,7 +1175,7 @@ def passing_group_logs(logs: list[Path], sha: str) -> list[Path]:
     assays = source_assays(ROOT, sha)
     by_group: dict[str, list[Path]] = {}
     for log in logs:
-        by_group.setdefault(calibration_log_group(log), []).append(log)
+        by_group.setdefault(measurement_log_group(log), []).append(log)
     accepted = []
     for group, members in sorted(by_group.items()):
         reasons = []
@@ -1216,10 +1216,10 @@ def require_frozen_collection_decisions(logs: list[Path]) -> None:
         if is_confirmation_log(log):
             raise SystemExit(f"{log.name}: confirmation has no allocated decision protocol")
         text = read_text(log, errors="strict")
-        contexts = [line for line in text.splitlines() if line.startswith("calibration-decision-context ")]
-        decisions = [line for line in text.splitlines() if line.startswith("calibration-decision ")]
+        contexts = [line for line in text.splitlines() if line.startswith("measurement-decision-context ")]
+        decisions = [line for line in text.splitlines() if line.startswith("measurement-decision ")]
         records = [json.loads(line.partition(" ")[2]) for line in text.splitlines()
-                   if line.startswith("calibration-record ")]
+                   if line.startswith("measurement-record ")]
         if len(contexts) != 1:
             raise SystemExit(f"{log.name}: collection requires one frozen decision context")
         if not records and not decisions:
@@ -1279,11 +1279,11 @@ def load_records(
         return records
     if not records:
         raise SystemExit(
-            f"no calibration-record lines in {log_dir}: nothing measured, so nothing to commit"
-            if not rejected else "every group with calibration records was rejected"
+            f"no measurement-record lines in {log_dir}: nothing measured, so nothing to commit"
+            if not rejected else "every group with measurement records was rejected"
         )
     for record in records.values():
-        record["calibration_sha"] = sha
+        record["measurement_sha"] = sha
     return records
 
 
@@ -1334,12 +1334,12 @@ def stamp_fingerprints(records: dict[str, dict], sha: str, log_dir: Path = LOG_D
             "the sources a record's fingerprint reads differ from HEAD, so these logs do not "
             "describe a commit; commit first (or pass --sha):\n  " + "\n  ".join(dirty)
         )
-    from calibration_runner import record_runs, run_evidence
+    from measurement_runner import record_runs, run_evidence
     from evidence_earning import Snapshot, measurement_binding, publish_executed
     from evidence_fingerprint import coverage_row
 
-    fp = calibration_status.tree_fingerprinter()
-    fingerprints = calibration_status.identity_fingerprints(list(records.values()), fp)
+    fp = measurement_status.tree_fingerprinter()
+    fingerprints = measurement_status.identity_fingerprints(list(records.values()), fp)
     if selected_logs is None:
         runs = record_runs(log_dir)
     else:
@@ -1347,7 +1347,7 @@ def stamp_fingerprints(records: dict[str, dict], sha: str, log_dir: Path = LOG_D
         for log in selected_logs:
             stem = log.name.removesuffix(".log").removesuffix(".recheck")
             for line in read_text(log).splitlines():
-                if line.startswith("calibration-record "):
+                if line.startswith("measurement-record "):
                     rid = json.loads(line.partition(" ")[2])["id"]
                     runs.setdefault(rid, set()).add(stem)
     definitions = source_assays(ROOT, sha)
@@ -1383,25 +1383,25 @@ def stamp_fingerprints(records: dict[str, dict], sha: str, log_dir: Path = LOG_D
                 raise ValueError(f"{rid}: measurement differs from its defining Rust assay")
             release = built.get("release")
             if release is None:
-                raise ValueError(f"{rid}: source-owned calibration requires the exact release measurement")
+                raise ValueError(f"{rid}: source-owned measurement requires the exact release measurement")
             binary = str(Path(release["output"]) / release["binary"])
             for stem in runs[rid]:
                 witness = json.loads((log_dir / f"{stem}.publication.json").read_text(encoding="utf-8"))
                 if (witness["sha"] != sha or witness["binary"] != binary
                         or witness["test"] != assay["test"].rsplit("::", 1)[1]
                         or [":".join(assay["unit"]), assay["product"], rid] not in witness["assays"]):
-                    raise ValueError(f"{rid}: calibration publication witness differs from its exact run")
-            snapshot.manifest["calibration_publication"] = {
+                    raise ValueError(f"{rid}: measurement publication witness differs from its exact run")
+            snapshot.manifest["measurement_publication"] = {
                 key: assay[key] for key in ("unit", "product", "test", "target", "points")
             }
         address = publish_executed(snapshot, built, coverage)
-        ref = claim_passes.pass_ref("calibration", rid)
+        ref = claim_passes.pass_ref("measurement", rid)
         if pass_updates != {ref: address} or address not in stored_writes:
             raise ValueError(f"{rid}: collection did not stage its exact Nix receipt")
         return rid, ref, address, stored_writes.copy()
 
     if missing := sorted(rid for rid in definitions.keys() & records.keys() if not fingerprints.get(rid)):
-        raise ValueError(f"source-owned calibration has unresolved dependencies: {missing}")
+        raise ValueError(f"source-owned measurement has unresolved dependencies: {missing}")
     todo = [rid for rid in records if fingerprints.get(rid)]
     for rid in todo:
         records[rid]["fingerprint"] = fingerprints[rid]
@@ -1431,7 +1431,7 @@ def stamp_fingerprints(records: dict[str, dict], sha: str, log_dir: Path = LOG_D
 
 
 def existing_records() -> dict[str, dict]:
-    return {rec["id"]: rec for rec in calibration_status.load_records(OUT)}
+    return {rec["id"]: rec for rec in measurement_status.load_records(OUT)}
 
 
 def keep_not_measured(measured: dict[str, dict]) -> dict[str, dict]:
@@ -1453,7 +1453,7 @@ def registry_lock(path: Path):
 def write_registry(records: dict[str, dict], out: Path = OUT, *, prune_probes: bool = True) -> None:
     from evidence_earning import python_measurement
     if any(python_measurement(record) for record in records.values()):
-        raise ValueError("calibration requires a Rust assay")
+        raise ValueError("measurement requires a Rust assay")
     lines = [HEADER]
     for rid in sorted(records):
         rec = records[rid]
@@ -1462,7 +1462,7 @@ def write_registry(records: dict[str, dict], out: Path = OUT, *, prune_probes: b
             if key not in rec:
                 raise SystemExit(f"record {rid} is missing {key}; re-run the coverage tests")
             lines.append(f"{key} = {toml_value(key, rec[key])}")
-            if key == "calibration_sha" and rec.get("fingerprint"):
+            if key == "measurement_sha" and rec.get("fingerprint"):
                 lines.append(f"fingerprint = {toml_value('fingerprint', rec['fingerprint'])}")
                 if rec.get('dependency_manifest'):
                     lines.append(f"dependency_manifest = {toml_value('dependency_manifest', rec['dependency_manifest'])}")
@@ -1485,7 +1485,7 @@ def write_registry(records: dict[str, dict], out: Path = OUT, *, prune_probes: b
     if out == OUT and prune_probes:
         # Probe rows describe a measurement; a record measured again or removed
         # leaves its old rows describing nothing.
-        dropped = calibration_probe.prune_attestations(list(records.values()))
+        dropped = measurement_probe.prune_attestations(list(records.values()))
         if dropped:
             print(f"dropped {dropped} probe attestation(s) of measurements this registry replaces")
 
@@ -1503,7 +1503,7 @@ def conditional_record_dgp_labels(path: Path) -> set[str]:
     return {label for pair in re.findall(pattern, code) for label in pair}
 
 
-CALIBRATION_OWNER_FIELDS = frozenset(
+MEASUREMENT_OWNER_FIELDS = frozenset(
     {
         "estimator",
         "source",
@@ -1514,33 +1514,33 @@ CALIBRATION_OWNER_FIELDS = frozenset(
 )
 
 
-def calibration_estimator_evidence_problems(cell: dict, root: Path = ROOT) -> list[str]:
-    """Scientific owners require real native code and non-ignored asserting proof.
+def measurement_estimator_evidence_problems(cell: dict, root: Path = ROOT) -> list[str]:
+    """Verification owners require real native code and non-ignored asserting proof.
 
     This ownership declaration never changes selectable estimator names or grants
-    calibration to another method. Native execution/current records remain required.
+    measurement to another method. Native execution/current records remain required.
     """
     from capability_source import assertion_problems, nontest_rust
     from test_evidence import static_rust_test
 
-    entries = cell.get("calibration_estimators", [])
+    entries = cell.get("measurement_estimators", [])
     if not isinstance(entries, list):
-        return ["calibration_estimators must be an evidence list"]
+        return ["measurement_estimators must be an evidence list"]
     errors = []
     seen = set()
     for entry in entries:
         if (
             not isinstance(entry, dict)
-            or set(entry) != CALIBRATION_OWNER_FIELDS
+            or set(entry) != MEASUREMENT_OWNER_FIELDS
             or any(not isinstance(value, str) or not value for value in entry.values())
         ):
             errors.append(
-                "calibration_estimators entries require exact nonempty native/evidence fields"
+                "measurement_estimators entries require exact nonempty native/evidence fields"
             )
             continue
         name = entry["estimator"]
         if name in seen or name in cell.get("estimators", []):
-            errors.append(f"duplicate scientific calibration owner {name}")
+            errors.append(f"duplicate verification measurement owner {name}")
         seen.add(name)
         source, test = root / entry["source"], root / entry["evidence_test"]
         if (
@@ -1550,7 +1550,7 @@ def calibration_estimator_evidence_problems(cell: dict, root: Path = ROOT) -> li
             or not source.is_file()
             or not source.resolve().is_relative_to(root.resolve())
         ):
-            errors.append(f"{name}: scientific native source must exist inside crates/*/src")
+            errors.append(f"{name}: verification native source must exist inside crates/*/src")
         elif not re.search(r"\b" + re.escape(entry["source_symbol"]) + r"\b", nontest_rust(source)):
             errors.append(f"{name}: native source symbol is absent outside comments/tests")
         if (
@@ -1559,7 +1559,7 @@ def calibration_estimator_evidence_problems(cell: dict, root: Path = ROOT) -> li
             or not test.is_file()
             or not test.resolve().is_relative_to(root.resolve())
         ):
-            errors.append(f"{name}: native scientific ownership evidence must exist")
+            errors.append(f"{name}: native verification ownership evidence must exist")
         else:
             errors.extend(
                 f"{name}: {error}"
@@ -1572,16 +1572,16 @@ def calibration_estimator_evidence_problems(cell: dict, root: Path = ROOT) -> li
     return errors
 
 
-def scientific_calibration_estimators(cell: dict) -> set[str]:
+def verification_measurement_estimators(cell: dict) -> set[str]:
     """Declared algorithm identities, separate from public estimator selectors."""
-    entries = cell.get("calibration_estimators", [])
+    entries = cell.get("measurement_estimators", [])
     if not isinstance(entries, list):
         return set()
     return {
         entry["estimator"]
         for entry in entries
         if isinstance(entry, dict)
-        and set(entry) == CALIBRATION_OWNER_FIELDS
+        and set(entry) == MEASUREMENT_OWNER_FIELDS
         and all(isinstance(value, str) and value for value in entry.values())
     }
 
@@ -1630,7 +1630,7 @@ def supported_record_matches(cell: dict, record: dict) -> bool:
         cell.get("inference"),
         structure,
     ) and record.get("estimator") in (
-        set(cell.get("estimators", [])) | scientific_calibration_estimators(cell)
+        set(cell.get("estimators", [])) | verification_measurement_estimators(cell)
     )
 
 
@@ -1645,7 +1645,7 @@ def sync_supported_cells(
     records: dict[str, dict],
     only_cells: dict[tuple[str, str, str, str, str], list[str]] | None = None,
 ) -> int:
-    """Validate the supported cells' scientific calibration ownership; write nothing.
+    """Validate the supported cells' verification measurement ownership; write nothing.
 
     A cell's records are the ones whose test executed it (`assurance/unit_index.json`), so a
     cell binds no list. `--only-cell` names cells and the records they must own."""
@@ -1661,9 +1661,9 @@ def sync_supported_cells(
         if only_cells is not None and cell_key not in only_cells:
             continue
         seen.add(cell_key)
-        errors = calibration_estimator_evidence_problems(cell)
-        if "calibration" in cell:
-            errors.append("binds a calibration list; records attach by execution")
+        errors = measurement_estimator_evidence_problems(cell)
+        if "measurement" in cell:
+            errors.append("binds a measurement list; records attach by execution")
         for rid in (only_cells or {}).get(cell_key, []):
             rec = records.get(rid)
             if rec is None or not supported_record_matches(cell, rec):
@@ -1681,7 +1681,7 @@ def owed_updates(existing: dict[str, dict], measured: dict[str, dict],
     collisions = [existing[rid] for rid in measured.keys() & existing.keys()]
     if not collisions:
         return measured, replacements
-    current = calibration_status.tree_fingerprints(collisions)
+    current = measurement_status.tree_fingerprints(collisions)
     allowed = set(replacements) | {rid for rid, manifest in current.items() if manifest is None}
     updates = {rid: rec for rid, rec in measured.items() if rid not in current or rid in allowed}
     return updates, sorted(allowed)
@@ -1849,7 +1849,7 @@ def main() -> int:
         or strict_git_head(ROOT)
     )
     if not re.fullmatch(r"[0-9a-f]{40}", sha):
-        raise SystemExit(f"calibration SHA must be 40 hex, got {sha!r}")
+        raise SystemExit(f"measurement SHA must be 40 hex, got {sha!r}")
     collection_logs = sorted(args.log_dir.glob("*.log"))
     if args.owed_completions_from is not None:
         collection_logs = completed_owed_logs(args.log_dir, sha, args.owed_completions_from)
@@ -1915,7 +1915,7 @@ def publish_collection(
     elif not args.keep_attested:
         existing = existing_records()
         # A rejected group measured nothing this run can state: its existing records stay
-        # unchanged (at their own calibration_sha) instead of being deleted or refreshed.
+        # unchanged (at their own measurement_sha) instead of being deleted or refreshed.
         retained = {rid for rejection in (rejected or {}).values() for rid in rejection["ids"]}
         records = {**{rid: existing[rid] for rid in retained if rid in existing}, **records}
         removals = set(args.allow_removal)

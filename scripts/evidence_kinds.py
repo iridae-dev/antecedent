@@ -1,7 +1,7 @@
 """Shared evidence vocabulary; these categories are propositions, not a ranking.
 
-Calibration is measured evidence with its own scope/commit attestation. No category
-here, including agreement with an external package, grants calibration support.
+Measurement is measured evidence with its own scope/commit attestation. No category
+here, including agreement with an external package, grants measurement support.
 """
 
 import json
@@ -39,13 +39,13 @@ SOFTWARE_KINDS = frozenset(
 
 
 def evidence_roles(kind: str | None, activity: str | None = None) -> list[str]:
-    """A scientific assertion is also a software regression check, never support."""
+    """A verification assertion is also a software regression check, never support."""
     if activity == "statistical_smoke":
         return ["software", "statistical_smoke"]
     if kind == "process_attested":
         return ["process"]
     if kind in KNOWN_TRUTH_KINDS or kind == "contract_equivalence":
-        return ["software", "scientific"]
+        return ["software", "verification"]
     return ["software"]
 
 
@@ -53,7 +53,7 @@ def software_only_roles(roles: object) -> bool:
     """One predicate for fixtures that serve software checks only.
 
     A statistical-smoke check is still software coverage; neither role is a
-    scientific proposition, and every consumer must apply this same test."""
+    verification proposition, and every consumer must apply this same test."""
     return (
         isinstance(roles, list)
         and "software" in roles
@@ -67,7 +67,7 @@ def kind_problems(
     inference: str | None = None,
     fields: list[str] | None = None,
 ) -> list[str]:
-    """Check claimed *origin*, leaving scientific sufficiency to review/execution."""
+    """Check claimed *origin*, leaving verification sufficiency to review/execution."""
     if kind not in EVIDENCE_KINDS:
         return [f"unknown evidence_kind {kind!r}"]
     if kind not in KNOWN_TRUTH_KINDS:
@@ -132,12 +132,12 @@ def fixture_kind_problems(root: Path, row: dict) -> list[str]:
             not isinstance(roles, list)
             or not roles
             or any(
-                role not in ("software", "scientific", "statistical_smoke", "process")
+                role not in ("software", "verification", "statistical_smoke", "process")
                 for role in roles
             )
         ):
             return ["invalid fixture evidence_roles"]
-        if "scientific" not in roles:
+        if "verification" not in roles:
             return ["software-only fixture cannot establish independent known truth"]
     return fixture_review_problems(root, data) + kind_problems(
         row["evidence_kind"],

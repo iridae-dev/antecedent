@@ -25,7 +25,7 @@ upstream_implementations_observed = []
 
 test_sources = [
  "crates/antecedent/tests/scientific_bridge_interval_facade.rs",
- "crates/antecedent/tests/scientific_bridge_interval_calibration.rs",
+ "crates/antecedent/tests/scientific_bridge_interval_measurement.rs",
  "crates/antecedent/tests/scientific_bridge_facade.rs",
  "crates/antecedent/tests/scientific_bridge_interval_reference.rs (exact-rational line and 50-digit normal and Student-t quantiles: levels 0.5 to 0.9999, one degree of freedom, twenty trials, surrogate offset 1e6, tied effects, zero source standard error, negative slope, clipping at both ends, refusals outside the measured scope)",
 ]

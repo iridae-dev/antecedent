@@ -775,7 +775,7 @@ impl CompiledGraphImputation {
 ///
 /// This feature-gated harness entry is not an interval support or a public claim.
 /// Its bounds and basis are derived from the same compiled source the measured route replays.
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 #[doc(hidden)]
 pub fn graph_imputation_calibration_candidate(
     source: TabularData,
@@ -796,7 +796,7 @@ pub fn graph_imputation_calibration_candidate(
 /// carries the real row count, the variable and graph counts and the declaration, so a record
 /// measured over a grid of those covers executions inside it. It is not public inference
 /// authority and cannot support a claim without independent scientific review.
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 #[doc(hidden)]
 pub fn graph_imputation_prior_predictive_calibration_candidate(
     source: TabularData,
@@ -811,7 +811,7 @@ pub fn graph_imputation_prior_predictive_calibration_candidate(
     )
 }
 
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 fn candidate(
     source: TabularData,
     spec: &GraphImputationSpec,

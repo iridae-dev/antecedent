@@ -5,7 +5,7 @@
 
 Fails when:
   * a verification record is flagged, names no exact test, or stored evidence is unreachable;
-  * a measurement record is malformed or owed (`calibration_status.cmd_check`, without the
+  * a measurement record is malformed or owed (`measurement_status.cmd_check`, without the
     generated-file comparison);
   * a unit or product that owes verification or measurement evidence has no runnable earning
     definition (`earning_plan.check_definitions`).
@@ -41,14 +41,14 @@ def verification_ledger():
     try:
         return importlib.import_module("verification_records")
     except ModuleNotFoundError:
-        return importlib.import_module("scientific_records")
+        return importlib.import_module("verification_records")
 
 
 def verification(write_current: Path | None = None) -> int:
     from evidence_fingerprint import UnresolvedInput
 
     records = verification_ledger()
-    rows = getattr(records, "all_verification_rows", None) or records.all_scientific_rows
+    rows = getattr(records, "all_verification_rows", None) or records.all_verification_rows
     try:
         owed, current = records.classify(ROOT, rows(ROOT))
     except UnresolvedInput as problem:
@@ -65,9 +65,9 @@ def verification(write_current: Path | None = None) -> int:
 
 
 def measurement() -> int:
-    import calibration_status
+    import measurement_status
 
-    return calibration_status.cmd_check(argparse.Namespace(check_support_docs=False))
+    return measurement_status.cmd_check(argparse.Namespace(check_support_docs=False))
 
 
 def earning_definitions() -> int:

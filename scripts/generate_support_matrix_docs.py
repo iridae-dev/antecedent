@@ -33,7 +33,6 @@ import sys
 from copy import deepcopy
 from pathlib import Path
 
-import calibration_key_aliases
 import external_evidence
 import gate_support
 from render_matrix_admission import render_matrix_admission
@@ -195,7 +194,7 @@ def main(release: bool = False, *, attesting_ids: list[str] | None = None) -> in
     data = unit_index.build(attesting_ids=attesting_ids, candidates=candidates)
     indexed = unit_index.resolve(data)
     public_result = deepcopy(result)
-    unit_index.scientific_support(public_result, indexed)
+    unit_index.verification_support(public_result, indexed)
     units = {**gate_support.summarize(public_result), "result": public_result}
     headline = gate_support.headline(units)
     listed_failing = len(cells) - units["matrix"]
@@ -262,9 +261,9 @@ def main(release: bool = False, *, attesting_ids: list[str] | None = None) -> in
         "on internal evidence only."
     )
 
-    calibration_md = calibration_summary(supported_cells, indexed)
+    measurement_md = measurement_summary(supported_cells, indexed)
     performance_owed = sum(
-        unit["publishes_product"] and unit["state"]["calibration_evidence"] != "current"
+        unit["publishes_product"] and unit["state"]["measurement_evidence"] != "current"
         for unit in indexed.values()
     )
 
@@ -293,10 +292,10 @@ Of those cells, **{n_a_count}** are typed impossibilities and
 **{headline}.**
 
 A unit is what the compiler lowers: a coordinate with a compile recipe, a graphless route,
-a capability route or a construction. A supported unit has scientific provenance and a current
+a capability route or a construction. A supported unit has verification provenance and a current
 verification pass from a test that returned its result or declared it, credited to that unit
 by a current executable evidence link. A verification check compares with known truth, an
-analytic or enumerated value, or an external reference implementation. The scientific ledger (`assurance/verification/records.toml`) records pass
+analytic or enumerated value, or an external reference implementation. The verification ledger (`assurance/verification/records.toml`) records pass
 currency. Executable evidence links (`assurance/evidence_links.json`) record attribution.
 The gate names missing or flagged evidence and the embedded support data marks the unit
 `not_supported`. The count covers these unit kinds.
@@ -315,7 +314,7 @@ never the support count. `scripts/gate_support.py` prints this headline and list
 every unit that violates the rule.
 
 Every cell is in exactly **one of three states**: **supported** (a route with
-current credited scientific evidence, which runs), **n/a** (the
+current credited verification evidence, which runs), **n/a** (the
 coordinate does not denote — a typed impossibility), or **not supported**
 (`SupportRefusal::NotSupported`; the route refuses in release builds, and a
 development build runs it and reports `would_refuse`). A coordinate's
@@ -334,10 +333,10 @@ whether it runs.
 | Not supported — recipe without a current pass | {listed_failing} | Missing provenance, current passing record, or executable attribution. `assurance/unit_index.json` names the evidence each cell owes |
 | Not supported — no honest recipe | {reason_backed_refused_count} | The coordinate denotes but the compiler has no recipe for it; each refusal's reason is listed below |
 
-The headline counts matrix cells with current credited scientific evidence. The Cartesian
+The headline counts matrix cells with current credited verification evidence. The Cartesian
 product describes the dimensions of the matrix.
 
-{calibration_md}
+{measurement_md}
 
 {performance_owed} declared product units need current performance measurements on synthetic
 truth, including point estimates, decisions and applicable interval publishers.
@@ -406,7 +405,7 @@ that class came from that discovery strategy.
     write_text(UNIT_ADMISSION_SNAPSHOT, render_unit_admission(unit_status))
     write_text(GRAPHLESS_ADMISSION_SNAPSHOT, render_graphless_admission(unit_status))
     write_text(MEASUREMENT_STANDING_SNAPSHOT, render_measurement_standing(
-        {key: unit["state"].get("calibration_evidence") for key, unit in indexed.items()}))
+        {key: unit["state"].get("measurement_evidence") for key, unit in indexed.items()}))
     if release:
         print(
             f"Wrote {SUPPORT_SNAPSHOT.relative_to(ROOT)} and {UNIT_STATUS_SNAPSHOT.relative_to(ROOT)} (release status)"
@@ -440,7 +439,7 @@ that class came from that discovery strategy.
     return 0
 
 
-def calibration_summary(cells: list[dict], indexed: dict | None = None) -> str:
+def measurement_summary(cells: list[dict], indexed: dict | None = None) -> str:
     """Count cells with current interval measurements attached to their units.
 
     A supported cell is not necessarily a cell whose interval was ever measured: the records
@@ -450,12 +449,12 @@ def calibration_summary(cells: list[dict], indexed: dict | None = None) -> str:
 
     if indexed is None:
         indexed = unit_index.load()
-    measured = {key for key, unit in indexed.items() if unit["state"]["calibration"]
+    measured = {key for key, unit in indexed.items() if unit["state"]["measurement"]
                 in {"calibrated", "measured_below_nominal", "outside_measured_scope"}}
     total = len(cells)
     recorded = [c for c in cells if ("matrix", gate_support.cell_ident(c)) in measured]
     rest = [c for c in cells if ("matrix", gate_support.cell_ident(c)) not in measured]
-    no_interval = [c for c in rest if indexed[("matrix", gate_support.cell_ident(c))]["calibration_reason"]
+    no_interval = [c for c in rest if indexed[("matrix", gate_support.cell_ident(c))]["measurement_reason"]
                    == unit_index.NO_INTERVAL]
     unmeasured = [c for c in rest if c not in no_interval]
     gap_coordinates = {
@@ -468,7 +467,7 @@ def calibration_summary(cells: list[dict], indexed: dict | None = None) -> str:
         f"(`not_measured`); {len(no_interval)} report no interval "
         "(`no_interval_reported`). A supported unit therefore does not imply that its "
         "interval coverage was measured, and cited records do not by themselves make "
-        "a result `calibrated` (see `result.calibration`)."
+        "a result `calibrated` (see `result.measurement`)."
     )
 
 
@@ -559,7 +558,7 @@ def write_release_notes_block(cells: list[dict], counts: dict, axes: dict,
         f"verification pass. {counts['reason_backed_refused']} have no honest recipe and are "
         "refused with their reason.",
         "",
-        calibration_summary(cells, indexed),
+        measurement_summary(cells, indexed),
         "",
     ] + render_release_supported(cells, axes)
     block = RN_BEGIN + "\n" + "\n".join(body_lines) + "\n" + RN_END
@@ -592,7 +591,7 @@ COVERAGE_STR_FIELDS = (
     "functional",
     "identification",
 )
-COVERAGE_TAIL_STR_FIELDS = ("dgp", "test", "calibration_sha")
+COVERAGE_TAIL_STR_FIELDS = ("dgp", "test", "measurement_sha")
 
 
 def rust_f64(value: float) -> str:
@@ -603,16 +602,16 @@ def rust_f64(value: float) -> str:
 def attesting_record_ids() -> list[str]:
     """Ids of the coverage records that are current in the tree this is generated from.
 
-    The `current` set of `assurance/measurement/calibration_status.py`: a record's stored
+    The `current` set of `assurance/measurement/measurement_status.py`: a record's stored
     fingerprint equals the tree's, or a passing probe covers it at a tree with
     the same fingerprint. The runtime reads this list to decide whether a
     matching record may report `calibrated`. It fails closed: a tree whose
     fingerprints cannot be computed leaves every record out.
     """
-    import calibration_status
+    import measurement_status
 
     try:
-        return calibration_status.current_ids(ROOT)
+        return measurement_status.current_ids(ROOT)
     except (OSError, subprocess.SubprocessError, SystemExit) as exc:
         print(f"warning: no record is marked attesting ({exc})", file=sys.stderr)
         return []
@@ -707,9 +706,9 @@ def _interval_method_reasons(records: list[dict]) -> list[dict]:
 def publication_coverage(indexed: dict) -> dict:
     """Current coverage independently attributed to each exact publisher."""
     return {
-        f"{kind}:{ident}": unit["calibration_current"]
+        f"{kind}:{ident}": unit["measurement_current"]
         for (kind, ident), unit in sorted(indexed.items())
-        if unit["calibration_current"]
+        if unit["measurement_current"]
     }
 
 
@@ -718,20 +717,13 @@ def coverage_snapshot(attesting_ids: list[str] | None = None, owners: dict | Non
 
     `assurance/measurement/records.toml` stays the registry. Floats are decimal
     strings so the loader's `f64::from_str` matches the old Rust literals.
-    Attesting ids and identity aliases are not in that TOML; they are stamped
-    here the same way the old literal module carried them.
+    Attesting ids are not in that TOML; they are stamped here. No record is carried under a
+    former identity, so the identity alias table is empty.
     """
     records = load("assurance/measurement/records.toml").get("record") or []
-    aliases = calibration_key_aliases.validated_aliases(ROOT)
-    alias_keys = (
-        "record_id",
-        "measurement_sha",
-        "original_functional",
-        "canonical_functional",
-    )
     return {
         "records": [_coverage_record(row) for row in records],
-        "functional_identity_aliases": [{key: row[key] for key in alias_keys} for row in aliases],
+        "functional_identity_aliases": [],
         "attesting_record_ids": attesting_record_ids() if attesting_ids is None else attesting_ids,
         "publication_owners": owners or {},
         "interval_method_reasons": _interval_method_reasons(records),
@@ -830,17 +822,17 @@ def unit_status_snapshot(result: dict, indexed: dict[tuple[str, str], dict],
     import unit_index
 
     # Read by `StudyResult::calibration_state`; a unit absent here is `not_measured`.
-    calibration = {
+    measurement = {
         f"{kind}:{ident}": state
         for (kind, ident), unit in sorted(indexed.items())
-        if (state := unit["state"]["calibration"]) != unit_index.NOT_MEASURED
+        if (state := unit["state"]["measurement"]) != unit_index.NOT_MEASURED
     }
     # The evidence lifecycle covers every scored product, including point and decision assays.
     # Interval calibration continues to use its own independent annotation above.
     performance_evidence = {
         f"{kind}:{ident}": state
         for (kind, ident), unit in sorted(indexed.items())
-        if (state := unit["state"].get("calibration_evidence")) in {"current", "flagged", "owed"}
+        if (state := unit["state"].get("measurement_evidence")) in {"current", "flagged", "owed"}
     }
     performance_assays = {
         f"{kind}:{ident}": assays
@@ -861,7 +853,7 @@ def unit_status_snapshot(result: dict, indexed: dict[tuple[str, str], dict],
         "graphless": graphless,
         "capabilities": capabilities,
         "constructions": constructions,
-        "calibration": calibration,
+        "measurement": measurement,
         "performance_evidence": performance_evidence,
         "performance_assays": performance_assays,
     }

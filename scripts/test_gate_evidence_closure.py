@@ -40,7 +40,7 @@ class Routes(unittest.TestCase):
         self.assertNotEqual(closure.route_problems({"routes": ran}, (set(), {})), [])
 
 
-class Calibration(unittest.TestCase):
+class Measurement(unittest.TestCase):
     def test_a_stated_reason_must_agree_with_the_published_intervals(self):
         reasons = {CELL: "no_interval_reported", ("matrix", "other"): "boundary_record",
                    ("capability", "c"): "no_interval_reported"}
@@ -49,31 +49,31 @@ class Calibration(unittest.TestCase):
             f"{LABEL}: states no_interval_reported while its publisher returned analytic_se, bootstrap_se intervals"])
         self.assertEqual(closure.interval_problems(reasons, {}), [])
         self.assertEqual(closure.interval_problems({CELL: None}, published, set()), [
-            f"{LABEL}: publishes an interval and owes a calibration record or reason"])
+            f"{LABEL}: publishes an interval and owes a measurement record or reason"])
         self.assertEqual(closure.interval_problems({CELL: None}, published, {CELL}), [])
         self.assertEqual(closure.interval_problems({CELL: "support_not_admitted"}, published, set()), [])
 
     def test_reasons_are_derived_for_cells_and_contradictions_fail(self):
-        self.assertEqual(ui.calibration_reason("matrix", {}, [], ["none"]), "no_interval_reported")
-        self.assertEqual(ui.calibration_reason("graphless", {}, [], ["none"]), "no_interval_reported")
-        self.assertEqual(ui.calibration_reason("matrix", {}, []), "estimator_grid_not_measured")
-        self.assertIsNone(ui.calibration_reason("matrix", {"interval": ["analytic"]}, ["r"]))
-        self.assertEqual(ui.calibration_reason("construction", None, []), "estimator_grid_not_measured")
-        self.assertEqual(ui.calibration_reason("graphless", {"calibration_reason": "x"}, []),
+        self.assertEqual(ui.measurement_reason("matrix", {}, [], ["none"]), "no_interval_reported")
+        self.assertEqual(ui.measurement_reason("graphless", {}, [], ["none"]), "no_interval_reported")
+        self.assertEqual(ui.measurement_reason("matrix", {}, []), "estimator_grid_not_measured")
+        self.assertIsNone(ui.measurement_reason("matrix", {"interval": ["analytic"]}, ["r"]))
+        self.assertEqual(ui.measurement_reason("construction", None, []), "estimator_grid_not_measured")
+        self.assertEqual(ui.measurement_reason("graphless", {"measurement_reason": "x"}, []),
                          "estimator_grid_not_measured")
-        self.assertEqual(ui.calibration_reason("capability", {"calibration_reason": "x"}, []), "x")
+        self.assertEqual(ui.measurement_reason("capability", {"measurement_reason": "x"}, []), "x")
         index = {
-            CELL: {"calibration": [], "calibration_reason": "estimator_grid_not_measured"},
-            ("graphless", "g"): {"calibration": ["r1"], "calibration_reason": "estimator_grid_not_measured"},
-            ("graphless", "h"): {"calibration": ["r1", "r2"], "calibration_reason": "no_interval_reported"},
-            ("capability", "b"): {"calibration": [], "calibration_reason": "boundary_record"},
+            CELL: {"measurement": [], "measurement_reason": "estimator_grid_not_measured"},
+            ("graphless", "g"): {"measurement": ["r1"], "measurement_reason": "estimator_grid_not_measured"},
+            ("graphless", "h"): {"measurement": ["r1", "r2"], "measurement_reason": "no_interval_reported"},
+            ("capability", "b"): {"measurement": [], "measurement_reason": "boundary_record"},
         }
-        sources = {CELL: {"calibration_reason": "estimator_grid_not_measured"}}
+        sources = {CELL: {"measurement_reason": "estimator_grid_not_measured"}}
         self.assertEqual(closure.reason_problems(index, sources, {"r2"}), [
             "capability:b: states boundary_record and no coverage record measures it",
             "graphless:g: states estimator_grid_not_measured while 1 coverage record(s) measure it",
             "graphless:h: states no_interval_reported while 1 coverage record(s) measure it",
-            f"{LABEL}: declares calibration_reason; a cell's reason is derived from its interval "
+            f"{LABEL}: declares measurement_reason; a cell's reason is derived from its interval "
             "declaration and records",
         ])
         self.assertEqual(closure.reason_problems(index, {}, set())[1:], [
@@ -84,35 +84,35 @@ class Calibration(unittest.TestCase):
         record = {"id": "r1", "interval_method": "bootstrap_se"}
         observed = {"intervals": {"\t".join(CELL): ["none"], "\t".join(constructed): ["bootstrap_se"]}}
         self.assertEqual(closure.published_intervals(
-            {CELL: {"calibration": ["r2"]}, constructed: {"calibration": ["r1"]}},
+            {CELL: {"measurement": ["r2"]}, constructed: {"measurement": ["r1"]}},
             [record, {"id": "r2", "interval_method": "none"}], observed,
         ), {constructed: {"bootstrap_se"}})
-        self.assertEqual(closure.published_intervals({CELL: {"calibration": []}}, [record]), {})
+        self.assertEqual(closure.published_intervals({CELL: {"measurement": []}}, [record]), {})
         self.assertEqual(closure.published_intervals(
-            {CELL: {"calibration": []}}, [], {"intervals": {"\t".join(CELL): ["none", "bootstrap_se"]}},
+            {CELL: {"measurement": []}}, [], {"intervals": {"\t".join(CELL): ["none", "bootstrap_se"]}},
         ), {CELL: {"bootstrap_se"}})
 
     def test_a_point_publisher_owes_performance_evidence(self):
         point = ("capability", "point_fixture")
         self.assertTrue(ui.publishes_product("capability", {
             "id": "point_fixture", "rust_publication": "crates/antecedent/src/support/raw_native.rs",
-            "inference_claim": "point_only", "calibration_reason": "no_interval_reported",
+            "inference_claim": "point_only", "measurement_reason": "no_interval_reported",
         }))
         self.assertFalse(ui.publishes_product("capability", {"id": "not.lowered"}))
         self.assertFalse(ui.publishes_product("matrix", None))
-        point_unit = {"publishes_product": True, "state": {"calibration_evidence": "owed"}}
-        refusal_unit = {"publishes_product": False, "state": {"calibration_evidence": "not_applicable"}}
+        point_unit = {"publishes_product": True, "state": {"measurement_evidence": "owed"}}
+        refusal_unit = {"publishes_product": False, "state": {"measurement_evidence": "not_applicable"}}
         self.assertEqual(closure.performance_problems({point: point_unit, CELL: refusal_unit}), [
             "capability:point_fixture: output performance evidence owed"])
 
-    def test_crate_source_never_states_calibration_as_a_literal(self):
-        for line in ('calibration: "not_measured",', 'pub const X_CALIBRATION: &str = "not_measured";',
-                     '|| wire.calibration != "not_measured"', '("calibration", "not_measured".to_owned()),',
-                     '"calibration":"not_measured"'):
-            self.assertTrue(closure.CALIBRATION_LITERAL.search(line), line)
+    def test_crate_source_never_states_measurement_as_a_literal(self):
+        for line in ('measurement: "not_measured",', 'pub const X_MEASUREMENT: &str = "not_measured";',
+                     '|| wire.measurement != "not_measured"', '("measurement", "not_measured".to_owned()),',
+                     '"measurement":"not_measured"'):
+            self.assertTrue(closure.MEASUREMENT_LITERAL.search(line), line)
         for line in ('Self::NotMeasured => "not_measured",', '"calibrated" | "not_measured"',
                      'pub const NOT_MEASURED: &str = "not_measured";'):
-            self.assertFalse(closure.CALIBRATION_LITERAL.search(line), line)
+            self.assertFalse(closure.MEASUREMENT_LITERAL.search(line), line)
         source = 'a\n#[cfg(test)]\nmod tests {\n    fn f() { x }\n}\nb\n'
         self.assertEqual(closure.without_test_modules(source).splitlines()[5], "b")
         self.assertNotIn("x", closure.without_test_modules(source))
@@ -123,22 +123,22 @@ class Verification(unittest.TestCase):
 
     def test_a_supported_unit_needs_a_current_pass_that_exercised_it(self):
         check = self.CHECK
-        probe = {"scientific": [], "scientific_current": [],
-                 "state": {"support": "not_supported", "scientific": "owed"}}
+        probe = {"verification": [], "verification_current": [],
+                 "state": {"support": "not_supported", "verification": "owed"}}
         self.assertEqual(closure.verification_problems({CELL: probe}, {check}, {CELL}), [
             f"{LABEL}: current verification evidence owed",
             f"verification pass {check}: referenced by no unit",
         ])
-        self.assertEqual(ui.scientific_state({check}, set(), set(), set()), ("owed", {check}))
-        current = dict(probe, scientific=[check], scientific_current=[check], scientific_executed=[check],
-                       state={"support": "supported", "scientific": "current"})
+        self.assertEqual(ui.verification_state({check}, set(), set(), set()), ("owed", {check}))
+        current = dict(probe, verification=[check], verification_current=[check], verification_executed=[check],
+                       state={"support": "supported", "verification": "current"})
         self.assertEqual(closure.verification_problems({CELL: current}, {check}, {CELL}), [])
         self.assertEqual(
-            closure.verification_problems({CELL: dict(current, scientific_executed=[])}, {check}, {CELL}),
+            closure.verification_problems({CELL: dict(current, verification_executed=[])}, {check}, {CELL}),
             [f"{LABEL}: supported without a current verification pass that exercised this unit"])
-        self.assertEqual(ui.scientific_state({check}, {check}, {check}, {check}), ("current", set()))
-        self.assertEqual(ui.scientific_state({check}, {check}, set(), set()), ("flagged", {check}))
-        stale = dict(current, scientific_current=[], state={"support": "not_supported", "scientific": "flagged"})
+        self.assertEqual(ui.verification_state({check}, {check}, {check}, {check}), ("current", set()))
+        self.assertEqual(ui.verification_state({check}, {check}, set(), set()), ("flagged", {check}))
+        stale = dict(current, verification_current=[], state={"support": "not_supported", "verification": "flagged"})
         self.assertEqual(closure.verification_problems({CELL: stale}, {check}, {CELL}), [
             f"{LABEL}: current verification evidence owed"])
         self.assertIn(f"{LABEL}: {check} has no passing verification record",
@@ -157,29 +157,29 @@ class Verification(unittest.TestCase):
 class PublisherClaims(unittest.TestCase):
     def test_a_calibration_declaration_is_a_record_a_reason_or_no_interval(self):
         interval = {"inference_claim": "95% interval"}
-        self.assertFalse(closure.declares_calibration(interval))
-        self.assertTrue(closure.declares_calibration(interval, measured=True))
-        self.assertTrue(closure.declares_calibration(interval, reason="estimator_grid_not_measured"))
-        self.assertTrue(closure.declares_calibration(interval, reason="no_interval_reported"))
+        self.assertFalse(closure.declares_measurement(interval))
+        self.assertTrue(closure.declares_measurement(interval, measured=True))
+        self.assertTrue(closure.declares_measurement(interval, reason="estimator_grid_not_measured"))
+        self.assertTrue(closure.declares_measurement(interval, reason="no_interval_reported"))
         # A record list on a row is not a declaration: the unit index links records.
-        self.assertFalse(closure.declares_calibration({**interval, "coverage_records": ["cov.x"]}))
-        self.assertTrue(closure.declares_calibration({"inference_claim": "point estimate"}))
-        self.assertTrue(closure.declares_calibration({"inference_claim": "identified set of offsets on the dataset"}))
-        self.assertFalse(closure.declares_calibration({"inference_claim": "a credible set"}))
-        self.assertFalse(closure.declares_calibration({"inference_claim": "effect_pointwise_95_student_interval"}))
-        self.assertFalse(closure.declares_calibration({"routes": [{"claim": "interval"}]}))
-        self.assertTrue(closure.declares_calibration({"routes": [{"claim": "assumption_range"}]}))
-        self.assertTrue(closure.declares_calibration({"routes": [{"claim": "structural_envelope"}]}))
+        self.assertFalse(closure.declares_measurement({**interval, "coverage_records": ["cov.x"]}))
+        self.assertTrue(closure.declares_measurement({"inference_claim": "point estimate"}))
+        self.assertTrue(closure.declares_measurement({"inference_claim": "identified set of offsets on the dataset"}))
+        self.assertFalse(closure.declares_measurement({"inference_claim": "a credible set"}))
+        self.assertFalse(closure.declares_measurement({"inference_claim": "effect_pointwise_95_student_interval"}))
+        self.assertFalse(closure.declares_measurement({"routes": [{"claim": "interval"}]}))
+        self.assertTrue(closure.declares_measurement({"routes": [{"claim": "assumption_range"}]}))
+        self.assertTrue(closure.declares_measurement({"routes": [{"claim": "structural_envelope"}]}))
 
     def test_the_index_supplies_record_counts_and_reasons(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "assurance").mkdir()
             (root / "assurance" / "unit_index.json").write_text(json.dumps({"units": [
-                {"kind": "graphless", "id": "a:b", "calibration": [0], "calibration_reason": None},
-                {"kind": "matrix", "id": "c", "calibration": [], "calibration_reason": "no_interval_reported"},
+                {"kind": "graphless", "id": "a:b", "measurement": [0], "measurement_reason": None},
+                {"kind": "matrix", "id": "c", "measurement": [], "measurement_reason": "no_interval_reported"},
             ]}), encoding="utf-8")
-            self.assertEqual(closure.indexed_calibration(root), {
+            self.assertEqual(closure.indexed_measurement(root), {
                 ("graphless", "a:b"): (1, None), ("matrix", "c"): (0, "no_interval_reported")})
 
 

@@ -13,7 +13,7 @@ from pathlib import Path
 from _repo import load_toml
 
 REPOSITORY = "iridae-dev/antecedent"
-NEW_DEPENDENCY = 'antecedent = { path = ".", features = ["calibration-internal"] }'
+NEW_DEPENDENCY = 'antecedent = { path = ".", features = ["measurement-internal"] }'
 
 
 @dataclass(frozen=True)
@@ -33,7 +33,7 @@ class Release:
 def old_dependency(version: str) -> str:
     """The exact self dependency line the release was originally published with."""
     return (
-        f'antecedent = {{ version = "{version}", path = ".", features = ["calibration-internal"] }}'
+        f'antecedent = {{ version = "{version}", path = ".", features = ["measurement-internal"] }}'
     )
 
 
@@ -47,7 +47,7 @@ def run(source: Path, *command: str, capture: bool = False, env: dict | None = N
 def repair_manifest(text: str, version: str) -> str:
     """Remove only the version of the original local test-only self dependency."""
     original = tomllib.loads(text)
-    expected = {"version": version, "path": ".", "features": ["calibration-internal"]}
+    expected = {"version": version, "path": ".", "features": ["measurement-internal"]}
     if original.get("dev-dependencies", {}).get("antecedent") != expected:
         raise ValueError("unexpected original test-only self dependency")
     old = old_dependency(version)

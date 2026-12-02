@@ -4,22 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "compiled_twins_gcm_model_operations.rs"]
-mod compiled_twins_gcm_model_operations;
-#[path = "compiled_twins_graph_falsification.rs"]
-mod compiled_twins_graph_falsification;
-#[path = "compiled_twins_interference.rs"]
-mod compiled_twins_interference;
-#[path = "compiled_twins_interference_designs.rs"]
-mod compiled_twins_interference_designs;
-#[path = "compiled_twins_interval_families_engineering.rs"]
-mod compiled_twins_interval_families_engineering;
-#[path = "compiled_twins_iv_bounds.rs"]
-mod compiled_twins_iv_bounds;
-#[path = "compiled_twins_joint_panel.rs"]
-mod compiled_twins_joint_panel;
-#[path = "compiled_twins_learner_factories.rs"]
-mod compiled_twins_learner_factories;
 #[path = "compiled_twins_local_cyclic.rs"]
 mod compiled_twins_local_cyclic;
 #[path = "compiled_twins_longitudinal_regime.rs"]
@@ -98,10 +82,16 @@ mod composed_uncertainty_facade_engineering;
 mod composition_cohort_decision_engineering;
 #[path = "composition_cross_surface_slices.rs"]
 mod composition_cross_surface_slices;
+#[path = "composition_facade.rs"]
+mod composition_facade;
 #[path = "composition_facade_engineering.rs"]
 mod composition_facade_engineering;
 #[path = "composition_ledger_decision_engineering.rs"]
 mod composition_ledger_decision_engineering;
+#[path = "composition_posterior_decision_bundle.rs"]
+mod composition_posterior_decision_bundle;
+#[path = "composition_release_fixture.rs"]
+mod composition_release_fixture;
 #[path = "composition_release_fixture_engineering.rs"]
 mod composition_release_fixture_engineering;
 #[path = "composition_verification_facade.rs"]
@@ -112,3 +102,11 @@ mod composition_verification_facade_engineering;
 mod conditional_effect_admg_validation_truth_engineering;
 #[path = "conditional_ipcw.rs"]
 mod conditional_ipcw;
+#[path = "context_effects.rs"]
+mod context_effects;
+#[path = "continuous_dose_policy_route.rs"]
+mod continuous_dose_policy_route;
+#[path = "continuous_dose_route.rs"]
+mod continuous_dose_route;
+#[path = "continuous_measurement_facade_engineering.rs"]
+mod continuous_measurement_facade_engineering;

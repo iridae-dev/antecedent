@@ -631,7 +631,7 @@ _ENTRIES.update({
         '9ceccc2a8a42d4560e07252c44af868e8c3d4fab513255c9b3ff6f6eef673d32',
         (_FAMILY_ENTER,
          _FAMILY_FINISH,
-         ('crates/antecedent/src/analysis/observational_survival.rs', 'ObservationalSurvivalEffect', 'evaluate_retained', '2598da7ff6d56a2ef05feaac787fd94eae3d5c6d3db1549784d32cb8ad66adb0'),),
+         ('crates/antecedent/src/analysis/observational_survival.rs', 'ObservationalSurvivalEffect', 'evaluate_retained', '35e1eb6993d5d78d06f94a497ab7f70f9d6abac56fcb1a32e3fa139fafcd68a7'),),
         (),
         'computed',
         'Admits the exact observational survival effect and publishes a completed point report.',

@@ -2,10 +2,10 @@
 //! Independent finite-dimensional algebra and quadrature; no sampling coverage support.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![allow(clippy::cast_precision_loss, reason = "bounded simulation dimensions")]
-#[path = "common/calibration.rs"]
-mod calibration;
 #[path = "../../antecedent-estimate/tests/common/candidate_calibration.rs"]
 mod candidate;
+#[path = "common/measurement.rs"]
+mod measurement;
 use antecedent::BayesianConfig;
 use antecedent::analysis::recalc_bayesian::{
     BayesianModel, BayesianRequest, BayesianSession, PosteriorSummarySpec,
@@ -15,7 +15,7 @@ use antecedent::analysis::recalc_receipt::{RecalcRequestCode, RecalcRunError, Ut
 use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_io::{PriorMapping, replay_analysis_result};
 use antecedent_prob::{GaussianCoefficientPrior, PosteriorQuantityKind, PriorSet, PriorSpec};
-use calibration::{grid_n, grid_seed, map_replicates, n_sim};
+use measurement::{grid_n, grid_seed, map_replicates, n_sim};
 
 fn inverse(mut a: Vec<Vec<f64>>) -> Vec<Vec<f64>> {
     let n = a.len();
@@ -208,7 +208,7 @@ fn large_stack<F: FnOnce() -> Vec<f64> + Send + 'static>(work: F) -> Vec<f64> {
         .unwrap()
 }
 #[test]
-#[ignore = "calibration: final measurement only"]
+#[ignore = "measurement: final measurement only"]
 fn quadratic_basis_nig_adapter_summary_precision() {
     let n = grid_n(240);
     let draws = grid_n(4096);
@@ -239,7 +239,7 @@ fn quadratic_basis_nig_adapter_summary_precision() {
     assert_precision("quadratic_basis_nig_adapter_summary_precision", &results, n, draws);
 }
 #[test]
-#[ignore = "calibration: final measurement only"]
+#[ignore = "measurement: final measurement only"]
 fn mapped_native_source_prior_adapter_summary_precision() {
     let n = grid_n(256);
     let draws = grid_n(4096);

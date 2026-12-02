@@ -10,28 +10,28 @@ use antecedent::support::SupportQuery;
 
 /// Every `AverageEffect` recipe holds its known truth and its validation contract.
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn average_effect() {
     matrix_harness::run(SupportQuery::AverageEffect);
 }
 
 /// Every `ConditionalEffect` recipe holds its known truth and its validation contract.
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn conditional_effect() {
     matrix_harness::run(SupportQuery::ConditionalEffect);
 }
 
 /// Every `TransportQuery` recipe holds its known truth and its validation contract.
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn transport_query() {
     matrix_harness::run(SupportQuery::TransportQuery);
 }
 
 /// Every `InterferenceQuery` recipe holds its known truth and its validation contract.
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn interference_query() {
     matrix_harness::run(SupportQuery::InterferenceQuery);
 }

@@ -69,8 +69,8 @@ class SyntheticEvidence(unittest.TestCase):
         (root / "tests/truth.py").write_text("def cell_truth():\n    assert True\n", encoding="utf-8")
         for target, value in (
             ("ROOT", root),
-            ("calibration_simulations", lambda: set()),
-            ("test_problems", lambda path, name, scientific=False:
+            ("measurement_simulations", lambda: set()),
+            ("test_problems", lambda path, name, verification=False:
                 [] if (path, name) in SYNTHETIC_CHECKS else [f"{path}: no test {name}"]),
         ):
             patcher = patch.object(gate_support, target, value)
@@ -190,7 +190,7 @@ class CompilerOwnedCapabilities(unittest.TestCase):
         self.assertTrue(unit_index.publishes_product(key[0], raw[key]))
         self.assertNotIn("status", raw[key])
         self.assertEqual(raw[key]["rust_operation"], "example::point")
-        self.assertIn("independent Rust check", raw[key]["scientific_debt"])
+        self.assertIn("independent Rust check", raw[key]["verification_debt"])
 
     def test_closed_metadata_cannot_hide_a_compiled_product(self):
         import gate_evidence_closure
@@ -307,8 +307,8 @@ class OwedRecordsMakeUnitsNotSupported(SyntheticEvidence):
     credit it a current pass from a test that returned or declared it. No claim cites a check."""
 
     def owe(self, unit, selector="fake::tests/truth.py::cell_truth"):
-        unit_index.require_scientific(unit, {"state": {"support": "not_supported"},
-                                             "scientific_owed": [selector]})
+        unit_index.require_verification(unit, {"state": {"support": "not_supported"},
+                                             "verification_owed": [selector]})
         return unit
 
     def test_a_cell_is_a_candidate_on_its_recipe_and_provenance(self):
@@ -320,12 +320,12 @@ class OwedRecordsMakeUnitsNotSupported(SyntheticEvidence):
         self.assertFalse(unit.supported)
         self.assertTrue(unit.owed_only)
         self.assertEqual(unit.problems, [
-            "flagged: fake::tests/truth.py::cell_truth: current scientific execution link owed"])
+            "flagged: fake::tests/truth.py::cell_truth: current verification execution link owed"])
         self.assertEqual(gate_support.cause(unit.problems[0]), gate_support.OWED)
 
     def test_a_current_pass_keeps_the_cell_supported(self):
         unit = gate_support.check_cell(self.cell, self.prov)
-        unit_index.require_scientific(unit, {"state": {"support": "supported"}, "scientific_owed": []})
+        unit_index.require_verification(unit, {"state": {"support": "supported"}, "verification_owed": []})
         self.assertTrue(unit.supported, unit.problems)
         self.assertEqual(unit.owed, [])
 
@@ -411,7 +411,7 @@ class EmbeddedStatusFollowsTheLedger(unittest.TestCase):
             snapshot = generator.unit_status_snapshot(
                 {"graphless": [], "capabilities": []},
                 {("capability", "mixed"): {
-                    "state": {"calibration": "calibrated", "calibration_evidence": summary},
+                    "state": {"measurement": "calibrated", "measurement_evidence": summary},
                     "performance_assays": assays,
                 }},
                 constructions=[],
@@ -456,19 +456,19 @@ class EmbeddedStatusFollowsTheLedger(unittest.TestCase):
     def test_performance_currency_is_independent_of_interval_calibration(self):
         indexed = {
             ("capability", "point"): {
-                "state": {"calibration": "no_interval_reported", "calibration_evidence": "current"}
+                "state": {"measurement": "no_interval_reported", "measurement_evidence": "current"}
             },
             ("capability", "interval"): {
-                "state": {"calibration": "measured_below_nominal", "calibration_evidence": "current"}
+                "state": {"measurement": "measured_below_nominal", "measurement_evidence": "current"}
             },
             ("capability", "decision"): {
-                "state": {"calibration": "not_measured", "calibration_evidence": "flagged"}
+                "state": {"measurement": "not_measured", "measurement_evidence": "flagged"}
             },
             ("capability", "future"): {
-                "state": {"calibration": "no_interval_reported", "calibration_evidence": "owed"}
+                "state": {"measurement": "no_interval_reported", "measurement_evidence": "owed"}
             },
             ("graphless", "descriptive"): {
-                "state": {"calibration": "not_measured", "calibration_evidence": "not_applicable"}
+                "state": {"measurement": "not_measured", "measurement_evidence": "not_applicable"}
             },
         }
         with patch.object(generator, "load", return_value={"support": []}):
@@ -481,9 +481,9 @@ class EmbeddedStatusFollowsTheLedger(unittest.TestCase):
             "capability:decision": "flagged",
             "capability:future": "owed",
         })
-        self.assertEqual(snapshot["calibration"]["capability:point"], "no_interval_reported")
-        self.assertEqual(snapshot["calibration"]["capability:interval"], "measured_below_nominal")
-        self.assertNotIn("capability:decision", snapshot["calibration"])
+        self.assertEqual(snapshot["measurement"]["capability:point"], "no_interval_reported")
+        self.assertEqual(snapshot["measurement"]["capability:interval"], "measured_below_nominal")
+        self.assertNotIn("capability:decision", snapshot["measurement"])
 
     def test_named_candidates_can_run_before_their_first_earned_pass(self):
         owed = gate_support.Unit("capability", "method", ["flagged: exact assertion"])
@@ -502,7 +502,7 @@ class EmbeddedStatusFollowsTheLedger(unittest.TestCase):
 
     def test_snapshot_emits_the_derived_status_and_keeps_evidence_separate(self):
         cell = dict(query="AverageEffect", graph_class="Dag", structure="explicit",
-                    inference="Frequentist", validation="none", calibration=[], estimators=["explicit"])
+                    inference="Frequentist", validation="none", measurement=[], estimators=["explicit"])
         ident = gate_support.cell_ident(cell)
         owed = {"status": "not_supported", "missing_evidence": ["flagged: x::y"]}
         with (
@@ -620,7 +620,7 @@ class ExecutableLinkCurrency(unittest.TestCase):
             patch("unit_sources.claim_sources", return_value=sources),
             patch.object(unit_index, "read", return_value={}),
             patch.object(unit_index, "cited_passes", return_value={parent: {pass_id}}),
-            patch.object(unit_index, "recorded_scientific_passes", return_value={pass_id}),
+            patch.object(unit_index, "recorded_verification_passes", return_value={pass_id}),
             earned(links),
         ):
             data = unit_index.build(attesting_ids=[], candidates=candidates, links=links,
@@ -630,13 +630,13 @@ class ExecutableLinkCurrency(unittest.TestCase):
         for key in children:
             with self.subTest(unit=key):
                 self.assertEqual(indexed[key]["state"]["support"], "not_supported")
-                self.assertEqual(indexed[key]["state"]["scientific"], "owed")
-                self.assertEqual(indexed[key]["state"]["calibration_evidence"], "owed")
+                self.assertEqual(indexed[key]["state"]["verification"], "owed")
+                self.assertEqual(indexed[key]["state"]["measurement_evidence"], "owed")
 
     def test_a_current_pass_only_grants_support_while_its_execution_link_is_current(self):
         key = ("graphless", "design:kind:method")
         pass_id = "test::known_truth"
-        sources = {key: {"calibration_reason": "no_interval_reported"}}
+        sources = {key: {"measurement_reason": "no_interval_reported"}}
         candidates = {key: "supported"}
         empty = {"passes": {}, "records": {}, "unadmitted_records": []}
         credited = {**empty, "passes": {pass_id: {"returned": [list(key)]}}}
@@ -646,7 +646,7 @@ class ExecutableLinkCurrency(unittest.TestCase):
             patch("unit_sources.claim_sources", return_value=sources),
             patch.object(unit_index, "read", return_value={}),
             patch.object(unit_index, "cited_passes", return_value={key: {pass_id}}),
-            patch.object(unit_index, "recorded_scientific_passes", return_value={pass_id}),
+            patch.object(unit_index, "recorded_verification_passes", return_value={pass_id}),
         ):
             expected = [
                 # The claim source cites a check below the facade, so today's citation links the
@@ -666,13 +666,13 @@ class ExecutableLinkCurrency(unittest.TestCase):
                     index = unit_index.resolve(data)
                     unit = gate_support.Unit(*key)
                     result = {"graphless": [unit], "evidence_only": True}
-                    unit_index.scientific_support(result, index)
-                    self.assertEqual(index[key]["state"]["scientific"], science)
-                    self.assertEqual(index[key]["scientific_executed"], [pass_id] if supported else [])
+                    unit_index.verification_support(result, index)
+                    self.assertEqual(index[key]["state"]["verification"], science)
+                    self.assertEqual(index[key]["verification_executed"], [pass_id] if supported else [])
                     if verified["passes"]:
-                        self.assertEqual(index[key]["scientific_current"], [pass_id])
+                        self.assertEqual(index[key]["verification_current"], [pass_id])
                     self.assertEqual(unit.supported, supported)
-                    self.assertEqual(index[key]["state"]["calibration_evidence"], "owed")
+                    self.assertEqual(index[key]["state"]["measurement_evidence"], "owed")
                     self.assertFalse(result["evidence_only"])
 
     def test_a_non_product_unit_can_use_an_explicit_execution_decision(self):
@@ -685,15 +685,15 @@ class ExecutableLinkCurrency(unittest.TestCase):
             patch("unit_sources.claim_sources", return_value=sources),
             patch.object(unit_index, "read", return_value={}),
             patch.object(unit_index, "cited_passes", return_value={key: {pass_id}}),
-            patch.object(unit_index, "recorded_scientific_passes", return_value={pass_id}),
+            patch.object(unit_index, "recorded_verification_passes", return_value={pass_id}),
             earned(links),
         ):
             data = unit_index.build(attesting_ids=[], candidates={key: "supported"}, links=links,
                                     verified_links=links, ledger_current={pass_id})
         unit = unit_index.resolve(data)[key]
-        self.assertEqual(unit["scientific_executed"], [pass_id])
-        self.assertEqual(unit["state"]["scientific"], "current")
-        self.assertEqual(unit["state"]["calibration_evidence"], "not_applicable")
+        self.assertEqual(unit["verification_executed"], [pass_id])
+        self.assertEqual(unit["state"]["verification"], "current")
+        self.assertEqual(unit["state"]["measurement_evidence"], "not_applicable")
 
     def test_a_cited_kernel_pass_backs_only_a_unit_that_publishes_no_result(self):
         kernel = "antecedent-contract::lib::ledger::union_matches_the_hand_count"
@@ -701,7 +701,7 @@ class ExecutableLinkCurrency(unittest.TestCase):
         contract = ("capability", "ledger.contract")
         publisher = ("graphless", "design:kind:method")
         sources = {contract: {"support_unit": False},
-                   publisher: {"calibration_reason": "no_interval_reported"}}
+                   publisher: {"measurement_reason": "no_interval_reported"}}
         cases = [
             (contract, kernel, "current", [kernel]),
             (contract, facade, "flagged", []),
@@ -714,15 +714,15 @@ class ExecutableLinkCurrency(unittest.TestCase):
                 patch("unit_sources.claim_sources", return_value={key: sources[key]}),
                 patch.object(unit_index, "read", return_value={}),
                 patch.object(unit_index, "cited_passes", return_value={key: {pass_id}}),
-                patch.object(unit_index, "recorded_scientific_passes", return_value={pass_id}),
+                patch.object(unit_index, "recorded_verification_passes", return_value={pass_id}),
                 earned(links),
             ):
                 data = unit_index.build(attesting_ids=[], candidates={key: "supported"}, links=links,
                                         verified_links=links, ledger_current={pass_id})
                 unit = unit_index.resolve(data)[key]
-                self.assertEqual(unit["scientific_current"], [pass_id])
-                self.assertEqual(unit["scientific_executed"], executed)
-                self.assertEqual(unit["state"]["scientific"], science)
+                self.assertEqual(unit["verification_current"], [pass_id])
+                self.assertEqual(unit["verification_executed"], executed)
+                self.assertEqual(unit["state"]["verification"], science)
 
     def test_retained_citations_follow_the_claim_source(self):
         kernel = "antecedent-model::typed::refit_matches_the_target_fit"
@@ -751,14 +751,14 @@ class ExecutableLinkCurrency(unittest.TestCase):
         with (
             patch("unit_sources.claim_sources", return_value={key: cell}),
             patch("collect_coverage_records.source_assays", return_value=definition),
-            patch("calibration_source_groups.source_groups", return_value={1: rust_group}),
+            patch("measurement_source_groups.source_groups", return_value={1: rust_group}),
             patch.object(unit_index, "read", return_value={"record": [old]}),
         ):
             data = unit_index.build(support=False, attesting_ids=[old["id"]],
                                     links=links, verified_links=links)
         unit = unit_index.resolve(data)[key]
-        self.assertEqual(unit["calibration"], [old["id"]])
-        self.assertEqual(unit["calibration_current"], [])
+        self.assertEqual(unit["measurement"], [old["id"]])
+        self.assertEqual(unit["measurement_current"], [])
         self.assertEqual(unit["performance_assays"], {"cov.new": "owed"})
 
 
@@ -778,12 +778,12 @@ class CitedChecksAreRows(unittest.TestCase):
                 self.assertEqual(binding["exact_check"].rsplit("::", 1)[1], expected)
         self.assertIsNone(unit_index.construction_binding({**expanded, "query": "ResponseCurve"}, key))
 
-    def test_every_rust_check_the_rule_cites_is_a_scientific_row(self):
-        """A cited check with no scientific row could never earn its record."""
-        import scientific_records
+    def test_every_rust_check_the_rule_cites_is_a_verification_row(self):
+        """A cited check with no verification row could never earn its record."""
+        import verification_records
 
         rows = {(r["evidence_test"], r["evidence_assertion"])
-                for r in scientific_records.all_scientific_rows(gate_support.ROOT)}
+                for r in verification_records.all_verification_rows(gate_support.ROOT)}
         cited = {(r["evidence_test"], r["evidence_assertion"]) for r in gate_support.cited_checks()
                  if r["evidence_test"].endswith(".rs")}
         self.assertTrue(cited)
@@ -791,7 +791,7 @@ class CitedChecksAreRows(unittest.TestCase):
 
 
 class CitationsResolveToTheirDefiningFile(unittest.TestCase):
-    """The generator's calibration-simulation exclusion keys a citation on the file that
+    """The generator's measurement-simulation exclusion keys a citation on the file that
     defines the test, so a citation by module file and one by child module file name the same
     test."""
 

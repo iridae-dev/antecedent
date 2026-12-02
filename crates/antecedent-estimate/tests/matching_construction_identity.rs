@@ -42,7 +42,7 @@ fn matching_changed_numerical_construction_has_own_identity() {
     assert!(own.contains("feature_id = \"estimate.knn_distance_matching\""));
     assert!(own.contains("separate numerical construction"));
     assert!(own.contains("no coverage measured for estimate.distance_matching applies"));
-    assert!(own.contains("crates/antecedent-estimate/tests/knn_matching_calibration.rs"));
+    assert!(own.contains("crates/antecedent-estimate/tests/knn_matching_measurement.rs"));
     assert!(own.contains("crates/antecedent-estimate/src/propensity/knn.rs"));
     for neighbour in ["estimate.distance_matching", "estimate.propensity_matching"] {
         let record =
@@ -53,13 +53,13 @@ fn matching_changed_numerical_construction_has_own_identity() {
 
     // Evidence: the calibration design exists, is ignored from the default run and is
     // registered with the gate under its own name.
-    let design = repository_file("crates/antecedent-estimate/tests/knn_matching_calibration.rs");
+    let design = repository_file("crates/antecedent-estimate/tests/knn_matching_measurement.rs");
     assert!(design.contains("fn knn_matching_interval_ci_coverage()"));
-    assert!(design.contains("#[ignore = \"calibration: run via assurance/measurement.sh\"]"));
-    let groups = repository_file("assurance/measurement/calibration_groups.toml");
+    assert!(design.contains("#[ignore = \"measurement: run via assurance/measurement.sh\"]"));
+    let groups = repository_file("assurance/measurement/measurement_groups.toml");
     assert!(
-        groups.contains("target = \"knn_matching_calibration\"")
+        groups.contains("target = \"knn_matching_measurement\"")
             && groups.contains("tests = [\"knn_matching_interval_ci_coverage\"]"),
-        "assurance/measurement/calibration_groups.toml does not register the knn matching coverage design"
+        "assurance/measurement/measurement_groups.toml does not register the knn matching coverage design"
     );
 }

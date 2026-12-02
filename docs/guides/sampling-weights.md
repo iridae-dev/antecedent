@@ -177,7 +177,7 @@ Rust exposes separate interval producers:
 Each method owns its exact collected records and assumptions. The explicit model intervals
 do not replace the default robust fit. This list does not claim an equivalent Python method.
 Matching's opt-in population-linear variance has its own donor-reuse and shared-outcome-fit
-construction. The measurement suite is `weighted_interval_calibration`. Its recipes are not
+construction. The measurement suite is `weighted_interval_measurement`. Its recipes are not
 all `estimate ± 1.96 se`.
 
 ## Effective sample size

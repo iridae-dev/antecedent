@@ -2125,7 +2125,7 @@ facets = ["calibration"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/standing_route_calibration.rs::fitted_dependent_measurement_slot_is_its_basis_read_against_the_records"]
+checks = ["unit:crates/antecedent/tests/standing_route_measurement.rs::fitted_dependent_measurement_slot_is_its_basis_read_against_the_records"]
 
 [[sites]]
 id = "facade.joint_law_composed_basis.slot"
@@ -2135,7 +2135,7 @@ facets = ["calibration"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/joint_response_calibration_engineering.rs::native_contrast_reading_carries_its_calibration_annotation", "unit:crates/antecedent/tests/joint_response_calibration_engineering.rs::selected_value_reading_carries_its_calibration_annotation"]
+checks = ["unit:crates/antecedent/tests/joint_response_measurement_engineering.rs::native_contrast_reading_carries_its_calibration_annotation", "unit:crates/antecedent/tests/joint_response_measurement_engineering.rs::selected_value_reading_carries_its_calibration_annotation"]
 
 [[sites]]
 id = "facade.joint_law_composed_basis.resolve"
@@ -2145,7 +2145,7 @@ facets = ["calibration"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/joint_response_calibration_engineering.rs::population_reference_region_carries_its_calibration_annotation", "unit:crates/antecedent/tests/joint_response_calibration_engineering.rs::updated_contrast_reading_carries_its_calibration_annotation"]
+checks = ["unit:crates/antecedent/tests/joint_response_measurement_engineering.rs::population_reference_region_carries_its_calibration_annotation", "unit:crates/antecedent/tests/joint_response_measurement_engineering.rs::updated_contrast_reading_carries_its_calibration_annotation"]
 
 [[sites]]
 id = "facade.learned_continuous.bootstrap_interval"
@@ -2175,7 +2175,7 @@ facets = ["calibration"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/src/analysis/multi_level_treatment.rs::site_an_estimate_without_an_interval_is_never_calibrated", "unit:crates/antecedent/src/analysis/multi_level_treatment.rs::site_a_published_interval_carries_its_slot_and_nothing_more", "unit:crates/antecedent/src/analysis/multi_level_treatment.rs::site_the_interval_basis_names_the_route_and_rederives", "unit:crates/antecedent/tests/multilevel_interval_calibration.rs::a_published_interval_is_the_estimate_plus_or_minus_z_standard_errors_or_withheld", "unit:crates/antecedent/tests/multilevel_interval_calibration_engineering.rs::the_pairwise_target_reports_its_interval_as_not_measured"]
+checks = ["unit:crates/antecedent/src/analysis/multi_level_treatment.rs::site_an_estimate_without_an_interval_is_never_calibrated", "unit:crates/antecedent/src/analysis/multi_level_treatment.rs::site_a_published_interval_carries_its_slot_and_nothing_more", "unit:crates/antecedent/src/analysis/multi_level_treatment.rs::site_the_interval_basis_names_the_route_and_rederives", "unit:crates/antecedent/tests/multilevel_interval_measurement.rs::a_published_interval_is_the_estimate_plus_or_minus_z_standard_errors_or_withheld", "unit:crates/antecedent/tests/multilevel_interval_measurement_engineering.rs::the_pairwise_target_reports_its_interval_as_not_measured"]
 note = "Fixed: an estimate with no positive standard error published no interval but reported the slot's status, so a matching record made the report read calibrated; with no interval the status is not_measured."
 
 [[sites]]
@@ -2206,7 +2206,7 @@ facets = ["calibration"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/standing_route_calibration.rs::held_out_policy_slot_is_its_basis_read_against_the_records"]
+checks = ["unit:crates/antecedent/tests/standing_route_measurement.rs::held_out_policy_slot_is_its_basis_read_against_the_records"]
 
 [[sites]]
 id = "facade.observational_policy.cross_fitted_value_candidate"
@@ -2216,7 +2216,7 @@ facets = ["calibration"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/standing_route_calibration.rs::cross_fitted_policy_slot_is_its_basis_read_against_the_records"]
+checks = ["unit:crates/antecedent/tests/standing_route_measurement.rs::cross_fitted_policy_slot_is_its_basis_read_against_the_records"]
 
 [[sites]]
 id = "io.measured_inference.slot_for"

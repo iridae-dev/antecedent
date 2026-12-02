@@ -56,10 +56,10 @@ class Classification(unittest.TestCase):
 
         for name in ("python_facade_surface.toml", "slow_correctness_tests.toml"):
             self.assertIsNone(reason_obligation(Path(name), "reason"))
-            self.assertEqual(reason_obligation(Path(name), "calibration_reason"), "calibration")
+            self.assertEqual(reason_obligation(Path(name), "measurement_reason"), "measurement")
             self.assertEqual(reason_obligation(Path(name), "reason_code"), "runtime_refusal")
         self.assertEqual(reason_obligation(Path("python_products.toml"), "reason"), "python_product")
-        self.assertEqual(reason_obligation(Path("unit_claims.toml"), "calibration_reason"), "calibration")
+        self.assertEqual(reason_obligation(Path("unit_claims.toml"), "measurement_reason"), "measurement")
         body = "pub const fn code(&self) -> &'static str {\n        match self { Self::Missing => \"no_device\" }\n    }"
         fallback = "impl FallbackReason {\n    " + body + "\n}"
         path = Path("crates/antecedent-learn-burn/src/policy.rs")
@@ -100,25 +100,25 @@ class Classification(unittest.TestCase):
             source.write_text(text, encoding="utf-8")
             registry = root / "engineering/test_registry.toml"
             registry.write_text('[[test]]\npath="crates/p/src/lib.rs"\ncrate="p"\ncargo_target="lib"\ncalibration_acceptance_assertions=["truth"]\n', encoding="utf-8")
-            rows = evidence.registered_calibration_acceptance(root)
+            rows = evidence.registered_measurement_acceptance(root)
             self.assertEqual(rows[0]["libtest_name"], "tests::truth")
             (root / "assurance/verification/claim.toml").write_text('[[claim]]\nevidence_kind="internal_known_truth"\nevidence_test="crates/p/src/lib.rs"\nevidence_assertion="truth"\n', encoding="utf-8")
             claim, = audit.claim_rows(root)
-            self.assertEqual(claim["evidence_activity"], "calibration_acceptance")
+            self.assertEqual(claim["evidence_activity"], "measurement_acceptance")
             with self.assertRaisesRegex(ValueError, "empty"):
-                audit.scientific_rows([claim])
+                audit.verification_rows([claim])
             listing = {"rust-suites": {"p": {"testcases": {"tests::truth": {"ignored": False, "filter-match": {"status": "matches"}}}}}}
-            self.assertEqual(evidence.calibration_discovery_problems(rows, listing), [])
+            self.assertEqual(evidence.measurement_discovery_problems(rows, listing), [])
             for mutation in ({}, {"rust-suites": {"wrong": listing["rust-suites"]["p"]}},
                              {"rust-suites": {"p": {"testcases": {"tests::truth": {"ignored": True}}}}},
                              {"rust-suites": {"p": {"testcases": {"tests::truth": {"ignored": False, "filter-match": {"status": "mismatch"}}}}}}):
-                self.assertTrue(evidence.calibration_discovery_problems(rows, mutation))
+                self.assertTrue(evidence.measurement_discovery_problems(rows, mutation))
             for changed in (text.replace("#[test]", "#[test] #[ignore]"), text.replace("fn truth", "fn removed")):
                 source.write_text(changed, encoding="utf-8")
                 with self.assertRaises(ValueError):
-                    evidence.registered_calibration_acceptance(root)
+                    evidence.registered_measurement_acceptance(root)
 
-    def test_scientific_lane_resolves_exact_rust_assertions_and_rejects_unregistered_ones(self):
+    def test_verification_lane_resolves_exact_rust_assertions_and_rejects_unregistered_ones(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             crate = root / "crates/p"
@@ -138,8 +138,8 @@ class Classification(unittest.TestCase):
                 "(package(=p) and kind(lib) and test(=tests::truth))",
             )
             listing = {"rust-suites": {"p": {"testcases": {"tests::truth": {"ignored": False, "filter-match": {"status": "matches"}}}}}}
-            self.assertEqual(evidence.calibration_discovery_problems(rows, listing), [])
-            self.assertTrue(evidence.calibration_discovery_problems(rows, {"rust-suites": {}}))
+            self.assertEqual(evidence.measurement_discovery_problems(rows, listing), [])
+            self.assertTrue(evidence.measurement_discovery_problems(rows, {"rust-suites": {}}))
             with self.assertRaisesRegex(ValueError, "not in engineering/test_registry"):
                 evidence.registered_rust_assertions([("crates/p/src/other.rs", "truth")], root)
             for changed in (text.replace("#[test]", "#[test] #[ignore]"), text.replace("fn truth", "fn removed")):
@@ -438,10 +438,10 @@ class Classification(unittest.TestCase):
                 "invalid_fixture_evidence_roles",
                 gaps({**declared, "evidence_roles": ["software", "verified"]}),
             )
-            # A scientific role is not a software-only declaration, so it needs an origin.
+            # A verification role is not a software-only declaration, so it needs an origin.
             self.assertIn(
                 "oracle_origin_unrecorded",
-                gaps({**declared, "evidence_roles": ["software", "scientific"]}),
+                gaps({**declared, "evidence_roles": ["software", "verification"]}),
             )
 
     def test_known_truth_claim_must_cite_a_test_that_names_its_fixture(self):
@@ -560,13 +560,13 @@ class Classification(unittest.TestCase):
         self.assertTrue(audit.software_claim_problems({**claim, "limitations": "  "}))
         self.assertFalse(audit.software_claim_problems({**claim, "limitations": "Smoke only."}))
         self.assertFalse(
-            audit.software_claim_problems({"roles": ["software", "scientific"], "evidence_kind": "internal_known_truth"})
+            audit.software_claim_problems({"roles": ["software", "verification"], "evidence_kind": "internal_known_truth"})
         )
 
     def test_every_consumer_shares_one_software_only_predicate(self):
         self.assertTrue(software_only_roles(["software"]))
         self.assertTrue(software_only_roles(["software", "statistical_smoke"]))
-        for roles in (None, [], ["scientific"], ["software", "scientific"], ["process"]):
+        for roles in (None, [], ["verification"], ["software", "verification"], ["process"]):
             self.assertFalse(software_only_roles(roles))
 
     def test_known_truth_claim_cannot_rest_on_a_software_only_fixture(self):
@@ -585,7 +585,7 @@ class Classification(unittest.TestCase):
         self.assertFalse(
             audit.software_fixture_claim_problems(
                 {"evidence_kind": "internal_known_truth"},
-                {"evidence_roles": ["software", "scientific"]},
+                {"evidence_roles": ["software", "verification"]},
             )
         )
 
@@ -774,11 +774,11 @@ class Classification(unittest.TestCase):
                 self.assertTrue(kind_problems(kind, {"kind": origin}))
             self.assertEqual(kind_problems(kind, {"kind": "external_package"}), [])
 
-    def test_consistency_does_not_acquire_a_scientific_role(self):
+    def test_consistency_does_not_acquire_a_verification_role(self):
         for kind in ("internal_cross_check", "regression_pin", "implementation_exists"):
             self.assertEqual(evidence_roles(kind), ["software"])
         self.assertEqual(
-            evidence_roles("internal_known_truth"), ["software", "scientific"]
+            evidence_roles("internal_known_truth"), ["software", "verification"]
         )
         self.assertTrue(kind_problems("invented", None))
         self.assertTrue(
@@ -792,23 +792,23 @@ class Classification(unittest.TestCase):
 
     def test_empty_selection_fails_and_duplicate_assertions_execute_once(self):
         with self.assertRaisesRegex(ValueError, "empty"):
-            audit.scientific_rows([])
+            audit.verification_rows([])
         row = {
             "key": "one",
-            "roles": ["scientific"],
+            "roles": ["verification"],
             "evidence_test": "crates/c/tests/truth.rs",
             "evidence_assertion": "truth",
         }
-        selected = audit.scientific_rows([row, {**row, "key": "two"}])
+        selected = audit.verification_rows([row, {**row, "key": "two"}])
         self.assertEqual(len(selected), 1)
         self.assertEqual(selected[0]["evidence_assertion"], "truth")
         with self.assertRaisesRegex(ValueError, "empty"):
-            audit.scientific_rows(
-                [{**row, "evidence_activity": "calibration_acceptance"}]
+            audit.verification_rows(
+                [{**row, "evidence_activity": "measurement_acceptance"}]
             )
-        # The scientific engine is Rust: a claim citing a Python test is refused.
+        # The verification engine is Rust: a claim citing a Python test is refused.
         with self.assertRaisesRegex(ValueError, "Rust test"):
-            audit.scientific_rows([{**row, "evidence_test": "python/tests/test_x.py"}])
+            audit.verification_rows([{**row, "evidence_test": "python/tests/test_x.py"}])
 
     def test_claim_reader_classifies_calibration_for_every_report_consumer(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -828,10 +828,10 @@ class Classification(unittest.TestCase):
                 encoding="utf-8",
             )
             row, = audit.claim_rows(root)
-            self.assertEqual(row["evidence_activity"], "calibration_acceptance")
-            self.assertEqual(row["roles"], ["software", "scientific"])
+            self.assertEqual(row["evidence_activity"], "measurement_acceptance")
+            self.assertEqual(row["roles"], ["software", "verification"])
             with self.assertRaisesRegex(ValueError, "empty"):
-                audit.scientific_rows([row])
+                audit.verification_rows([row])
 
     def test_calibration_marker_is_explicit_and_never_a_skip(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -881,7 +881,7 @@ class Classification(unittest.TestCase):
             suite = root / "crates/fixture/tests/source_assay.rs"
             suite.parent.mkdir(parents=True)
             suite.write_text(
-                '#[doc = "antecedent-calibration-group 1 once"]\n'
+                '#[doc = "antecedent-measurement-group 1 once"]\n'
                 '#[test]\nfn registered_here() { assert_eq!(1, 1); }\n', encoding="utf-8",
             )
             suite.parents[1].joinpath("Cargo.toml").write_text(
@@ -895,7 +895,7 @@ class Classification(unittest.TestCase):
                 ["(package(=fixture) and binary(=source_assay) and test(=registered_here))"],
             )
 
-    def test_engineering_filter_excludes_exactly_the_scientific_and_calibration_tests(self):
+    def test_engineering_filter_excludes_exactly_the_verification_and_calibration_tests(self):
         rows = [
             {"crate": "p", "cargo_target": "lib", "libtest_name": "m::a"},
             {"crate": "p", "cargo_target": "lib", "libtest_name": "m::b"},
@@ -910,11 +910,11 @@ class Classification(unittest.TestCase):
         )
         root = Path(__file__).parents[1]
         engineering = audit.engineering_filter(root)
-        calibration = {r["libtest_name"] for r in audit.calibration_rows(root)}
-        scientific = {r["libtest_name"] for r in audit.scientific_rust_rows(root)}
-        self.assertTrue(calibration and scientific)
-        self.assertFalse(calibration & scientific)
-        for name in sorted(calibration | scientific)[:25]:
+        measurement = {r["libtest_name"] for r in audit.calibration_rows(root)}
+        verification = {r["libtest_name"] for r in audit.verification_rust_rows(root)}
+        self.assertTrue(measurement and verification)
+        self.assertFalse(measurement & verification)
+        for name in sorted(measurement | verification)[:25]:
             self.assertIn(name, engineering)
 
     def _registry_root(self, tmp: str, registry: str) -> Path:
@@ -936,47 +936,47 @@ class Classification(unittest.TestCase):
             '[[test]]\npath="crates/p/src/lib.rs"\ncrate="p"\ncargo_target="lib"\n'
             'calibration_acceptance_assertions=["cal"]\n', encoding="utf-8")
         (root / "assurance/verification/generated").mkdir(parents=True)
-        (root / audit.SCIENTIFIC_TESTS).write_text(registry, encoding="utf-8")
+        (root / audit.VERIFICATION_TESTS).write_text(registry, encoding="utf-8")
         return root
 
     ROW = ('[[test]]\nevidence_test="crates/p/src/lib.rs"\nevidence_assertion="{name}"\n'
            'basis=["declares"]\nfixtures=["assurance/verification/conformance/fx"]\nwhy="checks b"\n')
 
-    def test_registry_row_is_a_scientific_row_excluded_from_the_engineering_filter(self):
+    def test_registry_row_is_a_verification_row_excluded_from_the_engineering_filter(self):
         # The fixture repository has no support registries, so the support rule cites nothing.
         with tempfile.TemporaryDirectory() as tmp, patch("gate_support.cited_checks", return_value=[]):
             root = self._registry_root(tmp, self.ROW.format(name="slow_truth"))
-            rows = audit.scientific_rows(audit.claim_rows(root), audit.registered_scientific_tests(root))
+            rows = audit.verification_rows(audit.claim_rows(root), audit.registered_verification_tests(root))
             self.assertEqual([(r["evidence_assertion"], r["roles"], r["fixtures"]) for r in rows],
-                             [("slow_truth", ["scientific"], ["assurance/verification/conformance/fx"])])
-            self.assertEqual([r["libtest_name"] for r in audit.scientific_rust_rows(root)], ["tests::slow_truth"])
+                             [("slow_truth", ["verification"], ["assurance/verification/conformance/fx"])])
+            self.assertEqual([r["libtest_name"] for r in audit.verification_rust_rows(root)], ["tests::slow_truth"])
             engineering = audit.engineering_filter(root)
             self.assertIn("tests::slow_truth", engineering)
             self.assertIn("tests::cal", engineering)
             self.assertNotIn("tests::plain", engineering)
             # A citing claim and the derived set name one assertion: it is one row.
-            claim = {"key": "c", "roles": ["scientific"], "evidence_test": "crates/p/src/lib.rs",
+            claim = {"key": "c", "roles": ["verification"], "evidence_test": "crates/p/src/lib.rs",
                      "evidence_assertion": "slow_truth", "known_truth_fixture": "assurance/verification/conformance/other"}
-            merged, = audit.scientific_rows([claim], audit.registered_scientific_tests(root))
+            merged, = audit.verification_rows([claim], audit.registered_verification_tests(root))
             self.assertEqual(merged["fixtures"], ["assurance/verification/conformance/fx", "assurance/verification/conformance/other"])
 
-    def test_binding_assertions_cannot_enter_the_scientific_inventory(self):
-        import scientific_records
+    def test_binding_assertions_cannot_enter_the_verification_inventory(self):
+        import verification_records
 
         direct = {"id": "direct-assay", "evidence_test": "python/tests/test_producer.py",
-                  "evidence_assertion": "test_exact", "roles": ["scientific"],
+                  "evidence_assertion": "test_exact", "roles": ["verification"],
                   "fixtures": ["assurance/verification/conformance/fx"], "direct_units": ["direct.producer"]}
         with (
             tempfile.TemporaryDirectory() as tmp,
             patch("gate_support.cited_checks", return_value=[]),
         ):
             root = self._registry_root(tmp, self.ROW.format(name="slow_truth"))
-            rows = audit.all_scientific_rows(root)
-            self.assertEqual(scientific_records.all_scientific_rows(root), rows)
+            rows = audit.all_verification_rows(root)
+            self.assertEqual(verification_records.all_verification_rows(root), rows)
             self.assertFalse(any(r.get("direct_units") for r in rows))
             with self.assertRaisesRegex(ValueError, "Rust test"):
-                audit.scientific_rows([], [direct])
-            self.assertEqual([r["libtest_name"] for r in audit.scientific_rust_rows(root)],
+                audit.verification_rows([], [direct])
+            self.assertEqual([r["libtest_name"] for r in audit.verification_rust_rows(root)],
                              ["tests::slow_truth"])
 
     def test_derived_row_with_a_missing_assertion_fixture_or_basis_is_reported(self):
@@ -990,15 +990,15 @@ class Classification(unittest.TestCase):
             self.assertIn("no fn removed", problems)
             self.assertIn("fixture assurance/verification/conformance/gone does not exist", problems)
             self.assertIn("basis must name", problems)
-            self.assertEqual(audit.build_report(root)["scientific_test_registry_findings"],
+            self.assertEqual(audit.build_report(root)["verification_test_registry_findings"],
                              audit.scientific_test_problems(root))
             with self.assertRaisesRegex(ValueError, "invalid derived verification tests"):
-                audit.registered_scientific_tests(root)
+                audit.registered_verification_tests(root)
 
-    def test_calibration_simulations_are_distinct_and_explicitly_selectable(self):
+    def test_measurement_simulations_are_distinct_and_explicitly_selectable(self):
         root = Path(__file__).parents[1]
-        simulations = evidence.registered_calibration_simulations(root)
-        acceptance = evidence.registered_calibration_acceptance(root)
+        simulations = evidence.registered_measurement_simulations(root)
+        acceptance = evidence.registered_measurement_acceptance(root)
         self.assertTrue(simulations)
         self.assertFalse({(r["evidence_test"], r["evidence_assertion"]) for r in simulations}
                          & {(r["evidence_test"], r["evidence_assertion"]) for r in acceptance})
@@ -1008,13 +1008,13 @@ class Classification(unittest.TestCase):
         ).strip()
         self.assertEqual(selected, evidence.nextest_selection(simulations))
         rows = [
-            {"key": "sim", "roles": ["scientific"], "evidence_test": "sim.rs",
-             "evidence_assertion": "simulation", "calibration_simulation": True},
-            {"key": "reference", "roles": ["scientific"], "evidence_test": "reference.rs",
+            {"key": "sim", "roles": ["verification"], "evidence_test": "sim.rs",
+             "evidence_assertion": "simulation", "measurement_simulation": True},
+            {"key": "reference", "roles": ["verification"], "evidence_test": "reference.rs",
              "evidence_assertion": "reference"},
         ]
-        with self.assertRaisesRegex(ValueError, "scientific evidence incomplete"):
-            audit.scientific_rows(rows)
+        with self.assertRaisesRegex(ValueError, "verification evidence incomplete"):
+            audit.verification_rows(rows)
         runner = (root / "scripts/test.sh").read_text(encoding="utf-8")
         self.assertIn('"$ROOT/scripts/evidence_audit.py" rust-measurement-filter', runner)
 
@@ -1384,16 +1384,16 @@ class EngineeringTargets(unittest.TestCase):
         (crate / "tests").mkdir(parents=True)
         (crate / "Cargo.toml").write_text(
             '[package]\nname = "demo"\nautotests = false\n'
-            '[features]\ndefault = []\ncalibration = []\nslow = []\n'
+            '[features]\ndefault = []\nmeasurement = []\nslow = []\n'
             + "".join(
                 f'[[test]]\nname = "{name}"\n'
-                for name in ("calibration_only", "engineering", "ignored_only", "macro_made", "gated_test")
+                for name in ("measurement_only", "engineering", "ignored_only", "macro_made", "gated_test")
             )
-            + '[[test]]\nname = "needs_calibration"\nrequired-features = ["calibration"]\n',
+            + '[[test]]\nname = "needs_measurement"\nrequired-features = ["measurement"]\n',
             encoding="utf-8",
         )
         tests = crate / "tests"
-        (tests / "calibration_only.rs").write_text(
+        (tests / "measurement_only.rs").write_text(
             "#[test]\nfn coverage_holds() {}\n#[test]\n#[ignore = \"slow\"]\nfn sweep() {}\n",
             encoding="utf-8",
         )
@@ -1412,21 +1412,21 @@ class EngineeringTargets(unittest.TestCase):
             encoding="utf-8",
         )
         (tests / "gated_test.rs").write_text(
-            "#[cfg(feature = \"calibration\")]\n#[test]\nfn gated() {}\n", encoding="utf-8"
+            "#[cfg(feature = \"measurement\")]\n#[test]\nfn gated() {}\n", encoding="utf-8"
         )
-        (tests / "needs_calibration.rs").write_text("#[test]\nfn runs() {}\n", encoding="utf-8")
+        (tests / "needs_measurement.rs").write_text("#[test]\nfn runs() {}\n", encoding="utf-8")
         host = root / "crates/host"
         (host / "src").mkdir(parents=True)
         (host / "src/lib.rs").write_text("", encoding="utf-8")
         (host / "Cargo.toml").write_text(
-            '[package]\nname = "host"\n[features]\nfull = ["demo/calibration"]\n'
+            '[package]\nname = "host"\n[features]\nfull = ["demo/measurement"]\n'
             '[dependencies]\ndemo = { path = "../demo" }\n',
             encoding="utf-8",
         )
         (root / ".config").mkdir()
         (root / ".config/nextest.toml").write_text(
             '[profile.default]\ndefault-filter = """\nnot (\n'
-            "  (package(=demo) and binary(=calibration_only) and test(=coverage_holds)) or\n"
+            "  (package(=demo) and binary(=measurement_only) and test(=coverage_holds)) or\n"
             "  (package(=demo) and binary(=engineering) and test(/^(?:coverage_holds|other)$/))\n"
             ') and\nnot (\n  (package(=demo) and kind(lib) and test(=unit))\n)\n"""\n',
             encoding="utf-8",
@@ -1441,13 +1441,13 @@ class EngineeringTargets(unittest.TestCase):
             root = Path(tmp).resolve()
             self.tree(root)
             rows = self.selected(root, ["demo"], [])
-            self.assertFalse(rows["calibration_only"]["selected"])
+            self.assertFalse(rows["measurement_only"]["selected"])
             self.assertTrue(rows["engineering"]["selected"])
             self.assertEqual(rows["engineering"]["engineering"], 1)
             self.assertFalse(rows["ignored_only"]["selected"])
             self.assertFalse(rows["gated_test"]["selected"])
-            self.assertIn("skipped", rows["needs_calibration"])
-            self.assertFalse(rows["needs_calibration"]["selected"])
+            self.assertIn("skipped", rows["needs_measurement"])
+            self.assertFalse(rows["needs_measurement"]["selected"])
             # A macro-generated, non-ignored test is not expanded: its target is kept.
             self.assertTrue(rows["macro_made"]["selected"])
             self.assertTrue(rows["macro_made"]["unsure"])
@@ -1460,11 +1460,11 @@ class EngineeringTargets(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
             self.tree(root)
-            for packages, features in ((["demo"], ["calibration"]), (["demo", "host"], ["host/full"])):
+            for packages, features in ((["demo"], ["measurement"]), (["demo", "host"], ["host/full"])):
                 rows = self.selected(root, packages, features)
-                self.assertTrue(rows["needs_calibration"]["selected"], (packages, features))
+                self.assertTrue(rows["needs_measurement"]["selected"], (packages, features))
                 self.assertTrue(rows["gated_test"]["selected"], (packages, features))
-                self.assertFalse(rows["calibration_only"]["selected"])
+                self.assertFalse(rows["measurement_only"]["selected"])
 
     def test_junit_names_a_dropped_target_that_ran_tests(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -1475,7 +1475,7 @@ class EngineeringTargets(unittest.TestCase):
                 '<testsuites><testsuite name="demo" tests="3"/>'
                 '<testsuite name="demo::engineering" tests="1"/>'
                 '<testsuite name="demo::ignored_only" tests="1"/>'
-                '<testsuite name="demo::calibration_only" tests="0"/></testsuites>',
+                '<testsuite name="demo::measurement_only" tests="0"/></testsuites>',
                 encoding="utf-8",
             )
             report = audit.engineering_targets(root, ["demo"], [])
@@ -1514,9 +1514,9 @@ class CalibrationBoundary(unittest.TestCase):
             ),
             [],
         )
-        import calibration_runner
+        import measurement_runner
 
-        labels = {g.label for g in calibration_runner.load_groups(root)}
+        labels = {g.label for g in measurement_runner.load_groups(root)}
         self.assertIn("learner_ate_known_truth: coverage", labels)
 
 

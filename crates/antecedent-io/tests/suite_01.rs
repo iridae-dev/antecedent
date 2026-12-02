@@ -4,8 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "choice_inference_result_artifact.rs"]
-mod choice_inference_result_artifact;
 #[path = "compact_export.rs"]
 mod compact_export;
 #[path = "cross_surface_joint_law.rs"]

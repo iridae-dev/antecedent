@@ -10,24 +10,6 @@ mod bounds_association_support;
 mod build_quasi_experimental_synthetic_dependence;
 #[path = "build_small_gaps_class_nonfinite.rs"]
 mod build_small_gaps_class_nonfinite;
-#[path = "calibration_admg_engineering.rs"]
-mod calibration_admg_engineering;
-#[path = "calibration_anomaly_bayesian_engineering.rs"]
-mod calibration_anomaly_bayesian_engineering;
-#[path = "calibration_backlog_engineering.rs"]
-mod calibration_backlog_engineering;
-#[path = "calibration_binding_engineering.rs"]
-mod calibration_binding_engineering;
-#[path = "calibration_decision_contract.rs"]
-mod calibration_decision_contract;
-#[path = "calibration_design_engineering.rs"]
-mod calibration_design_engineering;
-#[path = "calibration_grid_binding.rs"]
-mod calibration_grid_binding;
-#[path = "calibration_response_engineering.rs"]
-mod calibration_response_engineering;
-#[path = "calibration_temporal_engineering.rs"]
-mod calibration_temporal_engineering;
 #[path = "callback_downstream_exact_engineering.rs"]
 mod callback_downstream_exact_engineering;
 #[path = "callback_nested_overlap_facade.rs"]
@@ -50,8 +32,6 @@ mod cells_00_time_varying_panel;
 mod cells_01_panel_search_inputs;
 #[path = "cells_01_pulse_refuter_boundaries.rs"]
 mod cells_01_pulse_refuter_boundaries;
-#[path = "cells_03_joint_panel.rs"]
-mod cells_03_joint_panel;
 #[path = "cells_03_quantile_missing.rs"]
 mod cells_03_quantile_missing;
 #[path = "cells_04_attribution_conditional.rs"]
@@ -112,3 +92,21 @@ mod checked_conditional_effect_route_evidence;
 mod checked_counterfactual_route_evidence;
 #[path = "checked_derivative_response_route_evidence.rs"]
 mod checked_derivative_response_route_evidence;
+#[path = "checked_graph_posterior_conditional_route_evidence.rs"]
+mod checked_graph_posterior_conditional_route_evidence;
+#[path = "checked_graph_posterior_effect_route_evidence.rs"]
+mod checked_graph_posterior_effect_route_evidence;
+#[path = "checked_graph_posterior_response_route_evidence.rs"]
+mod checked_graph_posterior_response_route_evidence;
+#[path = "checked_interference_lifecycle.rs"]
+mod checked_interference_lifecycle;
+#[path = "checked_propensity_route_evidence.rs"]
+mod checked_propensity_route_evidence;
+#[path = "checked_static_class_response_route_evidence.rs"]
+mod checked_static_class_response_route_evidence;
+#[path = "checked_static_dag_response_route_evidence.rs"]
+mod checked_static_dag_response_route_evidence;
+#[path = "checked_static_estimators_route_evidence.rs"]
+mod checked_static_estimators_route_evidence;
+#[path = "checked_static_mediation_route_evidence.rs"]
+mod checked_static_mediation_route_evidence;

@@ -48,7 +48,7 @@ use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_prob::{
     ExternalPriorSource, ExternalPriorWeight, GaussianCoefficientPrior, PriorSet, PriorSpec,
 };
-use common::calibration::{
+use common::measurement::{
     Construction, CoverageSide, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, gaussian,
     grid_n, grid_seed, map_replicates, n_sim, uniform,
 };
@@ -430,8 +430,8 @@ fn measure_outcome_alpha_selection(
 
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
-#[doc = "antecedent-calibration-group 1854 grid"]
-#[doc = "antecedent-calibration-assay capability:prior.outcome_alpha_selection prior.outcome_alpha_selection.uniform_interval cov.power_prior_selection.none.bayesian.alpha_selected_uniform.l95.outcome_prior_selection_uniform_interval_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-group 1854 grid"]
+#[doc = "antecedent-measurement-assay capability:prior.outcome_alpha_selection prior.outcome_alpha_selection.uniform_interval cov.power_prior_selection.none.bayesian.alpha_selected_uniform.l95.outcome_prior_selection_uniform_interval_l95.v2_validation_not_applicable"]
 fn outcome_prior_selection_uniform_interval_l95() {
     measure_outcome_alpha_selection(
         "outcome_prior_selection_uniform_interval_l95",
@@ -445,8 +445,8 @@ fn outcome_prior_selection_uniform_interval_l95() {
 
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
-#[doc = "antecedent-calibration-group 1855 grid"]
-#[doc = "antecedent-calibration-assay capability:prior.outcome_alpha_selection prior.outcome_alpha_selection.bias_aware_interval cov.power_prior_selection.none.bayesian.alpha_selected_bias_aware.l95.outcome_prior_selection_bias_aware_interval_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-group 1855 grid"]
+#[doc = "antecedent-measurement-assay capability:prior.outcome_alpha_selection prior.outcome_alpha_selection.bias_aware_interval cov.power_prior_selection.none.bayesian.alpha_selected_bias_aware.l95.outcome_prior_selection_bias_aware_interval_l95.v2_validation_not_applicable"]
 fn outcome_prior_selection_bias_aware_interval_l95() {
     measure_outcome_alpha_selection(
         "outcome_prior_selection_bias_aware_interval_l95",

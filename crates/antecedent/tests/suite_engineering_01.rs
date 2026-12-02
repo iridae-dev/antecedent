@@ -20,8 +20,8 @@ mod adaptive_procedure_facade;
 mod adaptive_repeated_measures_consumer;
 #[path = "adaptive_repeated_measures_facade.rs"]
 mod adaptive_repeated_measures_facade;
-#[path = "adaptive_whole_procedure_calibration_engineering.rs"]
-mod adaptive_whole_procedure_calibration_engineering;
+#[path = "adaptive_whole_procedure_measurement_engineering.rs"]
+mod adaptive_whole_procedure_measurement_engineering;
 #[path = "admg_conditional_effect.rs"]
 mod admg_conditional_effect;
 #[path = "admg_conditional_transport_lifecycle.rs"]
@@ -52,7 +52,7 @@ mod association_count_conjugate_engineering;
 mod association_route;
 #[path = "attribute_mechanism_posterior.rs"]
 mod attribute_mechanism_posterior;
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 #[path = "attribution.rs"]
 mod attribution;
 #[path = "attribution_refuter_known_truth_engineering.rs"]
@@ -65,12 +65,12 @@ mod augmented_panel_did_route;
 mod batch_analysis;
 #[path = "batch_analyze_many_engineering.rs"]
 mod batch_analyze_many_engineering;
-#[path = "batch_retarget_calibration_engineering.rs"]
-mod batch_retarget_calibration_engineering;
 #[path = "batch_retarget_engineering.rs"]
 mod batch_retarget_engineering;
 #[path = "batch_retarget_known_truth_engineering.rs"]
 mod batch_retarget_known_truth_engineering;
+#[path = "batch_retarget_measurement_engineering.rs"]
+mod batch_retarget_measurement_engineering;
 #[path = "bayesian_arm_effect_routes.rs"]
 mod bayesian_arm_effect_routes;
 #[path = "bayesian_design_posterior_routes.rs"]
@@ -91,8 +91,8 @@ mod bayesian_likelihood;
 mod bayesian_policy_regime_routes;
 #[path = "bayesian_prior_in_force.rs"]
 mod bayesian_prior_in_force;
-#[path = "bayesian_randomized_calibration_engineering.rs"]
-mod bayesian_randomized_calibration_engineering;
+#[path = "bayesian_randomized_measurement_engineering.rs"]
+mod bayesian_randomized_measurement_engineering;
 #[path = "bayesian_randomized_routes_engineering.rs"]
 mod bayesian_randomized_routes_engineering;
 #[path = "bayesian_rd_known_truth.rs"]
@@ -109,7 +109,7 @@ mod bayesian_temporal_glm_link_contrast_known_truth;
 mod bayesian_temporal_lagged_instrument_known_truth;
 #[path = "bayesian_temporal_white_innovation_known_truth.rs"]
 mod bayesian_temporal_white_innovation_known_truth;
-#[path = "bounds_association_calibration_engineering.rs"]
-mod bounds_association_calibration_engineering;
-#[path = "bounds_association_statements_calibration_engineering.rs"]
-mod bounds_association_statements_calibration_engineering;
+#[path = "bounds_association_measurement_engineering.rs"]
+mod bounds_association_measurement_engineering;
+#[path = "bounds_association_statements_measurement_engineering.rs"]
+mod bounds_association_statements_measurement_engineering;

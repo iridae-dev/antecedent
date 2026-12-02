@@ -257,7 +257,7 @@ class ScannerMutationTest(unittest.TestCase):
             }
 
             #[test]
-            #[ignore = "scientific assertion"]
+            #[ignore = "verification assertion"]
             fn earned_by_the_verification_lane() {
                 ok().unwrap();
                 antecedent::evidence_unit!("matrix", "AverageEffect/Dag/explicit/Frequentist/none");
@@ -292,7 +292,7 @@ class HarnessCoverageTest(unittest.TestCase):
     """
     SHARD = """
         #[test]
-        #[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+        #[ignore = "verification: earn through assurance/verification/verification_records.py"]
         fn average_effect() {
             matrix_harness::run(SupportQuery::AverageEffect);
         }

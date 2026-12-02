@@ -4,24 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "checked_graph_posterior_conditional_route_evidence.rs"]
-mod checked_graph_posterior_conditional_route_evidence;
-#[path = "checked_graph_posterior_effect_route_evidence.rs"]
-mod checked_graph_posterior_effect_route_evidence;
-#[path = "checked_graph_posterior_response_route_evidence.rs"]
-mod checked_graph_posterior_response_route_evidence;
-#[path = "checked_interference_lifecycle.rs"]
-mod checked_interference_lifecycle;
-#[path = "checked_propensity_route_evidence.rs"]
-mod checked_propensity_route_evidence;
-#[path = "checked_static_class_response_route_evidence.rs"]
-mod checked_static_class_response_route_evidence;
-#[path = "checked_static_dag_response_route_evidence.rs"]
-mod checked_static_dag_response_route_evidence;
-#[path = "checked_static_estimators_route_evidence.rs"]
-mod checked_static_estimators_route_evidence;
-#[path = "checked_static_mediation_route_evidence.rs"]
-mod checked_static_mediation_route_evidence;
 #[path = "checked_temporal_class_effect_route_evidence_engineering.rs"]
 mod checked_temporal_class_effect_route_evidence_engineering;
 #[path = "checked_temporal_class_mediation_route_evidence_engineering.rs"]
@@ -62,8 +44,8 @@ mod class_posterior_ate_engineering;
 mod class_prior_contract;
 #[path = "class_route_artifacts.rs"]
 mod class_route_artifacts;
-#[path = "cluster_dml_calibration_engineering.rs"]
-mod cluster_dml_calibration_engineering;
+#[path = "cluster_dml_measurement_engineering.rs"]
+mod cluster_dml_measurement_engineering;
 #[path = "cluster_dml_retarget_engineering.rs"]
 mod cluster_dml_retarget_engineering;
 #[path = "cohort_decision.rs"]
@@ -112,3 +94,19 @@ mod compiled_twins_fitted_model_queries;
 mod compiled_twins_gcm_attribution_engineering;
 #[path = "compiled_twins_gcm_engineering.rs"]
 mod compiled_twins_gcm_engineering;
+#[path = "compiled_twins_gcm_model_operations.rs"]
+mod compiled_twins_gcm_model_operations;
+#[path = "compiled_twins_graph_falsification.rs"]
+mod compiled_twins_graph_falsification;
+#[path = "compiled_twins_interference.rs"]
+mod compiled_twins_interference;
+#[path = "compiled_twins_interference_designs.rs"]
+mod compiled_twins_interference_designs;
+#[path = "compiled_twins_interval_families_engineering.rs"]
+mod compiled_twins_interval_families_engineering;
+#[path = "compiled_twins_iv_bounds.rs"]
+mod compiled_twins_iv_bounds;
+#[path = "compiled_twins_joint_panel.rs"]
+mod compiled_twins_joint_panel;
+#[path = "compiled_twins_learner_factories.rs"]
+mod compiled_twins_learner_factories;

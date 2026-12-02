@@ -185,7 +185,7 @@ class FullHistoryTest(unittest.TestCase):
     """Record currency recovers bound sources from the commits records were built at."""
 
     READERS = re.compile(
-        r"generate_support_matrix_docs\.py|gate_support\.py|calibration_status\.py|scientific_records\.py"
+        r"generate_support_matrix_docs\.py|gate_support\.py|measurement_status\.py|verification_records\.py"
         r"|gates\.py run --section (?:static|records)\b|scripts/test\.sh scripts\b"
     )
 

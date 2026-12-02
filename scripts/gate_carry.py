@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Carry a pass/fail calibration gate's earlier pass to the commit being measured.
+"""Carry a pass/fail measurement gate's earlier pass to the commit being measured.
 
-A calibration group that emits no coverage record is attested by a row of
-`assurance/measurement/calibration_gates.toml`: the group ran at `calibration_sha`, passed and failed
+A measurement group that emits no coverage record is attested by a row of
+`assurance/measurement/measurement_gates.toml`: the group ran at `measurement_sha`, passed and failed
 nothing. Such a row has no input fingerprint, so planning could not tell whether the pass
 still describes the code, and re-planned every one of them.
 
 A gate run writes the executed source regions of each group beside its log
 (`<group>.coverage.json`). The collector stores the executed files in the row
 (`executed_files`). A pass is carried to the current tree when nothing it executed
-changed since `calibration_sha`:
+changed since `measurement_sha`:
 
-* no executed source file differs between `calibration_sha` and the working tree;
+* no executed source file differs between `measurement_sha` and the working tree;
 * no non-Rust file inside an executed crate differs (manifests, data, build scripts);
 * the workspace manifest, lock file, toolchain pin and cargo configuration are identical.
 
@@ -19,7 +19,7 @@ File granularity is deliberately conservative: a changed file the group executed
 it, whatever the hunk. Inputs the test reads at run time that no line coverage can name
 (fixture files outside the crates) are not seen by this check; the report counts the
 changed ones so the reader can judge them. A reviewed carry in
-`assurance/measurement/calibration_gate_carries.toml` binds the original complete receipt set
+`assurance/measurement/measurement_gate_carries.toml` binds the original complete receipt set
 and test selection to a reviewed source tree. Subsequent relevant changes are
 checked against that tree. The original measurement SHA and counts stay in the ledger.
 
@@ -52,12 +52,12 @@ from pathlib import Path
 from _repo import REPO_ROOT as ROOT
 from _repo import load_toml
 
-GATES = ROOT / "assurance" / "measurement" / "calibration_gates.toml"
+GATES = ROOT / "assurance" / "measurement" / "measurement_gates.toml"
 SOURCE_PREFIX = "/antecedent-source/"
 # Files whose change can alter every build, whichever crate a group executed.
 WORKSPACE_INPUTS = ("Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "rust-toolchain")
 WORKSPACE_INPUT_DIRS = (".cargo/",)
-MEASURED_AT = re.compile(r"^calibration-measured-at ([0-9a-f]{40})$", re.M)
+MEASURED_AT = re.compile(r"^measurement-measured-at ([0-9a-f]{40})$", re.M)
 
 
 def executed_files(coverage: dict) -> list[str]:
@@ -107,12 +107,12 @@ def stale_inputs(files: list[str], sha: str, changed: frozenset[str] | None = No
 @cache
 def reviewed_receipts() -> dict[tuple[str, str], tuple[str, frozenset[str]]]:
     """Map an exact gate and evidence digest to the tree where its changes were reviewed."""
-    path = ROOT / "assurance/measurement/calibration_gate_carries.toml"
+    path = ROOT / "assurance/measurement/measurement_gate_carries.toml"
     reviewed = {}
     for review in load_toml(path)["review"]:
         sha = review["reviewed_at"]
         if not re.fullmatch(r"[0-9a-f]{40}", sha) or not review["basis"].strip():
-            raise ValueError(f"invalid calibration gate review at {sha!r}")
+            raise ValueError(f"invalid measurement gate review at {sha!r}")
         for label, digest in review["receipts"].items():
             if not re.fullmatch(r"[0-9a-f]{64}", digest):
                 raise ValueError(f"invalid gate receipt digest for {label}")
@@ -124,7 +124,7 @@ def reviewed_receipts() -> dict[tuple[str, str], tuple[str, frozenset[str]]]:
 
 @cache
 def gate_definitions() -> dict[str, dict]:
-    rows = load_toml(ROOT / "assurance/measurement/calibration_groups.toml")["group"]
+    rows = load_toml(ROOT / "assurance/measurement/measurement_groups.toml")["group"]
     return {row["label"].translate(str.maketrans(" /:", "___")): row for row in rows}
 
 
@@ -137,9 +137,9 @@ def receipt_digest(definition: dict, rows: list[dict]) -> str:
 # Inputs shared by the reviewed measurement jobs beyond the recorded Rust footprints.
 # Each review also checked the literal conformance fixtures read by its test sources.
 REVIEW_INPUTS = {
-    "flake.nix", "flake.lock", "assurance/measurement/calibration_groups.py", "assurance/measurement/calibration_runner.py",
-    "assurance/measurement/calibration_shards.py",
-    "assurance/measurement/calibration_decision.py", "assurance/measurement/calibration_family_manifest.json",
+    "flake.nix", "flake.lock", "assurance/measurement/measurement_groups.py", "assurance/measurement/measurement_runner.py",
+    "assurance/measurement/measurement_shards.py",
+    "assurance/measurement/measurement_decision.py", "assurance/measurement/measurement_family_manifest.json",
     "release/acceptance_manifest.toml",
 }
 
@@ -163,7 +163,7 @@ def group_carried(rows: list[dict | None], changed: dict[str, frozenset[str]] | 
         files = row.get("executed_files")
         if not files:
             return False, f"{row['group']}: pass is bound to a commit only (no executed_files)"
-        sha = review[0] if review else str(row["calibration_sha"])
+        sha = review[0] if review else str(row["measurement_sha"])
         try:
             paths = changed[sha] if changed is not None and sha in changed else changed_since(sha)
             stale = stale_inputs(list(files), sha, paths)
@@ -197,7 +197,7 @@ def attach(logs: Path, apply: bool) -> int:
             skipped.append((name, "no retained coverage capture"))
             continue
         measured = MEASURED_AT.search(log.read_text(encoding="utf-8", errors="ignore"))
-        if not measured or measured.group(1) != row["calibration_sha"]:
+        if not measured or measured.group(1) != row["measurement_sha"]:
             skipped.append((name, "retained log is not of the recorded commit"))
             continue
         files = executed_files(json.loads(coverage.read_text(encoding="utf-8")))
@@ -218,7 +218,7 @@ def attach(logs: Path, apply: bool) -> int:
 
 
 def report() -> int:
-    import calibration_groups as groups
+    import measurement_groups as groups
 
     ledger = gate_rows()
     carried, owed = 0, {}

@@ -18,5 +18,5 @@ test_sources = [
   "crates/antecedent/src/analysis/categorical_posterior_candidate.rs",
   "crates/antecedent/src/analysis/lowering/categorical_posterior_candidate.rs",
   "python/tests/test_categorical_compiled_candidate.py",
-  "crates/antecedent/tests/categorical_posterior_calibration.rs",
+  "crates/antecedent/tests/categorical_posterior_measurement.rs",
 ]

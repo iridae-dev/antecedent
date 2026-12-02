@@ -24,11 +24,5 @@ mod jpcmci_plus_oracle_matrix;
 mod lpcmci_oracle_matrix;
 #[path = "multiplicity_oracle.rs"]
 mod multiplicity_oracle;
-#[path = "rpcmci_fixed_regime_oracle.rs"]
-mod rpcmci_fixed_regime_oracle;
-#[path = "selective_discovery.rs"]
-mod selective_discovery;
-#[path = "selective_populations_and_split.rs"]
-mod selective_populations_and_split;
 #[path = "static_discovery_oracle.rs"]
 mod static_discovery_oracle;

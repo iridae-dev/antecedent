@@ -149,7 +149,7 @@ fn sum_of_squares(values: &[f64]) -> f64 {
 /// Existing declaration; SE and normal interval against the exact formulas over the published
 /// scores (scores themselves come from the estimator).
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_published_wald_interval_is_the_exact_standard_error_and_normal_quantile() {
     antecedent::evidence_unit!(
         "graphless",
@@ -183,7 +183,7 @@ fn the_published_wald_interval_is_the_exact_standard_error_and_normal_quantile()
 /// Existing declaration; posterior moments against the exact Dirichlet moments of the published
 /// scores.
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_published_posterior_has_the_exact_moments_of_the_dirichlet_weighted_contrast() {
     antecedent::evidence_unit!(
         "graphless",

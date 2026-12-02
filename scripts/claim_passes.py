@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One persistent pass per scientific assertion and per calibration measurement.
+"""One persistent pass per verification assertion and per measurement.
 
 A pass keeps its identity. A later measurement or a written justification updates that same
 pass; the record citing it does not change. The id is `pass:<kind>:<key>`. `assurance/passes.json`
@@ -23,7 +23,7 @@ import tempfile
 from pathlib import Path
 
 PASS_INDEX = "assurance/passes.json"
-KINDS = ("scientific", "calibration", "probe", "formal")
+KINDS = ("verification", "measurement", "probe", "formal")
 
 
 def pass_ref(kind: str, key: str) -> str:

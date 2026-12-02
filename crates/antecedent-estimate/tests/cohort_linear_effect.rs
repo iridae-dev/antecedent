@@ -1,6 +1,6 @@
 //! Native linear conditional-effect fit and its cohort-mean interval: closed-form
 //! oracles, exact recovery on noiseless data, and the declared-export and shifted-cohort
-//! refusals. No coverage is measured here; see `cohort_linear_effect_calibration.rs`.
+//! refusals. No coverage is measured here; see `cohort_linear_effect_measurement.rs`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![allow(

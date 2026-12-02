@@ -4,6 +4,10 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "inverse_forward_source_engineering.rs"]
+mod inverse_forward_source_engineering;
+#[path = "inverse_observational_scenarios.rs"]
+mod inverse_observational_scenarios;
 #[path = "inverse_observational_scenarios_engineering.rs"]
 mod inverse_observational_scenarios_engineering;
 #[path = "inverse_query_artifact.rs"]
@@ -64,8 +68,8 @@ mod sensitivity_decision_engineering;
 mod sequential_evaluation_engineering;
 #[path = "sequential_evaluation_interval_construction.rs"]
 mod sequential_evaluation_interval_construction;
-#[path = "sequential_off_policy_interval_calibration_engineering.rs"]
-mod sequential_off_policy_interval_calibration_engineering;
+#[path = "sequential_off_policy_interval_measurement_engineering.rs"]
+mod sequential_off_policy_interval_measurement_engineering;
 #[path = "signal_provider.rs"]
 mod signal_provider;
 #[path = "signal_provider_bayes_exact_engineering.rs"]

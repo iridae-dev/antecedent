@@ -161,7 +161,7 @@ Gaussian limit of the studentized retargeted points, with plug-in `Sigma`, under
 single-claim retarget's conditions: iid rows or the declared independent cluster units,
 fixed declared weights, positivity and nuisance convergence. Selection and weight-estimation
 uncertainty are excluded. The Monte-Carlo error of `c` is excluded.
-The calibration design, `crates/antecedent/tests/batch_retarget_calibration.rs`, scores the
+The calibration design, `crates/antecedent/tests/batch_retarget_measurement.rs`, scores the
 joint "all four claims covered" event of the 95% iid band at 800–3200 rows. The
 complete-family band is supported only at the coordinate a current coverage record measures.
 Other levels, smaller samples and cluster or dyadic dependence coordinates are outside that

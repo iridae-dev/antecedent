@@ -647,7 +647,7 @@ pub mod nested_markov_artifact {
         NestedFisherArtifact, NestedMarkovConsumeLimits, NestedMarkovExpectation,
     };
 }
-/// Independently replayed, calibration-internal continuous Verma posterior candidate.
+/// Independently replayed, measurement-internal continuous Verma posterior candidate.
 pub mod nested_markov_bayesian_artifact {
     pub use antecedent_io::nested_markov_bayesian_artifact::{Artifact, Expectation, Limits};
 }

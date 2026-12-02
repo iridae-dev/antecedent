@@ -109,24 +109,12 @@ name = "foundations_oracle"
 path = "tests/foundations_oracle.rs"
 
 [[test]]
-name = "graphless_g_formula_interval_known_truth"
-path = "tests/graphless_g_formula_interval_known_truth.rs"
-
-[[test]]
-name = "hierarchical_choice_reference"
-path = "tests/hierarchical_choice_reference.rs"
-
-[[test]]
 name = "linear_program"
 path = "tests/linear_program.rs"
 
 [[test]]
 name = "linear_program_reference"
 path = "tests/linear_program_reference.rs"
-
-[[test]]
-name = "longitudinal_regime_reference"
-path = "tests/longitudinal_regime_reference.rs"
 
 [[test]]
 name = "measurement_continuous_reference"

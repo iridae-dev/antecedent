@@ -11,7 +11,7 @@ use antecedent_core::{AverageEffectQuery, ExecutionContext};
 use antecedent_data::{TableView, TabularData};
 use antecedent_graph::{TieredBackground, WithinTier};
 
-use common::calibration::gaussian;
+use common::measurement::gaussian;
 
 /// `CoDetermined` tiers `{z, u} | {t} | {y}` with binary `t`.
 ///

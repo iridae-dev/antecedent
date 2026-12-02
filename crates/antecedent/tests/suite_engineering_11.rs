@@ -4,17 +4,27 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "standing_demand.rs"]
+mod standing_demand;
+#[path = "standing_route_measurement.rs"]
+mod standing_route_measurement;
+#[path = "standing_support_transport.rs"]
+mod standing_support_transport;
+#[path = "static_adjustment_known_truth.rs"]
+mod static_adjustment_known_truth;
 #[path = "static_class_bounds.rs"]
 mod static_class_bounds;
-#[path = "static_mixture_calibration_engineering.rs"]
-mod static_mixture_calibration_engineering;
+#[path = "static_measurement_engineering.rs"]
+mod static_measurement_engineering;
+#[path = "static_mixture_measurement_engineering.rs"]
+mod static_mixture_measurement_engineering;
 #[path = "static_route_input_boundaries.rs"]
 mod static_route_input_boundaries;
 #[path = "static_route_table_weights.rs"]
 mod static_route_table_weights;
 #[path = "statistical_transport_numeric.rs"]
 mod statistical_transport_numeric;
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 #[path = "structure_compiler_routes.rs"]
 mod structure_compiler_routes;
 #[path = "structure_prior_routes_engineering.rs"]
@@ -43,20 +53,16 @@ mod temporal_admg_derivative;
 mod temporal_admg_derivative_known_truth_engineering;
 #[path = "temporal_admg_posterior.rs"]
 mod temporal_admg_posterior;
-#[path = "temporal_admg_route_evidence_engineering.rs"]
-mod temporal_admg_route_evidence_engineering;
-#[path = "temporal_attribution_block_bootstrap.rs"]
-mod temporal_attribution_block_bootstrap;
 #[path = "temporal_attribution_route_evidence_engineering.rs"]
 mod temporal_attribution_route_evidence_engineering;
 #[path = "temporal_class_bayesian_envelope_engineering.rs"]
 mod temporal_class_bayesian_envelope_engineering;
-#[path = "temporal_class_calibration_engineering.rs"]
-mod temporal_class_calibration_engineering;
 #[path = "temporal_class_derivative_known_truth_engineering.rs"]
 mod temporal_class_derivative_known_truth_engineering;
 #[path = "temporal_class_envelope_numeric_pins_engineering.rs"]
 mod temporal_class_envelope_numeric_pins_engineering;
+#[path = "temporal_class_measurement_engineering.rs"]
+mod temporal_class_measurement_engineering;
 #[path = "temporal_class_observation.rs"]
 mod temporal_class_observation;
 #[path = "temporal_class_point_queries_engineering.rs"]
@@ -79,10 +85,8 @@ mod temporal_dag_adjustment_known_truth;
 mod temporal_derivative_effect_engineering;
 #[path = "temporal_derivative_refuter_known_truth_engineering.rs"]
 mod temporal_derivative_refuter_known_truth_engineering;
-#[path = "temporal_design_calibration_engineering.rs"]
-mod temporal_design_calibration_engineering;
-#[path = "temporal_design_routes_engineering.rs"]
-mod temporal_design_routes_engineering;
+#[path = "temporal_design_measurement_engineering.rs"]
+mod temporal_design_measurement_engineering;
 #[path = "temporal_frequentist_engineering.rs"]
 mod temporal_frequentist_engineering;
 #[path = "temporal_glm_link_contrast_known_truth.rs"]
@@ -91,7 +95,7 @@ mod temporal_glm_link_contrast_known_truth;
 mod temporal_graph_posterior_derivative_known_truth_engineering;
 #[path = "temporal_incomplete_structure_parity.rs"]
 mod temporal_incomplete_structure_parity;
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 #[path = "temporal_interval_activation.rs"]
 mod temporal_interval_activation;
 #[path = "temporal_lagged_instrument_known_truth.rs"]
@@ -108,7 +112,3 @@ mod temporal_mediation_horizons_engineering;
 mod temporal_mediator_set;
 #[path = "temporal_pag_mediation_engineering.rs"]
 mod temporal_pag_mediation_engineering;
-#[path = "temporal_parent_adjustment.rs"]
-mod temporal_parent_adjustment;
-#[path = "temporal_point_uncertainty.rs"]
-mod temporal_point_uncertainty;

@@ -80,6 +80,8 @@ mod scm_replay_reference;
 mod sparse_equilibrium_scale;
 #[path = "transport_obstruction_agreement_engineering.rs"]
 mod transport_obstruction_agreement_engineering;
+#[path = "typed_mechanism_transport.rs"]
+mod typed_mechanism_transport;
 #[path = "typed_mechanism_transport_engineering.rs"]
 mod typed_mechanism_transport_engineering;
 #[path = "typed_mechanism_transport_reference.rs"]

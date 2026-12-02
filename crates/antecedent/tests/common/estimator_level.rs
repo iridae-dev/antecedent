@@ -5,7 +5,7 @@
 //! study selects that estimator configuration on a `Dag`: the runtime
 //! calibration key of such an execution. The estimator-level tests bind their
 //! records to these constructions, and
-//! `crates/antecedent/tests/calibration_binding.rs` runs the facade with each
+//! `crates/antecedent/tests/measurement_binding.rs` runs the facade with each
 //! configuration and checks that it reports exactly this construction, so an
 //! estimator-level record can only describe what the facade reports.
 //!
@@ -19,7 +19,7 @@
     reason = "each integration test binary includes this module and uses a subset of it"
 )]
 
-use super::calibration::Construction;
+use super::measurement::Construction;
 
 /// One estimator-level coverage test and the facade construction it measures.
 #[derive(Debug, Clone, Copy)]

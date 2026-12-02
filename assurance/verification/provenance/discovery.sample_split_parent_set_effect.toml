@@ -33,7 +33,7 @@ test_sources = [
  "crates/antecedent-io/tests/sample_split_parent_set_effect_reference.rs (acceptance over every marked four-node graph; the route for both versions and scales against exact least squares)",
  "crates/antecedent-io/src/measured_inference/split_parent_set_effect.rs unit tests (reported effect, conflict resolution)",
  "crates/antecedent/tests/sample_split_parent_set_effect_facade.rs",
- "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs",
+ "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs",
  "python/tests/test_sample_split_parent_set_effect.py",
 ]
 

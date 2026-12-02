@@ -30,7 +30,7 @@ use antecedent_discovery::{GraphPosterior, SamplingSummary};
 use antecedent_graph::{Endpoint, MarkedEdge, MiddleMark, TemporalCpdag, TemporalDag, TemporalPag};
 use antecedent_prob::InferenceDiagnostics;
 
-use super::calibration::{ar1_noise, gaussian, stream_seed};
+use super::measurement::{ar1_noise, gaussian, stream_seed};
 
 /// `z -> x` loading (contemporaneous confounder of the treatment).
 pub const A: f64 = 0.8;

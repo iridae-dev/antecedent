@@ -41,7 +41,7 @@ from pathlib import Path
 
 from _repo import REPO_ROOT
 
-CAPACITY_MARKER = "# ---- calibration capacity:"
+CAPACITY_MARKER = "# ---- measurement capacity:"
 BENCHMARK_NAME = "scripts/bench_cost_model.py"
 ESTIMATORS = ("linear.adjustment.ate", "aipw")
 DEFAULT_ROWS = (400, 800, 1600)

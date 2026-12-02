@@ -72,8 +72,12 @@ mod gam_reference;
 mod gaussian_observation_reference;
 #[path = "glm_reference.rs"]
 mod glm_reference;
+#[path = "graphless_g_formula_interval_known_truth.rs"]
+mod graphless_g_formula_interval_known_truth;
 #[path = "group_sequential_reference.rs"]
 mod group_sequential_reference;
+#[path = "hierarchical_choice_reference.rs"]
+mod hierarchical_choice_reference;
 #[path = "hierarchical_choice_reference_engineering.rs"]
 mod hierarchical_choice_reference_engineering;
 #[path = "identified_set_reference.rs"]
@@ -90,6 +94,8 @@ mod linear_program_engineering;
 mod local_quadratic_precision_reference;
 #[path = "local_quadratic_reference.rs"]
 mod local_quadratic_reference;
+#[path = "longitudinal_regime_reference.rs"]
+mod longitudinal_regime_reference;
 #[path = "measurement_continuous_reference_engineering.rs"]
 mod measurement_continuous_reference_engineering;
 #[path = "measurement_correction_reference.rs"]

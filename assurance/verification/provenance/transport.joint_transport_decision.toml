@@ -27,6 +27,6 @@ test_sources = [
   "crates/antecedent/tests/joint_transport_decision_reference.rs (hand-solved two-parameter conjugate posterior, effect draws and decision utilities; the hand-derived posterior predictive law and the paired-difference variance Var(tau) + 2 sigma^2 (1 - rho))",
   "crates/antecedent/src/analysis/joint_transport_effect_decision.rs",
   "crates/antecedent/src/analysis/joint_transport_predictive_decision.rs",
-  "crates/antecedent/tests/joint_transport_predictive_calibration.rs",
+  "crates/antecedent/tests/joint_transport_predictive_measurement.rs",
   "crates/antecedent-estimate/tests/joint_bayesian_transport.rs",
 ]

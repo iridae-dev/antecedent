@@ -5,7 +5,7 @@ copied_code = false
 copied_comments = false
 copied_tests = false
 
-# This module is Monte Carlo calibration-gate infrastructure, not a novel
+# This module is Monte Carlo measurement-gate infrastructure, not a novel
 # estimator: it re-simulates the SCMs already used by the estimators under
 # test and checks that each estimator's own analytic/bootstrap SE (already
 # cited in estimate.se.toml, estimate.aipw.toml, estimate.linear_adjustment.toml,

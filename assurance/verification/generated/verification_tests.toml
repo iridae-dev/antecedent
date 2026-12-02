@@ -251,6 +251,12 @@ fixtures = []
 why = "Every fixed temporal DAG support coordinate executes; the posterior 95% interval covers the mediated truth."
 
 [[test]]
+evidence_test = "crates/antecedent/src/analysis/execute/prepared_gaussian_tests.rs"
+evidence_assertion = "prepared_gaussian_quotes_selected_columns_and_resampling_work"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/src/analysis/execute/tests.rs"
 evidence_assertion = "graph_posterior_ate_known_truth_mixture"
 basis = ["returns"]
@@ -1066,7 +1072,7 @@ why = "Independent check previously cited by the claim of matrix `ConditionalEff
 evidence_test = "crates/antecedent/tests/class_derivative_known_truth.rs"
 evidence_assertion = "class_derivative_routes_and_refuter_states_known_truth"
 basis = ["returns"]
-fixtures = ["assurance/verification/conformance/estimate/tiered_average_effect_truth", "assurance/verification/conformance/response/class_derivative_states"]
+fixtures = ["assurance/verification/conformance/response/class_derivative_states"]
 why = "Independent check previously cited by the claim of matrix `AverageDerivative/Admg/accepted/Bayesian/cheap`, matrix `AverageDerivative/Admg/accepted/Bayesian/full`, matrix `AverageDerivative/Admg/accepted/Bayesian/none`, matrix `AverageDerivative/Admg/accepted/Frequentist/cheap`, matrix `AverageDerivative/Admg/accepted/Frequentist/full`, matrix `AverageDerivative/Admg/accepted/Frequentist/none` and 210 more; kept a scientific row after the per-unit citation fields were removed."
 
 [[test]]
@@ -1101,7 +1107,7 @@ why = "Class graph-posterior derivative: clean fixture passes and a planted off-
 evidence_test = "crates/antecedent/tests/class_graph_posterior_derivative_known_truth.rs"
 evidence_assertion = "class_graph_posterior_derivative_routes_and_refuter_states_known_truth"
 basis = ["returns"]
-fixtures = ["assurance/verification/conformance/estimate/tiered_average_effect_truth", "assurance/verification/conformance/response/class_derivative_states"]
+fixtures = ["assurance/verification/conformance/response/class_derivative_states"]
 why = "Independent check previously cited by the claim of matrix `AverageDerivative/Admg/graph_posterior/Bayesian/cheap`, matrix `AverageDerivative/Admg/graph_posterior/Bayesian/full`, matrix `AverageDerivative/Admg/graph_posterior/Bayesian/none`, matrix `AverageDerivative/Admg/graph_posterior/Frequentist/cheap`, matrix `AverageDerivative/Admg/graph_posterior/Frequentist/full`, matrix `AverageDerivative/Admg/graph_posterior/Frequentist/none` and 138 more; kept a scientific row after the per-unit citation fields were removed."
 
 [[test]]
@@ -1115,14 +1121,14 @@ why = "Independent check previously cited by the claim of matrix `AverageEffect/
 evidence_test = "crates/antecedent/tests/class_posterior_known_truth.rs"
 evidence_assertion = "class_graph_posterior_average_effect_matches_the_closed_forms_on_every_cell"
 basis = ["returns"]
-fixtures = ["assurance/verification/conformance/bayesian/known_truth_mixtures", "assurance/verification/conformance/estimate/admg_frontdoor_functional"]
+fixtures = ["assurance/verification/conformance/bayesian/known_truth_mixtures"]
 why = "`AverageEffect x {Cpdag, Pag} x graph_posterior x {Frequentist, Bayesian} x {none, cheap, full}`: the confounded CPDAG atoms publish the closed-form effects 3 (direct) and 2 (Z-adjusted); the PAG atom on a Z-independent design publishes the structural coefficient 2; the reverse-causal atom's mass stays unidentified at the fixture's 0.2."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/class_posterior_known_truth.rs"
 evidence_assertion = "class_graph_posterior_conditional_effect_matches_the_structural_slope_on_every_cell"
 basis = ["returns"]
-fixtures = ["assurance/verification/conformance/bayesian/known_truth_mixtures", "assurance/verification/conformance/estimate/admg_frontdoor_functional"]
+fixtures = ["assurance/verification/conformance/bayesian/known_truth_mixtures"]
 why = "`ConditionalEffect x {Cpdag, Pag} x graph_posterior x {Frequentist, Bayesian} x {none, cheap, full}` on a design whose effect depends on the modifier: every identified atom publishes `tau(0) + P(z = 1)` at each of two modifier mixes (so `tau(0) = 2` and `tau(1) = 3` are both recovered), and the two mixes differ by exactly the closed-form 0.25, which a modifier-free effect could not reproduce."
 
 [[test]]
@@ -1550,7 +1556,7 @@ basis = ["declares", "returns"]
 fixtures = ["assurance/verification/conformance/estimate/path_specific_edge_gformula", "assurance/verification/conformance/response/temporal_soft_mean_mechanisms", "assurance/verification/cyclic/recovered-asymptotic-normal/request.json", "crates/antecedent/tests/oracle_data/temporal_response_observation_adjusted_streams.json"]
 
 [[test]]
-evidence_test = "crates/antecedent/tests/continuous_chain_transport_calibration.rs"
+evidence_test = "crates/antecedent/tests/continuous_chain_transport_measurement.rs"
 evidence_assertion = "the_continuous_chain_contrast_is_the_structural_edge_effect"
 basis = ["declares"]
 fixtures = []
@@ -1639,7 +1645,7 @@ fixtures = []
 evidence_test = "crates/antecedent/tests/counterfactual_id_lifecycle.rs"
 evidence_assertion = "prepare_once_and_evaluate_every_law_against_the_enumerated_truth"
 basis = ["declares"]
-fixtures = ["assurance/verification/conformance/estimate/tiered_average_effect_truth"]
+fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/counterfactual_transport_lifecycle.rs"
@@ -2072,7 +2078,7 @@ fixtures = []
 evidence_test = "crates/antecedent/tests/derivative_refuter_known_truth.rs"
 evidence_assertion = "derivative_refuter_states_known_truth"
 basis = ["returns"]
-fixtures = ["assurance/verification/conformance/estimate/tiered_average_effect_truth", "assurance/verification/conformance/response/derivative_refuter_states"]
+fixtures = ["assurance/verification/conformance/response/derivative_refuter_states"]
 why = "Independent check previously cited by the claim of matrix `AverageDerivative/Dag/accepted/Bayesian/cheap`, matrix `AverageDerivative/Dag/accepted/Bayesian/full`, matrix `AverageDerivative/Dag/accepted/Frequentist/cheap`, matrix `AverageDerivative/Dag/accepted/Frequentist/full`, matrix `AverageDerivative/Dag/explicit/Bayesian/cheap`, matrix `AverageDerivative/Dag/explicit/Bayesian/full` and 42 more; kept a scientific row after the per-unit citation fields were removed."
 
 [[test]]
@@ -2219,20 +2225,6 @@ basis = ["declares"]
 fixtures = []
 
 [[test]]
-evidence_test = "crates/antecedent/tests/discovered_transport_calibration.rs"
-evidence_assertion = "a_trial_confidence_set_is_the_exact_effect_or_the_declared_support_difference"
-basis = ["declares"]
-fixtures = []
-why = "deterministic arms give effect +-1; rejected class gives the declared-support difference"
-
-[[test]]
-evidence_test = "crates/antecedent/tests/discovered_transport_calibration.rs"
-evidence_assertion = "a_trial_refined_class_publishes_the_exact_arm_means_and_contrast"
-basis = ["declares"]
-fixtures = []
-why = "two-arm trial with 15/80 events per 100: arm means and contrast are the counts, no interval"
-
-[[test]]
 evidence_test = "crates/antecedent/tests/discovered_transport_facade.rs"
 evidence_assertion = "a_lagged_class_is_estimated_at_the_declared_horizon_against_the_stationary_truth"
 basis = ["declares"]
@@ -2249,6 +2241,20 @@ evidence_test = "crates/antecedent/tests/discovered_transport_facade.rs"
 evidence_assertion = "fci_on_simulated_rows_then_transport_recovers_the_enumerated_target_effect"
 basis = ["declares"]
 fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/discovered_transport_measurement.rs"
+evidence_assertion = "a_trial_confidence_set_is_the_exact_effect_or_the_declared_support_difference"
+basis = ["declares"]
+fixtures = []
+why = "deterministic arms give effect +-1; rejected class gives the declared-support difference"
+
+[[test]]
+evidence_test = "crates/antecedent/tests/discovered_transport_measurement.rs"
+evidence_assertion = "a_trial_refined_class_publishes_the_exact_arm_means_and_contrast"
+basis = ["declares"]
+fixtures = []
+why = "two-arm trial with 15/80 events per 100: arm means and contrast are the counts, no interval"
 
 [[test]]
 evidence_test = "crates/antecedent/tests/distribution_validation_route_evidence.rs"
@@ -2928,7 +2934,7 @@ fixtures = []
 evidence_test = "crates/antecedent/tests/graph_posterior_derivative_known_truth.rs"
 evidence_assertion = "graph_posterior_derivative_mixtures_and_refuter_states_known_truth"
 basis = ["returns"]
-fixtures = ["assurance/verification/conformance/estimate/tiered_average_effect_truth", "assurance/verification/conformance/response/graph_posterior_derivative_states"]
+fixtures = ["assurance/verification/conformance/response/graph_posterior_derivative_states"]
 why = "Independent check previously cited by the claim of matrix `AverageDerivative/Dag/graph_posterior/Bayesian/cheap`, matrix `AverageDerivative/Dag/graph_posterior/Bayesian/full`, matrix `AverageDerivative/Dag/graph_posterior/Bayesian/none`, matrix `AverageDerivative/Dag/graph_posterior/Frequentist/cheap`, matrix `AverageDerivative/Dag/graph_posterior/Frequentist/full`, matrix `AverageDerivative/Dag/graph_posterior/Frequentist/none` and 30 more; kept a scientific row after the per-unit citation fields were removed."
 
 [[test]]
@@ -3286,18 +3292,18 @@ basis = ["declares"]
 fixtures = []
 
 [[test]]
-evidence_test = "crates/antecedent/tests/joint_sensitivity_calibration_engineering.rs"
-evidence_assertion = "the_calibration_truths_are_the_extremal_vertex_of_the_true_law"
-basis = ["declares"]
-fixtures = []
-why = "The coverage truths are the extremal vertex of the exact range on the true law: the upper end `U` the joint evaluator computes, and the baseline at the zero box."
-
-[[test]]
 evidence_test = "crates/antecedent/tests/joint_sensitivity_lifecycle.rs"
 evidence_assertion = "interval_artifact_matches_frozen_independent_vertex_reference"
 basis = ["declares"]
 fixtures = ["crates/antecedent-validate/tests/oracle_data/joint_uncertainty_reference.json"]
 why = "Scientific reference: the saved exhaustive rational vertex enumeration, not a second invocation of the endpoint procedure. Registered and owed; never run in this implementation."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/joint_sensitivity_measurement_engineering.rs"
+evidence_assertion = "the_calibration_truths_are_the_extremal_vertex_of_the_true_law"
+basis = ["declares"]
+fixtures = []
+why = "The coverage truths are the extremal vertex of the exact range on the true law: the upper end `U` the joint evaluator computes, and the baseline at the zero box."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/joint_sensitivity_source_exact.rs"
@@ -3380,6 +3386,12 @@ basis = ["declares"]
 fixtures = []
 
 [[test]]
+evidence_test = "crates/antecedent/tests/learned_continuous_lifecycle_engineering.rs"
+evidence_assertion = "thread_budget_changes_leave_seeded_results_identical"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/tests/learned_continuous_posterior_exact.rs"
 evidence_assertion = "learned_continuous_posterior_mean_equals_the_hand_update_of_the_route_scores"
 basis = ["declares"]
@@ -3455,13 +3467,6 @@ basis = ["returns"]
 fixtures = []
 
 [[test]]
-evidence_test = "crates/antecedent/tests/longitudinal_regime_calibration.rs"
-evidence_assertion = "four_period_sequential_dr_coverage_and_publication"
-basis = ["returns"]
-fixtures = []
-why = "The public estimator's publication matches the trajectory gate across five fixed combinations of sequential overlap and censoring, with a full-history match-count boundary that varies across draws. It prints conditional-on-publication coverage against the population value of six. The formal coverage record scores the measured fair-coin censoring design at its declared sample-size grid."
-
-[[test]]
 evidence_test = "crates/antecedent/tests/longitudinal_regime_graphless_facade_truth.rs"
 evidence_assertion = "additive_msm_facade_coefficients_errors_and_intervals_match_least_squares"
 basis = ["declares"]
@@ -3494,6 +3499,13 @@ evidence_assertion = "two_period_sequential_dr_facade_value_and_interval_match_t
 basis = ["declares"]
 fixtures = []
 why = "500-subject design; value, SE, interval against hand telescoped scores."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/longitudinal_regime_measurement.rs"
+evidence_assertion = "four_period_sequential_dr_coverage_and_publication"
+basis = ["returns"]
+fixtures = []
+why = "The public estimator's publication matches the trajectory gate across five fixed combinations of sequential overlap and censoring, with a full-history match-count boundary that varies across draws. It prints conditional-on-publication coverage against the population value of six. The formal coverage record scores the measured fair-coin censoring design at its declared sample-size grid."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/longitudinal_regime_route.rs"
@@ -4147,7 +4159,7 @@ basis = ["declares"]
 fixtures = []
 
 [[test]]
-evidence_test = "crates/antecedent/tests/multilevel_interval_calibration.rs"
+evidence_test = "crates/antecedent/tests/multilevel_interval_measurement.rs"
 evidence_assertion = "a_published_interval_is_the_estimate_plus_or_minus_z_standard_errors_or_withheld"
 basis = ["declares"]
 fixtures = []
@@ -5039,6 +5051,12 @@ basis = ["declares"]
 fixtures = []
 
 [[test]]
+evidence_test = "crates/antecedent/tests/quasi_rollout_routes_engineering.rs"
+evidence_assertion = "dynamic_aggregation_publishes_simultaneous_bands_and_is_thread_invariant"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/tests/randomized_effect_graphless_facade_truth.rs"
 evidence_assertion = "ancova_effect_and_hc0_variance_match_the_exact_rational_fit"
 basis = ["declares"]
@@ -5529,7 +5547,7 @@ basis = ["declares"]
 fixtures = []
 
 [[test]]
-evidence_test = "crates/antecedent/tests/sensitivity_capability_calibration_engineering.rs"
+evidence_test = "crates/antecedent/tests/sensitivity_capability_measurement_engineering.rs"
 evidence_assertion = "the_public_range_maximum_is_the_extremal_vertex"
 basis = ["declares"]
 fixtures = []
@@ -5603,6 +5621,12 @@ why = "What this shows: model double robustness, one nuisance wrong at a time, a
 [[test]]
 evidence_test = "crates/antecedent/tests/smoothed_dose_lifecycle_engineering.rs"
 evidence_assertion = "smoothed_dose_posterior_mean_stays_at_the_known_truth"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/smoothed_dose_lifecycle_engineering.rs"
+evidence_assertion = "thread_budget_changes_leave_seeded_results_identical"
 basis = ["declares"]
 fixtures = []
 
@@ -7759,7 +7783,7 @@ why = "The same sound design through the retained handle: the refuters read the 
 evidence_test = "crates/antecedent/tests/temporal_admg_derivative_known_truth.rs"
 evidence_assertion = "temporal_admg_derivative_routes_and_refuter_states_known_truth"
 basis = ["returns"]
-fixtures = ["assurance/verification/conformance/estimate/tiered_average_effect_truth", "assurance/verification/conformance/response/temporal_admg_derivative_states"]
+fixtures = ["assurance/verification/conformance/response/temporal_admg_derivative_states"]
 why = "Independent check previously cited by the claim of matrix `AverageDerivative/TemporalAdmg/accepted/Bayesian/cheap`, matrix `AverageDerivative/TemporalAdmg/accepted/Bayesian/full`, matrix `AverageDerivative/TemporalAdmg/accepted/Bayesian/none`, matrix `AverageDerivative/TemporalAdmg/accepted/Frequentist/cheap`, matrix `AverageDerivative/TemporalAdmg/accepted/Frequentist/full`, matrix `AverageDerivative/TemporalAdmg/accepted/Frequentist/none` and 66 more; kept a scientific row after the per-unit citation fields were removed."
 
 [[test]]
@@ -7819,6 +7843,18 @@ fixtures = ["assurance/verification/conformance/estimate/admg_frontdoor_distribu
 why = "Independent check previously cited by the claim of matrix `TransportQuery/TemporalAdmg/explicit/Bayesian/none`, matrix `TransportQuery/TemporalAdmg/explicit/Frequentist/none`; kept a scientific row after the per-unit citation fields were removed."
 
 [[test]]
+evidence_test = "crates/antecedent/tests/temporal_admg_route_evidence_engineering.rs"
+evidence_assertion = "temporal_admg_projection_resamples_blocks_of_the_series"
+basis = ["declares"]
+fixtures = ["assurance/verification/conformance/estimate/admg_frontdoor_distribution", "assurance/verification/conformance/estimate/admg_frontdoor_functional", "assurance/verification/conformance/estimate/bayesian_trial_transport", "assurance/verification/conformance/estimate/staged_transport"]
+
+[[test]]
+evidence_test = "crates/antecedent/tests/temporal_attribution_block_bootstrap.rs"
+evidence_assertion = "block_bootstrap_is_the_same_for_any_thread_budget"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/tests/temporal_attribution_route_evidence.rs"
 evidence_assertion = "temporal_accepted_attribution_known_truth"
 basis = ["returns"]
@@ -7871,7 +7907,7 @@ why = "Every supported Bayesian `TemporalPag` Pulse and single-step Sustained co
 evidence_test = "crates/antecedent/tests/temporal_class_derivative_known_truth.rs"
 evidence_assertion = "temporal_class_derivative_refuter_states_known_truth"
 basis = ["returns"]
-fixtures = ["assurance/verification/conformance/estimate/temporal_derivative_refuter_states", "assurance/verification/conformance/estimate/tiered_average_effect_truth"]
+fixtures = ["assurance/verification/conformance/estimate/temporal_derivative_refuter_states"]
 why = "Independent check previously cited by the claim of matrix `AverageDerivative/TemporalCpdag/accepted/Bayesian/cheap`, matrix `AverageDerivative/TemporalCpdag/accepted/Bayesian/full`, matrix `AverageDerivative/TemporalCpdag/accepted/Frequentist/cheap`, matrix `AverageDerivative/TemporalCpdag/accepted/Frequentist/full`, matrix `AverageDerivative/TemporalCpdag/explicit/Bayesian/cheap`, matrix `AverageDerivative/TemporalCpdag/explicit/Bayesian/full` and 90 more; kept a scientific row after the per-unit citation fields were removed."
 
 [[test]]
@@ -8004,7 +8040,7 @@ why = "Independent check previously cited by the claim of matrix `AverageDerivat
 evidence_test = "crates/antecedent/tests/temporal_derivative_refuter_known_truth.rs"
 evidence_assertion = "temporal_derivative_refuter_states_known_truth"
 basis = ["returns"]
-fixtures = ["assurance/verification/conformance/estimate/temporal_derivative_refuter_states", "assurance/verification/conformance/estimate/tiered_average_effect_truth"]
+fixtures = ["assurance/verification/conformance/estimate/temporal_derivative_refuter_states"]
 why = "Independent check previously cited by the claim of matrix `AverageDerivative/TemporalDag/accepted/Bayesian/cheap`, matrix `AverageDerivative/TemporalDag/accepted/Bayesian/full`, matrix `AverageDerivative/TemporalDag/accepted/Frequentist/cheap`, matrix `AverageDerivative/TemporalDag/accepted/Frequentist/full`, matrix `AverageDerivative/TemporalDag/explicit/Bayesian/cheap`, matrix `AverageDerivative/TemporalDag/explicit/Bayesian/full` and 42 more; kept a scientific row after the per-unit citation fields were removed."
 
 [[test]]
@@ -8225,6 +8261,12 @@ fixtures = []
 why = "The corrected two-arm means against the inverted misclassification algebra, by hand.  Frequentist. 128 units of six periods at assignment probability 0.5: 64 units are treated at every period (384 decisions, 216 recorded positives) and 64 are control (384 decisions, 144 recorded positives). An arm mean is the Horvitz-Thompson sum of `Y / 0.5` over the arm's decisions divided by all 768 decisions, `2 * 216 / 768 = 9/16` and `2 * 144 / 768 = 3/8`; it is the arm's sample mean only because the arms are balanced. With 90 of 100 true positives and 85 of 100 true negatives recorded correctly, sensitivity 0.9 and specificity 0.85 give the corrected control mean `(0.375 + 0.85 - 1) / 0.75 = 0.3`, the corrected treated mean `(0.5625 - 0.15) / 0.75 = 0.55` and the contrast 0.25.  Bayesian. 100 identical units (treated four times with outcomes 1, 1, 0, 0; control four times with outcomes 1, 0, 0, 0; balanced, so the Horvitz-Thompson means `2 * 2 / 8` and `2 * 1 / 8` are the arm sample means): every cluster weighting leaves them at 0.5 and 0.25, so the posterior varies only through the validation draws, and a validation sample of a million per margin at sensitivity and specificity 0.9 pins them. The corrected control mean is `(0.25 - 0.1) / 0.8 = 0.1875` and the contrast `0.25 / 0.8 = 0.3125`."
 
 [[test]]
+evidence_test = "crates/antecedent/tests/temporal_design_routes_engineering.rs"
+evidence_assertion = "the_prepared_route_matches_the_one_shot_route_at_any_thread_count"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/tests/temporal_facade_truth.rs"
 evidence_assertion = "the_published_constancy_posterior_is_the_hand_normal_update_of_the_route_contrast"
 basis = ["declares"]
@@ -8273,7 +8315,7 @@ fixtures = []
 evidence_test = "crates/antecedent/tests/temporal_graph_posterior_derivative_known_truth.rs"
 evidence_assertion = "temporal_graph_posterior_derivative_routes_and_refuter_states_known_truth"
 basis = ["returns"]
-fixtures = ["assurance/verification/conformance/estimate/temporal_derivative_refuter_states", "assurance/verification/conformance/estimate/tiered_average_effect_truth"]
+fixtures = ["assurance/verification/conformance/estimate/temporal_derivative_refuter_states"]
 why = "Independent check previously cited by the claim of matrix `AverageDerivative/TemporalCpdag/graph_posterior/Bayesian/cheap`, matrix `AverageDerivative/TemporalCpdag/graph_posterior/Bayesian/full`, matrix `AverageDerivative/TemporalCpdag/graph_posterior/Frequentist/cheap`, matrix `AverageDerivative/TemporalCpdag/graph_posterior/Frequentist/full`, matrix `AverageDerivative/TemporalDag/graph_posterior/Bayesian/cheap`, matrix `AverageDerivative/TemporalDag/graph_posterior/Bayesian/full` and 78 more; kept a scientific row after the per-unit citation fields were removed."
 
 [[test]]
@@ -8376,6 +8418,12 @@ evidence_assertion = "the_sampled_path_contrast_converges_to_the_enumerated_dire
 basis = ["declares"]
 fixtures = []
 why = "The sampled plug-in contrast on count tables proportional to the exact laws equals the finite-SCM oracle's enumerated direct effect to 1e-4 and replays."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/temporal_point_uncertainty.rs"
+evidence_assertion = "point_only_without_replicates_and_the_same_interval_for_any_thread_budget"
+basis = ["declares"]
+fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/temporal_prior_transfer.rs"
@@ -8558,14 +8606,14 @@ fixtures = ["assurance/verification/conformance/estimate/tiered_average_effect_t
 why = "`AverageEffect x Unknown x explicit x {Frequentist, Bayesian}`: one value per tier-order scenario, the pretreatment total effect 1 and the closure direct effect -1; no scalar."
 
 [[test]]
-evidence_test = "crates/antecedent/tests/transport_capability_calibration.rs"
+evidence_test = "crates/antecedent/tests/transport_capability_measurement.rs"
 evidence_assertion = "the_empirical_grid_publishes_the_hand_sample_means_per_world"
 basis = ["declares"]
 fixtures = []
 why = "empirical grid points equal hand sample means 3/8 and 7/10"
 
 [[test]]
-evidence_test = "crates/antecedent/tests/transport_exact_calibration.rs"
+evidence_test = "crates/antecedent/tests/transport_exact_measurement.rs"
 evidence_assertion = "the_exact_transport_publishes_the_analytic_target_law"
 basis = ["declares"]
 fixtures = []
@@ -8840,28 +8888,28 @@ fixtures = ["assurance/verification/conformance/estimate/bayesian_trial_transpor
 why = "Independent check previously cited by the claim of matrix `TransportQuery/TemporalAdmg/graph_posterior/Bayesian/cheap`, matrix `TransportQuery/TemporalAdmg/graph_posterior/Bayesian/full`, matrix `TransportQuery/TemporalAdmg/graph_posterior/Bayesian/none`, matrix `TransportQuery/TemporalAdmg/graph_posterior/Frequentist/cheap`, matrix `TransportQuery/TemporalAdmg/graph_posterior/Frequentist/full`, matrix `TransportQuery/TemporalAdmg/graph_posterior/Frequentist/none`; kept a scientific row after the per-unit citation fields were removed."
 
 [[test]]
-evidence_test = "crates/antecedent/tests/transport_statistical_calibration.rs"
+evidence_test = "crates/antecedent/tests/transport_statistical_measurement.rs"
 evidence_assertion = "the_empirical_support_posterior_interval_is_the_hand_conjugate_interval"
 basis = ["declares"]
 fixtures = []
 why = "development-gated; 700/1000 events: hand Beta interval 0.7 +- 1.96 sd (tolerance 0.006)"
 
 [[test]]
-evidence_test = "crates/antecedent/tests/transport_statistical_calibration.rs"
+evidence_test = "crates/antecedent/tests/transport_statistical_measurement.rs"
 evidence_assertion = "the_plugin_table_publishes_the_group_proportion"
 basis = ["declares"]
 fixtures = []
 why = "plug-in table equals the group proportion 3/4"
 
 [[test]]
-evidence_test = "crates/antecedent/tests/transport_statistical_calibration.rs"
+evidence_test = "crates/antecedent/tests/transport_statistical_measurement.rs"
 evidence_assertion = "the_saturated_logistic_table_publishes_the_group_proportion"
 basis = ["declares"]
 fixtures = []
 why = "saturated logistic equals the group proportion 3/4"
 
 [[test]]
-evidence_test = "crates/antecedent/tests/transport_statistical_calibration.rs"
+evidence_test = "crates/antecedent/tests/transport_statistical_measurement.rs"
 evidence_assertion = "the_state_space_posterior_interval_is_the_hand_conjugate_interval"
 basis = ["declares"]
 fixtures = []
@@ -8946,14 +8994,14 @@ basis = ["declares"]
 fixtures = []
 
 [[test]]
-evidence_test = "crates/antecedent/tests/z_transport_composition_calibration.rs"
+evidence_test = "crates/antecedent/tests/z_transport_composition_measurement.rs"
 evidence_assertion = "factorized_components_publish_the_product_of_their_laws"
 basis = ["declares"]
 fixtures = []
 why = "hand product of 0.3 and 0.6"
 
 [[test]]
-evidence_test = "crates/antecedent/tests/z_transport_composition_calibration.rs"
+evidence_test = "crates/antecedent/tests/z_transport_composition_measurement.rs"
 evidence_assertion = "independent_components_publish_the_product_of_their_laws"
 basis = ["declares"]
 fixtures = []

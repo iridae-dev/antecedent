@@ -20,8 +20,6 @@ mod manufacturing_temporal;
 mod mapped_posterior_transfer;
 #[path = "multi_source_acceptance.rs"]
 mod multi_source_acceptance;
-#[path = "native_claims.rs"]
-mod native_claims;
 #[path = "nested_counterfactual_route_evidence.rs"]
 mod nested_counterfactual_route_evidence;
 #[path = "numeric_pins.rs"]
@@ -32,5 +30,5 @@ mod observation_query_facade;
 mod pag_admg_numeric_pins;
 #[path = "pag_identified_envelope_numeric_pins.rs"]
 mod pag_identified_envelope_numeric_pins;
-#[path = "panel_did_interval_calibration.rs"]
-mod panel_did_interval_calibration;
+#[path = "panel_did_interval_measurement.rs"]
+mod panel_did_interval_measurement;

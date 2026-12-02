@@ -4,10 +4,26 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "mixture_interval_measurement_engineering.rs"]
+mod mixture_interval_measurement_engineering;
+#[path = "mnar_sensitivity_facade.rs"]
+mod mnar_sensitivity_facade;
+#[path = "msm_sensitivity_decision.rs"]
+mod msm_sensitivity_decision;
+#[path = "multi_source_acceptance_engineering.rs"]
+mod multi_source_acceptance_engineering;
+#[path = "multilevel_interval_measurement_engineering.rs"]
+mod multilevel_interval_measurement_engineering;
+#[path = "mz_transport_lifecycle.rs"]
+mod mz_transport_lifecycle;
+#[path = "named_composed_prior_engineering.rs"]
+mod named_composed_prior_engineering;
 #[path = "nan_cell_ingest.rs"]
 mod nan_cell_ingest;
 #[path = "native_claim_support_and_horizon_draws.rs"]
 mod native_claim_support_and_horizon_draws;
+#[path = "native_claims.rs"]
+mod native_claims;
 #[path = "native_claims_engineering.rs"]
 mod native_claims_engineering;
 #[path = "native_coordinate_parity.rs"]
@@ -66,12 +82,12 @@ mod plan_view;
 mod plan_view_stages;
 #[path = "point_only_routes.rs"]
 mod point_only_routes;
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 #[path = "policy_python_parity_engineering.rs"]
 mod policy_python_parity_engineering;
-#[cfg(feature = "calibration-internal")]
-#[path = "policy_value_error_calibration.rs"]
-mod policy_value_error_calibration;
+#[cfg(feature = "measurement-internal")]
+#[path = "policy_value_error_measurement.rs"]
+mod policy_value_error_measurement;
 #[path = "policy_value_route.rs"]
 mod policy_value_route;
 #[path = "pooled_structure_and_prior_selection_engineering.rs"]
@@ -86,8 +102,8 @@ mod posterior_boundaries_facade_engineering;
 mod posterior_mean_decision;
 #[path = "practitioner_facade.rs"]
 mod practitioner_facade;
-#[path = "practitioner_scale_calibration_engineering.rs"]
-mod practitioner_scale_calibration_engineering;
+#[path = "practitioner_scale_measurement_engineering.rs"]
+mod practitioner_scale_measurement_engineering;
 #[path = "predictive_assessment_facade_engineering.rs"]
 mod predictive_assessment_facade_engineering;
 #[path = "predictive_score_interval_facade_engineering.rs"]
@@ -96,21 +112,3 @@ mod predictive_score_interval_facade_engineering;
 mod preference_decision_class_weighting_engineering;
 #[path = "preference_decision_compiled.rs"]
 mod preference_decision_compiled;
-#[path = "preference_decision_compiled_atoms.rs"]
-mod preference_decision_compiled_atoms;
-#[path = "preference_decision_compiled_chain_binding_engineering.rs"]
-mod preference_decision_compiled_chain_binding_engineering;
-#[path = "preference_decision_compiled_class_marks.rs"]
-mod preference_decision_compiled_class_marks;
-#[path = "preference_decision_compiled_design_engineering.rs"]
-mod preference_decision_compiled_design_engineering;
-#[path = "preference_decision_compiled_evidence_basis.rs"]
-mod preference_decision_compiled_evidence_basis;
-#[path = "preference_decision_compiled_joint_law_engineering.rs"]
-mod preference_decision_compiled_joint_law_engineering;
-#[path = "preference_decision_compiled_outcomes.rs"]
-mod preference_decision_compiled_outcomes;
-#[path = "preference_decision_compiled_plan_facts.rs"]
-mod preference_decision_compiled_plan_facts;
-#[path = "preference_decision_compiled_program_identity.rs"]
-mod preference_decision_compiled_program_identity;

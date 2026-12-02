@@ -46,10 +46,16 @@ mod multiplicity_oracle_engineering;
 mod notears_missing;
 #[path = "notears_reference.rs"]
 mod notears_reference;
+#[path = "rpcmci_fixed_regime_oracle.rs"]
+mod rpcmci_fixed_regime_oracle;
 #[path = "rpcmci_fixed_regime_oracle_engineering.rs"]
 mod rpcmci_fixed_regime_oracle_engineering;
+#[path = "selective_discovery.rs"]
+mod selective_discovery;
 #[path = "selective_discovery_engineering.rs"]
 mod selective_discovery_engineering;
+#[path = "selective_populations_and_split.rs"]
+mod selective_populations_and_split;
 #[path = "selective_populations_and_split_engineering.rs"]
 mod selective_populations_and_split_engineering;
 #[path = "static_discovery_oracle_engineering.rs"]

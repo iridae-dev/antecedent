@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Check directed-edge reliability measurements in calibration logs independently.
+"""Check directed-edge reliability measurements in measurement logs independently.
 
 Each dataset contains ten equal-width bins of [edge count, sum of predicted
 probabilities, observed edge count]. Edges within a dataset share a graph, so the
 denominator of the reliability statistic uses the squared residual per dataset.
-Exit 0 for compatible reports, 1 for scientific failures, 2 for invalid reports.
+Exit 0 for compatible reports, 1 for verification failures, 2 for invalid reports.
 This command reads raw measurements and never modifies gate receipts.
 """
 import argparse
@@ -78,7 +78,7 @@ def check_report(report: dict) -> list[int]:
         if count >= 200 and abs(observed - prediction) > 3.5 * math.sqrt(squares):
             failed.append(i)
     if report["reliability_passed"] is not (not failed):
-        raise ValueError("reported scientific verdict disagrees with the bin statistics")
+        raise ValueError("reported verification verdict disagrees with the bin statistics")
     return failed
 
 

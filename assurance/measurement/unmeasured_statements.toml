@@ -4,9 +4,9 @@
 # that no measurement covers. The route states no support for it at run time. A row is
 # removed when its record lands or the statement is no longer published.
 #
-# `groups` lists the gate groups (`<test file>: <test filter>`, as assurance/measurement/calibration_groups.toml
+# `groups` lists the gate groups (`<test file>: <test filter>`, as assurance/measurement/measurement_groups.toml
 # labels them) whose coverage records measure the statement. While any of them has produced no record
-# the row is an owed item of `assurance/measurement/calibration_status.py status --owed`, so the owed calibration
+# the row is an owed item of `assurance/measurement/measurement_status.py status --owed`, so the owed measurement
 # run executes exactly those groups; a row that names none is owed and unwired.
 
 schema = 1

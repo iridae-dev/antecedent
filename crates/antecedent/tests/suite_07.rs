@@ -18,16 +18,12 @@ mod scientific_artifact_facades;
 mod scientific_bridge_facade;
 #[path = "scientific_bridge_interval_facade.rs"]
 mod scientific_bridge_interval_facade;
-#[path = "selective_discovery_facade.rs"]
-mod selective_discovery_facade;
 #[path = "short_series_measurement.rs"]
 mod short_series_measurement;
 #[path = "smoothed_dose_lifecycle.rs"]
 mod smoothed_dose_lifecycle;
 #[path = "smoothed_dose_posterior_facade.rs"]
 mod smoothed_dose_posterior_facade;
-#[path = "specification_conformance.rs"]
-mod specification_conformance;
 #[path = "staged_attribution_transport_interference.rs"]
 mod staged_attribution_transport_interference;
 #[path = "survival_route.rs"]

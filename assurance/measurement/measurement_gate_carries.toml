@@ -1,0 +1,4 @@
+# Reviewed pass/fail gate carries (scripts/gate_carry.py). Each [[review]] binds a gate's
+# complete receipt set to the tree where its changes were reviewed.
+
+review = []

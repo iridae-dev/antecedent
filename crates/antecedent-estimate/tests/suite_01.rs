@@ -4,7 +4,7 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "bayesian_robust_ate_calibration.rs"]
-mod bayesian_robust_ate_calibration;
+#[path = "bayesian_robust_ate_measurement.rs"]
+mod bayesian_robust_ate_measurement;
 #[path = "cluster_dml_known_truth.rs"]
 mod cluster_dml_known_truth;

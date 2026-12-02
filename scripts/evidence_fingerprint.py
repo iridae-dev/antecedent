@@ -42,8 +42,8 @@ A test's fingerprint is a sha256 over everything it depends on:
 
 `FINGERPRINT_VERSION` is part of every fingerprint. Raising it owes every record.
 
-`assurance/verification/scientific_records.py` records scientific passes against it and
-`assurance/measurement/calibration_status.py` compares a coverage record's stored fingerprint
+`assurance/verification/verification_records.py` records verification passes against it and
+`assurance/measurement/measurement_status.py` compares a coverage record's stored fingerprint
 with it. Nothing here reads a ledger or runs a test.
 """
 
@@ -93,7 +93,7 @@ INPUT_DECLARATIONS = "assurance/fingerprint_inputs.toml"
 # list; `**` matches any depth. A path absent from the file is a no-op. Add the status fields of
 # any new derived registry here (the cycle-guard test pins this behaviour).
 DERIVED_STATUS_FIELDS: dict[str, tuple[str, ...]] = {
-    # attesting_record_ids is the `current` set of calibration_status, regenerated from the ledger.
+    # attesting_record_ids is the `current` set of measurement_status, regenerated from the ledger.
     # The rest are a record's measured numbers and the commit they were measured at. Code that
     # embeds the snapshot looks a record up by its key and measured range and reads its verdict
     # (`boundary`, per record and per grid point); those stay hashed. Repeating a measurement
@@ -102,7 +102,7 @@ DERIVED_STATUS_FIELDS: dict[str, tuple[str, ...]] = {
     "crates/antecedent-io-core/data/coverage_records.json": (
         "attesting_record_ids",
         "publication_owners",
-        "records[].calibration_sha",
+        "records[].measurement_sha",
         "records[].observed",
         "records[].mcse",
         "records[].replicates",
@@ -129,13 +129,13 @@ DERIVED_STATUS_FIELDS: dict[str, tuple[str, ...]] = {
         "constructions[].missing_evidence",
         "direct[].status",
         "direct[].missing_evidence",
-        "calibration",
+        "measurement",
         "performance_evidence",
         "performance_assays",
     ),
     # The coverage registry stores each record's dependency fingerprint.
     "assurance/measurement/records.toml": ("record[].fingerprint", "record[].dependency_manifest"),
-    # The scientific ledger is entirely fingerprint, commit and time of the passes.
+    # The verification ledger is entirely fingerprint, commit and time of the passes.
     "assurance/verification/records.toml": (
         "record[].fingerprint",
         "record[].commit",
@@ -964,7 +964,7 @@ def lib_module(test_rel: str) -> str:
 
 
 def locate(root: Path, row: dict) -> dict:
-    """Language, selector, crate and test-side files of one scientific row."""
+    """Language, selector, crate and test-side files of one verification row."""
     test_rel, assertion = row["evidence_test"], row["evidence_assertion"]
     if test_rel.endswith(".py"):
         return {
@@ -1026,14 +1026,14 @@ class Fingerprinter:
         features: str | None = None,
         platform: bool = True,
         environ: dict[str, str] | None = None,
-        scientific_build: bool = False,
+        verification_build: bool = False,
     ):
         self.root = root
         self.platform = platform
-        self.scientific_build = scientific_build
+        self.verification_build = verification_build
         self.environ = os.environ if environ is None else environ
         self.graph = workspace_graph(metadata if metadata is not None else load_metadata(root), root)
-        self.features = features if features is not None else self.environ.get("ANTECEDENT_SCIENTIFIC_FEATURES", "")
+        self.features = features if features is not None else self.environ.get("ANTECEDENT_VERIFICATION_FEATURES", "")
         self._scans: dict[str, Scan] = {}
         self._file_scans: dict[tuple[Path, Path], tuple[Scan, list[Path]]] = {}
         self._fd: dict[Path, str] = {}
@@ -1341,7 +1341,7 @@ class Fingerprinter:
             crate = info["crate"]
             parts["test"], test_scan = self.rust_test_side(row, crate)
             env |= test_scan.env
-            feature_args = scientific_target_feature_args if self.scientific_build else cargo_target_feature_args
+            feature_args = scientific_target_feature_args if self.verification_build else cargo_target_feature_args
             parts["features"] = " ".join(feature_args(self.root / "crates" / crate / "Cargo.toml", info["target"]))
             members = closure(self.graph, crate)
             parts["crates"] = {c: self.crate_digest(c) for c in members}

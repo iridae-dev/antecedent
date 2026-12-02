@@ -43,5 +43,5 @@ test_sources = [
  "crates/antecedent-estimate/tests/iv_bounds_interval_reference.rs (both intervals rebuilt from the estimator's regenerated resamples with closed-form bounds, an independent normal distribution function and critical-value root, and hand-ranked tail quantiles)",
  "crates/antecedent-stats/tests/identified_set_reference.rs (the critical value and the shared-replicate interval against 40-digit references)",
  "crates/antecedent/tests/bounds_association_support.rs (the sharp bounds of a known mixture law through the retained route, the support statement, the artifact round trip and the forged-support refusals)",
- "crates/antecedent/tests/bounds_association_calibration.rs (repeated-sampling coverage of each endpoint: calibration evidence, not an independent check)",
+ "crates/antecedent/tests/bounds_association_measurement.rs (repeated-sampling coverage of each endpoint: calibration evidence, not an independent check)",
 ]

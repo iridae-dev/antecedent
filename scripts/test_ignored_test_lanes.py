@@ -12,7 +12,7 @@ SOURCE = """
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "calibration: final measurement only"]
+    #[ignore = "measurement: final measurement only"]
     fn measured() { assert!(true); }
 
     #[test]
@@ -58,7 +58,7 @@ class IgnoredTestLanes(unittest.TestCase):
         self.assertEqual(problems, [])
         self.assertEqual(
             {t["name"]: t["class"] for t in ignored},
-            {"measured": "calibration", "write_golden": "writer", "timing_probe": "timing", "sweep": "slow"},
+            {"measured": "measurement", "write_golden": "writer", "timing_probe": "timing", "sweep": "slow"},
         )
 
     def test_a_misclassified_or_mis_registered_ignored_test_fails(self):

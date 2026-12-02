@@ -130,3 +130,7 @@ outside the measured range, or a result measured below nominal, is reported on t
 an annotation. Support is still decided by verification alone.
 Measurement standing is generated into the build with the rest of a unit's standing, so the
 run-time check reads a constant and never looks a record up.
+
+## Amendment: vocabulary
+
+The scientific half is called verification and the calibration half measurement; records, schemas, tools and suites use those names.

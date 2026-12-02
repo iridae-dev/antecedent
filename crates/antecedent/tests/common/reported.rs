@@ -27,14 +27,14 @@
 use antecedent::StudyResult;
 use antecedent_core::{ResponseIdentification, ResponseUncertainty, ResponseValue};
 
-use super::calibration::{Z90, normal_interval};
+use super::measurement::{Z90, normal_interval};
 
 /// Level every facade interval is published at by default.
 ///
-/// Re-exported from the harness, not restated: `common::calibration` owns the
+/// Re-exported from the harness, not restated: `common::measurement` owns the
 /// levels and their critical values, and every suite that scores "the reported
 /// interval" must mean the same one.
-pub use super::calibration::{REPORTED_LEVEL, Z95};
+pub use super::measurement::{REPORTED_LEVEL, Z95};
 
 /// Level of the calibration gate.
 pub const GATE_LEVEL: f64 = 0.9;
@@ -87,21 +87,21 @@ pub fn published_response_bounds(result: &StudyResult) -> Vec<(f64, f64)> {
 }
 
 /// Replicate count of a test whose tallies are strongly dependent, floored at
-/// `floor` unless the caller set `ANTECEDENT_CALIBRATION_NSIM` explicitly.
+/// `floor` unless the caller set `ANTECEDENT_MEASUREMENT_NSIM` explicitly.
 ///
 /// The coordinates of a pointwise band are nearly the same event: one
 /// replicate's fit moves every coordinate together, so a band test applies the
 /// `level ± 3·MCSE` acceptance band to ten strongly dependent tallies at once
 /// and a high or low block of 400 seeds trips several of them together. Such a
-/// test measures at [`super::calibration::PRECISION_N_SIM`] or more instead,
+/// test measures at [`super::measurement::PRECISION_N_SIM`] or more instead,
 /// where the harness also enforces the one-sided precision floor. That is a
 /// tighter gate than the default count, never a widened tolerance.
 #[must_use]
 pub fn n_sim_at_least(floor: u32) -> u32 {
-    if std::env::var_os("ANTECEDENT_CALIBRATION_NSIM").is_some() {
-        super::calibration::n_sim()
+    if std::env::var_os("ANTECEDENT_MEASUREMENT_NSIM").is_some() {
+        super::measurement::n_sim()
     } else {
-        super::calibration::n_sim().max(floor)
+        super::measurement::n_sim().max(floor)
     }
 }
 
@@ -119,7 +119,7 @@ pub fn z_for(level: f64) -> f64 {
 
 /// `est ± z(level)·se`, or `None` when either is not finite / `se <= 0`.
 ///
-/// The level-taking face of [`super::calibration::normal_interval`], which is
+/// The level-taking face of [`super::measurement::normal_interval`], which is
 /// the one body that forms a normal interval in these suites.
 #[must_use]
 pub fn normal_at(est: f64, se: f64, level: f64) -> Option<(f64, f64)> {
@@ -351,7 +351,7 @@ pub fn response_normal_pair(result: &StudyResult) -> [Option<(f64, f64)>; 2] {
 
 /// Record `[reported, gate]` intervals into the matching pair of tallies.
 pub fn record_pair(
-    tallies: &mut [super::calibration::CoverageTally; 2],
+    tallies: &mut [super::measurement::CoverageTally; 2],
     intervals: [Option<(f64, f64)>; 2],
     truth: f64,
 ) {
@@ -361,7 +361,7 @@ pub fn record_pair(
 }
 
 /// Skip a replicate in both tallies.
-pub fn skip_pair(tallies: &mut [super::calibration::CoverageTally; 2]) {
+pub fn skip_pair(tallies: &mut [super::measurement::CoverageTally; 2]) {
     for tally in tallies.iter_mut() {
         tally.skip();
     }
@@ -376,8 +376,8 @@ pub fn skip_pair(tallies: &mut [super::calibration::CoverageTally; 2]) {
 ///
 /// When any tally fails its gate.
 pub fn gate(
-    tallies: &[super::calibration::CoverageTally],
-    measured: &[Option<[f64; super::calibration::GRID_POINTS]>],
+    tallies: &[super::measurement::CoverageTally],
+    measured: &[Option<[f64; super::measurement::GRID_POINTS]>],
 ) {
     assert_eq!(tallies.len(), measured.len(), "one gate entry per tally");
     let failures: Vec<String> = tallies
@@ -410,8 +410,8 @@ pub fn gate(
 ///
 /// When any tally fails its gate.
 pub fn gate_at(
-    tallies: &[super::calibration::CoverageTally],
-    measured: &[[Option<f64>; super::calibration::GRID_POINTS]],
+    tallies: &[super::measurement::CoverageTally],
+    measured: &[[Option<f64>; super::measurement::GRID_POINTS]],
 ) {
     assert_eq!(tallies.len(), measured.len(), "one gate entry per tally");
     let failures: Vec<String> = tallies

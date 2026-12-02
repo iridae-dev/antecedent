@@ -14,14 +14,14 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from calibration_groups import CalibrationTest, _macro_test
-from calibration_runner import GroupSpec
+from measurement_groups import CalibrationTest, _macro_test
+from measurement_runner import GroupSpec
 from earning_plan import assay_selectors, plan, science_selectors
 from test_evidence import rust_test_declaration_problems, rust_test_features
 
 
 class EarningPlanTests(unittest.TestCase):
-    def test_explicit_scientific_assertion_can_be_ignored_by_ordinary_tests(self):
+    def test_explicit_verification_assertion_can_be_ignored_by_ordinary_tests(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             source = root / "tests" / "example.rs"
@@ -31,7 +31,7 @@ class EarningPlanTests(unittest.TestCase):
             info = {"crate": "antecedent", "target": ["--test", "example"], "libtest": "exact"}
             manifest = root / "crates" / "antecedent" / "Cargo.toml"
             manifest.parent.mkdir(parents=True)
-            manifest.write_text('''[package.metadata.scientific-test-features]
+            manifest.write_text('''[package.metadata.verification-test-features]
 example = ["internal"]
 
 [features]
@@ -39,7 +39,7 @@ development = []
 evidence-trace = []
 internal = []
 ''', encoding="utf-8")
-            with patch("earning_plan.all_scientific_rows", return_value=[row]), \
+            with patch("earning_plan.all_verification_rows", return_value=[row]), \
                  patch("earning_plan.locate", return_value={"selector": "example::example::exact"}), \
                  patch("earning_plan.rust_execution_info", return_value=info):
                 selector = science_selectors(root)["example::example::exact"]
@@ -59,7 +59,7 @@ internal = []
             manifest = root / "crates" / "fixture" / "Cargo.toml"
             manifest.parent.mkdir(parents=True)
             manifest.write_text(
-                '[package.metadata.scientific-test-features]\ntrial = ["trace"]\n'
+                '[package.metadata.verification-test-features]\ntrial = ["trace"]\n'
                 '[features]\nexperimental = []\ntrace = []\n',
                 encoding="utf-8",
             )
@@ -94,7 +94,7 @@ macro_rules! wrapper {
 macro_rules! generate {
     ($name:ident, $arg:expr) => {
         #[test]
-        #[ignore = "calibration"]
+        #[ignore = "measurement"]
         fn $name() { assert!($arg); }
     };
 }
@@ -120,8 +120,8 @@ macro_rules! generate {
             "id": "example",
             "claim": "typed-example",
             "publishes_product": True,
-            "state": {"scientific": "owed", "calibration_evidence": "flagged"},
-            "scientific_owed": ["assertion"],
+            "state": {"verification": "owed", "measurement_evidence": "flagged"},
+            "verification_owed": ["assertion"],
             "performance_products": {
                 "decision": {"state": "flagged", "assays": ["regret"]},
                 "interval": {"state": "owed", "assays": ["coverage"]},
@@ -135,14 +135,14 @@ macro_rules! generate {
         states = {row["product"]: row["status"] for row in document["work"]}
         self.assertEqual(states, {None: "runnable", "decision": "runnable",
                                   "interval": "missing_definition", "point": "missing_definition"})
-        self.assertEqual([row["lane"] for row in document["builds"]], ["calibration", "scientific"])
+        self.assertEqual([row["lane"] for row in document["builds"]], ["measurement", "verification"])
         self.assertEqual(document["builds"][0]["libtests"], ["test::name"])
 
     def test_current_unit_and_diagnostic_refusal_owe_no_runs(self):
         unit = {
             "kind": "capability", "id": "example", "claim": "typed-example",
-            "publishes_product": True, "scientific_owed": [],
-            "state": {"scientific": "current", "calibration_evidence": "current"},
+            "publishes_product": True, "verification_owed": [],
+            "state": {"verification": "current", "measurement_evidence": "current"},
         }
         self.assertEqual(plan({"units": [unit, {**unit, "claim": None}]}, {}, {}),
                          {"work": [], "builds": []})
@@ -153,9 +153,9 @@ macro_rules! generate {
             "id": "example",
             "claim": "typed-example",
             "publishes_product": True,
-            "scientific_owed": [],
-            "state": {"scientific": "current", "calibration_evidence": "flagged"},
-            "calibration": [0, 1],
+            "verification_owed": [],
+            "state": {"verification": "current", "measurement_evidence": "flagged"},
+            "measurement": [0, 1],
         }
         known = {"package": "antecedent", "target_args": ["--test", "legacy"],
                  "libtest": "score_example", "features": []}
@@ -176,17 +176,17 @@ macro_rules! generate {
             "id": "transport.typed_mechanism_transport",
             "claim": "typed-example",
             "publishes_product": True,
-            "scientific_owed": [],
-            "state": {"scientific": "flagged", "calibration_evidence": "owed"},
-            "calibration": [0],
+            "verification_owed": [],
+            "state": {"verification": "flagged", "measurement_evidence": "owed"},
+            "measurement": [0],
         }
         interval = {
             "kind": "capability",
             "id": "transport.typed_mechanism_interval",
             "claim": "typed-interval",
             "publishes_product": True,
-            "scientific_owed": [],
-            "state": {"scientific": "owed", "calibration_evidence": "owed"},
+            "verification_owed": [],
+            "state": {"verification": "owed", "measurement_evidence": "owed"},
             "performance_assays": {"cov.typed": "owed"},
             "performance_products": {
                 "mean_contrast_do_x_0_5": {"state": "owed", "assays": ["cov.typed"]},
@@ -206,7 +206,7 @@ macro_rules! generate {
             # The live record declares this id unmeasured. This case is the index obligation.
             capability_records={},
         )
-        by_unit = {row["unit"]: row for row in document["work"] if row["lane"] == "calibration"}
+        by_unit = {row["unit"]: row for row in document["work"] if row["lane"] == "measurement"}
         self.assertEqual(by_unit["capability:transport.typed_mechanism_transport"]["reason"],
                          "missing_product_declaration")
         self.assertNotIn("historical_assays", by_unit["capability:transport.typed_mechanism_transport"])
@@ -220,12 +220,12 @@ macro_rules! generate {
             "id": "example.point",
             "claim": "typed",
             "publishes_product": True,
-            "scientific_owed": ["assertion"],
-            "state": {"scientific": "owed", "calibration_evidence": "owed"},
+            "verification_owed": ["assertion"],
+            "state": {"verification": "owed", "measurement_evidence": "owed"},
         }
         missing = plan({"units": [owed]}, {}, {}, capability_records={})
         self.assertEqual(
-            [row["reason"] for row in missing["work"] if row["lane"] == "calibration"],
+            [row["reason"] for row in missing["work"] if row["lane"] == "measurement"],
             ["missing_product_declaration"],
         )
         declared = {**owed, "id": "example.unmeasured"}
@@ -233,12 +233,12 @@ macro_rules! generate {
             {"units": [declared]}, {}, {},
             capability_records={"example.unmeasured": {"measured_claim": False}},
         )
-        self.assertEqual([row["lane"] for row in closed["work"]], ["scientific"])
+        self.assertEqual([row["lane"] for row in closed["work"]], ["verification"])
         live = {
             **owed,
             "id": "transport.typed_mechanism_transport",
-            "scientific_owed": [],
-            "state": {"scientific": "current", "calibration_evidence": "owed"},
+            "verification_owed": [],
+            "state": {"verification": "current", "measurement_evidence": "owed"},
         }
         self.assertEqual(plan({"units": [live]}, {}, {})["work"], [])
 

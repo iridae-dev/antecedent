@@ -10,4 +10,4 @@ implementation_deviations = [
   "Standalone Rust publication boundary: crates/antecedent/src/analysis/statistical/estimation.rs.",
 ]
 upstream_implementations_observed = []
-test_sources = ["crates/antecedent/tests/transport_statistical_calibration.rs (learned_categorical_transport_recovers_the_saturated_logistic_probability)"]
+test_sources = ["crates/antecedent/tests/transport_statistical_measurement.rs (learned_categorical_transport_recovers_the_saturated_logistic_probability)"]

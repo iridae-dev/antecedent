@@ -4,12 +4,22 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "repeated_measures_posterior_facade.rs"]
+mod repeated_measures_posterior_facade;
+#[path = "report.rs"]
+mod report;
+#[path = "resampling_accuracy.rs"]
+mod resampling_accuracy;
+#[path = "response_cells_known_truth.rs"]
+mod response_cells_known_truth;
+#[path = "response_curve_posterior_validation_truth_engineering.rs"]
+mod response_curve_posterior_validation_truth_engineering;
+#[path = "response_curve_validation_known_truth_engineering.rs"]
+mod response_curve_validation_known_truth_engineering;
 #[path = "response_curve_validation_routes_known_truth_engineering.rs"]
 mod response_curve_validation_routes_known_truth_engineering;
 #[path = "response_facade_engineering.rs"]
 mod response_facade_engineering;
-#[path = "retained_score_precision_engineering.rs"]
-mod retained_score_precision_engineering;
 #[path = "rollout_artifact_engineering.rs"]
 mod rollout_artifact_engineering;
 #[path = "rollout_design_support_rows.rs"]
@@ -28,14 +38,14 @@ mod sample_split_analysis_facade_engineering;
 mod sample_split_analysis_reference;
 #[path = "sample_split_effect_facade_engineering.rs"]
 mod sample_split_effect_facade_engineering;
-#[path = "sample_split_parent_set_effect_calibration_engineering.rs"]
-mod sample_split_parent_set_effect_calibration_engineering;
 #[path = "sample_split_parent_set_effect_facade_engineering.rs"]
 mod sample_split_parent_set_effect_facade_engineering;
+#[path = "sample_split_parent_set_effect_measurement_engineering.rs"]
+mod sample_split_parent_set_effect_measurement_engineering;
 #[path = "sample_split_weighted_acceptance.rs"]
 mod sample_split_weighted_acceptance;
-#[path = "sample_split_weighted_effect_calibration_engineering.rs"]
-mod sample_split_weighted_effect_calibration_engineering;
+#[path = "sample_split_weighted_effect_measurement_engineering.rs"]
+mod sample_split_weighted_effect_measurement_engineering;
 #[path = "sampling_assumption_union_cancellation.rs"]
 mod sampling_assumption_union_cancellation;
 #[path = "sampling_design_declaration.rs"]
@@ -64,28 +74,28 @@ mod scenario_treatment_levels;
 mod schema_binding;
 #[path = "scientific_bridge_facade_engineering.rs"]
 mod scientific_bridge_facade_engineering;
-#[path = "scientific_bridge_interval_calibration_engineering.rs"]
-mod scientific_bridge_interval_calibration_engineering;
 #[path = "scientific_bridge_interval_facade_engineering.rs"]
 mod scientific_bridge_interval_facade_engineering;
+#[path = "scientific_bridge_interval_measurement_engineering.rs"]
+mod scientific_bridge_interval_measurement_engineering;
 #[path = "scientific_bridge_interval_reference.rs"]
 mod scientific_bridge_interval_reference;
+#[path = "selective_discovery_facade.rs"]
+mod selective_discovery_facade;
 #[path = "selective_discovery_facade_engineering.rs"]
 mod selective_discovery_facade_engineering;
-#[path = "sensitivity_capability_calibration_engineering.rs"]
-mod sensitivity_capability_calibration_engineering;
 #[path = "sequential_evaluation_facade.rs"]
 mod sequential_evaluation_facade;
 #[path = "shared_workspace.rs"]
 mod shared_workspace;
-#[path = "smoothed_dose_lifecycle_engineering.rs"]
-mod smoothed_dose_lifecycle_engineering;
 #[path = "smoothed_dose_posterior_facade_engineering.rs"]
 mod smoothed_dose_posterior_facade_engineering;
 #[path = "source_evidence_exact_engineering.rs"]
 mod source_evidence_exact_engineering;
 #[path = "source_projection_engineering.rs"]
 mod source_projection_engineering;
+#[path = "specification_conformance.rs"]
+mod specification_conformance;
 #[path = "specification_conformance_engineering.rs"]
 mod specification_conformance_engineering;
 #[path = "staged_attribution_transport_interference_engineering.rs"]
@@ -100,13 +110,3 @@ mod staged_static_kinds_engineering;
 mod staleness_facade_engineering;
 #[path = "standing_claim_attested.rs"]
 mod standing_claim_attested;
-#[path = "standing_demand.rs"]
-mod standing_demand;
-#[path = "standing_route_calibration.rs"]
-mod standing_route_calibration;
-#[path = "standing_support_transport.rs"]
-mod standing_support_transport;
-#[path = "static_adjustment_known_truth.rs"]
-mod static_adjustment_known_truth;
-#[path = "static_calibration_engineering.rs"]
-mod static_calibration_engineering;

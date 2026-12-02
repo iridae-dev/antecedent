@@ -6,7 +6,7 @@ story tests of their cell (Rust integration-test targets and Python test files, 
 pass from clean preparation through independent artifact consumption). Each story is registered
 in `crates/antecedent/tests/decision_exit_gate.rs`; a story is still PENDING_IMPLEMENTATION while
 its record is `not_supported`, and PASS only once it is `supported` with its stories
-passing. Calibration is an annotation (assurance/measurement/calibration_status.py) and is never read here.
+passing. Measurement is an annotation (assurance/measurement/measurement_status.py) and is never read here.
 
     python3 scripts/decision_exit_report.py --list-tests                      # TSV of tests to run
     python3 scripts/decision_exit_report.py --runs runs.tsv [--require-implemented]

@@ -7,7 +7,7 @@
 uv run --frozen --script scripts/run_dowhy_comparison.py
 No upstream implementation/test source is copied. Unlike ordinary pytest, this
 explicit reference command fails on a missing/wrong comparator or skipped case.
-It runs fixed scenarios, not a calibration or performance acceptance campaign.
+It runs fixed scenarios, not a measurement or performance acceptance campaign.
 """
 
 from __future__ import annotations
@@ -107,7 +107,7 @@ def main() -> int:
         "exit_code": result.returncode,
         "required_assertions": sorted(required),
         "problems": problems,
-        "calibration_run": False,
+        "measurement_run": False,
         "grants_release_support": False,
     }
     report.with_suffix(".json").write_text(

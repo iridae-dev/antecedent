@@ -32,15 +32,15 @@ use antecedent::{InferenceMode, RefuteSuite, Study, StudyResult};
 use antecedent_core::{CausalQuery, ExecutionContext, MediationContrast, TemporalEffectQuery};
 use antecedent_data::TimeSeriesData;
 use antecedent_graph::TemporalDag;
-use common::calibration::{
-    BASE_GRID_POINT, CoverageTally, GRID_POINTS, REPORTED_LEVEL, RecordKey, Z90, Z95, grid_n,
-    grid_point, map_replicates, n_sim, normal_interval, smoke,
-};
-use common::calibration_bind::bind_all;
 use common::driven_dgp::{
     A, ALPHA, B, BETA, C, DELTA, Scenario, mediation_dag, mediation_query, mediation_series, pulse,
     pulse_dag, pulse_series, single_sustained,
 };
+use common::measurement::{
+    BASE_GRID_POINT, CoverageTally, GRID_POINTS, REPORTED_LEVEL, RecordKey, Z90, Z95, grid_n,
+    grid_point, map_replicates, n_sim, normal_interval, smoke,
+};
+use common::measurement_bind::bind_all;
 use common::{fixtures, persistent_dgp};
 
 /// Bootstrap replicates per fit.
@@ -287,7 +287,7 @@ fn boundary(coverage: &Coverage) {
         }
         // Info-only slice: its raw state must exist for a recheck to extend.
         tally.persist();
-        let (lo, hi) = common::calibration::coverage_band(n_sim(), 0.9);
+        let (lo, hi) = common::measurement::coverage_band(n_sim(), 0.9);
         eprintln!(
             "calibration-boundary {tally:?}: coverage={:.3} band=[{lo:.3}, {hi:.3}] \
              mean_length={:.4} (not gated; short_series warnings {warned_covered}/{warned_attempts})",
@@ -566,12 +566,12 @@ fn confounded_mediation_coverage(test: &'static str) -> Coverage {
     Coverage { tallies, reported, warned: warn_tally(test) }
 }
 
-#[doc = "antecedent-calibration-group 385 grid"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_confounded_iid_n160_nominal_90_coverage.v2_validation_none.direct"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_confounded_iid_n160_nominal_90_coverage.v2_validation_none.mediated"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_confounded_iid_n160_nominal_90_coverage.v2_validation_none.total"]
+#[doc = "antecedent-measurement-group 385 grid"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_confounded_iid_n160_nominal_90_coverage.v2_validation_none.direct"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_confounded_iid_n160_nominal_90_coverage.v2_validation_none.mediated"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_confounded_iid_n160_nominal_90_coverage.v2_validation_none.total"]
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn temporal_dag_mediation_confounded_iid_n160_nominal_90_coverage() {
     let coverage = confounded_mediation_coverage(
         "temporal_dag_mediation_confounded_iid_n160_nominal_90_coverage",
@@ -585,7 +585,7 @@ fn temporal_dag_mediation_confounded_iid_n160_nominal_90_coverage() {
 macro_rules! effect_gate {
     ($name:ident, $scenario:expr, $what:expr, $query:expr, $truth:expr, $offset:expr) => {
         #[test]
-        #[ignore = "calibration: run via assurance/measurement.sh"]
+        #[ignore = "measurement: run via assurance/measurement.sh"]
         fn $name() {
             gate(&effect_coverage(stringify!($name), $scenario, $what, &$query, $truth, $offset));
         }
@@ -595,7 +595,7 @@ macro_rules! effect_gate {
 macro_rules! effect_boundary_gate {
     ($name:ident, $scenario:expr, $what:expr, $query:expr, $truth:expr, $offset:expr, $measured:expr) => {
         #[test]
-        #[ignore = "calibration: run via assurance/measurement.sh"]
+        #[ignore = "measurement: run via assurance/measurement.sh"]
         fn $name() {
             boundary_gate(
                 &effect_coverage(stringify!($name), $scenario, $what, &$query, $truth, $offset),
@@ -608,7 +608,7 @@ macro_rules! effect_boundary_gate {
 macro_rules! mediation_gate {
     ($name:ident, $scenario:expr $(, $measured:expr)?) => {
         #[test]
-        #[ignore = "calibration: run via assurance/measurement.sh"]
+        #[ignore = "measurement: run via assurance/measurement.sh"]
         fn $name() {
             mediation_gate!(@run stringify!($name), $scenario $(, $measured)?);
         }
@@ -621,8 +621,8 @@ macro_rules! mediation_gate {
     };
 }
 
-#[doc = "antecedent-calibration-group 369 grid"]
-#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_iid_n160_nominal_90_coverage.v2_validation_none"]
+#[doc = "antecedent-measurement-group 369 grid"]
+#[doc = "antecedent-measurement-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_iid_n160_nominal_90_coverage.v2_validation_none"]
 effect_gate!(
     temporal_dag_pulse_iid_n160_nominal_90_coverage,
     IID_160,
@@ -631,10 +631,10 @@ effect_gate!(
     BETA,
     0
 );
-#[doc = "antecedent-calibration-group 370 grid"]
-#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_ar05_n160_nominal_90_coverage.v2_validation_none"]
+#[doc = "antecedent-measurement-group 370 grid"]
+#[doc = "antecedent-measurement-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_ar05_n160_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn temporal_dag_pulse_ar05_n160_nominal_90_coverage() {
     gate_at(
         &effect_coverage(
@@ -648,8 +648,8 @@ fn temporal_dag_pulse_ar05_n160_nominal_90_coverage() {
         [Some(0.885), None, None],
     );
 }
-#[doc = "antecedent-calibration-group 371 grid"]
-#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_ar09_n400_nominal_90_coverage.v2_validation_none"]
+#[doc = "antecedent-measurement-group 371 grid"]
+#[doc = "antecedent-measurement-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_ar09_n400_nominal_90_coverage.v2_validation_none"]
 effect_gate!(
     temporal_dag_pulse_ar09_n400_nominal_90_coverage,
     AR09_400,
@@ -658,8 +658,8 @@ effect_gate!(
     BETA,
     0
 );
-#[doc = "antecedent-calibration-group 372 grid"]
-#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_ar05_n60_nominal_90_coverage.v2_validation_none"]
+#[doc = "antecedent-measurement-group 372 grid"]
+#[doc = "antecedent-measurement-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_ar05_n60_nominal_90_coverage.v2_validation_none"]
 effect_gate!(
     temporal_dag_pulse_ar05_n60_nominal_90_coverage,
     AR05_60,
@@ -669,8 +669,8 @@ effect_gate!(
     0
 );
 
-#[doc = "antecedent-calibration-group 373 grid"]
-#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h2.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_h2_iid_n160_nominal_90_coverage.v2_validation_none"]
+#[doc = "antecedent-measurement-group 373 grid"]
+#[doc = "antecedent-measurement-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h2.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_h2_iid_n160_nominal_90_coverage.v2_validation_none"]
 effect_gate!(
     temporal_dag_pulse_h2_iid_n160_nominal_90_coverage,
     IID_160,
@@ -679,8 +679,8 @@ effect_gate!(
     ALPHA * DELTA,
     0
 );
-#[doc = "antecedent-calibration-group 374 grid"]
-#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h2.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_h2_ar05_n160_nominal_90_coverage.v2_validation_none"]
+#[doc = "antecedent-measurement-group 374 grid"]
+#[doc = "antecedent-measurement-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h2.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_h2_ar05_n160_nominal_90_coverage.v2_validation_none"]
 effect_gate!(
     temporal_dag_pulse_h2_ar05_n160_nominal_90_coverage,
     AR05_160,
@@ -689,8 +689,8 @@ effect_gate!(
     ALPHA * DELTA,
     0
 );
-#[doc = "antecedent-calibration-group 375 grid"]
-#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h2.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_h2_ar09_n400_nominal_90_coverage.v2_validation_none"]
+#[doc = "antecedent-measurement-group 375 grid"]
+#[doc = "antecedent-measurement-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h2.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_h2_ar09_n400_nominal_90_coverage.v2_validation_none"]
 effect_gate!(
     temporal_dag_pulse_h2_ar09_n400_nominal_90_coverage,
     AR09_400,
@@ -704,8 +704,8 @@ effect_gate!(
 // is right on average (SE/SD 1.04) but its own sampling variability (about a
 // quarter of its value at that few blocks) costs the normal-quantile interval
 // about 1.5 points, which the fixed-b factor at b = ℓ/n does not price.
-#[doc = "antecedent-calibration-group 376 grid"]
-#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h2.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_h2_ar05_n60_boundary_within_band.v2_validation_none"]
+#[doc = "antecedent-measurement-group 376 grid"]
+#[doc = "antecedent-measurement-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h2.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_h2_ar05_n60_boundary_within_band.v2_validation_none"]
 effect_boundary_gate!(
     temporal_dag_pulse_h2_ar05_n60_boundary_within_band,
     AR05_60,
@@ -716,8 +716,8 @@ effect_boundary_gate!(
     [0.885, 0.885, 0.860]
 );
 
-#[doc = "antecedent-calibration-group 377 grid"]
-#[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/explicit/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_sustained_iid_n160_nominal_90_coverage.v2_validation_none"]
+#[doc = "antecedent-measurement-group 377 grid"]
+#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalDag/explicit/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_sustained_iid_n160_nominal_90_coverage.v2_validation_none"]
 effect_gate!(
     temporal_dag_sustained_iid_n160_nominal_90_coverage,
     IID_160,
@@ -736,8 +736,8 @@ effect_gate!(
 // normal-quantile interval.
 // Grid point 2's measured value updated to 0.896 (8000 replicates,
 // reproduced on rerun): the prior 0.873 no longer matches this stream.
-#[doc = "antecedent-calibration-group 378 grid"]
-#[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/explicit/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_sustained_ar05_n160_boundary_within_band.v2_validation_none"]
+#[doc = "antecedent-measurement-group 378 grid"]
+#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalDag/explicit/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_sustained_ar05_n160_boundary_within_band.v2_validation_none"]
 effect_boundary_gate!(
     temporal_dag_sustained_ar05_n160_boundary_within_band,
     AR05_160,
@@ -747,8 +747,8 @@ effect_boundary_gate!(
     50_000,
     [0.885, 0.880, 0.896]
 );
-#[doc = "antecedent-calibration-group 379 grid"]
-#[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/explicit/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_sustained_ar09_n400_nominal_90_coverage.v2_validation_none"]
+#[doc = "antecedent-measurement-group 379 grid"]
+#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalDag/explicit/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_sustained_ar09_n400_nominal_90_coverage.v2_validation_none"]
 effect_gate!(
     temporal_dag_sustained_ar09_n400_nominal_90_coverage,
     AR09_400,
@@ -757,8 +757,8 @@ effect_gate!(
     BETA,
     50_000
 );
-#[doc = "antecedent-calibration-group 380 grid"]
-#[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/explicit/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_sustained_ar05_n60_nominal_90_coverage.v2_validation_none"]
+#[doc = "antecedent-measurement-group 380 grid"]
+#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalDag/explicit/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_sustained_ar05_n60_nominal_90_coverage.v2_validation_none"]
 effect_gate!(
     temporal_dag_sustained_ar05_n60_nominal_90_coverage,
     AR05_60,
@@ -768,29 +768,29 @@ effect_gate!(
     50_000
 );
 
-#[doc = "antecedent-calibration-group 381 grid"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_iid_n160_nominal_90_coverage.v2_validation_none.direct"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_iid_n160_nominal_90_coverage.v2_validation_none.mediated"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_iid_n160_nominal_90_coverage.v2_validation_none.total"]
+#[doc = "antecedent-measurement-group 381 grid"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_iid_n160_nominal_90_coverage.v2_validation_none.direct"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_iid_n160_nominal_90_coverage.v2_validation_none.mediated"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_iid_n160_nominal_90_coverage.v2_validation_none.total"]
 mediation_gate!(temporal_dag_mediation_iid_n160_nominal_90_coverage, IID_160);
-#[doc = "antecedent-calibration-group 382 grid"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar05_n160_nominal_90_coverage.v2_validation_none.direct"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar05_n160_nominal_90_coverage.v2_validation_none.mediated"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar05_n160_nominal_90_coverage.v2_validation_none.total"]
+#[doc = "antecedent-measurement-group 382 grid"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar05_n160_nominal_90_coverage.v2_validation_none.direct"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar05_n160_nominal_90_coverage.v2_validation_none.mediated"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar05_n160_nominal_90_coverage.v2_validation_none.total"]
 mediation_gate!(
     temporal_dag_mediation_ar05_n160_nominal_90_coverage,
     AR05_160,
     [[Some(0.890), None, None], [None, None, None], [Some(0.913), Some(0.914), None]]
 );
-#[doc = "antecedent-calibration-group 383 grid"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar09_n400_nominal_90_coverage.v2_validation_none.direct"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar09_n400_nominal_90_coverage.v2_validation_none.mediated"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar09_n400_nominal_90_coverage.v2_validation_none.total"]
+#[doc = "antecedent-measurement-group 383 grid"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar09_n400_nominal_90_coverage.v2_validation_none.direct"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar09_n400_nominal_90_coverage.v2_validation_none.mediated"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar09_n400_nominal_90_coverage.v2_validation_none.total"]
 mediation_gate!(temporal_dag_mediation_ar09_n400_nominal_90_coverage, AR09_400);
-#[doc = "antecedent-calibration-group 384 grid"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar05_n60_nominal_90_coverage.v2_validation_none.direct"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar05_n60_nominal_90_coverage.v2_validation_none.mediated"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar05_n60_nominal_90_coverage.v2_validation_none.total"]
+#[doc = "antecedent-measurement-group 384 grid"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar05_n60_nominal_90_coverage.v2_validation_none.direct"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar05_n60_nominal_90_coverage.v2_validation_none.mediated"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar05_n60_nominal_90_coverage.v2_validation_none.total"]
 mediation_gate!(temporal_dag_mediation_ar05_n60_nominal_90_coverage, AR05_60);
 
 /// AR(1) ρ = 0.9 residuals at n = 60 and 160 on the MA(3)-treatment designs:
@@ -803,8 +803,8 @@ const AR09_160: Scenario =
     Scenario { label: "AR(1) rho=0.9 n=160", rho: 0.9, n: 160, seed: 510_000 };
 const AR09_60: Scenario = Scenario { label: "AR(1) rho=0.9 n=60", rho: 0.9, n: 60, seed: 500_000 };
 
-#[doc = "antecedent-calibration-group 388 grid"]
-#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_ar09_n60_nominal_90_coverage.v2_validation_none"]
+#[doc = "antecedent-measurement-group 388 grid"]
+#[doc = "antecedent-measurement-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_ar09_n60_nominal_90_coverage.v2_validation_none"]
 effect_gate!(
     temporal_dag_pulse_ar09_n60_nominal_90_coverage,
     AR09_60,
@@ -813,8 +813,8 @@ effect_gate!(
     BETA,
     0
 );
-#[doc = "antecedent-calibration-group 386 grid"]
-#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_ar09_n160_nominal_90_coverage.v2_validation_none"]
+#[doc = "antecedent-measurement-group 386 grid"]
+#[doc = "antecedent-measurement-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_ar09_n160_nominal_90_coverage.v2_validation_none"]
 effect_gate!(
     temporal_dag_pulse_ar09_n160_nominal_90_coverage,
     AR09_160,
@@ -823,10 +823,10 @@ effect_gate!(
     BETA,
     0
 );
-#[doc = "antecedent-calibration-group 389 grid"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar09_n60_nominal_90_coverage.v2_validation_none.direct"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar09_n60_nominal_90_coverage.v2_validation_none.mediated"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar09_n60_nominal_90_coverage.v2_validation_none.total"]
+#[doc = "antecedent-measurement-group 389 grid"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar09_n60_nominal_90_coverage.v2_validation_none.direct"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar09_n60_nominal_90_coverage.v2_validation_none.mediated"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar09_n60_nominal_90_coverage.v2_validation_none.total"]
 mediation_gate!(
     temporal_dag_mediation_ar09_n60_nominal_90_coverage,
     AR09_60,
@@ -836,10 +836,10 @@ mediation_gate!(
         [Some(0.931), Some(0.926), Some(0.929)],
     ]
 );
-#[doc = "antecedent-calibration-group 387 grid"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar09_n160_nominal_90_coverage.v2_validation_none.direct"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar09_n160_nominal_90_coverage.v2_validation_none.mediated"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar09_n160_nominal_90_coverage.v2_validation_none.total"]
+#[doc = "antecedent-measurement-group 387 grid"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar09_n160_nominal_90_coverage.v2_validation_none.direct"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar09_n160_nominal_90_coverage.v2_validation_none.mediated"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar09_n160_nominal_90_coverage.v2_validation_none.total"]
 mediation_gate!(
     temporal_dag_mediation_ar09_n160_nominal_90_coverage,
     AR09_160,
@@ -863,10 +863,10 @@ fn sequential_coverage(test: &'static str, label: &str, rho: f64, n: usize, seed
     )
 }
 
-#[doc = "antecedent-calibration-group 390 grid"]
-#[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/explicit/Frequentist/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_multistep_sustained_ar05_n160_nominal_90_coverage.v2_validation_none"]
+#[doc = "antecedent-measurement-group 390 grid"]
+#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalDag/explicit/Frequentist/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_multistep_sustained_ar05_n160_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn temporal_dag_multistep_sustained_ar05_n160_nominal_90_coverage() {
     gate(&sequential_coverage(
         "temporal_dag_multistep_sustained_ar05_n160_nominal_90_coverage",
@@ -877,10 +877,10 @@ fn temporal_dag_multistep_sustained_ar05_n160_nominal_90_coverage() {
     ));
 }
 
-#[doc = "antecedent-calibration-group 391 grid"]
-#[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/explicit/Frequentist/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_multistep_sustained_ar09_n400_nominal_90_coverage.v2_validation_none"]
+#[doc = "antecedent-measurement-group 391 grid"]
+#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalDag/explicit/Frequentist/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_multistep_sustained_ar09_n400_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn temporal_dag_multistep_sustained_ar09_n400_nominal_90_coverage() {
     gate(&sequential_coverage(
         "temporal_dag_multistep_sustained_ar09_n400_nominal_90_coverage",
@@ -899,10 +899,10 @@ fn temporal_dag_multistep_sustained_ar09_n400_nominal_90_coverage() {
 // replicates); the runtime warns on (nearly) every replicate, and coverage is
 // recorded.
 
-#[doc = "antecedent-calibration-group 392 grid"]
-#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_ar1_treatment_rho09_n60_short_series_boundary.v2_validation_none"]
+#[doc = "antecedent-measurement-group 392 grid"]
+#[doc = "antecedent-measurement-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_pulse_ar1_treatment_rho09_n60_short_series_boundary.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn temporal_dag_pulse_ar1_treatment_rho09_n60_short_series_boundary() {
     boundary(&headline_coverage(
         "temporal_dag_pulse_ar1_treatment_rho09_n60_short_series_boundary",
@@ -917,12 +917,12 @@ fn temporal_dag_pulse_ar1_treatment_rho09_n60_short_series_boundary() {
     ));
 }
 
-#[doc = "antecedent-calibration-group 393 grid"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar1_treatment_rho09_n60_short_series_boundary.v2_validation_none.direct"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar1_treatment_rho09_n60_short_series_boundary.v2_validation_none.mediated"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar1_treatment_rho09_n60_short_series_boundary.v2_validation_none.total"]
+#[doc = "antecedent-measurement-group 393 grid"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar1_treatment_rho09_n60_short_series_boundary.v2_validation_none.direct"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar1_treatment_rho09_n60_short_series_boundary.v2_validation_none.mediated"]
+#[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_mediation_ar1_treatment_rho09_n60_short_series_boundary.v2_validation_none.total"]
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn temporal_dag_mediation_ar1_treatment_rho09_n60_short_series_boundary() {
     const SEED: u64 = 810_000;
     boundary(&mediation_coverage_on(
@@ -935,10 +935,10 @@ fn temporal_dag_mediation_ar1_treatment_rho09_n60_short_series_boundary() {
     ));
 }
 
-#[doc = "antecedent-calibration-group 394 grid"]
-#[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/explicit/Frequentist/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_multistep_sustained_ar1_treatment_rho095_n60_short_series_boundary.v2_validation_none"]
+#[doc = "antecedent-measurement-group 394 grid"]
+#[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalDag/explicit/Frequentist/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_dag_multistep_sustained_ar1_treatment_rho095_n60_short_series_boundary.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn temporal_dag_multistep_sustained_ar1_treatment_rho095_n60_short_series_boundary() {
     boundary(&headline_coverage(
         "temporal_dag_multistep_sustained_ar1_treatment_rho095_n60_short_series_boundary",

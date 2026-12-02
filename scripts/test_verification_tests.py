@@ -38,8 +38,8 @@ fn on_large_stack() {
 }
 
 #[test]
-#[ignore = "calibration"]
-fn calibration_declares() {
+#[ignore = "measurement"]
+fn measurement_declares() {
     declare();
 }
 

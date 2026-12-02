@@ -52,7 +52,7 @@ mod vector {
     }
 
     #[test]
-    #[ignore = "scientific assertion"]
+    #[ignore = "verification assertion"]
     fn joint_vector_matches_hand_solved_ols() {
         antecedent::evidence_unit!("capability", "estimate.vector_treatment");
         let report = VectorTreatment::evaluate_with(&request(), &ExecutionContext::for_tests(0))
@@ -135,7 +135,7 @@ mod latent {
     }
 
     #[test]
-    #[ignore = "scientific assertion"]
+    #[ignore = "verification assertion"]
     fn latent_effects_match_the_separated_two_class_truth() {
         antecedent::evidence_unit!("capability", "estimate.latent_class_effects");
         let fit =
@@ -248,7 +248,7 @@ mod mediation {
     }
 
     #[test]
-    #[ignore = "scientific assertion"]
+    #[ignore = "verification assertion"]
     fn natural_effects_match_the_polynomial_structural_equations() {
         antecedent::evidence_unit!("capability", "estimate.nonlinear_mediation");
         let output =
@@ -373,7 +373,7 @@ mod temporal {
     }
 
     #[test]
-    #[ignore = "scientific assertion"]
+    #[ignore = "verification assertion"]
     fn paired_counterfactuals_replay_the_same_exogenous_noise() {
         let output =
             TemporalCounterfactual::evaluate(&request(), &ExecutionContext::for_tests(7)).unwrap();
@@ -402,7 +402,7 @@ mod dose {
     };
 
     #[test]
-    #[ignore = "scientific assertion"]
+    #[ignore = "verification assertion"]
     fn plain_local_quadratic_reproduces_its_known_level() {
         antecedent::evidence_unit!("capability", "estimate.dose_grid_functional");
         let dose: Vec<f64> = (0..201).map(|i| f64::from(i) / 50.0).collect();

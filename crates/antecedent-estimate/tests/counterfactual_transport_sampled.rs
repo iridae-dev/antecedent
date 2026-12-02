@@ -11,15 +11,15 @@
 
 #![allow(clippy::float_cmp, reason = "bit-for-bit determinism assertions")]
 
-#[cfg(feature = "calibration-internal")]
-#[path = "../../antecedent/tests/common/calibration.rs"]
-mod calibration;
 #[path = "../../antecedent-identify/tests/support/counterfactual_transport_adapter.rs"]
 mod counterfactual_transport_adapter;
 #[path = "../../antecedent-identify/tests/support/counterfactual_transport_cases.rs"]
 mod counterfactual_transport_cases;
 #[path = "../../antecedent-identify/tests/support/finite_scm_oracle.rs"]
 mod finite_scm_oracle;
+#[cfg(feature = "measurement-internal")]
+#[path = "../../antecedent/tests/common/measurement.rs"]
+mod measurement;
 
 use std::sync::Arc;
 
@@ -35,13 +35,13 @@ use antecedent_identify::{
     COUNTERFACTUAL_TRANSPORT_DEFAULT_LIMITS, CounterfactualTransportDecision,
     CounterfactualTransportDerivation, identify_counterfactual_transport,
 };
-#[cfg(feature = "calibration-internal")]
-use calibration::{Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim};
 use counterfactual_transport_adapter as adapter;
 use counterfactual_transport_cases::{Case, CaseGraph, ExpectedClass, Target, all_cases};
 use finite_scm_oracle::{
     Atom, CfVar, EvidenceSpec, FiniteScm, Mechanism, Population, Setting, TargetQuery, bern,
 };
+#[cfg(feature = "measurement-internal")]
+use measurement::{Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim};
 
 /// Absolute tolerance of a plug-in at the large-sample size below: about five
 /// standard deviations of the least precise estimand of the named designs.
@@ -400,7 +400,7 @@ fn coverage_mediation_case() -> Case {
     }
 }
 
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 fn measure_sampled_transport_coverage(
     case_name: &str,
     target_label: &str,
@@ -423,7 +423,7 @@ fn measure_sampled_transport_coverage(
     let data = laws_of(&case);
     // The allocation names 250, 1000 and 4000 units per table. Use that exact
     // grid rather than the shared default so collected scopes match the plan.
-    let n = [250_u64, 1_000, 4_000][calibration::grid_point()];
+    let n = [250_u64, 1_000, 4_000][measurement::grid_point()];
     let mut tally =
         CoverageTally::for_record(RecordKey { test, dgp, interval: "delta_method_wald" }, 0.95)
             .measures("capability", "counterfactual.transport_sampled_interval");
@@ -444,7 +444,7 @@ fn measure_sampled_transport_coverage(
         unit: None,
     };
     let results = map_replicates(n_sim(), |replicate| {
-        let mut rng = Rng(calibration::grid_seed(seed + replicate));
+        let mut rng = Rng(measurement::grid_seed(seed + replicate));
         let tables = cited_only(&derivation, &sample_laws(&data, n, &mut rng));
         let ctx = ExecutionContext::for_tests(seed + replicate);
         derivation.replay_checked(&ctx).expect("the stored identified derivation replays");
@@ -491,9 +491,9 @@ fn measure_sampled_transport_coverage(
 /// `the_coverage_mediation_design_gives_every_positive_cell_at_least_the_required_mass`),
 /// so the unseen-cell refusal is a negligible skip and the claim is not
 /// conditioned on a data event; sparser designs are outside the claim.
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 #[test]
-#[ignore = "calibration: final measurement only"]
+#[ignore = "measurement: final measurement only"]
 fn sampled_mediation_covariate_shift() {
     measure_sampled_transport_coverage(
         COVERAGE_MEDIATION_CASE,
@@ -505,9 +505,9 @@ fn sampled_mediation_covariate_shift() {
     );
 }
 
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 #[test]
-#[ignore = "calibration: final measurement only"]
+#[ignore = "measurement: final measurement only"]
 fn sampled_two_source_joint() {
     measure_sampled_transport_coverage(
         "joint_counterfactual_two_source_regimes",
@@ -519,9 +519,9 @@ fn sampled_two_source_joint() {
     );
 }
 
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 #[test]
-#[ignore = "calibration: final measurement only"]
+#[ignore = "measurement: final measurement only"]
 fn sampled_latent_district() {
     measure_sampled_transport_coverage(
         "transportable_latent_district",

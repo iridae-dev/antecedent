@@ -838,7 +838,7 @@ mod tests {
     /// we accept roughly ±4 SE plus a hard floor/ceiling for small budgets.
     /// Raised `N_SIM` (80) so total pair-trials ≈ 800 and MC SE(α) ≈ 0.0077.
     #[test]
-    #[ignore = "calibration: run via assurance/measurement.sh"]
+    #[ignore = "measurement: run via assurance/measurement.sh"]
     fn pc_null_fpr_near_alpha() {
         const N_VARS: usize = 5;
         const N_OBS: usize = 400;

@@ -14,17 +14,11 @@ mod decision_adapters;
 mod decision_reliability;
 #[path = "decision_reliability_intervals.rs"]
 mod decision_reliability_intervals;
-#[path = "decision_reliability_producers.rs"]
-mod decision_reliability_producers;
-#[path = "decision_transported_source.rs"]
-mod decision_transported_source;
 #[path = "design_oracle.rs"]
 mod design_oracle;
 #[path = "evsi.rs"]
 mod evsi;
 #[path = "inverse_forward_source.rs"]
 mod inverse_forward_source;
-#[path = "inverse_observational_scenarios.rs"]
-mod inverse_observational_scenarios;
 #[path = "inverse_query.rs"]
 mod inverse_query;

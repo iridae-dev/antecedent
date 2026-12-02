@@ -5,7 +5,7 @@
 //! exposed: the only interval is a measured inference that a covering coverage record supports.
 use std::sync::Arc;
 
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 use antecedent_core::CanonicalWriter;
 use antecedent_core::ExecutionContext;
 use antecedent_core::categorical_candidate_contract::{
@@ -93,7 +93,7 @@ impl CategoricalPosteriorCompileReceipt {
 /// Immutable candidate declaration and its compiled program; no fitted result is retained.
 pub struct PreparedCategoricalPosteriorCandidate {
     #[cfg_attr(
-        not(feature = "calibration-internal"),
+        not(feature = "measurement-internal"),
         allow(dead_code, reason = "read by the calibration harness")
     )]
     request: CategoricalPosteriorCandidateRequest,
@@ -321,14 +321,14 @@ pub fn consume_source(
 }
 
 /// Separately retained identity of a calibration-only execution. It is never a claim.
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct CategoricalPosteriorCandidateRunReceipt {
     compiled: CategoricalPosteriorCompileReceipt,
     execution: [u8; 32],
 }
 
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 impl CategoricalPosteriorCandidateRunReceipt {
     /// Encode the separately retained expectation, not an authoritative claim.
     #[must_use]
@@ -357,7 +357,7 @@ impl CategoricalPosteriorCandidateRunReceipt {
     }
 }
 
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 impl PreparedCategoricalPosteriorCandidate {
     /// Run the candidate inside its retained lowered dispatch for calibration only.
     /// The returned intervals, one per non-reference level, are not supported.
@@ -445,7 +445,7 @@ impl PreparedCategoricalPosteriorCandidate {
 ///
 /// # Errors
 /// A source, program or execution mismatch, native refusal, or resource failure.
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 #[doc(hidden)]
 pub fn replay_calibration_candidate(
     request: CategoricalPosteriorCandidateRequest,
@@ -654,7 +654,7 @@ mod tests {
         assert!(refused(shaped(&[30])));
     }
 
-    #[cfg(feature = "calibration-internal")]
+    #[cfg(feature = "measurement-internal")]
     #[test]
     fn candidate_execution_replays_only_its_compiled_source() {
         let ctx = ExecutionContext::for_tests(7);

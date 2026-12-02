@@ -1,0 +1,9 @@
+# Probe attestations for coverage records (assurance/measurement/measurement_probe.py).
+#
+# A row says: the first `k` replicates of `record_id`, re-run at commit `sha`,
+# reproduced the digests stored with the measurement made at `measurement_sha`
+# (`result = "pass"`), or did not (`"mismatch"`). `bound = 3/k` bounds the
+# per-replicate rate of an undetected change. `fingerprint` is the record's test
+# fingerprint (scripts/evidence_fingerprint.py) at `sha`; assurance/measurement/measurement_status.py
+# counts the record as current while a passing row covers it and that fingerprint
+# equals the tree's. Written by the probe; do not edit rows by hand.

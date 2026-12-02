@@ -77,11 +77,11 @@ inputs = [
   "assurance/verification/provenance/estimate.knn_distance_matching.toml",
   "assurance/verification/provenance/estimate.distance_matching.toml",
   "assurance/verification/provenance/estimate.propensity_matching.toml",
-  "crates/antecedent-estimate/tests/knn_matching_calibration.rs",
-  "assurance/measurement/calibration_groups.toml",
+  "crates/antecedent-estimate/tests/knn_matching_measurement.rs",
+  "assurance/measurement/measurement_groups.toml",
 ]
 env = []
-why = "repository_file(relative) reads the matching provenance records, the calibration design and the calibration group table"
+why = "repository_file(relative) reads the matching provenance records, the measurement design and the measurement group table"
 
 [[input]]
 source = "crates/antecedent-state/tests/particle_filter_oracle.rs"

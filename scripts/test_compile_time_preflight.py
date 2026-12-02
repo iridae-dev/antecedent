@@ -16,7 +16,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import evidence_earning
-import scientific_records
+import verification_records
 
 
 class PreflightTests(unittest.TestCase):
@@ -42,7 +42,7 @@ class PreflightTests(unittest.TestCase):
             patch.object(evidence_earning, 'Fingerprinter') as fingerprint,
             self.assertRaisesRegex(RuntimeError, 'unset overrides.*environment override CC'),
         ):
-            evidence_earning.Snapshot(Path('/tmp/repo'), {}, {'kind': 'scientific'})
+            evidence_earning.Snapshot(Path('/tmp/repo'), {}, {'kind': 'verification'})
         fingerprint.assert_not_called()
 
     def test_snapshot_refuses_changed_environment_before_publication(self):
@@ -59,20 +59,20 @@ class PreflightTests(unittest.TestCase):
         with (
             patch.object(evidence_earning, 'require_compile_environment',
                           side_effect=RuntimeError('ambient override')),
-            patch.object(scientific_records, 'all_scientific_rows') as rows,
+            patch.object(verification_records, 'all_verification_rows') as rows,
             self.assertRaisesRegex(RuntimeError, 'ambient override'),
         ):
-            scientific_records.cmd_run(Path('/tmp/repo'), argparse.Namespace())
+            verification_records.cmd_run(Path('/tmp/repo'), argparse.Namespace())
         rows.assert_not_called()
 
     def test_direct_rust_earning_refuses_before_target_discovery(self):
         with (
             patch.object(evidence_earning, 'require_compile_environment',
                           side_effect=RuntimeError('ambient override')),
-            patch.object(scientific_records, 'locate') as locate,
+            patch.object(verification_records, 'locate') as locate,
             self.assertRaisesRegex(RuntimeError, 'ambient override'),
         ):
-            scientific_records.earn_rust(Path('/tmp/repo'), [{}])
+            verification_records.earn_rust(Path('/tmp/repo'), [{}])
         locate.assert_not_called()
 
 

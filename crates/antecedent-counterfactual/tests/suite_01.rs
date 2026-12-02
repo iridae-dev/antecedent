@@ -10,5 +10,3 @@ mod cross_world_execution;
 mod cross_world_execution_temporal;
 #[path = "transported_path_specific.rs"]
 mod transported_path_specific;
-#[path = "whole_path_uncertainty.rs"]
-mod whole_path_uncertainty;

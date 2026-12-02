@@ -2449,7 +2449,7 @@
     "The confidence sequences are the variance-adaptive predictable plug-in empirical Bernstein sequences of participants' success proportions (assurance/verification/provenance/adaptive_inference.predictable_plug_in_sequence.toml), each arm at alpha / K by a union bound over the arms; the simultaneous family covers the comparison of the data-selected best treatment. Procedures retained under the earlier normal-mixture Hoeffding sequences (arms at alpha / (2 (K - 1))) keep and replay that construction, recorded in the contract by label. Finite-time theorem under its premise; not a measured coverage of the whole procedure (derived_not_measured), with coverage records emitted by the whole-procedure calibration designs.",
     "Follow-up delay is a fixed number of looks and participants are not lost: a participant whose follow-up has not completed when the procedure ends is enrolled and not analysed."
    ],
-   "digest": "63fd26506f121587bfd7ce99930b9f9bf07b79820eee9a0cf59968013f5e820e",
+   "digest": "a574e54bd3e94e55d67644bdc9418c0ec10d375f599b933902db4c0e9b6bef3c",
    "id": "adaptive_inference.participant_family",
    "review": "none",
    "scope_limits": [
@@ -2759,9 +2759,9 @@
   },
   {
    "deviations": [
-    "Whole-procedure calibration designs (data-generating process, nominal level, support range, boundary probes) are frozen in crates/antecedent-estimate/tests/adaptive_inference_calibration.rs and are not measured; a reported interval carries that status as an annotation."
+    "Whole-procedure calibration designs (data-generating process, nominal level, support range, boundary probes) are frozen in crates/antecedent-estimate/tests/adaptive_inference_measurement.rs and are not measured; a reported interval carries that status as an annotation."
    ],
-   "digest": "a1e21a0eb64c176329f1d03215c36f1fe6d7e8c8b1df12627f5e54ca4b851d7a",
+   "digest": "a681b9363dc3763367db4d8fc1d4f7fe0d200f2243720048cbe87faa61ea3ee2",
    "id": "adaptive_inference.unsupported_guarantees",
    "review": "none",
    "scope_limits": [],
@@ -2774,7 +2774,7 @@
     "The result is a noncausal association description: it never upgrades identification, and a prior of the wrong family or a continuous conditional mean is refused.",
     "The empirical-Bayes and cross-validated alpha selection (power_prior_alpha) is a data-chosen discount and is not the fully Bayesian power prior with a prior on alpha."
    ],
-   "digest": "b1d8ad2cd4808e3341fc80f07fc34daef7df7c9f9ec9ce76b1a5061d06246793",
+   "digest": "9ff59bcceec6bebf941b2f75c084a102445af53b062e6ef8fb1f6cf103e7455b",
    "id": "association.conjugate_count_posterior",
    "review": "none",
    "scope_limits": [],
@@ -2868,7 +2868,7 @@
     "The prior-predictive candidate measures coverage averaged over parameters drawn from that declared prior, over a grid of row counts, level counts and arm imbalance. It does not measure pointwise or uniform frequentist coverage and does not establish causal identification.",
     "A calibration record is keyed by the level count and covers the row range it measured; an execution outside that range or with a not-measured level count refuses. No record, review or attestation is asserted here."
    ],
-   "digest": "847d40b3eb16a8553340f9f20ab51cbbd77014c84774ddc7f34d2036b0903072",
+   "digest": "34735774855718ae175b2a0965e7e05a326456d1740d8c40eab48dc0e9c0fda5",
    "id": "categorical_treatment.compiled_candidate",
    "review": "none",
    "scope_limits": [],
@@ -2943,7 +2943,7 @@
     "The interval is the textbook Student-t interval of a linear combination of OLS coefficients, phibar' b_hat +/- t_(n-p) sqrt(phibar' V phibar), with the HC3 heteroskedasticity-consistent sandwich covariance (MacKinnon and White 1985). It is reported only as a measured scalar bound to a currently attesting coverage record of the whole route; outside the measured native-fit construction it refuses not_supported.",
     "Native-fit authority is replayed, not declared: the measured envelope retains the fit rows, and the consumer refits and requires the export (marker, n, p, coefficients, covariance) to reproduce bit for bit. New compact exports also bind ordered outcome, treatment and modifier inputs. Historical measured interval replay retains the original compact identity and still refits from the embedded rows."
    ],
-   "digest": "f11792727ec3d24f1aed8e0da1ab4708bc66106ecc03d469fec0cf9d4f581a8a",
+   "digest": "121d5b59a42ee45141b18c5e2a1deaa923bcbc9ad9fec0c1358e3275ee94b00d",
    "id": "cohort_decision.interval",
    "review": "none",
    "scope_limits": [
@@ -2991,7 +2991,7 @@
    ],
    "digest": "d07574a5a30c9102f2926c8fb43d6a4cf7cc2ebe97505b3d29ab9eff97225020",
    "id": "composition.boundary",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -3257,7 +3257,7 @@
     "The bootstrap generator is the library's own keyed stream seeded from the execution context; the result is reproducible under that seed and a consumer replays the whole schedule and compares the result bits. A different seed gives a different, equally valid candidate.",
     "At least 100 and at most 4096 replicates, at least 20 raw units: below the replicate floor the type-7 tail quantile of a 95 percent interval is not defined by the data, so the route refuses rather than reports."
    ],
-   "digest": "be584c50ed97dd3ce9445bac66843a09375802b9d8cf94de86249c9778d297f7",
+   "digest": "d2465f945f2688246fed8e3684edf44668383d1b72ecf9f98893ea334b65345c",
    "id": "composition.sampling_assumption_union",
    "review": "none",
    "scope_limits": [],
@@ -3556,7 +3556,7 @@
    "id": "counterfactual.transport_sampled",
    "review": "method_review",
    "scope_limits": [
-    "not covered by the method review: a review of the unseen-mass envelope, stratified (fixed-total) designs, shared-unit datasets, the calibration-internal Wald interval, the pooled averaging of unread coordinates beyond the existing chain case, or the artifact layer"
+    "not covered by the method review: a review of the unseen-mass envelope, stratified (fixed-total) designs, shared-unit datasets, the measurement-internal Wald interval, the pooled averaging of unread coordinates beyond the existing chain case, or the artifact layer"
    ],
    "sources": [
     {
@@ -4272,7 +4272,7 @@
     "A joint delete-subject jackknife retains failures and withholds covariance if any deletion loses support. Its derived normal interval is unsupported and uncalibrated; a distinct coverage experiment is registered without attesting its results.",
     "An independent two-period hand calculation verifies the exact policy means and shared outcome covariance; it does not establish calibrated coverage or scientific authority."
    ],
-   "digest": "5d66ddaca1cf13ac6ffeddd8b5674d7daa125ea2bbf59e929d5a513f0eb7098b",
+   "digest": "305f0d281ca10dddc8b647b92de11508ae5b026ae4a2f490d694fbeae546baee",
    "id": "decision_evidence.adaptive_regime",
    "review": "none",
    "scope_limits": [],
@@ -4431,9 +4431,9 @@
    "deviations": [
     "Publishes a ranking probability, utility interval, optimality confidence set and selection-corrected interval only where a current attesting whole-procedure coverage record measured them at the candidate-set size, Monte Carlo budget, selection rule, coupling and serial dependence; the record is resolved from the shipped coverage table and every other coordinate is published with a not-measured calibration slot."
    ],
-   "digest": "25b67fd38e829bdeb06c3da6003a841356de8563e6426d6283811492288f8d3d",
+   "digest": "daea6da0edcf1a3ab5020fc5eb9af95dd39a5a1715c8756f7747781da9f2fa94",
    "id": "decision_reliability.ranking_probability_interval",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the coverage table that supports publication, which this record's deviations describe and which is covered by the existing calibration tests"
    ],
@@ -5664,9 +5664,9 @@
     "Discovery and estimation on the same rows are a different construction, measured only as a named boundary under its own key, and never attested.",
     "The test, threshold, split share and level are fixed to the measured values and are not request fields."
    ],
-   "digest": "092611d59e3df9f8a8dbea360e2c119f4672cb1096e8e9ffff8e109de0db94a6",
+   "digest": "54d479d5627b79c89383202bd252aafbc27e2c75763389caddc86feecafd7ff5",
    "id": "discovery.sample_split_effect",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": [
     {
@@ -5706,9 +5706,9 @@
     "A log-linear study applies the natural logarithm to every searched column before the split and analyses that scale; the reported intervention mean ratio is the exponential of the log-scale coefficient times the prespecified shift and its interval is the exponential image of the log-scale Student interval, whose delta-method standard error is reported as well.",
     "Version 2 uses a fixed discovery fraction of 0.75 and a distinct source/functional identity. Original version-1 half-split sources and records keep their original numerical protocol; they never attest version 2. Reporting, precision, coverage and actual-scored replicate requirements are unchanged."
    ],
-   "digest": "4f7c028dfb82207ac1d8a2b26e303cded70540ead0fcb750ca4bc8ca7f873cda",
+   "digest": "a60129b8b6122eed46ca1201cc820f12612368c9890cf364741b5c6bc37e5343",
    "id": "discovery.sample_split_parent_set_effect",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": [
     {
@@ -6457,7 +6457,7 @@
     "AllObserved binary mean ATE on a fixed DAG only; other populations, nonbinary treatment, non-mean outcomes, effect modifiers, transferred priors, and graph-posterior structures are refused.",
     "Double robustness holds only when at least one nuisance is correctly specified under consistency, exchangeability, positivity, and regularity. A 40-replicate-per-scenario nominal 90% check observed 0.825 coverage with one misspecified nuisance, 0.775 with both misspecified, and 0.900 under one weak-overlap setting."
    ],
-   "digest": "0bf2c44419988132f041243e1f6a637e70d9811ca4b8678c83bd6fc297f68aad",
+   "digest": "7f179537a257ee1348aeb9cd5cae9cc125cd3d96ab1048a3122e6cd5ab382892",
    "id": "estimate.bayesian_robust_ate",
    "review": "none",
    "scope_limits": [
@@ -6761,7 +6761,7 @@
     "Cross-fitting uses a fixed five folds from a seeded, cell-stratified, unit-level fold plan. Empty cells required by a requested contrast, a fold that misses a cell present in the data, or a training cell with no more rows than design columns (no residual degrees of freedom for its outcome model) refuse rather than impute. With no propensity clip, a cell propensity of exactly zero refuses instead of being floored.",
     "Supported contrasts are cell means and cell-minus-control; a named interaction contrast is identified only for the mean functional, not for exceedance grids."
    ],
-   "digest": "b7d1aaa1ef689501420b9344ff3fea672e2339142cbb9c3f0c38cf4aa8f62df1",
+   "digest": "0df9a6317e4037f890abdbcd8eb21a14a9f277e50f9e7ef4ed6d47152e4e8abb",
    "id": "estimate.cell.aipw",
    "review": "none",
    "scope_limits": [
@@ -6992,7 +6992,7 @@
     "Randomization of the dose is a caller attestation; no graph is re-derived and an observational dose is refused.",
     "The bandwidth is declared by the caller inside a declared range and never data-selected; the claim is about the dose response under the declared curvature bound."
    ],
-   "digest": "1c448830a3791048f4b8482ca3dd1fe14d1ea713c8a5b186b7ee39724eb21555",
+   "digest": "deef050e1d8ef7891b70a92091d71ae6dca6ec1b17bd325d81466232e2c99699",
    "id": "estimate.dose_grid_bias_aware",
    "review": "none",
    "scope_limits": [],
@@ -7403,7 +7403,7 @@
     "The reported standard error is the plug-in iid influence-function variance of the cross-fitted scores from the shared score table. It is not an efficiency-bound variance. The facade forms the 95% normal interval of the full-population contrast from it but publishes that interval only when a current coverage record measured the construction (target, number of levels, folds and row count); until then it is withheld as scope_not_assessed and the standard error is labelled not measured. The pairwise-subpopulation target has no measurement design and always withholds its interval.",
     "The pairwise-subpopulation target excludes rows at other levels by a declared policy and states the target population on the result; it is not an estimate for those rows."
    ],
-   "digest": "58efd27ac8e2cb5beb5b8636fd6e3dcb5fd2d1382c0534bb54880b754ebd4f97",
+   "digest": "f0745903dccc1281ee26628f69e318c557350282fa5def4aa32d1d6e9f028cab",
    "id": "estimate.generalized_propensity_aipw",
    "review": "none",
    "scope_limits": [
@@ -7515,7 +7515,7 @@
     "Sun-Abraham on a balanced panel is computed as the equivalent 2x2 contrasts; on an unbalanced panel as the saturated regression on the observed unit-periods. The imputation estimator fits unit and period effects by alternating projections on untreated observations.",
     "Parallel untreated trends (conditional on the covariates when declared), no anticipation beyond the declared periods, overlap and the nuisance model forms are declared assumptions; the pre-trend leads are falsification diagnostics."
    ],
-   "digest": "362f3de188423c7693489db783f89d00d4971cad250396ee9ac7c73d6d692504",
+   "digest": "8079696b3fc989af18c8722acfc1ede4ce35903fb48534a74cc2bd15d7da5a60",
    "id": "estimate.heterogeneity_robust_did",
    "review": "none",
    "scope_limits": [],
@@ -7889,7 +7889,7 @@
     "The posterior interval reads exchangeable-rank quantiles of the endpoint draws at the tail probability 1 - Phi(c), with c from the posterior means and deviations of the endpoints. It is a Bayesian-bootstrap construction and inherits no coverage theorem; its repeated-sampling coverage is measured, not derived.",
     "The claim is one-sided coverage of each sharp endpoint of the identified set. No statement is made about a point effect, and instrument independence and exclusion are declared, not tested."
    ],
-   "digest": "3ab5a004d1d4ed1fbf5556562a7304410edac8e08e48e8c8224a33bc71f81cf9",
+   "digest": "47d8c3603779780bbdd3a7d274bdae0820ac382c41c1c593250a600f1dc96f8d",
    "id": "estimate.iv_bounds_sharp",
    "review": "none",
    "scope_limits": [],
@@ -7979,9 +7979,9 @@
     "Synthetic rollout targets preserve explicitly unaffected donor sets, weights, preperiod fit and the declared persistent counterfactual model. Joint frequentist regions use Bonferroni native conformal inversions at the required marginal levels and an explicit residual-exchangeability premise. Bayesian laws reuse the convergence-gated native simplex/AR1 likelihood with proper priors; distinct treated factors are conditionally independent given shared observed donors, whose data are not multiplied as independent outcome evidence.",
     "Prepared native target execution preserves structural, cohort, history and donor target meanings. Versioned artifacts rerun original data through the actual native owner and compare the retained law. Current consumption independently matches the caller's current full source/design recipe. Historical replay alone grants no caller-current scientific authority.",
     "The ScientificTarget world-source port additionally checks complete source-codebook world semantics, source population, unit, outcome and terminal aggregation. Longitudinal physical arm dictionaries must generate the exact target schedule. This port admits randomized, finite-state and full-history continuous longitudinal world means; other native targets retain their own target kind instead of receiving an invalid world-mean cast.",
-    "A contrast of a compiled native design is read as an interval through NativeJointDesignResult::contrast_interval_reading (capability `joint_response.interval_readings`): Student-t with a leverage-corrected variance and Satterthwaite degrees of freedom for whole-program randomization (the bias-reduced linearization of Bell and McCaffrey under a working variance proportional to the squared population weight, reducing to the n/(n-1) sandwich on n-1 degrees of freedom with equal weights), the normal interval of the joint covariance for the other frequentist moment laws, the projection of the joint conformal rectangle, the retained Wald interval of the complier ratio, and the equal-tailed interval of aligned posterior draws. The reading derives its calibration key from the result and is labelled calibrated only inside the conditions measured by crates/antecedent/tests/joint_response_calibration.rs; the designs that harness does not measure (adaptive and static regimes, excursions, cluster and matched-pair decision experiments, the exact switchback randomization test) keep no coverage record. Known-truth and posterior reference checks are not coverage. The capability inventory includes every promised design and records unfinished implementation obligations explicitly."
+    "A contrast of a compiled native design is read as an interval through NativeJointDesignResult::contrast_interval_reading (capability `joint_response.interval_readings`): Student-t with a leverage-corrected variance and Satterthwaite degrees of freedom for whole-program randomization (the bias-reduced linearization of Bell and McCaffrey under a working variance proportional to the squared population weight, reducing to the n/(n-1) sandwich on n-1 degrees of freedom with equal weights), the normal interval of the joint covariance for the other frequentist moment laws, the projection of the joint conformal rectangle, the retained Wald interval of the complier ratio, and the equal-tailed interval of aligned posterior draws. The reading derives its calibration key from the result and is labelled calibrated only inside the conditions measured by crates/antecedent/tests/joint_response_measurement.rs; the designs that harness does not measure (adaptive and static regimes, excursions, cluster and matched-pair decision experiments, the exact switchback randomization test) keep no coverage record. Known-truth and posterior reference checks are not coverage. The capability inventory includes every promised design and records unfinished implementation obligations explicitly."
    ],
-   "digest": "8cb041f3ef3f983614f705198f7fe6275a51991e2b7265e4f7aad67ef78782d9",
+   "digest": "5ca3f7eadcae7071aa4b19df505c030e7064313346003dad85c77198ed4a1f93",
    "id": "estimate.joint_design",
    "review": "none",
    "scope_limits": [
@@ -8110,7 +8110,7 @@
     "A weak first stage (the corrected treatment discontinuity or kink within 1.96 HC0 standard errors of zero) is refused; the normal interval is not a weak-instrument-robust set. The 0.975 normal interval and the retained support gate are repository support policy established by the coverage simulations, not a result of the cited papers.",
     "Continuity of conditional means (fuzzy jump) or of the derivative of the running-variable trend (kink) and monotone compliance are declared assumptions, not tested."
    ],
-   "digest": "6b1e67f91280a3faaab405ab063e8fcb3e313a1a3c4cea4fccffaf63cbbdba13",
+   "digest": "f8e751f51a392135334a6dd821514efe376fc3a213ddac296c9bb10f938dff8e",
    "id": "estimate.local_polynomial_ratio",
    "review": "none",
    "scope_limits": [],
@@ -8171,7 +8171,7 @@
     "Dependence beyond a first-order autoregression is carried only within a block: a strongly persistent higher-order error is outside what the model reproduces. A first stage close to zero makes the ratio interval unreliable even when the 1.96 screen passes. Both are declared conditions of the supported rows, not properties the estimator verifies.",
     "Continuity at the cutoff, no concurrent discontinuity at the cutoff date, exclusion and monotone compliance are declared assumptions, not tested."
    ],
-   "digest": "4e42b8cbb686923ee0dbc45f283367093e03055882a43fe9507740b1a03ac65f",
+   "digest": "3a44b91a514244b708cad98eebf274e6f3c594b2bb1f8a80fa376cee474adf5b",
    "id": "estimate.local_ratio_design",
    "review": "none",
    "scope_limits": [],
@@ -8276,7 +8276,7 @@
     "The fitted two-decision construction integrates a binary pre-treatment baseline with no evolving covariates or censoring. It learns conditional cell means under the fixed schedule and resamples whole subjects within the declared fold partitions. Internal evaluation excludes the fitted subject fold; external training uses a declared independent partition and standardizes to the other partition.",
     "This is not the marginal structural model and not the sequential doubly robust score."
    ],
-   "digest": "a96c0331d9989db63b8f0847e203c7f0043240164d2bc4c46094e7b33986c1d9",
+   "digest": "7a05eaa51ec3cb90241432e831fdce238c04f89a3a814590b492842e43e71e44",
    "id": "estimate.longitudinal.g_formula_regime",
    "review": "none",
    "scope_limits": [],
@@ -8358,7 +8358,7 @@
     "The pointwise normal interval is conditional on that declared Q law. Two-, three-, and four-period intervals have separate support rows. The four-period row requires a common action schedule and larger observed and matching cohorts.",
     "The g-formula route and the marginal structural model do not share this variance."
    ],
-   "digest": "86bdbe9ce0c206cf5c02cc13806b3205d4900047ae6b678889f32355cfd0c1db",
+   "digest": "31d416cae1b6e703e61bc220a6d4e1c9998b300f4c4cfc378ab06f0d6b16e63e",
    "id": "estimate.longitudinal.sequential_dr_regime",
    "review": "none",
    "scope_limits": [],
@@ -8592,7 +8592,7 @@
     "The prior has fixed strength per fold, not growing with n; consistency follows from the propensity (double robustness), and the prior is claimed to shape efficiency only. The influence-function standard error is that of the unregularized score and does not account for prior-induced bias.",
     "Partially linear DML does not carry the prior and refuses."
    ],
-   "digest": "2cfe876541d30b0a3a485f602051fd99c2b7a8b55d8f5f16152292a0b719e484",
+   "digest": "6127242ac8e238aef62dddb58600a7a58e4e343fabfca4398c3e33463cdff973",
    "id": "estimate.outcome_nuisance_prior",
    "review": "none",
    "scope_limits": [],
@@ -8659,7 +8659,7 @@
     "The pointwise 95% interval is estimate +/- the 0.975 normal quantile times the standard error, published only with at least 30 independent clusters per arm (per group-by-period cell for the repeated cross-section; 24 treated and 24 control clusters and 48 in all for each post-adoption event-time contrast). That cluster gate and the normal reference are repository support policy established by the coverage simulations, not a result of the cited papers.",
     "Parallel untreated trends and no anticipation are declared assumptions; two periods cannot test them, and the staggered pre-adoption contrasts are descriptive only."
    ],
-   "digest": "be3595bf20d5d3459bddf051120197b8addc7f255de05cda011f6cea27ad83ad",
+   "digest": "43999be48230e30b2b22786b8f837a8552ffad974aef6767354dd18eb4425e9c",
    "id": "estimate.panel_did_cluster_scores",
    "review": "none",
    "scope_limits": [],
@@ -9340,9 +9340,9 @@
     "The interval is published in place of the normal HC0 or Neyman interval only where that interval is unsupported: fewer than 30 observed or 40 expected rows in an arm for the ANCOVA, fewer than 30 observed rows in an arm for the complete randomization. It needs at least 2 rows in each arm, at least 100 rows in all, positive variance, and no row of leverage 1. Its coverage is the repository's calibration evidence at 20 treated rows of 150 to 600, not a theorem of the cited papers, which justify the Student reference by a Satterthwaite approximation under homoskedastic errors and by simulation.",
     "The construction is an uncalibrated candidate until a coverage record covers it: its calibration key carries the HC2 standard-error kind, which no normal interval shares."
    ],
-   "digest": "00c679ec2b98ebbae955917a1d9f4d2d3ff2eb1e3ba4845925e43c3f1d3aab37",
+   "digest": "9b7573557bb7eba24fcb24420e34f7bf1a342ddcc9e7e9f38d97f053eed41544",
    "id": "estimate.randomized.small_arm_interval",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the interval's coverage, the 100-row route floor, or the Student quantile function beyond the values it returns here"
    ],
@@ -9855,7 +9855,7 @@
     "Every grid window [a - h, a + h] must lie inside the declared dose support (no boundary kernels); extrapolative points are refused.",
     "The two IID designs of the learned-trial cells (TrialSampling::NestedCohort, TrialSampling::IndependentSamples) are the only sampling semantics."
    ],
-   "digest": "41332ee4c36f40837dda0d0e42ec0bffc7df8acc65c51b3472f8b329cb07ecaa",
+   "digest": "e736a6de2579a23498623c812dc060eb786ecd6740df275fe5fdc5ee86cf22c5",
    "id": "estimate.smoothed_dose",
    "review": "none",
    "scope_limits": [
@@ -9909,7 +9909,7 @@
     "A whole-subject resample within each randomized arm keeps entry, exit, event cause and supplied censoring probabilities together. The 95th percentile of the supremum of centered curve differences determines the simultaneous band on the observed grid.",
     "The four calibration measurements use distinct endpoint and censoring coordinates and score whole-grid coverage jointly under a fixed simulation. This method record documents the construction and its independent references. The measured records establish the calibrated scope."
    ],
-   "digest": "a6c98c6dd13def6b32345554a2dc2551099856d986603d4c3c6d90391d44e041",
+   "digest": "7c116c1272e611317dafc04a5be042bf4c0d239f6ab31e0115dc2adc630a2636",
    "id": "estimate.survival.delayed_entry_bands",
    "review": "none",
    "scope_limits": [],
@@ -9980,7 +9980,7 @@
     "The reverse product-limit censoring fit uses entry-aware risk sets in each arm and joint baseline history. Event exits precede censoring exits at a tied time. Weighted curve estimates within each entry history are standardized using a prespecified distribution for the randomized population before entry.",
     "Each arm-stratified whole-subject bootstrap refits the censoring learner on the same resampled subjects used for estimation. The distinct calibration design scores the standardized survival contrast at every knot. The calibration record establishes the measured scope."
    ],
-   "digest": "1c012835497a3a15f6db05cc428c9d2f692682cba7587fc7b993f40eefccd4be",
+   "digest": "1b24067b3426ac3c300590abb1dd993e75b105e98a9e2ae32d4a2225e1b22ddd",
    "id": "estimate.survival.standardized_conditional_band",
    "review": "none",
    "scope_limits": [],
@@ -10037,7 +10037,7 @@
     "Offline check of the placebo interval (numpy replica, 1,500 panels per size, three adoptions among exchangeable units): 0.946 at 15 and at 20 never-treated donors, with a placebo standard error about 5% above the estimator's spread and a normal quantile that ignores the error of that standard error.",
     "The convex-donor counterfactual, donors unaffected by the intervention and exchangeability of the untreated errors (over time for the conformal sets, across units for the placebo variance) are declared assumptions."
    ],
-   "digest": "1b12e7b4709768192f97ee4b84631f190b578c83db6a3089f2d9043902193d84",
+   "digest": "6914535538005e8540e8ee7c794e0b7d761125430e94e1b89f2e4f8ab51773e1",
    "id": "estimate.synthetic_rollout",
    "review": "none",
    "scope_limits": [],
@@ -10436,7 +10436,7 @@
     "Each allocated record retains its original DGP, seed protocol, sample-size grid, scored counts, role and decision semantics. No unweighted record is borrowed by a weighted population and no normal record is borrowed by a Student or population-linear Gaussian construction.",
     "Point-route records retain ownership of input validation, declared target populations and their typed refusals. Cancellation is observed by those upstream executions; the endpoint selector itself is constant-work arithmetic on an existing estimate."
    ],
-   "digest": "b560d1962941a50ff8fa5bb9a23ea8bf0195916b7131be2857584b4f91544680",
+   "digest": "b086eea827fc4dd0e90f8f08c9ead1f93526ec69ae080133e234cb831f0e7b8f",
    "id": "estimate.uncertainty",
    "review": "none",
    "scope_limits": [],
@@ -10502,7 +10502,7 @@
     "Overlap is gated by the Kish effective sample size and fraction floors and a per-arm weighted overlap gate; the thresholds are repository defaults, not taken from a cited source.",
     "No coverage claim is inherited from the cited papers; coverage under a far-from-rows target is checked only as refusal."
    ],
-   "digest": "4ae982f3e763ff280d3124fa80cdcdf83f9294ada5ee73a9e13a58cdd9afbcda",
+   "digest": "cd4ce62f5a3c94b5ad1e03356060c2a6b38303982a5d33dc6a8d6a3fd9dcfa47",
    "id": "estimate.weighted_target_effect",
    "review": "none",
    "scope_limits": [],
@@ -10652,7 +10652,7 @@
     "The Hartung-Knapp-Sidik-Jonkman variance is the modified form: the weighted residual spread q = sum w_i (y_i - mu)^2 / (k - 1) is floored at 1 before it multiplies the model variance 1 / sum w_i, so the interval is never narrower than the random-effects model interval.",
     "Implements the Wald z interval of the fixed-effect pooled mean and the Hartung-Knapp-Sidik-Jonkman t interval of the random-effects mean in the facade; each is reported with the calibration status of the coverage record of the whole method that attests it, or annotated not measured when none does. HKSJ publication is restricted to the baseline-family measured counts 20/25/30; historical strong-family 5/15 candidates and identities remain replayable without widening that publication scope."
    ],
-   "digest": "a37687f30033dc86d2b3d31f35475043139624cae5775ee77a856cf56a15ffb0",
+   "digest": "c3df384173d41082025eb2b91a9b51d08c8cbffb30bb07666f95bf7754575fcd",
    "id": "evidence_ledger.pooled_interval",
    "review": "none",
    "scope_limits": [
@@ -10858,9 +10858,9 @@
    "deviations": [
     "Refits are predictive inputs to independent conditional future paths. A future count exchangeable with the path counts has a uniform tie-randomized rank among them (the smoothed conformal rank). Each count enters with the share of its tied rank positions inside the central 0.05 to 0.95 band, counts wholly inside always and the boundary counts by one seeded uniform draw shared by both ends, so the discrete central 90 percent count interval covers with probability 0.90 instead of the at-least-0.90 of inclusive nearest-rank quantiles. An inclusive interval cannot be empty: when the draw keeps no count, possible only when no count lies wholly inside the band, the count with the largest share is reported, which only adds coverage.",
     "The prospective calibration test generates training and future count truth with an independently implemented branching-cluster model. A failed fit or refit counts against coverage.",
-    "The candidate is available under the calibration-internal feature before release support is earned. Publication requires a current matching coverage slot and separate release support."
+    "The candidate is available under the measurement-internal feature before release support is earned. Publication requires a current matching coverage slot and separate release support."
    ],
-   "digest": "370e083098ef532837e7836621c9bd4d945cd2a6694a8461cf43d957274b7cae",
+   "digest": "3bc4e695a8bac2d23a7b541276758f5c8783df155a8a677adb7b27eb569a6d55",
    "id": "forecast.event_count_interval",
    "review": "none",
    "scope_limits": [],
@@ -10890,7 +10890,7 @@
     "A conditional world response is driven by exogenous, paired arrivals through drift inputs. A separate half-step recorder preserves the established SDE execution lane and its item fingerprints. Grid maxima and indicators have discrete observation semantics.",
     "Future-study integration enumerates the binary signal on finite weighted simulated continuations. Actual updates use the conditional timestamp likelihood over a disjoint window and retain event excitation across the cutoff."
    ],
-   "digest": "c44a52d66149ce9c7c36385a2e31a562e4ba353e9023391a7d3ab1747bdf98ec",
+   "digest": "d5f29c6b3e4ec128f434afee93eff5c690a4d76aaa9444b57f9f762ac1496ec4",
    "id": "forecast.event_process",
    "review": "none",
    "scope_limits": [],
@@ -11268,7 +11268,7 @@
     "The V3 prior-predictive candidate draws one treatment effect from Uniform(-1,1) per independently generated dataset; its reported coverage is averaged under that declared distribution, not uniform or pointwise.",
     "The measured route is calibrated only where a current attesting coverage record covers the reported construction and row count. Independent scientific review and whole-procedure measurement remain pending; no review or calibration record is asserted."
    ],
-   "digest": "7f3d7b32b825ef82fc307383a9083b99a676b9e2f9d4684a23abcee2c47bd0e1",
+   "digest": "24340b33b53aad8aabc06ce7f9be36ecde3e5fd43a342ca9b8cf34c153fa8876",
    "id": "graph_imputation.compiled_candidate",
    "review": "none",
    "scope_limits": [],
@@ -12964,9 +12964,9 @@
     "A declared model's posterior probability is an exact number with no sampling distribution; its interval and calibration statements stay closed with not_supported (observation_query.declared_model_has_no_sampling_interval, observation_query.calibrated_probability_closed).",
     "For tables fitted to counts the interval is the equal-tailed posterior quantile interval of P(target | evidence) by Monte Carlo over independent Dirichlet posteriors with exact enumeration of each draw, reported only as a measured scalar bound to a currently attesting coverage record of the whole method (fit, condition, query)."
    ],
-   "digest": "56f4406fd66390b8cecced510a0af7449a1114702852b6a46e52dbee710926ec",
+   "digest": "d98c448d9cd574a87653af3cba1246c1660930e264a0759eb499ab584afb99a5",
    "id": "observation_query.calibrated_probability",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the coverage records, the calibration basis or draw-class machinery, the facade that binds the interval to a measured coverage record, or the claim that the interval covers the true conditional probability (a measured property of the whole route)"
    ],
@@ -13321,9 +13321,9 @@
    "deviations": [
     "Publishes the Student-t interval of one predictor's expected score (or expected difference) only for a held-out or unfitted predictor under a declared iid, serial or cluster dependence, and reports it with a calibration status that states whether a current attesting coverage record measured the construction (not measured when none did). An unscoped request refuses with quantity_semantics_mismatch."
    ],
-   "digest": "d9f3b5d35e3272a9c046f45b1d9efd8cc3b9d92e6b737aaf0a966060119a8561",
+   "digest": "da0f90c4cd2864c76f15af0e0c6c58c4a8599c625637fd0d20f4914bbeb98fce",
    "id": "predictive_assessment.score_interval",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the coverage-record resolution that annotates the interval's calibration (expected_score_interval), of the score computations (separately checked), or of the Student-t quantile routine beyond its use here"
    ],
@@ -14112,10 +14112,10 @@
   },
   {
    "deviations": [
-    "Original checked preparation and original conjugate Gaussian/basis engine issue the actual posterior. Retention and summary never create new draws. A changed likelihood/configuration invalidates numerical state while compatible causal proof is retained. Source transfer is admitted only through a bounded capsule embedding source raw data, checked source graph/query/configuration and original posterior artifact: fresh verification reruns the source posterior and compares its complete artifact before the target uses it. Known same-content source/target likelihood is refused before work; absence of partial overlap identifiers cannot establish independence. Selected joint transport remains a separate calibration-internal candidate, not a public calibrated transport support.",
+    "Original checked preparation and original conjugate Gaussian/basis engine issue the actual posterior. Retention and summary never create new draws. A changed likelihood/configuration invalidates numerical state while compatible causal proof is retained. Source transfer is admitted only through a bounded capsule embedding source raw data, checked source graph/query/configuration and original posterior artifact: fresh verification reruns the source posterior and compares its complete artifact before the target uses it. Known same-content source/target likelihood is refused before work; absence of partial overlap identifiers cannot establish independence. Selected joint transport remains a separate measurement-internal candidate, not a public calibrated transport support.",
     "Retention is original engineering over existing identified/numerical engines; no imported estimator theorem or coverage guarantee is asserted. Whole-method measurement and public inference activation remain separate gates."
    ],
-   "digest": "0980acb8081afa2fbf6a8aaff772948b208fef2507f4fe7fa9dde6cebb094d8c",
+   "digest": "0e97a3930bc4acad9b652b0450641495f184451ab2dbb8b0f2001e43b90cc711",
    "id": "recalculation.bayesian",
    "review": "none",
    "scope_limits": [
@@ -14317,7 +14317,7 @@
     "Retention is original engineering over existing identified/numerical engines; no imported estimator theorem or coverage guarantee is asserted. Whole-method measurement and public inference activation remain separate gates.",
     "Normal measured envelope is distinct from the original not-measured source candidate. Original method execution is independently replayed, every named scalar uses its actual native basis and current attesting record, and exact method/prior/design guards refuse adjacent protocols. Whole-method candidate measurements completed at5c76724f; final changed-surface evidence and installed normal-wheel acceptance remain release prerequisites. No general-model or simultaneous interval guarantee is inherited."
    ],
-   "digest": "2e4425e678483280fa2d0dc9db75841e4e15c261a36975c386ca0d8357a9e5fe",
+   "digest": "0f9b6f6eddffef3b6ac9ec6b7001122191a4d58a5226a8a15c493eeaf31d1cc6",
    "id": "recalculation.temporal",
    "review": "none",
    "scope_limits": [],
@@ -14381,9 +14381,9 @@
     "Corrected BCa whole-method calibration completed at5c76724f; current main-source replay independently validates the nonnumerical scientific-identity projection and attestation. The normal producer supports only the recovered_effect95 scalar under the exact unweighted independent-row B2000 protocol. Original source candidate intervals remain not measured; retired failed percentile evidence remains historical.",
     "Normal measured envelope is distinct from the original not-measured source candidate. Original method execution is independently replayed, every named scalar uses its actual native basis and current attesting record, and exact method/prior/design guards refuse adjacent protocols. Whole-method candidate measurements completed at5c76724f; current main-source replay and attestation pass, and scoped installed normal-wheel producer/independent consumer acceptance passes. No general-model or simultaneous interval guarantee is inherited."
    ],
-   "digest": "ffb81f5b61e907af9ba6fb50f14878a5534d2821761fcef4feeda199f8c7bffa",
+   "digest": "fc80a35ccf451e4c134daf26d76fe361eeced7ccb3aea8831366a697c487637a",
    "id": "recovery.sampled_observation",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the seeded resampling stream and the selection digests (checked by golden vectors in recovery_sampled"
    ],
@@ -14458,7 +14458,7 @@
     "Publication matches the declared shared or independent data-generating law, exactly 399 refits, the specific sample size measured and a current calibration record. A threshold decision preserves the interval reading and source calibration reference; it has no separately measured decision calibration.",
     "The numerical artifact binds declarations, source data, method, seed and result. Current coverage metadata is resolved during replay and its revision is excluded from numerical equality. A missing or stale current coverage record still refuses confidence-interval publication."
    ],
-   "digest": "3a79ce6d21d0ff32435579aa5e24f45a0d3a9f894974bc3ca29a5dbd2edab661",
+   "digest": "dba1e8dd7ca67ec8e9f1ed5cf91cec8c4b7edb379fa0b5ae4794000a650791d0",
    "id": "scientific_bridge.distribution_bridges",
    "review": "none",
    "scope_limits": [],
@@ -14495,9 +14495,9 @@
     "The interval of a bridged value carries the source claim's declared standard error (supplied with the claim) through the mapping together with the mapping's own estimation uncertainty: the prediction error of the trial-level line (Student-t, k - 2 degrees of freedom, validation effects treated as exact points) and the delta-method variance of the correction from the declared rate variances. It is reported for every valid construction with a calibration slot that states whether a current attesting coverage record measured it (not measured when none did); an identity or declared affine map is an exact transform of the declared source interval.",
     "No posterior or joint law is produced, and an unscoped request (route_not_supported), an interval with no source standard error (required_option_missing) and an invalid construction (a degenerate line, a non-invertible correction, a level outside (0, 1)) are refused."
    ],
-   "digest": "e69eb1306142f4e5ee5073313d1b94e6ca10b741ed7a29f4c1e072084765e84a",
+   "digest": "d80c690b49b9499713949bdff580056d60f2c6607ec9ecaf2e4e115483175d5d",
    "id": "scientific_bridge.interval",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the coverage-record support (calibration_slot), which annotates the interval's calibration and is a table lookup of measured coverage, and not the coverage of any interval"
    ],
@@ -14666,9 +14666,9 @@
     "The public interval is the conservative endpoint percentile bootstrap of the joint range: the lower endpoint is a percentile of the replicate minima and the upper endpoint is a percentile of the replicate maxima. An exact supplied law has no sampling uncertainty and withholds.",
     "The version 3 range artifact still refuses a forged sampling interval. The interval is returned by the interval route."
    ],
-   "digest": "f64fbd7190c4c3f9f591f47077a70720c5ebbe6b993ae52da5baf4d46a632c7a",
+   "digest": "43887675aae07ecc8e96a6d0b06816d383b96337bf3c70cab6095c90944961a8",
    "id": "sensitivity.joint_uncertainty",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the range evaluator's frontier and tipping outputs, the artifact wire or the facade lifecycle"
    ],
@@ -14682,7 +14682,7 @@
     "A bootstrap replicate estimates treatment probabilities, the intermediate history distribution, response fractions and recorded-outcome means from the same resampled subjects. The supremum of the absolute affine error surface is attained at a corner. Project the common radius onto both extrema and compare the resulting interval to the prespecified threshold.",
     "The advertised simultaneous level is nominal. The independently simulated experiment scores both the joint extrema and the entire region in one design. Broader calibration is unmeasured."
    ],
-   "digest": "24cd1c6390307bbf778b1bf607134797ae674b1cb1a7427799082f82d1f0a99f",
+   "digest": "29a8187e3b8850c6f3076f9a78ea5c8266af1bec310aa36d99eebde065ae60c4",
    "id": "sensitivity.longitudinal_joint",
    "review": "none",
    "scope_limits": [],
@@ -14843,11 +14843,11 @@
    "deviations": [
     "The estimand is the contrast of the arms' full-population mean outcomes under a randomized or ignorable assignment held fixed. The difference in means is closed form; regression adjustment, inverse-propensity weighting and augmented weighting are re-run at every grid point on a table completed by the departure (imputation from the arm outcome regression plus the shift, or plus the tilted-weight mean residual). An estimator with no completed-table form is refused (mnar_sensitivity.unsupported_estimator).",
     "The selection model is evaluated on the empirical observed outcome law of each arm, so the tilt is bounded by the observed outcome range for every finite parameter; it is not a parametric outcome model. The conditional sampling variance of the difference in means is the delta-method variance with the observed-fraction term; an adjusted estimator's is a seeded bootstrap that resamples units within arm and repeats the imputation fit. Both are conditional on the parameter value and exclude uncertainty in the choice of departure model.",
-    "Claim policy: the supported claim is an assumption range over the declared departure, never a confidence interval and never empirically established; the departure is recorded as an untestable assumption. The public per-point sampling interval and interval-derived tipping are withheld (not_supported / mnar_sensitivity.sampling_interval_not_supported); a requested composition with the range also refuses. A fixed-shift delta-method candidate is available only behind calibration-internal and its calibration remains not measured.",
+    "Claim policy: the supported claim is an assumption range over the declared departure, never a confidence interval and never empirically established; the departure is recorded as an untestable assumption. The public per-point sampling interval and interval-derived tipping are withheld (not_supported / mnar_sensitivity.sampling_interval_not_supported); a requested composition with the range also refuses. A fixed-shift delta-method candidate is available only behind measurement-internal and its calibration remains not measured.",
     "Tipping points are found by scanning each grid cell at eight interior points and bisecting the continuous effect function inside the first cell where a conclusion differs from its missing-at-random value, separately on each side of MAR; the interval conclusion of an adjusted estimator is scanned on the declared grid only. The bracket is certified against the floating-point evaluation.",
     "Scope is a binary 0/1 treatment with no missing entry and an outcome with missing entries, at most 67108864 rows, 64 covariates, 4096 grid points, 5000 bootstrap replicates and 64 declared decisions; the parameter range must be finite, contain zero and stay within 1e12 (shift) or 1e3 (tilt)."
    ],
-   "digest": "9d7a8ea8dace4a86315fc9450cd255b2fff454df21b53dc093588582af2d5427",
+   "digest": "5e44eb12973dc98f9f81c71a14f012cc0554b9a41e42b46d9219782f4512a157",
    "id": "sensitivity.missing_outcome_departure",
    "review": "none",
    "scope_limits": [
@@ -15245,10 +15245,10 @@
     "No consistency or coverage theorem is derived or inherited for this functional. Retired percentile/basic response measurements at 623f16dd failed at 64 checked units and 200 balanced units (rechecks1873/2000,1867/2000,1861/2000,1857/2000;zero skips). Passing paired-effect methods are retained separately. The engine retains the legacy dependence_preserving_calibration_not_measured claim tag. The current unit calibration lookup supplies its evidence annotation, and the measured envelope independently checks the exact guarded construction before publication. Historical candidate artifacts supply no current measurement. The corrected construction passed its own complete5c76724f grid measurement; final changed-surface attestation remains required.",
     "Failed replicates (an estimator unsupported on the resample) are counted and dropped up to a bounded fraction, then the interval refuses; fewer than the minimum number of repeated units (default 20, never below 2) refuses as too_few_clusters.",
     "The internal replay artifact embeds the full unit panel and every replicate (whole-unit replicate id, unit-selection digest, re-estimated point), so a consumer re-runs the whole resampling and rejects a changed unit, time id, value or snapshot even when resealed. Studentized replay also binds original unit-score variance, aligned replicate standard errors and pivots; valid checked paired-effect percentile/basic records omit that optional field; retired response methods have no runtime path. Digests are non-cryptographic fingerprints.",
-    "The new calibration-internal retained-family adapter executes actual raw-source preparation and its original numerical engine. Actual successful solve/draw or source factor/program/whole-unit work is observed. Independent source replay binds complete raw evidence and graph/program; compatible summaries retain state without new fitting. These acceptance fixtures do not measure coverage or activate the public inference route.",
+    "The new measurement-internal retained-family adapter executes actual raw-source preparation and its original numerical engine. Actual successful solve/draw or source factor/program/whole-unit work is observed. Independent source replay binds complete raw evidence and graph/program; compatible summaries retain state without new fitting. These acceptance fixtures do not measure coverage or activate the public inference route.",
     "Normal measured envelope is distinct from the original not-measured source candidate. Original method execution is independently replayed, every named scalar uses its actual native basis and current attesting record, and exact method/prior/design guards refuse adjacent protocols. Whole-method candidate measurements completed at5c76724f; final changed-surface evidence and installed normal-wheel acceptance remain release prerequisites. No general-model or simultaneous interval guarantee is inherited."
    ],
-   "digest": "14c61ff8da6cf4f104a85f5dbf6598ccd1e642d07f959c6075b5403de08a936a",
+   "digest": "d447108f18d211feb67315d0e513a17d6e93dcdb2526c5d4ea384dda2de340a3",
    "id": "temporal.dependent_interval",
    "review": "none",
    "scope_limits": [
@@ -15276,9 +15276,9 @@
     "Per-contrast p-values are two-sided normal (erfc) for the declared family (all pairs or against a reference) and Holm-adjusted over that family at a fixed level alpha supplied by the caller; the Holm adjustment controls the family-wise error only under the usual normal-approximation assumptions and is not claimed to do so here beyond them.",
     "Partitions are sorted by label before any arithmetic, so the result is invariant to input order; the covariance must be a declared, symmetric, positive-definite k x k matrix whose diagonal equals the squared standard errors, otherwise the test is refused rather than assuming independence."
    ],
-   "digest": "1fa256d43aac0003c334eda50bbddeb44bbe38c3e00892a7f77e18ecff6bbbd8",
+   "digest": "652aaaaac1a91e93fb48c9d57dd925f454d6e4584c505b6b77101078ea4b2d02",
    "id": "temporal.effect_constancy",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the null's Type I error or power (not_measured), of non-normal or small-sample behaviour, of the estimand-identity and support refusals beyond their existing tests, or of how the input estimates are produced"
    ],
@@ -15801,10 +15801,10 @@
     "Overlap is checked against estimated nearest-neighbour source support, not a density-ratio bound.",
     "Sources must be independent samples with disjoint units; dependent or unknown sampling refuses. Prior mass never changes structural identification, which is the supplied certificate.",
     "Historical source candidate artifacts retain not-measured standing. Whole-method calibration completed at5c76724f for the frozen scoped construction; the separate normal measured envelope requires current scalar records and exact original source replay. Current main-source replay, reviewed nonnumerical equivalence and attestation pass; exact scoped normal-wheel producer and fresh consumer acceptance pass.",
-    "The new calibration-internal retained-family adapter executes actual raw-source preparation and its original numerical engine. Actual successful solve/draw or source factor/program/whole-unit work is observed. Independent source replay binds complete raw evidence and graph/program; compatible summaries retain state without new fitting. These acceptance fixtures do not measure coverage or activate the public inference route.",
+    "The new measurement-internal retained-family adapter executes actual raw-source preparation and its original numerical engine. Actual successful solve/draw or source factor/program/whole-unit work is observed. Independent source replay binds complete raw evidence and graph/program; compatible summaries retain state without new fitting. These acceptance fixtures do not measure coverage or activate the public inference route.",
     "Normal measured envelope is distinct from the original not-measured source candidate. Original method execution is independently replayed, every named scalar uses its actual native basis and current attesting record, and exact method/prior/design guards refuse adjacent protocols. Whole-method candidate measurements completed at5c76724f; current main-source replay and attestation pass, and scoped installed normal-wheel producer/independent consumer acceptance passes. No general-model or simultaneous interval guarantee is inherited."
    ],
-   "digest": "f1a01e72f4497bdd64c0e0d63068c542c0384c26ded82a331f42ecdd94ad9b8a",
+   "digest": "1639e8b499962465af9bd52e840e94618eaadcea4ea94f1953edce6aa8683f57",
    "id": "transport.joint_bayesian",
    "review": "none",
    "scope_limits": [
@@ -15819,7 +15819,7 @@
     "The predictive route draws the target covariate row uniformly from the empirical target frame for each posterior draw, so covariate sampling error of the frame is not propagated.",
     "Known noise variance, independent sources with disjoint units and a randomized binary treatment under a supplied structural certificate: the limits of the posterior engine carry over, and no coverage or decision reliability is measured (calibration is reported as not_measured)."
    ],
-   "digest": "26b3a9f6bba7ecfd74c53b8c1a50e645f5eaa56006f6a7cb7ada228f9f392999",
+   "digest": "6adb1ef1556c3547a5b7fc4dd0539a9f3997f5cfd2a0e2e1b0189b5e5537e743",
    "id": "transport.joint_transport_decision",
    "review": "none",
    "scope_limits": [],
@@ -16217,7 +16217,7 @@
     "Uses a declared learner to fit a coherent finite categorical joint. Empirical conditioning support remains checked. The saturated logistic fixture does not establish accuracy for every learner or extrapolation.",
     "Standalone Rust publication boundary: crates/antecedent/src/analysis/statistical/estimation.rs."
    ],
-   "digest": "3bf53bf3067c440ae8de5b8369bb41a538cc60f5ea9e4c2b59247e9de51cb8d0",
+   "digest": "0023f8902eb20e5baf7de5eafe0e34b92c067cf949ec046f48c52792f0960657",
    "id": "transport.statistical_learned_categorical",
    "review": "none",
    "scope_limits": [],
@@ -16341,7 +16341,7 @@
     "The continuous chain is limited to an observed DAG with independent structural errors, linear conditional means fitted by ordinary least squares on randomized source units, no unmeasured mediator or outcome confounding, invariant source-to-target mechanisms and positivity in both worlds; none of these is checked beyond edge membership and topological order, and its interval is a paired arm-stratified bootstrap reported as not_measured.",
     "Point-only outside the continuous chain: no sampling interval is published for the exact route, and no general continuous longitudinal functional is represented."
    ],
-   "digest": "d6e9601389e8d45cc886eeb01612936418e548085f6621dcc267cd99b5ac4e51",
+   "digest": "e82fd969cb1bd52b20ee96f2bc523a86443d293327bd0dd9ed8da9d3968662a0",
    "id": "transport.temporal_path_specific",
    "review": "none",
    "scope_limits": [],
@@ -16381,7 +16381,7 @@
     "The two potential outcomes of a predictive draw are independent given the Dirichlet mass by explicit declaration (compilation refuses without it); the trial does not identify that cross-world law.",
     "No interval coverage and no decision reliability is measured (calibration is reported as not_measured)."
    ],
-   "digest": "66e5e5c28ea569ff9602d3ed52c267034f4b823e36f8203b0bba78a5d321c88f",
+   "digest": "be8c962e5c834a0acfb21af8d6e94e593af8c30dcfd0fefd733d68c4037e50e1",
    "id": "transport.trial_ipw_decision",
    "review": "none",
    "scope_limits": [],

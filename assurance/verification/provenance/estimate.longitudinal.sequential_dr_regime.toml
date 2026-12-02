@@ -20,7 +20,7 @@ upstream_implementations_observed = []
 test_sources = [
  "crates/antecedent-stats/src/longitudinal_regime.rs",
  "crates/antecedent/tests/longitudinal_regime_route.rs",
- "crates/antecedent/tests/longitudinal_regime_calibration.rs (public four-decision coverage and publication)",
+ "crates/antecedent/tests/longitudinal_regime_measurement.rs (public four-decision coverage and publication)",
   "crates/antecedent-stats/tests/longitudinal_regime_reference.rs (exact rational IPW, g-formula and telescoped sequential doubly robust values on five histories)",
 ]
 
@@ -65,6 +65,6 @@ sha256 = "0140489df97bfaa0ac3548d37a529b0476f4c81826effa1696160bdf299b446f"
 
 [[method_review.artifacts]]
 role = "assertion"
-path = "crates/antecedent/tests/longitudinal_regime_calibration.rs"
+path = "crates/antecedent/tests/longitudinal_regime_measurement.rs"
 items = ["fn four_period_sequential_dr_coverage", "fn four_period_sequential_dr_coverage_and_publication"]
 sha256 = "132b43def2d529992d0f4d50c45aef2ff2a651d3b14aef6f64a7566684b76176"

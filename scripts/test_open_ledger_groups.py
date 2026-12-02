@@ -22,8 +22,8 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import calibration_groups as groups  # noqa: E402
-import calibration_status as status  # noqa: E402
+import measurement_groups as groups  # noqa: E402
+import measurement_status as status  # noqa: E402
 from _repo import REPO_ROOT, load_toml  # noqa: E402
 
 
@@ -96,7 +96,7 @@ class OwedSelectionTests(unittest.TestCase):
             load_records=lambda: [],
             split_group=lambda spec: tuple((spec.partition(": ")[0], spec.partition(": ")[2])),
         )
-        with patch.dict(sys.modules, {"calibration_status": facets}):
+        with patch.dict(sys.modules, {"measurement_status": facets}):
             selection = groups.select_owed(candidates)
         self.assertEqual([g.index for g in selection.groups], [1])
         self.assertEqual(selection.reasons[1], "1 open ledger row(s) with no record")
@@ -108,7 +108,7 @@ class ShippedLedgerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.rows = status.ledger_rows(REPO_ROOT)
-        cls.table = load_toml(REPO_ROOT / "assurance/measurement/calibration_groups.toml")["group"]
+        cls.table = load_toml(REPO_ROOT / "assurance/measurement/measurement_groups.toml")["group"]
 
     def test_a_row_no_group_is_named_for_is_surfaced_as_an_unwired_owed_item(self):
         unwired = {row["id"] for row in self.rows if not row["groups"]}
@@ -143,7 +143,7 @@ class ShippedLedgerTests(unittest.TestCase):
         self.assertEqual(problems, [])
 
     def test_the_posterior_coordinates_the_readiness_report_lists_have_a_graph_posterior_group(self):
-        groups_ = status.calibration_groups()
+        groups_ = status.measurement_groups()
         for key in status.not_measured_coordinates():
             candidates = status.candidate_groups(key, groups_)
             self.assertTrue(candidates, f"{' / '.join(key)}: no candidate group")

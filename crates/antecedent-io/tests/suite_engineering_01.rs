@@ -18,6 +18,8 @@ mod artifact_compat_recalc_receipt;
 mod bayesian_posterior_row_artifact;
 #[path = "categorical_treatment_artifact.rs"]
 mod categorical_treatment_artifact;
+#[path = "choice_inference_result_artifact.rs"]
+mod choice_inference_result_artifact;
 #[path = "choice_inference_result_artifact_engineering.rs"]
 mod choice_inference_result_artifact_engineering;
 #[path = "cohort_interval_artifact.rs"]
@@ -72,8 +74,8 @@ mod native_contract_identity;
 mod nested_markov_artifact;
 #[path = "nested_markov_bayesian_artifact.rs"]
 mod nested_markov_bayesian_artifact;
-#[path = "nested_markov_bayesian_calibration_engineering.rs"]
-mod nested_markov_bayesian_calibration_engineering;
+#[path = "nested_markov_bayesian_measurement_engineering.rs"]
+mod nested_markov_bayesian_measurement_engineering;
 #[path = "nonlinear_mediation_artifact.rs"]
 mod nonlinear_mediation_artifact;
 #[path = "period_refresh_summary_artifact.rs"]

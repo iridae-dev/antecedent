@@ -1256,7 +1256,7 @@ fn longitudinal_treatment_affected_history_executes_the_full_experiment_chain() 
 /// The native fit→bridge→update→decision chain on eight independent data sets: the terminal
 /// decision reads the updated law, the cheaper future study ranks first, and the artifacts
 /// replay. The coverage of the updated interval is measured in
-/// `joint_response_calibration.rs`.
+/// `joint_response_measurement.rs`.
 #[test]
 #[allow(
     clippy::map_unwrap_or,

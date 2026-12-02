@@ -20,7 +20,7 @@ upstream_implementations_observed = []
 
 test_sources = [
  "crates/antecedent-estimate/src/switchback.rs",
- "crates/antecedent-estimate/tests/switchback_calibration.rs",
+ "crates/antecedent-estimate/tests/switchback_measurement.rs",
  "crates/antecedent/tests/switchback_interval_route.rs",
 ]
 

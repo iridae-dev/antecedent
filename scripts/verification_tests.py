@@ -11,7 +11,7 @@ A Rust test is a verification test because it declares a unit or returns a unit'
   `scripts/evidence_links.py` from what the compiled routes wrote while the test ran)
   records the test returning a unit's result or declaring a unit.
 
-A calibration test (ignored as `calibration` or `timing`) is measurement, never
+A measurement test (ignored as `measurement` or `timing`) is measurement, never
 verification. No list of verification tests is written by hand; what the derivation
 cannot produce comes from the test source:
 
@@ -65,7 +65,7 @@ _WORD = re.compile(r"\b[A-Za-z_]\w*\b")
 _TEST_ATTR = re.compile(r"#\[\s*(?:tokio\s*::\s*)?test\s*(?:\(|\])")
 _IGNORE_REASON = re.compile(r'#\[\s*ignore\s*=\s*"([^"]*)"')
 _DECLARE = "evidence_unit!"
-MEASUREMENT_IGNORE = {"calibration", "timing"}
+MEASUREMENT_IGNORE = {"measurement", "timing"}
 CONFORMANCE = "assurance/verification/conformance/"
 
 

@@ -29,7 +29,7 @@ upstream_implementations_observed = []
 
 test_sources = [
  "crates/antecedent-estimate/tests/treatment_levels.rs (three-level simulated truth: closed-form full-population effect and a numerically integrated pairwise-subpopulation effect, independent of the estimators)",
- "crates/antecedent/tests/multilevel_interval_calibration.rs (ignored repeated-sampling design for the full-population interval on the confounded three-level simulation; plain tests pin the construction key and the withheld status)",
+ "crates/antecedent/tests/multilevel_interval_measurement.rs (ignored repeated-sampling design for the full-population interval on the confounded three-level simulation; plain tests pin the construction key and the withheld status)",
  "crates/antecedent-estimate/tests/generalized_propensity_aipw_reference.rs (fixed-fold 60-digit multinomial-logit propensities, per-level least-squares outcome models, propensity floor, level means and every pairwise contrast with the iid influence standard error; refusal of an undeclared level and of a trim)",
 ]
 

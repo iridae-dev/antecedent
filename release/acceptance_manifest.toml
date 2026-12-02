@@ -228,7 +228,7 @@ configuration = { participants = 600, arms = 2, missing_outcome_fraction = 0.15,
 expected = { kind = "replicated_interval", outputs = ["interval for the average effect", "row accounting"] }
 targets = { runtime_seconds = 60, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Missing-at-random weighting changes the variance construction so it earns its own record; 0.90 reporting follows the release rule. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5, min_power = 0.75 }
 dataset = { generator = "randomized_trial_with_attrition", seed = 2329479, n = 600, effect = 0.3, missing_mechanism = "mar_on_baseline", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/missing_outcome_calibration.rs::responder_weighted_mar_interval" }
+evidence = { status = "bound", test = "crates/antecedent/tests/missing_outcome_measurement.rs::responder_weighted_mar_interval" }
 
 [[case]]
 id = "did_missing_outcomes_preserve_panel_structure"
@@ -348,7 +348,7 @@ configuration = { levels = 3, participants = 3000 }
 expected = { kind = "replicated_interval", outputs = ["interval for the standardized contrast"] }
 targets = { runtime_seconds = 90, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Newly advertised standardization interval requires its own record. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "confounded_three_level_treatment", seed = 9224800, n = 3000, effects = [0.0, 0.4, 0.9], simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/multilevel_interval_calibration.rs::multilevel_generalized_propensity_interval" }
+evidence = { status = "bound", test = "crates/antecedent/tests/multilevel_interval_measurement.rs::multilevel_generalized_propensity_interval" }
 
 [[case]]
 id = "undeclared_multilevel_contrast_refused"
@@ -468,7 +468,7 @@ configuration = { participants = 2000, weights = "unequal_survey", kneighbors = 
 expected = { kind = "replicated_interval", outputs = ["weighted matching interval", "effective sample size"] }
 targets = { runtime_seconds = 120, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Weighted matching changes the variance construction and so earns a matching calibration record. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5, min_power = 0.75 }
 dataset = { generator = "survey_weighted_population", seed = 8513648, n = 2000, weight_cv = 0.8, effect = 0.4, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/weighted_interval_calibration.rs::weighted_matching_interval" }
+evidence = { status = "bound", test = "crates/antecedent/tests/weighted_interval_measurement.rs::weighted_matching_interval" }
 
 [[case]]
 id = "weighted_aipw_interval_calibrated"
@@ -478,7 +478,7 @@ configuration = { participants = 2000, weights = "unequal_survey", calibration_g
 expected = { kind = "replicated_interval", outputs = ["weighted AIPW interval", "effective sample size"] }
 targets = { runtime_seconds = 120, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Weighted influence-function variance is a new construction. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "survey_weighted_population", seed = 5262727, n = 2000, weight_cv = 0.8, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/weighted_interval_calibration.rs::weighted_aipw_interval" }
+evidence = { status = "bound", test = "crates/antecedent/tests/weighted_interval_measurement.rs::weighted_aipw_interval" }
 
 [[case]]
 id = "weighted_randomized_trial_interval_calibrated"
@@ -488,7 +488,7 @@ configuration = { participants = 600, weights = "unequal_survey" }
 expected = { kind = "replicated_interval", outputs = ["weighted randomized-trial interval"] }
 targets = { runtime_seconds = 60, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Applicable randomized interval claims need weighted records. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "survey_weighted_population", seed = 5251644, n = 600, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/weighted_interval_calibration.rs::weighted_randomized_itt_interval" }
+evidence = { status = "bound", test = "crates/antecedent/tests/weighted_interval_measurement.rs::weighted_randomized_itt_interval" }
 
 [[case]]
 id = "adaptive_procedure_executes_600_participants"
@@ -748,7 +748,7 @@ configuration = { participants = 600, arms = 4, responses_per_participant = 6, r
 expected = { kind = "replicated_interval", outputs = ["simultaneous coverage across looks and stopping", "widths, selection error, regret, stopping distribution, sample use published"] }
 targets = { runtime_seconds = 240, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 1.0, simultaneous_coverage_floor = 0.93, max_median_cs_halfwidth = 0.17, max_false_superiority_rate = 0.05, rationale = "Full-procedure simulation with batches; at 2,400 participants x 6 responses one replicate is bounded by the capacity case. Precision shrinks with participant-level information: half-width ~ 1/sqrt(n). Rates: 0.93 floor is 0.95 less roughly two Monte Carlo standard errors at 2,000 replicates; adaptive procedures always report.", target_change = "Width target re-derived at the realized stopping size, from 0.2 to 0.17. The procedure stops early by design (expected-loss rule; pilot stopping looks [0, 60, 103, 84, 88, 101, 80, 1484], mean enrolment 534 of 600, 89% of the plan), so a width of order 1/sqrt(planned n) does not describe the sample actually used. The sequence is now the variance-adaptive predictable plug-in empirical Bernstein confidence sequence (Waudby-Smith and Ramdas 2024) at alpha/K per arm. Its median mean-arm half-width at the logged stopping distribution is about 0.138 (re-simulation of the procedure at the pilot stopping-look counts); the target is that value plus a 20% margin, rounded up to 0.005. Coverage floors, replicate minimums and reporting rates are unchanged." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 4688630, n = 600, effects = [0, 0, 0, 0], falsely_declared_best_rate_max = 0.05, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_calibration.rs::adaptive_full_procedure_null_effects_600" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_measurement.rs::adaptive_full_procedure_null_effects_600" }
 
 [[case]]
 id = "adaptive_full_procedure_null_effects_1200"
@@ -758,7 +758,7 @@ configuration = { participants = 1200, arms = 4, responses_per_participant = 6, 
 expected = { kind = "replicated_interval", outputs = ["simultaneous coverage across looks and stopping", "widths, selection error, regret, stopping distribution, sample use published"] }
 targets = { runtime_seconds = 480, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 1.0, simultaneous_coverage_floor = 0.93, max_median_cs_halfwidth = 0.12, max_false_superiority_rate = 0.05, rationale = "Full-procedure simulation with batches; at 2,400 participants x 6 responses one replicate is bounded by the capacity case. Precision shrinks with participant-level information: half-width ~ 1/sqrt(n). Rates: 0.93 floor is 0.95 less roughly two Monte Carlo standard errors at 2,000 replicates; adaptive procedures always report.", target_change = "Width target re-derived at the realized stopping size, from 0.14 to 0.12. The procedure stops early by design (expected-loss rule; pilot stopping looks [0, 136, 168, 136, 122, 135, 117, 1186], mean enrolment 979 of 1200, 82% of the plan), so a width of order 1/sqrt(planned n) does not describe the sample actually used. The sequence is now the variance-adaptive predictable plug-in empirical Bernstein confidence sequence (Waudby-Smith and Ramdas 2024) at alpha/K per arm. Its median mean-arm half-width at the logged stopping distribution is about 0.100 (re-simulation of the procedure at the pilot stopping-look counts); the target is that value plus a 20% margin, rounded up to 0.005. Coverage floors, replicate minimums and reporting rates are unchanged." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 8547647, n = 1200, effects = [0, 0, 0, 0], falsely_declared_best_rate_max = 0.05, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_calibration.rs::adaptive_full_procedure_null_effects_1200" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_measurement.rs::adaptive_full_procedure_null_effects_1200" }
 
 [[case]]
 id = "adaptive_full_procedure_null_effects_2400"
@@ -768,7 +768,7 @@ configuration = { participants = 2400, arms = 4, responses_per_participant = 6, 
 expected = { kind = "replicated_interval", outputs = ["simultaneous coverage across looks and stopping", "widths, selection error, regret, stopping distribution, sample use published"] }
 targets = { runtime_seconds = 960, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 1.0, simultaneous_coverage_floor = 0.93, max_median_cs_halfwidth = 0.1, max_false_superiority_rate = 0.05, rationale = "Full-procedure simulation with batches; at 2,400 participants x 6 responses one replicate is bounded by the capacity case. Precision shrinks with participant-level information: half-width ~ 1/sqrt(n). Rates: 0.93 floor is 0.95 less roughly two Monte Carlo standard errors at 2,000 replicates; adaptive procedures always report.", target_change = "Width target re-derived at the realized stopping size, from 0.1 to 0.1. The procedure stops early by design (expected-loss rule; pilot stopping looks [0, 199, 250, 218, 240, 190, 150, 753], mean enrolment 1715 of 2400, 71% of the plan), so a width of order 1/sqrt(planned n) does not describe the sample actually used. The sequence is now the variance-adaptive predictable plug-in empirical Bernstein confidence sequence (Waudby-Smith and Ramdas 2024) at alpha/K per arm. Its median mean-arm half-width at the logged stopping distribution is about 0.081 (re-simulation of the procedure at the pilot stopping-look counts); the target is that value plus a 20% margin, rounded up to 0.005. Coverage floors, replicate minimums and reporting rates are unchanged." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 1240419, n = 2400, effects = [0, 0, 0, 0], falsely_declared_best_rate_max = 0.05, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_calibration.rs::adaptive_full_procedure_null_effects_2400" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_measurement.rs::adaptive_full_procedure_null_effects_2400" }
 
 [[case]]
 id = "adaptive_full_procedure_near_ties_600"
@@ -778,7 +778,7 @@ configuration = { participants = 600, arms = 4, responses_per_participant = 6, r
 expected = { kind = "replicated_interval", outputs = ["simultaneous coverage across looks and stopping", "widths, selection error, regret, stopping distribution, sample use published"] }
 targets = { runtime_seconds = 240, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 1.0, simultaneous_coverage_floor = 0.93, max_median_cs_halfwidth = 0.17, max_mean_regret = 0.02, rationale = "Full-procedure simulation with batches; at 2,400 participants x 6 responses one replicate is bounded by the capacity case. Precision shrinks with participant-level information: half-width ~ 1/sqrt(n). Rates: 0.93 floor is 0.95 less roughly two Monte Carlo standard errors at 2,000 replicates; adaptive procedures always report.", target_change = "Width target re-derived at the realized stopping size, from 0.2 to 0.17. The procedure stops early by design (expected-loss rule; pilot stopping looks [0, 90, 102, 106, 119, 105, 108, 1370], mean enrolment 519 of 600, 87% of the plan), so a width of order 1/sqrt(planned n) does not describe the sample actually used. The sequence is now the variance-adaptive predictable plug-in empirical Bernstein confidence sequence (Waudby-Smith and Ramdas 2024) at alpha/K per arm. Its median mean-arm half-width at the logged stopping distribution is about 0.140 (re-simulation of the procedure at the pilot stopping-look counts); the target is that value plus a 20% margin, rounded up to 0.005. Coverage floors, replicate minimums and reporting rates are unchanged." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 3364870, n = 600, effects = [0, 0.0, 0.02, 0.03], regret_max = 0.02, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_calibration.rs::adaptive_full_procedure_near_ties_600" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_measurement.rs::adaptive_full_procedure_near_ties_600" }
 
 [[case]]
 id = "adaptive_full_procedure_near_ties_1200"
@@ -788,7 +788,7 @@ configuration = { participants = 1200, arms = 4, responses_per_participant = 6, 
 expected = { kind = "replicated_interval", outputs = ["simultaneous coverage across looks and stopping", "widths, selection error, regret, stopping distribution, sample use published"] }
 targets = { runtime_seconds = 480, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 1.0, simultaneous_coverage_floor = 0.93, max_median_cs_halfwidth = 0.13, max_mean_regret = 0.02, rationale = "Full-procedure simulation with batches; at 2,400 participants x 6 responses one replicate is bounded by the capacity case. Precision shrinks with participant-level information: half-width ~ 1/sqrt(n). Rates: 0.93 floor is 0.95 less roughly two Monte Carlo standard errors at 2,000 replicates; adaptive procedures always report.", target_change = "Width target re-derived at the realized stopping size, from 0.14 to 0.13. The procedure stops early by design (expected-loss rule; pilot stopping looks [0, 159, 199, 198, 181, 162, 168, 933], mean enrolment 917 of 1200, 76% of the plan), so a width of order 1/sqrt(planned n) does not describe the sample actually used. The sequence is now the variance-adaptive predictable plug-in empirical Bernstein confidence sequence (Waudby-Smith and Ramdas 2024) at alpha/K per arm. Its median mean-arm half-width at the logged stopping distribution is about 0.105 (re-simulation of the procedure at the pilot stopping-look counts); the target is that value plus a 20% margin, rounded up to 0.005. Coverage floors, replicate minimums and reporting rates are unchanged." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 1599552, n = 1200, effects = [0, 0.0, 0.02, 0.03], regret_max = 0.02, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_calibration.rs::adaptive_full_procedure_near_ties_1200" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_measurement.rs::adaptive_full_procedure_near_ties_1200" }
 
 [[case]]
 id = "adaptive_full_procedure_near_ties_2400"
@@ -798,7 +798,7 @@ configuration = { participants = 2400, arms = 4, responses_per_participant = 6, 
 expected = { kind = "replicated_interval", outputs = ["simultaneous coverage across looks and stopping", "widths, selection error, regret, stopping distribution, sample use published"] }
 targets = { runtime_seconds = 960, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 1.0, simultaneous_coverage_floor = 0.93, max_median_cs_halfwidth = 0.11, max_mean_regret = 0.02, rationale = "Full-procedure simulation with batches; at 2,400 participants x 6 responses one replicate is bounded by the capacity case. Precision shrinks with participant-level information: half-width ~ 1/sqrt(n). Rates: 0.93 floor is 0.95 less roughly two Monte Carlo standard errors at 2,000 replicates; adaptive procedures always report.", target_change = "Width target re-derived at the realized stopping size, from 0.1 to 0.11. The procedure stops early by design (expected-loss rule; pilot stopping looks [0, 269, 311, 333, 287, 239, 161, 400], mean enrolment 1500 of 2400, 62% of the plan), so a width of order 1/sqrt(planned n) does not describe the sample actually used. The sequence is now the variance-adaptive predictable plug-in empirical Bernstein confidence sequence (Waudby-Smith and Ramdas 2024) at alpha/K per arm. Its median mean-arm half-width at the logged stopping distribution is about 0.091 (re-simulation of the procedure at the pilot stopping-look counts); the target is that value plus a 20% margin, rounded up to 0.005. Coverage floors, replicate minimums and reporting rates are unchanged." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 3922140, n = 2400, effects = [0, 0.0, 0.02, 0.03], regret_max = 0.02, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_calibration.rs::adaptive_full_procedure_near_ties_2400" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_measurement.rs::adaptive_full_procedure_near_ties_2400" }
 
 [[case]]
 id = "adaptive_full_procedure_separated_effects_600"
@@ -808,7 +808,7 @@ configuration = { participants = 600, arms = 4, responses_per_participant = 6, r
 expected = { kind = "replicated_interval", outputs = ["simultaneous coverage across looks and stopping", "widths, selection error, regret, stopping distribution, sample use published"] }
 targets = { runtime_seconds = 240, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 1.0, simultaneous_coverage_floor = 0.93, max_median_cs_halfwidth = 0.315, min_best_arm_identification_rate = 0.6, rationale = "Full-procedure simulation with batches; at 2,400 participants x 6 responses one replicate is bounded by the capacity case. Precision shrinks with participant-level information: half-width ~ 1/sqrt(n). Rates: 0.93 floor is 0.95 less roughly two Monte Carlo standard errors at 2,000 replicates; adaptive procedures always report.", target_change = "Width target re-derived at the realized stopping size, from 0.2 to 0.315. The procedure stops early by design (expected-loss rule; pilot stopping looks [0, 435, 652, 486, 229, 121, 39, 38], mean enrolment 271 of 600, 45% of the plan), so a width of order 1/sqrt(planned n) does not describe the sample actually used. The sequence is now the variance-adaptive predictable plug-in empirical Bernstein confidence sequence (Waudby-Smith and Ramdas 2024) at alpha/K per arm. Its median mean-arm half-width at the logged stopping distribution is about 0.262 (re-simulation of the procedure at the pilot stopping-look counts); the target is that value plus a 20% margin, rounded up to 0.005. Coverage floors, replicate minimums and reporting rates are unchanged." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 4345524, n = 600, effects = [0, 0.05, 0.1, 0.2], simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_calibration.rs::adaptive_full_procedure_separated_effects_600" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_measurement.rs::adaptive_full_procedure_separated_effects_600" }
 
 [[case]]
 id = "adaptive_full_procedure_separated_effects_1200"
@@ -818,7 +818,7 @@ configuration = { participants = 1200, arms = 4, responses_per_participant = 6, 
 expected = { kind = "replicated_interval", outputs = ["simultaneous coverage across looks and stopping", "widths, selection error, regret, stopping distribution, sample use published"] }
 targets = { runtime_seconds = 480, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 1.0, simultaneous_coverage_floor = 0.93, max_median_cs_halfwidth = 0.28, min_best_arm_identification_rate = 0.9, rationale = "Full-procedure simulation with batches; at 2,400 participants x 6 responses one replicate is bounded by the capacity case. Precision shrinks with participant-level information: half-width ~ 1/sqrt(n). Rates: 0.93 floor is 0.95 less roughly two Monte Carlo standard errors at 2,000 replicates; adaptive procedures always report.", target_change = "Width target re-derived from two independent-seed pilots of the current procedure, from 0.225 to 0.28. The procedure stops at the first look in about 49% of replicates (pilots 955 and 974 of 2,000), so the median half-width falls in either of two modes: about 0.18 when fewer than half stop at the first look and about 0.25 otherwise (the measurement stopped there in 1,001 of 2,000). The target bounds the upper mode: the pilots' 90th-percentile half-width, 0.277 in both, rounded up to 0.005; the upper mode's median is the 75th percentile, below it. Coverage floors, replicate minimums and reporting rates are unchanged." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 1828172, n = 1200, effects = [0, 0.05, 0.1, 0.2], simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_calibration.rs::adaptive_full_procedure_separated_effects_1200" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_measurement.rs::adaptive_full_procedure_separated_effects_1200" }
 
 [[case]]
 id = "adaptive_full_procedure_separated_effects_2400"
@@ -828,7 +828,7 @@ configuration = { participants = 2400, arms = 4, responses_per_participant = 6, 
 expected = { kind = "replicated_interval", outputs = ["simultaneous coverage across looks and stopping", "widths, selection error, regret, stopping distribution, sample use published"] }
 targets = { runtime_seconds = 960, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 1.0, simultaneous_coverage_floor = 0.93, max_median_cs_halfwidth = 0.21, min_best_arm_identification_rate = 0.99, rationale = "Full-procedure simulation with batches; at 2,400 participants x 6 responses one replicate is bounded by the capacity case. Precision shrinks with participant-level information: half-width ~ 1/sqrt(n). Rates: 0.93 floor is 0.95 less roughly two Monte Carlo standard errors at 2,000 replicates; adaptive procedures always report.", target_change = "Width target re-derived at the realized stopping size, from 0.1 to 0.21. The procedure stops early by design (expected-loss rule; pilot stopping looks [0, 1636, 331, 31, 2, 0, 0, 0], mean enrolment 660 of 2400, 27% of the plan), so a width of order 1/sqrt(planned n) does not describe the sample actually used. The sequence is now the variance-adaptive predictable plug-in empirical Bernstein confidence sequence (Waudby-Smith and Ramdas 2024) at alpha/K per arm. Its median mean-arm half-width at the logged stopping distribution is about 0.174 (re-simulation of the procedure at the pilot stopping-look counts); the target is that value plus a 20% margin, rounded up to 0.005. Coverage floors, replicate minimums and reporting rates are unchanged." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 3269392, n = 2400, effects = [0, 0.05, 0.1, 0.2], simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_calibration.rs::adaptive_full_procedure_separated_effects_2400" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_measurement.rs::adaptive_full_procedure_separated_effects_2400" }
 
 [[case]]
 id = "adaptive_full_procedure_strong_correlation_600"
@@ -838,7 +838,7 @@ configuration = { participants = 600, arms = 4, responses_per_participant = 6, r
 expected = { kind = "replicated_interval", outputs = ["simultaneous coverage across looks and stopping", "widths, selection error, regret, stopping distribution, sample use published"] }
 targets = { runtime_seconds = 240, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 1.0, simultaneous_coverage_floor = 0.93, max_median_cs_halfwidth = 0.255, rationale = "Full-procedure simulation with batches; at 2,400 participants x 6 responses one replicate is bounded by the capacity case. Precision shrinks with participant-level information: half-width ~ 1/sqrt(n). Rates: 0.93 floor is 0.95 less roughly two Monte Carlo standard errors at 2,000 replicates; adaptive procedures always report.", target_change = "Width target re-derived at the realized stopping size, from 0.2 to 0.255. The procedure stops early by design (expected-loss rule; pilot stopping looks [0, 125, 177, 239, 197, 204, 208, 850], mean enrolment 458 of 600, 76% of the plan), so a width of order 1/sqrt(planned n) does not describe the sample actually used. The sequence is now the variance-adaptive predictable plug-in empirical Bernstein confidence sequence (Waudby-Smith and Ramdas 2024) at alpha/K per arm. Its median mean-arm half-width at the logged stopping distribution is about 0.211 (re-simulation of the procedure at the pilot stopping-look counts); the target is that value plus a 20% margin, rounded up to 0.005. Coverage floors, replicate minimums and reporting rates are unchanged." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 2966363, n = 600, effects = [0, 0.05, 0.1, 0.15], within_participant_correlation = 0.7, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_calibration.rs::adaptive_full_procedure_strong_correlation_600" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_measurement.rs::adaptive_full_procedure_strong_correlation_600" }
 
 [[case]]
 id = "adaptive_full_procedure_strong_correlation_1200"
@@ -848,7 +848,7 @@ configuration = { participants = 1200, arms = 4, responses_per_participant = 6, 
 expected = { kind = "replicated_interval", outputs = ["simultaneous coverage across looks and stopping", "widths, selection error, regret, stopping distribution, sample use published"] }
 targets = { runtime_seconds = 480, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 1.0, simultaneous_coverage_floor = 0.93, max_median_cs_halfwidth = 0.215, rationale = "Full-procedure simulation with batches; at 2,400 participants x 6 responses one replicate is bounded by the capacity case. Precision shrinks with participant-level information: half-width ~ 1/sqrt(n). Rates: 0.93 floor is 0.95 less roughly two Monte Carlo standard errors at 2,000 replicates; adaptive procedures always report.", target_change = "Width target re-derived at the realized stopping size, from 0.14 to 0.215. The procedure stops early by design (expected-loss rule; pilot stopping looks [0, 238, 367, 349, 315, 240, 160, 331], mean enrolment 732 of 1200, 61% of the plan), so a width of order 1/sqrt(planned n) does not describe the sample actually used. The sequence is now the variance-adaptive predictable plug-in empirical Bernstein confidence sequence (Waudby-Smith and Ramdas 2024) at alpha/K per arm. Its median mean-arm half-width at the logged stopping distribution is about 0.179 (re-simulation of the procedure at the pilot stopping-look counts); the target is that value plus a 20% margin, rounded up to 0.005. Coverage floors, replicate minimums and reporting rates are unchanged." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 4097367, n = 1200, effects = [0, 0.05, 0.1, 0.15], within_participant_correlation = 0.7, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_calibration.rs::adaptive_full_procedure_strong_correlation_1200" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_measurement.rs::adaptive_full_procedure_strong_correlation_1200" }
 
 [[case]]
 id = "adaptive_full_procedure_strong_correlation_2400"
@@ -858,7 +858,7 @@ configuration = { participants = 2400, arms = 4, responses_per_participant = 6, 
 expected = { kind = "replicated_interval", outputs = ["simultaneous coverage across looks and stopping", "widths, selection error, regret, stopping distribution, sample use published"] }
 targets = { runtime_seconds = 960, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 1.0, simultaneous_coverage_floor = 0.93, max_median_cs_halfwidth = 0.2, rationale = "Full-procedure simulation with batches; at 2,400 participants x 6 responses one replicate is bounded by the capacity case. Precision shrinks with participant-level information: half-width ~ 1/sqrt(n). Rates: 0.93 floor is 0.95 less roughly two Monte Carlo standard errors at 2,000 replicates; adaptive procedures always report.", target_change = "Width target re-derived at the realized stopping size, from 0.1 to 0.2. The procedure stops early by design (expected-loss rule; pilot stopping looks [0, 558, 594, 414, 212, 115, 58, 49], mean enrolment 1065 of 2400, 44% of the plan), so a width of order 1/sqrt(planned n) does not describe the sample actually used. The sequence is now the variance-adaptive predictable plug-in empirical Bernstein confidence sequence (Waudby-Smith and Ramdas 2024) at alpha/K per arm. Its median mean-arm half-width at the logged stopping distribution is about 0.166 (re-simulation of the procedure at the pilot stopping-look counts); the target is that value plus a 20% margin, rounded up to 0.005. Coverage floors, replicate minimums and reporting rates are unchanged." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 1627083, n = 2400, effects = [0, 0.05, 0.1, 0.15], within_participant_correlation = 0.7, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_calibration.rs::adaptive_full_procedure_strong_correlation_2400" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_measurement.rs::adaptive_full_procedure_strong_correlation_2400" }
 
 [[case]]
 id = "adaptive_full_procedure_misleading_priors_600"
@@ -868,7 +868,7 @@ configuration = { participants = 600, arms = 4, responses_per_participant = 6, r
 expected = { kind = "replicated_interval", outputs = ["simultaneous coverage across looks and stopping", "widths, selection error, regret, stopping distribution, sample use published"] }
 targets = { runtime_seconds = 240, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 1.0, simultaneous_coverage_floor = 0.93, max_median_cs_halfwidth = 0.215, rationale = "Full-procedure simulation with batches; at 2,400 participants x 6 responses one replicate is bounded by the capacity case. Precision shrinks with participant-level information: half-width ~ 1/sqrt(n). Rates: 0.93 floor is 0.95 less roughly two Monte Carlo standard errors at 2,000 replicates; adaptive procedures always report.", target_change = "Width target re-derived at the realized stopping size, from 0.2 to 0.215. The procedure stops early by design (expected-loss rule; pilot stopping looks [0, 86, 134, 234, 342, 314, 311, 579], mean enrolment 447 of 600, 74% of the plan), so a width of order 1/sqrt(planned n) does not describe the sample actually used. The sequence is now the variance-adaptive predictable plug-in empirical Bernstein confidence sequence (Waudby-Smith and Ramdas 2024) at alpha/K per arm. Its median mean-arm half-width at the logged stopping distribution is about 0.178 (re-simulation of the procedure at the pilot stopping-look counts); the target is that value plus a 20% margin, rounded up to 0.005. Coverage floors, replicate minimums and reporting rates are unchanged." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 1421029, n = 600, effects = [0, 0.05, 0.1, 0.15], prior = "historical mean 0.15 above truth", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_calibration.rs::adaptive_full_procedure_misleading_priors_600" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_measurement.rs::adaptive_full_procedure_misleading_priors_600" }
 
 [[case]]
 id = "adaptive_full_procedure_misleading_priors_1200"
@@ -878,7 +878,7 @@ configuration = { participants = 1200, arms = 4, responses_per_participant = 6, 
 expected = { kind = "replicated_interval", outputs = ["simultaneous coverage across looks and stopping", "widths, selection error, regret, stopping distribution, sample use published"] }
 targets = { runtime_seconds = 480, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 1.0, simultaneous_coverage_floor = 0.93, max_median_cs_halfwidth = 0.185, rationale = "Full-procedure simulation with batches; at 2,400 participants x 6 responses one replicate is bounded by the capacity case. Precision shrinks with participant-level information: half-width ~ 1/sqrt(n). Rates: 0.93 floor is 0.95 less roughly two Monte Carlo standard errors at 2,000 replicates; adaptive procedures always report.", target_change = "Width target re-derived at the realized stopping size, from 0.14 to 0.185. The procedure stops early by design (expected-loss rule; pilot stopping looks [0, 149, 284, 677, 493, 223, 104, 70], mean enrolment 671 of 1200, 56% of the plan), so a width of order 1/sqrt(planned n) does not describe the sample actually used. The sequence is now the variance-adaptive predictable plug-in empirical Bernstein confidence sequence (Waudby-Smith and Ramdas 2024) at alpha/K per arm. Its median mean-arm half-width at the logged stopping distribution is about 0.152 (re-simulation of the procedure at the pilot stopping-look counts); the target is that value plus a 20% margin, rounded up to 0.005. Coverage floors, replicate minimums and reporting rates are unchanged." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 5792820, n = 1200, effects = [0, 0.05, 0.1, 0.15], prior = "historical mean 0.15 above truth", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_calibration.rs::adaptive_full_procedure_misleading_priors_1200" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_measurement.rs::adaptive_full_procedure_misleading_priors_1200" }
 
 [[case]]
 id = "adaptive_full_procedure_misleading_priors_2400"
@@ -888,7 +888,7 @@ configuration = { participants = 2400, arms = 4, responses_per_participant = 6, 
 expected = { kind = "replicated_interval", outputs = ["simultaneous coverage across looks and stopping", "widths, selection error, regret, stopping distribution, sample use published"] }
 targets = { runtime_seconds = 960, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 1.0, simultaneous_coverage_floor = 0.93, max_median_cs_halfwidth = 0.18, rationale = "Full-procedure simulation with batches; at 2,400 participants x 6 responses one replicate is bounded by the capacity case. Precision shrinks with participant-level information: half-width ~ 1/sqrt(n). Rates: 0.93 floor is 0.95 less roughly two Monte Carlo standard errors at 2,000 replicates; adaptive procedures always report.", target_change = "Width target re-derived from two independent-seed pilots of the current procedure, from 0.145 to 0.18: the larger pilot median half-width at the stop, 0.1462 (the other 0.1450), plus a 20% margin, rounded up to 0.005, the rule of the other cases. Coverage floors, replicate minimums and reporting rates are unchanged." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 1978792, n = 2400, effects = [0, 0.05, 0.1, 0.15], prior = "historical mean 0.15 above truth", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_calibration.rs::adaptive_full_procedure_misleading_priors_2400" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_whole_procedure_measurement.rs::adaptive_full_procedure_misleading_priors_2400" }
 
 [[case]]
 id = "discovery_estimation_sparse_linear_10_variables"
@@ -1298,7 +1298,7 @@ configuration = { participants = 3000, analysis_rows = 750, discovery_fraction =
 expected = { kind = "replicated_interval", outputs = ["weighted held-out interval"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Weighted held-out uncertainty is a new construction. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "survey_weighted_sparse_scm", seed = 2762083, n = 3000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_weighted_effect_calibration.rs::weighted_split_effect_interval_calibrated" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_weighted_effect_measurement.rs::weighted_split_effect_interval_calibrated" }
 
 [[case]]
 id = "discovery_then_estimation_linear_hub_confounded_multi_path_10_variables_1000"
@@ -1308,7 +1308,7 @@ configuration = { variables = 10, participants = 1000, analysis_rows = 250, disc
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.6, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 5944510, n = 1000, variables = 10, topology = "hub_confounded_multi_path", transformation = "linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_linear_10_variables_hub_confounded_multi_path_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_linear_10_variables_hub_confounded_multi_path_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_linear_hub_confounded_multi_path_10_variables_2000"
@@ -1318,7 +1318,7 @@ configuration = { variables = 10, participants = 2000, analysis_rows = 500, disc
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.42, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 1276048, n = 2000, variables = 10, topology = "hub_confounded_multi_path", transformation = "linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_linear_10_variables_hub_confounded_multi_path_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_linear_10_variables_hub_confounded_multi_path_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_linear_hub_confounded_multi_path_10_variables_4000"
@@ -1328,7 +1328,7 @@ configuration = { variables = 10, participants = 4000, analysis_rows = 1000, dis
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.3, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 7497548, n = 4000, variables = 10, topology = "hub_confounded_multi_path", transformation = "linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_linear_10_variables_hub_confounded_multi_path_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_linear_10_variables_hub_confounded_multi_path_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_linear_hub_confounded_multi_path_15_variables_1000"
@@ -1338,7 +1338,7 @@ configuration = { variables = 15, participants = 1000, analysis_rows = 250, disc
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.6, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 2229736, n = 1000, variables = 15, topology = "hub_confounded_multi_path", transformation = "linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_linear_15_variables_hub_confounded_multi_path_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_linear_15_variables_hub_confounded_multi_path_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_linear_hub_confounded_multi_path_15_variables_2000"
@@ -1348,7 +1348,7 @@ configuration = { variables = 15, participants = 2000, analysis_rows = 500, disc
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.42, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 3417286, n = 2000, variables = 15, topology = "hub_confounded_multi_path", transformation = "linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_linear_15_variables_hub_confounded_multi_path_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_linear_15_variables_hub_confounded_multi_path_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_linear_hub_confounded_multi_path_15_variables_4000"
@@ -1358,7 +1358,7 @@ configuration = { variables = 15, participants = 4000, analysis_rows = 1000, dis
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.3, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 7425818, n = 4000, variables = 15, topology = "hub_confounded_multi_path", transformation = "linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_linear_15_variables_hub_confounded_multi_path_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_linear_15_variables_hub_confounded_multi_path_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_linear_hub_confounded_multi_path_20_variables_1000"
@@ -1368,7 +1368,7 @@ configuration = { variables = 20, participants = 1000, analysis_rows = 250, disc
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.6, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 8258170, n = 1000, variables = 20, topology = "hub_confounded_multi_path", transformation = "linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_linear_20_variables_hub_confounded_multi_path_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_linear_20_variables_hub_confounded_multi_path_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_linear_hub_confounded_multi_path_20_variables_2000"
@@ -1378,7 +1378,7 @@ configuration = { variables = 20, participants = 2000, analysis_rows = 500, disc
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.42, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 8287700, n = 2000, variables = 20, topology = "hub_confounded_multi_path", transformation = "linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_linear_20_variables_hub_confounded_multi_path_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_linear_20_variables_hub_confounded_multi_path_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_linear_hub_confounded_multi_path_20_variables_4000"
@@ -1388,7 +1388,7 @@ configuration = { variables = 20, participants = 4000, analysis_rows = 1000, dis
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.3, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 8702536, n = 4000, variables = 20, topology = "hub_confounded_multi_path", transformation = "linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_linear_20_variables_hub_confounded_multi_path_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_linear_20_variables_hub_confounded_multi_path_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_linear_layered_multi_mediator_nuisance_10_variables_1000"
@@ -1398,7 +1398,7 @@ configuration = { variables = 10, participants = 1000, analysis_rows = 250, disc
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.6, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 2364838, n = 1000, variables = 10, topology = "layered_multi_mediator_nuisance", transformation = "linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_linear_10_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_linear_10_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_linear_layered_multi_mediator_nuisance_10_variables_2000"
@@ -1408,7 +1408,7 @@ configuration = { variables = 10, participants = 2000, analysis_rows = 500, disc
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.42, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 4585160, n = 2000, variables = 10, topology = "layered_multi_mediator_nuisance", transformation = "linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_linear_10_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_linear_10_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_linear_layered_multi_mediator_nuisance_10_variables_4000"
@@ -1418,7 +1418,7 @@ configuration = { variables = 10, participants = 4000, analysis_rows = 1000, dis
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.3, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 1672148, n = 4000, variables = 10, topology = "layered_multi_mediator_nuisance", transformation = "linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_linear_10_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_linear_10_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_linear_layered_multi_mediator_nuisance_15_variables_1000"
@@ -1428,7 +1428,7 @@ configuration = { variables = 15, participants = 1000, analysis_rows = 250, disc
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.6, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 3338096, n = 1000, variables = 15, topology = "layered_multi_mediator_nuisance", transformation = "linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_linear_15_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_linear_15_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_linear_layered_multi_mediator_nuisance_15_variables_2000"
@@ -1438,7 +1438,7 @@ configuration = { variables = 15, participants = 2000, analysis_rows = 500, disc
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.42, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 6604638, n = 2000, variables = 15, topology = "layered_multi_mediator_nuisance", transformation = "linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_linear_15_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_linear_15_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_linear_layered_multi_mediator_nuisance_15_variables_4000"
@@ -1448,7 +1448,7 @@ configuration = { variables = 15, participants = 4000, analysis_rows = 1000, dis
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.3, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 2787394, n = 4000, variables = 15, topology = "layered_multi_mediator_nuisance", transformation = "linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_linear_15_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_linear_15_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_linear_layered_multi_mediator_nuisance_20_variables_1000"
@@ -1458,7 +1458,7 @@ configuration = { variables = 20, participants = 1000, analysis_rows = 250, disc
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.6, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 2278498, n = 1000, variables = 20, topology = "layered_multi_mediator_nuisance", transformation = "linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_linear_20_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_linear_20_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_linear_layered_multi_mediator_nuisance_20_variables_2000"
@@ -1468,7 +1468,7 @@ configuration = { variables = 20, participants = 2000, analysis_rows = 500, disc
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.42, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 4390604, n = 2000, variables = 20, topology = "layered_multi_mediator_nuisance", transformation = "linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_linear_20_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_linear_20_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_linear_layered_multi_mediator_nuisance_20_variables_4000"
@@ -1478,7 +1478,7 @@ configuration = { variables = 20, participants = 4000, analysis_rows = 1000, dis
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.3, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 5277648, n = 4000, variables = 20, topology = "layered_multi_mediator_nuisance", transformation = "linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_linear_20_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_linear_20_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_log_linear_hub_confounded_multi_path_10_variables_1000"
@@ -1488,7 +1488,7 @@ configuration = { variables = 10, participants = 1000, analysis_rows = 250, disc
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.6, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 2265230, n = 1000, variables = 10, topology = "hub_confounded_multi_path", transformation = "log_linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_log_linear_10_variables_hub_confounded_multi_path_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_log_linear_10_variables_hub_confounded_multi_path_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_log_linear_hub_confounded_multi_path_10_variables_2000"
@@ -1498,7 +1498,7 @@ configuration = { variables = 10, participants = 2000, analysis_rows = 500, disc
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.42, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 5991968, n = 2000, variables = 10, topology = "hub_confounded_multi_path", transformation = "log_linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_log_linear_10_variables_hub_confounded_multi_path_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_log_linear_10_variables_hub_confounded_multi_path_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_log_linear_hub_confounded_multi_path_10_variables_4000"
@@ -1508,7 +1508,7 @@ configuration = { variables = 10, participants = 4000, analysis_rows = 1000, dis
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.3, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 9342524, n = 4000, variables = 10, topology = "hub_confounded_multi_path", transformation = "log_linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_log_linear_10_variables_hub_confounded_multi_path_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_log_linear_10_variables_hub_confounded_multi_path_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_log_linear_hub_confounded_multi_path_15_variables_1000"
@@ -1518,7 +1518,7 @@ configuration = { variables = 15, participants = 1000, analysis_rows = 250, disc
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.6, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 3695768, n = 1000, variables = 15, topology = "hub_confounded_multi_path", transformation = "log_linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_log_linear_15_variables_hub_confounded_multi_path_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_log_linear_15_variables_hub_confounded_multi_path_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_log_linear_hub_confounded_multi_path_15_variables_2000"
@@ -1528,7 +1528,7 @@ configuration = { variables = 15, participants = 2000, analysis_rows = 500, disc
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.42, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 6504310, n = 2000, variables = 15, topology = "hub_confounded_multi_path", transformation = "log_linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_log_linear_15_variables_hub_confounded_multi_path_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_log_linear_15_variables_hub_confounded_multi_path_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_log_linear_hub_confounded_multi_path_15_variables_4000"
@@ -1538,7 +1538,7 @@ configuration = { variables = 15, participants = 4000, analysis_rows = 1000, dis
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.3, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 3859242, n = 4000, variables = 15, topology = "hub_confounded_multi_path", transformation = "log_linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_log_linear_15_variables_hub_confounded_multi_path_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_log_linear_15_variables_hub_confounded_multi_path_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_log_linear_hub_confounded_multi_path_20_variables_1000"
@@ -1548,7 +1548,7 @@ configuration = { variables = 20, participants = 1000, analysis_rows = 250, disc
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.6, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 3332874, n = 1000, variables = 20, topology = "hub_confounded_multi_path", transformation = "log_linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_log_linear_20_variables_hub_confounded_multi_path_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_log_linear_20_variables_hub_confounded_multi_path_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_log_linear_hub_confounded_multi_path_20_variables_2000"
@@ -1558,7 +1558,7 @@ configuration = { variables = 20, participants = 2000, analysis_rows = 500, disc
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.42, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 4725348, n = 2000, variables = 20, topology = "hub_confounded_multi_path", transformation = "log_linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_log_linear_20_variables_hub_confounded_multi_path_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_log_linear_20_variables_hub_confounded_multi_path_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_log_linear_hub_confounded_multi_path_20_variables_4000"
@@ -1568,7 +1568,7 @@ configuration = { variables = 20, participants = 4000, analysis_rows = 1000, dis
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.3, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 2785336, n = 4000, variables = 20, topology = "hub_confounded_multi_path", transformation = "log_linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_log_linear_20_variables_hub_confounded_multi_path_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_log_linear_20_variables_hub_confounded_multi_path_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_log_linear_layered_multi_mediator_nuisance_10_variables_1000"
@@ -1578,7 +1578,7 @@ configuration = { variables = 10, participants = 1000, analysis_rows = 250, disc
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.6, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 9933093, n = 1000, variables = 10, topology = "layered_multi_mediator_nuisance", transformation = "log_linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_log_linear_10_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_log_linear_10_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_log_linear_layered_multi_mediator_nuisance_10_variables_2000"
@@ -1588,7 +1588,7 @@ configuration = { variables = 10, participants = 2000, analysis_rows = 500, disc
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.42, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 8963851, n = 2000, variables = 10, topology = "layered_multi_mediator_nuisance", transformation = "log_linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_log_linear_10_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_log_linear_10_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_log_linear_layered_multi_mediator_nuisance_10_variables_4000"
@@ -1598,7 +1598,7 @@ configuration = { variables = 10, participants = 4000, analysis_rows = 1000, dis
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.3, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 6625879, n = 4000, variables = 10, topology = "layered_multi_mediator_nuisance", transformation = "log_linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_log_linear_10_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_log_linear_10_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_log_linear_layered_multi_mediator_nuisance_15_variables_1000"
@@ -1608,7 +1608,7 @@ configuration = { variables = 15, participants = 1000, analysis_rows = 250, disc
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.6, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 4765683, n = 1000, variables = 15, topology = "layered_multi_mediator_nuisance", transformation = "log_linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_log_linear_15_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_log_linear_15_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_log_linear_layered_multi_mediator_nuisance_15_variables_2000"
@@ -1618,7 +1618,7 @@ configuration = { variables = 15, participants = 2000, analysis_rows = 500, disc
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.42, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 3270365, n = 2000, variables = 15, topology = "layered_multi_mediator_nuisance", transformation = "log_linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_log_linear_15_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_log_linear_15_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_log_linear_layered_multi_mediator_nuisance_15_variables_4000"
@@ -1628,7 +1628,7 @@ configuration = { variables = 15, participants = 4000, analysis_rows = 1000, dis
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.3, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 6837825, n = 4000, variables = 15, topology = "layered_multi_mediator_nuisance", transformation = "log_linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_log_linear_15_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_log_linear_15_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_log_linear_layered_multi_mediator_nuisance_20_variables_1000"
@@ -1638,7 +1638,7 @@ configuration = { variables = 20, participants = 1000, analysis_rows = 250, disc
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.6, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 3904737, n = 1000, variables = 20, topology = "layered_multi_mediator_nuisance", transformation = "log_linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_log_linear_20_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_log_linear_20_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_log_linear_layered_multi_mediator_nuisance_20_variables_2000"
@@ -1648,7 +1648,7 @@ configuration = { variables = 20, participants = 2000, analysis_rows = 500, disc
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.42, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 1381967, n = 2000, variables = 20, topology = "layered_multi_mediator_nuisance", transformation = "log_linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_log_linear_20_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_log_linear_20_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_then_estimation_log_linear_layered_multi_mediator_nuisance_20_variables_4000"
@@ -1658,7 +1658,7 @@ configuration = { variables = 20, participants = 4000, analysis_rows = 1000, dis
 expected = { kind = "replicated_interval", outputs = ["coverage of independently computed intervention truth", "reporting denominator and refusals", "widths", "graph recovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.3, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "sparse_connected_scm", seed = 9133523, n = 4000, variables = 20, topology = "layered_multi_mediator_nuisance", transformation = "log_linear", truth = "independent_intervention_computation", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_log_linear_20_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_log_linear_20_variables_layered_multi_mediator_nuisance_nominal_95_coverage" }
 
 [[case]]
 id = "discovery_validation_publishes_denominators_refusals_widths_recovery"
@@ -1668,7 +1668,7 @@ configuration = { cells = "dimension x sample size x topology x transformation" 
 expected = { kind = "receipt", outputs = ["all denominators, refusals, widths and graph recovery per cell"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "documentation_check", seed = 4180277, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration_engineering.rs::discovery_validation_publishes_denominators_refusals_widths_and_recovery" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement_engineering.rs::discovery_validation_publishes_denominators_refusals_widths_and_recovery" }
 
 [[case]]
 id = "knowledge_regime_required_edges_discovery_then_estimation_validated"
@@ -1678,7 +1678,7 @@ configuration = { variables = 10, participants = 2000, analysis_rows = 500, disc
 expected = { kind = "replicated_interval", outputs = ["coverage with constraints applied", "reporting denominator"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.42, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "constrained_discovery_scm", seed = 7307316, n = 2000, variables = 10, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_knowledge_required_edges_hub_confounded_multi_path_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_knowledge_required_edges_hub_confounded_multi_path_nominal_95_coverage" }
 
 [[case]]
 id = "knowledge_regime_forbidden_edges_discovery_then_estimation_validated"
@@ -1688,7 +1688,7 @@ configuration = { variables = 10, participants = 2000, analysis_rows = 500, disc
 expected = { kind = "replicated_interval", outputs = ["coverage with constraints applied", "reporting denominator"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.42, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "constrained_discovery_scm", seed = 5878495, n = 2000, variables = 10, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_knowledge_forbidden_edges_hub_confounded_multi_path_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_knowledge_forbidden_edges_hub_confounded_multi_path_nominal_95_coverage" }
 
 [[case]]
 id = "knowledge_regime_tiers_discovery_then_estimation_validated"
@@ -1698,7 +1698,7 @@ configuration = { variables = 10, participants = 2000, analysis_rows = 500, disc
 expected = { kind = "replicated_interval", outputs = ["coverage with constraints applied", "reporting denominator"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.42, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "constrained_discovery_scm", seed = 3876807, n = 2000, variables = 10, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_knowledge_tiers_hub_confounded_multi_path_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_knowledge_tiers_hub_confounded_multi_path_nominal_95_coverage" }
 
 [[case]]
 id = "knowledge_regime_parent_limits_discovery_then_estimation_validated"
@@ -1708,7 +1708,7 @@ configuration = { variables = 10, participants = 2000, analysis_rows = 500, disc
 expected = { kind = "replicated_interval", outputs = ["coverage with constraints applied", "reporting denominator"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_width = 0.42, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "constrained_discovery_scm", seed = 9949280, n = 2000, variables = 10, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::parent_set_knowledge_parent_limits_hub_confounded_multi_path_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs::parent_set_knowledge_parent_limits_hub_confounded_multi_path_nominal_95_coverage" }
 
 [[case]]
 id = "independently_confirmed_upper_subrange_recovered"
@@ -1808,7 +1808,7 @@ configuration = { participants = 10000, covariates = 20, clusters = 0 }
 expected = { kind = "replicated_interval", outputs = ["calibrated interval or a precise refusal naming the limit", "published actual limit"] }
 targets = { runtime_seconds = 120, memory_bytes = 8589934592, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "100k-row workflows hold the data once plus nuisance fits; 8 GiB leaves headroom on a 16 GiB workstation. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5, min_power = 0.75 }
 dataset = { generator = "practitioner_observational_study", seed = 6360033, n = 10000, covariates = 20, effect = 0.3, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/practitioner_scale_calibration.rs::practitioner_linear_adjustment_analytic_interval" }
+evidence = { status = "bound", test = "crates/antecedent/tests/practitioner_scale_measurement.rs::practitioner_linear_adjustment_analytic_interval" }
 
 [[case]]
 id = "practitioner_aipw_interval_10000_rows"
@@ -1818,7 +1818,7 @@ configuration = { participants = 10000, covariates = 20, clusters = 0 }
 expected = { kind = "replicated_interval", outputs = ["calibrated interval or a precise refusal naming the limit", "published actual limit"] }
 targets = { runtime_seconds = 120, memory_bytes = 8589934592, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "100k-row workflows hold the data once plus nuisance fits; 8 GiB leaves headroom on a 16 GiB workstation. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5, min_power = 0.75 }
 dataset = { generator = "practitioner_observational_study", seed = 9257266, n = 10000, covariates = 20, effect = 0.3, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/practitioner_scale_calibration.rs::practitioner_aipw_analytic_interval" }
+evidence = { status = "bound", test = "crates/antecedent/tests/practitioner_scale_measurement.rs::practitioner_aipw_analytic_interval" }
 
 [[case]]
 id = "practitioner_clustered_effect_interval_10000_rows"
@@ -1828,7 +1828,7 @@ configuration = { participants = 10000, covariates = 20, clusters = 500 }
 expected = { kind = "replicated_interval", outputs = ["calibrated interval or a precise refusal naming the limit", "published actual limit"] }
 targets = { runtime_seconds = 120, memory_bytes = 8589934592, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "100k-row workflows hold the data once plus nuisance fits; 8 GiB leaves headroom on a 16 GiB workstation. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5, min_power = 0.75 }
 dataset = { generator = "practitioner_observational_study", seed = 3608641, n = 10000, covariates = 20, effect = 0.3, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/practitioner_scale_calibration.rs::practitioner_linear_adjustment_cluster_interval" }
+evidence = { status = "bound", test = "crates/antecedent/tests/practitioner_scale_measurement.rs::practitioner_linear_adjustment_cluster_interval" }
 
 [[case]]
 id = "practitioner_linear_adjustment_interval_100000_rows"
@@ -1838,7 +1838,7 @@ configuration = { participants = 100000, covariates = 20, clusters = 0 }
 expected = { kind = "replicated_interval", outputs = ["calibrated interval or a precise refusal naming the limit", "published actual limit"] }
 targets = { runtime_seconds = 600, memory_bytes = 8589934592, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "100k-row workflows hold the data once plus nuisance fits; 8 GiB leaves headroom on a 16 GiB workstation. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5, min_power = 0.75 }
 dataset = { generator = "practitioner_observational_study", seed = 7143972, n = 100000, covariates = 20, effect = 0.3, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/practitioner_scale_calibration.rs::practitioner_linear_adjustment_analytic_interval" }
+evidence = { status = "bound", test = "crates/antecedent/tests/practitioner_scale_measurement.rs::practitioner_linear_adjustment_analytic_interval" }
 
 [[case]]
 id = "practitioner_aipw_interval_100000_rows"
@@ -1848,7 +1848,7 @@ configuration = { participants = 100000, covariates = 20, clusters = 0 }
 expected = { kind = "replicated_interval", outputs = ["calibrated interval or a precise refusal naming the limit", "published actual limit"] }
 targets = { runtime_seconds = 600, memory_bytes = 8589934592, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "100k-row workflows hold the data once plus nuisance fits; 8 GiB leaves headroom on a 16 GiB workstation. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5, min_power = 0.75 }
 dataset = { generator = "practitioner_observational_study", seed = 9886299, n = 100000, covariates = 20, effect = 0.3, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/practitioner_scale_calibration.rs::practitioner_aipw_analytic_interval" }
+evidence = { status = "bound", test = "crates/antecedent/tests/practitioner_scale_measurement.rs::practitioner_aipw_analytic_interval" }
 
 [[case]]
 id = "practitioner_clustered_effect_interval_100000_rows"
@@ -1858,7 +1858,7 @@ configuration = { participants = 100000, covariates = 20, clusters = 500 }
 expected = { kind = "replicated_interval", outputs = ["calibrated interval or a precise refusal naming the limit", "published actual limit"] }
 targets = { runtime_seconds = 600, memory_bytes = 8589934592, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "100k-row workflows hold the data once plus nuisance fits; 8 GiB leaves headroom on a 16 GiB workstation. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5, min_power = 0.75 }
 dataset = { generator = "practitioner_observational_study", seed = 3861406, n = 100000, covariates = 20, effect = 0.3, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/practitioner_scale_calibration.rs::practitioner_linear_adjustment_cluster_interval" }
+evidence = { status = "bound", test = "crates/antecedent/tests/practitioner_scale_measurement.rs::practitioner_linear_adjustment_cluster_interval" }
 
 [[case]]
 id = "practitioner_temporal_effect_interval_1024_steps"
@@ -1868,7 +1868,7 @@ configuration = { steps = 1024, variables = 5, lags = 3 }
 expected = { kind = "replicated_interval", outputs = ["calibrated temporal interval beyond 320 steps"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Temporal fits are O(steps x lags^2) so the budget is modest; coverage under serial dependence is the point. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5, min_power = 0.75 }
 dataset = { generator = "var_process", seed = 4019076, n = 1024, variables = 5, lags = 3, effect = 0.4, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/practitioner_scale_calibration.rs::practitioner_temporal_pulse_h1_interval" }
+evidence = { status = "bound", test = "crates/antecedent/tests/practitioner_scale_measurement.rs::practitioner_temporal_pulse_h1_interval" }
 
 [[case]]
 id = "practitioner_temporal_effect_interval_4096_steps"
@@ -1878,7 +1878,7 @@ configuration = { steps = 4096, variables = 5, lags = 3 }
 expected = { kind = "replicated_interval", outputs = ["calibrated temporal interval beyond 320 steps"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Temporal fits are O(steps x lags^2) so the budget is modest; coverage under serial dependence is the point. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5, min_power = 0.75 }
 dataset = { generator = "var_process", seed = 6987391, n = 4096, variables = 5, lags = 3, effect = 0.4, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/practitioner_scale_calibration.rs::practitioner_temporal_pulse_h1_interval" }
+evidence = { status = "bound", test = "crates/antecedent/tests/practitioner_scale_measurement.rs::practitioner_temporal_pulse_h1_interval" }
 
 [[case]]
 id = "practitioner_scale_limits_published_beyond_measured_grid"
@@ -1888,7 +1888,7 @@ configuration = { unmeasured_size = "above published limit" }
 expected = { kind = "refusal", outputs = ["refusal beyond published limit names the limit; two passing grid points are not read as unlimited"], refusal = "beyond measured range" }
 targets = { runtime_seconds = 10, memory_bytes = 536870912, rationale = "100k-row workflows hold the data once plus nuisance fits; 8 GiB leaves headroom on a 16 GiB workstation." }
 dataset = { generator = "practitioner_observational_study", seed = 4326786, n = 1000000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/practitioner_scale_calibration_engineering.rs::the_grids_span_the_published_limits" }
+evidence = { status = "bound", test = "crates/antecedent/tests/practitioner_scale_measurement_engineering.rs::the_grids_span_the_published_limits" }
 
 [[case]]
 id = "mediation_total_contrast_executed_and_bound"
@@ -1898,7 +1898,7 @@ configuration = { contrast = "total", participants = 2000, calibration_grid_poin
 expected = { kind = "replicated_interval", outputs = ["total contrast interval executed separately and bound to its own record"] }
 targets = { runtime_seconds = 120, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Separate record per contrast; 95% required wherever runtime reports 95%. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "mediation_scm", seed = 8063669, n = 2000, direct = 0.3, indirect = 0.2, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/static_calibration.rs::mediation_contrasts_frequentist_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/static_measurement.rs::mediation_contrasts_frequentist_nominal_95_coverage" }
 
 [[case]]
 id = "mediation_direct_contrast_executed_and_bound"
@@ -1908,7 +1908,7 @@ configuration = { contrast = "direct", participants = 2000, calibration_grid_poi
 expected = { kind = "replicated_interval", outputs = ["direct contrast interval executed separately and bound to its own record"] }
 targets = { runtime_seconds = 120, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Separate record per contrast; 95% required wherever runtime reports 95%. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "mediation_scm", seed = 6500050, n = 2000, direct = 0.3, indirect = 0.2, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/static_calibration.rs::mediation_contrasts_frequentist_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/static_measurement.rs::mediation_contrasts_frequentist_nominal_95_coverage" }
 
 [[case]]
 id = "mediation_mediated_contrast_executed_and_bound"
@@ -1918,7 +1918,7 @@ configuration = { contrast = "mediated", participants = 2000, calibration_grid_p
 expected = { kind = "replicated_interval", outputs = ["mediated contrast interval executed separately and bound to its own record"] }
 targets = { runtime_seconds = 120, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Separate record per contrast; 95% required wherever runtime reports 95%. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "mediation_scm", seed = 9170820, n = 2000, direct = 0.3, indirect = 0.2, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/static_calibration.rs::mediation_contrasts_frequentist_nominal_95_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/static_measurement.rs::mediation_contrasts_frequentist_nominal_95_coverage" }
 
 [[case]]
 id = "simulated_datasets_reused_across_contrasts_where_valid"
@@ -1928,7 +1928,7 @@ configuration = { contrasts = 3 }
 expected = { kind = "receipt", outputs = ["shared dataset digest across contrasts with identical generator"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, rationale = "Evidence reconciliation reads registries and executes the existing workflows once per coordinate." }
 dataset = { generator = "registry_check", seed = 9924652, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/static_calibration_engineering.rs::mediation_contrasts_bind_separate_records_on_one_dataset" }
+evidence = { status = "bound", test = "crates/antecedent/tests/static_measurement_engineering.rs::mediation_contrasts_bind_separate_records_on_one_dataset" }
 
 [[case]]
 id = "posterior_interval_with_2000_draws_calibrated"
@@ -1938,7 +1938,7 @@ configuration = { draws = 2000, participants = 1000 }
 expected = { kind = "replicated_interval", outputs = ["interval from the supplied draws", "actual draws and seeds in replay identity", "Monte Carlo error and convergence diagnostics"] }
 targets = { runtime_seconds = 60, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Draw-based intervals cost linear time in draws; 8,000 draws remain seconds. MCSE controls cap numerical error below a tenth of the interval half-width. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5, min_power = 0.75 }
 dataset = { generator = "bayesian_linear_scm", seed = 3272793, n = 1000, effect = 0.4, draws = 2000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/calibration_posterior_draws.rs::posterior_draws_2000_rows_1000_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/measurement_posterior_draws.rs::posterior_draws_2000_rows_1000_l95" }
 
 [[case]]
 id = "posterior_interval_with_3000_draws_calibrated"
@@ -1948,7 +1948,7 @@ configuration = { draws = 3000, participants = 1000 }
 expected = { kind = "replicated_interval", outputs = ["interval from the supplied draws", "actual draws and seeds in replay identity", "Monte Carlo error and convergence diagnostics"] }
 targets = { runtime_seconds = 60, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Draw-based intervals cost linear time in draws; 8,000 draws remain seconds. MCSE controls cap numerical error below a tenth of the interval half-width. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5, min_power = 0.75 }
 dataset = { generator = "bayesian_linear_scm", seed = 1520647, n = 1000, effect = 0.4, draws = 3000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/calibration_posterior_draws.rs::posterior_draws_3000_rows_1000_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/measurement_posterior_draws.rs::posterior_draws_3000_rows_1000_l95" }
 
 [[case]]
 id = "posterior_interval_with_4000_draws_calibrated"
@@ -1958,7 +1958,7 @@ configuration = { draws = 4000, participants = 1000 }
 expected = { kind = "replicated_interval", outputs = ["interval from the supplied draws", "actual draws and seeds in replay identity", "Monte Carlo error and convergence diagnostics"] }
 targets = { runtime_seconds = 60, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Draw-based intervals cost linear time in draws; 8,000 draws remain seconds. MCSE controls cap numerical error below a tenth of the interval half-width. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5, min_power = 0.75 }
 dataset = { generator = "bayesian_linear_scm", seed = 5482399, n = 1000, effect = 0.4, draws = 4000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/calibration_posterior_draws.rs::posterior_draws_4000_rows_1000_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/measurement_posterior_draws.rs::posterior_draws_4000_rows_1000_l95" }
 
 [[case]]
 id = "posterior_interval_with_8000_draws_calibrated"
@@ -1968,7 +1968,7 @@ configuration = { draws = 8000, participants = 1000 }
 expected = { kind = "replicated_interval", outputs = ["interval from the supplied draws", "actual draws and seeds in replay identity", "Monte Carlo error and convergence diagnostics"] }
 targets = { runtime_seconds = 60, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Draw-based intervals cost linear time in draws; 8,000 draws remain seconds. MCSE controls cap numerical error below a tenth of the interval half-width. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5, min_power = 0.75 }
 dataset = { generator = "bayesian_linear_scm", seed = 4550226, n = 1000, effect = 0.4, draws = 8000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/calibration_posterior_draws.rs::posterior_draws_8000_rows_1000_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/measurement_posterior_draws.rs::posterior_draws_8000_rows_1000_l95" }
 
 [[case]]
 id = "posterior_draws_below_minimum_refused"
@@ -2008,7 +2008,7 @@ configuration = { candidates = 3, monte_carlo_budget = 4000, calibration_grid_po
 expected = { kind = "replicated_interval", outputs = ["selection-corrected reliability interval using the actual candidate count"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 1523068, n = 1000, candidates = 3, gaps = "mixed", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_three_candidates_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_measurement.rs::selection_corrected_three_candidates_l95" }
 
 [[case]]
 id = "decision_reliability_5_candidates_calibrated"
@@ -2018,7 +2018,7 @@ configuration = { candidates = 5, monte_carlo_budget = 4000, calibration_grid_po
 expected = { kind = "replicated_interval", outputs = ["selection-corrected reliability interval using the actual candidate count"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 4606406, n = 1000, candidates = 5, gaps = "mixed", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_five_candidates_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_measurement.rs::selection_corrected_five_candidates_l95" }
 
 [[case]]
 id = "decision_reliability_16_candidates_calibrated"
@@ -2028,7 +2028,7 @@ configuration = { candidates = 16, monte_carlo_budget = 4000, calibration_grid_p
 expected = { kind = "replicated_interval", outputs = ["selection-corrected reliability interval using the actual candidate count"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 3645273, n = 1000, candidates = 16, gaps = "mixed", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_sixteen_candidates_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_measurement.rs::selection_corrected_sixteen_candidates_l95" }
 
 [[case]]
 id = "decision_reliability_32_candidates_calibrated"
@@ -2038,7 +2038,7 @@ configuration = { candidates = 32, monte_carlo_budget = 4000, calibration_grid_p
 expected = { kind = "replicated_interval", outputs = ["selection-corrected reliability interval using the actual candidate count"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 3357509, n = 1000, candidates = 32, gaps = "mixed", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_thirty_two_candidates_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_measurement.rs::selection_corrected_thirty_two_candidates_l95" }
 
 [[case]]
 id = "decision_reliability_100_candidates_calibrated"
@@ -2048,7 +2048,7 @@ configuration = { candidates = 100, monte_carlo_budget = 4000, calibration_grid_
 expected = { kind = "replicated_interval", outputs = ["selection-corrected reliability interval using the actual candidate count"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 6418422, n = 1000, candidates = 100, gaps = "mixed", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_one_hundred_candidates_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_measurement.rs::selection_corrected_one_hundred_candidates_l95" }
 
 [[case]]
 id = "decision_reliability_small_monte_carlo_budget_validated"
@@ -2058,7 +2058,7 @@ configuration = { candidates = 16, monte_carlo_budget = 500 }
 expected = { kind = "replicated_interval", outputs = ["interval or precise refusal at low budget"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 4652829, n = 1000, candidates = 16, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_sixteen_candidates_budget_500_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_measurement.rs::selection_corrected_sixteen_candidates_budget_500_l95" }
 
 [[case]]
 id = "decision_reliability_large_monte_carlo_budget_validated"
@@ -2068,7 +2068,7 @@ configuration = { candidates = 16, monte_carlo_budget = 65536, calibration_grid_
 expected = { kind = "replicated_interval", outputs = ["interval at the extended budget"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 8527420, n = 1000, candidates = 16, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_sixteen_candidates_budget_32768_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_measurement.rs::selection_corrected_sixteen_candidates_budget_32768_l95" }
 
 [[case]]
 id = "decision_reliability_exact_ties_validated"
@@ -2078,7 +2078,7 @@ configuration = { candidates = 16, ties = true }
 expected = { kind = "replicated_interval", outputs = ["tie policy honoured"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 2635241, n = 1000, candidates = 16, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_sixteen_equal_candidates_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_measurement.rs::selection_corrected_sixteen_equal_candidates_l95" }
 
 [[case]]
 id = "decision_reliability_near_ties_validated"
@@ -2088,7 +2088,7 @@ configuration = { candidates = 16, gap = 0.01 }
 expected = { kind = "replicated_interval", outputs = ["near-tie coverage maintained"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 9123874, n = 1000, candidates = 16, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_sixteen_near_tie_candidates_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_measurement.rs::selection_corrected_sixteen_near_tie_candidates_l95" }
 
 [[case]]
 id = "decision_reliability_shared_random_streams_validated"
@@ -2098,7 +2098,7 @@ configuration = { candidates = 16, streams = "shared" }
 expected = { kind = "replicated_interval", outputs = ["shared-stream correlation accounted"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 1440433, n = 1000, candidates = 16, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::ranking_probability_sixteen_candidates_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_measurement.rs::ranking_probability_sixteen_candidates_l95" }
 
 [[case]]
 id = "decision_reliability_separate_random_streams_validated"
@@ -2108,7 +2108,7 @@ configuration = { candidates = 16, streams = "separate" }
 expected = { kind = "replicated_interval", outputs = ["separate-stream coverage"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 4511146, n = 1000, candidates = 16, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_sixteen_candidates_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_measurement.rs::selection_corrected_sixteen_candidates_l95" }
 
 [[case]]
 id = "decision_reliability_numerical_precision_validated"
@@ -2118,7 +2118,7 @@ configuration = { candidates = 16, precision = "f64 vs extended" }
 expected = { kind = "replicated_interval", outputs = ["agreement with extended precision oracle within tolerance"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 2233530, n = 1000, candidates = 16, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_sixteen_candidates_large_offset_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_measurement.rs::selection_corrected_sixteen_candidates_large_offset_l95" }
 
 [[case]]
 id = "decision_reliability_candidate_counts_outside_old_set_validated"
@@ -2128,7 +2128,7 @@ configuration = { candidates = 4 }
 expected = { kind = "replicated_interval", outputs = ["candidate counts not in {2, 8, 64} supported"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 1775079, n = 1000, candidates = 4, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_four_candidates_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_measurement.rs::selection_corrected_four_candidates_l95" }
 
 [[case]]
 id = "decision_reliability_candidate_counts_outside_old_set_validated_7"
@@ -2138,7 +2138,7 @@ configuration = { candidates = 7 }
 expected = { kind = "replicated_interval", outputs = ["candidate counts not in {2, 8, 64} supported"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 1775079, n = 1000, candidates = 7, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_seven_candidates_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_measurement.rs::selection_corrected_seven_candidates_l95" }
 
 [[case]]
 id = "decision_reliability_candidate_counts_outside_old_set_validated_10"
@@ -2148,7 +2148,7 @@ configuration = { candidates = 10 }
 expected = { kind = "replicated_interval", outputs = ["candidate counts not in {2, 8, 64} supported"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 1775079, n = 1000, candidates = 10, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_ten_candidates_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_measurement.rs::selection_corrected_ten_candidates_l95" }
 
 [[case]]
 id = "decision_reliability_candidate_counts_outside_old_set_validated_50"
@@ -2158,7 +2158,7 @@ configuration = { candidates = 50 }
 expected = { kind = "replicated_interval", outputs = ["candidate counts not in {2, 8, 64} supported"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Reliability repeats a Monte Carlo selection per candidate; cost is linear in candidates x budget and 100 candidates remain within minutes. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "candidate_decision_problem", seed = 1775079, n = 1000, candidates = 50, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_calibration.rs::selection_corrected_fifty_candidates_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/decision_reliability_measurement.rs::selection_corrected_fifty_candidates_l95" }
 
 [[case]]
 id = "decision_reliability_multiplicity_uses_actual_candidate_count"
@@ -2178,7 +2178,7 @@ configuration = { studies = 5, construction = "fixed_effect", variances = "unequ
 expected = { kind = "replicated_interval", outputs = ["pooled interval", "degrees of freedom equal to independent value", "interval width"] }
 targets = { runtime_seconds = 30, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_halfwidth_ratio_to_study_se = 1.68, rationale = "Meta-analysis is closed-form; Monte Carlo coverage over 2,000 replicates is the cost. Half-width ~ 1/sqrt(studies)." }
 dataset = { generator = "study_collection", seed = 9709514, n = 5, studies = 5, tau2 = "declared", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/evidence_synthesis_calibration.rs::pooled_fixed_effect_five_studies" }
+evidence = { status = "bound", test = "crates/antecedent/tests/evidence_synthesis_measurement.rs::pooled_fixed_effect_five_studies" }
 
 [[case]]
 id = "evidence_synthesis_hartung_knapp_random_effects_5_studies"
@@ -2188,7 +2188,7 @@ configuration = { studies = 5, construction = "independent_gaussian_study_t", co
 expected = { kind = "replicated_interval", outputs = ["pooled interval", "degrees of freedom equal to independent value", "interval width"] }
 targets = { runtime_seconds = 30, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_halfwidth_ratio_to_study_se = 1.68, rationale = "Meta-analysis is closed-form; Monte Carlo coverage over 2,000 replicates is the cost. Half-width ~ 1/sqrt(studies)." }
 dataset = { generator = "study_collection", seed = 1637759, n = 5, studies = 5, tau2 = "declared", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/evidence_synthesis_calibration.rs::pooled_random_effects_five_studies" }
+evidence = { status = "bound", test = "crates/antecedent/tests/evidence_synthesis_measurement.rs::pooled_random_effects_five_studies" }
 
 [[case]]
 id = "evidence_synthesis_fixed_effect_10_studies"
@@ -2198,7 +2198,7 @@ configuration = { studies = 10, construction = "fixed_effect", variances = "uneq
 expected = { kind = "replicated_interval", outputs = ["pooled interval", "degrees of freedom equal to independent value", "interval width"] }
 targets = { runtime_seconds = 30, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_halfwidth_ratio_to_study_se = 1.19, rationale = "Meta-analysis is closed-form; Monte Carlo coverage over 2,000 replicates is the cost. Half-width ~ 1/sqrt(studies)." }
 dataset = { generator = "study_collection", seed = 8345098, n = 10, studies = 10, tau2 = "declared", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/evidence_synthesis_calibration.rs::pooled_fixed_effect_ten_studies" }
+evidence = { status = "bound", test = "crates/antecedent/tests/evidence_synthesis_measurement.rs::pooled_fixed_effect_ten_studies" }
 
 [[case]]
 id = "evidence_synthesis_hartung_knapp_random_effects_10_studies"
@@ -2208,7 +2208,7 @@ configuration = { studies = 10, construction = "independent_gaussian_study_t", c
 expected = { kind = "replicated_interval", outputs = ["pooled interval", "degrees of freedom equal to independent value", "interval width"] }
 targets = { runtime_seconds = 30, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_halfwidth_ratio_to_study_se = 1.19, rationale = "Meta-analysis is closed-form; Monte Carlo coverage over 2,000 replicates is the cost. Half-width ~ 1/sqrt(studies)." }
 dataset = { generator = "study_collection", seed = 2864452, n = 10, studies = 10, tau2 = "declared", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/evidence_synthesis_calibration.rs::pooled_random_effects_ten_studies" }
+evidence = { status = "bound", test = "crates/antecedent/tests/evidence_synthesis_measurement.rs::pooled_random_effects_ten_studies" }
 
 [[case]]
 id = "evidence_synthesis_fixed_effect_15_studies"
@@ -2218,7 +2218,7 @@ configuration = { studies = 15, construction = "fixed_effect", variances = "uneq
 expected = { kind = "replicated_interval", outputs = ["pooled interval", "degrees of freedom equal to independent value", "interval width"] }
 targets = { runtime_seconds = 30, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_halfwidth_ratio_to_study_se = 0.97, rationale = "Meta-analysis is closed-form; Monte Carlo coverage over 2,000 replicates is the cost. Half-width ~ 1/sqrt(studies)." }
 dataset = { generator = "study_collection", seed = 9386373, n = 15, studies = 15, tau2 = "declared", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/evidence_synthesis_calibration.rs::pooled_fixed_effect_fifteen_studies" }
+evidence = { status = "bound", test = "crates/antecedent/tests/evidence_synthesis_measurement.rs::pooled_fixed_effect_fifteen_studies" }
 
 [[case]]
 id = "evidence_synthesis_hartung_knapp_random_effects_15_studies"
@@ -2228,7 +2228,7 @@ configuration = { studies = 15, construction = "independent_gaussian_study_t", c
 expected = { kind = "replicated_interval", outputs = ["pooled interval", "degrees of freedom equal to independent value", "interval width"] }
 targets = { runtime_seconds = 30, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_halfwidth_ratio_to_study_se = 0.97, rationale = "Meta-analysis is closed-form; Monte Carlo coverage over 2,000 replicates is the cost. Half-width ~ 1/sqrt(studies)." }
 dataset = { generator = "study_collection", seed = 2439371, n = 15, studies = 15, tau2 = "declared", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/evidence_synthesis_calibration.rs::pooled_random_effects_fifteen_studies" }
+evidence = { status = "bound", test = "crates/antecedent/tests/evidence_synthesis_measurement.rs::pooled_random_effects_fifteen_studies" }
 
 [[case]]
 id = "evidence_synthesis_fixed_effect_20_studies"
@@ -2238,7 +2238,7 @@ configuration = { studies = 20, construction = "fixed_effect", variances = "uneq
 expected = { kind = "replicated_interval", outputs = ["pooled interval", "degrees of freedom equal to independent value", "interval width"] }
 targets = { runtime_seconds = 30, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_halfwidth_ratio_to_study_se = 0.84, rationale = "Meta-analysis is closed-form; Monte Carlo coverage over 2,000 replicates is the cost. Half-width ~ 1/sqrt(studies)." }
 dataset = { generator = "study_collection", seed = 2463177, n = 20, studies = 20, tau2 = "declared", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/evidence_synthesis_calibration.rs::pooled_fixed_effect_twenty_studies" }
+evidence = { status = "bound", test = "crates/antecedent/tests/evidence_synthesis_measurement.rs::pooled_fixed_effect_twenty_studies" }
 
 [[case]]
 id = "evidence_synthesis_hartung_knapp_random_effects_20_studies"
@@ -2248,7 +2248,7 @@ configuration = { studies = 20, construction = "independent_gaussian_study_t", c
 expected = { kind = "replicated_interval", outputs = ["pooled interval", "degrees of freedom equal to independent value", "interval width"] }
 targets = { runtime_seconds = 30, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_halfwidth_ratio_to_study_se = 0.84, rationale = "Meta-analysis is closed-form; Monte Carlo coverage over 2,000 replicates is the cost. Half-width ~ 1/sqrt(studies)." }
 dataset = { generator = "study_collection", seed = 3292359, n = 20, studies = 20, tau2 = "declared", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/evidence_synthesis_calibration.rs::pooled_random_effects_twenty_studies" }
+evidence = { status = "bound", test = "crates/antecedent/tests/evidence_synthesis_measurement.rs::pooled_random_effects_twenty_studies" }
 
 [[case]]
 id = "evidence_synthesis_fixed_effect_25_studies"
@@ -2258,7 +2258,7 @@ configuration = { studies = 25, construction = "fixed_effect", variances = "uneq
 expected = { kind = "replicated_interval", outputs = ["pooled interval", "degrees of freedom equal to independent value", "interval width"] }
 targets = { runtime_seconds = 30, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_halfwidth_ratio_to_study_se = 0.75, rationale = "Meta-analysis is closed-form; Monte Carlo coverage over 2,000 replicates is the cost. Half-width ~ 1/sqrt(studies)." }
 dataset = { generator = "study_collection", seed = 9168262, n = 25, studies = 25, tau2 = "declared", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/evidence_synthesis_calibration.rs::pooled_fixed_effect_twenty_five_studies" }
+evidence = { status = "bound", test = "crates/antecedent/tests/evidence_synthesis_measurement.rs::pooled_fixed_effect_twenty_five_studies" }
 
 [[case]]
 id = "evidence_synthesis_hartung_knapp_random_effects_25_studies"
@@ -2268,7 +2268,7 @@ configuration = { studies = 25, construction = "independent_gaussian_study_t", c
 expected = { kind = "replicated_interval", outputs = ["pooled interval", "degrees of freedom equal to independent value", "interval width"] }
 targets = { runtime_seconds = 30, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_halfwidth_ratio_to_study_se = 0.75, rationale = "Meta-analysis is closed-form; Monte Carlo coverage over 2,000 replicates is the cost. Half-width ~ 1/sqrt(studies)." }
 dataset = { generator = "study_collection", seed = 4909384, n = 25, studies = 25, tau2 = "declared", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/evidence_synthesis_calibration.rs::pooled_random_effects_twenty_five_studies" }
+evidence = { status = "bound", test = "crates/antecedent/tests/evidence_synthesis_measurement.rs::pooled_random_effects_twenty_five_studies" }
 
 [[case]]
 id = "evidence_synthesis_fixed_effect_30_studies"
@@ -2278,7 +2278,7 @@ configuration = { studies = 30, construction = "fixed_effect", variances = "uneq
 expected = { kind = "replicated_interval", outputs = ["pooled interval", "degrees of freedom equal to independent value", "interval width"] }
 targets = { runtime_seconds = 30, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_halfwidth_ratio_to_study_se = 0.68, rationale = "Meta-analysis is closed-form; Monte Carlo coverage over 2,000 replicates is the cost. Half-width ~ 1/sqrt(studies)." }
 dataset = { generator = "study_collection", seed = 7001079, n = 30, studies = 30, tau2 = "declared", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/evidence_synthesis_calibration.rs::pooled_fixed_effect_thirty_studies" }
+evidence = { status = "bound", test = "crates/antecedent/tests/evidence_synthesis_measurement.rs::pooled_fixed_effect_thirty_studies" }
 
 [[case]]
 id = "evidence_synthesis_hartung_knapp_random_effects_30_studies"
@@ -2288,7 +2288,7 @@ configuration = { studies = 30, construction = "independent_gaussian_study_t", c
 expected = { kind = "replicated_interval", outputs = ["pooled interval", "degrees of freedom equal to independent value", "interval width"] }
 targets = { runtime_seconds = 30, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, max_median_halfwidth_ratio_to_study_se = 0.68, rationale = "Meta-analysis is closed-form; Monte Carlo coverage over 2,000 replicates is the cost. Half-width ~ 1/sqrt(studies)." }
 dataset = { generator = "study_collection", seed = 8252409, n = 30, studies = 30, tau2 = "declared", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/evidence_synthesis_calibration.rs::pooled_random_effects_thirty_studies" }
+evidence = { status = "bound", test = "crates/antecedent/tests/evidence_synthesis_measurement.rs::pooled_random_effects_thirty_studies" }
 
 [[case]]
 id = "predictive_score_iid_interval_400_cases"
@@ -2298,7 +2298,7 @@ configuration = { cases = 400, dependence = "iid" }
 expected = { kind = "replicated_interval", outputs = ["iid score interval at this size"] }
 targets = { runtime_seconds = 30, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Scores are O(n); iid interval at 100k cases is seconds. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "predictive_forecast_scores", seed = 2631638, n = 400, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/predictive_score_interval_calibration.rs::iid_crps_mean_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/predictive_score_interval_measurement.rs::iid_crps_mean_l95" }
 
 [[case]]
 id = "predictive_score_iid_interval_800_cases"
@@ -2308,7 +2308,7 @@ configuration = { cases = 800, dependence = "iid" }
 expected = { kind = "replicated_interval", outputs = ["iid score interval at this size"] }
 targets = { runtime_seconds = 30, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Scores are O(n); iid interval at 100k cases is seconds. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "predictive_forecast_scores", seed = 1649026, n = 800, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/predictive_score_interval_calibration.rs::iid_crps_mean_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/predictive_score_interval_measurement.rs::iid_crps_mean_l95" }
 
 [[case]]
 id = "predictive_score_iid_interval_1600_cases"
@@ -2318,7 +2318,7 @@ configuration = { cases = 1600, dependence = "iid" }
 expected = { kind = "replicated_interval", outputs = ["iid score interval at this size"] }
 targets = { runtime_seconds = 30, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Scores are O(n); iid interval at 100k cases is seconds. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "predictive_forecast_scores", seed = 8533866, n = 1600, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/predictive_score_interval_calibration.rs::iid_crps_mean_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/predictive_score_interval_measurement.rs::iid_crps_mean_l95" }
 
 [[case]]
 id = "predictive_score_iid_interval_10000_cases"
@@ -2328,7 +2328,7 @@ configuration = { cases = 10000, dependence = "iid" }
 expected = { kind = "replicated_interval", outputs = ["iid score interval at this size"] }
 targets = { runtime_seconds = 30, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Scores are O(n); iid interval at 100k cases is seconds. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "predictive_forecast_scores", seed = 9793887, n = 10000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/predictive_score_interval_calibration.rs::iid_crps_mean_12800_cases_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/predictive_score_interval_measurement.rs::iid_crps_mean_12800_cases_l95" }
 
 [[case]]
 id = "predictive_score_iid_interval_100000_cases"
@@ -2338,7 +2338,7 @@ configuration = { cases = 100000, dependence = "iid" }
 expected = { kind = "replicated_interval", outputs = ["iid score interval at this size"] }
 targets = { runtime_seconds = 120, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Scores are O(n); iid interval at 100k cases is seconds. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "predictive_forecast_scores", seed = 7378232, n = 100000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/predictive_score_interval_calibration.rs::iid_crps_mean_51200_cases_l95" }
+evidence = { status = "bound", test = "crates/antecedent/tests/predictive_score_interval_measurement.rs::iid_crps_mean_51200_cases_l95" }
 
 [[case]]
 id = "predictive_score_cluster_count_sets_degrees_of_freedom"
@@ -2368,7 +2368,7 @@ configuration = { participants = 300, arms = 2, allocation = "independent_balanc
 expected = { kind = "replicated_interval", outputs = ["valid interval despite n < 400", "published assumptions"] }
 targets = { runtime_seconds = 30, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "n=300 balanced trials are fast; calibration across imbalance cells is the cost. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5, min_power = 0.75 }
 dataset = { generator = "randomized_trial", seed = 6957336, n = 300, effect = 0.3, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/randomized_interval_calibration.rs::randomized_score_balanced_interval" }
+evidence = { status = "bound", test = "crates/antecedent/tests/randomized_interval_measurement.rs::randomized_score_balanced_interval" }
 
 [[case]]
 id = "imbalanced_independent_assignment_score_interval"
@@ -2378,7 +2378,7 @@ configuration = { participants = 300, allocation_ratio = "2:1" }
 expected = { kind = "replicated_interval", outputs = ["interval or construction-specific refusal"] }
 targets = { runtime_seconds = 30, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "n=300 balanced trials are fast; calibration across imbalance cells is the cost. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "randomized_trial", seed = 1715790, n = 300, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/randomized_interval_calibration.rs::randomized_score_two_to_one_interval" }
+evidence = { status = "bound", test = "crates/antecedent/tests/randomized_interval_measurement.rs::randomized_score_two_to_one_interval" }
 
 [[case]]
 id = "weak_arm_support_score_interval"
@@ -2388,7 +2388,7 @@ configuration = { participants = 300, smallest_arm = 20 }
 expected = { kind = "replicated_interval", outputs = ["interval or construction-specific refusal naming arm support"] }
 targets = { runtime_seconds = 30, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "n=300 balanced trials are fast; calibration across imbalance cells is the cost. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "randomized_trial", seed = 4430214, n = 300, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/randomized_interval_calibration.rs::weak_arm_difference_in_means_hc2_student_interval" }
+evidence = { status = "bound", test = "crates/antecedent/tests/randomized_interval_measurement.rs::weak_arm_difference_in_means_hc2_student_interval" }
 
 [[case]]
 id = "balanced_300_participant_independent_assignment_ancova_interval"
@@ -2398,7 +2398,7 @@ configuration = { participants = 300, arms = 2, allocation = "independent_balanc
 expected = { kind = "replicated_interval", outputs = ["valid interval despite n < 400", "published assumptions"] }
 targets = { runtime_seconds = 30, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "n=300 balanced trials are fast; calibration across imbalance cells is the cost. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5, min_power = 0.75 }
 dataset = { generator = "randomized_trial", seed = 1109593, n = 300, effect = 0.3, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/randomized_interval_calibration.rs::randomized_ancova_balanced_interval" }
+evidence = { status = "bound", test = "crates/antecedent/tests/randomized_interval_measurement.rs::randomized_ancova_balanced_interval" }
 
 [[case]]
 id = "imbalanced_independent_assignment_ancova_interval"
@@ -2408,7 +2408,7 @@ configuration = { participants = 300, allocation_ratio = "2:1" }
 expected = { kind = "replicated_interval", outputs = ["interval or construction-specific refusal"] }
 targets = { runtime_seconds = 30, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "n=300 balanced trials are fast; calibration across imbalance cells is the cost. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "randomized_trial", seed = 2335606, n = 300, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/randomized_interval_calibration.rs::randomized_ancova_two_to_one_interval" }
+evidence = { status = "bound", test = "crates/antecedent/tests/randomized_interval_measurement.rs::randomized_ancova_two_to_one_interval" }
 
 [[case]]
 id = "weak_arm_support_ancova_interval"
@@ -2418,7 +2418,7 @@ configuration = { participants = 300, smallest_arm = 20 }
 expected = { kind = "replicated_interval", outputs = ["interval or construction-specific refusal naming arm support"] }
 targets = { runtime_seconds = 30, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "n=300 balanced trials are fast; calibration across imbalance cells is the cost. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "randomized_trial", seed = 6185594, n = 300, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/randomized_interval_calibration.rs::weak_arm_ancova_hc2_student_interval" }
+evidence = { status = "bound", test = "crates/antecedent/tests/randomized_interval_measurement.rs::weak_arm_ancova_hc2_student_interval" }
 
 [[case]]
 id = "rct_construction_specific_support_replaces_blanket_threshold"
@@ -2448,7 +2448,7 @@ configuration = { participants = 300, allocation = "complete_randomization" }
 expected = { kind = "replicated_interval", outputs = ["Neyman construction remains separate and unchanged"] }
 targets = { runtime_seconds = 30, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "n=300 balanced trials are fast; calibration across imbalance cells is the cost. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "randomized_trial", seed = 8628443, n = 300, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/randomized_interval_calibration.rs::complete_randomization_neyman_interval" }
+evidence = { status = "bound", test = "crates/antecedent/tests/randomized_interval_measurement.rs::complete_randomization_neyman_interval" }
 
 [[case]]
 id = "rct_very_small_sample_still_refused"
@@ -2538,7 +2538,7 @@ configuration = { participants = 10000, covariates = 8, k = 3 }
 expected = { kind = "replicated_interval", outputs = ["interval with matching calibration"] }
 targets = { runtime_seconds = 900, memory_bytes = 8589934592, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Sorted one-dimensional matching is O(n log n); multivariate paths use bounded-memory blocked search. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "propensity_matching_population", seed = 3151358, n = 10000, covariates = 8, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-estimate/tests/knn_matching_calibration.rs::knn_matching_interval_ci_coverage" }
+evidence = { status = "bound", test = "crates/antecedent-estimate/tests/knn_matching_measurement.rs::knn_matching_interval_ci_coverage" }
 
 [[case]]
 id = "multivariate_distance_matching_bounded_resources_100000"
@@ -2558,7 +2558,7 @@ configuration = { participants = 100000, covariates = 8, k = 3 }
 expected = { kind = "replicated_interval", outputs = ["interval with matching calibration"] }
 targets = { runtime_seconds = 900, memory_bytes = 8589934592, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Sorted one-dimensional matching is O(n log n); multivariate paths use bounded-memory blocked search. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "propensity_matching_population", seed = 2351493, n = 100000, covariates = 8, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-estimate/tests/knn_matching_calibration.rs::knn_matching_interval_ci_coverage" }
+evidence = { status = "bound", test = "crates/antecedent-estimate/tests/knn_matching_measurement.rs::knn_matching_interval_ci_coverage" }
 
 [[case]]
 id = "matching_changed_numerical_construction_has_own_identity"
@@ -3168,7 +3168,7 @@ configuration = { participants = 1000, horizon = "declared", censoring = "indepe
 expected = { kind = "replicated_interval", outputs = ["survival effect at declared horizon", "censoring assumption stated"] }
 targets = { runtime_seconds = 120, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Survival and policy estimators are weighted regressions or influence-function means. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "confounded_survival_study", seed = 7314357, n = 1000, horizon = 2.0, censoring_rate = 0.3, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-estimate/tests/observational_effects_calibration.rs::survival_difference_covariate_censoring_n1000_l95" }
+evidence = { status = "bound", test = "crates/antecedent-estimate/tests/observational_effects_measurement.rs::survival_difference_covariate_censoring_n1000_l95" }
 
 [[case]]
 id = "observational_survival_effect_calibrated_3000"
@@ -3178,7 +3178,7 @@ configuration = { participants = 3000, horizon = "declared", censoring = "indepe
 expected = { kind = "replicated_interval", outputs = ["survival effect at declared horizon", "censoring assumption stated"] }
 targets = { runtime_seconds = 120, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Survival and policy estimators are weighted regressions or influence-function means. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "confounded_survival_study", seed = 2336254, n = 3000, horizon = 2.0, censoring_rate = 0.3, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-estimate/tests/observational_effects_calibration.rs::survival_difference_covariate_censoring_n3000_l95" }
+evidence = { status = "bound", test = "crates/antecedent-estimate/tests/observational_effects_measurement.rs::survival_difference_covariate_censoring_n3000_l95" }
 
 [[case]]
 id = "observational_survival_missing_horizon_refused"
@@ -3208,7 +3208,7 @@ configuration = { participants = 1000, treatment_support = "declared", evaluatio
 expected = { kind = "replicated_interval", outputs = ["policy value with interval", "declared treatment support", "independent evaluation"] }
 targets = { runtime_seconds = 120, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Survival and policy estimators are weighted regressions or influence-function means. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "confounded_policy_study", seed = 8080242, n = 1000, policy = "threshold", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-estimate/tests/observational_effects_calibration.rs::policy_held_out_n1000_l95" }
+evidence = { status = "bound", test = "crates/antecedent-estimate/tests/observational_effects_measurement.rs::policy_held_out_n1000_l95" }
 
 [[case]]
 id = "observational_policy_value_calibrated_3000"
@@ -3218,7 +3218,7 @@ configuration = { participants = 3000, treatment_support = "declared", evaluatio
 expected = { kind = "replicated_interval", outputs = ["policy value with interval", "declared treatment support", "independent evaluation"] }
 targets = { runtime_seconds = 120, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Survival and policy estimators are weighted regressions or influence-function means. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "confounded_policy_study", seed = 3138745, n = 3000, policy = "threshold", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-estimate/tests/observational_effects_calibration.rs::policy_held_out_n3000_l95" }
+evidence = { status = "bound", test = "crates/antecedent-estimate/tests/observational_effects_measurement.rs::policy_held_out_n3000_l95" }
 
 [[case]]
 id = "observational_policy_value_selection_aware_evaluation"
@@ -3228,7 +3228,7 @@ configuration = { participants = 3000, evaluation = "selection_aware" }
 expected = { kind = "replicated_interval", outputs = ["selection-aware interval for a data-selected policy"] }
 targets = { runtime_seconds = 120, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Survival and policy estimators are weighted regressions or influence-function means. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "confounded_policy_study", seed = 5855373, n = 3000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-estimate/tests/observational_effects_calibration.rs::policy_cross_fitted_learning_n3000_l95" }
+evidence = { status = "bound", test = "crates/antecedent-estimate/tests/observational_effects_measurement.rs::policy_cross_fitted_learning_n3000_l95" }
 
 [[case]]
 id = "observational_policy_value_support_violation_refused"
@@ -3268,7 +3268,7 @@ configuration = { structure = "pag", variables = 8, record_functional_suffix = "
 expected = { kind = "replicated_interval", outputs = ["complete-procedure confidence-set coverage including discovery", "identified-point reporting rate"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Discovery plus transport adds one PAG or lag-structure pass to the transport route. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "discovered_transport_study", seed = 5618494, n = 4000, structure = "pag", variables = 8, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/discovered_transport_calibration.rs::discovered_pag_transport_contrast_complete_procedure_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/discovered_transport_measurement.rs::discovered_pag_transport_contrast_complete_procedure_coverage" }
 
 [[case]]
 id = "discovered_identified_pag_transport_unidentified_returns_range_or_refusal"
@@ -3298,7 +3298,7 @@ configuration = { structure = "temporal", lags = 2, variables = 6 }
 expected = { kind = "replicated_interval", outputs = ["complete-procedure coverage including discovery"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, nominal_coverage = 0.95, coverage_floor = 0.93, min_replicates = 2000, min_reporting_rate = 0.9, rationale = "Discovery plus transport adds one PAG or lag-structure pass to the transport route. Precision default: median interval width at most 1.5 times the simulated effect magnitude.", max_median_width_over_effect = 1.5 }
 dataset = { generator = "discovered_transport_study", seed = 9770421, n = 4000, structure = "temporal", lags = 2, variables = 6, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/discovered_transport_calibration.rs::discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage" }
+evidence = { status = "bound", test = "crates/antecedent/tests/discovered_transport_measurement.rs::discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage" }
 
 [[case]]
 id = "discovered_temporal_structure_transport_unidentified_returns_range_or_refusal"

@@ -20,8 +20,8 @@ implementation_deviations = [
 upstream_implementations_observed = []
 
 test_sources = [
- "crates/antecedent-validate/tests/joint_uncertainty_reference.rs (exhaustive vertex enumeration of the contaminated product polytope on every recorded bootstrap draw in exact rationals, with the type-7 percentile endpoints: a balanced 200-row table, a 16-row table whose draws sometimes lose a row, a zero box and an outcome offset of 1e6; runs with the calibration-internal feature)",
- "crates/antecedent-validate/tests/joint_mechanism_sensitivity.rs (the endpoint bootstrap behind calibration-internal dominates the pointwise interval and is deterministic under its seed)",
+ "crates/antecedent-validate/tests/joint_uncertainty_reference.rs (exhaustive vertex enumeration of the contaminated product polytope on every recorded bootstrap draw in exact rationals, with the type-7 percentile endpoints: a balanced 200-row table, a 16-row table whose draws sometimes lose a row, a zero box and an outcome offset of 1e6; runs with the measurement-internal feature)",
+ "crates/antecedent-validate/tests/joint_mechanism_sensitivity.rs (the endpoint bootstrap behind measurement-internal dominates the pointwise interval and is deterministic under its seed)",
  "crates/antecedent/tests/joint_sensitivity_lifecycle.rs",
  "python/tests/test_transport_joint_sensitivity.py",
 ]

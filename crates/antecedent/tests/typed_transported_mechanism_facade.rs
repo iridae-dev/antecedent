@@ -160,7 +160,7 @@ fn resolve_publication<T: std::fmt::Debug>(
 }
 
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn a_shifted_count_mechanism_is_refit_and_the_invariant_covariate_is_carried() {
     antecedent::evidence_unit!("capability", "transport.typed_mechanism_composition");
     let f = fits();
@@ -208,7 +208,7 @@ fn check_gaussian_fit(fit: &FittedMechanism, mean: f64) {
 }
 
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn typed_fit_matches_the_gaussian_sample_moments() {
     antecedent::evidence_unit!("capability", "transport.typed_mechanism_fit");
     let ctx = ExecutionContext::for_tests(1);
@@ -305,7 +305,7 @@ fn typed_uncertainty_matches_the_gaussian_mean_variance() {
 }
 
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn typed_interval_matches_the_gaussian_wald_endpoints() {
     antecedent::evidence_unit!("capability", "transport.typed_mechanism_interval");
     let ctx = ExecutionContext::for_tests(1);

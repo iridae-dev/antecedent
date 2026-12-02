@@ -45,7 +45,7 @@ git config core.hooksPath scripts/githooks
 | Rust **1.97**, edition **2024** | Everything. `rust-toolchain.toml` pins the channel with `rustfmt` and `clippy`, so `rustup` installs it on first use. |
 | [`cargo-nextest`](https://nexte.st/docs/installation/) | Every Rust test lane of `scripts/test.sh`. |
 | [`uv`](https://docs.astral.sh/uv/) and CPython 3.11 to 3.14 | The Python package, its tests and lint, and the script tests. |
-| [Nix](https://nixos.org/download/) | Only for earning scientific and calibration records (see [below](#scientific-and-calibration-records)). |
+| [Nix](https://nixos.org/download/) | Only for earning verification and measurement records (see [below](#verification-and-calibration-records)). |
 
 ## Build and test
 
@@ -60,7 +60,7 @@ bash scripts/test.sh engineering                         # every engineering tes
 ```
 
 `bash scripts/test.sh engineering` runs the script tests, the Rust tests and doctests, the
-optional-feature tests and the Python suite. It runs no scientific assertion and measures nothing.
+optional-feature tests and the Python suite. It runs no verification assertion and measures nothing.
 `bash scripts/test.sh --help` lists every lane.
 
 The Python extension always builds with Cargo's release profile; see
@@ -79,7 +79,7 @@ would otherwise fail on.
 | A script under `scripts/` | `bash scripts/test.sh scripts` |
 | A registry under `contract/`, `release/`, `assurance/` or a generated page | `python3 scripts/gates.py run --section static` (source reading only, no build) |
 | Documentation or examples | The commands in [Documentation and examples](#documentation-and-examples) |
-| Anything a scientific or calibration record depends on | `bash scripts/test.sh` (see [Scientific and calibration records](#scientific-and-calibration-records)) |
+| Anything a verification or measurement record depends on | `bash scripts/test.sh` (see [Verification and measurement records](#verification-and-calibration-records)) |
 
 `bash scripts/gate_release.sh` runs the whole pull-request gate in the order CI does: static
 checks, builds, engineering tests, then record currency. A local full run is optional; CI runs
@@ -112,29 +112,29 @@ mkdocs build --strict
 pinned repository links resolve. Several pages are generated or hold generated blocks; never edit
 those by hand. [Documentation sources](docs/README.md) lists them and the editorial conventions.
 
-## Scientific and calibration records
+## Verification and measurement records
 
-A supported method is backed by recorded passes of its scientific assertions
+A supported method is backed by recorded passes of its verification assertions
 (`assurance/verification/records.toml`) and, where it reports an interval, by measured coverage
-records (`assurance/measurement/records.toml`). Scientific assertions and calibration measurements run
+records (`assurance/measurement/records.toml`). Verification assertions and measurements run
 on development machines, never in CI. A change to what a recorded assertion or coverage record
 depends on owes that record, and CI fails until it is current again.
 
 Before you push, run `bash scripts/test.sh` on a clean checkout of your commit: it runs the
-engineering tests, then re-earns only the owed scientific and calibration records. Commit the
+engineering tests, then re-earns only the owed verification and measurement records. Commit the
 records it rewrites with the change. To see what a change owes without running anything:
 
 ```bash
 bash assurance/verification.sh status
-python3 assurance/measurement/calibration_status.py status
+python3 assurance/measurement/measurement_status.py status
 ```
 
 CI and the release gate only check that every record is current
 (`bash assurance/verification.sh status --check`,
-`python3 assurance/measurement/calibration_status.py --check`) and never re-run either lane. Records are earned
+`python3 assurance/measurement/measurement_status.py --check`) and never re-run either lane. Records are earned
 in audited Nix builds on a reviewed platform; `python3 scripts/evidence_platforms.py status`
 reports whether your machine can earn. See
-[Recorded scientific tests](docs/development.md#recorded-scientific-tests),
+[Recorded verification tests](docs/development.md#recorded-scientific-tests),
 [Earning platforms](docs/development.md#earning-platforms) and
 [Coverage records](docs/development.md#coverage-records) for the procedures.
 

@@ -1610,7 +1610,7 @@ fn mapped_transfer_onto_temporal_cpdag_cells() {
 fn temporal_class_bayesian_identified_set_contains_the_structural_level() {
     const N: usize = 300;
     let mut columns = vec![vec![0.0; N]; 4];
-    let mut noise = common::calibration::gaussian(0x20_260A);
+    let mut noise = common::measurement::gaussian(0x20_260A);
     for i in 0..N {
         let s = i as f64;
         columns[3][i] = (s * 0.29).sin();

@@ -127,7 +127,7 @@ class RecoveryTests(unittest.TestCase):
         for before, after in (
             (RELEASE.version, "9.8.8"),
             ('path = "."', 'path = "../foreign"'),
-            ("calibration-internal", "ml-neural"),
+            ("measurement-internal", "ml-neural"),
         ):
             with self.subTest(change=after), self.assertRaises(ValueError):
                 recovery.repair_manifest(

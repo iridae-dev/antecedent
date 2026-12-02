@@ -4,12 +4,20 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "learned_joint_measurement_engineering.rs"]
+mod learned_joint_measurement_engineering;
+#[path = "learned_joint_transport_engineering.rs"]
+mod learned_joint_transport_engineering;
+#[path = "learned_joint_transport_reference.rs"]
+mod learned_joint_transport_reference;
 #[path = "linear_adjustment_reference.rs"]
 mod linear_adjustment_reference;
-#[path = "local_polynomial_ratio_calibration_engineering.rs"]
-mod local_polynomial_ratio_calibration_engineering;
+#[path = "local_polynomial_ratio_measurement_engineering.rs"]
+mod local_polynomial_ratio_measurement_engineering;
 #[path = "local_ratio_row_weights.rs"]
 mod local_ratio_row_weights;
+#[path = "marginal_structural_model_reference.rs"]
+mod marginal_structural_model_reference;
 #[path = "marginal_structural_model_reference_engineering.rs"]
 mod marginal_structural_model_reference_engineering;
 #[path = "matched_case_control_engineering.rs"]
@@ -22,10 +30,10 @@ mod matching_ties;
 mod measurement_exposure_reference;
 #[path = "measurement_models_engineering.rs"]
 mod measurement_models_engineering;
-#[path = "mechanism_discrepancy_calibration_engineering.rs"]
-mod mechanism_discrepancy_calibration_engineering;
 #[path = "mechanism_discrepancy_engineering.rs"]
 mod mechanism_discrepancy_engineering;
+#[path = "mechanism_discrepancy_measurement_engineering.rs"]
+mod mechanism_discrepancy_measurement_engineering;
 #[path = "mechanism_discrepancy_reference.rs"]
 mod mechanism_discrepancy_reference;
 #[path = "mechanism_ridge_exact_engineering.rs"]
@@ -46,6 +54,8 @@ mod nested_markov_binary;
 mod nested_markov_fisher_reference;
 #[path = "nested_markov_uncertainty_engineering.rs"]
 mod nested_markov_uncertainty_engineering;
+#[path = "neyman_randomization_enumeration.rs"]
+mod neyman_randomization_enumeration;
 #[path = "neyman_randomization_enumeration_engineering.rs"]
 mod neyman_randomization_enumeration_engineering;
 #[path = "nonlinear_mediation.rs"]
@@ -66,6 +76,8 @@ mod overlap_reference;
 mod penalized_aipw_engineering;
 #[path = "policy_value_posterior_reference.rs"]
 mod policy_value_posterior_reference;
+#[path = "policy_value_reference.rs"]
+mod policy_value_reference;
 #[path = "policy_value_reference_engineering.rs"]
 mod policy_value_reference_engineering;
 #[path = "population_aipw.rs"]
@@ -90,8 +102,12 @@ mod quantile_posterior_reference;
 mod randomized_design_enumeration;
 #[path = "randomized_posterior.rs"]
 mod randomized_posterior;
+#[path = "randomized_posterior_reference.rs"]
+mod randomized_posterior_reference;
 #[path = "randomized_quantile_reference_engineering.rs"]
 mod randomized_quantile_reference_engineering;
+#[path = "randomized_scores_enumeration.rs"]
+mod randomized_scores_enumeration;
 #[path = "rd_reference.rs"]
 mod rd_reference;
 #[path = "recovery_chain_observation_reference.rs"]
@@ -102,8 +118,8 @@ mod recovery_held_out_regimes_engineering;
 mod recovery_sampled_engineering;
 #[path = "recovery_sampled_observation_reference.rs"]
 mod recovery_sampled_observation_reference;
-#[path = "recovery_whole_method_calibration_engineering.rs"]
-mod recovery_whole_method_calibration_engineering;
+#[path = "recovery_whole_method_measurement_engineering.rs"]
+mod recovery_whole_method_measurement_engineering;
 #[path = "refusal_fields_existing_sites.rs"]
 mod refusal_fields_existing_sites;
 #[path = "responder_weighted_reference.rs"]
@@ -116,10 +132,14 @@ mod sampling_weights_engineering;
 mod scenario_covariance_engineering;
 #[path = "scenario_invariance_report.rs"]
 mod scenario_invariance_report;
+#[path = "score_posterior_interval_known_truth.rs"]
+mod score_posterior_interval_known_truth;
 #[path = "score_posterior_interval_known_truth_engineering.rs"]
 mod score_posterior_interval_known_truth_engineering;
 #[path = "sequential_aipw_noisy_reference.rs"]
 mod sequential_aipw_noisy_reference;
+#[path = "sequential_contrast_reference.rs"]
+mod sequential_contrast_reference;
 #[path = "shared_scenario_covariance_reference_engineering.rs"]
 mod shared_scenario_covariance_reference_engineering;
 #[path = "smoothed_dose_declared_reference.rs"]
@@ -132,18 +152,28 @@ mod stratification_reference;
 mod support_coordinate_ess_exact;
 #[path = "support_coordinate_ess_exact_engineering.rs"]
 mod support_coordinate_ess_exact_engineering;
-#[path = "switchback_calibration.rs"]
-mod switchback_calibration;
+#[path = "survival_posterior_reference.rs"]
+mod survival_posterior_reference;
+#[path = "switchback_measurement.rs"]
+mod switchback_measurement;
 #[path = "switchback_posterior.rs"]
 mod switchback_posterior;
+#[path = "switchback_posterior_reference.rs"]
+mod switchback_posterior_reference;
 #[path = "temporal_conditional_effect_reference.rs"]
 mod temporal_conditional_effect_reference;
 #[path = "temporal_dependent_interval_engineering.rs"]
 mod temporal_dependent_interval_engineering;
 #[path = "temporal_dependent_interval_reference.rs"]
 mod temporal_dependent_interval_reference;
+#[path = "temporal_design_dose_quantile_known_truth.rs"]
+mod temporal_design_dose_quantile_known_truth;
+#[path = "temporal_design_excursion_bayesian_bootstrap_reference.rs"]
+mod temporal_design_excursion_bayesian_bootstrap_reference;
 #[path = "temporal_design_excursion_bayesian_bootstrap_reference_engineering.rs"]
 mod temporal_design_excursion_bayesian_bootstrap_reference_engineering;
+#[path = "temporal_design_excursion_reference.rs"]
+mod temporal_design_excursion_reference;
 #[path = "temporal_initial_state_engineering.rs"]
 mod temporal_initial_state_engineering;
 #[path = "temporal_linear_adjustment_reference.rs"]
@@ -162,6 +192,8 @@ mod temporal_observed_bayes_reference;
 mod temporal_propensity_reference;
 #[path = "temporal_refresh.rs"]
 mod temporal_refresh;
+#[path = "temporal_regime_survival_reference.rs"]
+mod temporal_regime_survival_reference;
 #[path = "temporal_response_gcomp_reference.rs"]
 mod temporal_response_gcomp_reference;
 #[path = "temporal_sequential_reference.rs"]

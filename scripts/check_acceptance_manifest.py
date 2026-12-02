@@ -210,7 +210,7 @@ def case_problems(case: dict[str, Any]) -> list[str]:
     for extra in sorted(set(case) - set(CASE_FIELDS)):
         errors.append(f"{prefix}: unknown field {extra}")
     if not isinstance(cid, str) or not ID.fullmatch(cid):
-        return [f"{prefix}: id must be scientific snake_case"]
+        return [f"{prefix}: id must be verification snake_case"]
     label = _label_problem(cid)
     if label:
         errors.append(f"{prefix}: {label}")
@@ -399,7 +399,7 @@ def test_source(text: str, suffix: str, name: str) -> tuple[str, str] | None:
 def macro_test_source(text: str, name: str) -> tuple[str, str] | None:
     """Recognize same-file test macros forwarding their first identifier unchanged.
 
-    This deliberately supports only the simple declarative form used by the calibration
+    This deliberately supports only the simple declarative form used by the measurement
     roster. A mention in a comment, a non-test macro or renamed forwarding is not evidence.
     """
     if not re.search(r"!\s*\(\s*" + re.escape(name) + r"\s*[,)]", text):

@@ -32,5 +32,7 @@ mod temporal_fixed_population_reference;
 mod transported_additive_reference;
 #[path = "transported_path_specific_engineering.rs"]
 mod transported_path_specific_engineering;
+#[path = "whole_path_uncertainty.rs"]
+mod whole_path_uncertainty;
 #[path = "whole_path_uncertainty_engineering.rs"]
 mod whole_path_uncertainty_engineering;

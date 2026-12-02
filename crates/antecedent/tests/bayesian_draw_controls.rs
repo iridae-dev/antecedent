@@ -28,7 +28,7 @@ use antecedent_estimate::{
     BayesianBackendKind, MIN_CONTROLLED_DRAWS, endpoint_mcse_from_notes, supported_min_draws,
 };
 use antecedent_graph::{Dag, DenseNodeId};
-use common::calibration::gaussian;
+use common::measurement::gaussian;
 use common::static_dgp::bayesian_linear_scm;
 
 const EFFECT: f64 = 0.4;

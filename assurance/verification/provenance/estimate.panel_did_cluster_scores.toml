@@ -30,5 +30,5 @@ test_sources = [
  "crates/antecedent/tests/graphless_did_known_truth.rs (exact planted effect, hand-written cluster score sandwich and hard-coded 0.975 normal quantile for the panel, repeated cross-section and staggered event-study designs)",
  "crates/antecedent-estimate/tests/staggered_did_reference.rs (exact rational cohort-by-period contrasts and cluster sandwich)",
  "crates/antecedent/tests/panel_did_route.rs",
- "crates/antecedent/tests/panel_did_interval_calibration.rs (repeated-sampling coverage: calibration evidence, not an independent check)",
+ "crates/antecedent/tests/panel_did_interval_measurement.rs (repeated-sampling coverage: calibration evidence, not an independent check)",
 ]

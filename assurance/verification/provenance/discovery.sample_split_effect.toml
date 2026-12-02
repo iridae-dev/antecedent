@@ -26,7 +26,7 @@ test_sources = [
  "crates/antecedent-io/tests/sample_split_effect_reference.rs (exact rational least squares with offsets and near-collinearity; the route against the split by definition)",
  "crates/antecedent-io/tests/sample_split_parent_set_effect_reference.rs (acceptance over every marked four-node graph)",
  "crates/antecedent/tests/sample_split_effect_facade.rs",
- "crates/antecedent/tests/sample_split_effect_calibration.rs",
+ "crates/antecedent/tests/sample_split_effect_measurement.rs",
  "python/tests/test_sample_split_effect.py",
 ]
 

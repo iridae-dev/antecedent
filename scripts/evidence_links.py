@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Project structural and calibration smoke traces and retain historical pass links.
+"""Project structural and measurement smoke traces and retain historical pass links.
 
     python3 scripts/evidence_links.py run [--only NAME ...] [--jobs N] [--batch N] [--again]
     python3 scripts/evidence_links.py link              # write assurance/evidence_links.json
     python3 scripts/evidence_links.py link --check      # fail when the traces give another file
 
 `run` builds the facade's test binaries with the test-only `evidence-trace` feature and
-runs them with `ANTECEDENT_EVIDENCE_TRACE` set and a two-replicate calibration budget, so
+runs them with `ANTECEDENT_EVIDENCE_TRACE` set and a two-replicate measurement budget, so
 each test pays for one pass through its support decisions, not for its measurement. Each
 binary writes `target/evidence-trace/<binary>.tsv`, and its test list
 `target/evidence-trace/<binary>.tests`; a line naming no listed test is an error, since its
@@ -23,9 +23,9 @@ decisions could be attributed to none:
                                                            the unit it carries (`- -` for none) and
                                                            the units decided since the last route
 
-`link` projects structural and calibration diagnostics into `assurance/evidence_links.json`.
-The scientific ledger uses exact Nix publication receipts for current standing.
-Smoke links to scientific assertions remain readable. A coverage record links to its exact returned publisher when the protected
+`link` projects structural and measurement diagnostics into `assurance/evidence_links.json`.
+The verification ledger uses exact Nix publication receipts for current standing.
+Smoke links to verification assertions remain readable. A coverage record links to its exact returned publisher when the protected
 measurement and traced tally identify the same owner. `CoverageTally::measures` preserves
 manual declarations for historical lower-crate records.
 """
@@ -84,7 +84,7 @@ PROFILE = [
     "--profile", "evidence-links",
 ]
 # A link needs one replicate that reaches the unit; smoke tallies never gate.
-RUN_ENV = {"ANTECEDENT_CALIBRATION_NSIM": "2", "ANTECEDENT_CALIBRATION_SMOKE": "1"}
+RUN_ENV = {"ANTECEDENT_MEASUREMENT_NSIM": "2", "ANTECEDENT_MEASUREMENT_SMOKE": "1"}
 NO_UNIT = "-\t-"
 KINDS = ("matrix", "construction", "graphless", "capability", "direct")
 
@@ -133,7 +133,7 @@ def target_features(target: str) -> tuple[str, ...]:
 @functools.cache
 def workspace_features(crate: str) -> frozenset[str]:
     """The features the workspace test build (`WORKSPACE_TEST_FEATURES`) unifies onto `crate`:
-    a lower crate's calibration tests are gated on them."""
+    a lower crate's measurement tests are gated on them."""
     from _repo import WORKSPACE_TEST_FEATURES
 
     pending, seen = list(WORKSPACE_TEST_FEATURES), set()
@@ -181,7 +181,7 @@ def target_of(path: str, below: dict[str, str]) -> str | None:
 
 
 def wanted_targets() -> list[str]:
-    """The facade targets holding a recorded scientific pass or a coverage record's test."""
+    """The facade targets holding a recorded verification pass or a coverage record's test."""
     return sorted(selectors_by_target())
 
 
@@ -242,11 +242,11 @@ def trace_stem(target: str) -> str:
 def selectors_by_target() -> dict[str, set[str]]:
     """Tests whose ignored flag must be overridden, scoped to their Cargo target."""
     out: dict[str, set[str]] = defaultdict(set)
-    from evidence_audit import all_scientific_rows
+    from evidence_audit import all_verification_rows
     from evidence_fingerprint import locate
 
-    selectors = {row["test"] for row in registry("scientific_records")}
-    selectors.update(locate(ROOT, row)["selector"] for row in all_scientific_rows(ROOT))
+    selectors = {row["test"] for row in registry("verification_records")}
+    selectors.update(locate(ROOT, row)["selector"] for row in all_verification_rows(ROOT))
     for selector in selectors:
         crate, binary, path = selector_parts(selector)
         if crate == FACADE:
@@ -480,7 +480,7 @@ def claimable_units() -> set[str]:
 
 LEDGERS = {
     "coverage_records": "assurance/measurement/records.toml",
-    "scientific_records": "assurance/verification/records.toml",
+    "verification_records": "assurance/verification/records.toml",
 }
 
 
@@ -539,7 +539,7 @@ def linked(facts: dict) -> dict[str, set[str]]:
     }
 
 
-def scientific_link(facts: dict, cited: set[str]) -> dict[str, set[str]]:
+def verification_link(facts: dict, cited: set[str]) -> dict[str, set[str]]:
     """Restrict one assertion to its declared and source-cited publication scope."""
     entry = linked(facts)
     if cited:
@@ -589,8 +589,8 @@ def project(receipts: dict) -> tuple[dict, list[str]]:
     import evidence_fingerprint as ef
     tests = TestIndex(receipts)
     problems = []
-    scientific_records = registry("scientific_records")
-    science = {row["test"] for row in scientific_records if row.get("passed") is True}
+    verification_records = registry("verification_records")
+    science = {row["test"] for row in verification_records if row.get("passed") is True}
     cited: dict[str, set[str]] = defaultdict(set)
     for check, units in cited_units().items():
         path, _, name = check.partition("::")
@@ -610,7 +610,7 @@ def project(receipts: dict) -> tuple[dict, list[str]]:
             problems.append(f"{selector}: ambiguous libtest selector")
         elif matches:
             try:
-                entry = scientific_link(matches[0], cited.get(selector, set()))
+                entry = verification_link(matches[0], cited.get(selector, set()))
             except ValueError as exc:
                 problems.append(f"{selector}: {exc}")
         if crate and crate != FACADE and not any(entry.values()) and selector in cited:

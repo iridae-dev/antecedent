@@ -4,7 +4,7 @@
 It reads the closed reason-code vocabulary and checks that every registry, generated
 list and workflow that cites it agrees, and that no retired `[[capabilities]]` catalog has
 been put back. It does not read measurement records: their shape is
-`assurance/measurement/calibration_status.py --check`.
+`assurance/measurement/measurement_status.py --check`.
 """
 
 import sys as _assurance_sys
@@ -174,7 +174,7 @@ else:
 
 ensure_scripts_on_path()
 
-# --- matrix units: a derived calibration reason stays within its code's query scope ---
+# --- matrix units: a derived measurement reason stays within its code's query scope ---
 import derived_units  # noqa: E402
 import unit_index  # noqa: E402
 
@@ -185,7 +185,7 @@ for ident, cell in derived_units.matrix(root).items():
     label = f"{cell.get('query')}/{cell.get('graph_class')}/{cell.get('inference')}"
     # Only the no-interval reason is query-scoped, and it follows from the traced intervals
     # alone, so the cell's coverage records do not matter here.
-    cited = unit_index.calibration_reason(
+    cited = unit_index.measurement_reason(
         "matrix", cell, ["any"], sorted(_intervals.get(f"matrix\t{ident}", ())) or None,
     )
     scope = codes.get(cited, {}).get("queries") if isinstance(cited, str) else None

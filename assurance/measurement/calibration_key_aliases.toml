@@ -1,6 +1,0 @@
-# Identity-only mappings from an original measurement to its current spelling.
-# The original BCa recovery record was re-measured under its current identity, so
-# no mapping is declared; a mapping never rewrites a record and pending entries
-# never generate runtime aliases.
-version = 1
-alias = []

@@ -1325,7 +1325,7 @@ fn panel_class_multi_step_sustained_reports_unevaluable_bidirected_completions()
     query.policy = TemporalPolicy::sustained(-2, -1);
     query.horizon_steps = 1;
     let unit = |seed: u64| {
-        let mut draw = common::calibration::gaussian(seed);
+        let mut draw = common::measurement::gaussian(seed);
         let n = 240;
         let (mut t, mut y, mut z, mut w, mut u) =
             (vec![0.0; n], vec![0.0; n], vec![0.0; n], vec![0.0; n], vec![0.0; n]);

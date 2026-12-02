@@ -207,14 +207,14 @@ impl PreparedEventForecast {
             &(self.program.identity().to_hex(), kind, &design),
         )?;
         let interval_plan = PreparedKernel::new(source, "count_interval", COUNT_INTERVAL)?;
-        #[cfg(feature = "calibration-internal")]
+        #[cfg(feature = "measurement-internal")]
         let law = {
             super::super::lowering::refuse_reentry(ctx)?;
             let scoped = ctx.enter_lowered_dispatch(self.program.identity());
             super::poll(&scoped)?;
             self.sample_retained(&scoped)?
         };
-        #[cfg(not(feature = "calibration-internal"))]
+        #[cfg(not(feature = "measurement-internal"))]
         let law = self.execute(ctx)?;
         let mut counts: Vec<_> = law.paths().iter().map(|events| count(events, kind)).collect();
         // Independent of every path stream and of the future, so it randomizes only the

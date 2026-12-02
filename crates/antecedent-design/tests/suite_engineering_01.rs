@@ -6,6 +6,8 @@
 
 #[path = "accepted_preferences.rs"]
 mod accepted_preferences;
+#[path = "adaptive_policy_search.rs"]
+mod adaptive_policy_search;
 #[path = "adaptive_policy_search_engineering.rs"]
 mod adaptive_policy_search_engineering;
 #[path = "artifact_compat_inherited.rs"]
@@ -58,6 +60,8 @@ mod decision_reliability_candidate_counts;
 mod decision_reliability_engineering;
 #[path = "decision_reliability_intervals_engineering.rs"]
 mod decision_reliability_intervals_engineering;
+#[path = "decision_reliability_producers.rs"]
+mod decision_reliability_producers;
 #[path = "decision_reliability_producers_engineering.rs"]
 mod decision_reliability_producers_engineering;
 #[path = "decision_reliability_reference.rs"]
@@ -72,6 +76,8 @@ mod decision_robustness;
 mod decision_structural;
 #[path = "decision_structural_artifact.rs"]
 mod decision_structural_artifact;
+#[path = "decision_transported_source.rs"]
+mod decision_transported_source;
 #[path = "decision_transported_source_engineering.rs"]
 mod decision_transported_source_engineering;
 #[path = "design_oracle_engineering.rs"]
@@ -98,5 +104,3 @@ mod external_provider_exact_engineering;
 mod graph_entropy_channel_reference;
 #[path = "identity_properties_decision_contract.rs"]
 mod identity_properties_decision_contract;
-#[path = "inverse_forward_source_engineering.rs"]
-mod inverse_forward_source_engineering;

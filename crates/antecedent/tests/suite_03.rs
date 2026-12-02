@@ -16,10 +16,6 @@ mod class_posterior_ate;
 mod cluster_dml_retarget;
 #[path = "composed_uncertainty_facade.rs"]
 mod composed_uncertainty_facade;
-#[path = "composition_facade.rs"]
-mod composition_facade;
-#[path = "composition_release_fixture.rs"]
-mod composition_release_fixture;
 #[path = "cost_expansion_cells.rs"]
 mod cost_expansion_cells;
 #[path = "count_fitted_observation_facade.rs"]

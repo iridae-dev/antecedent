@@ -242,7 +242,7 @@ intervals at the coordinates below. An interval reports `calibrated` only when a
 coverage record covers its exact coordinate. Read `result.inspect().calibration`. The
 coverage tests in
 `crates/antecedent-estimate/src/calibration_coverage.rs` and the binding check in
-`crates/antecedent/tests/calibration_binding.rs` confirm that each record's nuisance label
+`crates/antecedent/tests/measurement_binding.rs` confirm that each record's nuisance label
 and interval method match the call you make.
 
 | Propensity grid (3 inner folds) | Analytic interval rows | Refit bootstrap rows |

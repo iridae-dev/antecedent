@@ -4,16 +4,30 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "preference_decision_compiled_atoms.rs"]
+mod preference_decision_compiled_atoms;
+#[path = "preference_decision_compiled_chain_binding_engineering.rs"]
+mod preference_decision_compiled_chain_binding_engineering;
+#[path = "preference_decision_compiled_class_marks.rs"]
+mod preference_decision_compiled_class_marks;
+#[path = "preference_decision_compiled_design_engineering.rs"]
+mod preference_decision_compiled_design_engineering;
+#[path = "preference_decision_compiled_evidence_basis.rs"]
+mod preference_decision_compiled_evidence_basis;
+#[path = "preference_decision_compiled_joint_law_engineering.rs"]
+mod preference_decision_compiled_joint_law_engineering;
+#[path = "preference_decision_compiled_outcomes.rs"]
+mod preference_decision_compiled_outcomes;
+#[path = "preference_decision_compiled_plan_facts.rs"]
+mod preference_decision_compiled_plan_facts;
+#[path = "preference_decision_compiled_program_identity.rs"]
+mod preference_decision_compiled_program_identity;
 #[path = "preference_decision_compiled_structures.rs"]
 mod preference_decision_compiled_structures;
 #[path = "preference_decision_compiled_unit_keys_engineering.rs"]
 mod preference_decision_compiled_unit_keys_engineering;
-#[path = "preference_decision_end_to_end.rs"]
-mod preference_decision_end_to_end;
 #[path = "preference_decision_facade_truth_engineering.rs"]
 mod preference_decision_facade_truth_engineering;
-#[path = "preference_decision_several_outcomes.rs"]
-mod preference_decision_several_outcomes;
 #[path = "preflight_reproducers.rs"]
 mod preflight_reproducers;
 #[path = "prepared_adjusted_retarget_engineering.rs"]
@@ -38,14 +52,12 @@ mod propagation_chain_known_truth_engineering;
 mod proposal_arrival;
 #[path = "provider_callbacks_engineering.rs"]
 mod provider_callbacks_engineering;
-#[path = "quasi_rollout_routes_engineering.rs"]
-mod quasi_rollout_routes_engineering;
 #[path = "randomized_design_boundaries.rs"]
 mod randomized_design_boundaries;
 #[path = "randomized_design_missing_policies.rs"]
 mod randomized_design_missing_policies;
-#[path = "randomized_interval_calibration_engineering.rs"]
-mod randomized_interval_calibration_engineering;
+#[path = "randomized_interval_measurement_engineering.rs"]
+mod randomized_interval_measurement_engineering;
 #[path = "randomized_precision_intervals.rs"]
 mod randomized_precision_intervals;
 #[path = "randomized_quantile_artifact.rs"]
@@ -92,21 +104,9 @@ mod refusal_remedy;
 mod refute_second_click;
 #[path = "refute_validator_not_applicable.rs"]
 mod refute_validator_not_applicable;
-#[path = "refuter_error_rates_calibration_engineering.rs"]
-mod refuter_error_rates_calibration_engineering;
+#[path = "refuter_error_rates_measurement_engineering.rs"]
+mod refuter_error_rates_measurement_engineering;
 #[path = "release_not_supported.rs"]
 mod release_not_supported;
 #[path = "released_surface.rs"]
 mod released_surface;
-#[path = "repeated_measures_posterior_facade.rs"]
-mod repeated_measures_posterior_facade;
-#[path = "report.rs"]
-mod report;
-#[path = "resampling_accuracy.rs"]
-mod resampling_accuracy;
-#[path = "response_cells_known_truth.rs"]
-mod response_cells_known_truth;
-#[path = "response_curve_posterior_validation_truth_engineering.rs"]
-mod response_curve_posterior_validation_truth_engineering;
-#[path = "response_curve_validation_known_truth_engineering.rs"]
-mod response_curve_validation_known_truth_engineering;

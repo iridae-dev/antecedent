@@ -301,7 +301,7 @@ is excluded and there is no simultaneous band.
 
 The estimator is `antecedent_estimate::smoothed_dose_interval_internal`, reached through
 `PreparedSmoothedDose::interval`. The calibration harness
-`crates/antecedent/tests/smoothed_dose_calibration.rs` measures it, and the interval is
+`crates/antecedent/tests/smoothed_dose_measurement.rs` measures it, and the interval is
 reported with the calibration slot of the two design-specific coverage records. The slot
 annotates the interval and never gates it.
 

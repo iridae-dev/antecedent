@@ -17,7 +17,7 @@ from unittest.mock import patch
 
 import evidence_links as links
 from evidence_trace_receipts import TraceInputs, digest, observations
-from test_scientific_records import Fixture
+from test_verification_records import Fixture
 
 
 class SourceTests(Fixture):
@@ -78,7 +78,7 @@ class ReceiptTests(unittest.TestCase):
 
     def test_binding_receipts_cannot_credit_a_rust_product(self):
         selector = "tests/test_binding.py::test_result"
-        ledgers = {"scientific_records": [{"test": selector, "passed": True}],
+        ledgers = {"verification_records": [{"test": selector, "passed": True}],
                    "coverage_records": [{"test": "python/" + selector, "id": "cov.binding"}]}
         with patch.object(links, "registry", side_effect=ledgers.__getitem__), \
                 patch.object(links, "cited_units", return_value={}), \
@@ -261,10 +261,10 @@ class ReceiptTests(unittest.TestCase):
     def test_sibling_science_and_calibration_scopes_stay_on_their_own_outputs(self):
         x, y = "capability\tx", "capability\ty"
         facts = {"executed": [x, y], "returned": [x, y], "record_owners": {"r": y}}
-        self.assertNotIn("returned", links.scientific_link(facts, set()))
-        self.assertEqual(links.scientific_link(facts, {x})["returned"], {x})
+        self.assertNotIn("returned", links.verification_link(facts, set()))
+        self.assertEqual(links.verification_link(facts, {x})["returned"], {x})
         facts["declared"] = [x]
-        self.assertEqual(links.scientific_link(facts, set())["returned"], {x})
+        self.assertEqual(links.verification_link(facts, set())["returned"], {x})
         self.assertEqual(links.record_link(facts, "r", {x, y}, measured_owner=y)[0]["returned"], {y})
         facts["record_owners"] = {}
         facts["records"] = {"r": [y]}
