@@ -1050,8 +1050,9 @@ fn committed_fixtures_regenerate_bit_for_bit() {
                 std::fs::remove_file(path).expect("removes");
             }
         }
+        // Written in release form, the form the check below compares, whatever build regenerates.
         for (name, bytes) in &expected {
-            std::fs::write(directory.join(name), bytes).expect("writes");
+            std::fs::write(directory.join(name), release_form(bytes)).expect("writes");
         }
         return;
     }

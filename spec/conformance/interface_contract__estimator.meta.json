@@ -156,7 +156,7 @@
       {
         "calibration": {
           "input": null,
-          "record_id": "calibration-record-0001",
+          "record_id": "measurement-record-0001",
           "status": "measured"
         },
         "evidence": {
@@ -379,9 +379,9 @@
       }
     ]
   },
-  "contract_identity": "d84bede10b04c4f494354711dc30551f3d3ac59a36fc99cd665a0499e7454a1e",
+  "contract_identity": "6808f993c4bc19d9b551e80f8b43cda15c44d6b4064e0f8ab8afcc707176968a",
   "feature": "interface_contract_v1",
-  "identity": "2626d530ea6cb37fc505707eedb8059a94f64bde261e4b670b596c58ef516fa1",
+  "identity": "5880e387d67d81218e85cdf53d71337c4451cd3723c05e947c2e5f58c7512050",
   "required_features": [],
   "version": 1
 }

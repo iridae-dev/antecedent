@@ -134,7 +134,7 @@
       "description": "an estimator contract with every role, support kind, operation and calibration label",
       "expect": "accept",
       "file": "interface_contract__estimator.artifact",
-      "identity": "2626d530ea6cb37fc505707eedb8059a94f64bde261e4b670b596c58ef516fa1",
+      "identity": "5880e387d67d81218e85cdf53d71337c4451cd3723c05e947c2e5f58c7512050",
       "kind": "interface_contract_v1",
       "meta_json": "interface_contract__estimator.meta.json"
     },
