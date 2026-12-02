@@ -4,6 +4,11 @@
 ``benches/baselines/*.md`` is rendered from that registry (``--write``). This
 gate reads the TOML. It does not scrape timings, commits, or machine class
 out of markdown or out of ``docs/hot_paths.md``.
+
+A record whose measured numbers no longer describe the code path carries
+``reestablish = true`` and a ``reestablish_reason``. The marker does not fail the gate and
+does not touch the recorded numbers; ``--reestablish`` lists the marked records, and
+re-measuring a record replaces its numbers and drops the marker.
 """
 
 from __future__ import annotations
@@ -119,6 +124,15 @@ def registry_problems(data: dict | None = None) -> list[str]:
             problems.append(f"{bid}: commit must be a hex sha (7+)")
         if not isinstance(rec.get("narrative"), str):
             problems.append(f"{bid}: narrative must be a string")
+        marked = rec.get("reestablish", False)
+        if not isinstance(marked, bool):
+            problems.append(f"{bid}: reestablish must be true or false")
+        elif marked:
+            reason = rec.get("reestablish_reason")
+            if not isinstance(reason, str) or not reason.strip():
+                problems.append(f"{bid}: reestablish = true needs a reestablish_reason")
+        elif "reestablish_reason" in rec:
+            problems.append(f"{bid}: reestablish_reason without reestablish = true")
         timings = rec.get("timings") or []
         gates = rec.get("gates") or []
         waiver = rec.get("waiver") or ""
@@ -162,6 +176,15 @@ def missing_ids(ids: list[str] | tuple[str, ...]) -> list[str]:
         f"baseline record missing from {REGISTRY.as_posix()}: {bid}"
         for bid in ids
         if bid not in have
+    ]
+
+
+def reestablish_records(data: dict) -> list[tuple[str, str]]:
+    """The ``(id, reason)`` of every record marked for re-measurement."""
+    return [
+        (str(rec.get("id", "")), str(rec.get("reestablish_reason", "")))
+        for rec in data.get("baseline", [])
+        if isinstance(rec, dict) and rec.get("reestablish") is True
     ]
 
 
@@ -279,8 +302,9 @@ def write_markdown(data: dict) -> None:
 
 def main(argv: list[str]) -> int:
     write = argv == ["--write"]
-    if argv and not write:
-        print("usage: gate_hot_path_baselines.py [--write]", file=sys.stderr)
+    listing = argv == ["--reestablish"]
+    if argv and not write and not listing:
+        print("usage: gate_hot_path_baselines.py [--write | --reestablish]", file=sys.stderr)
         return 2
     path = ROOT / REGISTRY
     if not path.is_file():
@@ -293,6 +317,18 @@ def main(argv: list[str]) -> int:
         print("Hot-path baseline gate FAILED:")
         print(" -", f"{REGISTRY.as_posix()}: {exc}")
         return 1
+    if listing:
+        problems = registry_problems(data)
+        if problems:
+            print("Hot-path baseline gate FAILED:")
+            for item in problems:
+                print(" -", item)
+            return 1
+        marked = reestablish_records(data)
+        for bid, reason in marked:
+            print(f"{bid}: {reason}")
+        print(f"{len(marked)} of {len(data.get('baseline', []))} baseline records to re-establish")
+        return 0
     if write:
         problems = registry_problems(data)
         if problems:
@@ -315,7 +351,11 @@ def main(argv: list[str]) -> int:
     n = len(data.get("baseline", []))
     evaluated = os.environ.get("GATE_CRITERION_MEANS") == "1"
     status = f"{len(gates)} numeric gates evaluated" if evaluated else f"{len(gates)} numeric gates not evaluated"
-    print(f"Hot-path baseline metadata OK ({n} baseline records; {status})")
+    pending = len(reestablish_records(data))
+    print(
+        f"Hot-path baseline metadata OK ({n} baseline records; {status}; "
+        f"{pending} to re-establish)"
+    )
     return 0
 
 
