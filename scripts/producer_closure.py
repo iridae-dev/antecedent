@@ -1052,12 +1052,13 @@ def _check_problem(root: Path, index, check: dict) -> dict:
 
 def case_tests(root: Path) -> dict[str, bool]:
     """Adversarial case id -> whether its runner declares its test (scripts/adversarial.py)."""
+    import _repo
     import adversarial
     import surfaces as sf
 
     texts: dict[str, str] = {}
     out = {}
-    for case in sf.load_toml(root / sf.CAMPAIGN).get("cases", []):
+    for case in _repo.load_toml(root / sf.CAMPAIGN).get("cases", []):
         runner, name = case.get("runner"), case.get("test", "")
         if runner in adversarial.LEAN_MODULES:
             out[case["id"]] = bool(adversarial._case_files(root, runner, name))

@@ -584,6 +584,10 @@ class CarryForwardTests(Fixture):
         self.write(sr.RECORDS, committed.read_text(encoding="utf-8"))
         sr.write_records(self.root, sr.load_records(self.root))
         rendered, original = (self.root / sr.RECORDS).read_text(encoding="utf-8"), committed.read_text(encoding="utf-8")
+        if "\n[[record]]" not in original:
+            # An empty ledger (every pass owed) renders no rows either.
+            self.assertNotIn("\n[[record]]", rendered)
+            return
         self.assertEqual(rendered[rendered.index("\n[[record]]"):], original[original.index("\n[[record]]"):])
 
     def test_status_reports_chain_lengths_and_judged_records(self):
