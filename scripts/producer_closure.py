@@ -23,7 +23,11 @@ What each record kind needs, and where its producer is found:
                 trace saw handed the unit's result (`returned`, or `declared`, in the generated
                 trace projection `assurance/evidence_links.json`; a unit that publishes no
                 result is also backed by an execution or citation below the facade). A trace
-                producer counts only while its test still exists in source.
+                producer counts only while its test still exists in source. A matrix unit is
+                produced by the recipe-driven matrix harness alone (`matrix_harness_*` shard
+                tests): its coverage is derived statically as the fixture keys of
+                `crates/antecedent/tests/matrix_harness/fixtures/mod.rs` times the recipes of the
+                query each shard test runs. Trace links of a matrix unit are corroboration only.
   measurement   a calibration group declared on a Rust test (`antecedent-calibration-assay`,
                 read by `assurance/measurement/calibration_source_groups.py`) with an assay
                 owned by the unit. Owed by a unit that publishes a product
@@ -80,6 +84,10 @@ OPERATION_RECORDS = Path("assurance/operation_records.toml")
 SITES = Path("assurance/identity/identity_sites.toml")
 SLOW_REGISTRY = Path("engineering/slow_correctness_tests.toml")
 UNIT_KINDS = ("matrix", "construction", "graphless", "capability")
+# The recipe-driven matrix harness: its driver, fixture registry and shard binaries.
+HARNESS_DIR = Path("crates/antecedent/tests/matrix_harness")
+HARNESS_REGISTRY = HARNESS_DIR / "fixtures" / "mod.rs"
+HARNESS_SHARDS = "crates/antecedent/tests/matrix_harness_*.rs"
 RECORD_KINDS = ("verification", "measurement", "claim", "fuzz", "adversarial", "operation")
 FACADE = "antecedent"
 # Ignore classes (scripts/check_ignored_tests.py) whose tests a lane runs as checks.
@@ -138,6 +146,8 @@ class Facts:
     verification: dict[tuple[str, str], list[Producer]] = field(default_factory=dict)
     unresolved_declarations: list[dict] = field(default_factory=list)
     stale_trace_producers: list[dict] = field(default_factory=list)
+    corroboration: dict[tuple[str, str], list[Producer]] = field(default_factory=dict)
+    harness_problems: list[str] = field(default_factory=list)
     measurement: dict[tuple[str, str], list[str]] = field(default_factory=dict)
     orphan_assays: list[dict] = field(default_factory=list)
     claims: dict[tuple[str, str], list[int]] = field(default_factory=dict)
@@ -351,6 +361,8 @@ def declarations(root: Path, units: set[tuple[str, str]] | None = None) -> tuple
         text = path.read_text(encoding="utf-8", errors="ignore")
         if "evidence_unit!" not in text or path.name == "trace.rs" and "macro_rules! evidence_unit" in text:
             continue
+        if _is_harness_source(root, path):
+            continue  # the harness's coverage is derived by harness_producers
         masked, items = rust_items(path)
         code = masked.code
         consts = [(m.start(), m.group(1), m.group(2)) for m in _STR_CONST.finditer(code)]
@@ -649,6 +661,100 @@ def declared_producers(root: Path, units: set[tuple[str, str]] | None = None) ->
     return dict(out), unresolved
 
 
+# -- matrix harness ------------------------------------------------------------------------------
+
+
+def _is_harness_source(root: Path, path: Path) -> bool:
+    try:
+        path.resolve().relative_to((root / HARNESS_DIR).resolve())
+    except ValueError:
+        return False
+    return True
+
+
+_FIXTURE_BLOCK = re.compile(r"\bFixture\s*\{(.*?)\}", re.S)
+_AXIS_LIST = r"{field}\s*:\s*&\[([^\]]*)\]"
+
+
+def harness_fixtures(root: Path) -> tuple[list[dict], list[str]]:
+    """The fixture keys of the harness registry (`FIXTURES` in its `fixtures/mod.rs`): each entry's
+    queries, graph classes and inference mode (None for both), with the module whose `prepare`
+    builds it. An entry whose module or `prepare` does not exist is a problem, not a fixture."""
+    from test_evidence import mask_rust
+
+    path = root / HARNESS_REGISTRY
+    if not path.is_file():
+        return [], []
+    code = mask_rust(path.read_text(encoding="utf-8")).code
+    start = code.find("FIXTURES")
+    fixtures, problems = [], []
+    for m in _FIXTURE_BLOCK.finditer(code, start if start >= 0 else len(code)):
+        body = m.group(1)
+        axes = {}
+        for name, prefix in (("queries", "Q"), ("graph_classes", "G")):
+            listed = re.search(_AXIS_LIST.format(field=name), body)
+            axes[name] = re.findall(rf"\b{prefix}::(\w+)", listed.group(1)) if listed else []
+        inference = re.search(r"inference\s*:\s*(?:None|Some\(\s*(?:\w+::)*(\w+)\s*\))", body)
+        prepare = re.search(r"prepare\s*:\s*(\w+)::(\w+)", body)
+        line = code.count("\n", 0, m.start()) + 1
+        if not (axes["queries"] and axes["graph_classes"] and inference and prepare):
+            problems.append(f"{HARNESS_REGISTRY}:{line}: a fixture entry this reader cannot parse")
+            continue
+        module = path.parent / f"{prepare.group(1)}.rs"
+        if not module.is_file() or not re.search(
+                rf"\bpub\s+fn\s+{prepare.group(2)}\s*\(", module.read_text(encoding="utf-8")):
+            problems.append(f"{HARNESS_REGISTRY}:{line}: {prepare.group(1)}::{prepare.group(2)} does not exist")
+            continue
+        fixtures.append({"queries": axes["queries"], "graph_classes": axes["graph_classes"],
+                         "inference": inference.group(1), "module": _rel(root, module), "line": line})
+    return fixtures, problems
+
+
+def harness_tests(root: Path) -> dict[tuple[str, str], list[str]]:
+    """(shard file, test) -> the queries the test runs through `matrix_harness::run`."""
+    from test_evidence import rust_items
+
+    out: dict[tuple[str, str], list[str]] = {}
+    for path in sorted(root.glob(HARNESS_SHARDS)):
+        masked, items = rust_items(path)
+        for item in items:
+            if item.kind != "fn" or not _is_test(item):
+                continue
+            body = masked.code[item.body[0]:item.body[1]]
+            queries = re.findall(r"\bmatrix_harness::run\s*\(\s*SupportQuery::(\w+)\s*\)", body)
+            if queries:
+                out[(_rel(root, path), item.name)] = queries
+    return out
+
+
+def harness_producers(root: Path, units: set[tuple[str, str]]) -> tuple[
+        dict[tuple[str, str], list[Producer]], list[str]]:
+    """Matrix unit -> the harness shard tests whose query and fixture key cover it: a unit
+    `Query/Graph/structure/inference/validation` is produced by every shard test running `Query`
+    when exactly one registry entry serves its query, graph class and inference mode (the
+    harness fails a coordinate that none or several serve)."""
+    fixtures, problems = harness_fixtures(root)
+    tests = harness_tests(root)
+    out: dict[tuple[str, str], list[Producer]] = defaultdict(list)
+    for kind, ident in sorted(units):
+        if kind != "matrix":
+            continue
+        parts = ident.split("/")
+        if len(parts) != 5:
+            continue
+        query, graph, _, inference, _ = parts
+        serving = [f for f in fixtures if query in f["queries"] and graph in f["graph_classes"]
+                   and f["inference"] in (None, inference)]
+        if len(serving) != 1:
+            if len(serving) > 1:
+                problems.append(f"{query}/{graph}/{inference}: served by {len(serving)} fixtures")
+            continue
+        for (rel, name), queries in sorted(tests.items()):
+            if query in queries:
+                out[(kind, ident)].append(Producer(f"{rel}::{name}", "harness", unrunnable(root, rel, name)))
+    return dict(out), sorted(set(problems))
+
+
 # -- gather ----------------------------------------------------------------------------------------
 
 
@@ -778,9 +884,14 @@ def gather(root: Path = ROOT) -> Facts:
 
     declared, unresolved = declared_producers(root, units)
     traced, stale = trace_producers(root, publishes)
-    for source in (declared, traced):
+    harness, facts.harness_problems = harness_producers(root, units)
+    for source in (declared, harness):
         for key, producers in source.items():
             facts.verification.setdefault(key, []).extend(producers)
+    for key, producers in traced.items():
+        # A matrix unit's producer is found in source (the harness); its trace links corroborate.
+        target = facts.corroboration if key[0] == "matrix" else facts.verification
+        target.setdefault(key, []).extend(producers)
     facts.unresolved_declarations = unresolved
     facts.stale_trace_producers = stale
 
@@ -853,6 +964,8 @@ def closure(facts: Facts) -> tuple[list[Gap], dict]:
                 continue  # already reported as the unit's own gap
             gaps.append(Gap("verification", kind, ident, "trace_test_missing",
                             f"{row['selector']} no longer names a test in source"))
+    for problem in facts.harness_problems:
+        gaps.append(Gap("verification", "matrix", problem.partition(": ")[0], "harness_fixture_problem", problem))
     for row in facts.orphan_assays:
         kind = row["owner"].partition(":")[0]
         gaps.append(Gap("measurement", kind, row["owner"].partition(":")[2], "assay_owner_not_a_unit",
@@ -929,6 +1042,11 @@ def report_data(facts: Facts) -> dict:
         "reasoned": {"no_measurement_owed": len(reasoned["no_measurement_owed"]),
                      "no_unit_formats": reasoned["no_unit_formats"]},
         "unrunnable_producers": unrunnable_producers,
+        "matrix_trace_corroboration": {
+            "units": len(facts.corroboration),
+            "without_harness_producer": sum(1 for key in facts.corroboration
+                                            if not facts.verification.get(key)),
+        },
     }
 
 

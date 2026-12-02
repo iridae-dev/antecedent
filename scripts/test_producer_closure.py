@@ -252,6 +252,74 @@ def real_facts() -> pc.Facts:
     return pc.gather(pc.ROOT)
 
 
+class HarnessCoverageTest(unittest.TestCase):
+    """Matrix coverage derived from the harness registry and shard tests, on a throwaway tree."""
+
+    REGISTRY = """
+        pub const FIXTURES: &[Fixture] = &[
+            Fixture {
+                queries: &[Q::AverageEffect],
+                graph_classes: &[G::Dag, G::Cpdag],
+                inference: None,
+                prepare: average::prepare,
+            },
+        ];
+    """
+    SHARD = """
+        #[test]
+        #[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+        fn average_effect() {
+            matrix_harness::run(SupportQuery::AverageEffect);
+        }
+    """
+    UNITS = {("matrix", "AverageEffect/Dag/explicit/Frequentist/none"),
+             ("matrix", "AverageEffect/Pag/explicit/Frequentist/none"),
+             ("matrix", "ConditionalEffect/Dag/explicit/Frequentist/none")}
+
+    def tree(self, registry=REGISTRY, shard=SHARD, module="pub fn prepare(case: &Case) {}") -> Path:
+        directory = Path(tempfile.mkdtemp(prefix="producer-closure-harness-"))
+        self.addCleanup(__import__("shutil").rmtree, directory, True)
+        fixtures = directory / "crates/antecedent/tests/matrix_harness/fixtures"
+        fixtures.mkdir(parents=True)
+        (directory / "crates/antecedent/src").mkdir(parents=True)
+        (directory / "crates/antecedent/src/lib.rs").write_text("", encoding="utf-8")
+        (directory / "crates/antecedent/Cargo.toml").write_text(
+            '[package]\nname = "antecedent"\n\n[[test]]\nname = "matrix_harness_effects"\n'
+            'path = "tests/matrix_harness_effects.rs"\n', encoding="utf-8")
+        (fixtures / "mod.rs").write_text(textwrap.dedent(registry), encoding="utf-8")
+        (fixtures / "average.rs").write_text(module, encoding="utf-8")
+        (directory / "crates/antecedent/tests/matrix_harness_effects.rs").write_text(
+            textwrap.dedent(shard), encoding="utf-8")
+        return directory.resolve()
+
+    def test_a_unit_is_credited_where_a_fixture_key_meets_a_shard_query(self):
+        found, problems = pc.harness_producers(self.tree(), self.UNITS)
+        self.assertEqual(problems, [])
+        self.assertEqual(set(found), {("matrix", "AverageEffect/Dag/explicit/Frequentist/none")})
+        producer = found[("matrix", "AverageEffect/Dag/explicit/Frequentist/none")][0]
+        self.assertEqual(producer.test, "crates/antecedent/tests/matrix_harness_effects.rs::average_effect")
+        self.assertIsNone(producer.unrunnable)
+
+    def test_no_shard_test_or_no_prepare_credits_nothing(self):
+        found, _ = pc.harness_producers(self.tree(shard="fn helper() {}"), self.UNITS)
+        self.assertEqual(found, {})
+        found, problems = pc.harness_producers(self.tree(module=""), self.UNITS)
+        self.assertEqual(found, {})
+        self.assertEqual(len(problems), 1)
+
+    def test_a_key_served_twice_is_a_problem_not_a_producer(self):
+        twice = self.REGISTRY.replace("];", """    Fixture {
+                queries: &[Q::AverageEffect],
+                graph_classes: &[G::Dag],
+                inference: None,
+                prepare: average::prepare,
+            },
+        ];""")
+        found, problems = pc.harness_producers(self.tree(registry=twice), self.UNITS)
+        self.assertNotIn(("matrix", "AverageEffect/Dag/explicit/Frequentist/none"), found)
+        self.assertTrue(any("served by 2 fixtures" in p for p in problems))
+
+
 class TreeMutationTest(unittest.TestCase):
     """The same mutations on the facts gathered from this tree."""
 
