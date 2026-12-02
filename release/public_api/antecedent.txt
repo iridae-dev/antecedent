@@ -320,6 +320,7 @@
 #[doc(hidden)] pub fn antecedent::support::caller_thread() -> std::thread::builder::Builder
 #[doc(hidden)] pub fn antecedent::support::capability_route_identities() -> impl core::iter::traits::iterator::Iterator<Item = (&'static str, alloc::string::String, &'static str)>
 #[doc(hidden)] pub fn antecedent::support::capability_route_units() -> impl core::iter::traits::iterator::Iterator<Item = (&'static str, &'static str)>
+#[doc(hidden)] pub fn antecedent::support::construction_estimators() -> alloc::vec::Vec<(&'static str, &'static str)>
 #[doc(hidden)] pub fn antecedent::support::construction_units() -> alloc::vec::Vec<alloc::string::String>
 #[doc(hidden)] pub fn antecedent::support::declare_unit(kind: &str, id: &str)
 #[doc(hidden)] pub fn antecedent::support::recipe(cell: antecedent::SupportCell) -> core::result::Result<antecedent::support::Recipe, antecedent::support::RecipeRefusal>

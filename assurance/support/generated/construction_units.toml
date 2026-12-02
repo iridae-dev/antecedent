@@ -236,3 +236,8 @@ units = [
     "ChangeAttribution/Dag/accepted/Frequentist/none#mechanism_refit_bootstrap_interval",
     "ChangeAttribution/Dag/graph_posterior/Frequentist/none#mechanism_refit_bootstrap_interval",
 ]
+
+[estimators]
+"bayesian.temporal.white_innovation_linear" = "untempered_white_innovation_posterior"
+"temporal.glm_link_contrast" = "panel_temporal_effect_dag"
+"bayesian.temporal.glm_link_contrast" = "panel_temporal_effect_dag"

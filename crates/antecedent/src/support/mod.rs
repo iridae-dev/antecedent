@@ -118,6 +118,21 @@ pub fn capability_route_identities() -> impl Iterator<Item = (&'static str, Stri
     crate::analysis::lowering::capability_route_identities()
 }
 
+/// The estimators reached only through a construction (never as a coordinate's own route), by
+/// wire id, with the construction key their results name. Data-free; backs the generated
+/// construction units.
+#[doc(hidden)]
+#[must_use]
+pub fn construction_estimators() -> Vec<(&'static str, &'static str)> {
+    crate::strategy_table::EstimatorId::ALL
+        .iter()
+        .filter_map(|estimator| {
+            crate::strategy_table::construction_selection(*estimator)
+                .map(|selection| (estimator.as_str(), selection.key))
+        })
+        .collect()
+}
+
 /// Every construction unit the compiler lowers: for each coordinate with a recipe, the
 /// constructions its builder attaches to it (`<cell>#<key>`), by the builder's own scope match.
 /// Data-free; backs the generated construction units.

@@ -146,6 +146,25 @@ fn routes_and_methods() -> (Vec<Route>, Vec<CurrentMethod>) {
             ));
         }
     }
+    // An estimator no recipe lists runs as the construction the generated file names for it,
+    // on every coordinate that carries that construction (`"<coordinate>#<key>"`).
+    let constructions = read("assurance/support/generated/construction_units.toml");
+    let (listed, selected) =
+        constructions.split_once("\n[estimators]\n").unwrap_or((&constructions, ""));
+    for (estimator, key) in selected.lines().filter_map(|line| line.split_once(" = ")) {
+        let (estimator, key) = (estimator.trim_matches('"'), key.trim_matches('"'));
+        for unit in listed.split('"').skip(1).step_by(2) {
+            let Some(coordinate) = unit.strip_suffix(&format!("#{key}")) else { continue };
+            let axes: Vec<&str> = coordinate.split('/').collect();
+            estimators.insert(estimator.to_owned());
+            units.insert((
+                axes[0].to_owned(),
+                axes[1].to_owned(),
+                estimator.to_owned(),
+                axes[3].to_owned(),
+            ));
+        }
+    }
     let mut methods: Vec<CurrentMethod> = units
         .iter()
         .map(|(query, graph, estimator, inference)| CurrentMethod {
