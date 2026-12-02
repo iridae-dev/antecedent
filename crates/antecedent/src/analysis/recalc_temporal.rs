@@ -882,7 +882,7 @@ pub fn execute_temporal_with_receipt(
 ) -> Result<TemporalOutcome, TemporalRunError> {
     let publication = super::recalc_receipt::begin_recalc_publication(
         Some(ctx),
-        "recalculation.temporal",
+        crate::planner::lowered::ProgramCell::RecalculationTemporal,
         "antecedent.recalc_temporal.TemporalSession.execute",
     )?;
     publication.finish(execute_temporal(session, r, ctx))
@@ -962,7 +962,7 @@ pub fn consume_temporal_recalc_artifact(
 ) -> Result<(TemporalSession, TemporalOutcome), TemporalRunError> {
     let _admission = super::recalc_receipt::begin_recalc_publication(
         Some(ctx),
-        "recalculation.temporal",
+        crate::planner::lowered::ProgramCell::RecalculationTemporal,
         "antecedent.recalc_temporal.consume_temporal_result",
     )?;
     let wire = TemporalRecalcArtifactWire::decode(bytes)?;

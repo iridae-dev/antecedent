@@ -103,14 +103,13 @@ use crate::analysis::decision_contract_facade::{
 use crate::analysis::program_handle::CompiledProgramHandle;
 use crate::analysis::supplied_identity::{Canonical, Declaration, SetOf, Wire, encoded, variant};
 use crate::analysis::supplied_terminal::{
-    Reading, TerminalSpec, admit_compile, compiled_terminal, lower,
+    Reading, TerminalSpec, admit_compile, compiled_terminal, lower, nested_family,
 };
 use crate::error::CausalError;
 use crate::planner::lowered::{
     CarrierDemand, Composition, DecisionProgram, EvidenceRole, FunctionalKind, LoweredProgram,
     ProgramCell,
 };
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// The decision layer of a contract's program: its actions, constraints, strictest chance
 /// threshold, utility unit and identity (absent when the contract does not validate; the
@@ -552,12 +551,8 @@ impl CompiledSupportedInputDecision {
         ctx: &ExecutionContext,
     ) -> Result<SupportedDecision, TerminalError<BoundaryError>> {
         let (scoped, publication) = self.enter(ctx)?;
-        let sources = begin_publication(
-            Some(&scoped),
-            &SupportKey::Unit(UnitId::new("composition.multi_source")),
-            "evaluate_with_support",
-        )
-        .map_err(|unsupported| TerminalError::Refused(unsupported.into()))?;
+        let sources = nested_family(Some(&scoped), ProgramCell::CompositionMultiSource)
+            .map_err(|unsupported| TerminalError::Refused(unsupported.into()))?;
         sources.finish(
             publication.finish(
                 evaluate_with_support(&self.contract, &self.inputs, &self.policy)

@@ -207,12 +207,9 @@ impl CheckedDerivativeResponseOperation {
             && matches!(self.inference, InferenceMode::Frequentist);
         #[allow(clippy::match_bool, reason = "the publication scanner reads a literal match")]
         let publication = match gam_band {
-            true => crate::support::unit::begin_publication(
+            true => crate::analysis::supplied_terminal::nested_family(
                 Some(ctx),
-                &crate::support::unit::SupportKey::Unit(crate::support::unit::UnitId::new(
-                    "estimate.response_gam_derivative",
-                )),
-                "Study::execute_checked_derivative_response",
+                crate::planner::lowered::ProgramCell::ResponseGamDerivative,
             )
             .map(Some),
             false => Ok(None),

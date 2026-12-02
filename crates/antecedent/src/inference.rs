@@ -1258,12 +1258,13 @@ pub fn mapped_posterior_transfer_with(
     bytes: &[u8],
     spec: &MappedTransferSpec<'_>,
 ) -> Result<PriorSet, CausalError> {
-    let publication = crate::support::unit::begin_publication(
-        None,
-        &crate::support::unit::SupportKey::Unit(crate::support::unit::UnitId::new(
-            "distribution.mapped_posterior_transfer",
-        )),
+    let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        crate::planner::lowered::ProgramCell::MappedPosteriorTransfer,
         "mapped_posterior_transfer_with",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.inference.mapped_posterior_transfer_with.v1",
+            &[&bytes, spec],
+        ),
     )?;
     let source = DistributionArtifact::from_bytes(bytes, spec.expected_source)?;
     let sigma2 = check_source_meaning(&source, spec)?;

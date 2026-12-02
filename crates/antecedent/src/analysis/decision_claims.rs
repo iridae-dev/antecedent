@@ -631,17 +631,18 @@ fn build(
     binding: &ScenarioClaimBinding,
     policy: StructuralPolicy,
     expected: Option<&ClaimSource>,
-) -> Result<(ScenarioClaims, crate::support::unit::UnitPublication), ClaimError> {
-    let publication = crate::support::unit::begin_publication(
-        None,
-        &crate::support::unit::SupportKey::Unit(crate::support::UnitId::new(
-            "decision.scenario_claims",
-        )),
+) -> Result<(ScenarioClaims, crate::analysis::supplied_terminal::FamilyPublication), ClaimError> {
+    let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        crate::planner::lowered::ProgramCell::DecisionScenarioClaims,
         if input.kind == ClaimKind::GraphDependent {
             "antecedent.claims.cpdag_completion_atoms"
         } else {
             "antecedent.claims.scenario_atoms"
         },
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.decision_claims.build.v1",
+            &[&input.kind, &input.cpdag_identity, &input.not_enumerated, &input.residual_mass],
+        ),
     )
     .map_err(|refusal| ClaimError::UnsupportedClaimShape(refusal.message()))?;
     binding.validate()?;
@@ -740,7 +741,7 @@ fn prepare_scenario_claims(
     binding: &ScenarioClaimBinding,
     policy: StructuralPolicy,
     expected: Option<&ClaimSource>,
-) -> Result<(ScenarioClaims, crate::support::unit::UnitPublication), ClaimError> {
+) -> Result<(ScenarioClaims, crate::analysis::supplied_terminal::FamilyPublication), ClaimError> {
     build(
         &Input {
             kind: ClaimKind::FiniteScenarios,
@@ -779,7 +780,7 @@ fn prepare_cpdag_claims(
     binding: &ScenarioClaimBinding,
     policy: StructuralPolicy,
     expected: Option<&ClaimSource>,
-) -> Result<(ScenarioClaims, crate::support::unit::UnitPublication), ClaimError> {
+) -> Result<(ScenarioClaims, crate::analysis::supplied_terminal::FamilyPublication), ClaimError> {
     let inner = report.report.as_ref();
     let results = inner.map_or(&[][..], |r| r.scenarios.as_slice());
     let aligned = results.len() == report.completions.len()

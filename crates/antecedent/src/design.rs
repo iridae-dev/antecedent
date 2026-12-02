@@ -19,7 +19,6 @@ use antecedent_core::{
 use crate::analysis::CausalContract;
 use crate::error::CausalError;
 use crate::support::CellStatus;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 pub use crate::analysis::composition_integrated_schedule::{
     CompiledIntegratedScheduleDecision, compile_integrated_schedule_decision,
@@ -94,10 +93,13 @@ pub fn declare_study_candidate(
     (std::sync::Arc<str>, Vec<antecedent_contract::EvidenceOffer>),
     antecedent_design::StudyCandidateError,
 > {
-    let publication = begin_publication(
-        None,
-        &SupportKey::Unit(UnitId::new("design.study_candidate")),
+    let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        crate::planner::lowered::ProgramCell::DesignStudyCandidate,
         "antecedent.design.study_candidate",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.design.study_candidate.v1",
+            &[candidate],
+        ),
     )
     .map_err(|error| antecedent_design::StudyCandidateError {
         code: error.code(),
@@ -1419,8 +1421,6 @@ pub mod proposal_receipt {
     };
     use antecedent_design::repair_artifact::{RepairFamilyRef, RepairReportArtifact};
 
-    use crate::support::unit::{SupportKey, UnitId, begin_publication};
-
     fn refused(error: antecedent_core::NotSupported) -> ProposalReceiptError {
         ProposalReceiptError {
             code: error.code(),
@@ -1439,10 +1439,13 @@ pub mod proposal_receipt {
         repair: &RepairReportArtifact,
         ranking: &DesignRankingArtifactWire,
     ) -> Result<ProposalBundle, ProposalReceiptError> {
-        let publication = begin_publication(
-            None,
-            &SupportKey::Unit(UnitId::new("design.proposal_receipt")),
+        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+            crate::planner::lowered::ProgramCell::ProposalReceiptArrival,
             "antecedent.proposals.proposal_receipt",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.design.proposal_receipt.build_bundle.v1",
+                &[repair, ranking],
+            ),
         )
         .map_err(refused)?;
         publication.finish(ProposalBundle::build(repair, ranking))
@@ -1459,10 +1462,13 @@ pub mod proposal_receipt {
         repair: &RepairReportArtifact,
         ranking: &DesignRankingArtifactWire,
     ) -> Result<(), ProposalReceiptError> {
-        let publication = begin_publication(
-            None,
-            &SupportKey::Unit(UnitId::new("design.proposal_receipt")),
+        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+            crate::planner::lowered::ProgramCell::ProposalReceiptArrival,
             "antecedent.proposals.verify_bundle",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.design.proposal_receipt.verify.v1",
+                &[bundle, repair, ranking],
+            ),
         )
         .map_err(refused)?;
         publication.finish(antecedent_design::proposal_receipt::verify(bundle, repair, ranking))
@@ -1504,8 +1510,6 @@ pub mod rollout_artifact {
     };
     use antecedent_io_core::error::IoError;
 
-    use crate::support::unit::{SupportKey, UnitId, begin_publication};
-
     fn refused(error: antecedent_core::NotSupported) -> IoError {
         IoError::Refused { code: error.code(), message: error.to_string() }
     }
@@ -1519,10 +1523,13 @@ pub mod rollout_artifact {
         bytes: &[u8],
         expected: &RolloutExpectation,
     ) -> Result<RolloutArtifact, IoError> {
-        let publication = begin_publication(
-            None,
-            &SupportKey::Unit(UnitId::new("composition.rollout_state")),
+        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+            crate::planner::lowered::ProgramCell::RolloutStateConsumption,
             "rollout_artifact::consume",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.design.rollout_artifact.consume.v1",
+                &[&bytes, expected],
+            ),
         )
         .map_err(refused)?;
         publication.finish(antecedent_design::rollout_artifact::consume(bytes, expected))

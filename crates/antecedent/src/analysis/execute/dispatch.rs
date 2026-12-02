@@ -356,34 +356,25 @@ impl super::Study {
             .and_then(|prior| prior.composed.as_ref())
             .and_then(|composed| composed.names.as_ref());
         let weights = match weighted {
-            Some(_) => crate::support::unit::begin_publication(
+            Some(_) => crate::analysis::supplied_terminal::nested_family(
                 Some(ctx),
-                &crate::support::unit::SupportKey::Unit(crate::support::UnitId::new(
-                    "estimate.sampling_weights",
-                )),
-                "antecedent.estimators.with_sampling_weights",
+                crate::planner::lowered::ProgramCell::SamplingWeightsEstimate,
             )
             .map(Some),
             None => Ok(None),
         }?;
         let nuisance = match prior {
-            Some(_) => crate::support::unit::begin_publication(
+            Some(_) => crate::analysis::supplied_terminal::nested_family(
                 Some(ctx),
-                &crate::support::unit::SupportKey::Unit(crate::support::UnitId::new(
-                    "estimate.outcome_nuisance_prior",
-                )),
-                "antecedent.estimators.with_outcome_prior",
+                crate::planner::lowered::ProgramCell::OutcomeNuisancePrior,
             )
             .map(Some),
             None => Ok(None),
         }?;
         let named = match named_prior {
-            Some(_) => crate::support::unit::begin_publication(
+            Some(_) => crate::analysis::supplied_terminal::nested_family(
                 Some(ctx),
-                &crate::support::unit::SupportKey::Unit(crate::support::UnitId::new(
-                    "prior.composed_named_coordinates",
-                )),
-                "antecedent.estimators.with_outcome_prior",
+                crate::planner::lowered::ProgramCell::PowerPriorLinearSelection,
             )
             .map(Some),
             None => Ok(None),

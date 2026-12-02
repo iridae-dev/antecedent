@@ -465,13 +465,21 @@ impl PreparedPredictiveAssessment {
         query: &ScoreIntervalQuery,
         ctx: Option<&ExecutionContext>,
     ) -> Result<ScoreInterval, PredictiveAssessmentRefusal> {
-        use crate::support::unit::{SupportKey, UnitId, begin_publication};
-
-        let publication = begin_publication(
-            ctx,
-            &SupportKey::Unit(UnitId::new("predictive_assessment.score_interval")),
-            "PreparedPredictiveAssessment::expected_score_interval",
-        )
+        let cell = crate::planner::lowered::ProgramCell::PredictiveScoreInterval;
+        let entry = "PreparedPredictiveAssessment::expected_score_interval";
+        let question = crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.predictive_assessment.score_interval.v1",
+            &[query],
+        );
+        let publication = match ctx {
+            Some(ctx) => {
+                crate::analysis::supplied_terminal::enter_family(ctx, cell, entry, question)
+                    .map(|(_scoped, publication)| publication)
+            }
+            None => {
+                crate::analysis::supplied_terminal::enter_family_unscoped(cell, entry, question)
+            }
+        }
         .map_err(|error| {
             PredictiveAssessmentRefusal::new(error.code(), error.detail, error.message())
         })?;
@@ -525,22 +533,29 @@ impl PreparedPredictiveAssessment {
 
 fn publish_predictive<T>(
     ctx: &ExecutionContext,
-    unit: &'static str,
+    cell: crate::planner::lowered::ProgramCell,
     entry: &'static str,
+    inputs: &[&dyn std::fmt::Debug],
     value: Result<T, PredictiveAssessmentError>,
 ) -> Result<T, PredictiveAssessmentError> {
-    use crate::support::unit::{SupportKey, UnitId, begin_publication};
-
-    let publication = begin_publication(Some(ctx), &SupportKey::Unit(UnitId::new(unit)), entry)
-        .map_err(|refusal| PredictiveAssessmentError {
-            code: refusal.code(),
-            detail: refusal.detail,
-            message: refusal.message().to_owned(),
-        })?;
+    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
+        cell,
+        entry,
+        crate::analysis::supplied_terminal::rendered_question(entry, inputs),
+    )
+    .map_err(|refusal| PredictiveAssessmentError {
+        code: refusal.code(),
+        detail: refusal.detail,
+        message: refusal.message().to_owned(),
+    })?;
     publication.finish(value)
 }
 
 /// CRPS of a Gaussian law, published as `predictive_assessment.proper_scores`.
+///
+/// # Errors
+/// [`PredictiveAssessmentError`] when the release build refuses the unit or the inputs are invalid.
 pub fn proper_score_crps_gaussian(
     mean: f64,
     sd: f64,
@@ -549,13 +564,17 @@ pub fn proper_score_crps_gaussian(
 ) -> Result<f64, PredictiveAssessmentError> {
     publish_predictive(
         ctx,
-        "predictive_assessment.proper_scores",
+        crate::planner::lowered::ProgramCell::PredictiveProperScores,
         "proper_score_crps_gaussian",
+        &[&mean, &sd, &y],
         Ok(antecedent_validate::predictive_assessment::crps_gaussian(mean, sd, y)),
     )
 }
 
 /// Log score of a Gaussian law, published as `predictive_assessment.proper_scores`.
+///
+/// # Errors
+/// [`PredictiveAssessmentError`] when the release build refuses the unit or the inputs are invalid.
 pub fn proper_score_log_gaussian(
     mean: f64,
     sd: f64,
@@ -564,13 +583,17 @@ pub fn proper_score_log_gaussian(
 ) -> Result<f64, PredictiveAssessmentError> {
     publish_predictive(
         ctx,
-        "predictive_assessment.proper_scores",
+        crate::planner::lowered::ProgramCell::PredictiveProperScores,
         "proper_score_log_gaussian",
+        &[&mean, &sd, &y],
         Ok(antecedent_validate::predictive_assessment::log_score_gaussian(mean, sd, y)),
     )
 }
 
 /// Brier score of a binary probability, published as `predictive_assessment.proper_scores`.
+///
+/// # Errors
+/// [`PredictiveAssessmentError`] when the release build refuses the unit or the inputs are invalid.
 pub fn proper_score_brier(
     probability: f64,
     outcome: bool,
@@ -578,8 +601,9 @@ pub fn proper_score_brier(
 ) -> Result<f64, PredictiveAssessmentError> {
     publish_predictive(
         ctx,
-        "predictive_assessment.proper_scores",
+        crate::planner::lowered::ProgramCell::PredictiveProperScores,
         "proper_score_brier",
+        &[&probability, &outcome],
         Ok(antecedent_validate::predictive_assessment::brier_binary(probability, outcome)),
     )
 }
@@ -597,13 +621,17 @@ pub fn proper_score_case(
 ) -> Result<f64, PredictiveAssessmentError> {
     publish_predictive(
         ctx,
-        "predictive_assessment.proper_scores",
+        crate::planner::lowered::ProgramCell::PredictiveProperScores,
         "proper_score_case",
+        &[&kind, &form, law, outcome],
         antecedent_validate::predictive_assessment::score_case(kind, form, law, outcome),
     )
 }
 
 /// Energy score of a weighted ensemble, published as `predictive_assessment.proper_scores`.
+///
+/// # Errors
+/// [`PredictiveAssessmentError`] when the release build refuses the unit or the inputs are invalid.
 pub fn proper_score_energy(
     atoms: &[f64],
     weights: &[f64],
@@ -613,8 +641,9 @@ pub fn proper_score_energy(
 ) -> Result<f64, PredictiveAssessmentError> {
     publish_predictive(
         ctx,
-        "predictive_assessment.proper_scores",
+        crate::planner::lowered::ProgramCell::PredictiveProperScores,
         "proper_score_energy",
+        &[&atoms, &weights, &dimension, &y],
         Ok(antecedent_validate::predictive_assessment::energy_score_weighted(
             atoms, weights, dimension, y,
         )),
@@ -634,8 +663,9 @@ pub fn score_difference_variance(
 ) -> Result<f64, PredictiveAssessmentError> {
     publish_predictive(
         ctx,
-        "predictive_assessment.score_differences",
+        crate::planner::lowered::ProgramCell::PredictiveScoreDifferences,
         "score_difference_variance",
+        &[&differences, dependence, &cluster],
         antecedent_validate::predictive_assessment::variance_of_mean(
             differences,
             dependence,
@@ -655,8 +685,9 @@ pub fn calibration_diagnostics(
 ) -> Result<PredictiveAssessmentReport, PredictiveAssessmentError> {
     publish_predictive(
         ctx,
-        "predictive_assessment.calibration_diagnostics",
+        crate::planner::lowered::ProgramCell::PredictiveCalibrationDiagnostics,
         "calibration_diagnostics",
+        &[spec],
         antecedent_validate::predictive_assessment::assess_predictive_laws(spec, ctx),
     )
 }
@@ -674,8 +705,9 @@ pub fn distribution_drift_diagnostic(
 ) -> Result<DistributionDrift, PredictiveAssessmentError> {
     publish_predictive(
         ctx,
-        "predictive_assessment.distribution_drift",
+        crate::planner::lowered::ProgramCell::PredictiveDistributionDrift,
         "distribution_drift_diagnostic",
+        &[&reference, &comparison, &bins],
         antecedent_validate::predictive_assessment::distribution_drift(reference, comparison, bins),
     )
 }

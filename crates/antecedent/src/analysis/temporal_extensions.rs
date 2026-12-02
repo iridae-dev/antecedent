@@ -39,7 +39,6 @@ use antecedent_io::temporal_refresh_artifact::{
 use std::collections::BTreeSet;
 
 use crate::error::io_refused as refused;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// A declared observation window of a prepared result.
 #[derive(Clone, Debug)]
@@ -137,10 +136,13 @@ impl TemporalInitialState {
         panel: TemporalUnitPanel,
         window: Option<&TemporalWindow>,
     ) -> Result<Self, IoError> {
-        let publication = begin_publication(
-            None,
-            &SupportKey::Unit(UnitId::new("temporal.uncertain_initial_state")),
+        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+            crate::planner::lowered::ProgramCell::TemporalUncertainInitialState,
             "TemporalInitialState::prepare",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.temporal_extensions.uncertain_initial_state.v1",
+                &[&premises, &sequence, &spec, &fixed_state],
+            ),
         )
         .map_err(|error| refused(error.code(), error.detail, error.message()))?;
         publication.finish(Self::evaluate_marginal(

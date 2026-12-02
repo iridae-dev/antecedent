@@ -52,8 +52,8 @@ use crate::error::CausalError;
 use crate::result::StudyResult;
 
 use super::batch_retarget::{
-    BatchRetargetError, BatchRetargetReport, BatchRetargetRequest, BatchScores, RETARGET_UNIT,
-    ScoreSource, retarget_family,
+    BatchRetargetError, BatchRetargetReport, BatchRetargetRequest, BatchScores, ScoreSource,
+    retarget_family,
 };
 use super::builder::{DataInput, RefuteSuite, StudyBuilder};
 use super::execute::Study;
@@ -1505,10 +1505,14 @@ impl PreparedBatch {
         request: &BatchRetargetRequest,
         ctx: &ExecutionContext,
     ) -> Result<BatchRetargetReport, BatchRetargetError> {
-        let publication = crate::support::unit::begin_publication(
-            Some(ctx),
-            &crate::support::unit::SupportKey::Unit(RETARGET_UNIT),
+        let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            crate::planner::lowered::ProgramCell::BatchRetargetCovariance,
             "antecedent.PreparedBatch.retarget",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.prepared_batch.retarget.v1",
+                &[request],
+            ),
         )
         .map_err(|refusal| BatchRetargetError {
             code: refusal.code(),
@@ -1523,12 +1527,9 @@ impl PreparedBatch {
             .filter_map(|claim| scores.table(claim.query_index))
             .find(|table| table.nuisance_provenance.starts_with("dml.crossfit.v1"));
         let dml_scores = match dml_table {
-            Some(_) => crate::support::unit::begin_publication(
+            Some(_) => crate::analysis::supplied_terminal::nested_family(
                 Some(ctx),
-                &crate::support::unit::SupportKey::Unit(crate::support::UnitId::new(
-                    "estimate.dml_score_covariance",
-                )),
-                "antecedent.PreparedBatch.retarget",
+                crate::planner::lowered::ProgramCell::DmlScoreCovariance,
             )
             .map(Some),
             None => Ok(None),
@@ -1545,7 +1546,9 @@ impl PreparedBatch {
             scores,
             request,
             &self.estimator_fingerprint,
-            publication.decision().status,
+            publication
+                .decision()
+                .map_or(crate::support::CellStatus::NotSupported, |decision| decision.status),
             ctx,
         )?;
         if report.claims.iter().any(|claim| claim.outcome.is_ok())

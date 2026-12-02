@@ -334,7 +334,7 @@ impl DrSession {
         }
         let publication = super::recalc_receipt::begin_recalc_publication(
             Some(ctx),
-            "recalculation.doubly_robust",
+            crate::planner::lowered::ProgramCell::RecalculationDoublyRobust,
             "antecedent.recalc_dr.DrSession.predict",
         )?;
         let predicted = model.predict(features, columns, nrows, ctx).map_err(|e| {
@@ -526,7 +526,7 @@ pub fn execute_dr_with_receipt(
 ) -> Result<RecalcOutcome, RecalcRunError> {
     let publication = super::recalc_receipt::begin_recalc_publication(
         Some(ctx),
-        "recalculation.doubly_robust",
+        crate::planner::lowered::ProgramCell::RecalculationDoublyRobust,
         "antecedent.recalc_dr.DrSession.execute",
     )?;
     request.validate()?;

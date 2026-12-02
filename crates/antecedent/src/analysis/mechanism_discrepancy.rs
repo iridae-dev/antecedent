@@ -138,7 +138,10 @@ pub fn published_mechanism_discrepancy(
         ctx,
         crate::planner::lowered::ProgramCell::MechanismDiscrepancyDiagnostic,
         "run_mechanism_discrepancy",
-        crate::analysis::supplied_terminal::rendered_question("antecedent.sensitivity.mechanism_discrepancy.v1", &[request]),
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.sensitivity.mechanism_discrepancy.v1",
+            &[request],
+        ),
     )
     .map_err(|error| {
         MechanismDiscrepancyArtifactError::refused(error.code(), error.detail, error.to_string())

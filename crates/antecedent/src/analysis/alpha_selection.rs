@@ -28,7 +28,6 @@ use crate::inference::{
     SelectedAlphaReport, outcome_prior_source_from_composed,
 };
 use crate::support::UnitRef;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_prob::power_prior_alpha::select_linear_prior;
 
 /// External sources and the rule that selects their common discount from the study's table.
@@ -136,13 +135,16 @@ impl OutcomePriorSelection {
         table: &TabularData,
         outcome: VariableId,
     ) -> Result<ResolvedOutcomePrior, CausalError> {
-        let publication = begin_publication(
-            None,
-            &SupportKey::Unit(UnitId::new("prior.outcome_alpha_selection")),
+        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+            crate::planner::lowered::ProgramCell::OutcomePriorAlphaSelection,
             "antecedent.OutcomePriorSelection.resolve",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.alpha_selection.resolve.v1",
+                &[self, &outcome],
+            ),
         )?;
         let mut resolved = self.resolve_for_fit(table, outcome)?;
-        resolved.publication_unit = Some(publication.decision().unit.clone());
+        resolved.publication_unit = publication.decision().map(|decision| decision.unit.clone());
         let method = if resolved.report.discrepancy_bound.is_some() {
             "alpha_selected_bias_aware"
         } else {

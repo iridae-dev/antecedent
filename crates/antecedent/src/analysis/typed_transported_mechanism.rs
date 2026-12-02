@@ -53,7 +53,7 @@ use super::mechanism_exports::model_crate::typed_mechanism_transport::{
     TransportedTypedModel, fit_mechanism_polled, invariance_check, refit_in_target_polled,
     transport_typed,
 };
-use crate::support::unit::{SupportKey, UnitId, begin_publication, decide};
+use crate::support::unit::{SupportKey, UnitId, decide};
 use antecedent_contract::ExternalRefusal;
 use antecedent_core::{ExecutionContext, NotSupported};
 use antecedent_model::compose::{
@@ -226,10 +226,14 @@ pub fn fit_typed_mechanism(
     design_from: Option<&FittedMechanism>,
     ctx: &ExecutionContext,
 ) -> Result<FittedMechanism, MechanismCompositionRefusal> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("transport.typed_mechanism_fit")),
+    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
+        crate::planner::lowered::ProgramCell::TypedMechanismFit,
         "transport.typed_mechanism_fit",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.typed_transported_mechanism.typed_mechanism_fit.v1",
+            &[spec, columns, &context, &provenance, &design_from],
+        ),
     )
     .map_err(publication_refusal)?;
     publication.finish(
@@ -257,10 +261,14 @@ pub fn refit_typed_mechanism_in_target(
     provenance: MechanismProvenance,
     ctx: &ExecutionContext,
 ) -> Result<FittedMechanism, MechanismCompositionRefusal> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("transport.typed_mechanism_refit")),
+    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
+        crate::planner::lowered::ProgramCell::TypedMechanismRefit,
         "transport.typed_mechanism_refit",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.typed_transported_mechanism.typed_mechanism_refit.v1",
+            &[source, columns, &context, &provenance],
+        ),
     )
     .map_err(publication_refusal)?;
     publication.finish(
@@ -336,10 +344,14 @@ pub fn transport_typed_mechanisms(
     request: &TypedTransportRequest,
     ctx: &ExecutionContext,
 ) -> Result<TypedTransportedComposition, MechanismCompositionRefusal> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("transport.typed_mechanism_composition")),
+    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
+        crate::planner::lowered::ProgramCell::TypedMechanismTransport,
         "transport.typed_mechanism_composition",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.typed_transported_mechanism.typed_mechanism_composition.v1",
+            &[request],
+        ),
     )
     .map_err(publication_refusal)?;
     publication.finish(rebuild_typed_transport(request, ctx, true))
@@ -447,10 +459,14 @@ impl TypedTransportedComposition {
         draws: usize,
         ctx: &ExecutionContext,
     ) -> Result<ContrastEstimate, MechanismCompositionRefusal> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("transport.typed_mechanism_point")),
+        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            crate::planner::lowered::ProgramCell::TypedTransportContrast,
             "transport.typed_mechanism_point",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.typed_transported_mechanism.typed_mechanism_point.v1",
+                &[&self.identity_hex(), contrast, &draws],
+            ),
         )
         .map_err(publication_refusal)?;
         publication.finish(self.inner.mean_contrast(contrast, draws, ctx).map_err(model_error))
@@ -474,10 +490,14 @@ impl TypedTransportedComposition {
         draws: usize,
         ctx: &ExecutionContext,
     ) -> Result<TypedFunctionalUncertainty, MechanismCompositionRefusal> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("transport.typed_mechanism_uncertainty")),
+        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            crate::planner::lowered::ProgramCell::TypedTransportUncertainty,
             "transport.typed_mechanism_uncertainty",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.typed_transported_mechanism.typed_mechanism_uncertainty.v1",
+                &[&self.identity_hex(), contrast, &draws],
+            ),
         )
         .map_err(publication_refusal)?;
         publication
@@ -504,10 +524,14 @@ impl TypedTransportedComposition {
         ctx: &ExecutionContext,
         level: f64,
     ) -> Result<super::mechanism_composition::FirstOrderInterval, MechanismCompositionRefusal> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("transport.typed_mechanism_interval")),
+        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            crate::planner::lowered::ProgramCell::TypedTransportInterval,
             "transport.typed_mechanism_interval",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.typed_transported_mechanism.typed_mechanism_interval.v1",
+                &[&self.identity_hex(), contrast, &draws, &level],
+            ),
         )
         .map_err(publication_refusal)?;
         let uncertainty =
@@ -550,7 +574,8 @@ pub fn verify_typed_transport(
 fn typed_transport_standing(
     live_publication: bool,
 ) -> super::composition_verification::ClaimStanding {
-    let unit = UnitId::new("transport.typed_mechanism_composition");
+    let route = crate::planner::lowered::ProgramCell::TypedMechanismTransport.plan_route();
+    let unit = UnitId::new(route.unit().unwrap_or(route.as_str()));
     let standing =
         super::composition_verification::library_transported_standing(TYPED_TRANSPORT_SUPPORT, &[]);
     if live_publication
@@ -904,7 +929,7 @@ impl TypedTransportedComposition {
                 &self.identity_hex(),
                 &contrast,
                 &draws,
-                &Some(level).map(f64::to_bits),
+                &Some(f64::to_bits(level)),
                 &"TypedTransportInterval",
             ],
         );

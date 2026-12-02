@@ -379,17 +379,27 @@ pub(crate) fn lower_entry(
 /// The publication of an entry that runs as the program of its family: the program's own, or,
 /// inside a lowered dispatch, the family unit's publication within the enclosing program.
 pub(crate) enum FamilyPublication {
-    /// The entry ran as its own compiled program.
-    Program(ProgramPublication),
+    /// The entry ran as its own compiled program, under the support decision of its route's
+    /// unit.
+    Program(ProgramPublication, Option<crate::support::unit::UnitDecision>),
     /// The entry ran as one step of an enclosing program.
     Nested(crate::support::unit::UnitPublication),
 }
 
 impl FamilyPublication {
+    /// The support decision of the unit the entry publishes under, which results stamp as their
+    /// status. `None` only for a route no unit is bound to.
+    pub(crate) fn decision(&self) -> Option<&crate::support::unit::UnitDecision> {
+        match self {
+            Self::Program(_, decision) => decision.as_ref(),
+            Self::Nested(publication) => Some(publication.decision()),
+        }
+    }
+
     /// Record the result's publication and return it.
     pub(crate) fn finish<T, E>(self, result: Result<T, E>) -> Result<T, E> {
         match self {
-            Self::Program(publication) => publication.finish(result),
+            Self::Program(publication, _) => publication.finish(result),
             Self::Nested(publication) => publication.finish(result),
         }
     }
@@ -402,7 +412,7 @@ impl FamilyPublication {
     /// Record that the entry returned its result with an interval produced by `method`.
     pub(crate) fn returned_interval(self, method: &str) {
         match self {
-            Self::Program(publication) => publication.returned_interval(method),
+            Self::Program(publication, _) => publication.returned_interval(method),
             Self::Nested(publication) => publication.returned_interval(method),
         }
     }
@@ -445,10 +455,61 @@ pub(crate) fn enter_family(
     match lowered {
         // The entry computes under the caller's context, as it did before it ran as a program:
         // a step that prepares a study of its own is not a re-entry into this program.
-        Ok(lowered) => crate::analysis::program_handle::gate_named_program(ctx, lowered.route())
-            .map(|publication| (ctx.clone(), FamilyPublication::Program(publication))),
+        Ok(lowered) => {
+            let route = lowered.route();
+            let decision = crate::support::unit::route_decision(route);
+            crate::analysis::program_handle::gate_with_decision(ctx, route, decision.clone())
+                .map(|publication| (ctx.clone(), FamilyPublication::Program(publication, decision)))
+        }
         // The program's operators are constants that always declare; were one to fail, the
         // entry still passes its family unit's gate.
         Err(_) => nested(ctx),
     }
+}
+
+/// [`enter_family`] for an entry that takes no [`ExecutionContext`]: the entry's declared
+/// inputs are lowered into a program of the family `cell`, which runs under the default
+/// execution context (no budget, no cancellation). A development build records what a release
+/// build refuses in the calling thread's log, as the entry did before it ran as a program.
+///
+/// # Errors
+/// A release build's refusal of a family whose unit has no current verification pass.
+pub(crate) fn enter_family_unscoped(
+    cell: ProgramCell,
+    evaluator: &'static str,
+    question: [u8; 32],
+) -> Result<FamilyPublication, antecedent_core::NotSupported> {
+    let route = cell.plan_route();
+    let lowered = lower_entry(
+        cell,
+        route.as_str(),
+        FunctionalKind::PropagatedChain,
+        "declared_entry",
+        question,
+        evaluator,
+        Reading::Exact,
+    );
+    let decision = crate::support::unit::route_decision(route.as_str());
+    let route = lowered.as_ref().map_or(route.as_str(), |lowered| lowered.route());
+    crate::analysis::program_handle::gate_with_decision_unscoped(route, decision.clone())
+        .map(|publication| FamilyPublication::Program(publication, decision))
+}
+
+/// Publish one unit of a program that is already running: the family `cell` names the unit,
+/// derived from the family's route, and the publication is nested in the enclosing program.
+/// `ctx` is the enclosing program's context; `None` records what a release build refuses in
+/// the calling thread's log.
+///
+/// # Errors
+/// A release build's refusal of a family whose unit has no current verification pass.
+pub(crate) fn nested_family(
+    ctx: Option<&ExecutionContext>,
+    cell: ProgramCell,
+) -> Result<FamilyPublication, antecedent_core::NotSupported> {
+    let route = cell.plan_route();
+    let key = crate::support::unit::SupportKey::Unit(crate::support::unit::UnitId::new(
+        route.unit().unwrap_or(route.as_str()),
+    ));
+    crate::support::unit::begin_publication(ctx, &key, route.as_str())
+        .map(FamilyPublication::Nested)
 }

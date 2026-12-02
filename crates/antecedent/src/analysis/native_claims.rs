@@ -41,7 +41,7 @@ use antecedent_io::distribution_artifact::{
 };
 use antecedent_io::quantity_wire::DistributionMeaningWire;
 
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use crate::analysis::supplied_terminal::{enter_family_unscoped, rendered_question};
 
 /// Everything about a native response that its result type does not carry.
 #[derive(Clone, Debug, PartialEq)]
@@ -479,10 +479,10 @@ impl NativeResponseClaim {
         &self,
         requirement: &SourceRequirement,
     ) -> Result<NativeDecisionInput, ExternalRefusal> {
-        let publication = begin_publication(
-            None,
-            &SupportKey::Unit(UnitId::new("composition.native_response_claims")),
+        let publication = enter_family_unscoped(
+            crate::planner::lowered::ProgramCell::NativeResponseClaimSource,
             "NativeResponseClaim::decision_source",
+            rendered_question("antecedent.native_claims.decision_source.v1", &[requirement]),
         )
         .map_err(|unsupported| {
             refusal(

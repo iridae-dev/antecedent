@@ -349,6 +349,22 @@ pub(crate) fn require_decided(
     })
 }
 
+/// [`require_decided`] for an entry point that runs without an [`ExecutionContext`]. A
+/// development build records into the calling thread's log
+/// ([`antecedent_core::support_gate::drain_unscoped`]).
+///
+/// # Errors
+///
+/// [`NotSupported`] in a release build when `decision` is not supported.
+pub(crate) fn require_decided_unscoped(
+    decision: &UnitDecision,
+    entry: &'static str,
+) -> Result<(), NotSupported> {
+    decided_gate(decision, |missing| {
+        antecedent_core::support_gate::require_supported_unscoped(entry, missing)
+    })
+}
+
 fn program_gate(
     key: &SupportKey<'_>,
     gate: impl FnOnce(&[&str]) -> Result<(), NotSupported>,

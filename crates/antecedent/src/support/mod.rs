@@ -114,6 +114,7 @@ pub fn capability_route_units() -> impl Iterator<Item = (&'static str, &'static 
 /// constructions its builder attaches to it (`<cell>#<key>`), by the builder's own scope match.
 /// Data-free; backs the generated construction units.
 #[doc(hidden)]
+#[must_use]
 pub fn construction_units() -> Vec<String> {
     let mut units = Vec::new();
     for cell in axis_product() {

@@ -40,7 +40,6 @@ use antecedent_core::ExecutionContext;
 use antecedent_estimate::categorical_treatment::CategoricalTreatmentFit;
 
 use crate::error::CausalError;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// A sealed or consumed categorical-treatment answer.
 #[derive(Clone, Debug, PartialEq)]
@@ -58,10 +57,13 @@ impl CategoricalTreatment {
     pub fn evaluate(
         request: &CategoricalTreatmentRequest,
     ) -> Result<Self, CategoricalTreatmentArtifactError> {
-        let publication = begin_publication(
-            None,
-            &SupportKey::Unit(UnitId::new("estimate.categorical_treatment")),
+        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+            crate::planner::lowered::ProgramCell::CategoricalTreatmentDeclared,
             "CategoricalTreatment::evaluate",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.categorical_treatment.declared.v1",
+                &[request],
+            ),
         )
         .map_err(|error| {
             CategoricalTreatmentArtifactError::refused(

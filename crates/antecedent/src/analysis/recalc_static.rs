@@ -582,7 +582,7 @@ pub fn execute_static_response_with_receipt(
 ) -> Result<StaticRecalcOutcome, RecalcRunError> {
     let publication = super::recalc_receipt::begin_recalc_publication(
         Some(ctx),
-        "recalculation.static_response",
+        crate::planner::lowered::ProgramCell::RecalculationStaticResponse,
         "antecedent.recalc_static.StaticResponseSession.execute",
     )?;
     request.validate()?;
@@ -886,7 +886,7 @@ pub fn execute_mz_with_receipt(
 ) -> Result<StaticRecalcOutcome, RecalcRunError> {
     let publication = super::recalc_receipt::begin_recalc_publication(
         Some(ctx),
-        "recalculation.static_response",
+        crate::planner::lowered::ProgramCell::RecalculationStaticResponse,
         "antecedent.recalc_static.MultiSourceSession.execute",
     )?;
     request.validate()?;

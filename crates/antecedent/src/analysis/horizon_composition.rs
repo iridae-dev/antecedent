@@ -33,7 +33,6 @@ use antecedent_estimate::{
 use antecedent_stats::{DrawSpread, aligned_linear_draws, aligned_map_draws, draw_spread};
 
 use super::joint_law_propagation::publication_refusal;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// The draws of one dose's cells across the horizons of a temporal response, one column per
 /// horizon, row `r` of every column belonging to the same joint realization.
@@ -207,10 +206,13 @@ pub fn compose_horizons(
     coefficients: &[f64],
     operation: PropagationOperation,
 ) -> Result<ComposedHorizons, ExternalRefusal> {
-    let publication = begin_publication(
-        None,
-        &SupportKey::Unit(UnitId::new("joint_law.composed_spread_linear")),
+    let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        crate::planner::lowered::ProgramCell::JointLawLinearSpread,
         "antecedent.horizon_composition.compose_horizons",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.horizon_composition.linear.v1",
+            &[draws, &coefficients, &operation],
+        ),
     )
     .map_err(publication_refusal)?;
     publication.finish(compose_linear_horizons(draws, coefficients, operation))
@@ -335,10 +337,13 @@ pub fn horizon_composition_interval(
     coefficients: &[f64],
     operation: PropagationOperation,
 ) -> Result<HorizonCompositionInterval, ExternalRefusal> {
-    let publication = begin_publication(
-        None,
-        &SupportKey::Unit(UnitId::new("joint_law.composed_spread_aligned_functional")),
+    let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        crate::planner::lowered::ProgramCell::HorizonCompositionFunctional,
         "antecedent.horizon_composition.horizon_composition_interval",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.horizon_composition.interval.v1",
+            &[&dose_index, &coefficients, &operation],
+        ),
     )
     .map_err(publication_refusal)?;
     if operation.class() == antecedent_contract::PropagationClass::Nonlinear {

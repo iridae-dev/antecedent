@@ -31,7 +31,6 @@ pub use antecedent_io::effect_constancy_artifact::{
 };
 
 use crate::error::CausalError;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// A sealed or consumed effect-constancy answer.
 #[derive(Clone, Debug, PartialEq)]
@@ -51,10 +50,13 @@ impl EffectConstancy {
     pub fn evaluate(
         request: &EffectConstancyRequestWire,
     ) -> Result<Self, EffectConstancyArtifactError> {
-        let publication = begin_publication(
-            None,
-            &SupportKey::Unit(UnitId::new("temporal.effect_constancy")),
+        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+            crate::planner::lowered::ProgramCell::EffectConstancyTest,
             "EffectConstancy::evaluate",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.effect_constancy.evaluate.v1",
+                &[request],
+            ),
         )
         .map_err(|error| {
             EffectConstancyArtifactError::refused(error.code(), error.detail, error.message())

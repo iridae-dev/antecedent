@@ -50,7 +50,6 @@ use antecedent_estimate::{
 use antecedent_io::PayloadDigestWire;
 
 use crate::error::CausalError;
-use crate::support::unit::{SupportKey, begin_publication};
 use crate::support::{UnitId, UnitRef};
 
 use super::batch::BatchQuery;
@@ -1303,10 +1302,14 @@ impl BatchRetargetReport {
         ctx: &ExecutionContext,
     ) -> Result<SimultaneousBand, BatchRetargetError> {
         let family = self.complete_family()?;
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(RETARGET_UNIT),
+        let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            crate::planner::lowered::ProgramCell::BatchRetargetCovariance,
             "antecedent.PreparedBatch.simultaneous_interval",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.prepared_batch.simultaneous_interval.v1",
+                &[&level, &seed, &draws],
+            ),
         )
         .map_err(|refusal| BatchRetargetError {
             code: refusal.code(),
@@ -1376,7 +1379,9 @@ impl BatchRetargetReport {
                 .as_ref()
                 .is_ok_and(|p| p.support_status == crate::support::CellStatus::Supported)
         }) {
-            publication.decision().status
+            publication
+                .decision()
+                .map_or(crate::support::CellStatus::NotSupported, |decision| decision.status)
         } else {
             crate::support::CellStatus::NotSupported
         };

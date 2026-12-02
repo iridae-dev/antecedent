@@ -1,6 +1,7 @@
 //! Retained-provider statistical estimation.
 
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use crate::analysis::supplied_terminal::{enter_family, nested_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
 use antecedent_estimate::EmpiricalTableEstimator;
 
 use super::{
@@ -96,32 +97,25 @@ impl PreparedStudy<StatisticalPreparedState> {
         results: impl FnOnce(&T) -> StatisticalEvidence,
     ) -> Result<T, IoError> {
         let estimator = self.state.options.estimator;
-        let point = match estimator {
-            EmpiricalTableEstimator::Learned(_) => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("transport.statistical_learned_categorical")),
-                entry,
-            ),
-            _ => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("transport.statistical_plugin")),
-                entry,
-            ),
-        }
+        let point_cell = match estimator {
+            EmpiricalTableEstimator::Learned(_) => ProgramCell::StatisticalLearnedCategorical,
+            _ => ProgramCell::StatisticalPlugin,
+        };
+        let (_, point) = enter_family(
+            ctx,
+            point_cell,
+            entry,
+            rendered_question("antecedent.statistical.estimation.v1", &[&entry, &estimator]),
+        )
         .map_err(antecedent_estimate::EstimationError::from)?;
         let posterior = match estimator {
-            EmpiricalTableEstimator::EmpiricalSupportBayesianBootstrap => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("transport.statistical_empirical_support_posterior")),
-                entry,
-            )
-            .map(Some),
-            EmpiricalTableEstimator::StateSpaceDirichlet => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("transport.statistical_state_space_posterior")),
-                entry,
-            )
-            .map(Some),
+            EmpiricalTableEstimator::EmpiricalSupportBayesianBootstrap => {
+                nested_family(Some(ctx), ProgramCell::StatisticalEmpiricalSupportPosterior)
+                    .map(Some)
+            }
+            EmpiricalTableEstimator::StateSpaceDirichlet => {
+                nested_family(Some(ctx), ProgramCell::StatisticalStateSpacePosterior).map(Some)
+            }
             _ => Ok(None),
         }
         .map_err(antecedent_estimate::EstimationError::from)?;

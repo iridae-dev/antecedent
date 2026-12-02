@@ -15,9 +15,9 @@
 //! for that stated reason.
 use super::StudyBuilder;
 use super::transport_common::{err, estimate_err};
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_terminal::{enter_family, enter_family_unscoped, rendered_question};
 use crate::planner::lowered::ProgramCell;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use crate::support::unit::UnitId;
 use antecedent_core::{ExecutionContext, SmoothedDoseTransportQuery};
 use antecedent_estimate::{
     EstimatorMenu, SmoothedDoseEstimate, SmoothedDoseInput, SmoothedDoseOptions,
@@ -30,8 +30,6 @@ use antecedent_io::smoothed_dose_artifact::{
 };
 
 const DOSE_RESPONSE_UNIT: UnitId = UnitId::new("transport.smoothed_dose_response");
-const DOSE_OUTCOME_POSTERIOR_UNIT: UnitId =
-    UnitId::new("transport.smoothed_dose_response.outcome_posterior");
 
 /// A prepared smoothed dose transport: frozen certificate, query, rows, options and seed.
 #[derive(Clone, Debug)]
@@ -553,9 +551,18 @@ impl PreparedSmoothedDose {
         ctx: Option<&ExecutionContext>,
         entry: &'static str,
     ) -> Result<SmoothedDosePosteriorResult, IoError> {
-        let publication =
-            begin_publication(ctx, &SupportKey::Unit(DOSE_OUTCOME_POSTERIOR_UNIT), entry)
-                .map_err(antecedent_estimate::EstimationError::from)?;
+        let cell = ProgramCell::SmoothedDoseOutcomePosterior;
+        let question =
+            rendered_question("antecedent.transport.smoothed_dose_posterior.v1", &[&self.input]);
+        let publication = match ctx {
+            Some(ctx) => {
+                enter_family(ctx, cell, entry, question).map(|(_scoped, publication)| publication)
+            }
+            None => enter_family_unscoped(cell, entry, question),
+        }
+        .map_err(antecedent_estimate::EstimationError::from)?;
+        let route = cell.plan_route();
+        let unit = UnitId::new(route.unit().unwrap_or(route.as_str()));
         let input = SmoothedDosePosteriorArtifactInput {
             graph: self.diagram.causal_graph(),
             selections: self.diagram.selection_targets().iter().map(|v| v.raw()).collect(),
@@ -569,7 +576,7 @@ impl PreparedSmoothedDose {
             Some(ctx) => SmoothedDosePosteriorArtifactWire::checked_with_context(input, ctx),
             None => SmoothedDosePosteriorArtifactWire::checked(input),
         }?;
-        let result = SmoothedDosePosteriorResult { wire, unit: Some(DOSE_OUTCOME_POSTERIOR_UNIT) };
+        let result = SmoothedDosePosteriorResult { wire, unit: Some(unit) };
         publication.returned_interval("posterior_quantile");
         Ok(result)
     }

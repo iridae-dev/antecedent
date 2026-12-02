@@ -1204,16 +1204,20 @@ impl From<ReceiptError> for RecalcRunError {
     }
 }
 
-/// The support gate of the recalculation capability unit `unit` at its entry point `entry`;
-/// without a context, the calling thread's log records what a release build refuses.
+/// The support gate of the recalculation family `cell` at its entry point `entry`; without a
+/// context, the calling thread's log records what a release build refuses.
 pub(crate) fn begin_recalc_publication(
     ctx: Option<&ExecutionContext>,
-    unit: &'static str,
+    cell: crate::planner::lowered::ProgramCell,
     entry: &'static str,
-) -> Result<crate::support::unit::UnitPublication, RecalcRunError> {
-    let key = crate::support::unit::SupportKey::Unit(crate::support::UnitId::new(unit));
-    crate::support::unit::begin_publication(ctx, &key, entry)
-        .map_err(|refusal| RecalcRunError::Execution(refusal.into()))
+) -> Result<crate::analysis::supplied_terminal::FamilyPublication, RecalcRunError> {
+    let question = crate::analysis::supplied_terminal::rendered_question(entry, &[]);
+    match ctx {
+        Some(ctx) => crate::analysis::supplied_terminal::enter_family(ctx, cell, entry, question)
+            .map(|(_scoped, publication)| publication),
+        None => crate::analysis::supplied_terminal::enter_family_unscoped(cell, entry, question),
+    }
+    .map_err(|refusal| RecalcRunError::Execution(refusal.into()))
 }
 
 struct Live {
@@ -1435,7 +1439,7 @@ pub fn execute_with_receipt(
 ) -> Result<RecalcOutcome, RecalcRunError> {
     let publication = begin_recalc_publication(
         Some(ctx),
-        "recalculation.selective",
+        crate::planner::lowered::ProgramCell::RecalculationSelective,
         "antecedent.recalc.execute_with_receipt",
     )?;
     request.validate()?;

@@ -90,7 +90,6 @@ pub use antecedent_io::mechanism_composition_artifact::{
 };
 
 use super::StudyBuilder;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// The refusals of a composition request: every defect found, each with a
 /// registered reason code, a namespaced `mechanism_composition.*` detail, the
@@ -166,11 +165,13 @@ fn publish_mechanism<T>(
     entry: &'static str,
     compute: impl FnOnce() -> Result<T, MechanismCompositionRefusal>,
 ) -> Result<T, MechanismCompositionRefusal> {
-    let publication = begin_publication(
-        ctx,
-        &SupportKey::Unit(UnitId::new("mechanism_composition.acyclic_joint_model")),
-        entry,
-    )
+    let cell = crate::planner::lowered::ProgramCell::MechanismCompositionAcyclicJointModel;
+    let question = crate::analysis::supplied_terminal::rendered_question(entry, &[]);
+    let publication = match ctx {
+        Some(ctx) => crate::analysis::supplied_terminal::enter_family(ctx, cell, entry, question)
+            .map(|(_scoped, publication)| publication),
+        None => crate::analysis::supplied_terminal::enter_family_unscoped(cell, entry, question),
+    }
     .map_err(|refusal| {
         MechanismCompositionRefusal::of(
             refusal.code(),

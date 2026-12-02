@@ -22,13 +22,10 @@ pub use antecedent_estimate::trajectory_survival::{
     TrajectoryBootstrapIntervals, TrajectoryRows, TrajectorySurvivalContrast,
 };
 
-use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::analysis::supplied_terminal::{enter_family, enter_family_unscoped, rendered_question};
 use crate::error::CausalError;
 use crate::planner::lowered::ProgramCell;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_estimate::EstimationError;
-
-const TRAJECTORY_SURVIVAL_UNIT: UnitId = UnitId::new("estimate.trajectory_survival");
 
 fn data_error(message: &str) -> CausalError {
     CausalError::Estimate(EstimationError::data_msg(message.to_owned()))
@@ -44,10 +41,13 @@ pub fn trajectory_survival_contrast(
     active: &[bool],
     control: &[bool],
 ) -> Result<TrajectorySurvivalContrast, CausalError> {
-    let publication = begin_publication(
-        None,
-        &SupportKey::Unit(TRAJECTORY_SURVIVAL_UNIT),
+    let publication = enter_family_unscoped(
+        ProgramCell::TrajectorySurvivalBootstrap,
         "posterior_boundaries::trajectory_survival_contrast",
+        rendered_question(
+            "antecedent.estimate.trajectory_survival_contrast.v1",
+            &[&rows, &active, &control],
+        ),
     )?;
     publication.finish(
         antecedent_estimate::trajectory_survival::trajectory_survival_contrast(

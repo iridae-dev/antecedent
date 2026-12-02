@@ -172,12 +172,14 @@ pub fn evaluate_cross_world_effect(
     options: CrossWorldOptions,
     ctx: &ExecutionContext,
 ) -> Result<CrossWorldEffect, CausalError> {
-    use crate::support::unit::{SupportKey, UnitId, begin_publication};
-
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("counterfactual.dag_edge_effect")),
+    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
+        crate::planner::lowered::ProgramCell::CrossWorldEdgeContrast,
         "evaluate_cross_world_effect",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.cross_world.evaluate_cross_world_effect.v1",
+            &[&query, &options],
+        ),
     )?;
     publication.finish(evaluate_effect_probed(graph, data, query, options, ctx, &|_| {}))
 }

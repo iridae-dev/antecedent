@@ -148,6 +148,27 @@ pub(crate) fn gate_named_program(
     gate_with_decision(ctx, route, route_decision(route))
 }
 
+/// [`gate_with_decision`] for a program entered without an [`ExecutionContext`]: a development
+/// build records what a release build refuses in the calling thread's log.
+///
+/// # Errors
+/// A release build's refusal of a route whose unit is not supported.
+pub(crate) fn gate_with_decision_unscoped(
+    route: &'static str,
+    decision: Option<UnitDecision>,
+) -> Result<ProgramPublication, NotSupported> {
+    match &decision {
+        Some(decision) => crate::support::unit::require_decided_unscoped(decision, route),
+        None => antecedent_core::support_gate::require_supported_unscoped(route, &[NO_UNIT]),
+    }?;
+    Ok(ProgramPublication {
+        #[cfg(feature = "evidence-trace")]
+        route: Some(route),
+        #[cfg(feature = "evidence-trace")]
+        unit: decision.map(|decision| decision.unit),
+    })
+}
+
 pub(crate) fn gate_with_decision(
     ctx: &ExecutionContext,
     route: &'static str,

@@ -128,11 +128,14 @@ impl PreparedEventForecast {
         kind: usize,
         ctx: &ExecutionContext,
     ) -> Result<CountCoverageCandidate, EventError> {
-        use crate::support::unit::{SupportKey, begin_publication};
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(COUNT_INTERVAL_UNIT),
+        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            crate::planner::lowered::ProgramCell::EventCountInterval,
             "antecedent.PreparedEventForecast.count_coverage_candidate",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.event_count_interval.coverage_candidate.v1",
+                &[&kind],
+            ),
         )
         .map_err(crate::error::CausalError::from)?;
         let candidate = self.compute_count_candidate(kind, ctx)?;
@@ -235,9 +238,17 @@ impl PreparedEventForecast {
         kind: usize,
         ctx: &ExecutionContext,
     ) -> Result<PublishedCountInterval, EventError> {
-        use crate::support::unit::{SupportKey, UnitPublication};
-        let publication = UnitPublication::when_supported(&SupportKey::Unit(COUNT_INTERVAL_UNIT))
-            .ok_or(EventError::IntervalUnmeasured)?;
+        let publication = crate::analysis::supplied_terminal::nested_family(
+            None,
+            crate::planner::lowered::ProgramCell::EventCountInterval,
+        )
+        .ok()
+        .filter(|publication| {
+            publication
+                .decision()
+                .is_some_and(|decision| decision.status == crate::support::CellStatus::Supported)
+        })
+        .ok_or(EventError::IntervalUnmeasured)?;
         if crate::support::capability_calibration(COUNT_INTERVAL) == crate::support::NOT_MEASURED {
             return Err(EventError::IntervalUnmeasured);
         }

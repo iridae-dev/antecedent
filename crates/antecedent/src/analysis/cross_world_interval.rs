@@ -302,12 +302,9 @@ impl CrossWorldExecution {
         unit_sampling: UnitSampling,
         ctx: &ExecutionContext,
     ) -> Result<CrossWorldInterval, CrossWorldExecutionRefusalWire> {
-        use crate::support::unit::{SupportKey, UnitId, begin_publication};
-
-        let publication = begin_publication(
+        let publication = crate::analysis::supplied_terminal::nested_family(
             Some(ctx),
-            &SupportKey::Unit(UnitId::new("cross_world_execution.sampled_and_interval_readings")),
-            "CrossWorldExecution::measured_interval",
+            crate::planner::lowered::ProgramCell::CrossWorldSampledAndIntervalReadings,
         )
         .map_err(|error| from_error(&super::cross_world_execution::support_refusal(error)))?;
         let basis = whole_path_interval_basis(self.artifact().request(), unit_sampling)?;

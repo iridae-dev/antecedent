@@ -629,8 +629,7 @@ pub(crate) fn recorded_routes(
     diagnostics
         .iter()
         .filter(|diagnostic| {
-            diagnostic.code == GRAPHLESS_ROUTE_CODE
-                || diagnostic.code == DESIGN_POSTERIOR_ROW_CODE
+            diagnostic.code == GRAPHLESS_ROUTE_CODE || diagnostic.code == DESIGN_POSTERIOR_ROW_CODE
         })
         .filter_map(|diagnostic| {
             diagnostic.fields.iter().find(|(name, _)| name == ROUTE_FIELD).map(|(_, id)| id)

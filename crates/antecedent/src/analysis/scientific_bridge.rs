@@ -587,12 +587,13 @@ impl ScientificBridgeResult {
         &self,
         level: f64,
     ) -> Result<BridgedClaimInterval, ScientificBridgeRefusal> {
-        let publication = crate::support::unit::begin_publication(
-            None,
-            &crate::support::unit::SupportKey::Unit(crate::support::unit::UnitId::new(
-                "scientific_bridge.interval",
-            )),
+        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+            crate::planner::lowered::ProgramCell::ScientificBridgeInterval,
             "antecedent.scientific_bridge.bridged_interval",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.scientific_bridge.bridged_interval.v1",
+                &[&self.source_standard_error, &level],
+            ),
         )
         .map_err(|refusal| ScientificBridgeRefusal {
             code: refusal.code(),
@@ -770,12 +771,13 @@ impl PreparedScientificBridgeDistribution {
         claim_kind: Option<ClaimKind>,
         seed: u64,
     ) -> Result<ScientificBridgeDistributionResult, ScientificBridgeRefusal> {
-        let publication = crate::support::unit::begin_publication(
-            None,
-            &crate::support::unit::SupportKey::Unit(crate::support::unit::UnitId::new(
-                "scientific_bridge.distribution_bridges",
-            )),
+        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+            crate::planner::lowered::ProgramCell::SamplingDistributionBridge,
             "antecedent.scientific_bridge.derive_distribution",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.scientific_bridge.derive_distribution.v1",
+                &[&self.contract, source, &claim_kind, &seed],
+            ),
         )
         .map_err(|refusal| ScientificBridgeRefusal {
             code: refusal.code(),

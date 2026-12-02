@@ -284,7 +284,8 @@ impl CompiledZTransport {
             ),
         )
         .map_err(|refusal| io_refusal(&refusal))?;
-        let route = crate::planner::lowered::ProgramCell::ZTransportIndependentComponents.plan_route();
+        let route =
+            crate::planner::lowered::ProgramCell::ZTransportIndependentComponents.plan_route();
         let unit = crate::support::UnitId::new(route.unit().unwrap_or(route.as_str()));
         publication.finish(
             PreparedZTransport::combine_independent_components(left, right, max_atoms, ctx)
@@ -330,7 +331,8 @@ impl CompiledZTransport {
             ),
         )
         .map_err(|refusal| io_refusal(&refusal))?;
-        let route = crate::planner::lowered::ProgramCell::ZTransportFactorizedComponents.plan_route();
+        let route =
+            crate::planner::lowered::ProgramCell::ZTransportFactorizedComponents.plan_route();
         let unit = crate::support::UnitId::new(route.unit().unwrap_or(route.as_str()));
         publication.finish(
             PreparedZTransport::combine_factorized_components(left, right, max_atoms, ctx)

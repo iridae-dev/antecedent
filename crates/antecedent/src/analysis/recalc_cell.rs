@@ -378,7 +378,7 @@ pub fn freeze_crossfit_scores(
 ) -> Result<FrozenScoreTable, RecalcRunError> {
     let publication = super::recalc_receipt::begin_recalc_publication(
         None,
-        "recalculation.frozen_scores_artifact",
+        crate::planner::lowered::ProgramCell::RecalculationFrozenScoresArtifact,
         "antecedent.recalc_cell.freeze_crossfit_scores",
     )?;
     let table = session.score_table().ok_or(RecalcRunError::NoLiveState(Stage::ScoreArtifact))?;
@@ -463,7 +463,7 @@ impl CellSession {
     pub fn export_scores(&self) -> Result<FrozenScoreTable, RecalcRunError> {
         let publication = super::recalc_receipt::begin_recalc_publication(
             None,
-            "recalculation.frozen_scores_artifact",
+            crate::planner::lowered::ProgramCell::RecalculationFrozenScoresArtifact,
             "antecedent.recalc_cell.CellSession.export_frozen_scores",
         )?;
         let live = self.live.as_ref().ok_or(RecalcRunError::NoLiveState(Stage::ScoreArtifact))?;
@@ -572,7 +572,7 @@ pub fn execute_cell_with_receipt(
     request.spec.utility.validate()?;
     let publication = super::recalc_receipt::begin_recalc_publication(
         Some(ctx),
-        "recalculation.frozen_scores",
+        crate::planner::lowered::ProgramCell::RecalculationFrozenScores,
         "antecedent.recalc.execute_cell_with_receipt",
     )?;
     let plan = session.plan(request, ctx);

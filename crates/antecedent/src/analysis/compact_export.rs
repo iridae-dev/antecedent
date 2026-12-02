@@ -21,7 +21,29 @@ pub use antecedent_io::compact_export::{
 use antecedent_core::ExecutionContext;
 
 use crate::error::CausalError;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
+/// Enter the compact-export family: under the caller's context when it holds one, otherwise
+/// under the default context.
+fn enter_export_family(
+    ctx: Option<&ExecutionContext>,
+    query: &ExportQuery,
+) -> Result<crate::analysis::supplied_terminal::FamilyPublication, antecedent_core::NotSupported> {
+    let cell = crate::planner::lowered::ProgramCell::CompactExportEvaluation;
+    let evaluator = "antecedent.compact_export.evaluate_export";
+    let question = crate::analysis::supplied_terminal::rendered_question(
+        "antecedent.compact_export.evaluate_export.v1",
+        &[query],
+    );
+    match ctx {
+        Some(ctx) => {
+            crate::analysis::supplied_terminal::enter_family(ctx, cell, evaluator, question)
+                .map(|(_, publication)| publication)
+        }
+        None => {
+            crate::analysis::supplied_terminal::enter_family_unscoped(cell, evaluator, question)
+        }
+    }
+}
 
 /// Evaluate `query` against `export`, publishing the compact-export unit.
 ///
@@ -38,11 +60,7 @@ pub fn evaluate_export(
     query: &ExportQuery,
     ctx: Option<&ExecutionContext>,
 ) -> Result<PointWithSe, CausalError> {
-    let publication = begin_publication(
-        ctx,
-        &SupportKey::Unit(UnitId::new("estimate.compact_runtime_export")),
-        "antecedent.compact_export.evaluate_export",
-    )?;
+    let publication = enter_export_family(ctx, query)?;
     publication.finish(export.evaluate(query).map_err(CausalError::from))
 }
 
@@ -57,12 +75,7 @@ pub fn evaluate_export_with_refusal(
     query: &ExportQuery,
     ctx: Option<&ExecutionContext>,
 ) -> Result<PointWithSe, ExportRefusal> {
-    let publication = begin_publication(
-        ctx,
-        &SupportKey::Unit(UnitId::new("estimate.compact_runtime_export")),
-        "antecedent.compact_export.evaluate_export",
-    )
-    .map_err(|error| ExportRefusal {
+    let publication = enter_export_family(ctx, query).map_err(|error| ExportRefusal {
         code: error.code(),
         detail: error.detail,
         subject: "estimate.compact_runtime_export".to_owned(),

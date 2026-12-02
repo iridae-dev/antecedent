@@ -622,7 +622,7 @@ pub fn execute_bayesian_with_receipt(
     use antecedent_expr::execution_counts::{StaticWork, count_static_work, note_static_work};
     let publication = super::recalc_receipt::begin_recalc_publication(
         Some(ctx),
-        "recalculation.bayesian",
+        crate::planner::lowered::ProgramCell::RecalculationBayesian,
         "antecedent.recalc_bayesian.BayesianSession.execute",
     )?;
     request.validate()?;

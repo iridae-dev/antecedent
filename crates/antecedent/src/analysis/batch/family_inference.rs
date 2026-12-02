@@ -179,12 +179,24 @@ fn family_joint_inference(
     if results.len() < 2 {
         return FamilyOutcome::Withheld(FamilyWithheld::SingleClaim);
     }
-    let unit = crate::support::UnitId::new("estimate.batch_joint_family");
-    let publication = match crate::support::unit::begin_publication(
-        posterior.map(|(_, ctx)| ctx),
-        &crate::support::unit::SupportKey::Unit(unit),
-        antecedent_core::reason_details::batch_joint_family::EVIDENCE_OWED,
-    ) {
+    let cell = crate::planner::lowered::ProgramCell::BatchJointFamilyInference;
+    let route = cell.plan_route();
+    let unit = route.unit().unwrap_or(route.as_str());
+    let evaluator = antecedent_core::reason_details::batch_joint_family::EVIDENCE_OWED;
+    let question = crate::analysis::supplied_terminal::rendered_question(
+        "antecedent.batch.family_joint_inference.v1",
+        &[&results.len()],
+    );
+    let entered = match posterior.map(|(_, ctx)| ctx) {
+        Some(ctx) => {
+            crate::analysis::supplied_terminal::enter_family(ctx, cell, evaluator, question)
+                .map(|(_, publication)| publication)
+        }
+        None => {
+            crate::analysis::supplied_terminal::enter_family_unscoped(cell, evaluator, question)
+        }
+    };
+    let publication = match entered {
         Ok(publication) => publication,
         Err(refusal) => {
             return FamilyOutcome::Withheld(FamilyWithheld::Inference(refusal.to_string()));
@@ -204,11 +216,13 @@ fn family_joint_inference(
         .iter()
         .all(|result| result.support_status() == Some(crate::support::CellStatus::Supported))
     {
-        publication.decision().status
+        publication
+            .decision()
+            .map_or(crate::support::CellStatus::NotSupported, |decision| decision.status)
     } else {
         crate::support::CellStatus::NotSupported
     };
-    let crit = attach_level_intervals(results, &level_cov, (unit.as_str(), status.as_str()));
+    let crit = attach_level_intervals(results, &level_cov, (unit, status.as_str()));
     if crit.is_some() {
         publication.returned_interval("simultaneous_band");
     } else {

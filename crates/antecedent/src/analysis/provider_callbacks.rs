@@ -82,8 +82,9 @@ use antecedent_validate::predictive_assessment::{
     ForecastLaw, LawSource, ProviderIdentity, ProviderTrustLabel,
 };
 
+use crate::analysis::supplied_terminal::{FamilyPublication, enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
 use crate::support::DeferredPublications;
-use crate::support::unit::{SupportKey, UnitId, UnitPublication, begin_publication};
 
 /// A provider's own report that a call failed. It carries no scientific
 /// authority and no value.
@@ -275,17 +276,19 @@ impl CallbackExecutionError {
 
 fn admit_callback_publication(
     ctx: &ExecutionContext,
-    unit: UnitId,
+    cell: ProgramCell,
     entry: &'static str,
     attempts: impl FnOnce() -> u64,
-) -> Result<UnitPublication, CallbackExecutionError> {
-    begin_publication(Some(ctx), &SupportKey::Unit(unit), entry).map_err(|error| {
-        CallbackExecutionError::before(
-            ExternalRefusal::new(error.code(), "evaluate", error.detail)
-                .with_offending(error.to_string()),
-            attempts(),
-        )
-    })
+) -> Result<FamilyPublication, CallbackExecutionError> {
+    enter_family(ctx, cell, entry, rendered_question(entry, &[]))
+        .map(|(_scoped, publication)| publication)
+        .map_err(|error| {
+            CallbackExecutionError::before(
+                ExternalRefusal::new(error.code(), "evaluate", error.detail)
+                    .with_offending(error.to_string()),
+                attempts(),
+            )
+        })
 }
 
 /// A refusal at the connection to a consumer, or of the execution after it.
@@ -641,7 +644,7 @@ impl CallbackSession {
         let attempts = self.attempts_of(&ids.request);
         let publication = admit_callback_publication(
             ctx,
-            UnitId::new("provider_callback.law_posterior_protocol"),
+            ProgramCell::ProviderCallbackLawPosteriorProtocol,
             "CallbackSession::execute",
             || attempts,
         )?;
@@ -658,7 +661,7 @@ impl CallbackSession {
             Decision::Reuse(execution) => {
                 let replay = admit_callback_publication(
                     ctx,
-                    UnitId::new("provider_callback.replay_policy"),
+                    ProgramCell::ProviderCallbackReplayPolicy,
                     "CallbackSession::execute reuse",
                     || attempts,
                 )?;
@@ -988,7 +991,7 @@ impl CallbackSession {
             .map_err(CallbackConnectionError::Connection)?;
         let publication = admit_callback_publication(
             ctx,
-            UnitId::new("provider_callback.consumers"),
+            ProgramCell::ProviderCallbackConsumers,
             "CallbackSession::execute_for_consumer",
             || self.attempts_of(&RecordIdentities::of(declaration, request).request),
         )
@@ -1052,7 +1055,7 @@ impl CallbackSession {
             .map(|_| {
                 admit_callback_publication(
                     ctx,
-                    UnitId::new("provider_callback.portable_result"),
+                    ProgramCell::ProviderCallbackPortableResult,
                     "CallbackSession::resume",
                     || self.attempts_of(&ids.request),
                 )

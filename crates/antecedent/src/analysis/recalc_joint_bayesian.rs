@@ -383,7 +383,10 @@ pub fn execute_joint_bayesian_with_receipt(
         ctx,
         crate::planner::lowered::ProgramCell::JointBayesianRecalculation,
         "antecedent.execute_joint_bayesian_with_receipt",
-        crate::analysis::supplied_terminal::rendered_question("antecedent.recalculation.joint_bayesian.v1", &[request]),
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.recalculation.joint_bayesian.v1",
+            &[request],
+        ),
     )
     .map_err(crate::CausalError::from)?;
     request.validate(ctx)?;

@@ -58,12 +58,11 @@ use antecedent_stats::{
 };
 
 use crate::analysis::supplied_terminal::{
-    Reading, TerminalError, TerminalSpec, admit_compile, compiled_terminal, enter_family, lower,
-    rendered_question,
+    Reading, TerminalError, TerminalSpec, admit_compile, compiled_terminal, enter_family,
+    enter_family_unscoped, lower, nested_family, rendered_question,
 };
 use crate::error::CausalError;
 use crate::planner::lowered::{Composition, EvidenceRole, FunctionalKind, ProgramCell};
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// The refusals of a propagation request: each with a registered reason code,
 /// a namespaced `joint_law_propagation.*` detail, the offending subject and a
@@ -306,10 +305,10 @@ pub fn consume_joint_distribution(
     bytes: &[u8],
     expected: &antecedent_io::distribution_artifact::DistributionIdentity,
 ) -> Result<DistributionArtifact, antecedent_io::IoError> {
-    let publication = begin_publication(
-        None,
-        &SupportKey::Unit(UnitId::new("distribution.joint_alignment")),
+    let publication = enter_family_unscoped(
+        ProgramCell::JointDistributionMoments,
         "antecedent_io.JointDistributionArtifact.consume",
+        rendered_question("antecedent.consume_joint_distribution.v1", &[&bytes, expected]),
     )
     .map_err(distribution_publication_refusal)?;
     publication.finish(DistributionArtifact::from_bytes(bytes, expected))
@@ -757,18 +756,17 @@ impl PropagationClaim {
         // The route is the composed interval's (`joint_law.composed_interval`) and its
         // not-measured-coordinate check (`joint_law.composed_interval_check`); both own the
         // returned interval. Calibration annotates the slot below and never gates the return.
-        let interval = begin_publication(
-            None,
-            &SupportKey::Unit(UnitId::new("joint_law.composed_interval")),
+        let interval = enter_family_unscoped(
+            ProgramCell::JointLawComposedInterval,
             "antecedent.joint_law_propagation.PropagationClaim.check_composed_interval",
+            rendered_question(
+                "antecedent.joint_law_propagation.check_composed_interval.v1",
+                &[&self.declared, &construction, &evidence_rows],
+            ),
         )
         .map_err(|refusal| Refusal::one(publication_refusal(refusal)))?;
-        let check = begin_publication(
-            None,
-            &SupportKey::Unit(UnitId::new("joint_law.composed_interval_check")),
-            "antecedent.joint_law_propagation.PropagationClaim.check_composed_interval",
-        )
-        .map_err(|refusal| Refusal::one(publication_refusal(refusal)))?;
+        let check = nested_family(None, ProgramCell::JointLawComposedIntervalCheck)
+            .map_err(|refusal| Refusal::one(publication_refusal(refusal)))?;
         let reported = self.composed_interval_unpublished(construction, evidence_rows)?;
         let method = reported.construction.clone();
         interval.returned_interval(&method);
@@ -1036,9 +1034,8 @@ pub fn propagate(
     ctx: &ExecutionContext,
 ) -> Result<PropagationClaim, Refusal> {
     if ctx.lowered_dispatch().is_some() {
-        let (cell, entry) = propagation_cell(declared, &numbers);
-        let unit = cell.plan_route().unit().unwrap_or(JOINT_LAW_STAGE);
-        let publication = begin_publication(Some(ctx), &SupportKey::Unit(UnitId::new(unit)), entry)
+        let (cell, _) = propagation_cell(declared, &numbers);
+        let publication = nested_family(Some(ctx), cell)
             .map_err(|refusal| Refusal::one(publication_refusal(refusal)))?;
         let artifact = JointLawPropagationArtifactWire::seal(declared, numbers, ctx)?;
         return publication.finish(Ok(PropagationClaim { declared: declared.clone(), artifact }));
@@ -1113,9 +1110,10 @@ impl CompiledJointLawPropagation {
 /// A compiler refusal of a joint-law program as the joint-law stage's refusal: a release
 /// build's support refusal keeps the code of the support gate's refusal.
 fn compiler_refusal(error: &CausalError) -> Refusal {
-    let code = match error {
-        CausalError::Support { id, .. } => id.as_str(),
-        _ => antecedent_core::reason_code!("invalid_argument"),
+    let code = if let CausalError::Support { id, .. } = error {
+        id.as_str()
+    } else {
+        antecedent_core::reason_code!("invalid_argument")
     };
     Refusal::one(
         ExternalRefusal::new(

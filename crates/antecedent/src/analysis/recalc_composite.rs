@@ -278,7 +278,7 @@ impl CompositeSession {
     ) -> Result<CompositeOutcome, CompositeError> {
         let publication = super::recalc_receipt::begin_recalc_publication(
             Some(ctx),
-            "recalculation.composite",
+            crate::planner::lowered::ProgramCell::RecalculationComposite,
             "antecedent.recalc_composite.CompositeSession.execute",
         )
         .map_err(CompositeError::Native)?;

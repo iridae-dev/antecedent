@@ -185,12 +185,9 @@ impl CheckedSyntheticControlOperation {
         }
         // The point-only simplex (or ridge-augmented) synthetic control: its average
         // post-intervention treated-minus-synthetic gap is the synthetic-control unit's output.
-        let publication = crate::support::unit::begin_publication(
+        let publication = crate::analysis::supplied_terminal::nested_family(
             Some(ctx),
-            &crate::support::unit::SupportKey::Unit(crate::support::unit::UnitId::new(
-                "quasi.synthetic_control",
-            )),
-            "antecedent.Study.synthetic_control",
+            crate::planner::lowered::ProgramCell::SyntheticControlPoint,
         )
         .map_err(CausalError::from)?;
         // An unbalanced panel is read over the treated unit's observed window: the donor pool

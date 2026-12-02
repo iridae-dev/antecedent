@@ -281,7 +281,10 @@ impl MultiLevelTreatment {
             ctx,
             crate::planner::lowered::ProgramCell::GeneralizedPropensityAipw,
             "MultiLevelTreatment::evaluate",
-            crate::analysis::supplied_terminal::rendered_question("antecedent.estimate.generalized_propensity_aipw.v1", &[request]),
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.estimate.generalized_propensity_aipw.v1",
+                &[request],
+            ),
         )?;
         let report = Self::evaluate_retained(request, ctx)?;
         if report.interval.is_some() {

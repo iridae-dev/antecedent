@@ -159,10 +159,13 @@ pub fn mean_decision_bytes(
     source: &[u8],
     artifact_id: &str,
 ) -> Result<Vec<u8>, NodeFailure> {
-    let publication = crate::support::unit::begin_publication(
-        None,
-        &SupportKey::Unit(UnitId::new("composition.verifiers")),
+    let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        crate::planner::lowered::ProgramCell::CompositionVerifiers,
         "composition::mean_decision_bytes",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.composition.mean_decision_bytes.v1",
+            &[&source, &artifact_id],
+        ),
     )
     .map_err(|unsupported| NodeFailure {
         stage: BundleStage::UnsupportedLaw,

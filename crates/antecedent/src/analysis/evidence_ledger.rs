@@ -98,7 +98,6 @@ pub use antecedent_contract::evidence_ledger::{
 use super::StudyBuilder;
 use crate::analysis::supplied_terminal::{enter_family, rendered_question};
 use crate::planner::lowered::ProgramCell;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 fn publication_refusal(
     error: antecedent_core::support_gate::NotSupported,
@@ -1186,10 +1185,13 @@ impl EvidenceLedgerSession {
         &self,
         result: ResultId,
     ) -> Result<PooledInterval, EvidenceLedgerRefusal> {
-        let publication = begin_publication(
-            None,
-            &SupportKey::Unit(UnitId::new("evidence_ledger.pooled_interval")),
+        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+            crate::planner::lowered::ProgramCell::EvidenceLedgerPooledInterval,
             "EvidenceLedgerSession::pooled_interval",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.evidence_ledger.pooled_interval.v1",
+                &[&result],
+            ),
         )
         .map_err(publication_refusal)?;
         let interval = self.pooled_interval_unpublished(result)?;

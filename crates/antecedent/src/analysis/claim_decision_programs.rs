@@ -230,20 +230,14 @@ impl CompiledSuppliedClaimDecision {
         // The decision carries two outputs of their own beside the adapted claims: the
         // structural result the declared policy combines over the structures, and the
         // robustness verdict over structures, support and claims.
-        let structural_policy = crate::support::unit::begin_publication(
+        let structural_policy = crate::analysis::supplied_terminal::nested_family(
             Some(ctx),
-            &crate::support::unit::SupportKey::Unit(crate::support::unit::UnitId::new(
-                "decision.structural_policy",
-            )),
-            "CompiledSuppliedClaimDecision::execute",
+            crate::planner::lowered::ProgramCell::DecisionStructuralPolicy,
         )
         .map_err(|refusal| TerminalError::Refused(CausalError::from(refusal)))?;
-        let robust_verdict = crate::support::unit::begin_publication(
+        let robust_verdict = crate::analysis::supplied_terminal::nested_family(
             Some(ctx),
-            &crate::support::unit::SupportKey::Unit(crate::support::unit::UnitId::new(
-                "decision.robust_verdicts",
-            )),
-            "CompiledSuppliedClaimDecision::execute",
+            crate::planner::lowered::ProgramCell::DecisionRobustVerdicts,
         )
         .map_err(|refusal| TerminalError::Refused(CausalError::from(refusal)))?;
         let decision = evaluate_adapted(&self.contract, &adapted).map_err(TerminalError::Kernel)?;

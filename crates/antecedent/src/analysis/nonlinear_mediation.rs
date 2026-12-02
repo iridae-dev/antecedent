@@ -44,7 +44,6 @@ pub use antecedent_io::nonlinear_mediation_artifact::{
 use antecedent_core::ExecutionContext;
 
 use crate::error::CausalError;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// A sealed or consumed nonlinear-mediation answer.
 #[derive(Clone, Debug, PartialEq)]
@@ -63,10 +62,13 @@ impl NonlinearMediation {
     pub fn estimate(
         request: &NonlinearMediationRequestWire,
     ) -> Result<Self, NonlinearMediationArtifactError> {
-        let publication = begin_publication(
-            None,
-            &SupportKey::Unit(UnitId::new("estimate.nonlinear_mediation")),
+        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+            crate::planner::lowered::ProgramCell::NonlinearMediationEstimate,
             "NonlinearMediation::estimate",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.nonlinear_mediation.estimate.v1",
+                &[request],
+            ),
         )
         .map_err(|error| {
             NonlinearMediationArtifactError::refused(
@@ -99,7 +101,10 @@ impl NonlinearMediation {
             ctx,
             crate::planner::lowered::ProgramCell::NonlinearMediationEstimate,
             "NonlinearMediation::estimate_with",
-            crate::analysis::supplied_terminal::rendered_question("antecedent.estimate.nonlinear_mediation.v1", &[request]),
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.estimate.nonlinear_mediation.v1",
+                &[request],
+            ),
         )
         .map_err(|error| {
             NonlinearMediationArtifactError::refused(

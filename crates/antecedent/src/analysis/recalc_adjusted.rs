@@ -593,7 +593,7 @@ pub fn execute_adjusted_with_receipt(
     }
     let publication = super::recalc_receipt::begin_recalc_publication(
         Some(ctx),
-        "recalculation.adjusted",
+        crate::planner::lowered::ProgramCell::RecalculationAdjusted,
         "antecedent.recalc_adjusted.AdjustedSession.execute",
     )?;
     let requested = request.identities(ctx);

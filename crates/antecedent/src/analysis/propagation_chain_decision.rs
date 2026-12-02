@@ -37,9 +37,10 @@ use super::propagation_chain::{
     compile_propagation_chain_within_program,
 };
 use crate::analysis::program_handle::CompiledProgramHandle;
-use crate::planner::lowered::{CarrierDemand, DecisionProgram, LoweredProgram};
+use crate::analysis::supplied_terminal::nested_family;
+use crate::planner::lowered::{CarrierDemand, DecisionProgram, LoweredProgram, ProgramCell};
 use crate::planner::{PlanStage, PlanView};
-use crate::support::unit::{SupportKey, UnitId, begin_publication, require_program};
+use crate::support::unit::{SupportKey, UnitId, require_program};
 
 pub(super) fn admit_chain_dependency(ctx: &ExecutionContext) -> Result<(), ChainRefusal> {
     require_program(
@@ -528,12 +529,8 @@ impl ChainDecisionPlan {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<ChainDecisionResult, ChainDecisionError> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("composition.chain_decision")),
-            "ChainDecisionPlan::execute",
-        )
-        .map_err(|error| super::propagation_chain::unsupported(&error))?;
+        let publication = nested_family(Some(ctx), ProgramCell::ChainDecision)
+            .map_err(|error| super::propagation_chain::unsupported(&error))?;
         admit_chain_dependency(ctx)?;
         publication.finish(self.execute_within_program(ctx))
     }

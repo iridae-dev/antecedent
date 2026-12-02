@@ -27,8 +27,6 @@ pub use antecedent_estimate::randomized_joint::JointClusterContrast;
 use crate::analysis::joint_panel::compiled::Entry;
 use crate::analysis::supplied_terminal::{enter_family, rendered_question};
 use crate::planner::lowered::ProgramCell;
-// The adaptive evidence module publishes through these.
-pub(crate) use crate::support::unit::{SupportKey, UnitId, begin_publication};
 pub(crate) use antecedent_core::reason_details::decision_evidence::PUBLICATION_NOT_SUPPORTED;
 
 const MARGIN_INTERVAL_UNIT: crate::support::UnitId =
@@ -300,7 +298,20 @@ pub fn compile_and_evidence_from_joint_excursion(
         ctx,
         ProgramCell::JointExcursionEvidence,
         "compile_and_evidence_from_joint_excursion",
-        rendered_question("antecedent.decision_evidence.excursion.v1", &[design, &outcomes, &assigned, &evidence_id, &population_id, &regimes, &components, &exposure, &horizon]),
+        rendered_question(
+            "antecedent.decision_evidence.excursion.v1",
+            &[
+                design,
+                &outcomes,
+                &assigned,
+                &evidence_id,
+                &population_id,
+                &regimes,
+                &components,
+                &exposure,
+                &horizon,
+            ],
+        ),
     )?;
     use crate::analysis::joint_panel::designs::PreparedNativeJointDesign;
     use antecedent_estimate::joint_design::{
@@ -490,7 +501,19 @@ pub fn compile_and_evidence_from_joint_static_regime(
         ctx,
         ProgramCell::JointStaticRegimeEvidence,
         "compile_and_evidence_from_joint_static_regime",
-        rendered_question("antecedent.decision_evidence.static_regime.v1", &[design, &outcomes, &confounders, &evidence_id, &population_id, &regimes, &components, &exposure]),
+        rendered_question(
+            "antecedent.decision_evidence.static_regime.v1",
+            &[
+                design,
+                &outcomes,
+                &confounders,
+                &evidence_id,
+                &population_id,
+                &regimes,
+                &components,
+                &exposure,
+            ],
+        ),
     )?;
     publication.finish(compile_static_regime_with_inference(
         design,
@@ -528,7 +551,21 @@ pub fn compile_and_evidence_from_joint_static_regime_bootstrap(
         ctx,
         ProgramCell::JointStaticRegimeBootstrapEvidence,
         "compile_and_evidence_from_joint_static_regime_bootstrap",
-        rendered_question("antecedent.decision_evidence.static_regime_bootstrap.v1", &[design, &outcomes, &confounders, &evidence_id, &population_id, &regimes, &components, &exposure, &replicates, &seed]),
+        rendered_question(
+            "antecedent.decision_evidence.static_regime_bootstrap.v1",
+            &[
+                design,
+                &outcomes,
+                &confounders,
+                &evidence_id,
+                &population_id,
+                &regimes,
+                &components,
+                &exposure,
+                &replicates,
+                &seed,
+            ],
+        ),
     )?;
     publication.finish(compile_static_regime_with_inference(
         design,
@@ -923,7 +960,20 @@ pub fn compile_and_evidence_from_matched_pairs(
         ctx,
         ProgramCell::MatchedPairEvidence,
         "compile_and_evidence_from_matched_pairs",
-        rendered_question("antecedent.decision_evidence.matched_pairs.v1", &[design, &outcomes, &assigned, &evidence_id, &population_id, &regimes, &components, &exposure, &horizon]),
+        rendered_question(
+            "antecedent.decision_evidence.matched_pairs.v1",
+            &[
+                design,
+                &outcomes,
+                &assigned,
+                &evidence_id,
+                &population_id,
+                &regimes,
+                &components,
+                &exposure,
+                &horizon,
+            ],
+        ),
     )?;
     use antecedent_estimate::joint_design::experiment::ExperimentalDesign;
     let n = design.design.cluster_ids.len();
@@ -986,7 +1036,20 @@ pub fn compile_and_evidence_from_joint_switchback(
         ctx,
         ProgramCell::SwitchbackEvidence,
         "compile_and_evidence_from_joint_switchback",
-        rendered_question("antecedent.decision_evidence.switchback.v1", &[design, &outcomes, &assigned, &evidence_id, &population_id, &regimes, &components, &exposure, &horizon]),
+        rendered_question(
+            "antecedent.decision_evidence.switchback.v1",
+            &[
+                design,
+                &outcomes,
+                &assigned,
+                &evidence_id,
+                &population_id,
+                &regimes,
+                &components,
+                &exposure,
+                &horizon,
+            ],
+        ),
     )?;
     use antecedent_estimate::joint_design::experiment::ExperimentalDesign;
     let n = design.design.sequence_ids.len();

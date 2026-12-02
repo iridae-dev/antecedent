@@ -183,7 +183,7 @@ impl CheckedMeasuredTemporal {
     ) -> Result<Self, TemporalRunError> {
         let publication = super::recalc_receipt::begin_recalc_publication(
             Some(ctx),
-            "recalculation.temporal",
+            crate::planner::lowered::ProgramCell::RecalculationTemporal,
             "antecedent.recalc_temporal.TemporalSession.dependent_interval",
         )?;
         publication.finish(Self::produce_with_wire_status(

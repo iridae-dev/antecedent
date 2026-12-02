@@ -129,36 +129,44 @@ impl PreparedStudy {
     ) -> Result<StudyResult, CausalError> {
         let mut result = self.retarget_retained(weights, depends_on, ctx)?;
         if self.score_table.is_none() {
-            use crate::support::unit::{SupportKey, UnitId, begin_publication};
-            let publication = begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("recalculation.prepared_adjusted")),
+            let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+                ctx,
+                crate::planner::lowered::ProgramCell::PreparedAdjustedRecalculation,
                 "antecedent.PreparedStudy.retarget.adjusted_fit",
+                crate::analysis::supplied_terminal::rendered_question(
+                    "antecedent.prepared_study.retarget.adjusted_fit.v1",
+                    &[&weights, &depends_on],
+                ),
             )?;
-            let decision = publication.decision();
-            let status =
-                if result.support_status() == Some(crate::support::CellStatus::NotSupported) {
-                    crate::support::CellStatus::NotSupported
-                } else {
-                    decision.status
-                };
-            result.stamp_support(Some(status), Some(decision.unit.clone()));
+            if let Some(decision) = publication.decision() {
+                let status =
+                    if result.support_status() == Some(crate::support::CellStatus::NotSupported) {
+                        crate::support::CellStatus::NotSupported
+                    } else {
+                        decision.status
+                    };
+                result.stamp_support(Some(status), Some(decision.unit.clone()));
+            }
             publication.returned();
         } else {
-            use crate::support::unit::{SupportKey, UnitId, begin_publication};
-            let publication = begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("recalculation.prepared_score_retarget")),
+            let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+                ctx,
+                crate::planner::lowered::ProgramCell::PreparedScoreRetarget,
                 antecedent_core::reason_details::prepared_score_retarget::EVIDENCE_OWED,
+                crate::analysis::supplied_terminal::rendered_question(
+                    "antecedent.prepared_study.retarget.score_retarget.v1",
+                    &[&weights, &depends_on],
+                ),
             )?;
-            let decision = publication.decision();
-            let status =
-                if result.support_status() == Some(crate::support::CellStatus::NotSupported) {
-                    crate::support::CellStatus::NotSupported
-                } else {
-                    decision.status
-                };
-            result.stamp_support(Some(status), Some(decision.unit.clone()));
+            if let Some(decision) = publication.decision() {
+                let status =
+                    if result.support_status() == Some(crate::support::CellStatus::NotSupported) {
+                        crate::support::CellStatus::NotSupported
+                    } else {
+                        decision.status
+                    };
+                result.stamp_support(Some(status), Some(decision.unit.clone()));
+            }
             result.trace_publication(self.plan.require_lowered(None)?.route());
             publication.returned();
         }

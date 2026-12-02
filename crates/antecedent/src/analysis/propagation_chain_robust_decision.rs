@@ -22,9 +22,10 @@ use super::propagation_chain::{
     compile_propagation_chain_within_program,
 };
 use super::propagation_chain_decision::{ChainDecisionError, admit_chain_dependency};
-use crate::planner::lowered::{CarrierDemand, DecisionProgram, LoweredProgram};
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::{CarrierDemand, DecisionProgram, LoweredProgram, ProgramCell};
 use crate::planner::{PlanStage, PlanView};
-use crate::support::unit::{SupportKey, UnitId, begin_publication, require_program};
+use crate::support::unit::{SupportKey, UnitId, require_program};
 
 const ARTIFACT_FEATURE: &str = "chain_robust_decision_v1";
 /// Maximum encoded bytes before the independent consumer decodes an artifact.
@@ -256,10 +257,14 @@ impl ChainRobustDecisionPlan {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<ChainRobustDecisionResult, ChainDecisionError> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("composition.chain_robust_decision")),
+        let (_scoped, publication) = enter_family(
+            ctx,
+            ProgramCell::ChainRobustDecision,
             "ChainRobustDecisionPlan::execute",
+            rendered_question(
+                "antecedent.propagation_chain_robust_decision.execute.v1",
+                &[&self.lowered.identity()],
+            ),
         )
         .map_err(|error| super::propagation_chain::unsupported(&error))?;
         admit_chain_dependency(ctx)?;

@@ -362,14 +362,7 @@ pub fn transport_temporal_class_with_context(
         "transport_temporal_class_with_context",
         rendered_question(
             "antecedent.transport.discovered_temporal_class.v1",
-            &[
-                &class,
-                &exhausted_search_bounds,
-                &horizon,
-                &selection_targets,
-                query,
-                &member_bound,
-            ],
+            &[&class, &exhausted_search_bounds, &horizon, &selection_targets, query, &member_bound],
         ),
     )
     .map_err(discovered_support_refusal)?;

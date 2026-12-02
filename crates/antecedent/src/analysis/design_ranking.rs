@@ -52,7 +52,7 @@ use crate::analysis::supplied_terminal::{enter_family, rendered_question};
 use crate::planner::PhysicalExecutionPlan;
 use crate::planner::lowered::ProgramCell;
 use crate::support::DeferredPublications;
-use crate::support::unit::{SupportKey, UnitId, begin_publication, require_program};
+use crate::support::unit::{SupportKey, UnitId, require_program};
 use crate::{CausalError, CompileCause, Study};
 
 pub use antecedent_design::design_ranking_artifact::{
@@ -489,12 +489,9 @@ fn external_provider(
     } = declared;
     // The checked external signal and update is its own published output, consumed by the
     // ranking that values the candidate.
-    let publication = crate::support::unit::begin_publication(
+    let publication = crate::analysis::supplied_terminal::nested_family(
         None,
-        &crate::support::unit::SupportKey::Unit(crate::support::unit::UnitId::new(
-            "design.external_signal",
-        )),
-        "antecedent.design.signal_provider",
+        crate::planner::lowered::ProgramCell::DesignExternalSignal,
     )?;
     let capabilities = law.capabilities();
     // The attested payload is bound to the exact request it is evaluated for: the request
@@ -816,10 +813,11 @@ pub fn evaluate_for_study(
     wire: DesignRankingRequestWire,
     ctx: &ExecutionContext,
 ) -> Result<DesignRankingEvaluation, DesignRankingError> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("design.ranking_artifact")),
+    let (_, publication) = enter_family(
+        ctx,
+        ProgramCell::DesignRankingEvaluation,
         "design_ranking::evaluate_for_study",
+        rendered_question("antecedent.design_ranking_evaluate_for_study.v1", &[&wire]),
     )?;
     let prepared = Prepared::try_from(wire)?;
     let compiled = study

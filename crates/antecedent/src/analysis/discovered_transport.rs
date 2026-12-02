@@ -49,7 +49,6 @@
     reason = "the public error shape is kept as released; boxing the refusal would break callers that match on it"
 )]
 
-use crate::support::unit::UnitId;
 use antecedent_contract::ExternalRefusal;
 use antecedent_core::{CanonicalWriter, ExecutionContext, TransportQuery, VariableId};
 use antecedent_data::TabularData;
@@ -249,8 +248,6 @@ pub fn transport_discovered_structure_with_context(
         ctx,
     ))
 }
-
-pub(super) const DISCOVERED_ENVELOPE_UNIT: UnitId = UnitId::new("transport.cpdag_class_envelope");
 
 pub(super) fn discovered_support_refusal(
     refusal: antecedent_core::NotSupported,

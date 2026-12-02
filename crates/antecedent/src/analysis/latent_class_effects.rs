@@ -43,7 +43,6 @@ use antecedent_core::ExecutionContext;
 use crate::analysis::supplied_terminal::{enter_family, rendered_question};
 use crate::error::CausalError;
 use crate::planner::lowered::ProgramCell;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// A sealed or consumed latent-class answer.
 #[derive(Clone, Debug, PartialEq)]
@@ -60,10 +59,10 @@ impl LatentClassEffects {
     /// `.design_support_too_small` or an input-validation detail, and bounds exceeded; see
     /// [`LatentClassArtifactError::refusal`].
     pub fn fit(request: &LatentClassRequestWire) -> Result<Self, LatentClassArtifactError> {
-        let publication = begin_publication(
-            None,
-            &SupportKey::Unit(UnitId::new("estimate.latent_class_effects")),
+        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+            ProgramCell::LatentClassEffects,
             "LatentClassEffects::fit",
+            rendered_question("antecedent.estimate.latent_class_effects.v1", &[request]),
         )
         .map_err(|error| {
             LatentClassArtifactError::refused(

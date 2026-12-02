@@ -459,7 +459,7 @@ pub fn execute_design_with_receipt(
 ) -> Result<RecalcOutcome, DesignRunError> {
     let publication = super::recalc_receipt::begin_recalc_publication(
         Some(ctx),
-        "recalculation.design_specific",
+        crate::planner::lowered::ProgramCell::RecalculationDesignSpecific,
         "antecedent.recalc_design.DesignSession.execute",
     )?;
     r.validate()?;

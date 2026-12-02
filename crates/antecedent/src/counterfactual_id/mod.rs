@@ -208,12 +208,14 @@ impl PreparedCounterfactualId {
         law: &ExactDiscreteLaw,
         ctx: &ExecutionContext,
     ) -> Result<CounterfactualIdEffect, CausalError> {
-        use crate::support::unit::{SupportKey, UnitId, begin_publication};
-
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("counterfactual.admg_exact_evaluation")),
+        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            crate::planner::lowered::ProgramCell::CounterfactualIdEvaluation,
             "PreparedCounterfactualId::evaluate",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.counterfactual_id.evaluate_published.v1",
+                &[&self.derivation.canonical_text(), law],
+            ),
         )?;
         publication.finish(self.evaluate_retained(law, ctx))
     }

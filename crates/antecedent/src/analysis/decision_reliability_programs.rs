@@ -32,13 +32,13 @@ use antecedent_io::IoError;
 
 use crate::analysis::supplied_identity::{Canonical, Declaration, Wire, variant};
 use crate::analysis::supplied_terminal::{
-    Reading, TerminalError, TerminalSpec, admit_compile, compiled_terminal, lower,
+    Reading, TerminalError, TerminalSpec, admit_compile, compiled_terminal, enter_family, lower,
+    nested_family, rendered_question,
 };
 use crate::error::CausalError;
 use crate::planner::lowered::{
     CarrierDemand, Composition, DecisionProgram, EvidenceRole, FunctionalKind, ProgramCell,
 };
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// Joint-law standing of a producer carrier. The tags match
 /// [`crate::analysis::input_decision_programs`] carrier ranking.
@@ -401,13 +401,8 @@ impl CompiledProducerCarrierDerivation {
     }
 }
 
-fn publish_component(
-    ctx: &ExecutionContext,
-    unit: &'static str,
-    entry: &'static str,
-) -> Result<(), CausalError> {
-    let publication = begin_publication(Some(ctx), &SupportKey::Unit(UnitId::new(unit)), entry)
-        .map_err(CausalError::from)?;
+fn publish_component(ctx: &ExecutionContext, cell: ProgramCell) -> Result<(), CausalError> {
+    let publication = nested_family(Some(ctx), cell).map_err(CausalError::from)?;
     publication.returned();
     Ok(())
 }
@@ -416,28 +411,14 @@ fn publish_derived_components(
     ctx: &ExecutionContext,
     derived: &DerivedUncertainty,
 ) -> Result<(), CausalError> {
-    publish_component(
-        ctx,
-        "decision_reliability.optimality_confidence_set",
-        "CompiledDecisionReliabilityDerivation::execute",
-    )?;
+    publish_component(ctx, ProgramCell::DecisionReliabilityOptimalityConfidenceSet)?;
     if !derived.numerical.probabilities.is_empty() {
         // The Wilson ranking-probability intervals at the effective sample size are their
         // own published output.
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("decision_reliability.ranking_probability_interval")),
-            "CompiledDecisionReliabilityDerivation::execute",
-        )
-        .map_err(CausalError::from)?;
-        publication.returned();
+        publish_component(ctx, ProgramCell::DecisionReliabilityRankingProbabilityInterval)?;
     }
     if derived.selection.corrected.is_some() {
-        publish_component(
-            ctx,
-            "decision_reliability.selection_corrected_interval",
-            "CompiledDecisionReliabilityDerivation::execute",
-        )?;
+        publish_component(ctx, ProgramCell::DecisionReliabilitySelectionCorrectedInterval)?;
     }
     Ok(())
 }
@@ -453,10 +434,14 @@ pub fn selection_aware_winners_curse(
     in_sample_value: f64,
     ctx: &ExecutionContext,
 ) -> Result<WinnersCurseBound, ReliabilityError> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("decision_reliability.selection_aware_evaluation")),
+    let (_scoped, publication) = enter_family(
+        ctx,
+        ProgramCell::DecisionReliabilitySelectionAwareEvaluation,
         "selection_aware_winners_curse",
+        rendered_question(
+            "antecedent.decision_reliability.selection_aware_winners_curse.v1",
+            &[&estimates, &n_considered, &noise_dependence, &in_sample_value],
+        ),
     )
     .map_err(|refusal| ReliabilityError::RouteNotSupported {
         message: refusal.message().to_owned(),
@@ -481,10 +466,14 @@ pub fn sampled_decision_estimate(
     functional: &Functional,
     ctx: &ExecutionContext,
 ) -> Result<FunctionalEstimate, ReliabilityError> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("decision_reliability.sampled_decision")),
+    let (_scoped, publication) = enter_family(
+        ctx,
+        ProgramCell::DecisionReliabilityAssessment,
         "sampled_decision_estimate",
+        rendered_question(
+            "antecedent.decision_reliability.sampled_decision_estimate.v1",
+            &[&values, &weights, &dependence, &plan, &functional],
+        ),
     )
     .map_err(|refusal| ReliabilityError::RouteNotSupported {
         message: refusal.message().to_owned(),

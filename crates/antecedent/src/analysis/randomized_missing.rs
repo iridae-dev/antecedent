@@ -11,7 +11,6 @@
 pub use antecedent_estimate::randomized_missing::ResponderWeightedItt;
 
 use crate::error::CausalError;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// Estimate the intention-to-treat contrast with responder weighting.
 ///
@@ -30,10 +29,13 @@ pub fn responder_weighted_itt(
     covariates_colmajor: &[f64],
     ncov: usize,
 ) -> Result<ResponderWeightedItt, CausalError> {
-    let publication = begin_publication(
-        None,
-        &SupportKey::Unit(UnitId::new("estimate.randomized_missing_outcomes")),
+    let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        crate::planner::lowered::ProgramCell::RandomizedMissingOutcomesItt,
         "antecedent.randomized_missing.responder_weighted_itt",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.randomized_missing.responder_weighted_itt.v1",
+            &[&outcome, &observed, &treated, &covariates_colmajor, &ncov],
+        ),
     )?;
     publication.finish(
         antecedent_estimate::randomized_missing::responder_weighted_itt(

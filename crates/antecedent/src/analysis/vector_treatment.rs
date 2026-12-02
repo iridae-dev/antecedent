@@ -41,7 +41,6 @@ use antecedent_core::ExecutionContext;
 use crate::analysis::supplied_terminal::{enter_family, rendered_question};
 use crate::error::CausalError;
 use crate::planner::lowered::ProgramCell;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// A sealed or consumed joint vector-treatment answer.
 #[derive(Clone, Debug, PartialEq)]
@@ -58,10 +57,10 @@ impl VectorTreatment {
     pub fn evaluate(
         request: &VectorTreatmentRequest,
     ) -> Result<Self, VectorTreatmentArtifactError> {
-        let publication = begin_publication(
-            None,
-            &SupportKey::Unit(UnitId::new("estimate.vector_treatment")),
+        let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+            ProgramCell::VectorTreatmentFit,
             "VectorTreatment::evaluate",
+            rendered_question("antecedent.vector_treatment_fit.v1", &[request]),
         )
         .map_err(|error| {
             VectorTreatmentArtifactError::refused(

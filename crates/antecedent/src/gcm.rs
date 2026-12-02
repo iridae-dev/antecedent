@@ -943,7 +943,7 @@ pub fn evaluate_graph(
 ///
 /// Propagates model fit / assignment failures.
 pub fn fit_gcm(graph: Dag, data: &TabularData) -> Result<FittedGcm, CausalError> {
-    let publication = admit_mechanism_selection(None)?;
+    let publication = admit_mechanism_selection(None, "fit_gcm")?;
     publication.finish(fit_gcm_internal(graph, data))
 }
 
@@ -951,17 +951,25 @@ pub(crate) fn fit_gcm_internal(graph: Dag, data: &TabularData) -> Result<FittedG
     fit_with_registry(&MechanismRegistry::standard(), Arc::new(graph), data, CausalError::from)
 }
 
+/// Enter the mechanism-selection family: under the caller's context when it holds one,
+/// otherwise under the default context.
 fn admit_mechanism_selection(
     ctx: Option<&ExecutionContext>,
-) -> Result<crate::support::unit::UnitPublication, CausalError> {
-    use crate::support::unit::{SupportKey, UnitId, begin_publication};
+    entry: &'static str,
+) -> Result<crate::analysis::supplied_terminal::FamilyPublication, CausalError> {
+    use crate::analysis::supplied_terminal::{
+        enter_family, enter_family_unscoped, rendered_question,
+    };
 
-    begin_publication(
-        ctx,
-        &SupportKey::Unit(UnitId::new("gcm.model.mechanism_selection")),
-        "gcm fit mechanism selection",
-    )
-    .map_err(CausalError::from)
+    let cell = crate::planner::lowered::ProgramCell::GcmMechanismSelection;
+    let evaluator = "gcm fit mechanism selection";
+    let question = rendered_question("antecedent.gcm.mechanism_selection.v1", &[&entry]);
+    match ctx {
+        Some(ctx) => enter_family(ctx, cell, evaluator, question)
+            .map(|(_, publication)| publication)
+            .map_err(CausalError::from),
+        None => enter_family_unscoped(cell, evaluator, question).map_err(CausalError::from),
+    }
 }
 
 /// Compile `graph` and fit `registry` to `data`; `fit_error` maps a failure of the
@@ -997,7 +1005,7 @@ pub fn fit_gcm_counterfactual(
     graph: &Arc<Dag>,
     data: &TabularData,
 ) -> Result<FittedGcm, CausalError> {
-    let publication = admit_mechanism_selection(None)?;
+    let publication = admit_mechanism_selection(None, "fit_gcm_counterfactual")?;
     publication.finish(fit_gcm_counterfactual_internal(graph, data))
 }
 
@@ -1035,7 +1043,7 @@ pub fn fit_gcm_with(
     registry: &MechanismRegistry,
     options: &SelectionOptions,
 ) -> Result<FittedGcm, CausalError> {
-    let publication = admit_mechanism_selection(None)?;
+    let publication = admit_mechanism_selection(None, "fit_gcm_with")?;
     publication.finish(fit_gcm_with_internal(graph, data, registry, options))
 }
 
@@ -1063,7 +1071,7 @@ pub fn fit_gcm_polled(
     selection: Option<(&MechanismRegistry, &SelectionOptions)>,
     ctx: &ExecutionContext,
 ) -> Result<FittedGcm, CausalError> {
-    let publication = admit_mechanism_selection(Some(ctx))?;
+    let publication = admit_mechanism_selection(Some(ctx), "fit_gcm_polled")?;
     let compiled = CompiledCausalModel::compile(graph)?;
     let standard = MechanismRegistry::standard();
     let defaults = SelectionOptions::default();

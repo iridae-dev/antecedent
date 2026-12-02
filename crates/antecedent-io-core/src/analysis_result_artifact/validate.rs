@@ -76,8 +76,8 @@ pub(super) fn validate_result(
 ) -> Result<(), IoError> {
     // Each graphless output verifies through the route the result recorded; a recorded id the
     // compiler's route table does not hold is refused.
-    let routes = crate::graphless_support::recorded_routes(&result.diagnostics)
-        .map_err(IoError::Convert)?;
+    let routes =
+        crate::graphless_support::recorded_routes(&result.diagnostics).map_err(IoError::Convert)?;
     crate::graphless_support::with_recorded_routes(routes, || {
         validate_result_body(result, variable_names, allow_legacy_graphless_missing)
     })

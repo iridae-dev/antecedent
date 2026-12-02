@@ -43,7 +43,6 @@ pub use antecedent_validate::mnar_sensitivity::{
 
 use super::builder::DataInput;
 use super::execute::Study;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// The declared estimand re-run across the declared bounded grid of an MNAR departure.
 ///
@@ -58,10 +57,13 @@ pub fn mnar_sensitivity(
     data: &MnarData<'_>,
     spec: &MnarSensitivitySpec,
 ) -> Result<MnarSensitivityResult, MnarSensitivityError> {
-    let publication = begin_publication(
-        None,
-        &SupportKey::Unit(UnitId::new("sensitivity.missing_outcome_departure")),
+    let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        crate::planner::lowered::ProgramCell::MissingOutcomeDepartureSensitivity,
         "mnar_sensitivity",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.mnar_sensitivity.v1",
+            &[spec],
+        ),
     )
     .map_err(|refusal| MnarSensitivityError {
         code: refusal.code(),

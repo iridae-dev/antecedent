@@ -19,55 +19,58 @@ use antecedent_estimate::posterior_mean::{
 use antecedent_estimate::vector_treatment::{DesignSummary, VectorTreatmentInput};
 use antecedent_validate::msm_sensitivity::{MsmStratum, msm_dirichlet_posterior};
 
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
+use std::fmt::Debug;
 
 fn publish<T>(
     ctx: &ExecutionContext,
-    unit: &'static str,
+    cell: ProgramCell,
     entry: &'static str,
+    inputs: &[&dyn Debug],
     value: Result<T, EstimationError>,
 ) -> Result<T, EstimationError> {
-    let publication = begin_publication(Some(ctx), &SupportKey::Unit(UnitId::new(unit)), entry)?;
+    let (_scoped, publication) = enter_family(ctx, cell, entry, rendered_question(entry, inputs))?;
     publication.finish(value)
 }
 
-fn quadratic_unit(namespace: LocalQuadraticNamespace) -> &'static str {
+fn quadratic_cell(namespace: LocalQuadraticNamespace) -> ProgramCell {
     match namespace {
-        LocalQuadraticNamespace::QuadraticDose => "estimate.quadratic_dose.bayesian",
-        LocalQuadraticNamespace::DoseGrid => "estimate.dose_grid_functional.bayesian",
+        LocalQuadraticNamespace::QuadraticDose => ProgramCell::QuadraticDoseBayesian,
+        LocalQuadraticNamespace::DoseGrid => ProgramCell::DoseGridFunctionalBayesian,
     }
 }
 
-fn score_unit(namespace: ScoreNamespace) -> &'static str {
+fn score_cell(namespace: ScoreNamespace) -> ProgramCell {
     match namespace {
-        ScoreNamespace::Penalized => "estimate.penalized_propensity_aipw.bayesian",
-        ScoreNamespace::Clustered => "estimate.clustered_dml_aipw.bayesian",
-        ScoreNamespace::BatchRetarget => "estimate.batch_retarget_covariance.bayesian",
-        ScoreNamespace::LearnedContinuous => "transport.learned_continuous_trial.bayesian",
-        ScoreNamespace::SmoothedDose => "transport.smoothed_dose_response.bayesian",
+        ScoreNamespace::Penalized => ProgramCell::PenalizedPropensityAipwBayesian,
+        ScoreNamespace::Clustered => ProgramCell::ClusteredDmlAipwBayesian,
+        ScoreNamespace::BatchRetarget => ProgramCell::BatchRetargetCovarianceBayesian,
+        ScoreNamespace::LearnedContinuous => ProgramCell::LearnedContinuousTrialBayesian,
+        ScoreNamespace::SmoothedDose => ProgramCell::SmoothedDoseResponseBayesian,
     }
 }
 
-fn scalar_unit(namespace: ScalarNamespace) -> &'static str {
+fn scalar_cell(namespace: ScalarNamespace) -> ProgramCell {
     match namespace {
-        ScalarNamespace::Refresh => "temporal.new_period_refresh.bayesian",
-        ScalarNamespace::Constancy => "temporal.effect_constancy.bayesian",
-        ScalarNamespace::ScenarioCovariance => "transport.shared_scenario_covariance.bayesian",
+        ScalarNamespace::Refresh => ProgramCell::NewPeriodRefreshBayesian,
+        ScalarNamespace::Constancy => ProgramCell::EffectConstancyBayesian,
+        ScalarNamespace::ScenarioCovariance => ProgramCell::SharedScenarioCovarianceBayesian,
     }
 }
 
-fn dirichlet_unit(namespace: DirichletNamespace) -> &'static str {
+fn dirichlet_cell(namespace: DirichletNamespace) -> ProgramCell {
     match namespace {
-        DirichletNamespace::Decision => "decision.functionals.bayesian",
-        DirichletNamespace::FunctionalInverse => "decision.functional_inverse.bayesian",
-        DirichletNamespace::FiniteActionInverse => "decision.finite_action_inverse.bayesian",
-        DirichletNamespace::BinaryRecovery => "recovery.binary_observation.bayesian",
-        DirichletNamespace::ChainRecovery => "recovery.chain_observation.bayesian",
-        DirichletNamespace::MultiSource => "transport.multi_source_limited_experiment.bayesian",
-        DirichletNamespace::TwoStepTemporal => "transport.two_step_temporal.bayesian",
-        DirichletNamespace::AdmgConditional => "transport.admg_conditional.bayesian",
-        DirichletNamespace::InitialState => "temporal.uncertain_initial_state.bayesian",
-        DirichletNamespace::Msm => "sensitivity.marginal_structural_model.bayesian",
+        DirichletNamespace::Decision => ProgramCell::DecisionFunctionalsBayesian,
+        DirichletNamespace::FunctionalInverse => ProgramCell::FunctionalInverseBayesian,
+        DirichletNamespace::FiniteActionInverse => ProgramCell::FiniteActionInverseBayesian,
+        DirichletNamespace::BinaryRecovery => ProgramCell::BinaryObservationRecoveryBayesian,
+        DirichletNamespace::ChainRecovery => ProgramCell::ChainObservationRecoveryBayesian,
+        DirichletNamespace::MultiSource => ProgramCell::MultiSourceLimitedExperimentBayesian,
+        DirichletNamespace::TwoStepTemporal => ProgramCell::TwoStepTemporalBayesian,
+        DirichletNamespace::AdmgConditional => ProgramCell::AdmgConditionalBayesian,
+        DirichletNamespace::InitialState => ProgramCell::UncertainInitialStateBayesian,
+        DirichletNamespace::Msm => ProgramCell::MarginalStructuralModelBayesian,
     }
 }
 
@@ -82,8 +85,9 @@ pub fn vector_treatment(
 ) -> Result<Vec<f64>, EstimationError> {
     publish(
         ctx,
-        "estimate.vector_treatment.bayesian",
+        ProgramCell::VectorTreatmentBayesian,
         "posterior_point::vector_treatment",
+        &[input, &request],
         vector_treatment_posterior(input, request),
     )
 }
@@ -100,8 +104,9 @@ pub fn categorical_treatment(
 ) -> Result<Vec<f64>, EstimationError> {
     publish(
         ctx,
-        "estimate.categorical_treatment.bayesian",
+        ProgramCell::CategoricalTreatmentBayesian,
         "posterior_point::categorical_treatment",
+        &[input, spec, &request],
         categorical_treatment_posterior(input, spec, request),
     )
 }
@@ -121,8 +126,9 @@ pub fn local_quadratic(
 ) -> Result<(f64, f64), EstimationError> {
     publish(
         ctx,
-        quadratic_unit(namespace),
+        quadratic_cell(namespace),
         "posterior_point::local_quadratic",
+        &[&dose, &outcome, &at, &bandwidth, &request, &namespace],
         local_quadratic_posterior(dose, outcome, at, bandwidth, request, namespace),
     )
 }
@@ -139,8 +145,9 @@ pub fn dirichlet_mean(
 ) -> Result<Vec<f64>, EstimationError> {
     publish(
         ctx,
-        dirichlet_unit(namespace),
+        dirichlet_cell(namespace),
         "posterior_point::dirichlet_mean",
+        &[&weights, &request, &namespace],
         dirichlet_posterior_mean(weights, request, namespace),
     )
 }
@@ -157,8 +164,9 @@ pub fn dirichlet_supported(
 ) -> Result<Vec<f64>, EstimationError> {
     publish(
         ctx,
-        dirichlet_unit(namespace),
+        dirichlet_cell(namespace),
         "posterior_point::dirichlet_supported",
+        &[&probabilities, &request, &namespace],
         dirichlet_supported_mean(probabilities, request, namespace),
     )
 }
@@ -175,8 +183,9 @@ pub fn normal_mean(
 ) -> Result<f64, EstimationError> {
     publish(
         ctx,
-        scalar_unit(namespace),
+        scalar_cell(namespace),
         "posterior_point::normal_mean",
+        &[&values, &request, &namespace],
         normal_mean_posterior(values, request, namespace),
     )
 }
@@ -194,8 +203,9 @@ pub fn known_variance(
 ) -> Result<f64, EstimationError> {
     publish(
         ctx,
-        scalar_unit(namespace),
+        scalar_cell(namespace),
         "posterior_point::known_variance",
+        &[&point, &variance, &request, &namespace],
         known_variance_posterior(point, variance, request, namespace),
     )
 }
@@ -212,8 +222,9 @@ pub fn covariance_entries(
 ) -> Result<Vec<f64>, EstimationError> {
     publish(
         ctx,
-        "transport.shared_scenario_covariance.bayesian",
+        ProgramCell::SharedScenarioCovarianceBayesian,
         "posterior_point::covariance_entries",
+        &[&entries, &sampling_variances, &request],
         covariance_entry_posterior(entries, sampling_variances, request),
     )
 }
@@ -231,8 +242,9 @@ pub fn score_contrast(
 ) -> Result<f64, EstimationError> {
     publish(
         ctx,
-        score_unit(namespace),
+        score_cell(namespace),
         "posterior_point::score_contrast",
+        &[&control, &treated, &request, &namespace],
         score_contrast_posterior(control, treated, request, namespace),
     )
 }
@@ -248,8 +260,9 @@ pub fn mechanism_coefficients(
 ) -> Result<Vec<f64>, EstimationError> {
     publish(
         ctx,
-        "sensitivity.mechanism_discrepancy.bayesian",
+        ProgramCell::MechanismDiscrepancyBayesian,
         "posterior_point::mechanism_coefficients",
+        &[summary, &request],
         mechanism_coefficient_posterior(summary, request),
     )
 }
@@ -265,8 +278,9 @@ pub fn learned_continuous(
 ) -> Result<f64, EstimationError> {
     publish(
         ctx,
-        "transport.learned_continuous_trial.bayesian",
+        ProgramCell::LearnedContinuousTrialBayesian,
         "posterior_point::learned_continuous",
+        &[&scores, &request],
         learned_continuous_score_posterior(scores, request),
     )
 }
@@ -282,8 +296,9 @@ pub fn smoothed_dose(
 ) -> Result<Vec<f64>, EstimationError> {
     publish(
         ctx,
-        "transport.smoothed_dose_response.bayesian",
+        ProgramCell::SmoothedDoseResponseBayesian,
         "posterior_point::smoothed_dose",
+        &[&grids, &request],
         smoothed_dose_score_posterior(grids, request),
     )
 }
@@ -299,8 +314,9 @@ pub fn latent_class(
 ) -> Result<Vec<f64>, EstimationError> {
     publish(
         ctx,
-        "estimate.latent_class_effects.bayesian",
+        ProgramCell::LatentClassEffectsBayesian,
         "posterior_point::latent_class",
+        &[&designs, &request],
         latent_class_effect_posterior(designs, request),
     )
 }
@@ -317,8 +333,9 @@ pub fn mediation_coefficients(
 ) -> Result<(Vec<f64>, Vec<f64>), EstimationError> {
     publish(
         ctx,
-        "estimate.nonlinear_mediation.bayesian",
+        ProgramCell::NonlinearMediationBayesian,
         "posterior_point::mediation_coefficients",
+        &[mediator, outcome, &request],
         mediation_coefficient_posterior(mediator, outcome, request),
     )
 }
@@ -334,8 +351,9 @@ pub fn marginal_structural_model(
 ) -> Result<f64, EstimationError> {
     publish(
         ctx,
-        "sensitivity.marginal_structural_model.bayesian",
+        ProgramCell::MarginalStructuralModelBayesian,
         "posterior_point::marginal_structural_model",
+        &[&strata, &request],
         msm_dirichlet_posterior(strata, request),
     )
 }
