@@ -180,7 +180,7 @@ def main(release: bool = False, *, attesting_ids: list[str] | None = None) -> in
     import derived_units
     import unit_index
 
-    axes = load("assurance/support/support_axes.toml")
+    axes = load("assurance/support/generated/support_axes.toml")
     not_applicable = derived_units.not_applicable()
     refused_recipes = derived_units.refused()
     refusal_text = unit_index.recipe_refusal_text()

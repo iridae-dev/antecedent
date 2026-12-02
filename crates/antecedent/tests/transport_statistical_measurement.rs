@@ -231,6 +231,7 @@ fn xy_sample(n: usize, seed: u64, px: f64, py0: f64, py1: f64, snapshot: &str) -
 #[test]
 #[ignore = "verification assertion"]
 fn learned_categorical_transport_recovers_the_saturated_logistic_probability() {
+    antecedent::evidence_unit!("capability", "transport.statistical_learned_categorical");
     let (diagram, functional, request) = target_observational_xy();
     let table = sample(
         "target",

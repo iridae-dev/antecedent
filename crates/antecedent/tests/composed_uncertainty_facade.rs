@@ -168,6 +168,7 @@ fn contrast_claim() -> antecedent::analysis::joint_law_propagation::PropagationC
 
 #[test]
 fn a_composed_interval_is_reported_with_its_calibration_at_its_coordinate() {
+    antecedent::evidence_unit!("capability", "joint_law.composed_interval_check");
     let claim = contrast_claim();
     let coordinate = claim.coordinate_id().expect("coordinate");
     assert_eq!(coordinate, "contrast|aligned_joint_law|estimate,estimate");

@@ -31,7 +31,7 @@ from _repo import REPO_ROOT as ROOT
 from evidence_kinds import EXTERNAL_KINDS
 
 ROUTES = ROOT / "assurance/support/supported_routes.toml"
-AXES = ROOT / "assurance/support/support_axes.toml"
+AXES = ROOT / "assurance/support/generated/support_axes.toml"
 COMPONENT_KINDS = ("estimator", "identifier", "discovery")
 
 

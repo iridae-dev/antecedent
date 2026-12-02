@@ -259,6 +259,7 @@ fn binding(bound: &BoundDecisionContract) -> ScenarioClaimBinding {
 
 #[test]
 fn per_scenario_leaders_and_policies_follow_the_hand_derived_utilities() {
+    antecedent::evidence_unit!("capability", "decision.scenario_claims");
     let report = two_report();
     let leaders = vec![
         ("a_direct".to_owned(), vec!["hold".to_owned()]),

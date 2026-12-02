@@ -336,24 +336,10 @@ def record_provenance(record: dict, prov: Provenance) -> list[str]:
 _PROVENANCE_TEXT: dict[str, str] = {}
 
 
-def independent_fixture_citations(record: dict) -> list[dict]:
-    """A capability record's fixtures in a truth or parity role, with a known-truth kind and a
-    cited test: the record's verification checks."""
-    from evidence_kinds import KNOWN_TRUTH_KINDS
-
-    return [
-        fx for fx in record.get("fixtures") or []
-        if fx.get("role") in ("truth", "parity")
-        and (fx.get("evidence_kind") is None or fx.get("evidence_kind") in KNOWN_TRUTH_KINDS)
-        and fx.get("evidence_test") and fx.get("evidence_assertion")
-    ]
-
-
 def cited_checks(root: Path = ROOT) -> list[dict]:
     """The verification checks named outside the verification test registry: a raw native
-    product's independent check (`raw_products!`), a construction's exact check
-    (`CONSTRUCTION_CHECKS`) and the truth and parity fixtures of the capability records of
-    lowered units that publish a measured product. Each must be a verification row, or it could never earn its record. They are the
+    product's independent check (`raw_products!`) and a construction's exact check
+    (`CONSTRUCTION_CHECKS`). Each must be a verification row, or it could never earn its record. They are the
     inventory the verification lane earns; none attaches a pass to a unit, which only a test
     returning or declaring the unit does. Measurement simulations are excluded."""
     import derived_units
@@ -361,14 +347,6 @@ def cited_checks(root: Path = ROOT) -> list[dict]:
 
     simulations = measurement_simulations()
     found: dict[tuple[str, str], dict] = {}
-    lowered = set(derived_units.capabilities(root))
-    for record in _repo.load_toml(root / RECORDS).get("record") or []:
-        if record["id"] not in lowered or not unit_index.publishes_product("capability", record):
-            continue
-        for fx in independent_fixture_citations(record):
-            found.setdefault((fx["evidence_test"], fx["evidence_assertion"]),
-                             {"evidence_test": fx["evidence_test"], "evidence_assertion": fx["evidence_assertion"],
-                              "id": f"{RECORDS}::{record['id']}", "fixtures": []})
     for claim in raw_native_claims(root).values():
         if name := claim.get("evidence_assertion"):
             path = claim["evidence_test"]

@@ -36,6 +36,7 @@ fn ctx() -> ExecutionContext {
 
 #[test]
 fn two_step_route_on_dirichlet_updated_laws_equals_the_target_interventional_truth() {
+    antecedent::evidence_unit!("capability", "transport.two_step_temporal.bayesian");
     let c = CONCENTRATION;
     let data = laws(&source_scm(), &target_scm(), &[]);
     let mut moved = 0.0_f64;

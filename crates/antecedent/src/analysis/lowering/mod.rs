@@ -58,6 +58,9 @@ use antecedent_identify::{
 
 pub(crate) use decision::CompileGoal;
 pub use graphless_routes::GraphlessRoute;
+pub(crate) use graphless_routes::{
+    interference_estimator_design, runs_under_graphless_interference,
+};
 #[cfg(test)]
 pub(crate) use registry::REGISTERED;
 pub(crate) use registry::RouteCell;

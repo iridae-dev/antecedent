@@ -1660,12 +1660,7 @@ fn classify_support(settled: SettledRefute) -> Result<ClassifiedSupport, CausalE
         let graphless_interference = matches!(
             query,
             CausalQuery::Interference(q)
-                if matches!(
-                    q.assignment,
-                    antecedent_core::AssignmentDesign::ClusterRandomization { .. }
-                        | antecedent_core::AssignmentDesign::TwoStageSaturation { .. }
-                        | antecedent_core::AssignmentDesign::ObservedExposure { .. }
-                )
+                if crate::analysis::lowering::runs_under_graphless_interference(q)
         );
         let requested = carry.lag_zero_average_effect.clone().map(CausalQuery::AverageEffect);
         let mut support_status = if let Some(cell) = crate::support::support_cell_named_for_data(

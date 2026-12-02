@@ -275,6 +275,7 @@ fn hand_update(probabilities: &[f64], concentration: f64) -> Vec<f64> {
 
 #[test]
 fn msm_posterior_is_the_identified_ate_of_the_conjugate_updated_laws() {
+    antecedent::evidence_unit!("capability", "sensitivity.marginal_structural_model.bayesian");
     // Unequal masses and a three-atom arm with a structural zero make every piece of the update
     // matter: masses (0.2, 0.8) become (0.2 + c, 0.8 + c) / (1 + 2 c); a binary arm with rate r
     // becomes rate (r + c) / (1 + 2 c); the {0, 1, 2} treated law (1/5, 0, 4/5) keeps its zero

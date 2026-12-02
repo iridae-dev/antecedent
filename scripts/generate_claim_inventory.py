@@ -134,7 +134,7 @@ def cover(triples: list[tuple[str, str, str]], axes: dict) -> list[tuple[str, st
 
 
 def render_inventory() -> str:
-    axes = load_toml("assurance/support/support_axes.toml")
+    axes = load_toml("assurance/support/generated/support_axes.toml")
     import derived_units
     import gate_support
 
@@ -161,7 +161,7 @@ def render_inventory() -> str:
             raise SystemExit(f"matrix_recipes.toml: query {cell['query']} is not on the axes")
 
     lines = [
-        "Generated from `assurance/support/support_axes.toml` and the compiler's recipes",
+        "Generated from `assurance/support/generated/support_axes.toml` and the compiler's recipes",
         "(`assurance/support/generated/matrix_recipes.toml`) by `scripts/generate_claim_inventory.py`.",
         "Supported coordinates are grouped only where the cell lists the full product",
         "of the structures, inferences, and validations shown. A coordinate that is",

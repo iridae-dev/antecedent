@@ -43,7 +43,7 @@ RULE_AXES = {
     "validations": "validation",
 }
 FILES = {
-    "axes": "assurance/support/support_axes.toml",
+    "axes": "assurance/support/generated/support_axes.toml",
     "supported": "assurance/support/support_cells.toml",
     "closed": "assurance/support/support_refusal_reasons.toml",
     "n_a": "assurance/support/support_n_a.toml",

@@ -165,6 +165,7 @@ fn partially_observed(n: usize, seed: u64) -> TabularData {
 
 #[test]
 fn compiled_observed_marginals_are_the_kernel_under_the_master_seed() {
+    antecedent::evidence_unit!("capability", "discovery.structure_posterior");
     on_large_stack(|| {
         let data = partially_observed(40, 17);
         let spec =
@@ -201,6 +202,7 @@ fn compiled_observed_marginals_are_the_kernel_under_the_master_seed() {
 /// three times the 0.01 Monte Carlo error bound the schedule stops at.
 #[test]
 fn compiled_observed_marginals_agree_with_an_independent_integration() {
+    antecedent::evidence_unit!("capability", "discovery.structure_posterior");
     on_large_stack(|| {
         let data = TabularData::from_f64_columns([
             ("x", [0.8, -0.3, 1.25].as_slice()),

@@ -154,7 +154,7 @@ REGISTERED_CLOSED_ROUTES = [
     (record, route)
     for record in CARRIED
     for route in record["routes"]
-    if route["status"] == "closed"
+    if route.get("reason_code")
 ]
 
 

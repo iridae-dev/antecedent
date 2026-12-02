@@ -64,7 +64,7 @@ use antecedent_identify::{
     IdentificationOutcome, IdentificationResult,
 };
 
-use super::{LoweringContext, RD_IDENTIFIES_PER_EXECUTION, RouteCell};
+use super::{LoweringContext, RD_IDENTIFIES_PER_EXECUTION};
 use crate::accepted::GraphClass;
 use crate::analysis::IdentificationCache;
 use crate::analysis::execute::{
@@ -80,29 +80,12 @@ use crate::planner::lowered::{
     LoweringDepth, PhysicalLayer, ProblemTarget, RetainedIdentification, ScientificProblem,
     UncertaintyReading, WidthSource,
 };
+use crate::planner::plan_view::RouteFamily;
 use crate::planner::statistical::{
     DeclaredProgram, FoldPlan, ModelRole, ModelSlot, Realization, ResampleUnit, ResamplingMethod,
     ResamplingPlan, StatisticalProgram,
 };
 use crate::{EstimatorId, IdentifierId, InferenceMode, Study};
-
-/// Every cell this family lowers completely.
-pub(super) const LOWERED: [RouteCell; 14] = [
-    RouteCell::TransportMixed,
-    RouteCell::InterferenceDag,
-    RouteCell::RandomizedEffect,
-    RouteCell::PolicyValue,
-    RouteCell::PanelDid,
-    RouteCell::SyntheticControl,
-    RouteCell::ContinuousDoseResponse,
-    RouteCell::LocalPolynomialRatio,
-    RouteCell::Survival,
-    RouteCell::LongitudinalRegime,
-    RouteCell::SequentialContrast,
-    RouteCell::HistoryMatch,
-    RouteCell::TemporalDesign,
-    RouteCell::IvBounds,
-];
 
 /// Replicates of a randomization test that enumerates every admissible reassignment
 /// rather than sampling a fixed number of them.
@@ -191,7 +174,7 @@ impl DesignCell {
 
 /// Lower one cell of this family.
 pub(super) fn lower(cx: &LoweringContext<'_>) -> Result<LoweredProgram, CausalError> {
-    let Some(input) = cx.input.filter(|_| LOWERED.contains(&cx.cell)) else {
+    let Some(input) = cx.input.filter(|_| cx.cell.family() == RouteFamily::DesignBased) else {
         return Err(not_lowered(cx));
     };
     let study = cx.study;

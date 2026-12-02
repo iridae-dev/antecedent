@@ -158,6 +158,7 @@ fn t_975(df: usize) -> f64 {
 
 #[test]
 fn pooled_intervals_use_the_actual_study_count_across_the_measured_family() {
+    antecedent::evidence_unit!("capability", "evidence_ledger.pooled_interval");
     for k in [5_usize, 10, 15, 20, 25, 30] {
         let (mut session, summaries) = study_family(k);
         let y: Vec<f64> = summaries.iter().map(|s| s.estimate).collect();

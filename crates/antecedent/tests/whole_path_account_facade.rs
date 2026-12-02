@@ -90,6 +90,7 @@ fn three_units() -> FiniteExecutionRequest {
 
 #[test]
 fn the_account_is_the_enumerated_spread_bound_to_its_execution() {
+    antecedent::evidence_unit!("capability", "cross_world_execution.whole_path_spread");
     let sealed = CrossWorldExecution::seal(&three_units(), &ctx()).unwrap();
     let account = sealed.whole_path_uncertainty(UnitSampling::IndependentSample, &ctx()).unwrap();
     let u = account.uncertainty();
@@ -123,6 +124,7 @@ fn the_account_is_the_enumerated_spread_bound_to_its_execution() {
 /// fixed-unit predictive variance 2029/44100 with the normal quantile 1.959963984540054).
 #[test]
 fn the_measured_interval_endpoints_equal_the_hand_closed_form() {
+    antecedent::evidence_unit!("capability", "cross_world_execution.sampled_and_interval_readings");
     let sealed = CrossWorldExecution::seal(&three_units(), &ctx()).unwrap();
     let point = 169.0 / 210.0;
 

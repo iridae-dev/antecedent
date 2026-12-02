@@ -109,6 +109,7 @@ mod compiled_programs {
 
     #[test]
     fn marked_draws_match_the_closed_form_mean_count() {
+        antecedent::evidence_unit!("capability", "forecast.marked_event_process");
         // One mark: intensity mu + alpha beta sum exp(-beta (t - s)) from an empty start. The
         // mean intensity solves m' = -beta (1 - alpha) (m - mu / (1 - alpha)), so the mean count
         // on [0, T) is mu T / (1 - alpha) - alpha mu (1 - exp(-beta (1 - alpha) T)) / (beta
@@ -233,6 +234,7 @@ mod compiled_programs {
     #[test]
     #[expect(clippy::float_cmp, reason = "the alternative's direct mass is exactly zero")]
     fn an_immigrant_step_explains_regular_arrivals_and_withholds_the_constant_mass() {
+        antecedent::evidence_unit!("capability", "forecast.hawkes_excitation");
         // Inside each half the arrivals are evenly spaced, so with a declared step feature the
         // likelihood is maximized by the piecewise-constant Poisson rate (1 then 3) with no
         // excitation: the excitation gradient at zero is a sum of x / (exp(x) - 1) < 1 terms

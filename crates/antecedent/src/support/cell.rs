@@ -179,7 +179,7 @@ impl SupportQuery {
         Self::ChangeAttribution,
     ];
 
-    /// Wire name (`assurance/support/support_axes.toml`).
+    /// Wire name (`assurance/support/generated/support_axes.toml`).
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -287,7 +287,7 @@ impl SupportGraphClass {
         Self::Unknown,
     ];
 
-    /// Wire name (`assurance/support/support_axes.toml`).
+    /// Wire name (`assurance/support/generated/support_axes.toml`).
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {

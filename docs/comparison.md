@@ -88,7 +88,7 @@ Use [supported analyses](supported-analyses.md) to find a starting point and
 [Migrate from 3.0 to 3.1](migration-3.1.md) is the caller guide for this release.
 
 <!-- generated:query-inventory:begin -->
-Generated from `assurance/support/support_axes.toml` and the compiler's recipes
+Generated from `assurance/support/generated/support_axes.toml` and the compiler's recipes
 (`assurance/support/generated/matrix_recipes.toml`) by `scripts/generate_claim_inventory.py`.
 Supported coordinates are grouped only where the cell lists the full product
 of the structures, inferences, and validations shown. A coordinate that is
@@ -106,6 +106,7 @@ Do not edit this block by hand.
 | Counterfactual | 0 | 36 | 144 |
 | DirectionalDerivative | 0 | 36 | 144 |
 | Elasticity | 0 | 36 | 144 |
+| InterferenceQuery | 0 | 36 | 144 |
 | InterventionalDistribution | 0 | 36 | 144 |
 | InterventionResponse | 0 | 30 | 150 |
 | MediationEffect | 0 | 90 | 90 |
@@ -121,7 +122,6 @@ Do not edit this block by hand.
 | TemporalConditionalSustained | 0 | 108 | 72 |
 | TemporalMediationEffect | 0 | 108 | 72 |
 | TransportQuery | 0 | 36 | 144 |
-| InterferenceQuery | 0 | 36 | 144 |
 
 **Supported units: 0 (matrix cells 0, graphless rows 0, capabilities outside the matrix 0, constructions 0); not supported: 3567 (verification evidence owed only 3563, other 4).**
 

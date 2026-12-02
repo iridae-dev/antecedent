@@ -297,6 +297,7 @@ mod envelope {
     /// verdict of each.
     #[test]
     fn the_compiled_chain_class_holds_the_three_oracle_members_with_their_fixed_verdicts() {
+        antecedent::evidence_unit!("capability", "transport.cpdag_class_envelope");
         on_large_stack(|| {
             let run = compiled_run(envelope_request(chain3(), noise(3, 60, 1), vec![v(1)], 2, 64));
             let report = run.transport.unwrap();

@@ -110,6 +110,7 @@ fn exact_plug_in(
 
 #[test]
 fn quadrature_matches_exact_integration_and_the_oracle_score_is_centred() {
+    antecedent::evidence_unit!("capability", "transport.smoothed_dose_response");
     // (a) The closed form psi_h agrees with independent numerical integration of the SCM:
     // a midpoint rule in the dose and Gauss-Hermite in the target covariate.
     let (nodes, weights) = antecedent_stats::special::gauss_hermite_standard_normal(20);

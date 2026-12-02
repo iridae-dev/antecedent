@@ -16,8 +16,7 @@ use antecedent_core::{
 };
 use antecedent_data::TabularData;
 
-use super::{LOWERED, retained_assumptions};
-use crate::analysis::lowering::registry::REGISTERED;
+use super::retained_assumptions;
 use crate::planner::lowered::{
     FunctionalKind, LoweredProgram, LoweringDepth, ProblemTarget, WidthSource,
 };
@@ -26,19 +25,6 @@ use crate::{BayesianConfig, EstimatorId, InferenceMode, Study};
 
 const SUBJECTS: usize = 80;
 const DRAWS: usize = 400;
-
-#[test]
-fn every_design_cell_is_lowered_by_its_family() {
-    let family: Vec<_> = REGISTERED
-        .iter()
-        .filter(|(_, family)| *family == "design_based")
-        .map(|(cell, _)| *cell)
-        .collect();
-    assert_eq!(family.len(), LOWERED.len(), "the family's cell inventory drifted");
-    for cell in family {
-        assert!(LOWERED.contains(&cell), "{} is not lowered by the design family", cell.as_str());
-    }
-}
 
 fn compiled(study: &Study) -> LoweredProgram {
     let ctx = ExecutionContext::for_tests(5);

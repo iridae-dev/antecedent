@@ -40,6 +40,7 @@ fn consumer(original: &EffectConstancy) -> ConstancyConsumers {
 }
 #[test]
 fn original_covariance_aware_contrast_replays_and_does_not_support_transport() {
+    antecedent::evidence_unit!("capability", "temporal.effect_constancy_consumers");
     let mut req = EffectConstancyRequestWire {
         partitions: vec![
             PartitionWire {

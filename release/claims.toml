@@ -19,7 +19,7 @@ supported_by = "assurance/support/transport_stages.toml"
 
 [[claim]]
 id = "transport_stage_support_is_not_analyze_cartesian"
-text = "Stage transport routes are supported in `transport_stages.toml`; the analyze Cartesian cell remains trial-IPW `TransportQuery` on an explicit `Admg`."
+text = "Stage transport routes state their contracts in `transport_stages.toml`; the analyze Cartesian cell remains trial-IPW `TransportQuery` on an explicit `Admg`."
 supported_by = "assurance/support/transport_stages.toml"
 
 [[claim]]

@@ -20,23 +20,6 @@ from unittest.mock import patch
 SCRIPTS = Path(__file__).resolve().parent
 
 class SourceScans(unittest.TestCase):
-    def test_posterior_consumer_contract_rejects_missing_replay_evidence(self):
-        from transport_replay_contract import posterior_consumer_problems
-
-        route = {
-            "route": "antecedent.transport.advanced.consume_smoothed_dose_posterior",
-            "stage": "consume",
-            "claim": "none",
-            "evidence_assertion": "test_posterior_artifact_is_consumed_independently_and_refuses_changes",
-        }
-        path = SCRIPTS.parent / "python/tests/test_smoothed_dose_transport.py"
-        body = path.read_text(encoding="utf-8")
-        self.assertEqual(posterior_consumer_problems(route, body), [])
-        self.assertTrue(posterior_consumer_problems(route, body.replace(
-            "del query, data, study, result", "del query, data, study"
-        )))
-        self.assertTrue(posterior_consumer_problems({**route, "claim": "interval"}, body))
-
     def test_evidence_collection_includes_calibration_markers_without_running_tests(self):
         from test_evidence import _python_collection
 

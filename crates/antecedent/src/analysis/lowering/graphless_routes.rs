@@ -22,6 +22,7 @@ use antecedent_core::{
 use antecedent_io::graphless_support::{GraphlessSupportKey, GraphlessThresholds};
 
 use super::{PlanRoute, RouteCell};
+use crate::EstimatorId;
 use crate::analysis::execute::RouteInput;
 
 /// Generate [`GraphlessRoute`] from its rows: `Name in Cell per "unit" { key: family / design /
@@ -1441,14 +1442,40 @@ fn of_design(cell: RouteCell, family: &str, design: &str) -> Vec<GraphlessRoute>
         .collect()
 }
 
+/// The graphless design an interference assignment runs under: the cluster-randomized total
+/// effect, the two-stage saturation design or a known observational exposure. The matrix's
+/// interference cells decide the individually randomized designs, so they have none.
+const fn interference_assignment_design(assignment: &AssignmentDesign) -> Option<&'static str> {
+    match assignment {
+        AssignmentDesign::ClusterRandomization { .. } => Some("cluster_randomization_total"),
+        AssignmentDesign::TwoStageSaturation { .. } => Some("two_stage_saturation"),
+        AssignmentDesign::ObservedExposure { .. } => Some("observational_known_exposure"),
+        _ => None,
+    }
+}
+
+/// The graphless design an interference estimator runs under. An estimator of one reads no
+/// matrix cell: its design is decided by the routes of that design.
+pub(crate) const fn interference_estimator_design(estimator: EstimatorId) -> Option<&'static str> {
+    match estimator {
+        EstimatorId::InterferenceClusterNeyman
+        | EstimatorId::InterferenceClusterBayesianBootstrap => Some("cluster_randomization_total"),
+        EstimatorId::InterferenceSaturationExact => Some("two_stage_saturation"),
+        EstimatorId::InterferenceObservationalIpw => Some("observational_known_exposure"),
+        _ => None,
+    }
+}
+
+/// Whether the query runs under a graphless interference route rather than a matrix cell.
+pub(crate) fn runs_under_graphless_interference(query: &InterferenceQuery) -> bool {
+    interference_assignment_design(&query.assignment).is_some()
+}
+
 /// An exposure contrast is measured for the cluster-randomized total effect, the two-stage
 /// saturation design and a known observational exposure.
 fn interference(query: &InterferenceQuery) -> Vec<GraphlessRoute> {
-    let design = match query.assignment {
-        AssignmentDesign::ClusterRandomization { .. } => "cluster_randomization_total",
-        AssignmentDesign::TwoStageSaturation { .. } => "two_stage_saturation",
-        AssignmentDesign::ObservedExposure { .. } => "observational_known_exposure",
-        _ => return Vec::new(),
+    let Some(design) = interference_assignment_design(&query.assignment) else {
+        return Vec::new();
     };
     of_designs(RouteCell::InterferenceDag, &[design])
 }

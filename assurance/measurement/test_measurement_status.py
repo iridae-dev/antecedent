@@ -399,8 +399,8 @@ class UnitIndexRouteTests(unittest.TestCase):
             "inference_claim": "interval",
             "coverage_records": ["cov.allocated"],
             "routes": [
-                {"name": "analytic", "status": "supported"},
-                {"name": "bootstrap", "status": "supported"},
+                {"name": "analytic"},
+                {"name": "bootstrap"},
             ],
         }
     ]
@@ -437,7 +437,7 @@ class UnitIndexRouteTests(unittest.TestCase):
         self.assertEqual(self.rows([], index)["analytic"]["state"], status.NO_INTERVAL)
 
     def test_a_route_with_no_allocation_and_no_index_is_unmapped(self):
-        capability = [{"id": "c", "inference_claim": "interval", "routes": [{"name": "r", "status": "supported"}]}]
+        capability = [{"id": "c", "inference_claim": "interval", "routes": [{"name": "r"}]}]
         (row_,) = status.interval_routes(capability, [])
         self.assertEqual(row_["state"], status.UNMAPPED)
 
@@ -446,7 +446,7 @@ class UnitIndexRouteTests(unittest.TestCase):
             **self.CAPABILITY[0],
             "routes": [
                 *self.CAPABILITY[0]["routes"],
-                {"name": "refusal", "status": "supported", "no_interval_reason": "Refuses intervals."},
+                {"name": "refusal", "no_interval_reason": "Refuses intervals."},
             ],
         }]
         records = [{"id": "cov.linked", "interval_method": "bootstrap_se", "boundary": True}]
@@ -470,7 +470,7 @@ class UnitIndexRouteTests(unittest.TestCase):
         self.assertEqual({row["state"] for row in rows}, {status.NOT_MEASURED})
 
     def test_the_header_counts_every_state_including_not_measured_and_unmapped(self):
-        capability = [{"id": "c", "inference_claim": "interval", "routes": [{"name": "r", "status": "supported"}]}]
+        capability = [{"id": "c", "inference_claim": "interval", "routes": [{"name": "r"}]}]
         out = io.StringIO()
         with (
             patch.object(status, "read_text", return_value=""),
@@ -515,9 +515,9 @@ class IntervalStateTests(unittest.TestCase):
                 "inference_claim": "interval",
                 "coverage_records": ["a"],
                 "routes": [
-                    {"name": "est", "status": "supported"},
-                    {"name": "closed", "status": "closed"},
-                    {"name": "point", "status": "supported", "claim": "point_only"},
+                    {"name": "est"},
+                    {"name": "closed", "reason_code": "not_supported"},
+                    {"name": "point", "claim": "point_only"},
                 ],
             }
         ]

@@ -766,7 +766,7 @@ class SharedNamespaceTests(unittest.TestCase):
         self.pair = {"detail": "shared.outside_scope", "code": "not_supported"}
         self.owner = {
             "id": "owner",
-            "status": "supported",
+            "routes": [{"name": "owner.run", "stage": "evaluate"}],
             "shared_refusal_namespaces": [self.descriptor],
             "refusals": [self.pair],
         }

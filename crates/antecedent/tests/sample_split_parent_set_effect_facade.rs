@@ -184,6 +184,7 @@ fn the_mean_ratio_is_the_exponential_of_the_log_scale_coefficient_and_its_interv
 
 #[test]
 fn unambiguous_treatment_parents_are_accepted_with_unrelated_edges_unresolved() {
+    antecedent::evidence_unit!("capability", "discovery.sample_split_parent_set_effect");
     let study = study(Topology::HubConfoundedMultiPath, 15, false, ROWS);
     let scm = &study.scm;
     let result = estimate(&study, ParentSetOptions::linear(4));
@@ -214,6 +215,7 @@ fn unambiguous_treatment_parents_are_accepted_with_unrelated_edges_unresolved() 
 
 #[test]
 fn the_basis_is_keyed_under_its_own_structure_estimator_and_variable_count() {
+    antecedent::evidence_unit!("capability", "discovery.sample_split_parent_set_effect");
     let study = study(Topology::HubConfoundedMultiPath, 10, false, ROWS);
     let basis = estimate(&study, ParentSetOptions::linear(4)).keyed_basis();
     assert_eq!(&*basis.structure, PARENT_SET_STRUCTURE);

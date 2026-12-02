@@ -1349,6 +1349,7 @@ mod tests {
 
     #[test]
     fn deterministic_trial_arms_give_an_exact_sampling_set_and_neutral_replay() {
+        crate::evidence_unit!("capability", "transport.discovered_trial_confidence_set");
         let (report, query, _, ctx) = confidence_fixture(false);
         let x: Vec<f64> = (0..200).map(|i| f64::from(i >= 100)).collect();
         let source = TabularData::from_f64_columns([("x", &x[..]), ("y", &x[..])]).unwrap();
@@ -1861,6 +1862,7 @@ mod tests {
 
     #[test]
     fn a_real_trial_refines_an_ambiguous_class_and_replays_every_decision() {
+        crate::evidence_unit!("capability", "transport.discovered_trial_compatible_estimate");
         let x: Vec<f64> = (0..200).map(|i| f64::from(i >= 100)).collect();
         let y: Vec<f64> = (0..200).map(|i| f64::from(i < 20 || (100..180).contains(&i))).collect();
         let source =

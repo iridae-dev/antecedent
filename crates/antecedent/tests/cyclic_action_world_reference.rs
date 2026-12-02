@@ -49,6 +49,7 @@ fn equation(id: &str, intercept: f64, weights: [f64; 3]) -> Equation {
 
 #[test]
 fn coupled_action_worlds_match_the_closed_form_equilibria_and_paired_regrets() {
+    antecedent::evidence_unit!("capability", "cyclic.action_world_decisions");
     let request = CyclicExecutionRequest {
         model: EquilibriumModel {
             equations: vec![

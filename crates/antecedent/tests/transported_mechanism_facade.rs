@@ -190,6 +190,7 @@ fn ate() -> MeanContrast {
 
 #[test]
 fn a_refit_replaces_the_carried_mechanism_and_is_never_averaged() {
+    antecedent::evidence_unit!("capability", "transport.fitted_linear_gaussian_mechanism");
     let source = prepare(chain(false), DependenceInput::Unknown, false);
     // No selection arrow at all: everything is carried unless a refit is supplied.
     let carried = source.transport_to(&transport(&[], vec![]), &ctx()).unwrap();

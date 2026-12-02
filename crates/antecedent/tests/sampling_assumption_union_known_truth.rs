@@ -75,6 +75,7 @@ fn ids(prefix: &str, n: usize) -> Vec<String> {
 
 #[test]
 fn the_union_is_the_basic_bootstrap_endpoint_formula_over_the_replicate_endpoints() {
+    antecedent::evidence_unit!("capability", "composition.sampling_assumption_union");
     // Replicate i shifts the sampling draws {1, 2, 3} by s_i = (i - 50) / 100, so its
     // envelope endpoint means are 2 + s_i and 3 + s_i; the original's are 2 and 3.
     let shifts: Vec<f64> = (0..100).map(|i| (f64::from(i) - 50.0) / 100.0).collect();

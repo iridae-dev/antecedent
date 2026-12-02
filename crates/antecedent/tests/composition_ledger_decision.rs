@@ -100,6 +100,7 @@ fn graph(
 
 #[test]
 fn inherited_ledger_replays_a_selected_point_and_refuses_an_assumption_range() {
+    antecedent::evidence_unit!("capability", "composition.bundle");
     let ctx = ExecutionContext::for_tests(12);
     let result = ResultId::from_hex(POINT).unwrap();
     let selection =
