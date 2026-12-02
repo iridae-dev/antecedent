@@ -6,7 +6,7 @@ from rust_execution_joint_panel import _compact, _free_item, _typed_item
 from rust_execution_prepared_families import _checked_body
 
 _FACADE = "crates/antecedent/src/analysis/counterfactual_transport.rs"
-_SUPPORT = "crates/antecedent/src/support/unit.rs"
+_TERMINAL = "crates/antecedent/src/analysis/supplied_terminal.rs"
 _IDENTIFY = "crates/antecedent-identify/src/sid/counterfactual_transport.rs"
 _ESTIMATE = "crates/antecedent-estimate/src/counterfactual_transport.rs"
 _ARTIFACT = "crates/antecedent-io/src/counterfactual_transport_artifact.rs"
@@ -22,7 +22,7 @@ _WITNESS = (
 )
 _RETAINED = (
     (_FACADE, 'PreparedCounterfactualTransport', "refresh",
-     "97d89fd1ff9bef519b0f27255a2ae698af502e91e7fb30c21680b4e18b5af220"),
+     "311ced0938a2f2e80f522fef05ddcdd1f8bf373bc3ffdb0fc5721438c13acc67"),
     (_FACADE, None, "prepare_counterfactual_transport",
      "1bd177abeab02019661a9b5fe6b5ee541a5008ad1eea667d7ad452094b15e832"),
 )
@@ -31,17 +31,17 @@ _LIVE = (
      "d8bc07423222075e209307701734e66a220ac229fd06c96e544ecb78b3b8cf23"),
     (_ESTIMATE, None, "evaluate_counterfactual_transport",
      "5a92468144d3064f991dd01a024bb5e4fdd7f996ec600aad7c24d0f15b8fd333"),
-    (_SUPPORT, None, "begin_publication",
-     "18e284196b9270c6f5b090a6b2ba2432a89558911a374a0ed215b263d1ad7a39"),
-    (_SUPPORT, 'UnitPublication', "finish",
-     "f8a3e20648896c1b1ceab6c09daaabf726b99c5c25f63ebf9c55b0f3b2d87f84"),
+    (_TERMINAL, None, "enter_family",
+     "0f0284838d4e30a9c1a0208e65f29b3a7ab6b13ee9cc3d158168d4b6b716b087"),
+    (_TERMINAL, 'FamilyPublication', "finish",
+     "ae185c3be48e32486ac90bbd40bf45d7bb86efd6347b849d54eab4f12f307834"),
 )
 _PREPARE = (
     *_LIVE,
     (_IDENTIFY, None, "identify_counterfactual_transport",
      "967f0d96ca611916dfc59b6a82d06992e3c08e962c749e0b6a613c27ba0926bc"),
     (_FACADE, 'PreparedCounterfactualTransport', "refresh",
-     "97d89fd1ff9bef519b0f27255a2ae698af502e91e7fb30c21680b4e18b5af220"),
+     "311ced0938a2f2e80f522fef05ddcdd1f8bf373bc3ffdb0fc5721438c13acc67"),
 )
 _REPLAY = (
     (_ARTIFACT, None, "consume_counterfactual_transport",
@@ -85,11 +85,11 @@ _ENTRIES = {
         "Returns the retained bound point after caller cancellation check",
     ),
     (_PREPARED, "evaluate"): (
-        "0f781d0f7dfe4ae7ed15eac9368dfb78924d6226be0e5a668444c83e84056c1c", _LIVE, "computed",
+        "28e0f374c6a9b3e640b5afb08fb2a9e3bcd96ba70098ea145aa6eb2cda26d332", _LIVE, "computed",
         "The general finite-transport unit publishes the result of evaluating the frozen derivation",
     ),
     (_PREPARED, "refresh"): (
-        "6e7a7e89ac76898659fb97c0b81c3eaddb8a6e6af7ea0b7b19a5664edc5bc4ae", _LIVE, "computed",
+        "2ed1cec4f24c9c1336ffaba4ad7b1e064b4722b65c5ebe2fa9b671a96ec59e3d", _LIVE, "computed",
         "The general finite-transport unit publishes the handle only after the replacement point and state are ready",
     ),
     (None, "prepare_counterfactual_transport"): (

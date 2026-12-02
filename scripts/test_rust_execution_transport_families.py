@@ -94,8 +94,9 @@ class TransportExecutionTests(unittest.TestCase):
         def select_sibling(root, source, owner, name):
             contents = original(root, source, owner, name)
             if name == "publish_grid":
-                self.assertIn('"transport.grid_empirical"', contents)
-                return contents.replace('"transport.grid_empirical"', '"transport.grid_exact"')
+                self.assertIn("ProgramCell::TransportGridEmpirical", contents)
+                return contents.replace("ProgramCell::TransportGridEmpirical",
+                                        "ProgramCell::TransportGridExact")
             return contents
 
         with patch.object(transport, "_item_contents", side_effect=select_sibling):
@@ -108,10 +109,10 @@ class TransportExecutionTests(unittest.TestCase):
         def wrong_posterior(root, source, owner, name):
             contents = original(root, source, owner, name)
             if name == "publish_statistical":
-                self.assertIn('"transport.statistical_state_space_posterior"', contents)
+                self.assertIn("ProgramCell::StatisticalStateSpacePosterior", contents)
                 return contents.replace(
-                    '"transport.statistical_state_space_posterior"',
-                    '"transport.statistical_empirical_support_posterior"',
+                    "ProgramCell::StatisticalStateSpacePosterior",
+                    "ProgramCell::StatisticalEmpiricalSupportPosterior",
                 )
             return contents
 

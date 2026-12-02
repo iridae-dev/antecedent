@@ -1857,7 +1857,7 @@
       "id": "external.scientific_providers",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-design::external_provider_exact::a_negotiated_bernoulli_law_is_consumed_by_the_library_functionals: current scientific execution link owed"
+        "flagged: antecedent-design::suite_engineering_01::external_provider_exact::a_negotiated_bernoulli_law_is_consumed_by_the_library_functionals: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -1865,7 +1865,7 @@
       "id": "external.response_binding",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-design::external_provider_exact::a_bound_response_grid_gives_the_hand_derived_decision: current scientific execution link owed"
+        "flagged: antecedent-design::suite_engineering_01::external_provider_exact::a_bound_response_grid_gives_the_hand_derived_decision: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -1873,7 +1873,7 @@
       "id": "external.capability_negotiation",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-contract::external_negotiation_exact::each_provider_kind_can_declare_only_its_own_operations: current scientific execution link owed"
+        "flagged: antecedent-contract::suite_engineering_01::external_negotiation_exact::each_provider_kind_can_declare_only_its_own_operations: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -1881,7 +1881,7 @@
       "id": "external.object_verification",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-contract::external_probe_enumeration::providers_whose_answers_differ_from_the_enumerated_law_are_refused_at_the_probe_that_sees_it: current scientific execution link owed"
+        "flagged: antecedent-contract::suite_engineering_01::external_probe_enumeration::providers_whose_answers_differ_from_the_enumerated_law_are_refused_at_the_probe_that_sees_it: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -1889,7 +1889,7 @@
       "id": "external.trust_receipt",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-contract::external_trust_probe_verdicts::a_provider_receives_a_receipt_only_when_every_hand_derived_gap_is_within_tolerance: current scientific execution link owed"
+        "flagged: antecedent-contract::suite_engineering_01::external_trust_probe_verdicts::a_provider_receives_a_receipt_only_when_every_hand_derived_gap_is_within_tolerance: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -1897,7 +1897,7 @@
       "id": "support.coordinate",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-estimate::support_coordinate_ess_exact::labels_follow_the_threshold_applied_to_the_kish_size_in_dose_order: current scientific execution link owed"
+        "flagged: antecedent-estimate::suite_engineering_02::support_coordinate_ess_exact::labels_follow_the_threshold_applied_to_the_kish_size_in_dose_order: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -1905,7 +1905,7 @@
       "id": "composition.provenance",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-contract::composition_provenance_exact::a_changed_link_changes_exactly_itself_and_its_descendants: current scientific execution link owed"
+        "flagged: antecedent-contract::suite_engineering_01::composition_provenance_exact::a_changed_link_changes_exactly_itself_and_its_descendants: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -1913,7 +1913,7 @@
       "id": "composition.structured_refusals",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-design::structured_refusals_exact::a_mixed_composition_scores_exactly_the_valid_actions_and_reports_the_predicted_refusal_set: current scientific execution link owed"
+        "flagged: antecedent-design::suite_engineering_02::structured_refusals_exact::a_mixed_composition_scores_exactly_the_valid_actions_and_reports_the_predicted_refusal_set: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -2175,7 +2175,7 @@
       "id": "composition.program_binding",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-contract::program_binding_exact::the_requested_coordinates_are_the_hand_derived_g_format_regimes_in_grid_order: current scientific execution link owed"
+        "flagged: antecedent-contract::suite_engineering_01::program_binding_exact::the_requested_coordinates_are_the_hand_derived_g_format_regimes_in_grid_order: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -2395,7 +2395,7 @@
       "id": "composition.native_authority",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-design::native_authority_exact::requiring_native_leaves_only_the_executed_source_and_its_hand_values_decide: current scientific execution link owed"
+        "flagged: antecedent-design::suite_engineering_02::native_authority_exact::requiring_native_leaves_only_the_executed_source_and_its_hand_values_decide: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -2443,7 +2443,7 @@
       "id": "composition.source_projection",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent::suite_07::source_projection::source_projection_original_native_mean_and_affine_utility_match_independent_truth: current scientific execution link owed"
+        "flagged: antecedent::suite_engineering_10::source_projection::source_projection_original_native_mean_and_affine_utility_match_independent_truth: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -2459,7 +2459,7 @@
       "id": "sensitivity.source_lineage",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent::joint_sensitivity_source_exact::the_replayed_surface_is_the_hand_derived_range_and_moves_with_the_law: current scientific execution link owed"
+        "flagged: antecedent::suite_engineering_07::joint_sensitivity_source_exact::the_replayed_surface_is_the_hand_derived_range_and_moves_with_the_law: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -2475,7 +2475,7 @@
       "id": "recalculation.native_execution_attempts",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent::recalc_attempt_exact_effect::attempts_are_the_hand_enumerated_components_and_the_values_are_the_hand_values: current scientific execution link owed"
+        "flagged: antecedent::suite_engineering_09::recalc_attempt_exact_effect::attempts_are_the_hand_enumerated_components_and_the_values_are_the_hand_values: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -2720,7 +2720,7 @@
       "id": "evidence_ledger.overlap_accounting",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent::suite_04::evidence_ledger_facade::a_pooled_value_matches_the_hand_calculation_and_mass_counts_each_observation_once: current scientific execution link owed"
+        "no independent check: evidence_ledger.overlap_accounting.hand_pooling.truth: crates/antecedent/tests/evidence_ledger_facade.rs::a_pooled_value_matches_the_hand_calculation_and_mass_counts_each_observation_once: no fn a_pooled_value_matches_the_hand_calculation_and_mass_counts_each_observation_once outside comments and string literals"
       ],
       "candidate": true
     },
@@ -2756,7 +2756,7 @@
       "id": "evidence_ledger.transport_provenance",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-contract::ledger_transport_exact::overlapping_transported_claims_pool_with_hand_counted_union_and_two_identities: current scientific execution link owed"
+        "flagged: antecedent-contract::suite_engineering_01::ledger_transport_exact::overlapping_transported_claims_pool_with_hand_counted_union_and_two_identities: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -2764,7 +2764,7 @@
       "id": "evidence_ledger.evidence_reuse",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-contract::ledger_transport_exact::citing_an_overlapping_pool_reports_its_hand_counted_union_each_time: current scientific execution link owed"
+        "flagged: antecedent-contract::suite_engineering_01::ledger_transport_exact::citing_an_overlapping_pool_reports_its_hand_counted_union_each_time: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -2772,7 +2772,7 @@
       "id": "evidence_ledger.repeated_observation_use",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-contract::ledger_transport_exact::repeated_use_over_overlapping_stages_counts_the_union_once: current scientific execution link owed"
+        "flagged: antecedent-contract::suite_engineering_01::ledger_transport_exact::repeated_use_over_overlapping_stages_counts_the_union_once: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -2780,7 +2780,7 @@
       "id": "evidence_ledger.revision",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-contract::ledger_transport_exact::withdrawing_an_overlapping_source_reclassifies_and_the_recompute_recounts_the_union: current scientific execution link owed"
+        "flagged: antecedent-contract::suite_engineering_01::ledger_transport_exact::withdrawing_an_overlapping_source_reclassifies_and_the_recompute_recounts_the_union: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -3026,7 +3026,7 @@
       "id": "predictive_assessment.overlap_check",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-validate::suite_01::predictive_assessment::overlap_is_detected_from_row_identities_and_labelled: current scientific execution link owed"
+        "no independent check: predictive_assessment.overlap_check.row_identities.truth: crates/antecedent-validate/tests/predictive_assessment.rs::overlap_is_detected_from_row_identities_and_labelled: no fn overlap_is_detected_from_row_identities_and_labelled outside comments and string literals"
       ],
       "candidate": true
     },
@@ -3147,7 +3147,7 @@
       "id": "adaptive_inference.analysis_contract",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-contract::adaptive_design_exact::three_delayed_looks_analyse_the_hand_derived_nested_sets: current scientific execution link owed"
+        "flagged: antecedent-contract::suite_engineering_01::adaptive_design_exact::three_delayed_looks_analyse_the_hand_derived_nested_sets: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -3155,7 +3155,7 @@
       "id": "adaptive_inference.procedure_matrix",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-contract::suite_01::adaptive_design::the_registry_table_and_the_executable_matrix_agree_cell_by_cell: current scientific execution link owed"
+        "flagged: antecedent-contract::suite_engineering_01::adaptive_design::the_registry_table_and_the_executable_matrix_agree_cell_by_cell: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -3231,12 +3231,12 @@
       "id": "composition_verification.claim_revalidation",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-contract::suite_01::composition_verification::a_change_leaves_the_sibling_valid_and_recomputes_every_dependent: current scientific execution link owed",
-        "flagged: antecedent-contract::suite_01::composition_verification::ledger_standings_drive_the_graph_classification: current scientific execution link owed",
-        "flagged: antecedent-contract::suite_01::composition_verification::reusing_a_structural_derivation_after_data_replacement_keeps_no_fit_authority: current scientific execution link owed",
-        "flagged: antecedent-contract::suite_01::composition_verification::shared_data_comes_from_the_ledger_overlap_and_unknown_is_never_independent: current scientific execution link owed",
-        "flagged: antecedent-contract::suite_01::composition_verification::the_view_reports_lineage_boundaries_versions_and_unsupported_coordinates: current scientific execution link owed",
-        "flagged: antecedent::suite_03::composition_verification_facade::a_target_change_recomputes_the_law_and_never_inherits_its_calibration: current scientific execution link owed"
+        "flagged: antecedent-contract::suite_engineering_01::composition_verification::a_change_leaves_the_sibling_valid_and_recomputes_every_dependent: current scientific execution link owed",
+        "flagged: antecedent-contract::suite_engineering_01::composition_verification::ledger_standings_drive_the_graph_classification: current scientific execution link owed",
+        "flagged: antecedent-contract::suite_engineering_01::composition_verification::reusing_a_structural_derivation_after_data_replacement_keeps_no_fit_authority: current scientific execution link owed",
+        "flagged: antecedent-contract::suite_engineering_01::composition_verification::shared_data_comes_from_the_ledger_overlap_and_unknown_is_never_independent: current scientific execution link owed",
+        "flagged: antecedent-contract::suite_engineering_01::composition_verification::the_view_reports_lineage_boundaries_versions_and_unsupported_coordinates: current scientific execution link owed",
+        "flagged: antecedent::suite_engineering_04::composition_verification_facade::a_target_change_recomputes_the_law_and_never_inherits_its_calibration: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -3300,8 +3300,8 @@
       "id": "interface_contract.scientific_interface",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-contract::suite_01::interface_contract::provider_capabilities_disclose_operations_one_to_one: current scientific execution link owed",
-        "flagged: antecedent-contract::suite_01::interface_contract::support_containment_is_decided_by_declared_domains: current scientific execution link owed"
+        "flagged: antecedent-contract::suite_engineering_01::interface_contract::provider_capabilities_disclose_operations_one_to_one: current scientific execution link owed",
+        "flagged: antecedent-contract::suite_engineering_01::interface_contract::support_containment_is_decided_by_declared_domains: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -3309,7 +3309,7 @@
       "id": "interface_contract.calibration_inheritance",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-contract::suite_01::interface_contract::inherited_calibration_resolves_against_the_upstream_that_holds_it: current scientific execution link owed"
+        "flagged: antecedent-contract::suite_engineering_01::interface_contract::inherited_calibration_resolves_against_the_upstream_that_holds_it: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -3616,7 +3616,7 @@
       "id": "transport.provider_source_admission",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-contract::provider_admission_table::admission_equals_the_specification_conjunction_over_the_full_factorial_table: current scientific execution link owed"
+        "flagged: antecedent-contract::suite_engineering_01::provider_admission_table::admission_equals_the_specification_conjunction_over_the_full_factorial_table: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -3624,7 +3624,7 @@
       "id": "transport.handoff_artifact",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-io-core::suite_01::transport_handoff_provider_trust::a_native_or_unverified_label_is_refused_and_an_edited_label_changes_identity: current scientific execution link owed"
+        "flagged: antecedent-io-core::suite_engineering_01::transport_handoff_provider_trust::a_native_or_unverified_label_is_refused_and_an_edited_label_changes_identity: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -3764,8 +3764,8 @@
       "id": "transport.revalidation",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-contract::suite_01::transport_revalidation::changed_target_recomputes_a_point_claim_and_withdraws_a_claim_calibrated_elsewhere: current scientific execution link owed",
-        "flagged: antecedent::suite_08::transport_revalidation_facade::a_changed_source_recomputes_only_the_claims_that_count_it: current scientific execution link owed"
+        "flagged: antecedent-contract::suite_engineering_01::transport_revalidation::changed_target_recomputes_a_point_claim_and_withdraws_a_claim_calibrated_elsewhere: current scientific execution link owed",
+        "flagged: antecedent::suite_engineering_12::transport_revalidation_facade::a_changed_source_recomputes_only_the_claims_that_count_it: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -3782,7 +3782,7 @@
       "id": "decision.transported_decision_artifact",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-design::transported_decision_artifact_exact::the_exported_decision_replays_the_hand_pooled_target_value: current scientific execution link owed"
+        "flagged: antecedent-design::suite_engineering_02::transported_decision_artifact_exact::the_exported_decision_replays_the_hand_pooled_target_value: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -3836,7 +3836,7 @@
       "id": "model.discretized_scm_artifact",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-model::discretized_scm_reference::grid_tables_contrasts_and_bound_match_the_high_precision_reference: current scientific execution link owed"
+        "flagged: antecedent-model::suite_engineering_01::discretized_scm_reference::grid_tables_contrasts_and_bound_match_the_high_precision_reference: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -3853,7 +3853,7 @@
       "id": "interface_contract.component_adapters",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-contract::suite_01::interface_adapters::a_measurement_model_is_produced_under_its_identity_and_consumers_state_the_model_they_rely_on: current scientific execution link owed"
+        "flagged: antecedent-contract::suite_engineering_01::interface_adapters::a_measurement_model_is_produced_under_its_identity_and_consumers_state_the_model_they_rely_on: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -3861,7 +3861,7 @@
       "id": "interface_contract.ledger_overlap",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-contract::ledger_dependence_exact::disjoint_evidence_ports_are_met_by_exactly_the_row_disjoint_pairs: current scientific execution link owed"
+        "flagged: antecedent-contract::suite_engineering_01::ledger_dependence_exact::disjoint_evidence_ports_are_met_by_exactly_the_row_disjoint_pairs: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -3869,7 +3869,7 @@
       "id": "mechanism_composition.ledger_independence",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-contract::ledger_independence_exhaustive::declared_independence_matches_set_intersection_for_every_ordered_pair_of_sources: current scientific execution link owed"
+        "flagged: antecedent-contract::suite_engineering_01::ledger_independence_exhaustive::declared_independence_matches_set_intersection_for_every_ordered_pair_of_sources: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -3877,7 +3877,7 @@
       "id": "joint_law.ledger_overlap_and_row_pairing",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-contract::ledger_dependence_exact::the_plan_names_exactly_the_sources_that_share_rows: current scientific execution link owed"
+        "flagged: antecedent-contract::suite_engineering_01::ledger_dependence_exact::the_plan_names_exactly_the_sources_that_share_rows: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -4086,7 +4086,7 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: antecedent-validate::lib::discovery_stability_reference_tests::discovery_stability_block_bootstrap_matches_reference: current scientific execution link owed",
-        "flagged: antecedent::compiled_twins_discovery_validation::pcmci_checks_match_their_direct_validators: current scientific execution link owed"
+        "flagged: antecedent::suite_engineering_03::compiled_twins_discovery_validation::pcmci_checks_match_their_direct_validators: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -4593,7 +4593,7 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: antecedent-identify::causaleffect_transport_subset::matches_frozen_causaleffect_supported_sid_subset: current scientific execution link owed",
-        "flagged: antecedent-identify::suite_01::meta_transport_scm::four_node_meta_conformance_has_no_unchecked_obstructions: current scientific execution link owed",
+        "flagged: antecedent-identify::suite_engineering_01::meta_transport_scm::four_node_meta_conformance_has_no_unchecked_obstructions: current scientific execution link owed",
         "flagged: antecedent-identify::transport_exact_scm::four_node_branch_positives_match_latent_scm_truth: current scientific execution link owed",
         "flagged: antecedent-identify::transport_exact_scm::recursive_frontdoor_matches_independent_latent_scm_enumeration: current scientific execution link owed",
         "flagged: antecedent-identify::transport_exact_scm::three_node_selection_graphs_agree_with_full_experimental_oracle: current scientific execution link owed"
@@ -4612,9 +4612,9 @@
       "id": "transport.z_identification",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-estimate::suite_04::z_transport_c_factor_exchange::line10_exchange_takes_the_source_c_factor_with_external_parents_intervened: current scientific execution link owed",
-        "flagged: antecedent-estimate::suite_04::z_transport_sequential_exchange::recursive_formula_uses_two_source_exchange_factors_and_matches_exact_scm_truth: current scientific execution link owed",
-        "flagged: antecedent-identify::suite_01::z_transport_negative_evidence::a_source_experiment_that_controls_x_separates_the_two_models: current scientific execution link owed"
+        "flagged: antecedent-estimate::suite_engineering_02::z_transport_c_factor_exchange::line10_exchange_takes_the_source_c_factor_with_external_parents_intervened: current scientific execution link owed",
+        "flagged: antecedent-estimate::suite_engineering_02::z_transport_sequential_exchange::recursive_formula_uses_two_source_exchange_factors_and_matches_exact_scm_truth: current scientific execution link owed",
+        "flagged: antecedent-identify::suite_engineering_01::z_transport_negative_evidence::a_source_experiment_that_controls_x_separates_the_two_models: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -8422,6 +8422,10 @@
     "capability:prior.composed_named_coordinates": "flagged",
     "capability:prior.external_composition": "owed",
     "capability:prior.outcome_alpha_selection": "owed",
+    "capability:provider_callback.consumers": "owed",
+    "capability:provider_callback.law_posterior_protocol": "owed",
+    "capability:provider_callback.portable_result": "owed",
+    "capability:provider_callback.replay_policy": "owed",
     "capability:quasi.synthetic_control": "owed",
     "capability:raw_native.difference_in_differences": "owed",
     "capability:raw_native.estimate_ancova_effect": "owed",

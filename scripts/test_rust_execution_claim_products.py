@@ -63,7 +63,7 @@ class ClaimProductExecutionTests(TestCase):
 
         def changed(definition, root):
             return original(definition, root).replace(
-                "design.caller_repair_ranking", "design.identification_repair"
+                "ProgramCell::CallerRepairRanking", "ProgramCell::IdentificationRepair"
             )
 
         path = "antecedent::analysis::repair::repair_contract"

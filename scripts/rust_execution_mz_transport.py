@@ -60,7 +60,7 @@ _REPLAY = (
     (_WIRE, None, "replay_points", "2784bb7ed19dc2d75fb5b0bf3ca1bd2a182177cdff4013683e9c44eddb724d78"),
 )
 _LIVE = (
-    (_SOURCE, "PreparedMzTransport", "estimate_empirical", "b51efb3009f3de4bbde0234f5e9bfbac6c7b8c2cbe52a5b83b863bfd253abc8a"),
+    (_SOURCE, "PreparedMzTransport", "estimate_empirical", "091f234ea5717b121e8ccc25b4329120a430a8ff8006fb15b8e00924dc1262b0"),
     (_SOURCE, "PreparedMzTransport", "evaluate", "225d98e56ebc6ad98a6adea9bfe8992b4e882b2549e71e1c093f088c04727d9b"),
     (_SOURCE, None, "publication_refusal", "f705250849202d2df87d7de0778bca90caf0b3f4f086741939a4a453fecb4a7a"),
     (_STATS, None, "mz_transport_bootstrap_interval",
@@ -95,7 +95,7 @@ _ENTRIES = {
         "Independently checks the retained proof and replays every point, contrast, and stored interval",
     ),
     ("antecedent::PreparedMzTransport", "estimate"): (
-        "a24eae2ae3337021b559085a9524c31ba2897fd6a22d103b0a4d040ced47dd55", _LIVE, "computed",
+        "4117bb4ac48c8820894fdb4168f8cd636ada1dd69e51b33532f9fd9dc2a9fc0d", _LIVE, "computed",
         "Exact and counted MZ estimates admit and publish distinct Rust units, with interval credit only when reported",
     ),
     ("antecedent::MzTransportResult", "export_named"): (

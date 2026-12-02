@@ -1,7 +1,7 @@
 """Verify canonical recovery forwarding and live proposal-arrival publication."""
 
 from rust_execution_shared_publishers import (
-    _digest, _entry_contents, _has_binding, _item_contents,
+    _FAMILY_ENTER, _FAMILY_FINISH, _digest, _entry_contents, _has_binding, _item_contents,
 )
 from rust_execution_shared_readers import _bindings
 
@@ -16,16 +16,14 @@ _TRACE = "crates/antecedent/src/support/trace.rs"
 
 _BINDINGS = {
     _RECOVERY: "76bdba8aae4e4d5ec65dd4bbf6eeaa7d8c130de4528f406fb8bb2d0d3b94421f",
-    _ARRIVAL: "1f1c972fc4b4032317099999a3c5c99a113ba521663ddb5199c3b24f8b7215ce",
+    _ARRIVAL: "9f69fb1b20c554291825a14f7c94dd06cbdc195fff6c68d4ed9f36528537fc3b",
 }
 _RECOVERY_ROUTE = "unit \"recovery.chain_observation\";"
 _ARRIVAL_GATE = (
-    (_UNIT, None, "begin_publication",
-     "ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384"),
-    (_UNIT, "UnitPublication", "finish",
-     "3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8"),
+    _FAMILY_ENTER,
+    _FAMILY_FINISH,
     (_ARRIVAL, None, "arrival_publication",
-     "0d83c3bc60ab6b43ee3e13d0df398d686e85a6f53735f9993b7b8b3313435a07"),
+     "534fe1767536473b86e7d68282987eea1076109bbb67b6b4f770a86eda585572"),
     (_ARRIVAL, None, "evaluate_arrival",
      "9d6a87ab5e2e8597164c94becbc92541eaab61886c346d04c4ccba467e986b77"),
 )
@@ -68,7 +66,7 @@ _ENTRIES = {
     ),
     _ARRIVAL_PREFIX + "execute_with_limits": (
         _ARRIVAL,
-        "9aef1163d6fe0363838cc9b4d6d6d981285c995887168613e7efeb2fe2c94791",
+        "e0b63447ba4886de368b8ac98751b9189366795cd15af8ff4a98d07ed2bbcbb3",
         _ARRIVAL_GATE,
         (),
         "computed",
@@ -76,7 +74,7 @@ _ENTRIES = {
     ),
     _ARRIVAL_PREFIX + "ArrivalArtifact::produce_with_limits": (
         _ARRIVAL,
-        "1446dca02ac3cf41fd2361194318b6803c83dd89e7ff633df3d37bd6d659d67d",
+        "6897fd7099a35bd4a06452267c4939b9c40751c2c3928531c064a0e027f19c47",
         (*_ARRIVAL_GATE,
          (_ARRIVAL, "ArrivalArtifact", "digest",
           "9ac5a96228cc547ee7da37b6e038a61e44e277dad025440fc3ff8f4e7a966cf0")),

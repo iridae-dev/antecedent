@@ -94,32 +94,32 @@ _ENTRIES = {
         'The retained-data refuter selects the exact modality from the prepared study and shares the checked refits without publishing the supplied-data unit.',
     ),
     (_DATA, None, 'diagnose_data'): (
-        '967e940dad165449f0b0eae22901c0b93b403e8d6dbbf0a84639cbf24a8656de',
+        'a95b9b5414eb160f33ee13d46e6bcfd54f47eb02278c324d98f07f721b94d991',
         ('begin', 'finish', 'data_profile'),
         'The explicit table publisher admits the standalone unit and returns the diagnostic profile only after the Rust kernel succeeds.',
     ),
     (_DATA, 'antecedent::PreparedStudy', 'diagnose_data'): (
-        'd5a8dd45ac7540095b9bb93c4e9979ecdafdd9bbda35816d7a0eb8fd95e5afb0',
+        '9b46950757e30b5dc0e4bf5a95dcb3e53a94b81de81ed2a08a365e3522e881fc',
         ('begin', 'returned', 'prepared_profiles', 'data_profile', 'data_context'),
         'The prepared publisher binds query roles through neutral shared profiling and claims only a completed table-backed diagnostic.',
     ),
     (_DATA, 'antecedent::PreparedBatch', 'diagnose_data'): (
-        'bb2b1b7050e5bc8b4ee8b9327dec4dad526845d8c982e7d3c07ec2e516a7f1a6',
+        'cbafbbb5266244bb547670d12d630ce96f6a991c5664a9be14c850a72a5fb725',
         ('begin', 'returned', 'batch_profiles', 'prepared_profiles', 'data_profile', 'data_context'),
         'The batch publisher shares only compatible profiles and claims a completed ordered batch of table-backed reports without publishing member units.',
     ),
     (_STALENESS, 'antecedent::PreparedStudy', 'staleness_baseline'): (
-        '3aef6de538fc597a6e4a124ce37f5d10a7d63207549f912d74948216eea6bb79',
+        'e6325d8d8aa5d59334c2ba604313ab60deecfc2ceda1f2e3ec63e8d67f08829a',
         ('begin', 'finish', 'baseline_preparation', 'baseline_kernel'),
         'The explicit baseline publisher claims only a sealed summary built from the exact retained table and policy.',
     ),
     (_STALENESS, 'antecedent::PreparedStudy', 'staleness'): (
-        '219e69d7456c3d1c5c4e49794c2ee42162eb0fda6528e72db097a1fb921ee994',
+        '3291d9a135494679815e158ee3f8f445408c8ad61f4133277844439fd0b4f506',
         ('begin', 'finish', 'baseline_preparation', 'baseline_kernel', 'prepared_assessment', 'assessment', 'assessment_kernel'),
         'The prepared publisher compares new data against a neutral retained-table baseline and claims only the resulting assessment.',
     ),
     (_STALENESS, None, 'assess_artifact_staleness'): (
-        '6ca1e0950453417ecea38e5362af4e435f94c85758e67c51f3a729b7af456235',
+        '0366883cc79c2b8219800809fe7612a14c7defe93fed50e0ac4282e1bee6ed55',
         ('begin', 'finish', 'artifact_assessment', 'verify_artifact', 'assessment', 'assessment_kernel'),
         'The artifact publisher verifies the sealed baseline with admission held through the assessment, and claims only the completed comparison.',
     ),

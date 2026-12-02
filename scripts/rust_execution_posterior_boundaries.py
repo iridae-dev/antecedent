@@ -2,8 +2,7 @@
 
 from rust_execution_shared_publishers import (
     _FAMILY_ENTER,
-    _UNIT_BEGIN,
-    _UNIT_FINISH,
+    _FAMILY_FINISH,
     _digest,
     _entry_contents,
     _has_binding,
@@ -13,20 +12,22 @@ from rust_execution_shared_publishers import (
 _SOURCE = "crates/antecedent/src/analysis/posterior_boundaries.rs"
 _ESTIMATE = "crates/antecedent-estimate/src/trajectory_survival.rs"
 _TERMINAL = "crates/antecedent/src/analysis/supplied_terminal.rs"
+_FAMILY_UNSCOPED = (_TERMINAL, None, "enter_family_unscoped",
+                    "3a95a057a86c13ee5cb1fda85f30f8f9603f2b2fae1744a0de075c4121935372")
 _CONTRAST = (_ESTIMATE, None, "trajectory_survival_contrast",
              "e5b06ca2a52a5b7b59d760223ecf431180715acc1b66588d7a1e6ebbf0d88e40")
 _ENTRIES = {
     "trajectory_survival_contrast": (
-        "d20ebd02b2053da790664dfaddf46a4c62d1ab80c1401f938d25f9d48e443faf",
-        (_UNIT_BEGIN, _UNIT_FINISH),
+        "fc2f9e23bdb6eba7bbdfab2294c9ee640c2036a0010819abf4ae709e0b1c9fdd",
+        (_FAMILY_UNSCOPED, _FAMILY_FINISH),
         "Admits and publishes the supplied-weight product-limit regime contrast",
     ),
     "trajectory_survival_bootstrap": (
-        "d5ab5a830789c011aa5a3efdfcc5b2e60c7c6a2c6670455c1b705d22db8cf2c5",
+        "29caf84126c0919b00ab2d8f8b118f7208d7002cf21f39d627788da58ea347eb",
         (
             _FAMILY_ENTER,
             (_TERMINAL, "FamilyPublication", "returned_interval",
-             "4122ddfde5c164b6647b5bfff640fab2648072944390bd08741f28c04e987851"),
+             "82111cd492400ff77724e898aa853e107d12655c83e112a8df8f9f7ab849d5dc"),
             (_ESTIMATE, None, "trajectory_survival_bootstrap",
              "a602ea8e8abbcaeb980ce6ceb712e96339134daa22273d994905d746cd03fec2"),
             (_ESTIMATE, None, "trajectory_work_bytes",
@@ -45,10 +46,10 @@ def classify_posterior_boundaries(root, fn, definition, body):
     fingerprint, helpers, witness = _ENTRIES[fn.name]
     if (
         _digest(_entry_contents(definition, root)) == fingerprint
-        and _has_binding(root, _SOURCE, "use crate::support::unit::{SupportKey, UnitId, begin_publication};")
-        and _has_binding(root, _SOURCE, "use crate::analysis::supplied_terminal::{enter_family, rendered_question};")
-        and _has_binding(root, _SOURCE,
-                         'const TRAJECTORY_SURVIVAL_UNIT: UnitId = UnitId::new("estimate.trajectory_survival");')
+        and _has_binding(
+            root, _SOURCE,
+            "use crate::analysis::supplied_terminal::{enter_family, enter_family_unscoped, rendered_question};",
+        )
         and all(_digest(_item_contents(root, source, owner, method)) == expected
                 for source, owner, method, expected in (_CONTRAST, *helpers))
     ):

@@ -34,11 +34,11 @@ _ANALYSIS = "crates/antecedent/src/analysis/"
 _HELPERS = {
     'enter_family': (
         'crates/antecedent/src/analysis/supplied_terminal.rs', None, 'enter_family',
-        '3c432efce733a27a08609bb3139e54f8de7c8a8f35726692047a851cbf9b1b20',
+        '4e6b8ba4a20ba362e36067f22fcb187d6cb35cb25dfbc49802bd5355376c45ff',
     ),
     'FamilyPublication.finish': (
         'crates/antecedent/src/analysis/supplied_terminal.rs', 'FamilyPublication', 'finish',
-        '072cc1f4b83421a5fa07277dc65d232c66de3ce19e3906d5bf7dae4c2d095ea7',
+        'efe0ebf6bf5b6977b475e8f3da0cefb9cf8b6494512e0cf0de6ceee6cb128ae0',
     ),
     'begin_publication': (
         'crates/antecedent/src/support/unit.rs', None, 'begin_publication',
@@ -150,7 +150,7 @@ _HELPERS = {
     ),
     'admit_mechanism_selection': (
         'crates/antecedent/src/gcm.rs', None, 'admit_mechanism_selection',
-        'ca8d29582ce7c54f19238a8980631c41e903ec17ea0dc0bfd36c3ee8ec50d0c9',
+        'ef5fc937f5b84b13e50518ad3a6af20b58a838a49ef22f725569e044dc452ba7',
     ),
     'fit_gcm_internal': (
         'crates/antecedent/src/gcm.rs', None, 'fit_gcm_internal',
@@ -170,7 +170,7 @@ _HELPERS = {
     ),
     'admit_callback_publication': (
         _ANALYSIS + 'provider_callbacks.rs', None, 'admit_callback_publication',
-        '8892b10bea618f840e122cdf7602e5c4bb2fb70997b6849c9a0464051b6dcff4',
+        'b7298f51a6a092618460cc24b9a58d5a7e99070e9a308d8ae968a9de50673c7c',
     ),
     'plan_execution': (
         _ANALYSIS + 'provider_callbacks.rs', 'CallbackSession', 'plan_execution',
@@ -182,7 +182,7 @@ _HELPERS = {
     ),
     'CallbackSession.execute': (
         _ANALYSIS + 'provider_callbacks.rs', 'CallbackSession', 'execute',
-        'e59e10fd70bf16b705f6f9cc31f78041d50d3fa983ed6c4edb67b22612cafc98',
+        'c83e4da4d3ec32b6a61cf1e3904963ca3ca899371998c3523e342cc5e8803f76',
     ),
     'check_callback_connection': (
         _ANALYSIS + 'provider_callbacks.rs', None, 'check_callback_connection',
@@ -245,14 +245,14 @@ _ENTRIES = {
         'unit admits and returns its own successful computation.',
     ),
     (_ANALYSIS + 'evidence_ledger.rs', 'antecedent::EvidenceLedgerSession', 'pool_gaussian_studies'): (
-        'de4c5f2f6913e001474a9d3165b0eb02c324748662712b00893282bbff4e9380',
-        ('begin_publication', 'finish', 'combine_numeric'),
+        'd106ce03bcc08ce947a533896ae3666dc4522202c167d36074fdf06797cd7876',
+        ('enter_family', 'FamilyPublication.finish', 'combine_numeric'),
         'computed',
         'Equal-study Gaussian point pooling uses its own Rust owner; only the admitted and '
         'committed numeric combination returns.',
     ),
     (_ANALYSIS + 'propagation_chain_decision.rs', 'antecedent::analysis::ChainDecisionPlan', 'execute'): (
-        '1644c604866a72bd07c3b3aa8e71b43eac4b34ff4aa2fed10360bf67f385901a',
+        '46cddbe353060ddb3e54bec54b0508bbe8eb068c70780f0a87ac14cd2f832db5',
         ('begin_publication', 'finish', 'admit_chain_dependency',
          'ChainDecisionPlan.execute_within_program', 'ChainDecisionPlan.score_chain'),
         'computed',
@@ -260,7 +260,7 @@ _ENTRIES = {
         'distinct decision publisher returns only after its own scoring succeeds.',
     ),
     (_ANALYSIS + 'propagation_chain_robust_decision.rs', 'antecedent::analysis::ChainRobustDecisionPlan', 'execute'): (
-        '6c5cce67ebecc79795e14636a949f494dfc8e3f8f9a5e9573315612b7f99247a',
+        '3044e76baf9f170cf0e295e30d3be0a314bd6568755df2070b60af0d07bd200e',
         ('begin_publication', 'finish', 'admit_chain_dependency',
          'ChainRobustDecisionPlan.execute_within_program', 'ChainRobustDecisionPlan.score_chain'),
         'computed',
@@ -297,7 +297,7 @@ _ENTRIES = {
         'sealing succeeds.',
     ),
     (_ANALYSIS + 'design_ranking.rs', None, 'evaluate_for_study'): (
-        '215dedea793e37788080be67f9503e1cb91970cf71dedff8ea050426c724c824',
+        'd460db13e0cf7d2582574f85885c8543f6c91a2419c74536b64e34219b0fd424',
         ('begin_publication', 'finish', 'capture', 'seal_prepared', 'CompiledEvsiProgram.execute'),
         'computed',
         'The ranking artifact owner gates the ranking and verifies the compiled EVSI identity. '
@@ -336,7 +336,7 @@ _ENTRIES = {
         'comparison.',
     ),
     ('crates/antecedent/src/gcm.rs', None, 'fit_gcm'): (
-        '09de055dd84dcc6669cf40397d9a6f1eb65166e1871a445695ea185aea624554',
+        'f25675c1522f7ecee1237caac271b588ce6d36e8261cc23be831be8d6c87169b',
         ('admit_mechanism_selection', 'begin_publication', 'finish', 'fit_gcm_internal',
          'fit_with_registry'),
         'computed',
@@ -344,7 +344,7 @@ _ENTRIES = {
         'standard registry. Internal fits call neutral computation.',
     ),
     ('crates/antecedent/src/gcm.rs', None, 'fit_gcm_counterfactual'): (
-        '94b960d2713088eab0832444f2786b364aee4ff30b670ea237954ca6f0a63086',
+        '0f22ebab5462fd3402ce06447afaf6222c0a5dfc2af2829a8b0e78eea4aac7bb',
         ('admit_mechanism_selection', 'begin_publication', 'finish',
          'fit_gcm_counterfactual_internal', 'fit_with_registry'),
         'computed',
@@ -352,28 +352,28 @@ _ENTRIES = {
         'heterogeneity-capable registry. Internal fits call neutral computation.',
     ),
     ('crates/antecedent/src/gcm.rs', None, 'fit_gcm_with'): (
-        'dc81f8e9ef30ae2d71369675c35a65827a76cc391bd1db552de4f8cd07f56969',
+        '95b1fb99770fd023153fbaa93e306c819e85e86fe95ff19c2f2c46abe7ec4e7a',
         ('admit_mechanism_selection', 'begin_publication', 'finish', 'fit_gcm_with_internal'),
         'computed',
         'The public fit publishes its own selected mechanism record after all nodes fit using the '
         'declared registry and validation split. Internal fits call neutral computation.',
     ),
     ('crates/antecedent/src/gcm.rs', None, 'fit_gcm_polled'): (
-        'f9faeaa5c329391e86333a5d3e564b49eb3940aafc83705679304ae9ac467db0',
+        'b4c5f8b1ae5b4cb99914dd9861d8e0fc60392ba2b0553d7d97c22450a9843baa',
         ('admit_mechanism_selection', 'begin_publication', 'finish'),
         'computed',
         'The public fit publishes its own selected mechanism record after all nodes fit using the '
         'declared or default registry with cancellation. Internal fits call neutral computation.',
     ),
     (_ANALYSIS + 'provider_callbacks.rs', 'antecedent::analysis::CallbackSession', 'execute'): (
-        'e59e10fd70bf16b705f6f9cc31f78041d50d3fa983ed6c4edb67b22612cafc98',
+        'c83e4da4d3ec32b6a61cf1e3904963ca3ca899371998c3523e342cc5e8803f76',
         ('begin_publication', 'admit_callback_publication', 'plan_execution', 'invoke_and_accept'),
         'computed',
         'Only the checked native callback protocol or exact identity-bound reuse policy can earn '
         "a receipt. The provider's returned quantities retain external standing.",
     ),
     (_ANALYSIS + 'provider_callbacks.rs', 'antecedent::analysis::CallbackSession', 'execute_for_consumer'): (
-        '5cd0b6601e2d14d326fed52bd3be3ac58a4673367598a2d00ba1995f7da4f7a8',
+        'bb8727dc66e30ab0575ebb7dc2c11ff0bf76a68b1aa110efc3c31fd5359a8f5e',
         ('begin_publication', 'capture', 'admit_callback_publication', 'CallbackSession.execute',
          'check_callback_connection'),
         'computed',
@@ -381,7 +381,7 @@ _ENTRIES = {
         'connection and accepted external result.',
     ),
     (_ANALYSIS + 'provider_callbacks.rs', 'antecedent::analysis::CallbackSession', 'resume'): (
-        'c7d91e8d8d5cd6491de82e18a3402f2089a05f6f9efce2b6d02ceb25d10f6c79',
+        'b50b6e275d84dde32f17c2a0fd4f3dcccc72e59302693afe261aa19d569b7151',
         ('begin_publication', 'capture', 'admit_callback_publication', 'CallbackSession.execute'),
         'consumer',
         'The checked portable protocol validates the entire artifact and requires the actual '
@@ -412,8 +412,8 @@ _ENTRIES = {
         'retained outcome is verified.',
     ),
     (_ANALYSIS + 'sample_split_effect.rs', None, 'estimate_effect_on_split'): (
-        '541ca0ce1641afb14debffce07da2f9e8d961d8b6611f11f71a6cad9b03ab437',
-        ('begin_publication', 'finish', 'table_roles', 'split_effect.run'),
+        'a7c005d3f257f224d98aa1bf862614a66ebc10e9031676ddd8b5ef30622f8325',
+        ('enter_family', 'FamilyPublication.finish', 'table_roles', 'split_effect.run'),
         'computed',
         'The resolved split-effect fit and source bytes are returned only by their exact admitted '
         'Rust unit.',

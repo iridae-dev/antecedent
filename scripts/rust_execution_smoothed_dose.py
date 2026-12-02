@@ -1,8 +1,8 @@
 """Prove smoothed-dose preparation, publication and historical replay."""
 
 from rust_execution_shared_publishers import (
-    _UNIT_BEGIN,
-    _UNIT_FINISH,
+    _FAMILY_ENTER,
+    _FAMILY_FINISH,
     _digest,
     _entry_contents,
     _has_binding,
@@ -15,21 +15,21 @@ _LEARNERS = "crates/antecedent/src/analysis/compiled_smoothed_dose_learners.rs"
 _ESTIMATE = "crates/antecedent-estimate/src/smoothed_dose.rs"
 _POINT = "crates/antecedent-io/src/smoothed_dose_artifact.rs"
 _POSTERIOR = "crates/antecedent-io/src/smoothed_dose_posterior_artifact.rs"
-_SUPPORT = "crates/antecedent/src/support/unit.rs"
+_TERMINAL = "crates/antecedent/src/analysis/supplied_terminal.rs"
 _OWNER = "antecedent::PreparedSmoothedDose"
 
-_RETURNED = (_SUPPORT, "UnitPublication", "returned",
-             "2e87295e29434cd0074ffbbde7eaf65ad66aee01e7120f2725ceff5cb5a5ce21")
-_INTERVAL_RETURNED = (_SUPPORT, "UnitPublication", "returned_interval",
-                      "ec4296cbb05443a4b6096888d5f7efe220b7f03def0ad9126cd0c1a6a46bd9ed")
+_RETURNED = (_TERMINAL, "FamilyPublication", "returned",
+             "b64a6594b8953836472086b30fa98459176f02939aeed35a10f3669d7a08dec7")
+_INTERVAL_RETURNED = (_TERMINAL, "FamilyPublication", "returned_interval",
+                      "82111cd492400ff77724e898aa853e107d12655c83e112a8df8f9f7ab849d5dc")
 _POINT_KERNEL = (_ESTIMATE, None, "estimate_smoothed_dose",
                  "72b331442c15b7493c1216bc547d8f72d21dacd93c685383c76de755ec68bcc9")
 _DOSE_GATE = (_SOURCE, "PreparedSmoothedDose", "publish_dose",
-              "291cca709b614914d9a119f0bea3a27145ae49ee900e0b518a9198f8911d5764")
+              "f25ef30d7ffdecf2b65729a97d946b93118e9b86ac05a30f7afd6e929d03aaf6")
 _POSTERIOR_CHAIN = (
     _INTERVAL_RETURNED,
     (_SOURCE, "PreparedSmoothedDose", "publish_posterior",
-     "5bb420e4771936d3795ef581b08066237e2992d981b7a292b0588a58dfe1b074"),
+     "5a6cd6674e7c3a1f61180bff53dc3b0718ac0f0f5963ccac10a8dbd667cba6df"),
     (_POSTERIOR, "SmoothedDosePosteriorArtifactWire", "checked",
      "afc5a22e24b6066c91c9f88d618ed562661c420afb4fab78905839ba0f06093b"),
     (_POSTERIOR, "SmoothedDosePosteriorArtifactWire", "checked_with_context",
@@ -46,7 +46,7 @@ _PUBLICATIONS = {
         "0dff690681f8602a50619635b353d845b279033310b01027fdfdc0f95557433a",
         "DOSE_RESPONSE_UNIT",
         (
-            _DOSE_GATE, _UNIT_FINISH, _INTERVAL_RETURNED, _POINT_KERNEL,
+            _DOSE_GATE, _FAMILY_FINISH, _INTERVAL_RETURNED, _POINT_KERNEL,
             (_SOURCE, "PreparedSmoothedDose", "estimate_point",
              "485577eea266e9ede3e12c95c3fe609dc1ee2a7112a65333cca8c7e99382b8be"),
             (_POINT, "SmoothedDoseArtifactWire", "checked",
@@ -58,7 +58,7 @@ _PUBLICATIONS = {
         "dad6432b9bf194b8e5d16eae50695aac8033afd7116ee6da247fe78dd1810c08",
         "DOSE_RESPONSE_UNIT",
         (
-            _DOSE_GATE, _UNIT_FINISH, _INTERVAL_RETURNED, _POINT_KERNEL,
+            _DOSE_GATE, _FAMILY_FINISH, _INTERVAL_RETURNED, _POINT_KERNEL,
             (_SOURCE, "PreparedSmoothedDose", "estimate_interval",
              "fabfd0cd4d9fee541e880a6cacac2e6bc9f89a5f6d52b782cacf93499d24cb9a"),
             (_ESTIMATE, None, "smoothed_dose_interval_internal",
@@ -70,13 +70,13 @@ _PUBLICATIONS = {
     ),
     "posterior_with_context": (
         "39256a6e9ab5e7812c692a390e47added609e9e9387707f1114a149a691c89cc",
-        "DOSE_OUTCOME_POSTERIOR_UNIT",
+        None,
         _POSTERIOR_CHAIN,
         "Gates the model-based outcome posterior and publishes its checked joint draw quantiles",
     ),
     "posterior": (
         "c1253d77c9b1fc443be964f2ba4a24bead40f485214e0ceff24bb0a4044bf1ca",
-        "DOSE_OUTCOME_POSTERIOR_UNIT",
+        None,
         _POSTERIOR_CHAIN,
         "Gates and publishes the same checked outcome posterior under the native workspace cap",
     ),
@@ -85,15 +85,15 @@ _PUBLICATIONS = {
 
 def _publication(root, definition, name):
     fingerprint, constant, helpers, witness = _PUBLICATIONS[name]
-    unit = ("transport.smoothed_dose_response" if constant == "DOSE_RESPONSE_UNIT"
-            else "transport.smoothed_dose_response.outcome_posterior")
-    binding = f'const {constant}: UnitId = UnitId::new("{unit}");'
+    bindings = ["use crate::support::unit::UnitId;",
+                "use crate::analysis::supplied_terminal::{enter_family, enter_family_unscoped, rendered_question};"]
+    if constant is not None:
+        bindings.append(f'const {constant}: UnitId = UnitId::new("transport.smoothed_dose_response");')
     if (
         _digest(_entry_contents(definition, root)) == fingerprint
-        and _has_binding(root, _SOURCE, binding)
-        and _has_binding(root, _SOURCE, "use crate::support::unit::{SupportKey, UnitId, UnitRef, begin_publication};")
+        and all(_has_binding(root, _SOURCE, binding) for binding in bindings)
         and all(_digest(_item_contents(root, source, owner, method)) == expected
-                for source, owner, method, expected in (_UNIT_BEGIN, _RETURNED, *helpers))
+                for source, owner, method, expected in (_FAMILY_ENTER, _RETURNED, *helpers))
     ):
         return dict(disposition="computed", source=_SOURCE, witness=witness)
     return None

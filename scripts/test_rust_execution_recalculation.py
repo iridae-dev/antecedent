@@ -50,7 +50,7 @@ class RecalculationExecutionTests(unittest.TestCase):
         self.assertEqual(classify(ROOT, source, execute)["disposition"], "computed")
         self.assertEqual(classify(ROOT, source, replay)["disposition"], "consumer")
         for name, before, after in (
-            (execute, "recalculation.temporal", "recalculation.receipt"),
+            (execute, "ProgramCell::RecalculationTemporal", "ProgramCell::RecalculationComposite"),
             (execute, "publication.finish", "drop(publication); Ok"),
             (replay, "execute_temporal(", "execute_temporal_with_receipt("),
             (replay, "!wire.matches_reports", "wire.matches_reports"),
@@ -76,7 +76,7 @@ class RecalculationExecutionTests(unittest.TestCase):
         source, name, owner = "recalc_dr.rs", "predict", "DrSession"
         self.assertEqual(classify(ROOT, source, name, owner=owner)["disposition"], "computed")
         for before, after in (
-            ("recalculation.doubly_robust", "recalculation.temporal"),
+            ("ProgramCell::RecalculationDoublyRobust", "ProgramCell::RecalculationTemporal"),
             ("publication.finish(predicted)", "predicted"),
         ):
             with self.subTest(before=before):

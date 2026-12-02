@@ -78,8 +78,9 @@ class SmoothedDoseExecutionTests(unittest.TestCase):
         def modified(root, source, owner, name):
             contents = original(root, source, owner, name)
             if name == "publish_posterior":
-                self.assertIn("DOSE_OUTCOME_POSTERIOR_UNIT", contents)
-                return contents.replace("DOSE_OUTCOME_POSTERIOR_UNIT", "DOSE_RESPONSE_UNIT")
+                self.assertIn("ProgramCell::SmoothedDoseOutcomePosterior", contents)
+                return contents.replace("ProgramCell::SmoothedDoseOutcomePosterior",
+                                        "ProgramCell::SmoothedDoseResponse")
             return contents
 
         with patch.object(dose, "_item_contents", side_effect=modified):
@@ -91,9 +92,9 @@ class SmoothedDoseExecutionTests(unittest.TestCase):
         def modified(root, source, owner, name):
             contents = original(root, source, owner, name)
             if name == "publish_dose":
-                self.assertIn("transport.smoothed_dose_response.clustered", contents)
-                return contents.replace('UnitId::new("transport.smoothed_dose_response.clustered")',
-                                        "DOSE_RESPONSE_UNIT")
+                self.assertIn("ProgramCell::SmoothedDoseClustered", contents)
+                return contents.replace("ProgramCell::SmoothedDoseClustered",
+                                        "ProgramCell::SmoothedDoseResponse")
             return contents
 
         with patch.object(dose, "_item_contents", side_effect=modified):

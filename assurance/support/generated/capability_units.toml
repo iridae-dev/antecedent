@@ -24,6 +24,11 @@ raw_products = [
   "raw_native.randomized_survival_ipcw",
 ]
 units = [
+  "adaptive_inference.adaptive_weighting",
+  "adaptive_inference.anytime_valid_sequence",
+  "adaptive_inference.bayesian_posterior",
+  "adaptive_inference.decision_theoretic_stopping",
+  "adaptive_inference.group_sequential",
   "adaptive_inference.participant_family",
   "adaptive_inference.procedure_anytime_exclusion",
   "adaptive_inference.procedure_bayesian_martingale_gap",
@@ -32,54 +37,119 @@ units = [
   "adaptive_inference.procedure_ordered_p_value",
   "adaptive_inference.procedure_repeated_measures",
   "adaptive_inference.procedure_weighting_simulation",
+  "adaptive_inference.repeated_measures_weighting",
   "adaptive_inference.unsupported_guarantees",
   "association.conjugate_count_posterior",
+  "attribution.mechanism_change_detection",
+  "attribution.unit_change",
   "categorical_treatment.compiled_candidate",
+  "choice_inference.hierarchical_posterior",
+  "choice_inference.hierarchical_stopping",
+  "choice_inference.hierarchical_study_ranking",
   "choice_inference.interval_candidates",
+  "choice_inference.operating_characteristics",
+  "choice_inference.pooled_posterior",
+  "choice_inference.pooled_stopping",
+  "choice_inference.pooled_study_ranking",
+  "cohort_decision.declared_shift",
   "cohort_decision.interval",
   "cohort_decision.mean_contrast",
   "composition.boundary",
   "composition.bundle",
+  "composition.chain_decision",
+  "composition.chain_robust_decision",
+  "composition.checked_study_claim",
+  "composition.flagship_mixed",
+  "composition.flagship_period_update",
+  "composition.flagship_prior_update",
+  "composition.flagship_utility_update",
+  "composition.language_parity",
+  "composition.multi_source",
+  "composition.native_response_claims",
   "composition.propagation_chain",
+  "composition.rollout_state",
   "composition.sampling_assumption_union",
   "composition.sampling_assumption_union.panel_block",
   "composition.sampling_assumption_union.stratified_cluster",
   "composition.sampling_assumption_union.stratified_moving_block",
+  "composition.source_evidence",
+  "composition.verifiers",
   "counterfactual.admg_exact_evaluation",
   "counterfactual.dag_edge_effect",
+  "counterfactual.gcm_contrast_set",
   "counterfactual.temporal_fixed_population",
   "counterfactual.transport_general",
   "counterfactual.transport_sampled",
   "counterfactual.transport_sampled_interval",
   "counterfactual.transported_additive",
   "cross_world_execution.finite_markovian_scm",
+  "cross_world_execution.sampled_and_interval_readings",
+  "cross_world_execution.temporal_selective",
+  "cross_world_execution.whole_path_spread",
   "cyclic.action_world_decisions",
   "cyclic.component_posterior_decisions",
   "cyclic.external_mechanisms",
   "cyclic.general_systems",
+  "data.diagnostics",
+  "data.diagnostics_batch",
+  "data.diagnostics_prepared",
+  "data.file_weighted_gaussian",
   "decision.compiled_joint_scenarios",
   "decision.contract",
+  "decision.experimental_margin.interval_candidates",
   "decision.finite_action_inverse",
+  "decision.finite_action_inverse.bayesian",
   "decision.functional_inverse",
+  "decision.functional_inverse.bayesian",
   "decision.functionals",
+  "decision.functionals.bayesian",
+  "decision.robust_verdicts",
+  "decision.scenario_claims",
   "decision.sensitivity_composition",
+  "decision.structural_policy",
   "decision.structural_robustness",
   "decision.transported_source",
+  "decision_evidence.adaptive_regime",
+  "decision_evidence.cluster",
+  "decision_evidence.excursion",
+  "decision_evidence.excursion_panel_bridge",
+  "decision_evidence.joint_excursion_panel_bridge",
+  "decision_evidence.matched_pairs",
+  "decision_evidence.static_regime",
+  "decision_evidence.static_regime_bootstrap",
+  "decision_evidence.switchback",
   "decision_reliability.derived_numerical_interval",
+  "decision_reliability.optimality_confidence_set",
+  "decision_reliability.ranking_probability_interval",
   "decision_reliability.ranking_statement",
   "decision_reliability.sampled_decision",
+  "decision_reliability.selection_aware_evaluation",
+  "decision_reliability.selection_corrected_interval",
   "design.adaptive_policy_search",
+  "design.caller_repair_ranking",
+  "design.conditional_study_ranking",
+  "design.contract_bound_ranking",
   "design.evidence_obligations",
+  "design.evidence_plan",
   "design.evsi",
   "design.experiment_planning",
+  "design.external_signal",
+  "design.fallback_evidence_needs",
   "design.identification_repair",
   "design.integrated_schedule_decision",
   "design.objective_ranking",
   "design.prior_signal_planning",
+  "design.proposal_arrival",
+  "design.proposal_receipt",
+  "design.ranking_artifact",
+  "design.repair_bound_ranking",
+  "design.repair_search_receipt",
   "design.structure_identification",
+  "design.study_candidate",
   "design.study_planning",
   "discovery.learned_rpcmci_replay",
   "discovery.per_population",
+  "discovery.pooled_imputation_posterior",
   "discovery.sample_split_analysis",
   "discovery.sample_split_analysis_effect_cluster",
   "discovery.sample_split_analysis_effect_hc1",
@@ -87,20 +157,72 @@ units = [
   "discovery.sample_split_effect",
   "discovery.sample_split_parent_set_effect",
   "discovery.structure_posterior",
+  "distribution.aligned_joint_draws",
+  "distribution.joint_alignment",
+  "distribution.mapped_posterior_transfer",
+  "distribution.meanings",
+  "estimate.batch_joint_family",
+  "estimate.batch_retarget_covariance",
+  "estimate.batch_retarget_covariance.bayesian",
+  "estimate.categorical_treatment",
+  "estimate.categorical_treatment.bayesian",
+  "estimate.clustered_dml_aipw",
+  "estimate.clustered_dml_aipw.bayesian",
+  "estimate.compact_runtime_export",
   "estimate.descriptive_comparison",
+  "estimate.dml_score_covariance",
   "estimate.dose_grid_bias_aware",
+  "estimate.dose_grid_functional",
+  "estimate.dose_grid_functional.bayesian",
+  "estimate.dose_grid_posterior",
+  "estimate.factorized_joint_cells",
+  "estimate.finite_discrete_contrast",
+  "estimate.generalized_propensity_aipw",
+  "estimate.graph_selection_per_imputation",
   "estimate.joint_cells_caller_learners",
+  "estimate.latent_class_effects",
+  "estimate.latent_class_effects.bayesian",
   "estimate.latent_soft_intervention",
   "estimate.matched_case_control_odds_ratio",
+  "estimate.nonlinear_mediation",
+  "estimate.nonlinear_mediation.bayesian",
   "estimate.observational_policy_value",
   "estimate.observational_policy_value.subsampling",
+  "estimate.observational_survival_effect",
+  "estimate.outcome_nuisance_prior",
+  "estimate.penalized_propensity_aipw",
+  "estimate.penalized_propensity_aipw.bayesian",
+  "estimate.preflight_rank_drop",
+  "estimate.quadratic_dose",
+  "estimate.quadratic_dose.bayesian",
+  "estimate.randomized_missing_outcomes",
+  "estimate.randomized_quantile",
+  "estimate.recipe_logistic_standardization",
+  "estimate.response_gam_derivative",
+  "estimate.sampling_weights",
   "estimate.temporal_linear_prediction",
+  "estimate.tier_diagnostics",
+  "estimate.trajectory_survival",
+  "estimate.vector_treatment",
+  "estimate.vector_treatment.bayesian",
+  "estimate.weighted_target_effect",
+  "evidence_ledger.dependence_range",
+  "evidence_ledger.equal_study_gaussian",
+  "evidence_ledger.hierarchical_borrowing",
+  "evidence_ledger.pooled_interval",
+  "evidence_ledger.random_effects",
+  "evidence_ledger.statistical_pooling",
+  "forecast.event_count_interval",
   "forecast.event_process",
   "forecast.hawkes_excitation",
   "forecast.hawkes_parameter_bridge",
   "forecast.marked_event_process",
   "gcm.attribute.mechanism_refit",
+  "gcm.attribution.intrinsic_influence",
   "gcm.model.graph_falsification",
+  "gcm.model.mechanism_selection",
+  "gcm.prepared_policy_value",
+  "gcm.root_cause_ranking",
   "gcm.simulate.mechanism_refit",
   "graph_imputation.compiled_candidate",
   "graph_imputation.compiled_decision",
@@ -115,6 +237,8 @@ units = [
   "inverse.transported_forward_source",
   "joint_law.aligned_nonlinear_functional",
   "joint_law.composed_exceedance",
+  "joint_law.composed_interval",
+  "joint_law.composed_interval_check",
   "joint_law.composed_spread_aligned_functional",
   "joint_law.composed_spread_linear",
   "joint_law.composed_spread_transported",
@@ -123,24 +247,46 @@ units = [
   "joint_law.linear_moment_propagation",
   "joint_law.transported_composition",
   "joint_response.interval_readings",
+  "measurement.binary_misclassification",
+  "measurement.classical_continuous_error",
+  "measurement.continuous_outcome_error",
+  "measurement.continuous_regression_calibration",
+  "measurement.continuous_simex",
   "measurement.detection_dependent_prevalence",
   "measurement.exposure_misclassification",
+  "measurement.external_latent_posterior",
   "measurement.measured_exposure_effect",
+  "measurement.measured_exposure_structure_effect",
   "measurement.model_contract",
+  "measurement.probabilistic_categorical",
   "measurement.repeat_codings_latent_class",
+  "measurement.repeated_measurements",
   "measurement.soft_exposure",
+  "mechanism_composition.acyclic_joint_model",
   "mnar_fixed_shift.compiled_candidate",
   "model.discretized_linear_gaussian_scm",
   "observation_query.calibrated_probability",
   "observation_query.evidence_requirement",
   "observation_query.finite_law_conditioning",
   "observation_query.posterior_update",
+  "predictive_assessment.calibration_diagnostics",
+  "predictive_assessment.distribution_drift",
+  "predictive_assessment.proper_scores",
+  "predictive_assessment.score_differences",
+  "predictive_assessment.score_interval",
+  "predictive_assessment.sealed_report",
   "preference_decision.certified",
   "preference_decision.exact",
   "preference_learning.choice_model",
   "preference_learning.compatible_set",
   "prior.composed_named_coordinates",
   "prior.external_composition",
+  "prior.outcome_alpha_selection",
+  "provider_callback.consumers",
+  "provider_callback.law_posterior_protocol",
+  "provider_callback.portable_result",
+  "provider_callback.replay_policy",
+  "quasi.synthetic_control",
   "raw_native.difference_in_differences",
   "raw_native.estimate_ancova_effect",
   "raw_native.estimate_cuped_effect",
@@ -156,20 +302,70 @@ units = [
   "raw_native.group_time_att",
   "raw_native.randomized_cumulative_incidence_ipcw",
   "raw_native.randomized_survival_ipcw",
+  "recalculation.adjusted",
+  "recalculation.bayesian",
+  "recalculation.composite",
+  "recalculation.design_specific",
+  "recalculation.doubly_robust",
+  "recalculation.frozen_scores",
+  "recalculation.frozen_scores_artifact",
+  "recalculation.joint_bayesian_candidate",
+  "recalculation.prepared_adjusted",
+  "recalculation.prepared_score_retarget",
+  "recalculation.selective",
+  "recalculation.static_response",
+  "recalculation.temporal",
   "recovery.binary_observation",
+  "recovery.binary_observation.bayesian",
   "recovery.chain_observation",
+  "recovery.chain_observation.bayesian",
   "recovery.sampled_observation",
+  "response.joint_linear_worlds",
   "scientific_bridge.distribution_bridges",
+  "scientific_bridge.interval",
   "scientific_bridge.typed_bridges",
+  "sensitivity.fixed_graph.conditional_mechanism",
+  "sensitivity.fixed_graph.outcome_kernel",
+  "sensitivity.fixed_graph.root_mechanism",
+  "sensitivity.fixed_graph.treatment_level_kernel",
   "sensitivity.joint_mechanism",
   "sensitivity.joint_uncertainty",
   "sensitivity.longitudinal_joint",
+  "sensitivity.marginal_structural_model",
+  "sensitivity.marginal_structural_model.bayesian",
   "sensitivity.matched_hidden_bias",
+  "sensitivity.mechanism_discrepancy",
+  "sensitivity.mechanism_discrepancy.bayesian",
+  "sensitivity.missing_outcome_departure",
+  "sensitivity.retained_empirical_msm",
+  "sensitivity.retained_evalue",
+  "sensitivity.retained_evalue_posterior",
+  "sensitivity.retained_mediation_component_evalue",
+  "sensitivity.retained_mediation_component_evalue_posterior",
+  "sensitivity.retained_mediation_component_ovb",
+  "sensitivity.retained_mediation_component_ovb_posterior",
+  "sensitivity.retained_mediation_correlation",
+  "sensitivity.retained_mediation_correlation_posterior",
+  "sensitivity.retained_mediation_path_ovb",
+  "sensitivity.retained_msm_parameters_evalue",
+  "sensitivity.retained_msm_parameters_evalue_posterior",
+  "sensitivity.retained_msm_parameters_ovb",
+  "sensitivity.retained_msm_parameters_ovb_posterior",
+  "sensitivity.retained_msm_parameters_refit_ovb",
+  "sensitivity.retained_omitted_variable_bias",
+  "sensitivity.retained_omitted_variable_bias_posterior",
   "sensitivity.supplied_estimate_evalue",
   "sequential_evaluation.policy_evaluation",
   "temporal.dependent_interval",
+  "temporal.effect_constancy",
+  "temporal.effect_constancy.bayesian",
+  "temporal.effect_constancy_consumers",
+  "temporal.new_period_refresh.bayesian",
+  "temporal.uncertain_initial_state",
+  "temporal.uncertain_initial_state.bayesian",
   "transport.adaptive_trial_source",
   "transport.admg_conditional",
+  "transport.admg_conditional.bayesian",
   "transport.assumption_range",
   "transport.augmented_response_grid",
   "transport.bridge_decision",
@@ -180,18 +376,51 @@ units = [
   "transport.classical_identification",
   "transport.covariate_shift_cohort_effect",
   "transport.cpdag_class_envelope",
+  "transport.cpdag_completion",
+  "transport.discovered_static_estimate",
+  "transport.discovered_temporal_estimate",
+  "transport.discovered_trial_compatible_estimate",
+  "transport.discovered_trial_confidence_set",
+  "transport.exact_law",
   "transport.finite_scenario_envelope",
   "transport.fitted_linear_gaussian_mechanism",
+  "transport.fitted_mechanism_query",
+  "transport.grid_empirical",
+  "transport.grid_exact",
   "transport.joint_bayesian",
   "transport.joint_transport_decision",
+  "transport.learned_continuous_trial",
+  "transport.learned_continuous_trial.analytic_interval",
+  "transport.learned_continuous_trial.bayesian",
+  "transport.learned_continuous_trial.bootstrap_interval",
   "transport.learned_joint",
+  "transport.learned_trial_aipw.bootstrap",
+  "transport.learned_trial_aipw.point",
   "transport.measurement_model",
+  "transport.mixed_source_point",
   "transport.multi_source_limited_experiment",
+  "transport.multi_source_limited_experiment.bayesian",
+  "transport.mz_empirical",
+  "transport.mz_exact_point",
   "transport.period_shift_policy",
   "transport.policy_evaluation",
+  "transport.scenario_invariance",
   "transport.shared_scenario_covariance",
+  "transport.shared_scenario_covariance.bayesian",
   "transport.single_source_z_transport",
   "transport.smoothed_dose_caller_learners",
+  "transport.smoothed_dose_response",
+  "transport.smoothed_dose_response.bayesian",
+  "transport.smoothed_dose_response.clustered",
+  "transport.smoothed_dose_response.clustered_weighted",
+  "transport.smoothed_dose_response.outcome_posterior",
+  "transport.smoothed_dose_response.serial",
+  "transport.smoothed_dose_response.serial_weighted",
+  "transport.smoothed_dose_response.weighted",
+  "transport.statistical_empirical_support_posterior",
+  "transport.statistical_learned_categorical",
+  "transport.statistical_plugin",
+  "transport.statistical_state_space_posterior",
   "transport.surrogate_bridge_premise",
   "transport.synthesis_borrowing",
   "transport.synthesis_pooling",
@@ -201,6 +430,8 @@ units = [
   "transport.temporal_path_specific",
   "transport.trial_aipw_caller_learners",
   "transport.trial_ipw_decision",
+  "transport.two_step_temporal",
+  "transport.two_step_temporal.bayesian",
   "transport.typed_mechanism_composition",
   "transport.typed_mechanism_fit",
   "transport.typed_mechanism_interval",
@@ -208,54 +439,114 @@ units = [
   "transport.typed_mechanism_refit",
   "transport.typed_mechanism_uncertainty",
   "transport.z_identification",
+  "transport.z_transport.independent_components",
+  "transport.z_transport.intervention_factorized_components",
   "validate.discovery_stability",
+  "validate.staleness_artifact",
+  "validate.staleness_baseline",
+  "validate.staleness_prepared",
+  "validate.target_refutation",
+  "validate.target_refutation_retained",
 ]
 
 [routes]
 AdaptiveAnytimeExclusion = "adaptive_inference.procedure_anytime_exclusion"
 AdaptiveBayesianMartingaleGap = "adaptive_inference.procedure_bayesian_martingale_gap"
 AdaptiveDecisionReport = "adaptive_inference.procedure_decision_report"
+AdaptiveLiveBayesianPosterior = "adaptive_inference.bayesian_posterior"
+AdaptiveLiveConfidenceSequence = "adaptive_inference.anytime_valid_sequence"
+AdaptiveLiveGroupSequential = "adaptive_inference.group_sequential"
+AdaptiveLiveRepeatedMeasuresWeighting = "adaptive_inference.repeated_measures_weighting"
+AdaptiveLiveStopping = "adaptive_inference.decision_theoretic_stopping"
+AdaptiveLiveWeighting = "adaptive_inference.adaptive_weighting"
 AdaptiveOrderedPValue = "adaptive_inference.procedure_ordered_p_value"
 AdaptiveParticipantProcedure = "adaptive_inference.participant_family"
 AdaptivePolicySearch = "design.adaptive_policy_search"
 AdaptiveProcedureLaw = "adaptive_inference.procedure_law"
+AdaptiveRegimeEvidence = "decision_evidence.adaptive_regime"
 AdaptiveRepeatedMeasures = "adaptive_inference.procedure_repeated_measures"
 AdaptiveResultInterval = "adaptive_inference.unsupported_guarantees"
 AdaptiveTrialTransport = "transport.adaptive_trial_source"
 AdaptiveWeightingSimulation = "adaptive_inference.procedure_weighting_simulation"
+AdmgConditionalBayesian = "transport.admg_conditional.bayesian"
+AdmgConditionalTransport = "transport.admg_conditional"
 AdmgConditionalTransportIdentification = "transport.admg_conditional"
+AlignedDrawMoments = "distribution.aligned_joint_draws"
+ArtifactStalenessReport = "validate.staleness_artifact"
 AssessedBridgePosteriorDecision = "transport.bridge_decision.posterior"
 AssessedBridgePosteriorNodeDecisionBundleRecomputation = "composition.bundle"
 AssessedBridgeRobustDecision = "transport.bridge_decision.robust"
 AssessedBridgeTransportDecision = "transport.bridge_decision.assessed"
+BatchDataDiagnostics = "data.diagnostics_batch"
+BatchJointFamilyInference = "estimate.batch_joint_family"
+BatchRetargetCovariance = "estimate.batch_retarget_covariance"
+BatchRetargetCovarianceBayesian = "estimate.batch_retarget_covariance.bayesian"
+BinaryMisclassification = "measurement.binary_misclassification"
+BinaryNestedMarkovPilot = "identify.binary_nested_markov"
+BinaryObservationRecoveryBayesian = "recovery.binary_observation.bayesian"
 BoundedComponentPosteriorDecision = "cyclic.component_posterior_decisions"
 BridgeBundleRecomputation = "composition.bundle"
 BridgeIntervalThreshold = "scientific_bridge.distribution_bridges"
 BridgeTransportDecision = "transport.bridge_decision"
 BridgeTransportPremiseAssessment = "transport.bridge_premise_assessment"
 BundleRecomputation = "composition.bundle"
+CallerRepairRanking = "design.caller_repair_ranking"
 CategoricalPosteriorCandidate = "categorical_treatment.compiled_candidate"
+CategoricalTreatmentBayesian = "estimate.categorical_treatment.bayesian"
+CategoricalTreatmentDeclared = "estimate.categorical_treatment"
 CertifiedPreferenceAttachedDecision = "preference_decision.certified"
+ChainDecision = "composition.chain_decision"
 ChainObservationRecovery = "recovery.chain_observation"
+ChainObservationRecoveryBayesian = "recovery.chain_observation.bayesian"
 ChainRecoveryIdentification = "recovery.chain_observation"
+ChainRobustDecision = "composition.chain_robust_decision"
+CheckedStudyClaimComposition = "composition.checked_study_claim"
+ChoiceHierarchicalPosterior = "choice_inference.hierarchical_posterior"
+ChoiceHierarchicalStopping = "choice_inference.hierarchical_stopping"
+ChoiceHierarchicalStudyRanking = "choice_inference.hierarchical_study_ranking"
+ChoiceOperatingCharacteristics = "choice_inference.operating_characteristics"
+ChoicePooledPosterior = "choice_inference.pooled_posterior"
+ChoicePooledStopping = "choice_inference.pooled_stopping"
+ChoicePooledStudyRanking = "choice_inference.pooled_study_ranking"
 ChoiceResultInterval = "choice_inference.interval_candidates"
 ChoiceStudyRanking = "design.evsi"
+ClassicalMeasurementError = "measurement.classical_continuous_error"
 ClassicalTransportIdentification = "transport.classical_identification"
+ClusterEvidence = "decision_evidence.cluster"
 ClusterSamplingAssumptionUnion = "composition.sampling_assumption_union"
+ClusteredDmlAipw = "estimate.clustered_dml_aipw"
+ClusteredDmlAipwBayesian = "estimate.clustered_dml_aipw.bayesian"
 CohortDecisionBundleRecomputation = "composition.bundle"
+CohortDeclaredShift = "cohort_decision.declared_shift"
+CohortMeanContrast = "cohort_decision.mean_contrast"
 CohortMeanInterval = "cohort_decision.interval"
 CohortSourceInverse = "inverse.cohort_forward_source"
+CohortTransportFromResult = "transport.covariate_shift_cohort_effect"
+CompactExportEvaluation = "estimate.compact_runtime_export"
 CompactModelRefit = "composition.bundle"
+ComposedForwardSource = "inverse.composed_forward_source"
 ComposedSourceInverse = "inverse.composed_forward_source"
+CompositionMultiSource = "composition.multi_source"
+CompositionVerifiers = "composition.verifiers"
+ConditionalStudyRanking = "design.conditional_study_ranking"
 ContinuousChainTransport = "transport.temporal_path_continuous"
+ContinuousOutcomeError = "measurement.continuous_outcome_error"
+ContinuousRegressionCalibration = "measurement.continuous_regression_calibration"
+ContinuousSimex = "measurement.continuous_simex"
 ContractAttachedDecision = "decision.contract"
+ContractBoundDesignRanking = "design.contract_bound_ranking"
 ContractLawDecision = "decision.contract"
 CountFittedInterval = "observation_query.calibrated_probability"
 CounterfactualIdEvaluation = "counterfactual.admg_exact_evaluation"
 CounterfactualTransportDecisionBundleRecomputation = "composition.bundle"
+CounterfactualTransportEvaluation = "counterfactual.transport_general"
 CounterfactualTransportIdentification = "counterfactual.transport_general"
+CpdagCompletionEstimate = "transport.cpdag_completion"
 CrossWorldEdgeContrast = "counterfactual.dag_edge_effect"
 CrossWorldFiniteExecution = "cross_world_execution.finite_markovian_scm"
+CrossWorldFiniteScmResume = "cross_world_execution.finite_markovian_scm"
+CrossWorldSampledAndIntervalReadings = "cross_world_execution.sampled_and_interval_readings"
+CrossWorldWholePathSpread = "cross_world_execution.whole_path_spread"
 CyclicActionWorldDecision = "cyclic.action_world_decisions"
 CyclicFamily = "cyclic.general_systems"
 CyclicPosteriorActionDecision = "cyclic.action_world_decisions"
@@ -265,38 +556,96 @@ CyclicTargetFeedbackDecision = "cyclic.action_world_decisions"
 CyclicTargetFeedbackNodeDecisionBundleRecomputation = "composition.bundle"
 DecisionDrawsRanking = "decision_reliability.ranking_statement"
 DecisionFunctionalValue = "decision.functionals"
+DecisionFunctionalsBayesian = "decision.functionals.bayesian"
+DecisionMarginIntervalCandidates = "decision.experimental_margin.interval_candidates"
 DecisionReliabilityAssessment = "decision_reliability.sampled_decision"
 DecisionReliabilityDerivation = "decision_reliability.derived_numerical_interval"
+DecisionReliabilityOptimalityConfidenceSet = "decision_reliability.optimality_confidence_set"
+DecisionReliabilityRankingProbabilityInterval = "decision_reliability.ranking_probability_interval"
+DecisionReliabilitySelectionAwareEvaluation = "decision_reliability.selection_aware_evaluation"
+DecisionReliabilitySelectionCorrectedInterval = "decision_reliability.selection_corrected_interval"
+DecisionRobustVerdicts = "decision.robust_verdicts"
+DecisionScenarioClaims = "decision.scenario_claims"
+DecisionStructuralPolicy = "decision.structural_policy"
 DeclaredObservation = "observation_query.finite_law_conditioning"
+DeclaredScenarioCovariance = "transport.shared_scenario_covariance"
 DependentMeasuredObservation = "observation_query.finite_law_conditioning"
 DescriptiveComparison = "estimate.descriptive_comparison"
+DesignExternalSignal = "design.external_signal"
 DesignRanking = "design.objective_ranking"
+DesignRankingEvaluation = "design.ranking_artifact"
+DesignStudyCandidate = "design.study_candidate"
 DetectionDependentPrevalenceCorrection = "measurement.detection_dependent_prevalence"
+DetectionDependentPrevalenceDraws = "measurement.detection_dependent_prevalence"
 DirectPagIdentification = "identify.pag_direct"
 DiscoverStatic = "discovery.structure_posterior"
 DiscoverTemporal = "discovery.structure_posterior"
 DiscoveredClassTransport = "transport.cpdag_class_envelope"
+DiscoveredStaticTransportEstimate = "transport.discovered_static_estimate"
+DiscoveredTemporalClassEnvelope = "transport.cpdag_class_envelope"
+DiscoveredTemporalTransportEstimate = "transport.discovered_temporal_estimate"
+DiscoveredTransportEnvelope = "transport.cpdag_class_envelope"
+DiscoveredTrialCompatibleEstimate = "transport.discovered_trial_compatible_estimate"
+DiscoveredTrialConfidenceSet = "transport.discovered_trial_confidence_set"
 DiscoveryValidation = "validate.discovery_stability"
 DiscretizedLinearGaussianBridge = "model.discretized_linear_gaussian_scm"
+DiscretizedLinearGaussianScm = "model.discretized_linear_gaussian_scm"
+DmlScoreCovariance = "estimate.dml_score_covariance"
 DoseGridBiasAware = "estimate.dose_grid_bias_aware"
+DoseGridFunctionalBayesian = "estimate.dose_grid_functional.bayesian"
+DoseGridFunctionalEstimate = "estimate.dose_grid_functional"
+DoseGridPosteriorRow = "estimate.dose_grid_posterior"
+EffectConstancyBayesian = "temporal.effect_constancy.bayesian"
+EffectConstancyConsumers = "temporal.effect_constancy_consumers"
+EffectConstancyTest = "temporal.effect_constancy"
+EventCountInterval = "forecast.event_count_interval"
 EventProcess = "forecast.event_process"
+EvidenceLedgerDependenceRange = "evidence_ledger.dependence_range"
+EvidenceLedgerEqualStudyGaussian = "evidence_ledger.equal_study_gaussian"
+EvidenceLedgerHierarchicalBorrowing = "evidence_ledger.hierarchical_borrowing"
+EvidenceLedgerPooledInterval = "evidence_ledger.pooled_interval"
+EvidenceLedgerRandomEffects = "evidence_ledger.random_effects"
+EvidenceLedgerStatisticalPooling = "evidence_ledger.statistical_pooling"
 EvidenceObligations = "design.evidence_obligations"
+EvidencePlanOverRoutes = "design.evidence_plan"
 EvsiAttachedDecision = "design.evsi"
+ExactLawTransport = "transport.exact_law"
+ExcursionPanelBridge = "decision_evidence.excursion_panel_bridge"
 ExperimentPlanning = "design.experiment_planning"
 ExposureMisclassificationCorrection = "measurement.exposure_misclassification"
+ExposureMisclassificationDraws = "measurement.exposure_misclassification"
 ExternalFeedbackEquilibrium = "cyclic.external_mechanisms"
 ExternalFeedbackFit = "cyclic.external_mechanisms"
+ExternalLatentPosteriorMeasurement = "measurement.external_latent_posterior"
 ExternalPriorComposition = "prior.external_composition"
 ExternalPriorTransport = "prior.external_composition"
+FactorizedJointCells = "estimate.factorized_joint_cells"
+FallbackEvidenceNeeds = "design.fallback_evidence_needs"
+FileWeightedGaussian = "data.file_weighted_gaussian"
 FiniteActionDecision = "design.evsi"
 FiniteActionInverse = "decision.finite_action_inverse"
+FiniteActionInverseBayesian = "decision.finite_action_inverse.bayesian"
+FiniteDiscreteContrastEstimate = "estimate.finite_discrete_contrast"
 FittedDependentMeasuredObservation = "observation_query.finite_law_conditioning"
+FittedMechanismQuery = "transport.fitted_mechanism_query"
 FittedMechanismTransport = "transport.fitted_linear_gaussian_mechanism"
 FittedModelAttribution = "gcm.attribute.mechanism_refit"
 FittedModelSimulation = "gcm.simulate.mechanism_refit"
+FixedGraphConditionalMechanismSensitivity = "sensitivity.fixed_graph.conditional_mechanism"
+FixedGraphOutcomeKernelSensitivity = "sensitivity.fixed_graph.outcome_kernel"
+FixedGraphRootMechanismSensitivity = "sensitivity.fixed_graph.root_mechanism"
+FixedGraphTreatmentLevelKernelSensitivity = "sensitivity.fixed_graph.treatment_level_kernel"
+FlagshipMixed = "composition.flagship_mixed"
+FlagshipPeriodUpdate = "composition.flagship_period_update"
+FlagshipPriorUpdate = "composition.flagship_prior_update"
+FlagshipUtilityUpdate = "composition.flagship_utility_update"
+FunctionalInverseBayesian = "decision.functional_inverse.bayesian"
 GcmAttributeDag = "gcm.attribute.mechanism_refit"
+GcmContrastSet = "counterfactual.gcm_contrast_set"
+GcmMechanismSelection = "gcm.model.mechanism_selection"
 GcmSimulateDag = "gcm.simulate.mechanism_refit"
 GeneralTemporalCounterfactual = "counterfactual.temporal_fixed_population"
+GeneralizedPropensityAipw = "estimate.generalized_propensity_aipw"
 GraphFalsification = "gcm.model.graph_falsification"
 GraphImputation = "graph_imputation.compiled_candidate"
 GraphImputationBernoulliPredictiveClusterBootstrapDecision = "graph_imputation.compiled_decision"
@@ -314,19 +663,29 @@ GraphImputationPredictiveNodeDecisionBundleRecomputation = "composition.bundle"
 GraphImputationTransportClusterBootstrapDecision = "graph_imputation.compiled_decision"
 GraphImputationTransportDecision = "graph_imputation.compiled_decision"
 GraphImputationTransportNodeBundleRecomputation = "composition.bundle"
+GraphSelectionPerImputation = "estimate.graph_selection_per_imputation"
 HawkesExcitation = "forecast.hawkes_excitation"
 HawkesParameterBridge = "forecast.hawkes_parameter_bridge"
+HorizonCompositionFunctional = "joint_law.composed_spread_aligned_functional"
 IdentificationRepair = "design.identification_repair"
 IdentifiedSetBridge = "scientific_bridge.typed_bridges"
 IdentifiedSetDecision = "decision.structural_robustness"
 IidSamplingAssumptionUnion = "composition.sampling_assumption_union"
 IntegratedScheduleDecision = "design.integrated_schedule_decision"
+InterventionalProbabilityAbove = "distribution.meanings"
+IntrinsicInfluenceAttribution = "gcm.attribution.intrinsic_influence"
 InverseQueryDecision = "decision.functional_inverse"
+JointBayesianRecalculation = "recalculation.joint_bayesian_candidate"
 JointBayesianTransport = "transport.joint_bayesian"
 JointCellsLearnerFit = "estimate.joint_cells_caller_learners"
 JointComponentPosteriorDecision = "cyclic.component_posterior_decisions"
 JointDesign = "joint_response.interval_readings"
+JointDistributionMoments = "distribution.joint_alignment"
+JointExcursionEvidence = "decision_evidence.excursion"
+JointExcursionPanelBridge = "decision_evidence.joint_excursion_panel_bridge"
 JointLawAlignedFunctional = "joint_law.aligned_nonlinear_functional"
+JointLawComposedInterval = "joint_law.composed_interval"
+JointLawComposedIntervalCheck = "joint_law.composed_interval_check"
 JointLawDependenceEnvelope = "joint_law.dependence_envelope"
 JointLawExceedance = "joint_law.composed_exceedance"
 JointLawFunctionalSpread = "joint_law.composed_spread_aligned_functional"
@@ -335,6 +694,7 @@ JointLawLinearSpread = "joint_law.composed_spread_linear"
 JointLawMixture = "joint_law.known_weight_mixture"
 JointLawTransported = "joint_law.transported_composition"
 JointLawTransportedSpread = "joint_law.composed_spread_transported"
+JointLinearResponseWorlds = "response.joint_linear_worlds"
 JointMeasuredObservation = "observation_query.finite_law_conditioning"
 JointOutcomeBridge = "scientific_bridge.distribution_bridges"
 JointPanelExperiment = "joint_response.interval_readings"
@@ -344,53 +704,156 @@ JointPanelProgramSelection = "joint_response.interval_readings"
 JointPanelResponse = "joint_response.interval_readings"
 JointPanelTimeVarying = "joint_response.interval_readings"
 JointScenarioAttachedDecision = "decision.compiled_joint_scenarios"
+JointStaticRegimeBootstrapEvidence = "decision_evidence.static_regime_bootstrap"
+JointStaticRegimeEvidence = "decision_evidence.static_regime"
 JointTransportEffectDecision = "transport.joint_transport_decision"
 JointTransportEffectNodeBundleRecomputation = "composition.bundle"
 JointTransportPredictiveDecision = "transport.joint_transport_decision"
 JointTransportPredictiveNodeDecisionBundleRecomputation = "composition.bundle"
 JointZTransportMechanismSensitivity = "sensitivity.joint_mechanism"
 JointZTransportSensitivityInterval = "sensitivity.joint_uncertainty"
+LatentClassEffects = "estimate.latent_class_effects"
+LatentClassEffectsBayesian = "estimate.latent_class_effects.bayesian"
 LatentSoftIntervention = "estimate.latent_soft_intervention"
+LearnedContinuousTrialAnalytic = "transport.learned_continuous_trial.analytic_interval"
+LearnedContinuousTrialBayesian = "transport.learned_continuous_trial.bayesian"
+LearnedContinuousTrialBootstrap = "transport.learned_continuous_trial.bootstrap_interval"
+LearnedContinuousTrialPoint = "transport.learned_continuous_trial"
 LearnedJointTransport = "transport.learned_joint"
 LearnedRpcmciDiscovery = "discovery.learned_rpcmci_replay"
+LearnedTrialAipwBootstrap = "transport.learned_trial_aipw.bootstrap"
+LearnedTrialAipwPoint = "transport.learned_trial_aipw.point"
 LedgerPooledDecisionBundleRecomputation = "composition.bundle"
+LoadedJointMoments = "composition.language_parity"
 LocalCyclicCallback = "cyclic.general_systems"
 LongitudinalJointSensitivity = "sensitivity.longitudinal_joint"
+MappedPosteriorTransfer = "distribution.mapped_posterior_transfer"
+MarginalStructuralModelBayesian = "sensitivity.marginal_structural_model.bayesian"
 MarkedEventProcess = "forecast.marked_event_process"
 MatchedCaseControl = "estimate.matched_case_control_odds_ratio"
 MatchedDesignSensitivity = "sensitivity.matched_hidden_bias"
+MatchedPairEvidence = "decision_evidence.matched_pairs"
+MeasuredExposureEffect = "measurement.measured_exposure_effect"
 MeasuredExposureImputation = "measurement.measured_exposure_effect"
 MeasuredExposurePooling = "measurement.measured_exposure_effect"
+MeasuredExposureStructureEffect = "measurement.measured_exposure_structure_effect"
 MeasuredSampledObservationRecovery = "recovery.sampled_observation"
 MeasurementModelTransport = "transport.measurement_model"
+MeasurementModelTransportEstimate = "transport.measurement_model"
+MechanismChangeDetection = "attribution.mechanism_change_detection"
+MechanismCompositionAcyclicJointModel = "mechanism_composition.acyclic_joint_model"
+MechanismDiscrepancyBayesian = "sensitivity.mechanism_discrepancy.bayesian"
+MechanismDiscrepancyDiagnostic = "sensitivity.mechanism_discrepancy"
+MissingOutcomeDepartureSensitivity = "sensitivity.missing_outcome_departure"
 MixedSourceIdentification = "identify.mixed_source_proof_search"
+MixedSourcePoint = "transport.mixed_source_point"
 MnarFixedShift = "mnar_fixed_shift.compiled_candidate"
 MovingBlockSamplingAssumptionUnion = "composition.sampling_assumption_union"
+MsmBoundsEstimate = "sensitivity.marginal_structural_model"
+MultiSourceLimitedExperimentBayesian = "transport.multi_source_limited_experiment.bayesian"
+MzTransportEmpirical = "transport.mz_empirical"
 MzTransportIdentification = "transport.multi_source_limited_experiment"
+MzTransportPoint = "transport.mz_exact_point"
 NativeCohortFit = "cohort_decision.mean_contrast"
+NativeResponseClaimSource = "composition.native_response_claims"
 NestedMarkovFisherInterval = "identify.binary_nested_markov_fisher"
 NestedMarkovPosterior = "identify.binary_nested_markov"
+NewPeriodRefreshBayesian = "temporal.new_period_refresh.bayesian"
+NonlinearMediationBayesian = "estimate.nonlinear_mediation.bayesian"
+NonlinearMediationEstimate = "estimate.nonlinear_mediation"
 ObservationEvidenceRequirement = "observation_query.evidence_requirement"
 ObservationPosteriorUpdate = "observation_query.posterior_update"
+ObservationRecoveryEstimate = "recovery.binary_observation"
 ObservationRecoveryIdentification = "recovery.binary_observation"
 ObservationalPolicy = "estimate.observational_policy_value"
 ObservationalScenarioInverse = "inverse.observational_scenarios"
+ObservationalSurvivalEffect = "estimate.observational_survival_effect"
+OutcomeNuisancePrior = "estimate.outcome_nuisance_prior"
+OutcomePriorAlphaSelection = "prior.outcome_alpha_selection"
 PanelBlockSamplingAssumptionUnion = "composition.sampling_assumption_union.panel_block"
 PatientSurrogateIdentification = "identify.patient_surrogate"
+PenalizedPropensityAipw = "estimate.penalized_propensity_aipw"
+PenalizedPropensityAipwBayesian = "estimate.penalized_propensity_aipw.bayesian"
 PerPopulationStructureSearch = "discovery.per_population"
 PolicySubsampling = "estimate.observational_policy_value.subsampling"
 PooledDifferentialTransport = "measurement.model_contract"
+PooledImputationPosterior = "discovery.pooled_imputation_posterior"
 PosteriorAffineBridge = "scientific_bridge.distribution_bridges"
 PosteriorDecisionBundleRecomputation = "composition.bundle"
+PosteriorIntervalAlignedDraws = "distribution.aligned_joint_draws"
+PosteriorIntervalMeaning = "distribution.meanings"
 PowerPriorBetaSelection = "association.conjugate_count_posterior"
 PowerPriorGammaSelection = "association.conjugate_count_posterior"
 PowerPriorLinearSelection = "prior.composed_named_coordinates"
+PredictiveAssessmentSealedReport = "predictive_assessment.sealed_report"
+PredictiveCalibrationDiagnostics = "predictive_assessment.calibration_diagnostics"
+PredictiveDistributionDrift = "predictive_assessment.distribution_drift"
+PredictiveProperScores = "predictive_assessment.proper_scores"
+PredictiveScoreDifferences = "predictive_assessment.score_differences"
+PredictiveScoreInterval = "predictive_assessment.score_interval"
 PreferenceAttachedDecision = "preference_decision.exact"
 PreferenceChoiceModel = "preference_learning.choice_model"
 PreferenceCompatibleSet = "preference_learning.compatible_set"
+PreparedAdjustedRecalculation = "recalculation.prepared_adjusted"
+PreparedDataDiagnostics = "data.diagnostics_prepared"
+PreparedPolicyValue = "gcm.prepared_policy_value"
+PreparedScoreRetarget = "recalculation.prepared_score_retarget"
+PreparedStalenessReport = "validate.staleness_prepared"
 PriorSignalAdaptation = "design.prior_signal_planning"
+ProbabilisticCategoricalMeasurement = "measurement.probabilistic_categorical"
 PropagationChain = "composition.propagation_chain"
+ProposalArrival = "design.proposal_arrival"
+ProposalReceiptArrival = "design.proposal_receipt"
+ProviderCallbackConsumers = "provider_callback.consumers"
+ProviderCallbackLawPosteriorProtocol = "provider_callback.law_posterior_protocol"
+ProviderCallbackPortableResult = "provider_callback.portable_result"
+ProviderCallbackReplayPolicy = "provider_callback.replay_policy"
+QuadraticDoseBayesian = "estimate.quadratic_dose.bayesian"
+QuadraticDoseEstimate = "estimate.quadratic_dose"
+RandomizedMissingOutcomesItt = "estimate.randomized_missing_outcomes"
+RandomizedQuantileGrid = "estimate.randomized_quantile"
+RankDropEstimate = "estimate.preflight_rank_drop"
+RecalculationAdjusted = "recalculation.adjusted"
+RecalculationBayesian = "recalculation.bayesian"
+RecalculationComposite = "recalculation.composite"
+RecalculationDesignSpecific = "recalculation.design_specific"
+RecalculationDoublyRobust = "recalculation.doubly_robust"
+RecalculationFrozenScores = "recalculation.frozen_scores"
+RecalculationFrozenScoresArtifact = "recalculation.frozen_scores_artifact"
+RecalculationSelective = "recalculation.selective"
+RecalculationStaticResponse = "recalculation.static_response"
+RecalculationTemporal = "recalculation.temporal"
+RecipeLogisticStandardization = "estimate.recipe_logistic_standardization"
+RepairBoundDesignRanking = "design.repair_bound_ranking"
+RepairSearchReceipt = "design.repair_search_receipt"
+RepeatCodedExposureDraws = "measurement.repeat_codings_latent_class"
 RepeatCodingsLatentClass = "measurement.repeat_codings_latent_class"
+RepeatedMeasurementError = "measurement.repeated_measurements"
+ResponseGamDerivative = "estimate.response_gam_derivative"
+RetainedDataDiagnostics = "data.diagnostics"
+RetainedEValueRange = "sensitivity.retained_evalue"
+RetainedMediationComponentBiasRange = "sensitivity.retained_mediation_component_ovb"
+RetainedMediationComponentEValueRange = "sensitivity.retained_mediation_component_evalue"
+RetainedMediationCorrelationRange = "sensitivity.retained_mediation_correlation"
+RetainedMediationPathBiasRange = "sensitivity.retained_mediation_path_ovb"
+RetainedOmittedVariableBiasRange = "sensitivity.retained_omitted_variable_bias"
+RetainedSensitivityEValue = "sensitivity.retained_evalue"
+RetainedSensitivityEValuePosterior = "sensitivity.retained_evalue_posterior"
+RetainedSensitivityEmpiricalMsm = "sensitivity.retained_empirical_msm"
+RetainedSensitivityMediationComponentEValuePosterior = "sensitivity.retained_mediation_component_evalue_posterior"
+RetainedSensitivityMediationComponentOvbPosterior = "sensitivity.retained_mediation_component_ovb_posterior"
+RetainedSensitivityMediationCorrelation = "sensitivity.retained_mediation_correlation"
+RetainedSensitivityMediationCorrelationPosterior = "sensitivity.retained_mediation_correlation_posterior"
+RetainedSensitivityMediationPathOvb = "sensitivity.retained_mediation_path_ovb"
+RetainedSensitivityMsmParametersEValue = "sensitivity.retained_msm_parameters_evalue"
+RetainedSensitivityMsmParametersEValuePosterior = "sensitivity.retained_msm_parameters_evalue_posterior"
+RetainedSensitivityMsmParametersOvb = "sensitivity.retained_msm_parameters_ovb"
+RetainedSensitivityMsmParametersOvbPosterior = "sensitivity.retained_msm_parameters_ovb_posterior"
+RetainedSensitivityMsmParametersRefitOvb = "sensitivity.retained_msm_parameters_refit_ovb"
+RetainedSensitivityOmittedVariableBias = "sensitivity.retained_omitted_variable_bias"
+RetainedSensitivityOmittedVariableBiasPosterior = "sensitivity.retained_omitted_variable_bias_posterior"
+RolloutStateConsumption = "composition.rollout_state"
+RootCauseRanking = "gcm.root_cause_ranking"
 SampleSplitDiscovery = "discovery.sample_split_analysis"
 SampleSplitEffect = "discovery.sample_split_effect"
 SampleSplitEffectCluster = "discovery.sample_split_analysis_effect_cluster"
@@ -403,33 +866,66 @@ SampledObservationRecovery = "recovery.sampled_observation"
 SampledTemporalPathTransport = "transport.temporal_path_sampled"
 SamplingAssumptionUnion = "composition.sampling_assumption_union"
 SamplingDistributionBridge = "scientific_bridge.distribution_bridges"
+SamplingWeightsEstimate = "estimate.sampling_weights"
+ScenarioEnvelopeEstimate = "transport.finite_scenario_envelope"
+ScenarioInvarianceReport = "transport.scenario_invariance"
+ScientificBridgeInterval = "scientific_bridge.interval"
 SensitivityDecision = "decision.sensitivity_composition"
 SequentialPolicyEvaluation = "sequential_evaluation.policy_evaluation"
 SequentialPolicyReliability = "decision_reliability.sampled_decision"
 SequentialPolicyReliabilityNodeBundleRecomputation = "composition.bundle"
 SharedScenarioCovariance = "transport.shared_scenario_covariance"
+SharedScenarioCovarianceBayesian = "transport.shared_scenario_covariance.bayesian"
+SmoothedDoseClustered = "transport.smoothed_dose_response.clustered"
+SmoothedDoseClusteredWeighted = "transport.smoothed_dose_response.clustered_weighted"
 SmoothedDoseLearnerTransport = "transport.smoothed_dose_caller_learners"
+SmoothedDoseOutcomePosterior = "transport.smoothed_dose_response.outcome_posterior"
+SmoothedDoseResponse = "transport.smoothed_dose_response"
+SmoothedDoseResponseBayesian = "transport.smoothed_dose_response.bayesian"
+SmoothedDoseSerial = "transport.smoothed_dose_response.serial"
+SmoothedDoseSerialWeighted = "transport.smoothed_dose_response.serial_weighted"
+SmoothedDoseWeighted = "transport.smoothed_dose_response.weighted"
 SoftExposureCorrection = "measurement.soft_exposure"
+SoftExposureDraws = "measurement.soft_exposure"
+SourceEvidenceResolution = "composition.source_evidence"
+SplitEffectEstimate = "discovery.sample_split_effect"
+StalenessBaseline = "validate.staleness_baseline"
+StatisticalEmpiricalSupportPosterior = "transport.statistical_empirical_support_posterior"
+StatisticalLearnedCategorical = "transport.statistical_learned_categorical"
+StatisticalPlugin = "transport.statistical_plugin"
+StatisticalStateSpacePosterior = "transport.statistical_state_space_posterior"
 StratifiedClusterSamplingAssumptionUnion = "composition.sampling_assumption_union.stratified_cluster"
 StratifiedMovingBlockSamplingAssumptionUnion = "composition.sampling_assumption_union.stratified_moving_block"
 StructureIdentification = "design.structure_identification"
+StructureStabilityFrequencies = "discovery.structure_posterior"
 StudyAdditionPlanning = "design.study_planning"
 SuppliedClaimDecision = "decision.structural_robustness"
 SuppliedEstimateEValue = "sensitivity.supplied_estimate_evalue"
 SupportedInputDecision = "composition.boundary"
 SurrogateBridge = "transport.surrogate_bridge_premise"
+SwitchbackEvidence = "decision_evidence.switchback"
 SynthesisBorrowing = "transport.synthesis_borrowing"
 SynthesisPooling = "transport.synthesis_pooling"
 SynthesisTransportedPrior = "transport.synthesis_transported_prior"
+SyntheticControlPoint = "quasi.synthetic_control"
+TargetRefutation = "validate.target_refutation"
+TargetRefutationRetained = "validate.target_refutation_retained"
 TemporalDependentInterval = "temporal.dependent_interval"
+TemporalFixedPopulation = "counterfactual.temporal_fixed_population"
 TemporalLinearPrediction = "estimate.temporal_linear_prediction"
 TemporalPathTransport = "transport.temporal_path_specific"
 TemporalPolicyEvaluation = "transport.period_shift_policy"
+TemporalSelectiveExecution = "cross_world_execution.temporal_selective"
+TemporalUncertainInitialState = "temporal.uncertain_initial_state"
+TierDiagnosticsReading = "estimate.tier_diagnostics"
 TradeoffCertifiedLawDecision = "preference_decision.certified"
 TradeoffCertifiedStructuralDecision = "preference_decision.certified"
 TradeoffLawDecision = "preference_decision.exact"
 TradeoffStructuralDecision = "preference_decision.exact"
+TrajectorySurvivalBootstrap = "estimate.trajectory_survival"
 TransportAssumptionRange = "transport.assumption_range"
+TransportGridEmpirical = "transport.grid_empirical"
+TransportGridExact = "transport.grid_exact"
 TransportResponseGrid = "transport.augmented_response_grid"
 TransportScenarioSet = "transport.finite_scenario_envelope"
 TransportedCohortEffect = "transport.covariate_shift_cohort_effect"
@@ -443,13 +939,22 @@ TrialIpwNodeBundleRecomputation = "composition.bundle"
 TrialIpwPredictiveDecision = "transport.trial_ipw_decision"
 TrialIpwPredictiveNodeDecisionBundleRecomputation = "composition.bundle"
 TrialIpwTransportDecision = "transport.trial_ipw_decision"
+TwoStepTemporalBayesian = "transport.two_step_temporal.bayesian"
+TwoStepTemporalEstimate = "transport.two_step_temporal"
 TypedMechanismFit = "transport.typed_mechanism_fit"
 TypedMechanismRefit = "transport.typed_mechanism_refit"
 TypedMechanismTransport = "transport.typed_mechanism_composition"
 TypedTransportContrast = "transport.typed_mechanism_point"
 TypedTransportInterval = "transport.typed_mechanism_interval"
 TypedTransportUncertainty = "transport.typed_mechanism_uncertainty"
+UncertainInitialStateBayesian = "temporal.uncertain_initial_state.bayesian"
+UnitChangeAttribution = "attribution.unit_change"
+VectorTreatmentBayesian = "estimate.vector_treatment.bayesian"
+VectorTreatmentFit = "estimate.vector_treatment"
+WeightedTargetEffect = "estimate.weighted_target_effect"
 ZTransportEstimate = "transport.single_source_z_transport"
 ZTransportEvidencePlanning = "design.identification_repair"
+ZTransportFactorizedComponents = "transport.z_transport.intervention_factorized_components"
 ZTransportIdentification = "transport.z_identification"
+ZTransportIndependentComponents = "transport.z_transport.independent_components"
 ZTransportMechanismSensitivity = "sensitivity.joint_mechanism"

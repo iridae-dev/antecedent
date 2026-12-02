@@ -31,7 +31,7 @@ _CONFLICT = 'crates/antecedent-validate/src/conflict.rs'
 
 _ENTRIES = {
     (_ALPHA, 'antecedent::OutcomePriorSelection', 'resolve'): (
-        'efd4e6ca6730d530eb69217f6773ae27c30c529b6ef8b540d9de36637c12608b',
+        '76f62ae952a3f4cd31a336ad2597bd1614d77f8cad4b7c34c372097c7a981bcc',
         (
             (_UNIT, None, 'begin_publication',
              'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),

@@ -1,6 +1,8 @@
 """Verify per-family support and returned output of retained sensitivity ranges."""
 
-from rust_execution_shared_publishers import _UNIT_BEGIN, _UNIT_FINISH, _digest, _entry_contents, _item_contents
+from rust_execution_shared_publishers import (
+    _FAMILY_ENTER, _FAMILY_FINISH, _digest, _entry_contents, _item_contents,
+)
 
 _ANALYSIS = "crates/antecedent/src/analysis/"
 _SCALAR = _ANALYSIS + "sensitivity_range.rs"
@@ -10,7 +12,7 @@ _BIND = (_SCALAR, "PreparedStudy", "checked_result",
          "e5bf31845d8cc503edc2928b25a3e9ef208bf9f2e1aa3b2721ef24c77a5aa5ce")
 _ENTRIES = {
     (_SCALAR, "antecedent::PreparedStudy", "sensitivity_range"): (
-        "7355cb54ae91773cae862f6786a37fceadbafc3046e01586bd385818ec3dfe0f",
+        "78f6830df401139d38ad20fdd2740e614c48807ef3844ec313dcae02c49e989a",
         (
             (_SCALAR, "PreparedStudy", "sensitivity_range_retained",
              "7ce8732557ffd0607fb1353f764cb3d71c7bcae705058a3b333a8fe7bfba116d"),
@@ -20,7 +22,7 @@ _ENTRIES = {
         "Admits the exact sensitivity family, binds the retained compiled result and publishes the completed range",
     ),
     (_VECTOR, None, "sensitivity_vector_range"): (
-        "ddb67caa194349ac68c4c0cb8b7ea8b7096bf9491b1d88f33ad5faa9ab0b58da",
+        "643af7c55e01760bbf2f44894a19c5c8e6516f0f4906b8e69e2c7f9648e40639",
         (
             (_VECTOR, None, "sensitivity_vector_range_retained",
              "fb2a6b69f9fff83a1d4c5529fdbe75c1d4eb2d607df660604e3348f2bea1fae5"),
@@ -43,7 +45,7 @@ def classify_sensitivity_ranges(root, fn, definition, body):
     if (
         _digest(_entry_contents(definition, root)) == fingerprint
         and all(_digest(_item_contents(root, source, owner, method)) == expected
-                for source, owner, method, expected in (_BIND, _UNIT_BEGIN, _UNIT_FINISH, *helpers))
+                for source, owner, method, expected in (_BIND, _FAMILY_ENTER, _FAMILY_FINISH, *helpers))
     ):
         return dict(disposition="computed", source=definition.source, witness=witness)
     return None

@@ -25,8 +25,8 @@ _BINDINGS = {
     _RELIABILITY: "b5eef7be8686a16ba82045a2473d86dab3dac03e0642ce7e231623d26824f967",
     _INVERSE: "8829b56dce8a54a9c99b228c224317459ce65f97ad818caf6d5fb1fc8439396d",
     _CLAIM: "e37cf6b9eda516726f6787494028e0cdd168b3fda442fa2294d4987dcb61075a",
-    _COHORT: "eeffe96705c36719c031cffc436f4363130cc99628d011bed97950ea626ec8c2",
-    _REPAIR: "2797dc13a994877416267028e80e1bf8ec21193a4bfdc835313090c30fec6b03",
+    _COHORT: "9939b68a963bdf7ca41116a12a7835e06c6205ea094061a3b930835cc51748db",
+    _REPAIR: "4eb6dbc2da4e7d6085d9ae68072723df84fb2a02e1b336bd8d75c96ef83a74cf",
 }
 _PUBLICATION = (
     (_UNIT, None, "begin_publication",
@@ -48,9 +48,9 @@ _ENTRIES = {
              "cc64cf8018ff35ebfa5b1d66f23d937d12b5d38ae379cc258343da8891b12046"),
             # The compiled derivation also publishes each derived component under its own unit.
             (_PROGRAMS, None, "publish_derived_components",
-             "9af2e5c7c9816e4e649a588c13044be1281aacc40ab53f9a0a33949529d4bfd1"),
+             "5183deebb9bef625790f77c989512e6c6474ca5afae03d069229b93d89747d27"),
             (_PROGRAMS, None, "publish_component",
-             "da41599af8ec42fb06624a4e831bb7f433c5cfd2b645c809c11d0e83e2c65490"),
+             "5bb7227faef2ec11aa1970bf2ea6ac6abed8922eca1c3658ba8e05974d02045c"),
         ),
         ((_FAMILIES, 'DecisionReliabilityDerivation => PropagationChain, unit "decision_reliability.derived_numerical_interval";'),),
         "forwarded",
@@ -109,7 +109,7 @@ _ENTRIES = {
     ),
     "antecedent::analysis::repair::repair_contract": (
         _REPAIR,
-        "4681812f2fffc31d3a697d9ab56cc1bfea530fd69cb11ee1519e2e6ed772aa56",
+        "960ea278676b583180e18495f0020e5ab60b2a0d03d859093ac6b07cabad6ce7",
         (
             *_PUBLICATION,
             (_REPAIR_ENGINE, None, "repair",

@@ -87,15 +87,15 @@ _NODE = (
 # Compiler spans bind the complete entry body, including literal owner and route.
 _ENTRIES = {
     (None, "fit_typed_mechanism"): (
-        "58dcf7eeff565840f415c7f829e5be372d6137bf180f0c03e8635e7a34123186", _FIT, "computed",
+        "970248c8a7d595acd6cb55e75ca773c4e3568da0e90abcc35ab76ad41ff69174", _FIT, "computed",
         "The typed fit unit admits and publishes the completed fitted mechanism",
     ),
     (None, "refit_typed_mechanism_in_target"): (
-        "3ed5c3a57bc89e89397b7a209b24cd44f3026d2248431647fc9a895b9507c831", _REFIT, "computed",
+        "d65821fde8a8083e66b8bfc7d6de2ffcd40410aa76484524f430b4b9c8d1d9ec", _REFIT, "computed",
         "The typed target refit unit admits and publishes the completed refit on the source design",
     ),
     (None, "transport_typed_mechanisms"): (
-        "46caac4a3369b4f3266109a3550580952570c3b75827cb3b4e482ca86bcafc7d", (*_GATE, *_REBUILD), "computed",
+        "67f9b804ce96a69afbdf9983fd7900d80d26a46ac5c38809e529ef4098e3ab67", (*_GATE, *_REBUILD), "computed",
         "The composition unit publishes the rebuilt model and all accepted consistency diagnostics",
     ),
     (None, "verify_typed_transport"): (
@@ -103,15 +103,15 @@ _ENTRIES = {
         "Rebuilds without live publication authority and requires the exact comparator and diagnostic identity",
     ),
     (_OWNER, "mean_contrast"): (
-        "689a434f51834cb078ff9b89111cd9e400a5b7c167dded1e661429689a4d0fe0", _POINT, "computed",
+        "50686fd0b2622dd3c9ac053c900b9701586246ca533e8263e02a7dafccad4148", _POINT, "computed",
         "The point unit publishes the returned contrast under its own admission",
     ),
     (_OWNER, "mean_contrast_uncertainty"): (
-        "57e04e446efc3260c3ecb2b81e307092b7099917d633aed2db43cb72b64559c0", _UNCERTAINTY, "computed",
+        "d2a2b70a428b1cf3c60166260dbcd3b647ca7e775ac0335862c9b5015bd143f6", _UNCERTAINTY, "computed",
         "The parameter uncertainty unit publishes the fitted-parameter contrast uncertainty",
     ),
     (_OWNER, "interval"): (
-        "da69fec62eba6dccee69fea263888b67637dd37bb62dc2681bc6625267bd9b68", _INTERVAL, "computed",
+        "bb880ec8696643b91dd6c52f2523ef2d3a06826daa1ff13bb75c8ccf0fdb39bb", _INTERVAL, "computed",
         "The interval unit publishes only the completed Wald interval under its own admission",
     ),
     (_OWNER, "claim_standing"): (

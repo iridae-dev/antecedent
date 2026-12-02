@@ -41,7 +41,7 @@ class ExactRecalculationBoundaryTests(unittest.TestCase):
     def test_joint_candidate_cannot_borrow_the_measured_transport_unit(self):
         key = (_JOINT, None, "execute_joint_bayesian_with_receipt")
         self.assertEqual(self.witnesses(key, change=lambda text: text.replace(
-            "recalculation.joint_bayesian_candidate", "transport.joint_bayesian",
+            "ProgramCell::JointBayesianRecalculation", "ProgramCell::JointBayesianTransport",
         )), [])
 
     def test_external_callback_must_check_provider_identity_before_invocation(self):

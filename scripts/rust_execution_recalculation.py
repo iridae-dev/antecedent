@@ -22,7 +22,7 @@ _REVIEWED = {
         "Plans against the retained stage identities without executing the plan",
     ),
     ('recalc_adjusted.rs', '', 'execute_adjusted_with_receipt'): (
-        "70fc4a6fc66ef869e748a3822f06497f3f8026eb9a4debb780aa7cc7efd8e5b3", "computed",
+        "a17e198ecca724175e5406fb01b43319bd7b2106f5abc4bd50b4d0992a87df10", "computed",
         "Admits the exact recalculation and publishes only after verifying its execution receipt and updating the session",
     ),
     ('recalc_bayesian.rs', 'BayesianRequest', 'identities'): (
@@ -34,7 +34,7 @@ _REVIEWED = {
         "Plans against the retained stage identities without executing the plan",
     ),
     ('recalc_bayesian.rs', '', 'execute_bayesian_with_receipt'): (
-        "c1348823972e40f43fc0b3e39f9a2408437aaccb6a4a5ea3b56ec35199de5342", "computed",
+        "a320cda561c1b5df4cf3b34baba4fde968ef530aaabb204d1dd582a99ab9c0ec", "computed",
         "Admits the exact recalculation and publishes only after verifying its execution receipt and updating the session",
     ),
     ('recalc_cell.rs', 'CellRequest', 'identities'): (
@@ -46,7 +46,7 @@ _REVIEWED = {
         "Plans against the retained stage identities without executing the plan",
     ),
     ('recalc_cell.rs', '', 'execute_cell_with_receipt'): (
-        "1262aa2696802957d17ebc3d3d70d82f30cf14eba17aaec49d1f09d7f30775f4", "computed",
+        "89f7fc210172063c953ab1eaddc45f245798d4299e743d9e3e4843380e9bddb6", "computed",
         "Admits the exact recalculation and publishes only after verifying its execution receipt and updating the session",
     ),
     ('recalc_design.rs', 'DesignRequest', 'identities'): (
@@ -58,7 +58,7 @@ _REVIEWED = {
         "Plans against the retained stage identities without executing the plan",
     ),
     ('recalc_design.rs', '', 'execute_design_with_receipt'): (
-        "74f3745486d66bf4cd34d26713d4a21b531668140d9b7f2cdf1291998fab0707", "computed",
+        "b600d4f9232fe40a937f5808d400ad7fab933d22a55af84aaffc7bca14f9349d", "computed",
         "Admits the exact recalculation and publishes only after verifying its execution receipt and updating the session",
     ),
     ('recalc_receipt.rs', 'RecalcRequest', 'identities'): (
@@ -74,7 +74,7 @@ _REVIEWED = {
         "Creates an empty work recorder and charges use of the shared nuisance cache to the context",
     ),
     ('recalc_receipt.rs', '', 'execute_with_receipt'): (
-        "6f1e03b1ebf090c07155a7347f88219f493bcb06b4a4cc2bccaeb745e19f805b", "computed",
+        "22512922d7c01cbb00bb3bd946373dbcfb98ca99186e32f71d481d95fb2633d2", "computed",
         "Admits the exact recalculation and publishes only after verifying its execution receipt and updating the session",
     ),
     ('propagation_chain.rs', 'ChainAuthority', 'apply'): (
@@ -134,11 +134,11 @@ _REVIEWED = {
         "Plans invalidation from the requested and previously retained stage identities",
     ),
     ('recalc_dr.rs', 'DrSession', 'predict'): (
-        "f32651ad551876792ee28dd456775b5b3ad346c8d271d26e22f828bcc8d3977a", "computed",
+        "52a11ffedb67b0d0762afcce20d7700db584a85d6f65a7d1dfb291990d914c9a", "computed",
         "Publishes point predictions for validated coordinates from the retained DR model under its own support gate",
     ),
     ('recalc_dr.rs', '', 'execute_dr_with_receipt'): (
-        "5c6cf4dff420cf3fdd290594518c4311fdaac972659064b03f7840e1fd53cfef", "computed",
+        "9a5a6093106052c07aad8a894d6d517226f8442152eba44f23f4af0a2921b8d6", "computed",
         "Gates the DR unit, computes the law from retained scores, and publishes only the verified recomputation receipt",
     ),
     ('recalc_static.rs', 'MzRecalcSession', 'export_result'): (
@@ -158,11 +158,11 @@ _REVIEWED = {
         "Plans static response recalculation against previous identities and the declared boundary",
     ),
     ('recalc_static.rs', '', 'execute_mz_with_receipt'): (
-        "fcfd18513c7a68ceb307377101d34ff8f73004dcc9a2b9f8f43103d1850bfd91", "computed",
+        "0d70e6228b544eb936e23a8c4d5b2e6d5203894a52a2dadc2b1fca64a70575ec", "computed",
         "Gates the static response unit and publishes the multi-source estimate only after verifying the recomputation receipt",
     ),
     ('recalc_static.rs', '', 'execute_static_response_with_receipt'): (
-        "ab643b9110a6f105463f1ff47c60cc7f28e70c600259eed67423f3859b9ac39e", "computed",
+        "b269269ce2451af6f4466a418235b585d09c450aac631f81bdbc9e6384d82cd8", "computed",
         "Gates the static response unit and publishes the selected means only after verifying the recomputation receipt",
     ),
     ('recalc_temporal.rs', 'TemporalSession', 'candidate_interval_internal'): (
@@ -174,11 +174,11 @@ _REVIEWED = {
         "Plans invalidation for the checked temporal request without constructing a live fit",
     ),
     ('recalc_temporal.rs', '', 'consume_temporal_recalc_artifact'): (
-        "fe9fa4be2ae15e1e0f07de9ff637149f4e2267baa65cd6cf7e69f3fd0f5179cd", "consumer",
+        "36028a5714a94af87385ea0d34e0535789e840b163f68fdf767c19bccea5fb09", "consumer",
         "Checks support and the producing seed, rebuilds the source, and compares the retained proof and reports",
     ),
     ('recalc_temporal.rs', '', 'execute_temporal_with_receipt'): (
-        "daca478c9018efb56eca40e4d16ab684c2508fb814af5490fdb7323805edef69", "computed",
+        "862412254abedfaea66c7404ea9c20564d08b7d1a306ecdef7106ea6005881ff", "computed",
         "Gates the temporal recalculation unit and publishes the completed source-backed result and receipt",
     ),
     ('recalc_temporal.rs', '', 'temporal_request_identities'): (
@@ -194,7 +194,7 @@ _REVIEWED = {
         "Delegates exact checked temporal interval production with the default source byte limits",
     ),
     ('recalc_temporal_measured.rs', 'CheckedMeasuredTemporal', 'produce_with_limits'): (
-        "9b39965be0bffaf3e455832792323c01826ff3b892c0b5bbf19d1750807f6a55", "computed",
+        "16d45e17d71e80ecc6282839020faaab91f573d88ba7f9f9a04fefcb24cff393", "computed",
         "Gates the temporal unit and publishes the interval envelope after native reconstruction and original-scope calibration lookup",
     ),
 }
@@ -217,7 +217,7 @@ _CHAIN_PREPARE = (
     (_CHAIN, "", "compile_chain", "ec4009c8b5e4e164d0d8049e65ad8f774088e206bc798bc08f441d29c5c50c81"),
 )
 _CHAIN_CHANGE = (_CHAIN, "PropagationChain", "changed", "30b2e7ed9e10c1961ca23d7e9d8f2c38d9ec901a0abb4f8acd21ca7f0d9c2d5e")
-_RECALC_GATE = ("recalc_receipt.rs", "", "begin_recalc_publication", "0c789eb533450a16da7a226f63b823b9813fda1e9899b71ddfbe4d345bf7459e")
+_RECALC_GATE = ("recalc_receipt.rs", "", "begin_recalc_publication", "c7aaa4a8c3751629046ab0b8f370b650aa70fc34b4afae5e30bc560db5fe2aee")
 _DR_RETARGET = ("prepared/retarget.rs", "PreparedStudy", "retarget_retained", "de2fff32f1a011bdfbeb961d5527082ff599bbddeb4dc8cf4a2973a45f604957")
 _TEMPORAL_EXECUTE = (_TEMPORAL, "", "execute_temporal", "bfe0baa9b0b6784b01c916c1d294f0c61265bb0286ae290ef22ec22e48a8b7ec")
 _TEMPORAL_CANDIDATE = (

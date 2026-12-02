@@ -24,19 +24,19 @@ def classify_exact_recalculation(root, fn, definition, body):
 
 _JOINT = 'crates/antecedent/src/analysis/recalc_joint_bayesian.rs'
 _EXTERNAL = 'crates/antecedent/src/analysis/recalc_external.rs'
-_UNIT = 'crates/antecedent/src/support/unit.rs'
+_TERMINAL = 'crates/antecedent/src/analysis/supplied_terminal.rs'
 _RECEIPT = 'crates/antecedent/src/analysis/recalc_receipt.rs'
 _BAYES = 'crates/antecedent/src/analysis/recalc_bayesian.rs'
 _ARTIFACT = 'crates/antecedent-io/src/joint_bayesian_transport_artifact.rs'
 
 _ENTRIES = {
     (_JOINT, None, 'execute_joint_bayesian_with_receipt'): (
-        'a134707ee3737fc86636fc5fb96df6cae9c80dad94fd21043ca615057c7a6816',
+        '02a767ac8e0ab473cb6f0b07cc7a761bdc5399e661934bc3fdd0f21b3deadb17',
         (
-            (_UNIT, None, 'begin_publication',
-             'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
-            (_UNIT, 'UnitPublication', 'returned',
-             '2e87295e29434cd0074ffbbde7eaf65ad66aee01e7120f2725ceff5cb5a5ce21'),
+            (_TERMINAL, None, 'enter_family',
+             '4e6b8ba4a20ba362e36067f22fcb187d6cb35cb25dfbc49802bd5355376c45ff'),
+            (_TERMINAL, 'FamilyPublication', 'returned',
+             'b64a6594b8953836472086b30fa98459176f02939aeed35a10f3669d7a08dec7'),
             (_JOINT, 'JointBayesianRequest', 'validate',
              'ca8cb509bf148178f5f9123e30d1aef9fec3d8a58a559454844f463559bb134c'),
             (_JOINT, 'JointBayesianRequest', 'identities',

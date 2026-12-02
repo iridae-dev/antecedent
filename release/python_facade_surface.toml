@@ -6592,3 +6592,69 @@ rust = "antecedent::support::unit_performance_evidence"
 kind = "fn"
 status = "internal"
 reason = "The native result publisher projects this Rust decision onto the Python result's performance evidence."
+
+[[entry]]
+rust = "antecedent::analysis::compile_inverse_outcome"
+kind = "fn"
+status = "bound"
+python = "native:python/src/inverse_outcome_api.rs"
+
+[[entry]]
+rust = "antecedent::analysis::evaluate_transported_decision"
+kind = "fn"
+status = "internal"
+reason = "Deprecated forwarder of the compiled transported-decision program; Python reaches the capability through compile_bound_transported_decision in python/src/transported_response_api.rs."
+
+[[entry]]
+rust = "antecedent::analysis::input_decision_programs::compile_bound_transported_decision"
+kind = "fn"
+status = "bound"
+python = "native:python/src/transported_response_api.rs"
+
+[[entry]]
+rust = "antecedent::analysis::input_decision_programs::compile_inverse_on_source"
+kind = "fn"
+status = "bound"
+python = "native:python/src/forward_source_api.rs"
+
+[[entry]]
+rust = "antecedent::analysis::input_decision_programs::compile_observational_scenarios"
+kind = "fn"
+status = "bound"
+python = "native:python/src/forward_source_api.rs"
+
+[[entry]]
+rust = "antecedent::analysis::input_decision_programs::compile_transported_decision"
+kind = "fn"
+status = "internal"
+reason = "Compiles the transported-decision program over a contract it binds itself; Python binds the contract first and reaches the same program through compile_bound_transported_decision in python/src/transported_response_api.rs."
+
+[[entry]]
+rust = "antecedent::analysis::joint_law_propagation::compile_joint_law_propagation"
+kind = "fn"
+status = "internal"
+reason = "Compiles the program that joint_law_propagation::propagate runs; Python reaches it through the propagate entry and its wrappers."
+
+[[entry]]
+rust = "antecedent::analysis::typed_transported_mechanism::compile_typed_mechanism_fit"
+kind = "fn"
+status = "bound"
+python = "native:python/src/typed_mechanism_transport_api.rs"
+
+[[entry]]
+rust = "antecedent::analysis::typed_transported_mechanism::compile_typed_mechanism_refit"
+kind = "fn"
+status = "bound"
+python = "native:python/src/typed_mechanism_transport_api.rs"
+
+[[entry]]
+rust = "antecedent::analysis::typed_transported_mechanism::compile_typed_mechanism_transport"
+kind = "fn"
+status = "bound"
+python = "native:python/src/typed_mechanism_transport_api.rs"
+
+[[entry]]
+rust = "antecedent::cross_world::compile_cross_world_effect"
+kind = "fn"
+status = "bound"
+python = "native:python/src/cross_world_api.rs"

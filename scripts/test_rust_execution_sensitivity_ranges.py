@@ -36,8 +36,8 @@ class SensitivityRangeExecutionTests(unittest.TestCase):
 
         def changed(definition, root):
             contents = original(definition, root)
-            return contents.replace("sensitivity.retained_evalue_posterior",
-                                    "sensitivity.supplied_estimate_evalue")
+            return contents.replace("ProgramCell::RetainedSensitivityEValuePosterior",
+                                    "ProgramCell::SuppliedEstimateEValue")
 
         with patch.object(sensitivity, "_entry_contents", side_effect=changed):
             self._check(_SCALAR, None)

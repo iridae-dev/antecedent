@@ -296,6 +296,7 @@
 #[doc(hidden)] #[deprecated(since = "3.1.0")] pub fn antecedent::discovery::discover_structure_mcmc(data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], params: &antecedent::discovery::BayesianDiscoverParams, schedule: &antecedent::discovery::GraphMcmcSchedule, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::graph_posterior::GraphPosterior, antecedent::CausalError>
 #[doc(hidden)] #[deprecated(since = "3.1.0")] pub fn antecedent::estimate::estimate_smoothed_dose_with_factories(id: &antecedent_identify::transport::TransportIdentification, query: &antecedent_core::query::smoothed_dose::SmoothedDoseTransportQuery, input: &antecedent_estimate::smoothed_dose::SmoothedDoseInput, options: &antecedent_estimate::smoothed_dose::SmoothedDoseOptions, ctx: &antecedent_core::execution::context::ExecutionContext, outcome: &dyn antecedent_learn::learner::LearnerFactory, membership: &dyn antecedent_learn::learner::LearnerFactory) -> core::result::Result<antecedent_estimate::smoothed_dose::SmoothedDoseEstimate, antecedent_estimate::error::EstimationError>
 #[doc(hidden)] #[deprecated(since = "3.1.0")] pub fn antecedent::estimate::fit_factorized_joint_cells_with_factories(data: &antecedent_data::dataset::TabularData, treatments: &[antecedent_core::ids::VariableId], outcome: antecedent_core::ids::VariableId, adjustment: &[antecedent_core::ids::VariableId], orderings: &[alloc::vec::Vec<usize>], config: &antecedent_estimate::joint_cell_factorized::FactorizedJointConfig, ctx: &antecedent_core::execution::context::ExecutionContext, outcome_factory: &dyn antecedent_learn::learner::LearnerFactory, propensity_factory: &dyn antecedent_learn::learner::LearnerFactory) -> core::result::Result<antecedent_estimate::joint_cell_factorized::FactorizedJointFit, antecedent_estimate::error::EstimationError>
+#[doc(hidden)] #[non_exhaustive] pub enum antecedent::support::GraphlessRoute
 #[doc(hidden)] #[non_exhaustive] pub enum antecedent::support::RecipeRefusal
 #[doc(hidden)] pub const fn antecedent::error::is_runtime_refusal_code(code: &str) -> bool
 #[doc(hidden)] pub enum antecedent::analysis::file_table::RowFault
@@ -318,6 +319,7 @@
 #[doc(hidden)] pub fn antecedent::support::binary_name() -> alloc::string::String
 #[doc(hidden)] pub fn antecedent::support::caller_thread() -> std::thread::builder::Builder
 #[doc(hidden)] pub fn antecedent::support::capability_route_units() -> impl core::iter::traits::iterator::Iterator<Item = (&'static str, &'static str)>
+#[doc(hidden)] pub fn antecedent::support::construction_units() -> alloc::vec::Vec<alloc::string::String>
 #[doc(hidden)] pub fn antecedent::support::declare_unit(kind: &str, id: &str)
 #[doc(hidden)] pub fn antecedent::support::recipe(cell: antecedent::SupportCell) -> core::result::Result<antecedent::support::Recipe, antecedent::support::RecipeRefusal>
 #[doc(hidden)] pub mod antecedent::support::raw_native
@@ -2092,6 +2094,7 @@ impl core::clone::Clone for antecedent::strategy_table::TemporalDesignShape
 impl core::clone::Clone for antecedent::strategy_table::TemporalPolicyShape
 impl core::clone::Clone for antecedent::strategy_table::UnknownStrategy
 impl core::clone::Clone for antecedent::strategy_table::ValidationTarget
+impl core::clone::Clone for antecedent::support::GraphlessRoute
 impl core::clone::Clone for antecedent::support::Recipe
 impl core::clone::Clone for antecedent::support::RecipeRefusal
 impl core::clone::Clone for antecedent::support::UnitId
@@ -2356,6 +2359,7 @@ impl core::cmp::Eq for antecedent::strategy_table::TemporalDesignShape
 impl core::cmp::Eq for antecedent::strategy_table::TemporalPolicyShape
 impl core::cmp::Eq for antecedent::strategy_table::UnknownStrategy
 impl core::cmp::Eq for antecedent::strategy_table::ValidationTarget
+impl core::cmp::Eq for antecedent::support::GraphlessRoute
 impl core::cmp::Eq for antecedent::support::Recipe
 impl core::cmp::Eq for antecedent::support::RecipeRefusal
 impl core::cmp::Eq for antecedent::support::UnitId
@@ -2366,6 +2370,7 @@ impl core::cmp::Ord for antecedent::SupportQuery
 impl core::cmp::Ord for antecedent::SupportStructure
 impl core::cmp::Ord for antecedent::SupportValidation
 impl core::cmp::Ord for antecedent::analysis::recalc_receipt::RecalcSessionKind
+impl core::cmp::Ord for antecedent::support::GraphlessRoute
 impl core::cmp::PartialEq for antecedent::ActionConstraint
 impl core::cmp::PartialEq for antecedent::ActionOutcome
 impl core::cmp::PartialEq for antecedent::ActionReason
@@ -3087,6 +3092,7 @@ impl core::cmp::PartialEq for antecedent::strategy_table::TemporalDesignShape
 impl core::cmp::PartialEq for antecedent::strategy_table::TemporalPolicyShape
 impl core::cmp::PartialEq for antecedent::strategy_table::UnknownStrategy
 impl core::cmp::PartialEq for antecedent::strategy_table::ValidationTarget
+impl core::cmp::PartialEq for antecedent::support::GraphlessRoute
 impl core::cmp::PartialEq for antecedent::support::Recipe
 impl core::cmp::PartialEq for antecedent::support::RecipeRefusal
 impl core::cmp::PartialEq for antecedent::support::UnitId
@@ -3097,6 +3103,7 @@ impl core::cmp::PartialOrd for antecedent::SupportQuery
 impl core::cmp::PartialOrd for antecedent::SupportStructure
 impl core::cmp::PartialOrd for antecedent::SupportValidation
 impl core::cmp::PartialOrd for antecedent::analysis::recalc_receipt::RecalcSessionKind
+impl core::cmp::PartialOrd for antecedent::support::GraphlessRoute
 impl core::convert::From<&antecedent::AcceptedGraph> for antecedent::analysis::structure_members::DeclaredStructure
 impl core::convert::From<&antecedent::analysis::structure_members::DeclaredStructure> for antecedent::analysis::structure_members::DeclaredStructure
 impl core::convert::From<&antecedent_validate::joint_mechanism_sensitivity::JointSensitivityInterval> for antecedent::JointIntervalNumerics
@@ -4970,6 +4977,7 @@ impl core::fmt::Debug for antecedent::strategy_table::TemporalDesignShape
 impl core::fmt::Debug for antecedent::strategy_table::TemporalPolicyShape
 impl core::fmt::Debug for antecedent::strategy_table::UnknownStrategy
 impl core::fmt::Debug for antecedent::strategy_table::ValidationTarget
+impl core::fmt::Debug for antecedent::support::GraphlessRoute
 impl core::fmt::Debug for antecedent::support::Recipe
 impl core::fmt::Debug for antecedent::support::RecipeRefusal
 impl core::fmt::Debug for antecedent::support::UnitId
@@ -5147,6 +5155,7 @@ impl core::hash::Hash for antecedent::planner::statistical::ResamplingMethod
 impl core::hash::Hash for antecedent::planner::statistical::ResamplingPlan
 impl core::hash::Hash for antecedent::report::ReportFormat
 impl core::hash::Hash for antecedent::retained_refresh::RefreshFamily
+impl core::hash::Hash for antecedent::support::GraphlessRoute
 impl core::hash::Hash for antecedent::support::RecipeRefusal
 impl core::hash::Hash for antecedent::support::UnitId
 impl core::iter::traits::collect::FromIterator<(alloc::string::String, alloc::vec::Vec<f64>)> for antecedent::analysis::recalc_receipt::Columns
@@ -5367,6 +5376,7 @@ impl core::marker::Copy for antecedent::strategy_table::TemporalAccept
 impl core::marker::Copy for antecedent::strategy_table::TemporalDesignShape
 impl core::marker::Copy for antecedent::strategy_table::TemporalPolicyShape
 impl core::marker::Copy for antecedent::strategy_table::ValidationTarget
+impl core::marker::Copy for antecedent::support::GraphlessRoute
 impl core::marker::Copy for antecedent::support::RecipeRefusal
 impl core::marker::Copy for antecedent::support::UnitId
 impl core::marker::Freeze for antecedent::AcceptedPosterior [auto]
@@ -9137,6 +9147,7 @@ impl core::marker::StructuralPartialEq for antecedent::strategy_table::TemporalD
 impl core::marker::StructuralPartialEq for antecedent::strategy_table::TemporalPolicyShape
 impl core::marker::StructuralPartialEq for antecedent::strategy_table::UnknownStrategy
 impl core::marker::StructuralPartialEq for antecedent::strategy_table::ValidationTarget
+impl core::marker::StructuralPartialEq for antecedent::support::GraphlessRoute
 impl core::marker::StructuralPartialEq for antecedent::support::Recipe
 impl core::marker::StructuralPartialEq for antecedent::support::RecipeRefusal
 impl core::marker::StructuralPartialEq for antecedent::support::UnitId
@@ -15888,6 +15899,7 @@ pub const <antecedent::analysis::file_table::SummaryMissing>::ALL: &'static [Sel
 pub const <antecedent::analysis::recalc_receipt::RecalcRequestCode>::ALL: &'static [Self]
 pub const <antecedent::analysis::sample_split_analysis::SplitAnalysisEffect>::TARGET_POPULATION: &'static str
 pub const <antecedent::host::HostStatus>::ALL: [Self; 3]
+pub const <antecedent::support::GraphlessRoute>::ALL: &'static [Self]
 pub const <antecedent::support::RecipeRefusal>::ALL: [Self; 12]
 pub const antecedent::BATCH_RETARGET_SCOPE_NOTE: &str
 pub const antecedent::IDENTIFICATION_REFUSAL_CODES: [&str; 2]
@@ -24706,6 +24718,11 @@ pub fn <antecedent::review::PendingGraphReview>::fn graph(&self) -> &antecedent_
 pub fn <antecedent::review::PendingGraphReview>::fn new(review: antecedent_graph::unfold::TemporalGraphReview) -> Self
 pub fn <antecedent::review::PendingGraphReview>::fn require_edge(self, from: antecedent_core::temporal::TemporalNodeKey, to: antecedent_core::temporal::TemporalNodeKey) -> core::result::Result<Self, antecedent::CausalError>
 pub fn <antecedent::strategy_table::GraphScope>::fn allows(self, class: antecedent::GraphClass) -> bool
+pub fn <antecedent::support::GraphlessRoute>::const fn key(self) -> antecedent_io_core::graphless_support::GraphlessSupportKey<'static>
+pub fn <antecedent::support::GraphlessRoute>::const fn plan_route(self) -> antecedent::planner::PlanRoute
+pub fn <antecedent::support::GraphlessRoute>::const fn thresholds(self) -> antecedent_io_core::graphless_support::GraphlessThresholds
+pub fn <antecedent::support::GraphlessRoute>::fn id(self) -> alloc::string::String
+pub fn <antecedent::support::GraphlessRoute>::fn of_key(key: antecedent_io_core::graphless_support::GraphlessSupportKey<'_>) -> core::option::Option<Self>
 pub fn <antecedent::support::RawNativeEvidence>::fn assays(&self) -> core::option::Option<&'static alloc::collections::btree::map::BTreeMap<alloc::string::String, antecedent_io_core::unit_calibration::PerformanceEvidence>>
 pub fn <antecedent::support::RawNativeEvidence>::fn performance(&self) -> antecedent_io_core::unit_calibration::PerformanceEvidence
 pub fn <antecedent::support::Recipe>::const fn route(&self) -> antecedent::planner::PlanRoute
@@ -34154,56 +34171,109 @@ pub variant antecedent::period_refresh::PeriodRefreshOutcome::Restarted { invali
 pub variant antecedent::planner::PlanRoute::AdaptiveAnytimeExclusion
 pub variant antecedent::planner::PlanRoute::AdaptiveBayesianMartingaleGap
 pub variant antecedent::planner::PlanRoute::AdaptiveDecisionReport
+pub variant antecedent::planner::PlanRoute::AdaptiveLiveBayesianPosterior
+pub variant antecedent::planner::PlanRoute::AdaptiveLiveConfidenceSequence
+pub variant antecedent::planner::PlanRoute::AdaptiveLiveGroupSequential
+pub variant antecedent::planner::PlanRoute::AdaptiveLiveRepeatedMeasuresWeighting
+pub variant antecedent::planner::PlanRoute::AdaptiveLiveStopping
+pub variant antecedent::planner::PlanRoute::AdaptiveLiveWeighting
 pub variant antecedent::planner::PlanRoute::AdaptiveOrderedPValue
 pub variant antecedent::planner::PlanRoute::AdaptiveParticipantProcedure
 pub variant antecedent::planner::PlanRoute::AdaptivePolicySearch
 pub variant antecedent::planner::PlanRoute::AdaptiveProcedureLaw
+pub variant antecedent::planner::PlanRoute::AdaptiveRegimeEvidence
 pub variant antecedent::planner::PlanRoute::AdaptiveRepeatedMeasures
 pub variant antecedent::planner::PlanRoute::AdaptiveResultInterval
 pub variant antecedent::planner::PlanRoute::AdaptiveTrialTransport
 pub variant antecedent::planner::PlanRoute::AdaptiveWeightingSimulation
+pub variant antecedent::planner::PlanRoute::AdmgConditionalBayesian
+pub variant antecedent::planner::PlanRoute::AdmgConditionalTransport
 pub variant antecedent::planner::PlanRoute::AdmgConditionalTransportIdentification
+pub variant antecedent::planner::PlanRoute::AlignedDrawMoments
+pub variant antecedent::planner::PlanRoute::ArtifactStalenessReport
 pub variant antecedent::planner::PlanRoute::AssessedBridgePosteriorDecision
 pub variant antecedent::planner::PlanRoute::AssessedBridgePosteriorNodeDecisionBundleRecomputation
 pub variant antecedent::planner::PlanRoute::AssessedBridgeRobustDecision
 pub variant antecedent::planner::PlanRoute::AssessedBridgeTransportDecision
 pub variant antecedent::planner::PlanRoute::AssociationStatic
 pub variant antecedent::planner::PlanRoute::AssociationTemporal
+pub variant antecedent::planner::PlanRoute::BatchDataDiagnostics
+pub variant antecedent::planner::PlanRoute::BatchJointFamilyInference
+pub variant antecedent::planner::PlanRoute::BatchRetargetCovariance
+pub variant antecedent::planner::PlanRoute::BatchRetargetCovarianceBayesian
+pub variant antecedent::planner::PlanRoute::BinaryMisclassification
+pub variant antecedent::planner::PlanRoute::BinaryNestedMarkovPilot
+pub variant antecedent::planner::PlanRoute::BinaryObservationRecoveryBayesian
 pub variant antecedent::planner::PlanRoute::BoundedComponentPosteriorDecision
 pub variant antecedent::planner::PlanRoute::BridgeBundleRecomputation
 pub variant antecedent::planner::PlanRoute::BridgeIntervalThreshold
 pub variant antecedent::planner::PlanRoute::BridgeTransportDecision
 pub variant antecedent::planner::PlanRoute::BridgeTransportPremiseAssessment
 pub variant antecedent::planner::PlanRoute::BundleRecomputation
+pub variant antecedent::planner::PlanRoute::CallerRepairRanking
 pub variant antecedent::planner::PlanRoute::CategoricalPosteriorCandidate
+pub variant antecedent::planner::PlanRoute::CategoricalTreatmentBayesian
+pub variant antecedent::planner::PlanRoute::CategoricalTreatmentDeclared
 pub variant antecedent::planner::PlanRoute::CertifiedPreferenceAttachedDecision
+pub variant antecedent::planner::PlanRoute::ChainDecision
 pub variant antecedent::planner::PlanRoute::ChainObservationRecovery
+pub variant antecedent::planner::PlanRoute::ChainObservationRecoveryBayesian
 pub variant antecedent::planner::PlanRoute::ChainRecoveryIdentification
+pub variant antecedent::planner::PlanRoute::ChainRobustDecision
+pub variant antecedent::planner::PlanRoute::CheckedStudyClaimComposition
+pub variant antecedent::planner::PlanRoute::ChoiceHierarchicalPosterior
+pub variant antecedent::planner::PlanRoute::ChoiceHierarchicalStopping
+pub variant antecedent::planner::PlanRoute::ChoiceHierarchicalStudyRanking
+pub variant antecedent::planner::PlanRoute::ChoiceOperatingCharacteristics
+pub variant antecedent::planner::PlanRoute::ChoicePooledPosterior
+pub variant antecedent::planner::PlanRoute::ChoicePooledStopping
+pub variant antecedent::planner::PlanRoute::ChoicePooledStudyRanking
 pub variant antecedent::planner::PlanRoute::ChoiceResultInterval
 pub variant antecedent::planner::PlanRoute::ChoiceStudyRanking
+pub variant antecedent::planner::PlanRoute::ClassicalMeasurementError
 pub variant antecedent::planner::PlanRoute::ClassicalTransportIdentification
+pub variant antecedent::planner::PlanRoute::ClusterEvidence
 pub variant antecedent::planner::PlanRoute::ClusterSamplingAssumptionUnion
+pub variant antecedent::planner::PlanRoute::ClusteredDmlAipw
+pub variant antecedent::planner::PlanRoute::ClusteredDmlAipwBayesian
 pub variant antecedent::planner::PlanRoute::CodeterminedJoint
 pub variant antecedent::planner::PlanRoute::CohortDecisionBundleRecomputation
+pub variant antecedent::planner::PlanRoute::CohortDeclaredShift
+pub variant antecedent::planner::PlanRoute::CohortMeanContrast
 pub variant antecedent::planner::PlanRoute::CohortMeanInterval
 pub variant antecedent::planner::PlanRoute::CohortSourceInverse
+pub variant antecedent::planner::PlanRoute::CohortTransportFromResult
+pub variant antecedent::planner::PlanRoute::CompactExportEvaluation
 pub variant antecedent::planner::PlanRoute::CompactModelRefit
+pub variant antecedent::planner::PlanRoute::ComposedForwardSource
 pub variant antecedent::planner::PlanRoute::ComposedSourceInverse
+pub variant antecedent::planner::PlanRoute::CompositionMultiSource
+pub variant antecedent::planner::PlanRoute::CompositionVerifiers
 pub variant antecedent::planner::PlanRoute::ConditionalCpdag
 pub variant antecedent::planner::PlanRoute::ConditionalDag
 pub variant antecedent::planner::PlanRoute::ConditionalMixed
 pub variant antecedent::planner::PlanRoute::ConditionalPag
+pub variant antecedent::planner::PlanRoute::ConditionalStudyRanking
 pub variant antecedent::planner::PlanRoute::ContinuousChainTransport
 pub variant antecedent::planner::PlanRoute::ContinuousDoseResponse
+pub variant antecedent::planner::PlanRoute::ContinuousOutcomeError
+pub variant antecedent::planner::PlanRoute::ContinuousRegressionCalibration
+pub variant antecedent::planner::PlanRoute::ContinuousSimex
 pub variant antecedent::planner::PlanRoute::ContractAttachedDecision
+pub variant antecedent::planner::PlanRoute::ContractBoundDesignRanking
 pub variant antecedent::planner::PlanRoute::ContractLawDecision
 pub variant antecedent::planner::PlanRoute::CountFittedInterval
 pub variant antecedent::planner::PlanRoute::CounterfactualClass
 pub variant antecedent::planner::PlanRoute::CounterfactualIdEvaluation
 pub variant antecedent::planner::PlanRoute::CounterfactualTransportDecisionBundleRecomputation
+pub variant antecedent::planner::PlanRoute::CounterfactualTransportEvaluation
 pub variant antecedent::planner::PlanRoute::CounterfactualTransportIdentification
+pub variant antecedent::planner::PlanRoute::CpdagCompletionEstimate
 pub variant antecedent::planner::PlanRoute::CrossWorldEdgeContrast
 pub variant antecedent::planner::PlanRoute::CrossWorldFiniteExecution
+pub variant antecedent::planner::PlanRoute::CrossWorldFiniteScmResume
+pub variant antecedent::planner::PlanRoute::CrossWorldSampledAndIntervalReadings
+pub variant antecedent::planner::PlanRoute::CrossWorldWholePathSpread
 pub variant antecedent::planner::PlanRoute::CyclicActionWorldDecision
 pub variant antecedent::planner::PlanRoute::CyclicFamily(&'static str)
 pub variant antecedent::planner::PlanRoute::CyclicPosteriorActionDecision
@@ -34213,43 +34283,101 @@ pub variant antecedent::planner::PlanRoute::CyclicTargetFeedbackDecision
 pub variant antecedent::planner::PlanRoute::CyclicTargetFeedbackNodeDecisionBundleRecomputation
 pub variant antecedent::planner::PlanRoute::DecisionDrawsRanking
 pub variant antecedent::planner::PlanRoute::DecisionFunctionalValue
+pub variant antecedent::planner::PlanRoute::DecisionFunctionalsBayesian
+pub variant antecedent::planner::PlanRoute::DecisionMarginIntervalCandidates
 pub variant antecedent::planner::PlanRoute::DecisionReliabilityAssessment
 pub variant antecedent::planner::PlanRoute::DecisionReliabilityDerivation
+pub variant antecedent::planner::PlanRoute::DecisionReliabilityOptimalityConfidenceSet
+pub variant antecedent::planner::PlanRoute::DecisionReliabilityRankingProbabilityInterval
+pub variant antecedent::planner::PlanRoute::DecisionReliabilitySelectionAwareEvaluation
+pub variant antecedent::planner::PlanRoute::DecisionReliabilitySelectionCorrectedInterval
+pub variant antecedent::planner::PlanRoute::DecisionRobustVerdicts
+pub variant antecedent::planner::PlanRoute::DecisionScenarioClaims
+pub variant antecedent::planner::PlanRoute::DecisionStructuralPolicy
 pub variant antecedent::planner::PlanRoute::DeclaredObservation
+pub variant antecedent::planner::PlanRoute::DeclaredScenarioCovariance
 pub variant antecedent::planner::PlanRoute::DependentMeasuredObservation
 pub variant antecedent::planner::PlanRoute::DescriptiveComparison
+pub variant antecedent::planner::PlanRoute::DesignExternalSignal
 pub variant antecedent::planner::PlanRoute::DesignRanking
+pub variant antecedent::planner::PlanRoute::DesignRankingEvaluation
+pub variant antecedent::planner::PlanRoute::DesignStudyCandidate
 pub variant antecedent::planner::PlanRoute::DetectionDependentPrevalenceCorrection
+pub variant antecedent::planner::PlanRoute::DetectionDependentPrevalenceDraws
 pub variant antecedent::planner::PlanRoute::DirectPagIdentification
 pub variant antecedent::planner::PlanRoute::DiscoverStatic
 pub variant antecedent::planner::PlanRoute::DiscoverTemporal
 pub variant antecedent::planner::PlanRoute::DiscoveredClassTransport
+pub variant antecedent::planner::PlanRoute::DiscoveredStaticTransportEstimate
+pub variant antecedent::planner::PlanRoute::DiscoveredTemporalClassEnvelope
+pub variant antecedent::planner::PlanRoute::DiscoveredTemporalTransportEstimate
+pub variant antecedent::planner::PlanRoute::DiscoveredTransportEnvelope
+pub variant antecedent::planner::PlanRoute::DiscoveredTrialCompatibleEstimate
+pub variant antecedent::planner::PlanRoute::DiscoveredTrialConfidenceSet
 pub variant antecedent::planner::PlanRoute::DiscoveryValidation
 pub variant antecedent::planner::PlanRoute::DiscretizedLinearGaussianBridge
+pub variant antecedent::planner::PlanRoute::DiscretizedLinearGaussianScm
 pub variant antecedent::planner::PlanRoute::DistributionDag
 pub variant antecedent::planner::PlanRoute::DistributionMixed
+pub variant antecedent::planner::PlanRoute::DmlScoreCovariance
 pub variant antecedent::planner::PlanRoute::DoseGridBiasAware
+pub variant antecedent::planner::PlanRoute::DoseGridFunctionalBayesian
+pub variant antecedent::planner::PlanRoute::DoseGridFunctionalEstimate
+pub variant antecedent::planner::PlanRoute::DoseGridPosteriorRow
+pub variant antecedent::planner::PlanRoute::EffectConstancyBayesian
+pub variant antecedent::planner::PlanRoute::EffectConstancyConsumers
+pub variant antecedent::planner::PlanRoute::EffectConstancyTest
+pub variant antecedent::planner::PlanRoute::EventCountInterval
 pub variant antecedent::planner::PlanRoute::EventProcess
+pub variant antecedent::planner::PlanRoute::EvidenceLedgerDependenceRange
+pub variant antecedent::planner::PlanRoute::EvidenceLedgerEqualStudyGaussian
+pub variant antecedent::planner::PlanRoute::EvidenceLedgerHierarchicalBorrowing
+pub variant antecedent::planner::PlanRoute::EvidenceLedgerPooledInterval
+pub variant antecedent::planner::PlanRoute::EvidenceLedgerRandomEffects
+pub variant antecedent::planner::PlanRoute::EvidenceLedgerStatisticalPooling
 pub variant antecedent::planner::PlanRoute::EvidenceObligations
+pub variant antecedent::planner::PlanRoute::EvidencePlanOverRoutes
 pub variant antecedent::planner::PlanRoute::EvsiAttachedDecision
+pub variant antecedent::planner::PlanRoute::ExactLawTransport
+pub variant antecedent::planner::PlanRoute::ExcursionPanelBridge
 pub variant antecedent::planner::PlanRoute::ExposureMisclassificationCorrection
+pub variant antecedent::planner::PlanRoute::ExposureMisclassificationDraws
 pub variant antecedent::planner::PlanRoute::ExternalFeedbackEquilibrium
 pub variant antecedent::planner::PlanRoute::ExternalFeedbackFit
+pub variant antecedent::planner::PlanRoute::ExternalLatentPosteriorMeasurement
 pub variant antecedent::planner::PlanRoute::ExternalPriorComposition
 pub variant antecedent::planner::PlanRoute::ExternalPriorTransport
+pub variant antecedent::planner::PlanRoute::FactorizedJointCells
+pub variant antecedent::planner::PlanRoute::FallbackEvidenceNeeds
+pub variant antecedent::planner::PlanRoute::FileWeightedGaussian
 pub variant antecedent::planner::PlanRoute::FiniteActionDecision
 pub variant antecedent::planner::PlanRoute::FiniteActionInverse
+pub variant antecedent::planner::PlanRoute::FiniteActionInverseBayesian
+pub variant antecedent::planner::PlanRoute::FiniteDiscreteContrastEstimate
 pub variant antecedent::planner::PlanRoute::FittedDependentMeasuredObservation
+pub variant antecedent::planner::PlanRoute::FittedMechanismQuery
 pub variant antecedent::planner::PlanRoute::FittedMechanismTransport
 pub variant antecedent::planner::PlanRoute::FittedModelAttribution
 pub variant antecedent::planner::PlanRoute::FittedModelSimulation
+pub variant antecedent::planner::PlanRoute::FixedGraphConditionalMechanismSensitivity
+pub variant antecedent::planner::PlanRoute::FixedGraphOutcomeKernelSensitivity
+pub variant antecedent::planner::PlanRoute::FixedGraphRootMechanismSensitivity
+pub variant antecedent::planner::PlanRoute::FixedGraphTreatmentLevelKernelSensitivity
+pub variant antecedent::planner::PlanRoute::FlagshipMixed
+pub variant antecedent::planner::PlanRoute::FlagshipPeriodUpdate
+pub variant antecedent::planner::PlanRoute::FlagshipPriorUpdate
+pub variant antecedent::planner::PlanRoute::FlagshipUtilityUpdate
+pub variant antecedent::planner::PlanRoute::FunctionalInverseBayesian
 pub variant antecedent::planner::PlanRoute::GcmAttributeDag
 pub variant antecedent::planner::PlanRoute::GcmClass
+pub variant antecedent::planner::PlanRoute::GcmContrastSet
 pub variant antecedent::planner::PlanRoute::GcmDag
+pub variant antecedent::planner::PlanRoute::GcmMechanismSelection
 pub variant antecedent::planner::PlanRoute::GcmSimulateDag
 pub variant antecedent::planner::PlanRoute::GcmTemporal
 pub variant antecedent::planner::PlanRoute::GcmTemporalClass
 pub variant antecedent::planner::PlanRoute::GeneralTemporalCounterfactual
+pub variant antecedent::planner::PlanRoute::GeneralizedPropensityAipw
 pub variant antecedent::planner::PlanRoute::GraphFalsification
 pub variant antecedent::planner::PlanRoute::GraphImputation
 pub variant antecedent::planner::PlanRoute::GraphImputationBernoulliPredictiveClusterBootstrapDecision
@@ -34268,22 +34396,32 @@ pub variant antecedent::planner::PlanRoute::GraphImputationTransportClusterBoots
 pub variant antecedent::planner::PlanRoute::GraphImputationTransportDecision
 pub variant antecedent::planner::PlanRoute::GraphImputationTransportNodeBundleRecomputation
 pub variant antecedent::planner::PlanRoute::GraphPosterior(antecedent::planner::plan_view::GraphPosteriorCell)
+pub variant antecedent::planner::PlanRoute::GraphSelectionPerImputation
 pub variant antecedent::planner::PlanRoute::HawkesExcitation
 pub variant antecedent::planner::PlanRoute::HawkesParameterBridge
 pub variant antecedent::planner::PlanRoute::HistoryMatch
+pub variant antecedent::planner::PlanRoute::HorizonCompositionFunctional
 pub variant antecedent::planner::PlanRoute::IdentificationRepair
 pub variant antecedent::planner::PlanRoute::IdentifiedSetBridge
 pub variant antecedent::planner::PlanRoute::IdentifiedSetDecision
 pub variant antecedent::planner::PlanRoute::IidSamplingAssumptionUnion
 pub variant antecedent::planner::PlanRoute::IntegratedScheduleDecision
 pub variant antecedent::planner::PlanRoute::InterferenceDag
+pub variant antecedent::planner::PlanRoute::InterventionalProbabilityAbove
+pub variant antecedent::planner::PlanRoute::IntrinsicInfluenceAttribution
 pub variant antecedent::planner::PlanRoute::InverseQueryDecision
 pub variant antecedent::planner::PlanRoute::IvBounds
+pub variant antecedent::planner::PlanRoute::JointBayesianRecalculation
 pub variant antecedent::planner::PlanRoute::JointBayesianTransport
 pub variant antecedent::planner::PlanRoute::JointCellsLearnerFit
 pub variant antecedent::planner::PlanRoute::JointComponentPosteriorDecision
 pub variant antecedent::planner::PlanRoute::JointDesign
+pub variant antecedent::planner::PlanRoute::JointDistributionMoments
+pub variant antecedent::planner::PlanRoute::JointExcursionEvidence
+pub variant antecedent::planner::PlanRoute::JointExcursionPanelBridge
 pub variant antecedent::planner::PlanRoute::JointLawAlignedFunctional
+pub variant antecedent::planner::PlanRoute::JointLawComposedInterval
+pub variant antecedent::planner::PlanRoute::JointLawComposedIntervalCheck
 pub variant antecedent::planner::PlanRoute::JointLawDependenceEnvelope
 pub variant antecedent::planner::PlanRoute::JointLawExceedance
 pub variant antecedent::planner::PlanRoute::JointLawFunctionalSpread
@@ -34292,6 +34430,7 @@ pub variant antecedent::planner::PlanRoute::JointLawLinearSpread
 pub variant antecedent::planner::PlanRoute::JointLawMixture
 pub variant antecedent::planner::PlanRoute::JointLawTransported
 pub variant antecedent::planner::PlanRoute::JointLawTransportedSpread
+pub variant antecedent::planner::PlanRoute::JointLinearResponseWorlds
 pub variant antecedent::planner::PlanRoute::JointMeasuredObservation
 pub variant antecedent::planner::PlanRoute::JointOutcomeBridge
 pub variant antecedent::planner::PlanRoute::JointPanelExperiment
@@ -34301,41 +34440,76 @@ pub variant antecedent::planner::PlanRoute::JointPanelProgramSelection
 pub variant antecedent::planner::PlanRoute::JointPanelResponse
 pub variant antecedent::planner::PlanRoute::JointPanelTimeVarying
 pub variant antecedent::planner::PlanRoute::JointScenarioAttachedDecision
+pub variant antecedent::planner::PlanRoute::JointStaticRegimeBootstrapEvidence
+pub variant antecedent::planner::PlanRoute::JointStaticRegimeEvidence
 pub variant antecedent::planner::PlanRoute::JointTransportEffectDecision
 pub variant antecedent::planner::PlanRoute::JointTransportEffectNodeBundleRecomputation
 pub variant antecedent::planner::PlanRoute::JointTransportPredictiveDecision
 pub variant antecedent::planner::PlanRoute::JointTransportPredictiveNodeDecisionBundleRecomputation
 pub variant antecedent::planner::PlanRoute::JointZTransportMechanismSensitivity
 pub variant antecedent::planner::PlanRoute::JointZTransportSensitivityInterval
+pub variant antecedent::planner::PlanRoute::LatentClassEffects
+pub variant antecedent::planner::PlanRoute::LatentClassEffectsBayesian
 pub variant antecedent::planner::PlanRoute::LatentSoftIntervention
+pub variant antecedent::planner::PlanRoute::LearnedContinuousTrialAnalytic
+pub variant antecedent::planner::PlanRoute::LearnedContinuousTrialBayesian
+pub variant antecedent::planner::PlanRoute::LearnedContinuousTrialBootstrap
+pub variant antecedent::planner::PlanRoute::LearnedContinuousTrialPoint
 pub variant antecedent::planner::PlanRoute::LearnedJointTransport
 pub variant antecedent::planner::PlanRoute::LearnedRpcmciDiscovery
+pub variant antecedent::planner::PlanRoute::LearnedTrialAipwBootstrap
+pub variant antecedent::planner::PlanRoute::LearnedTrialAipwPoint
 pub variant antecedent::planner::PlanRoute::LedgerPooledDecisionBundleRecomputation
+pub variant antecedent::planner::PlanRoute::LoadedJointMoments
 pub variant antecedent::planner::PlanRoute::LocalCyclicCallback
 pub variant antecedent::planner::PlanRoute::LocalPolynomialRatio
 pub variant antecedent::planner::PlanRoute::LongitudinalJointSensitivity
 pub variant antecedent::planner::PlanRoute::LongitudinalRegime
+pub variant antecedent::planner::PlanRoute::MappedPosteriorTransfer
+pub variant antecedent::planner::PlanRoute::MarginalStructuralModelBayesian
 pub variant antecedent::planner::PlanRoute::MarkedEventProcess
 pub variant antecedent::planner::PlanRoute::MatchedCaseControl
 pub variant antecedent::planner::PlanRoute::MatchedDesignSensitivity
+pub variant antecedent::planner::PlanRoute::MatchedPairEvidence
+pub variant antecedent::planner::PlanRoute::MeasuredExposureEffect
 pub variant antecedent::planner::PlanRoute::MeasuredExposureImputation
 pub variant antecedent::planner::PlanRoute::MeasuredExposurePooling
+pub variant antecedent::planner::PlanRoute::MeasuredExposureStructureEffect
 pub variant antecedent::planner::PlanRoute::MeasuredSampledObservationRecovery
 pub variant antecedent::planner::PlanRoute::MeasurementModelTransport
+pub variant antecedent::planner::PlanRoute::MeasurementModelTransportEstimate
+pub variant antecedent::planner::PlanRoute::MechanismChangeDetection
+pub variant antecedent::planner::PlanRoute::MechanismCompositionAcyclicJointModel
+pub variant antecedent::planner::PlanRoute::MechanismDiscrepancyBayesian
+pub variant antecedent::planner::PlanRoute::MechanismDiscrepancyDiagnostic
+pub variant antecedent::planner::PlanRoute::MissingOutcomeDepartureSensitivity
 pub variant antecedent::planner::PlanRoute::MixedAdmgResponse
 pub variant antecedent::planner::PlanRoute::MixedSourceIdentification
+pub variant antecedent::planner::PlanRoute::MixedSourcePoint
 pub variant antecedent::planner::PlanRoute::MnarFixedShift
 pub variant antecedent::planner::PlanRoute::MovingBlockSamplingAssumptionUnion
+pub variant antecedent::planner::PlanRoute::MsmBoundsEstimate
 pub variant antecedent::planner::PlanRoute::MultiEnvTemporalEffect
+pub variant antecedent::planner::PlanRoute::MultiSourceLimitedExperimentBayesian
+pub variant antecedent::planner::PlanRoute::MzTransportEmpirical
 pub variant antecedent::planner::PlanRoute::MzTransportIdentification
+pub variant antecedent::planner::PlanRoute::MzTransportPoint
 pub variant antecedent::planner::PlanRoute::NativeCohortFit
+pub variant antecedent::planner::PlanRoute::NativeResponseClaimSource
 pub variant antecedent::planner::PlanRoute::NestedMarkovFisherInterval
 pub variant antecedent::planner::PlanRoute::NestedMarkovPosterior
+pub variant antecedent::planner::PlanRoute::NewPeriodRefreshBayesian
+pub variant antecedent::planner::PlanRoute::NonlinearMediationBayesian
+pub variant antecedent::planner::PlanRoute::NonlinearMediationEstimate
 pub variant antecedent::planner::PlanRoute::ObservationEvidenceRequirement
 pub variant antecedent::planner::PlanRoute::ObservationPosteriorUpdate
+pub variant antecedent::planner::PlanRoute::ObservationRecoveryEstimate
 pub variant antecedent::planner::PlanRoute::ObservationRecoveryIdentification
 pub variant antecedent::planner::PlanRoute::ObservationalPolicy
 pub variant antecedent::planner::PlanRoute::ObservationalScenarioInverse
+pub variant antecedent::planner::PlanRoute::ObservationalSurvivalEffect
+pub variant antecedent::planner::PlanRoute::OutcomeNuisancePrior
+pub variant antecedent::planner::PlanRoute::OutcomePriorAlphaSelection
 pub variant antecedent::planner::PlanRoute::PanelBlockSamplingAssumptionUnion
 pub variant antecedent::planner::PlanRoute::PanelDid
 pub variant antecedent::planner::PlanRoute::PanelTemporalEffectClass
@@ -34347,23 +34521,91 @@ pub variant antecedent::planner::PlanRoute::PathSpecificDag
 pub variant antecedent::planner::PlanRoute::PathSpecificMixed
 pub variant antecedent::planner::PlanRoute::PathSpecificPag
 pub variant antecedent::planner::PlanRoute::PatientSurrogateIdentification
+pub variant antecedent::planner::PlanRoute::PenalizedPropensityAipw
+pub variant antecedent::planner::PlanRoute::PenalizedPropensityAipwBayesian
 pub variant antecedent::planner::PlanRoute::PerPopulationStructureSearch
 pub variant antecedent::planner::PlanRoute::Planning(&'static str)
 pub variant antecedent::planner::PlanRoute::PolicySubsampling
 pub variant antecedent::planner::PlanRoute::PolicyValue
 pub variant antecedent::planner::PlanRoute::PooledDifferentialTransport
+pub variant antecedent::planner::PlanRoute::PooledImputationPosterior
 pub variant antecedent::planner::PlanRoute::PosteriorAffineBridge
 pub variant antecedent::planner::PlanRoute::PosteriorDecisionBundleRecomputation
+pub variant antecedent::planner::PlanRoute::PosteriorIntervalAlignedDraws
+pub variant antecedent::planner::PlanRoute::PosteriorIntervalMeaning
 pub variant antecedent::planner::PlanRoute::PowerPriorBetaSelection
 pub variant antecedent::planner::PlanRoute::PowerPriorGammaSelection
 pub variant antecedent::planner::PlanRoute::PowerPriorLinearSelection
+pub variant antecedent::planner::PlanRoute::PredictiveAssessmentSealedReport
+pub variant antecedent::planner::PlanRoute::PredictiveCalibrationDiagnostics
+pub variant antecedent::planner::PlanRoute::PredictiveDistributionDrift
+pub variant antecedent::planner::PlanRoute::PredictiveProperScores
+pub variant antecedent::planner::PlanRoute::PredictiveScoreDifferences
+pub variant antecedent::planner::PlanRoute::PredictiveScoreInterval
 pub variant antecedent::planner::PlanRoute::PreferenceAttachedDecision
 pub variant antecedent::planner::PlanRoute::PreferenceChoiceModel
 pub variant antecedent::planner::PlanRoute::PreferenceCompatibleSet
+pub variant antecedent::planner::PlanRoute::PreparedAdjustedRecalculation
+pub variant antecedent::planner::PlanRoute::PreparedDataDiagnostics
+pub variant antecedent::planner::PlanRoute::PreparedPolicyValue
+pub variant antecedent::planner::PlanRoute::PreparedScoreRetarget
+pub variant antecedent::planner::PlanRoute::PreparedStalenessReport
 pub variant antecedent::planner::PlanRoute::PriorSignalAdaptation
+pub variant antecedent::planner::PlanRoute::ProbabilisticCategoricalMeasurement
 pub variant antecedent::planner::PlanRoute::PropagationChain(&'static str)
+pub variant antecedent::planner::PlanRoute::ProposalArrival
+pub variant antecedent::planner::PlanRoute::ProposalReceiptArrival
+pub variant antecedent::planner::PlanRoute::ProviderCallbackConsumers
+pub variant antecedent::planner::PlanRoute::ProviderCallbackLawPosteriorProtocol
+pub variant antecedent::planner::PlanRoute::ProviderCallbackPortableResult
+pub variant antecedent::planner::PlanRoute::ProviderCallbackReplayPolicy
+pub variant antecedent::planner::PlanRoute::QuadraticDoseBayesian
+pub variant antecedent::planner::PlanRoute::QuadraticDoseEstimate
 pub variant antecedent::planner::PlanRoute::RandomizedEffect
+pub variant antecedent::planner::PlanRoute::RandomizedMissingOutcomesItt
+pub variant antecedent::planner::PlanRoute::RandomizedQuantileGrid
+pub variant antecedent::planner::PlanRoute::RankDropEstimate
+pub variant antecedent::planner::PlanRoute::RecalculationAdjusted
+pub variant antecedent::planner::PlanRoute::RecalculationBayesian
+pub variant antecedent::planner::PlanRoute::RecalculationComposite
+pub variant antecedent::planner::PlanRoute::RecalculationDesignSpecific
+pub variant antecedent::planner::PlanRoute::RecalculationDoublyRobust
+pub variant antecedent::planner::PlanRoute::RecalculationFrozenScores
+pub variant antecedent::planner::PlanRoute::RecalculationFrozenScoresArtifact
+pub variant antecedent::planner::PlanRoute::RecalculationSelective
+pub variant antecedent::planner::PlanRoute::RecalculationStaticResponse
+pub variant antecedent::planner::PlanRoute::RecalculationTemporal
+pub variant antecedent::planner::PlanRoute::RecipeLogisticStandardization
+pub variant antecedent::planner::PlanRoute::RepairBoundDesignRanking
+pub variant antecedent::planner::PlanRoute::RepairSearchReceipt
+pub variant antecedent::planner::PlanRoute::RepeatCodedExposureDraws
 pub variant antecedent::planner::PlanRoute::RepeatCodingsLatentClass
+pub variant antecedent::planner::PlanRoute::RepeatedMeasurementError
+pub variant antecedent::planner::PlanRoute::ResponseGamDerivative
+pub variant antecedent::planner::PlanRoute::RetainedDataDiagnostics
+pub variant antecedent::planner::PlanRoute::RetainedEValueRange
+pub variant antecedent::planner::PlanRoute::RetainedMediationComponentBiasRange
+pub variant antecedent::planner::PlanRoute::RetainedMediationComponentEValueRange
+pub variant antecedent::planner::PlanRoute::RetainedMediationCorrelationRange
+pub variant antecedent::planner::PlanRoute::RetainedMediationPathBiasRange
+pub variant antecedent::planner::PlanRoute::RetainedOmittedVariableBiasRange
+pub variant antecedent::planner::PlanRoute::RetainedSensitivityEValue
+pub variant antecedent::planner::PlanRoute::RetainedSensitivityEValuePosterior
+pub variant antecedent::planner::PlanRoute::RetainedSensitivityEmpiricalMsm
+pub variant antecedent::planner::PlanRoute::RetainedSensitivityMediationComponentEValuePosterior
+pub variant antecedent::planner::PlanRoute::RetainedSensitivityMediationComponentOvbPosterior
+pub variant antecedent::planner::PlanRoute::RetainedSensitivityMediationCorrelation
+pub variant antecedent::planner::PlanRoute::RetainedSensitivityMediationCorrelationPosterior
+pub variant antecedent::planner::PlanRoute::RetainedSensitivityMediationPathOvb
+pub variant antecedent::planner::PlanRoute::RetainedSensitivityMsmParametersEValue
+pub variant antecedent::planner::PlanRoute::RetainedSensitivityMsmParametersEValuePosterior
+pub variant antecedent::planner::PlanRoute::RetainedSensitivityMsmParametersOvb
+pub variant antecedent::planner::PlanRoute::RetainedSensitivityMsmParametersOvbPosterior
+pub variant antecedent::planner::PlanRoute::RetainedSensitivityMsmParametersRefitOvb
+pub variant antecedent::planner::PlanRoute::RetainedSensitivityOmittedVariableBias
+pub variant antecedent::planner::PlanRoute::RetainedSensitivityOmittedVariableBiasPosterior
+pub variant antecedent::planner::PlanRoute::RolloutStateConsumption
+pub variant antecedent::planner::PlanRoute::RootCauseRanking
 pub variant antecedent::planner::PlanRoute::SampleSplitDiscovery
 pub variant antecedent::planner::PlanRoute::SampleSplitEffect
 pub variant antecedent::planner::PlanRoute::SampleSplitEffectCluster
@@ -34376,14 +34618,31 @@ pub variant antecedent::planner::PlanRoute::SampledObservationRecovery
 pub variant antecedent::planner::PlanRoute::SampledTemporalPathTransport
 pub variant antecedent::planner::PlanRoute::SamplingAssumptionUnion
 pub variant antecedent::planner::PlanRoute::SamplingDistributionBridge
+pub variant antecedent::planner::PlanRoute::SamplingWeightsEstimate
+pub variant antecedent::planner::PlanRoute::ScenarioEnvelopeEstimate
+pub variant antecedent::planner::PlanRoute::ScenarioInvarianceReport
+pub variant antecedent::planner::PlanRoute::ScientificBridgeInterval
 pub variant antecedent::planner::PlanRoute::SensitivityDecision
 pub variant antecedent::planner::PlanRoute::SequentialContrast
 pub variant antecedent::planner::PlanRoute::SequentialPolicyEvaluation
 pub variant antecedent::planner::PlanRoute::SequentialPolicyReliability
 pub variant antecedent::planner::PlanRoute::SequentialPolicyReliabilityNodeBundleRecomputation
 pub variant antecedent::planner::PlanRoute::SharedScenarioCovariance
+pub variant antecedent::planner::PlanRoute::SharedScenarioCovarianceBayesian
+pub variant antecedent::planner::PlanRoute::SmoothedDoseClustered
+pub variant antecedent::planner::PlanRoute::SmoothedDoseClusteredWeighted
 pub variant antecedent::planner::PlanRoute::SmoothedDoseLearnerTransport
+pub variant antecedent::planner::PlanRoute::SmoothedDoseOutcomePosterior
+pub variant antecedent::planner::PlanRoute::SmoothedDoseResponse
+pub variant antecedent::planner::PlanRoute::SmoothedDoseResponseBayesian
+pub variant antecedent::planner::PlanRoute::SmoothedDoseSerial
+pub variant antecedent::planner::PlanRoute::SmoothedDoseSerialWeighted
+pub variant antecedent::planner::PlanRoute::SmoothedDoseWeighted
 pub variant antecedent::planner::PlanRoute::SoftExposureCorrection
+pub variant antecedent::planner::PlanRoute::SoftExposureDraws
+pub variant antecedent::planner::PlanRoute::SourceEvidenceResolution
+pub variant antecedent::planner::PlanRoute::SplitEffectEstimate
+pub variant antecedent::planner::PlanRoute::StalenessBaseline
 pub variant antecedent::planner::PlanRoute::StaticAteCpdag
 pub variant antecedent::planner::PlanRoute::StaticAteDag
 pub variant antecedent::planner::PlanRoute::StaticAteMixed
@@ -34392,19 +34651,28 @@ pub variant antecedent::planner::PlanRoute::StaticMediationDag
 pub variant antecedent::planner::PlanRoute::StaticResponseCpdag
 pub variant antecedent::planner::PlanRoute::StaticResponseDag
 pub variant antecedent::planner::PlanRoute::StaticResponsePag
+pub variant antecedent::planner::PlanRoute::StatisticalEmpiricalSupportPosterior
+pub variant antecedent::planner::PlanRoute::StatisticalLearnedCategorical
+pub variant antecedent::planner::PlanRoute::StatisticalPlugin
+pub variant antecedent::planner::PlanRoute::StatisticalStateSpacePosterior
 pub variant antecedent::planner::PlanRoute::StratifiedClusterSamplingAssumptionUnion
 pub variant antecedent::planner::PlanRoute::StratifiedMovingBlockSamplingAssumptionUnion
 pub variant antecedent::planner::PlanRoute::StructureIdentification
+pub variant antecedent::planner::PlanRoute::StructureStabilityFrequencies
 pub variant antecedent::planner::PlanRoute::StudyAdditionPlanning
 pub variant antecedent::planner::PlanRoute::SuppliedClaimDecision
 pub variant antecedent::planner::PlanRoute::SuppliedEstimateEValue
 pub variant antecedent::planner::PlanRoute::SupportedInputDecision
 pub variant antecedent::planner::PlanRoute::SurrogateBridge
 pub variant antecedent::planner::PlanRoute::Survival
+pub variant antecedent::planner::PlanRoute::SwitchbackEvidence
 pub variant antecedent::planner::PlanRoute::SynthesisBorrowing
 pub variant antecedent::planner::PlanRoute::SynthesisPooling
 pub variant antecedent::planner::PlanRoute::SynthesisTransportedPrior
 pub variant antecedent::planner::PlanRoute::SyntheticControl
+pub variant antecedent::planner::PlanRoute::SyntheticControlPoint
+pub variant antecedent::planner::PlanRoute::TargetRefutation
+pub variant antecedent::planner::PlanRoute::TargetRefutationRetained
 pub variant antecedent::planner::PlanRoute::TemporalCrossWorldClass
 pub variant antecedent::planner::PlanRoute::TemporalCrossWorldDag
 pub variant antecedent::planner::PlanRoute::TemporalDependentInterval
@@ -34412,6 +34680,7 @@ pub variant antecedent::planner::PlanRoute::TemporalDesign
 pub variant antecedent::planner::PlanRoute::TemporalEffectAdmg
 pub variant antecedent::planner::PlanRoute::TemporalEffectClass
 pub variant antecedent::planner::PlanRoute::TemporalEffectDag
+pub variant antecedent::planner::PlanRoute::TemporalFixedPopulation
 pub variant antecedent::planner::PlanRoute::TemporalLinearPrediction
 pub variant antecedent::planner::PlanRoute::TemporalMediationAdmg
 pub variant antecedent::planner::PlanRoute::TemporalMediationCpdag
@@ -34422,11 +34691,17 @@ pub variant antecedent::planner::PlanRoute::TemporalPolicyEvaluation
 pub variant antecedent::planner::PlanRoute::TemporalResponseAdmg
 pub variant antecedent::planner::PlanRoute::TemporalResponseClass
 pub variant antecedent::planner::PlanRoute::TemporalResponseDag
+pub variant antecedent::planner::PlanRoute::TemporalSelectiveExecution
+pub variant antecedent::planner::PlanRoute::TemporalUncertainInitialState
+pub variant antecedent::planner::PlanRoute::TierDiagnosticsReading
 pub variant antecedent::planner::PlanRoute::TradeoffCertifiedLawDecision
 pub variant antecedent::planner::PlanRoute::TradeoffCertifiedStructuralDecision
 pub variant antecedent::planner::PlanRoute::TradeoffLawDecision
 pub variant antecedent::planner::PlanRoute::TradeoffStructuralDecision
+pub variant antecedent::planner::PlanRoute::TrajectorySurvivalBootstrap
 pub variant antecedent::planner::PlanRoute::TransportAssumptionRange
+pub variant antecedent::planner::PlanRoute::TransportGridEmpirical
+pub variant antecedent::planner::PlanRoute::TransportGridExact
 pub variant antecedent::planner::PlanRoute::TransportMixed
 pub variant antecedent::planner::PlanRoute::TransportResponseGrid
 pub variant antecedent::planner::PlanRoute::TransportScenarioSet
@@ -34441,15 +34716,24 @@ pub variant antecedent::planner::PlanRoute::TrialIpwNodeBundleRecomputation
 pub variant antecedent::planner::PlanRoute::TrialIpwPredictiveDecision
 pub variant antecedent::planner::PlanRoute::TrialIpwPredictiveNodeDecisionBundleRecomputation
 pub variant antecedent::planner::PlanRoute::TrialIpwTransportDecision
+pub variant antecedent::planner::PlanRoute::TwoStepTemporalBayesian
+pub variant antecedent::planner::PlanRoute::TwoStepTemporalEstimate
 pub variant antecedent::planner::PlanRoute::TypedMechanismFit
 pub variant antecedent::planner::PlanRoute::TypedMechanismRefit
 pub variant antecedent::planner::PlanRoute::TypedMechanismTransport
 pub variant antecedent::planner::PlanRoute::TypedTransportContrast
 pub variant antecedent::planner::PlanRoute::TypedTransportInterval
 pub variant antecedent::planner::PlanRoute::TypedTransportUncertainty
+pub variant antecedent::planner::PlanRoute::UncertainInitialStateBayesian
+pub variant antecedent::planner::PlanRoute::UnitChangeAttribution
+pub variant antecedent::planner::PlanRoute::VectorTreatmentBayesian
+pub variant antecedent::planner::PlanRoute::VectorTreatmentFit
+pub variant antecedent::planner::PlanRoute::WeightedTargetEffect
 pub variant antecedent::planner::PlanRoute::ZTransportEstimate
 pub variant antecedent::planner::PlanRoute::ZTransportEvidencePlanning
+pub variant antecedent::planner::PlanRoute::ZTransportFactorizedComponents
 pub variant antecedent::planner::PlanRoute::ZTransportIdentification
+pub variant antecedent::planner::PlanRoute::ZTransportIndependentComponents
 pub variant antecedent::planner::PlanRoute::ZTransportMechanismSensitivity
 pub variant antecedent::planner::PlanStage::Compiled
 pub variant antecedent::planner::PlanStage::Prepared
@@ -34647,6 +34931,140 @@ pub variant antecedent::strategy_table::TemporalPolicyShape::SustainedMultiStep
 pub variant antecedent::strategy_table::TemporalPolicyShape::SustainedOneStep
 pub variant antecedent::strategy_table::ValidationTarget::Any
 pub variant antecedent::strategy_table::ValidationTarget::NoneOnly
+pub variant antecedent::support::GraphlessRoute::AdditiveMsm
+pub variant antecedent::support::GraphlessRoute::AugmentedPanel
+pub variant antecedent::support::GraphlessRoute::BernoulliAncova
+pub variant antecedent::support::GraphlessRoute::BernoulliEstimatedCuped
+pub variant antecedent::support::GraphlessRoute::BernoulliFixedCuped
+pub variant antecedent::support::GraphlessRoute::BernoulliHtScore
+pub variant antecedent::support::GraphlessRoute::BernoulliIpowPosterior
+pub variant antecedent::support::GraphlessRoute::BinaryAipwCrossfit
+pub variant antecedent::support::GraphlessRoute::BinaryAipwHeldOut
+pub variant antecedent::support::GraphlessRoute::BinaryAipwUplift
+pub variant antecedent::support::GraphlessRoute::BinaryIpw
+pub variant antecedent::support::GraphlessRoute::BinaryIpwBayesianBootstrap
+pub variant antecedent::support::GraphlessRoute::BinaryIpwRegret
+pub variant antecedent::support::GraphlessRoute::BinaryIpwUplift
+pub variant antecedent::support::GraphlessRoute::CallawaySantannaBayesianBootstrap
+pub variant antecedent::support::GraphlessRoute::CallawaySantannaNeverTreated
+pub variant antecedent::support::GraphlessRoute::CallawaySantannaNotYetTreated
+pub variant antecedent::support::GraphlessRoute::ClusterEstimatedCuped
+pub variant antecedent::support::GraphlessRoute::ClusterFixedCuped
+pub variant antecedent::support::GraphlessRoute::ClusterNeymanTotals
+pub variant antecedent::support::GraphlessRoute::CompleteBernoulliArmPosterior
+pub variant antecedent::support::GraphlessRoute::CompleteGaussianFinitePopulationPosterior
+pub variant antecedent::support::GraphlessRoute::CompleteGaussianSuperpopulationPosterior
+pub variant antecedent::support::GraphlessRoute::CompleteIpowPosterior
+pub variant antecedent::support::GraphlessRoute::CompleteNeyman
+pub variant antecedent::support::GraphlessRoute::ComplierBayesianBootstrap
+pub variant antecedent::support::GraphlessRoute::ComplierBernoulliWald
+pub variant antecedent::support::GraphlessRoute::ComplierOneSidedWald
+pub variant antecedent::support::GraphlessRoute::CovariateAdjustedDoublyRobust
+pub variant antecedent::support::GraphlessRoute::CovariateAdjustedIpw
+pub variant antecedent::support::GraphlessRoute::CovariateAdjustedOutcomeRegression
+pub variant antecedent::support::GraphlessRoute::CrossSectionSlopeConjugatePosterior
+pub variant antecedent::support::GraphlessRoute::CrossSectionSlopeRowBootstrap
+pub variant antecedent::support::GraphlessRoute::CrossSectionSlopeSandwich
+pub variant antecedent::support::GraphlessRoute::CrossfitContrastBayesianBootstrap
+pub variant antecedent::support::GraphlessRoute::CrossfitContrastWald
+pub variant antecedent::support::GraphlessRoute::DelayedEntryIncidenceBand
+pub variant antecedent::support::GraphlessRoute::DelayedEntryIncidenceBandIpcw
+pub variant antecedent::support::GraphlessRoute::DelayedEntryIncidenceScalar
+pub variant antecedent::support::GraphlessRoute::DelayedEntryIncidenceScalarIpcw
+pub variant antecedent::support::GraphlessRoute::DelayedEntrySurvivalBand
+pub variant antecedent::support::GraphlessRoute::DelayedEntrySurvivalBandIpcw
+pub variant antecedent::support::GraphlessRoute::DelayedEntrySurvivalScalar
+pub variant antecedent::support::GraphlessRoute::DelayedEntrySurvivalScalarIpcw
+pub variant antecedent::support::GraphlessRoute::DosePolicyConjugatePosterior
+pub variant antecedent::support::GraphlessRoute::DosePolicyKernelScores
+pub variant antecedent::support::GraphlessRoute::Factorial2x2Bernoulli
+pub variant antecedent::support::GraphlessRoute::Factorial2x2Neyman
+pub variant antecedent::support::GraphlessRoute::FittedQExternalSplit
+pub variant antecedent::support::GraphlessRoute::FittedQInternalCrossfit
+pub variant antecedent::support::GraphlessRoute::FixedKnownQGFormula
+pub variant antecedent::support::GraphlessRoute::FixedScheduleFamily
+pub variant antecedent::support::GraphlessRoute::FuzzyJumpLocalLinearPosterior
+pub variant antecedent::support::GraphlessRoute::FuzzyJumpRbc
+pub variant antecedent::support::GraphlessRoute::FuzzyJumpRbcDeclaredBandwidth
+pub variant antecedent::support::GraphlessRoute::FuzzyJumpRbcMseBandwidth
+pub variant antecedent::support::GraphlessRoute::HistoryMatchFixedB
+pub variant antecedent::support::GraphlessRoute::HistoryMatchOutcomeModelPosterior
+pub variant antecedent::support::GraphlessRoute::ImputationNotYetTreated
+pub variant antecedent::support::GraphlessRoute::IncidenceBand
+pub variant antecedent::support::GraphlessRoute::InterferenceClusterTotal
+pub variant antecedent::support::GraphlessRoute::InterferenceClusterTotalPosterior
+pub variant antecedent::support::GraphlessRoute::InterferenceObservedExposure
+pub variant antecedent::support::GraphlessRoute::InterferenceSaturation
+pub variant antecedent::support::GraphlessRoute::IvBoundsImbensManski
+pub variant antecedent::support::GraphlessRoute::IvBoundsPosterior
+pub variant antecedent::support::GraphlessRoute::KinkLocalLinearPosterior
+pub variant antecedent::support::GraphlessRoute::KinkRbc
+pub variant antecedent::support::GraphlessRoute::KinkRbcMseBandwidth
+pub variant antecedent::support::GraphlessRoute::LearnedScheduleTiedOptima
+pub variant antecedent::support::GraphlessRoute::LearnedScheduleUniqueOptimum
+pub variant antecedent::support::GraphlessRoute::MultiActionIpw
+pub variant antecedent::support::GraphlessRoute::MultiActionIpwCate
+pub variant antecedent::support::GraphlessRoute::MultiArmHtScores
+pub variant antecedent::support::GraphlessRoute::Panel2x2ChangeScorePosterior
+pub variant antecedent::support::GraphlessRoute::Panel2x2ChangeScores
+pub variant antecedent::support::GraphlessRoute::PiecewiseExponentialPosterior
+pub variant antecedent::support::GraphlessRoute::RepeatedCrossSection2x2
+pub variant antecedent::support::GraphlessRoute::SequentialDrFourPeriod
+pub variant antecedent::support::GraphlessRoute::SequentialDrThreePeriod
+pub variant antecedent::support::GraphlessRoute::SequentialDrTwoPeriod
+pub variant antecedent::support::GraphlessRoute::SequentialDrTwoPeriodBayesianBootstrap
+pub variant antecedent::support::GraphlessRoute::SeriesSlopeBayesianBootstrap
+pub variant antecedent::support::GraphlessRoute::SeriesSlopeBlockBootstrap
+pub variant antecedent::support::GraphlessRoute::SeriesSlopeNeweyWest
+pub variant antecedent::support::GraphlessRoute::SingleUnitConformal
+pub variant antecedent::support::GraphlessRoute::SingleUnitDirichletPosterior
+pub variant antecedent::support::GraphlessRoute::SingleUnitPosteriorPredictivePath
+pub variant antecedent::support::GraphlessRoute::StaggeredEventStudy
+pub variant antecedent::support::GraphlessRoute::StaggeredPlaceboVariance
+pub variant antecedent::support::GraphlessRoute::StandardizedConditionalSurvivalBand
+pub variant antecedent::support::GraphlessRoute::StratifiedNeyman
+pub variant antecedent::support::GraphlessRoute::SunAbrahamNeverTreated
+pub variant antecedent::support::GraphlessRoute::SurvivalBand
+pub variant antecedent::support::GraphlessRoute::SurvivalScalar
+pub variant antecedent::support::GraphlessRoute::SurvivalScalarIpcw
+pub variant antecedent::support::GraphlessRoute::SwitchbackHtScore
+pub variant antecedent::support::GraphlessRoute::SwitchbackSequencePosterior
+pub variant antecedent::support::GraphlessRoute::TemporalCategoricalBayesianBootstrap
+pub variant antecedent::support::GraphlessRoute::TemporalCategoricalRatio
+pub variant antecedent::support::GraphlessRoute::TemporalCategoricalRatioHolm
+pub variant antecedent::support::GraphlessRoute::TemporalCategoricalRatioSupT
+pub variant antecedent::support::GraphlessRoute::TemporalContinuousDoseBayesianBootstrap
+pub variant antecedent::support::GraphlessRoute::TemporalContinuousDoseRatio
+pub variant antecedent::support::GraphlessRoute::TemporalDoseGridBayesianBootstrap
+pub variant antecedent::support::GraphlessRoute::TemporalDoseGridBiasAware
+pub variant antecedent::support::GraphlessRoute::TemporalDoseGridBiasAwareSupT
+pub variant antecedent::support::GraphlessRoute::TemporalFactorialBayesianBootstrap
+pub variant antecedent::support::GraphlessRoute::TemporalFactorialRatio
+pub variant antecedent::support::GraphlessRoute::TemporalFactorialRatioHolm
+pub variant antecedent::support::GraphlessRoute::TemporalFactorialRatioSupT
+pub variant antecedent::support::GraphlessRoute::TemporalFuzzyJumpBlockBayesianBootstrap
+pub variant antecedent::support::GraphlessRoute::TemporalFuzzyJumpBlockBootstrap
+pub variant antecedent::support::GraphlessRoute::TemporalInterferenceBayesianBootstrap
+pub variant antecedent::support::GraphlessRoute::TemporalInterferenceRatio
+pub variant antecedent::support::GraphlessRoute::TemporalInterferenceRatioHolm
+pub variant antecedent::support::GraphlessRoute::TemporalInterferenceRatioSupT
+pub variant antecedent::support::GraphlessRoute::TemporalKinkBlockBayesianBootstrap
+pub variant antecedent::support::GraphlessRoute::TemporalKinkBlockBootstrap
+pub variant antecedent::support::GraphlessRoute::TemporalMultiArmBayesianBootstrap
+pub variant antecedent::support::GraphlessRoute::TemporalMultiArmRatio
+pub variant antecedent::support::GraphlessRoute::TemporalMultiArmRatioHolm
+pub variant antecedent::support::GraphlessRoute::TemporalMultiArmRatioSupT
+pub variant antecedent::support::GraphlessRoute::TemporalQuantileBayesianBootstrap
+pub variant antecedent::support::GraphlessRoute::TemporalQuantileBootstrap
+pub variant antecedent::support::GraphlessRoute::TemporalRegimeSurvivalBootstrap
+pub variant antecedent::support::GraphlessRoute::TemporalRegimeSurvivalPosterior
+pub variant antecedent::support::GraphlessRoute::TemporalSmoothedDoseBayesianBootstrap
+pub variant antecedent::support::GraphlessRoute::TemporalSmoothedDoseRatio
+pub variant antecedent::support::GraphlessRoute::TemporalSmoothedDoseRatioSupT
+pub variant antecedent::support::GraphlessRoute::TemporalTwoArmBayesianBootstrap
+pub variant antecedent::support::GraphlessRoute::TemporalTwoArmRatio
+pub variant antecedent::support::GraphlessRoute::TemporalTwoArmValidationBayesianBootstrap
+pub variant antecedent::support::GraphlessRoute::TemporalTwoArmValidationRatio
 pub variant antecedent::support::RecipeRefusal::ChangeAttributionRefuters
 pub variant antecedent::support::RecipeRefusal::CoDeterminedTierQuery
 pub variant antecedent::support::RecipeRefusal::NoAdmissibleEstimator
