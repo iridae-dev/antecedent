@@ -64,6 +64,9 @@ disposition = "forwarder"
 unit = "TransportedSourceDecision"
 direct = true
 [[row]]
+path = "antecedent::analysis::graph_imputation::GraphImputationPoint::effect_law"
+disposition = "consumer"
+[[row]]
 path = "antecedent::analysis::inverse_query::seal"
 disposition = "consumer"
 [[row]]
@@ -115,6 +118,9 @@ path = "antecedent::analysis::propagation_chain::DeferredFamilyTable::draft"
 disposition = "consumer"
 [[row]]
 path = "antecedent::analysis::repair::unresolved_obligations"
+disposition = "consumer"
+[[row]]
+path = "antecedent::analysis::score_decision"
 disposition = "consumer"
 [[row]]
 path = "antecedent::analysis::transported_mechanism::TransportedMechanismComposition::interval"
@@ -2711,6 +2717,10 @@ path = "antecedent_discovery::selective::StaticSelectiveDiscovery::resume"
 disposition = "forwarder"
 unit = "DiscoverStatic"
 [[row]]
+path = "antecedent_discovery::selective::StaticSelectiveDiscovery::resume_with_limits"
+disposition = "forwarder"
+unit = "DiscoverStatic"
+[[row]]
 path = "antecedent_discovery::selective::StaticSelectiveDiscovery::run"
 disposition = "forwarder"
 unit = "DiscoverStatic"
@@ -2726,6 +2736,10 @@ disposition = "not_scientific"
 reason = "a reuse plan: compares the request's stage identities with the retained ones and runs no search, test or statistic"
 [[row]]
 path = "antecedent_discovery::selective::TemporalSelectiveDiscovery::resume"
+disposition = "forwarder"
+unit = "DiscoverTemporal"
+[[row]]
+path = "antecedent_discovery::selective::TemporalSelectiveDiscovery::resume_with_limits"
 disposition = "forwarder"
 unit = "DiscoverTemporal"
 [[row]]
@@ -3021,6 +3035,10 @@ path = "antecedent_estimate::RegimeSample::from_tabular"
 disposition = "not_scientific"
 reason = "construction, serialization, identity or gating helper; computes no estimate, identification or ranking"
 [[row]]
+path = "antecedent_estimate::SamplingWeights::retained"
+disposition = "forwarder"
+unit = "StaticAteDag"
+[[row]]
 path = "antecedent_estimate::TemporalLinearPredictor::fit"
 disposition = "forwarder"
 unit = "TemporalLinearPrediction"
@@ -3226,6 +3244,10 @@ disposition = "consumer"
 [[row]]
 path = "antecedent_identify::MixedSourceDerivation::from_record_checked"
 disposition = "consumer"
+[[row]]
+path = "antecedent_identify::TemporalMediationIdentifier::adjustment_nodes"
+disposition = "forwarder"
+unit = "TemporalMediationDag"
 [[row]]
 path = "antecedent_identify::TemporalMediationIdentifier::adjustment_nodes_within"
 disposition = "forwarder"
@@ -3439,6 +3461,10 @@ path = "antecedent_io::cyclic_family_artifact::CyclicFamilyRequest::execute"
 disposition = "forwarder"
 unit = "CyclicFamily"
 [[row]]
+path = "antecedent_io::cyclic_family_artifact::CyclicFamilyRequest::export"
+disposition = "forwarder"
+unit = "CyclicFamily"
+[[row]]
 path = "antecedent_io::cyclic_family_artifact::consume_cyclic_family"
 disposition = "consumer"
 [[row]]
@@ -3485,6 +3511,10 @@ disposition = "not_scientific"
 reason = "construction, serialization, identity or gating helper; computes no estimate, identification or ranking"
 [[row]]
 path = "antecedent_io::external_cyclic_artifact::ExternalCyclicRequest::execute"
+disposition = "forwarder"
+unit = "ExternalFeedbackEquilibrium"
+[[row]]
+path = "antecedent_io::external_cyclic_artifact::ExternalCyclicRequest::export"
 disposition = "forwarder"
 unit = "ExternalFeedbackEquilibrium"
 [[row]]
@@ -4689,6 +4719,38 @@ path = "antecedent_model::typed_mechanism_transport::typed_refusal_code"
 disposition = "not_scientific"
 reason = "construction, serialization, identity or gating helper; computes no estimate, identification or ranking"
 [[row]]
+path = "antecedent_prob::BetaBinomialPosterior::posterior"
+disposition = "forwarder"
+unit = "MappedPosteriorTransfer"
+[[row]]
+path = "antecedent_prob::BetaBinomialPosterior::prior"
+disposition = "forwarder"
+unit = "MappedPosteriorTransfer"
+[[row]]
+path = "antecedent_prob::BetaSource::power_prior"
+disposition = "forwarder"
+unit = "PowerPriorLinearSelection"
+[[row]]
+path = "antecedent_prob::GammaPoissonPosterior::posterior"
+disposition = "forwarder"
+unit = "MappedPosteriorTransfer"
+[[row]]
+path = "antecedent_prob::GammaPoissonPosterior::prior"
+disposition = "forwarder"
+unit = "MappedPosteriorTransfer"
+[[row]]
+path = "antecedent_prob::GammaSource::power_prior"
+disposition = "forwarder"
+unit = "PowerPriorLinearSelection"
+[[row]]
+path = "antecedent_prob::WeightedTarget::check_overlap"
+disposition = "forwarder"
+unit = "ExternalPriorComposition"
+[[row]]
+path = "antecedent_prob::WeightedTarget::overlap"
+disposition = "forwarder"
+unit = "ExternalPriorComposition"
+[[row]]
 path = "antecedent_prob::compose_external_priors_with_alphas"
 disposition = "forwarder"
 unit = "PowerPriorLinearSelection"
@@ -4788,6 +4850,10 @@ unit = "DiscoveryValidation"
 path = "antecedent_validate::amplify"
 disposition = "not_scientific"
 reason = "Rosenbaum and Silber's amplification: the algebraic map (Gamma, Lambda) -> Delta = (Gamma Lambda - 1) / (Lambda - Gamma) between two parameterizations of one sensitivity assumption. It reads no data, estimate or interval and computes no estimate, test, identification or ranking."
+[[row]]
+path = "antecedent_validate::apply_conflict_and_compose"
+disposition = "forwarder"
+unit = "ExternalPriorComposition"
 [[row]]
 path = "antecedent_validate::predictive_assessment::exact_expected_score"
 disposition = "not_scientific"

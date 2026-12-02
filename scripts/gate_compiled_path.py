@@ -41,7 +41,7 @@ A candidate is classified by a row, by a reviewed `[[rust_result]]`, by the sour
 `forwarded_calls`): a reader of what its receiver holds, a decoder of artifact bytes, a reader of
 published results into what no route publishes, a facade body that publishes through a family
 or calls a same-file function that does, a body that only forwards to a classified function,
-and a kernel item a publishing route calls or whose type a route publishes. An unclassified
+and a kernel item a publishing route calls. An unclassified
 candidate owes a claim. A stale row (a row no candidate matches) fails.
 
 The same entry point also fails when:
@@ -1270,9 +1270,9 @@ def derived_classifications(root: Path, functions: list[Fn], results: set[str],
       a generic publisher in its file publishes for, `publications.publishers`) went through
       a lowered family: `computed`. `publication` exists only inside an entered family, so
       the body is the proof;
-    * a kernel-crate function or method that a facade file publishing a route calls, or that
-      returns the type a route publishes, is what that route runs: a `forwarder` to it, as a
-      kernel item a unit runs (the kernel never lowers; the route is its compiled path)."""
+    * a kernel-crate function or method that a facade file publishing a route calls is what
+      that route runs: a `forwarder` to it, as a kernel item a unit runs (the kernel never
+      lowers; the route is its compiled path)."""
     from publications import _PUBLISHES, publishers
     from rust_execution_audit import _method_body
     from rust_execution_sources import RustExecutionSources
@@ -1282,7 +1282,6 @@ def derived_classifications(root: Path, functions: list[Fn], results: set[str],
 
     published_types = set(publication_types(root, public_only=True,
                                             aliases=snapshots.type_aliases))
-    published_by = result_publishers(root, manifest, snapshots)
     index = None
     runs = None
     found: dict[tuple, dict] = {}
@@ -1307,10 +1306,6 @@ def derived_classifications(root: Path, functions: list[Fn], results: set[str],
         if fn.crate != FACADE:
             runs = runs if runs is not None else facade_route_calls(root)
             routes = runs(_simple(fn.owner) if fn.owner else fn.crate, fn.name)
-            returned = held(snapshots, fn.ret)
-            if fn.owner and re.search(r"\bSelf\b(?!\s*::)", fn.ret):
-                returned.add(_simple(fn.owner))
-            routes = routes or set().union(*(published_by.get(name, set()) for name in returned))
             if routes:
                 found[key] = {"disposition": "forwarder", "source": None,
                               "unit": sorted(routes)[0],
@@ -1412,7 +1407,7 @@ def rust_classification(root: Path, manifest: dict, snapshots: Snapshots, result
     from rust_execution_audit import borrowed_publication_problems, classify_execution
 
     classified = {row["path"]: row for row in manifest.get("row", [])}
-    reviewed, problems = audited_rust_results(root, manifest, snapshots)
+    reviewed, problems = audited_rust_results(sources, manifest, snapshots)
     problems.extend(borrowed_publication_problems(sources))
     problems.extend(raw_native_publication_problems(root))
     classified.update(reviewed)
@@ -1441,6 +1436,14 @@ def rust_classification(root: Path, manifest: dict, snapshots: Snapshots, result
     return classified, source_classified, derived, problems
 
 
+def returned_types(fn: Fn, snapshots: Snapshots) -> set[str]:
+    """What `fn` returns (`held`), `Self` read as its impl type."""
+    types = held(snapshots, fn.ret)
+    if fn.owner and re.search(r"\bSelf\b(?!\s*::)", fn.ret):
+        types.add(_simple(fn.owner))
+    return types
+
+
 _CLOSED_CALL = re.compile(r"(?:self::|Self::)?(\w+)\(")
 
 
@@ -1448,8 +1451,10 @@ def forwarded_calls(root: Path, snapshots: Snapshots, functions: list[Fn], resul
                     classified: dict, settled: dict) -> dict:
     """A facade function whose whole body is one call to a classified facade function of its
     own module or impl (`f(..)`, `self::f(..)`, `Self::f(..)`, `self.f(..)`), its value passed
-    through (`Ok(f(..)?)`, `.map_err(..)`), forwards that function's result: `forwarded`.
-    Followed until nothing changes; a cycle supplies no publisher."""
+    through (`Ok(f(..)?)`, `.map_err(..)`), forwards that function's result: `forwarded`. A
+    facade function that calls (`Type::f(..)`, `self.f(..)`) a facade function publishing the
+    type it returns publishes through that function's family: `computed`. Followed until
+    nothing changes; a cycle supplies no publisher."""
     from rust_execution_audit import _closed_call, _method_body
     from rust_execution_sources import RustExecutionSources
 
@@ -1461,12 +1466,21 @@ def forwarded_calls(root: Path, snapshots: Snapshots, functions: list[Fn], resul
             facade.setdefault((module, fn.name), []).append(fn)
             if fn.owner:
                 facade.setdefault((fn.owner, fn.name), []).append(fn)
+                facade.setdefault(("#" + _simple(fn.owner), fn.name), []).append(fn)
+
+    def publishes(fn: Fn) -> bool:
+        """Settled as a publisher: an owner or forwarder row, or computed or forwarded."""
+        row = (classified.get(fn.audit_key) or classified.get(fn.registry_key)
+               or settled.get((fn.crate, fn.audit_key, fn.params, fn.ret))
+               or found.get((fn.crate, fn.audit_key, fn.params, fn.ret)) or {})
+        return row.get("disposition") in ("owner", "forwarder", "computed", "forwarded")
 
     def settled_fn(fn: Fn) -> bool:
         return (fn.audit_key in classified or fn.registry_key in classified
                 or (fn.crate, fn.audit_key, fn.params, fn.ret) in settled)
 
     pending = {}
+    calling = {}
     for fn in functions:
         key = (fn.crate, fn.audit_key, fn.params, fn.ret)
         if fn.crate != FACADE or key in settled or not _executing(fn, results):
@@ -1478,7 +1492,16 @@ def forwarded_calls(root: Path, snapshots: Snapshots, functions: list[Fn], resul
             body = _method_body(definitions[0].text(root), fn.name)
         except (ValueError, OSError):
             continue
-        if body is None or re.search(r"\b(?:return|unsafe|let|if|match|for|while)\b", body):
+        if body is None:
+            continue
+        mine = returned_types(fn, snapshots)
+        callees = [target for owner, name in re.findall(
+                       r"(?:\b([A-Z]\w*)::|\bself\.)([a-z_]\w*)\s*\(", body)
+                   for target in facade.get(("#" + (owner or _simple(fn.owner or "")), name), [])
+                   if target.key != fn.key and returned_types(target, snapshots) & mine]
+        if callees:
+            calling[key] = (callees, definitions[0].source)
+        if re.search(r"\b(?:return|unsafe|let|if|match|for|while)\b", body):
             continue
         compact = re.sub(r"\s+", "", body)
         if _closed_call(compact, "Ok") and compact.endswith("?)"):
@@ -1511,6 +1534,16 @@ def forwarded_calls(root: Path, snapshots: Snapshots, functions: list[Fn], resul
                 found[key] = {"disposition": "forwarded", "source": source,
                               "witness": f"returns the result of {name} directly"}
                 del pending[key]
+                changed = True
+        for key, (callees, source) in list(calling.items()):
+            if key in found:
+                del calling[key]
+                continue
+            via = [target for target in callees if publishes(target)]
+            if via:
+                found[key] = {"disposition": "computed", "source": source,
+                              "witness": f"calls {via[0].audit_key}, which publishes its type"}
+                del calling[key]
                 changed = True
     return found
 

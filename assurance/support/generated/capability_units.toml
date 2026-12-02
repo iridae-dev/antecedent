@@ -88,6 +88,7 @@ units = [
   "cross_world_execution.whole_path_spread",
   "cyclic.action_world_decisions",
   "cyclic.component_posterior_decisions",
+  "cyclic.cyclic_family",
   "cyclic.external_mechanisms",
   "cyclic.general_systems",
   "data.diagnostics",
@@ -244,6 +245,7 @@ units = [
   "joint_law.composed_spread_transported",
   "joint_law.dependence_envelope",
   "joint_law.known_weight_mixture",
+  "joint_law.ledger_overlap_and_row_pairing",
   "joint_law.linear_moment_propagation",
   "joint_law.transported_composition",
   "joint_response.interval_readings",
@@ -548,6 +550,7 @@ CrossWorldFiniteScmResume = "cross_world_execution.finite_markovian_scm"
 CrossWorldSampledAndIntervalReadings = "cross_world_execution.sampled_and_interval_readings"
 CrossWorldWholePathSpread = "cross_world_execution.whole_path_spread"
 CyclicActionWorldDecision = "cyclic.action_world_decisions"
+CyclicEvidenceJointLaw = "cyclic.cyclic_family"
 CyclicFamily = "cyclic.general_systems"
 CyclicPosteriorActionDecision = "cyclic.action_world_decisions"
 CyclicPosteriorBundleRecomputation = "composition.bundle"
@@ -692,6 +695,7 @@ JointLawFunctionalSpread = "joint_law.composed_spread_aligned_functional"
 JointLawLinearMoments = "joint_law.linear_moment_propagation"
 JointLawLinearSpread = "joint_law.composed_spread_linear"
 JointLawMixture = "joint_law.known_weight_mixture"
+JointLawRowPairing = "joint_law.ledger_overlap_and_row_pairing"
 JointLawTransported = "joint_law.transported_composition"
 JointLawTransportedSpread = "joint_law.composed_spread_transported"
 JointLinearResponseWorlds = "response.joint_linear_worlds"
@@ -869,6 +873,7 @@ SamplingDistributionBridge = "scientific_bridge.distribution_bridges"
 SamplingWeightsEstimate = "estimate.sampling_weights"
 ScenarioEnvelopeEstimate = "transport.finite_scenario_envelope"
 ScenarioInvarianceReport = "transport.scenario_invariance"
+ScientificBridgeClaim = "scientific_bridge.typed_bridges"
 ScientificBridgeInterval = "scientific_bridge.interval"
 SensitivityDecision = "decision.sensitivity_composition"
 SequentialPolicyEvaluation = "sequential_evaluation.policy_evaluation"

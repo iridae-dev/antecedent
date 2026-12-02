@@ -49,7 +49,7 @@ use super::measurement_model::{
 use super::program_handle::{CompiledProgramHandle, gate_program};
 use super::supplied_identity::{unencoded_variant, variant};
 use super::transported_measurement::{
-    TransportedMeasurementEstimate, evaluate_transported_measurement, transport_measurement,
+    TransportedMeasurementEstimate, evaluate_transported_measurement,
 };
 use crate::analysis::execute::Study;
 use crate::error::CausalError;
@@ -358,8 +358,11 @@ impl Study {
                 remedy: None,
             });
         }
-        let transported =
-            transport_measurement(&request.models, request.structure.as_ref(), &request.binding)?;
+        let transported = crate::analysis::transported_measurement::transport_measurement_within(
+            &request.models,
+            request.structure.as_ref(),
+            &request.binding,
+        )?;
         let receipt = transported.receipt();
         let question = question_digest(
             receipt.identity.as_bytes(),

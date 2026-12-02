@@ -21,7 +21,7 @@ use antecedent_design::decision_contract::{DecisionContract, SourceRepresentatio
 use antecedent_design::decision_eval::DecisionResult;
 use serde::{Deserialize, Serialize};
 
-use super::cohort_decision::{CohortDecisionSource, CohortExpectation, evaluate_cohort_decision};
+use super::cohort_decision::{CohortDecisionSource, CohortExpectation};
 use super::composition::{
     BundleBuilder, BundleConsumer, BundleError, BundleLimits, BundleNode, BundleStage,
     CompositionBundle, NodeKind, NodeSource, ReplayedBundleDependency, SuppliedSources,
@@ -156,8 +156,12 @@ fn score(
     source: &CohortDecisionSource,
 ) -> Result<DecisionResult, Error> {
     check_mean_requirement(contract)?;
-    let evaluated = evaluate_cohort_decision(contract, source, &SupportPolicy::require_all())
-        .map_err(|error| Error::Evaluation(format!("{error:?}")))?;
+    let evaluated = super::cohort_decision::evaluate_cohort_decision_within(
+        contract,
+        source,
+        &SupportPolicy::require_all(),
+    )
+    .map_err(|error| Error::Evaluation(format!("{error:?}")))?;
     let [result] = evaluated.results.try_into().map_err(|_: Vec<DecisionResult>| {
         Error::Invalid("the decision requires at least two actions on the supported cohort")
     })?;

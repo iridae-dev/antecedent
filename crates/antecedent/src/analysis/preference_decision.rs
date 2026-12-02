@@ -1436,6 +1436,28 @@ pub fn chain_joint_law(
 pub fn joint_law_of(
     laws: &[&DistributionArtifact],
 ) -> Result<DistributionArtifact, DecisionFacadeRefusal> {
+    let identities: Vec<_> = laws.iter().map(|law| &law.metadata().identity).collect();
+    let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+        crate::planner::lowered::ProgramCell::JointLawRowPairing,
+        "preference_decision::joint_law_of",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.preference_decision.joint_law_of.v1",
+            &[&identities],
+        ),
+    )
+    .map_err(|refusal| {
+        antecedent_contract::external_refusal::ExternalRefusal::new(
+            refusal.code(),
+            "bind",
+            refusal.detail,
+        )
+    })?;
+    publication.finish(joint_law_of_unpublished(laws))
+}
+
+fn joint_law_of_unpublished(
+    laws: &[&DistributionArtifact],
+) -> Result<DistributionArtifact, DecisionFacadeRefusal> {
     match laws {
         [] => return Err(invalid("at least one law")),
         [only] => return Ok((*only).clone()),

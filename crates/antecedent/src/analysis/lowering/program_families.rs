@@ -1062,6 +1062,12 @@ macro_rules! program_families {
             RecalculationStaticResponse => PropagationChain, unit "recalculation.static_response";
             /// Publishes a composite recalculation.
             RecalculationComposite => PropagationChain, unit "recalculation.composite";
+            /// A typed claim derived through a prepared scientific bridge, with its propagated uncertainty.
+            ScientificBridgeClaim => PropagationChain, unit "scientific_bridge.typed_bridges";
+            /// One joint law of separately estimated laws whose draws pair row for row.
+            JointLawRowPairing => PropagationChain, unit "joint_law.ledger_overlap_and_row_pairing";
+            /// One joint law of several cyclic evidence reports under a declared dependence.
+            CyclicEvidenceJointLaw => PropagationChain, unit "cyclic.cyclic_family";
         }
     };
 }

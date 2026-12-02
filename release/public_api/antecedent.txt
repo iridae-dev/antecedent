@@ -318,6 +318,7 @@
 #[doc(hidden)] pub fn antecedent::support::axis_product() -> impl core::iter::traits::iterator::Iterator<Item = antecedent::SupportCell>
 #[doc(hidden)] pub fn antecedent::support::binary_name() -> alloc::string::String
 #[doc(hidden)] pub fn antecedent::support::caller_thread() -> std::thread::builder::Builder
+#[doc(hidden)] pub fn antecedent::support::capability_route_identities() -> impl core::iter::traits::iterator::Iterator<Item = (&'static str, alloc::string::String, &'static str)>
 #[doc(hidden)] pub fn antecedent::support::capability_route_units() -> impl core::iter::traits::iterator::Iterator<Item = (&'static str, &'static str)>
 #[doc(hidden)] pub fn antecedent::support::construction_units() -> alloc::vec::Vec<alloc::string::String>
 #[doc(hidden)] pub fn antecedent::support::declare_unit(kind: &str, id: &str)
@@ -34275,6 +34276,7 @@ pub variant antecedent::planner::PlanRoute::CrossWorldFiniteScmResume
 pub variant antecedent::planner::PlanRoute::CrossWorldSampledAndIntervalReadings
 pub variant antecedent::planner::PlanRoute::CrossWorldWholePathSpread
 pub variant antecedent::planner::PlanRoute::CyclicActionWorldDecision
+pub variant antecedent::planner::PlanRoute::CyclicEvidenceJointLaw
 pub variant antecedent::planner::PlanRoute::CyclicFamily(&'static str)
 pub variant antecedent::planner::PlanRoute::CyclicPosteriorActionDecision
 pub variant antecedent::planner::PlanRoute::CyclicPosteriorBundleRecomputation
@@ -34428,6 +34430,7 @@ pub variant antecedent::planner::PlanRoute::JointLawFunctionalSpread
 pub variant antecedent::planner::PlanRoute::JointLawLinearMoments
 pub variant antecedent::planner::PlanRoute::JointLawLinearSpread
 pub variant antecedent::planner::PlanRoute::JointLawMixture
+pub variant antecedent::planner::PlanRoute::JointLawRowPairing
 pub variant antecedent::planner::PlanRoute::JointLawTransported
 pub variant antecedent::planner::PlanRoute::JointLawTransportedSpread
 pub variant antecedent::planner::PlanRoute::JointLinearResponseWorlds
@@ -34621,6 +34624,7 @@ pub variant antecedent::planner::PlanRoute::SamplingDistributionBridge
 pub variant antecedent::planner::PlanRoute::SamplingWeightsEstimate
 pub variant antecedent::planner::PlanRoute::ScenarioEnvelopeEstimate
 pub variant antecedent::planner::PlanRoute::ScenarioInvarianceReport
+pub variant antecedent::planner::PlanRoute::ScientificBridgeClaim
 pub variant antecedent::planner::PlanRoute::ScientificBridgeInterval
 pub variant antecedent::planner::PlanRoute::SensitivityDecision
 pub variant antecedent::planner::PlanRoute::SequentialContrast

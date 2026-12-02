@@ -95,6 +95,21 @@ pub fn evaluate_transported_decision(
 /// namespaced detail of the underlying error unchanged.
 pub type DecisionFacadeRefusal = ExternalRefusal;
 
+/// Enter the decision family `cell` for one evaluation over supplied inputs.
+#[allow(clippy::result_large_err, reason = "the refusal is the public decision refusal")]
+fn decision_family(
+    cell: crate::planner::lowered::ProgramCell,
+    evaluator: &'static str,
+    inputs: &[&dyn std::fmt::Debug],
+) -> Result<crate::analysis::supplied_terminal::FamilyPublication, DecisionFacadeRefusal> {
+    crate::analysis::supplied_terminal::enter_family_unscoped(
+        cell,
+        evaluator,
+        crate::analysis::supplied_terminal::rendered_question(evaluator, inputs),
+    )
+    .map_err(|refusal| ExternalRefusal::new(refusal.code(), "bind", refusal.detail))
+}
+
 /// An admissible decision contract bound to the causal contract it consumes.
 #[derive(Clone, Debug, PartialEq)]
 pub struct BoundDecisionContract {
@@ -168,7 +183,12 @@ impl BoundDecisionContract {
         &self,
         adapted: &AdaptedClaims,
     ) -> Result<AdaptedDecision, DecisionFacadeRefusal> {
-        evaluate_adapted(&self.decision, adapted).map_err(|e| e.to_refusal())
+        let publication = decision_family(
+            crate::planner::lowered::ProgramCell::SuppliedClaimDecision,
+            "BoundDecisionContract::evaluate_claims",
+            &[&self.decision, adapted],
+        )?;
+        publication.finish(evaluate_adapted(&self.decision, adapted).map_err(|e| e.to_refusal()))
     }
 
     /// Decide over per-action identified sets (partial identification).
@@ -183,7 +203,13 @@ impl BoundDecisionContract {
         &self,
         utilities: &[IdentifiedUtility],
     ) -> Result<IdentifiedSetDecision, DecisionFacadeRefusal> {
-        evaluate_identified_sets(&self.decision, utilities).map_err(|e| e.to_refusal())
+        let publication = decision_family(
+            crate::planner::lowered::ProgramCell::IdentifiedSetDecision,
+            "BoundDecisionContract::evaluate_identified_sets",
+            &[&self.decision, &utilities],
+        )?;
+        publication
+            .finish(evaluate_identified_sets(&self.decision, utilities).map_err(|e| e.to_refusal()))
     }
 
     /// The durable contract artifact: base contract plus every rule.

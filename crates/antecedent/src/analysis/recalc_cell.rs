@@ -854,6 +854,11 @@ pub fn execute_resumed_retarget(
     request: &ScoreResumeRequest,
 ) -> Result<RecalcOutcome, RecalcRunError> {
     request.utility.validate()?;
+    let publication = super::recalc_receipt::begin_recalc_publication(
+        None,
+        crate::planner::lowered::ProgramCell::RecalculationFrozenScores,
+        "antecedent.recalc_cell.execute_resumed_retarget",
+    )?;
     let requested = session.requested(request)?;
     let plan = session.supported_plan(&requested);
     if !plan.is_executable() || !is_reused(&plan, Stage::ScoreArtifact) {
@@ -869,7 +874,7 @@ pub fn execute_resumed_retarget(
         Ok((law, decision, receipt)) => {
             session.previous = requested;
             session.live = Some((law, decision));
-            Ok(RecalcOutcome { plan, receipt, law, decision })
+            publication.finish(Ok(RecalcOutcome { plan, receipt, law, decision }))
         }
         Err(error) => {
             session.previous = session.anchor.clone();

@@ -6779,7 +6779,13 @@ routes = [
 
 [[record]]
 id = "joint_law.ledger_overlap_and_row_pairing"
-lowered = false
+lowered = true
+refusals = [
+  { code = "sampling_dependence_unknown", detail = "joint_law_propagation.evidence_overlap_unknown" },
+  { code = "evidence_double_counted", detail = "joint_law_propagation.shared_evidence_declared_independent" },
+  { code = "joint_law_required", detail = "joint_law_propagation.alignment_mismatch" },
+  { code = "joint_law_required", detail = "joint_law_propagation.index_pairing_refused" },
+]
 routes = [
   { route = "antecedent_contract.joint_law_rule.check_propagation_with_ledger", stage = "prepare", status = "supported", claim = "none" },
   { route = "antecedent_contract.joint_law_rule.check_rows_pairable_across", stage = "prepare", status = "supported", claim = "none" },

@@ -125,6 +125,7 @@ pub(crate) const CYCLIC_ACTION_WORLD_DECISIONS: UnitId =
     UnitId::new("cyclic.action_world_decisions");
 pub(crate) const CYCLIC_COMPONENT_POSTERIOR_DECISIONS: UnitId =
     UnitId::new("cyclic.component_posterior_decisions");
+pub(crate) const CYCLIC_CYCLIC_FAMILY: UnitId = UnitId::new("cyclic.cyclic_family");
 pub(crate) const CYCLIC_EXTERNAL_MECHANISMS: UnitId = UnitId::new("cyclic.external_mechanisms");
 pub(crate) const CYCLIC_GENERAL_SYSTEMS: UnitId = UnitId::new("cyclic.general_systems");
 pub(crate) const DATA_DIAGNOSTICS: UnitId = UnitId::new("data.diagnostics");
@@ -383,6 +384,8 @@ pub(crate) const JOINT_LAW_DEPENDENCE_ENVELOPE: UnitId =
     UnitId::new("joint_law.dependence_envelope");
 pub(crate) const JOINT_LAW_KNOWN_WEIGHT_MIXTURE: UnitId =
     UnitId::new("joint_law.known_weight_mixture");
+pub(crate) const JOINT_LAW_LEDGER_OVERLAP_AND_ROW_PAIRING: UnitId =
+    UnitId::new("joint_law.ledger_overlap_and_row_pairing");
 pub(crate) const JOINT_LAW_LINEAR_MOMENT_PROPAGATION: UnitId =
     UnitId::new("joint_law.linear_moment_propagation");
 pub(crate) const JOINT_LAW_TRANSPORTED_COMPOSITION: UnitId =
