@@ -3,15 +3,18 @@
     clippy::cast_possible_truncation,
     reason = "test scaffolding compares exact constants and indexes with small literals"
 )] // Exhaustive three-bit coordinates.
-use antecedent_core::{ExecutionContext, VariableId};
+use antecedent_core::{
+    DistributionAvailability, Environment, EvidenceCatalog, EvidenceKind, EvidenceRegime,
+    ExecutionContext, RegimeId, RegimeKind, Value, VariableCoordinate, VariableDomain, VariableId,
+};
 use antecedent_expr::{
     Assignment, DiscreteAxis, ExactDiscreteLaw, ExactEvaluationLimits, ExactEvaluationPlan,
     ExactEvaluationSpec, ExactTransportData, InterventionAssignment, LawTolerance,
 };
 use antecedent_graph::{Admg, DenseNodeId};
 use antecedent_identify::{
-    ClassicalTransportResult, MetaSource, MetaTransportQuery, SidLimits, identify_meta_transport,
-    verify_meta_s_hedge, verify_meta_transport,
+    identify_meta_transport, verify_meta_s_hedge, verify_meta_transport, ClassicalTransportResult,
+    MetaSource, MetaTransportQuery, SidLimits,
 };
 use std::sync::Arc;
 fn v(n: u32) -> VariableId {

@@ -13,17 +13,15 @@ use std::sync::Arc;
 
 use antecedent_core::{
     AssumptionSet, AverageEffectQuery, CausalSchemaBuilder, ExecutionContext, MeasurementSpec,
-    RoleHint, SmallRoleSet, StreamDomain, ValueType, VariableId,
+    RoleHint, SmallRoleSet, ValueType, VariableId,
 };
 use antecedent_data::{
     Float64Column, OwnedColumn, OwnedColumnarStorage, TabularData, ValidityBitmap,
 };
 use antecedent_estimate::{
-    AipwAte, AipwWorkspace, EffectEstimate, EstimationError, PropensityNuisance, RidgeTuning,
-    ScoreTable,
+    AipwAte, AipwWorkspace, EffectEstimate, PropensityNuisance, RidgeTuning, ScoreTable,
 };
 use antecedent_expr::{ExprId, IdentifiedEstimand};
-use antecedent_kernels::standard_normal;
 
 /// Raw columns of one synthetic data set.
 #[derive(Clone)]
@@ -31,42 +29,6 @@ struct Raw {
     t: Vec<f64>,
     y: Vec<f64>,
     z: Vec<Vec<f64>>,
-}
-
-#[derive(Clone, Copy)]
-enum Regime {
-    /// Moderate overlap: `P(T = 1 | z) = expit(0.8 z0 - 0.5 z1)`.
-    Moderate,
-    /// `T = 1{z0 > 0}`: complete separation, so the unpenalized logistic has no MLE.
-    Separated,
-    /// Moderate overlap, with the last covariate an exact copy of the second.
-    Duplicated,
-}
-
-/// `Y = 2 T + z0 + 0.5 z1 + noise`: the true average effect is 2.
-fn draw(n: usize, p: usize, seed: u64, regime: Regime) -> Raw {
-    let mut rng = ExecutionContext::for_tests(seed).rng.stream_for(StreamDomain::Estimate, 0xE2);
-    let mut z = vec![vec![0.0; n]; p];
-    let mut t = vec![0.0; n];
-    let mut y = vec![0.0; n];
-    for i in 0..n {
-        for column in &mut z {
-            column[i] = standard_normal(&mut rng);
-        }
-        t[i] = match regime {
-            Regime::Separated => f64::from(u8::from(z[0][i] > 0.0)),
-            Regime::Moderate | Regime::Duplicated => {
-                let eta = 0.8 * z[0][i] - 0.5 * z[1][i];
-                f64::from(u8::from(rng.next_f64() < 1.0 / (1.0 + (-eta).exp())))
-            }
-        };
-        y[i] = 2.0 * t[i] + z[0][i] + 0.5 * z[1][i] + 0.5 * standard_normal(&mut rng);
-    }
-    if matches!(regime, Regime::Duplicated) {
-        let duplicate = z[1].clone();
-        z[p - 1].clone_from(&duplicate);
-    }
-    Raw { t, y, z }
 }
 
 fn build(raw: &Raw) -> (TabularData, IdentifiedEstimand, AverageEffectQuery) {
@@ -119,37 +81,12 @@ fn build(raw: &Raw) -> (TabularData, IdentifiedEstimand, AverageEffectQuery) {
     (TabularData::new(storage), estimand, query)
 }
 
-fn ridge(grid: &[f64], inner_folds: usize) -> AipwAte {
-    AipwAte {
-        propensity: PropensityNuisance::ridge_logistic(
-            RidgeTuning::new(grid, inner_folds).unwrap(),
-        ),
-        ..AipwAte::new()
-    }
-    .with_bootstrap_replicates(0)
-}
-
 fn lasso(grid: &[f64], inner_folds: usize) -> AipwAte {
     AipwAte {
         propensity: PropensityNuisance::lasso_with(RidgeTuning::new(grid, inner_folds).unwrap()),
         ..AipwAte::new()
     }
     .with_bootstrap_replicates(0)
-}
-
-fn with_bootstrap(est: AipwAte, replicates: u32) -> AipwAte {
-    est.with_bootstrap_replicates(replicates)
-}
-
-fn run(est: &AipwAte, raw: &Raw, seed: u64) -> Result<EffectEstimate, EstimationError> {
-    let (data, estimand, query) = build(raw);
-    let problem = est.prepare(&data, &estimand, &query)?;
-    est.fit(
-        &problem,
-        &mut AipwWorkspace::default(),
-        &ExecutionContext::for_tests(seed),
-        AssumptionSet::new(),
-    )
 }
 
 fn selected_lambdas(estimate: &EffectEstimate) -> Vec<f64> {
@@ -164,15 +101,7 @@ fn selected_lambdas(estimate: &EffectEstimate) -> Vec<f64> {
         .collect()
 }
 
-fn bits(values: &[f64]) -> Vec<u64> {
-    values.iter().map(|v| v.to_bits()).collect()
-}
-
 // ---- independent score calculation (written here, not taken from the crate) ----------------
-
-fn mean(values: &[f64]) -> f64 {
-    values.iter().sum::<f64>() / values.len() as f64
-}
 
 fn table(estimate: &EffectEstimate) -> &ScoreTable {
     estimate.scores.table.as_ref().expect("the penalized route keeps its score table")

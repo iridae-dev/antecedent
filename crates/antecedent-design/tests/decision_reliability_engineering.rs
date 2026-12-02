@@ -3,16 +3,10 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent_core::ExecutionContext;
 use antecedent_design::decision_reliability::{
-    CandidateCoupling, CandidateDraws, CandidateOrigin, DecisionDraws, DrawSegment,
-    KnownOptimumDesign, NoiseCoupling, SourceParadigm, StreamId, StreamPurpose,
-    WithinStreamDependence, simulate_selection_draws,
+    CandidateCoupling, CandidateDraws, CandidateOrigin, DecisionDraws, DrawSegment, SourceParadigm,
+    StreamId, StreamPurpose, WithinStreamDependence,
 };
-
-fn ctx() -> ExecutionContext {
-    ExecutionContext::for_tests(7)
-}
 
 fn stream(purpose: StreamPurpose, replicate: u64) -> StreamId {
     StreamId::new(20_240, purpose, replicate, "test_stream")
@@ -41,20 +35,6 @@ fn carrier(columns: &[(&str, Vec<f64>)]) -> DecisionDraws {
             })
             .collect(),
     }
-}
-
-fn gaussian_pair(rho: f64, n: usize, coupling_separate: bool) -> DecisionDraws {
-    let design = KnownOptimumDesign {
-        true_means: vec![1.0, 0.0],
-        noise_sd: 1.0,
-        n_draws: n,
-        coupling: if coupling_separate {
-            NoiseCoupling::SeparateStreams
-        } else {
-            NoiseCoupling::SharedStream { correlation: rho }
-        },
-    };
-    simulate_selection_draws(&design, &stream(StreamPurpose::Selection, 3)).unwrap()
 }
 
 // ---------------------------------------------------------------------------

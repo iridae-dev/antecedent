@@ -10,16 +10,15 @@
 
 use std::sync::Arc;
 
-use antecedent::AcceptedGraph;
 use antecedent::discovery::{GraphPosterior, SamplingSummary};
 use antecedent::io::encode_causal_posterior_bytes;
-use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, StructuralAggregationPolicy, Study};
+use antecedent::AcceptedGraph;
+use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
-    CausalQuery, CausalSchemaBuilder, ContinuousDomain, ExecutionContext, GridSpec,
-    IdentificationStatus, Intervention, Lag, MeasurementSpec, MediationContrast, MediationQuery,
-    ResponseFunctional, ResponseIdentification, ResponseQuery, ResponseValue, RoleHint,
-    SmallRoleSet, TemporalEffectQuery, TemporalPolicy, TemporalResponseSpec, Value, ValueType,
-    VariableId,
+    CausalQuery, CausalSchemaBuilder, ExecutionContext, IdentificationStatus, Intervention, Lag,
+    MeasurementSpec, MediationContrast, MediationQuery, ResponseFunctional, ResponseQuery,
+    RoleHint, SmallRoleSet, TemporalEffectQuery, TemporalPolicy, TemporalResponseSpec, Value,
+    ValueType, VariableId,
 };
 use antecedent_data::{
     Float64Column, OwnedColumn, OwnedColumnarStorage, SamplingRegularity, TimeIndex,
@@ -27,7 +26,7 @@ use antecedent_data::{
 };
 use antecedent_discovery::adjacency_mask::mask_is_dag;
 use antecedent_discovery::dbn_posterior::temporal_dag_from_dbn_atoms;
-use antecedent_graph::{TemporalDag, ensure_lagged};
+use antecedent_graph::{ensure_lagged, TemporalDag};
 use antecedent_identify::{
     IdentificationError, TemporalBackdoorIdentifier, TemporalMediationIdentifier,
 };
@@ -59,16 +58,6 @@ fn identify_computations(sink: &RecordingProgress) -> usize {
 
 fn cached_count(result: &antecedent::StudyResult) -> usize {
     result.diagnostics.iter().filter(|d| d.code.as_ref() == "exec.identify.cached").count()
-}
-
-fn has_structural_aggregation_policy(
-    result: &antecedent::StudyResult,
-    policy: StructuralAggregationPolicy,
-) -> bool {
-    result.diagnostics.iter().any(|diagnostic| {
-        diagnostic.code.as_ref() == "estimate.graph_posterior.structural_aggregation"
-            && diagnostic.message.contains(policy.as_str())
-    })
 }
 
 /// Distance-to-truth assertion; callers keep tolerances within a few times the observed deviation
@@ -387,12 +376,10 @@ fn assert_manufacturing_dbn_known_truth_mixture(policy: TemporalPolicy, suite: R
             click.diagnostics.iter().any(|d| d.code.as_ref() == "refute.envelope.effect_mixture"),
             "DBN cheap/full must mix effect refuters across contributing atoms"
         );
-        assert!(
-            click
-                .diagnostics
-                .iter()
-                .all(|d| d.code.as_ref() != "refute.dbn_posterior.effect_reference")
-        );
+        assert!(click
+            .diagnostics
+            .iter()
+            .all(|d| d.code.as_ref() != "refute.dbn_posterior.effect_reference"));
     }
     if suite == RefuteSuite::Full {
         assert!(click_post.prior_sensitivity.is_some());
@@ -582,12 +569,10 @@ fn manufacturing_dbn_posterior_frequentist_mediation_withholds_se_without_replic
         .unwrap();
     assert!(result.estimate().as_effect().unwrap().se_bootstrap().is_none());
     assert!(result.estimate().as_effect().unwrap().se_analytic().is_nan());
-    assert!(
-        result
-            .diagnostics
-            .iter()
-            .any(|d| d.code.as_ref() == "estimate.dbn_posterior.mediation.no_uncertainty_method")
-    );
+    assert!(result
+        .diagnostics
+        .iter()
+        .any(|d| d.code.as_ref() == "estimate.dbn_posterior.mediation.no_uncertainty_method"));
     assert!(matches!(
         result.mediation_grid().unwrap().slices[0].uncertainty,
         antecedent_estimate::TemporalMediationUncertainty::Unavailable
@@ -734,21 +719,6 @@ fn manufacturing_dbn_posterior_bayesian_mediation_estimation_failure_is_not_unid
     assert_eq!(demotion.severity, antecedent_core::DiagnosticSeverity::Warning);
 }
 
-fn temporal_mean_curve(query: &TemporalEffectQuery) -> ResponseQuery {
-    ResponseQuery::new(ResponseFunctional::MeanCurve {
-        outcome: query.outcome,
-        treatment: ContinuousDomain::new(query.treatment, GridSpec::Values(Arc::from([0.0, 1.0]))),
-    })
-    .with_temporal(
-        TemporalResponseSpec::new(
-            vec![query.horizon_steps],
-            query.policy.clone(),
-            query.max_history_lag,
-        )
-        .unwrap(),
-    )
-}
-
 fn temporal_intervention_response(query: &TemporalEffectQuery) -> ResponseQuery {
     ResponseQuery::new(ResponseFunctional::InterventionResponse {
         outcome: query.outcome,
@@ -762,51 +732,6 @@ fn temporal_intervention_response(query: &TemporalEffectQuery) -> ResponseQuery 
         )
         .unwrap(),
     )
-}
-
-fn response_values(result: &antecedent::StudyResult) -> Vec<f64> {
-    if let Some(mixture) = result.structural_response.as_ref() {
-        if let Some(value) = mixture.conditional_on_identified.as_ref() {
-            return response_value_points(value);
-        }
-    }
-    let response = result.response().expect("response");
-    match &response.estimate {
-        ResponseIdentification::PointIdentified(value)
-        | ResponseIdentification::PartiallyIdentified(value) => response_value_points(value),
-        ResponseIdentification::GraphDependent(atoms) => {
-            response_value_points(&atoms.first().expect("graph-dependent atom").1)
-        }
-        other @ ResponseIdentification::Unidentified { .. } => {
-            panic!("unexpected response estimate {other:?}")
-        }
-    }
-}
-
-fn response_value_points(value: &ResponseValue) -> Vec<f64> {
-    match value {
-        ResponseValue::Surface { mean, .. } => mean.to_vec(),
-        ResponseValue::Scalar(value) => vec![*value],
-        other => panic!("unexpected response value {other:?}"),
-    }
-}
-
-fn run_explicit_temporal_response(
-    series: &TimeSeriesData,
-    graph: TemporalDag,
-    query: ResponseQuery,
-    inference: InferenceMode,
-) -> antecedent::StudyResult {
-    Study::series(series.clone())
-        .graph(graph)
-        .query(CausalQuery::Response(query))
-        .inference(inference)
-        .refute(RefuteSuite::None)
-        .bootstrap_replicates(0)
-        .build()
-        .unwrap()
-        .run(&ExecutionContext::for_tests(11))
-        .unwrap()
 }
 
 #[test]
@@ -862,7 +787,7 @@ fn dbn_posterior_intervention_response_cheap_and_full_mix_atom_refuters() {
 #[test]
 fn manufacturing_dbn_posterior_discovered_prepare_reuses_identification() {
     use antecedent::discovery::{
-        BayesianDiscoverParams, GraphMcmcSchedule, discover_dbn_posterior,
+        discover_dbn_posterior, BayesianDiscoverParams, GraphMcmcSchedule,
     };
 
     // A discovered posterior carries many atoms whose contemporaneous masks
@@ -927,11 +852,11 @@ fn manufacturing_dbn_posterior_discovered_prepare_reuses_identification() {
 #[test]
 fn manufacturing_dbn_envelope_composed_prior_conflict() {
     use antecedent::discovery::{
-        BayesianDiscoverParams, GraphMcmcSchedule, discover_dbn_posterior,
+        discover_dbn_posterior, BayesianDiscoverParams, GraphMcmcSchedule,
     };
     use antecedent_prob::{
-        ExternalPriorSource, ExternalPriorWeight, GaussianCoefficientPrior, PriorSet, PriorSpec,
-        compose_external_priors,
+        compose_external_priors, ExternalPriorSource, ExternalPriorWeight,
+        GaussianCoefficientPrior, PriorSet, PriorSpec,
     };
     use antecedent_validate::ConflictPolicy;
 

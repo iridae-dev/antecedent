@@ -5,10 +5,10 @@
 use antecedent_core::{CausalRng, ExecutionContext};
 use antecedent_kernels::standard_normal;
 use antecedent_validate::predictive_assessment::{
+    assess_predictive_laws, construct_expected_score_interval, detail, expected_score_interval,
     DependenceDeclaration, FitDeclaration, ForecastLaw, Horizon, LawSource, ObservationKey,
-    Outcome, PredictiveAssessmentReport, PredictiveAssessmentSpec, PredictiveTarget, PredictorLaws,
-    RealizedObservations, ScoreIntervalQuery, ScoreKind, ValidationDesign, assess_predictive_laws,
-    construct_expected_score_interval, detail, expected_score_interval,
+    Outcome, PredictiveAssessmentSpec, PredictiveTarget, PredictorLaws, RealizedObservations,
+    ScoreIntervalQuery, ScoreKind, ValidationDesign,
 };
 
 fn ctx() -> ExecutionContext {
@@ -47,15 +47,6 @@ fn close(a: f64, b: f64, tolerance: f64) -> bool {
     (a - b).abs() <= tolerance
 }
 
-fn mean_score(report: &PredictiveAssessmentReport, predictor: usize, kind: ScoreKind) -> f64 {
-    report.predictors[predictor]
-        .scores
-        .iter()
-        .find(|s| s.kind == kind)
-        .expect("score requested")
-        .mean
-}
-
 // -- variance under the declared dependence ---------------------------------------------
 
 // -- calibrated and miscalibrated generators --------------------------------------------
@@ -67,24 +58,6 @@ fn gaussian_outcomes(n: usize, seed: u64) -> Vec<Outcome> {
 
 fn gaussian_laws(n: usize, mean: f64, sd: f64) -> Vec<ForecastLaw> {
     vec![ForecastLaw::gaussian(mean, sd); n]
-}
-
-fn generator_spec(n: usize) -> PredictiveAssessmentSpec {
-    let outcomes = gaussian_outcomes(n, 20_240_611);
-    let mut spec = PredictiveAssessmentSpec::new(
-        observations(outcomes, Horizon::Contemporaneous),
-        vec![
-            predictor("calibrated", gaussian_laws(n, 0.0, 1.0), Horizon::Contemporaneous),
-            predictor("overconfident", gaussian_laws(n, 0.0, 0.5), Horizon::Contemporaneous),
-            predictor("biased", gaussian_laws(n, 1.0, 1.0), Horizon::Contemporaneous),
-        ],
-        ValidationDesign::SimulationStream { stream: "standard-normal seed 20240611".into() },
-        vec![ScoreKind::Log, ScoreKind::Crps],
-    );
-    spec.dependence = Some(DependenceDeclaration::Iid);
-    spec.pit_bins = 10;
-    spec.interval_levels = vec![0.5, 0.9];
-    spec
 }
 
 // -- score intervals at large iid case counts -------------------------------------------

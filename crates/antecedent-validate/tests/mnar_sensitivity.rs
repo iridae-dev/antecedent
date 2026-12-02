@@ -22,12 +22,8 @@
 #![allow(clippy::float_cmp, reason = "exact grid endpoints and identical computations")]
 
 use antecedent_validate::mnar_sensitivity::{
-    ArmLoading, MnarConclusionKind, MnarData, MnarDecision, MnarMechanism, MnarModel,
-    MnarSensitivityError, MnarSensitivitySpec, mnar_sensitivity,
-};
-use antecedent_validate::mnar_sensitivity::{
-    ArmLoading, MnarData, MnarDecision, MnarMechanism, MnarModel, MnarSensitivitySpec,
-    mnar_sensitivity,
+    mnar_sensitivity, ArmLoading, MnarConclusionKind, MnarData, MnarDecision, MnarMechanism,
+    MnarModel, MnarSensitivityError, MnarSensitivitySpec,
 };
 
 fn close(actual: f64, expected: f64, tolerance: f64) {

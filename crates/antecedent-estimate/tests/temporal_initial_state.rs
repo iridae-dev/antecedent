@@ -20,18 +20,19 @@
 )]
 
 use antecedent_estimate::posterior_mean::{
-    DirichletNamespace, PosteriorRequest, dirichlet_supported_mean,
+    dirichlet_supported_mean, DirichletNamespace, PosteriorRequest,
 };
 use antecedent_estimate::temporal_dependent_interval::{ObservedStateSequence, TemporalEstimator};
 use antecedent_estimate::temporal_dependent_interval::{
     SequenceHistory, TemporalUnitPanel, UnitHistories,
 };
 use antecedent_estimate::temporal_initial_state::{
-    FixedStateEffect, FixedStateQuery, INITIAL_STATE_MAX_STATES, MarginalizedEffect,
+    FixedStateEffect, FixedStateQuery, MarginalizedEffect, INITIAL_STATE_MAX_STATES,
 };
 use antecedent_estimate::temporal_initial_state::{
     InitialStateLaw, InitialStatePopulation, InitialStateSpec, MarginalizedQuery,
 };
+use antecedent_estimate::EstimationError;
 
 /// `P(l = 1 | s0, a1)` in tenths, indexed `[s0][a1]`.
 const P_L1: [[u64; 2]; 2] = [[3, 7], [2, 8]];

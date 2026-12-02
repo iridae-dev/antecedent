@@ -157,32 +157,6 @@ impl PolicyRolloutSource for Sim {
 
 // ---- hand-derived references -------------------------------------------------------------
 
-fn norm_pdf(x: f64) -> f64 {
-    (-0.5 * x * x).exp() / (2.0 * std::f64::consts::PI).sqrt()
-}
-fn norm_cdf(x: f64) -> f64 {
-    // Abramowitz and Stegun 7.1.26 via erf; absolute error below 1.5e-7.
-    let t = 1.0 / (1.0 + 0.327_591_1 * (x.abs() / 2.0_f64.sqrt()));
-    let poly = t
-        * (0.254_829_592
-            + t * (-0.284_496_736
-                + t * (1.421_413_741 + t * (-1.453_152_027 + t * 1.061_405_429))));
-    let erf = 1.0 - poly * (-(x * x) / 2.0).exp();
-    0.5 * (1.0 + if x >= 0.0 { erf } else { -erf })
-}
-/// Per-step value of the optimal treat-if-above-k rule on a stationary N(0, s^2) state.
-fn treatment_step_value(s: f64, k: f64) -> f64 {
-    s * norm_pdf(k / s) - k * (1.0 - norm_cdf(k / s))
-}
-/// Steady-state Riccati solution of P = q + a^2 P - (a P)^2 / (r + P) with b = 1.
-fn lq_p(a: f64, q: f64, r: f64) -> f64 {
-    let mut p = q;
-    for _ in 0..10_000 {
-        p = q + a * a * p - (a * p) * (a * p) / (r + p);
-    }
-    p
-}
-
 fn threshold_family(id: &str) -> AdaptivePolicyFamily {
     AdaptivePolicyFamily::new(
         id,

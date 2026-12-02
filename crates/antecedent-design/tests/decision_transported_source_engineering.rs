@@ -10,18 +10,9 @@
 
 use antecedent_contract::ScientificQuantity;
 use antecedent_core::SupportStatus;
-use antecedent_design::composition_boundary::{SupportPolicy, UnsupportedActionPolicy};
-use antecedent_design::decision_contract::{
-    ActionKind, DecisionAction, DecisionContract, DecisionCriterion, StructuralPolicy, UtilityExpr,
-};
 use antecedent_design::decision_transported_source::{
     TransportDeclaration, TransportedResponse, TransportedRoute,
 };
-use antecedent_io_core::distribution_artifact::{
-    DistributionArtifact, DistributionCalibration, DistributionIdentity, DistributionMetadata,
-    DistributionProvenance, DistributionTrust, DrawAlignment,
-};
-use antecedent_io_core::quantity_wire::DistributionMeaningWire;
 
 mod common;
 
@@ -47,77 +38,6 @@ fn declaration() -> TransportDeclaration {
         provider_id: "transport-provider".into(),
         snapshot_id: "snapshot-1".into(),
         causal_contract_id: "contract-1".into(),
-    }
-}
-
-fn accepting() -> SupportPolicy {
-    SupportPolicy {
-        unsupported: UnsupportedActionPolicy::RequireAllActions,
-        weakest_support: SupportStatus::Extrapolative,
-    }
-}
-
-fn outcome(arm: &str) -> ScientificQuantity {
-    ScientificQuantity {
-        population_id: "clinic_b".into(),
-        regime_id: format!("do({arm})"),
-        functional_id: "outcome".into(),
-        ..common::quantity("y")
-    }
-}
-
-fn transported_law(
-    calibration: DistributionCalibration,
-    trust: DistributionTrust,
-) -> DistributionArtifact {
-    let columns = [outcome("a"), outcome("b")];
-    let identity = DistributionIdentity::new(
-        DistributionMeaningWire::InterventionalPredictive,
-        &columns,
-        DrawAlignment::Joint,
-        DistributionProvenance {
-            source_id: "transported-law".into(),
-            provider_id: "transport-provider".into(),
-            rng_id: "deterministic_exact".into(),
-            snapshot_id: "snapshot-1".into(),
-            causal_contract_id: "contract-1".into(),
-        },
-    )
-    .unwrap();
-    // rows: (a, b) = (1,1), (1,1), (0,1), (0,0)
-    DistributionArtifact::new(
-        DistributionMetadata {
-            version: 1,
-            identity,
-            axes: ["draw".into(), "quantity".into()],
-            shape: [4, 2],
-            weights: None,
-            supported: None,
-            calibration,
-            trust,
-            legacy_posterior: None,
-            legacy_bindings: None,
-        },
-        vec![1.0, 1.0, 1.0, 1.0, 0.0, 1.0, 0.0, 0.0],
-    )
-    .unwrap()
-}
-
-fn law_contract() -> DecisionContract {
-    let action = |id: &str, arm: &str| DecisionAction {
-        id: id.into(),
-        kind: ActionKind::Intervention,
-        inputs: vec![outcome(arm)],
-        utility: UtilityExpr::Input(0),
-    };
-    DecisionContract {
-        actions: vec![action("a", "a"), action("b", "b")],
-        utility_units: "units".into(),
-        criterion: DecisionCriterion::ThresholdProbability { threshold: 1.0 },
-        constraints: vec![],
-        target_population: "clinic_b".into(),
-        horizon: 0,
-        structural_policy: StructuralPolicy::ReportOnly,
     }
 }
 

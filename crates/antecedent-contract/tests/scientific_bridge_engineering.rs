@@ -4,18 +4,13 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_contract::bridge::{
-    AssumptionKind, BridgeAssumption, BridgeContract, BridgeEndpoint, BridgeKind, BridgeMapping,
-    BridgeRefusal, BridgeScope, BridgeSource, QuantityClass, SOURCE_ASSUMPTIONS_UNAVAILABLE,
-    TrialEffectPair, TrialLevelValidation, ValueKind, derive_bridged_claim,
+    derive_bridged_claim, AssumptionKind, BridgeAssumption, BridgeContract, BridgeEndpoint,
+    BridgeKind, BridgeMapping, BridgeScope, BridgeSource, QuantityClass, TrialEffectPair,
+    TrialLevelValidation, ValueKind, SOURCE_ASSUMPTIONS_UNAVAILABLE,
 };
 use antecedent_contract::{
     ClaimDomains, ClaimEnvelope, ClaimKind, DomainStatus, QuantityRole, ReasoningView,
     ScientificQuantity, SlotAvailability,
-};
-use antecedent_core::measurement_model::{
-    ArmBinding, BinaryArmRates, ErrorStructure, MeasurementBinding, MeasurementKind,
-    MeasurementModel, MeasurementParameters, MeasurementRoute, MeasurementVariable,
-    ParameterEvidence, RepresentationVersion,
 };
 use antecedent_core::{ContractIdentities, SemanticDigest};
 use std::sync::Arc;
@@ -24,10 +19,6 @@ use std::sync::Arc;
 
 fn digest(byte: u8) -> SemanticDigest {
     SemanticDigest::from_bytes([byte; 32])
-}
-
-fn close(left: f64, right: f64, tolerance: f64) -> bool {
-    (left - right).abs() <= tolerance
 }
 
 fn quantity(
@@ -121,19 +112,6 @@ fn contract(
     }
 }
 
-fn assert_refused<T: std::fmt::Debug>(
-    result: Result<T, BridgeRefusal>,
-    code: &str,
-    detail: &str,
-) -> BridgeRefusal {
-    let refusal = result.expect_err("the bridge must be refused");
-    assert_eq!(refusal.code, code, "{refusal:?}");
-    assert_eq!(refusal.detail, detail, "{refusal:?}");
-    assert_eq!(refusal.validate(), Ok(()), "{refusal:?}");
-    assert!(refusal.remedy.is_some(), "a refusal states what would support it: {refusal:?}");
-    refusal
-}
-
 // -- surrogate to terminal outcome ---------------------------------------------------------------
 
 fn validation_trials() -> Vec<TrialEffectPair> {
@@ -189,121 +167,7 @@ fn surrogate_contract(min_trials: u32, min_r_squared: f64) -> BridgeContract {
 
 // -- latent construct and measured outcome ---------------------------------------------------
 
-fn clinic_model(sensitivity: f64, specificity: f64, min_youden: f64) -> MeasurementModel {
-    MeasurementModel {
-        model_id: "screening-flag".into(),
-        route: MeasurementRoute::BinaryMisclassification,
-        indicator: MeasurementVariable {
-            id: "schema:flag".into(),
-            kind: MeasurementKind::NoisyMisclassified,
-            units: "binary".into(),
-        },
-        construct: MeasurementVariable {
-            id: "construct:disease".into(),
-            kind: MeasurementKind::LatentScientific,
-            units: "binary".into(),
-        },
-        binding: MeasurementBinding {
-            population_id: "clinic-a".into(),
-            regime_id: "observational".into(),
-            arm: ArmBinding::AllArms,
-        },
-        structure: ErrorStructure::NonDifferential,
-        parameters: MeasurementParameters::Binary {
-            rates: vec![BinaryArmRates {
-                arm_id: None,
-                sensitivity,
-                specificity,
-                sensitivity_variance: 0.0,
-                specificity_variance: 0.0,
-            }],
-            min_youden,
-        },
-        representation: RepresentationVersion { coordinate_system_id: "scalar".into(), version: 1 },
-        evidence: ParameterEvidence::Declared { declarer: "lab".into() },
-    }
-}
-
-fn prevalence(variable: &str, role: QuantityRole) -> ScientificQuantity {
-    quantity(variable, role, "probability", "prevalence", "clinic-a", "observational")
-}
-
-fn correction_contract(
-    model: MeasurementModel,
-    source: (QuantityClass, ScientificQuantity),
-    target: (QuantityClass, ScientificQuantity),
-) -> BridgeContract {
-    let measured_assumption = BridgeAssumption::for_measurement_model("flag-model", &model);
-    contract(
-        BridgeKind::LatentMeasuredOutcome,
-        source,
-        target,
-        BridgeMapping::MeasurementCorrection(Box::new(model)),
-        vec![measured_assumption],
-        scope("clinic-a", "observational"),
-    )
-}
-
-fn measured_to_latent(model: MeasurementModel) -> BridgeContract {
-    correction_contract(
-        model,
-        (QuantityClass::MeasuredOutcome, prevalence("schema:flag", QuantityRole::Outcome)),
-        (QuantityClass::LatentConstruct, prevalence("construct:disease", QuantityRole::Outcome)),
-    )
-}
-
 // -- predictive quantity and causal quantity ---------------------------------------------------
-
-/// The enumerated confounded model: returns `(association, causal_effect)`.
-fn confounded_model_truth() -> (f64, f64) {
-    let pz = [0.5, 0.5];
-    let px1 = |z: usize| 0.2 + 0.6 * z as f64;
-    let py1 = |x: usize, z: usize| 0.1 + 0.3 * x as f64 + 0.4 * z as f64;
-    let mut joint_x = [0.0_f64; 2];
-    let mut joint_xy = [0.0_f64; 2];
-    let mut interventional = [0.0_f64; 2];
-    for (z, &p_z) in pz.iter().enumerate() {
-        for x in 0..2 {
-            let p_x = if x == 1 { px1(z) } else { 1.0 - px1(z) };
-            joint_x[x] += p_z * p_x;
-            joint_xy[x] += p_z * p_x * py1(x, z);
-            interventional[x] += p_z * py1(x, z);
-        }
-    }
-    let association = joint_xy[1] / joint_x[1] - joint_xy[0] / joint_x[0];
-    (association, interventional[1] - interventional[0])
-}
-
-fn predictive_contract(assumptions: Vec<BridgeAssumption>) -> BridgeContract {
-    contract(
-        BridgeKind::PredictiveCausalQuantity,
-        (
-            QuantityClass::PredictiveQuantity,
-            quantity(
-                "cohort:y",
-                QuantityRole::Outcome,
-                "probability",
-                "contrast",
-                "registry",
-                "observational",
-            ),
-        ),
-        (
-            QuantityClass::CausalQuantity,
-            quantity(
-                "cohort:y",
-                QuantityRole::Outcome,
-                "probability",
-                "contrast",
-                "registry",
-                "do(x=1)",
-            ),
-        ),
-        BridgeMapping::Identity,
-        assumptions,
-        scope("registry", "observational"),
-    )
-}
 
 #[test]
 fn a_bridged_claim_keeps_every_unresolved_obligation_of_its_source() {

@@ -19,10 +19,6 @@ fn fixture() -> JsonValue {
         .expect("parse multiplicity fixture")
 }
 
-fn close(actual: f64, expected: f64, atol: f64, rtol: f64) -> bool {
-    (actual - expected).abs() <= atol + rtol * expected.abs()
-}
-
 #[test]
 fn multiplicity_fixture_records_retained_generator_and_historical_pins() {
     let fixture = fixture();

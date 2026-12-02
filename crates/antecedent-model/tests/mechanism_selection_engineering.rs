@@ -49,14 +49,6 @@ fn truth(parents: &[(&str, Vec<f64>)], y: &[f64]) -> Truth {
     Truth { data, graph, y_node: child }
 }
 
-fn quadratic(n: usize) -> Truth {
-    let mut rng = CausalRng::from_seed(11);
-    let x: Vec<f64> = (0..n).map(|_| standard_normal(&mut rng)).collect();
-    let e = gaussian_noise(&mut rng, n, 0.3);
-    let y: Vec<f64> = x.iter().zip(&e).map(|(x, e)| 1.0 + 0.5 * x + 0.8 * x * x + e).collect();
-    truth(&[("x", x)], &y)
-}
-
 fn threshold(n: usize) -> Truth {
     let mut rng = CausalRng::from_seed(12);
     let x: Vec<f64> = (0..n).map(|_| uniform(&mut rng, -1.0, 1.0)).collect();
@@ -64,15 +56,6 @@ fn threshold(n: usize) -> Truth {
     let y: Vec<f64> =
         x.iter().zip(&e).map(|(x, e)| 2.0 * f64::from(u8::from(*x > 0.3)) + e).collect();
     truth(&[("x", x)], &y)
-}
-
-fn interaction(n: usize) -> Truth {
-    let mut rng = CausalRng::from_seed(13);
-    let x1: Vec<f64> = (0..n).map(|_| standard_normal(&mut rng)).collect();
-    let x2: Vec<f64> = (0..n).map(|_| standard_normal(&mut rng)).collect();
-    let e = gaussian_noise(&mut rng, n, 0.3);
-    let y: Vec<f64> = x1.iter().zip(&x2).zip(&e).map(|((a, b), e)| a * b + e).collect();
-    truth(&[("x1", x1), ("x2", x2)], &y)
 }
 
 #[cfg(all(feature = "ml-gbdt", feature = "ml-forest"))]
@@ -196,8 +179,8 @@ fn tree_family_ids_and_capability_flags_are_stable() {
 mod with_providers {
     use super::*;
     use antecedent_model::{
-        MechanismSlot, MechanismWorkspace, ParentBatch, evaluate_column, infer_noise_column,
-        infer_noise_column_rng, log_prob_column, sample_noise_column,
+        evaluate_column, infer_noise_column, infer_noise_column_rng, log_prob_column,
+        sample_noise_column, MechanismSlot, MechanismWorkspace, ParentBatch,
     };
 
     fn parent_values(truth: &Truth, count: usize) -> Vec<f64> {
