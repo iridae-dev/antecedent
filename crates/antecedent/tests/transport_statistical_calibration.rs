@@ -659,3 +659,136 @@ fn statistical_posterior_table() {
         0x5747_2000,
     );
 }
+
+/// Eight target rows: `P(Y = 1 | X = 1)` is 3/4 by counting (x = 1 on rows 4 to 7, three events).
+fn eight_row_target_sample() -> RegimeSample {
+    let x: Vec<Option<f64>> = vec![Some(0.0); 4].into_iter().chain(vec![Some(1.0); 4]).collect();
+    let y: Vec<Option<f64>> =
+        [0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 1.0, 1.0].into_iter().map(Some).collect();
+    sample(
+        "target",
+        RegimeId::from_raw(0),
+        "obs",
+        Vec::new(),
+        BTreeMap::from([(v(0), x), (v(1), y)]),
+    )
+}
+
+fn hand_group_proportion(estimator: EmpiricalTableEstimator, tolerance: f64) -> f64 {
+    let (diagram, functional, request) = target_observational_xy();
+    let ctx = ExecutionContext::for_tests(7);
+    let reported = StudyBuilder::statistical_transport(
+        diagram,
+        functional,
+        StatisticalTransportInput {
+            supplied: Vec::new(),
+            samples: vec![eight_row_target_sample()],
+        },
+        request,
+        ExactEvaluationLimits::default(),
+        EmpiricalTableOptions {
+            estimator,
+            bootstrap_replicates: 0,
+            ..EmpiricalTableOptions::default()
+        },
+        &ctx,
+    )
+    .unwrap()
+    .estimate_retained(&ctx)
+    .unwrap()
+    .distribution()
+    .mean(v(1))
+    .unwrap();
+    assert!((reported - 0.75).abs() < tolerance, "{reported}");
+    reported
+}
+
+#[test]
+#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+fn the_plugin_table_publishes_the_group_proportion() {
+    antecedent::evidence_unit!("capability", "transport.statistical_plugin");
+    hand_group_proportion(EmpiricalTableEstimator::Plugin, 1e-12);
+}
+
+#[test]
+#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+fn the_saturated_logistic_table_publishes_the_group_proportion() {
+    antecedent::evidence_unit!("capability", "transport.statistical_learned_categorical");
+    // A saturated logistic on four treated rows with three events is the proportion 3/4.
+    hand_group_proportion(
+        EmpiricalTableEstimator::Learned(LearnerSpec::Logistic(LogisticSpec { ridge_lambda: 0.0 })),
+        1e-6,
+    );
+}
+
+/// 2000 target rows with 1000 treated, 700 of them with the event: the conjugate posterior of
+/// `P(Y = 1 | X = 1)` has mean 0.7 and standard deviation `sqrt(0.7 * 0.3 / 1000)`, so its
+/// central 95% interval is `0.7 +- 1.96 * 0.01449` (the Beta tails differ from normal by ~1e-4).
+#[cfg(feature = "development")]
+fn counted_posterior_interval(estimator: EmpiricalTableEstimator) -> (f64, f64) {
+    let (diagram, functional, request) = target_observational_xy();
+    let (mut x, mut y): (Vec<Option<f64>>, Vec<Option<f64>>) = (Vec::new(), Vec::new());
+    for (treated, events) in [(0.0, 300_usize), (1.0, 700)] {
+        for row in 0..1000 {
+            x.push(Some(treated));
+            y.push(Some(f64::from(row < events)));
+        }
+    }
+    let samples = vec![sample(
+        "target",
+        RegimeId::from_raw(0),
+        "obs",
+        Vec::new(),
+        BTreeMap::from([(v(0), x), (v(1), y)]),
+    )];
+    let ctx = ExecutionContext::for_tests(11);
+    let retained = StudyBuilder::statistical_transport(
+        diagram,
+        functional,
+        StatisticalTransportInput { supplied: Vec::new(), samples },
+        request,
+        ExactEvaluationLimits::default(),
+        EmpiricalTableOptions {
+            estimator,
+            posterior_draws: POSTERIOR_DRAWS,
+            bootstrap_replicates: 0,
+            ..EmpiricalTableOptions::default()
+        },
+        &ctx,
+    )
+    .unwrap()
+    .estimate_retained(&ctx)
+    .unwrap();
+    let (_, lower, upper) = *retained
+        .bayesian_estimate()
+        .expect("the Bayesian estimator publishes a posterior")
+        .mean_intervals
+        .iter()
+        .find(|(variable, _, _)| *variable == v(1))
+        .expect("an interval for the outcome");
+    (lower, upper)
+}
+
+#[cfg(feature = "development")]
+fn assert_hand_posterior(estimator: EmpiricalTableEstimator) {
+    let (lower, upper) = counted_posterior_interval(estimator);
+    let half = 1.96 * (0.7_f64 * 0.3 / 1000.0).sqrt();
+    assert!((lower - (0.7 - half)).abs() < 0.006, "{lower} vs {}", 0.7 - half);
+    assert!((upper - (0.7 + half)).abs() < 0.006, "{upper} vs {}", 0.7 + half);
+}
+
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+fn the_empirical_support_posterior_interval_is_the_hand_conjugate_interval() {
+    antecedent::evidence_unit!("capability", "transport.statistical_empirical_support_posterior");
+    assert_hand_posterior(EmpiricalTableEstimator::EmpiricalSupportBayesianBootstrap);
+}
+
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+fn the_state_space_posterior_interval_is_the_hand_conjugate_interval() {
+    antecedent::evidence_unit!("capability", "transport.statistical_state_space_posterior");
+    assert_hand_posterior(EmpiricalTableEstimator::StateSpaceDirichlet);
+}

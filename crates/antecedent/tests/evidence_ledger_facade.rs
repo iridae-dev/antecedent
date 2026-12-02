@@ -228,6 +228,7 @@ fn pooled_intervals_use_the_actual_study_count_across_the_measured_family() {
 
 #[test]
 fn equal_study_gaussian_point_uses_study_dispersion_and_ignores_variance_weights() {
+    antecedent::evidence_unit!("capability", "evidence_ledger.equal_study_gaussian");
     let (mut session, mut summaries) = study_family(3);
     for (summary, (estimate, variance)) in
         summaries.iter_mut().zip([(1.0, 0.01), (4.0, 3.0), (7.0, 100.0)])

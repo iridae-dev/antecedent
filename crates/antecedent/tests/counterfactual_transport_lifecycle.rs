@@ -469,6 +469,7 @@ fn shifted_mediation() -> Case {
 
 #[test]
 fn prepare_once_then_refresh_rebuilds_the_numbers_and_a_refused_refresh_keeps_state() {
+    antecedent::evidence_unit!("capability", "counterfactual.transport_general");
     if !live_counterfactual_supported() {
         // A traced evidence run that skipped here would record a pass with no assertion.
         if cfg!(feature = "evidence-trace") {

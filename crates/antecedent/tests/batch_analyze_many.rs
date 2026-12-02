@@ -72,6 +72,7 @@ fn deferred_batch(
 
 #[test]
 fn batch_joint_publication_matches_covariance_gaussian_band_and_adjustment_references() {
+    antecedent::evidence_unit!("capability", "estimate.batch_joint_family");
     use antecedent_kernels::{norm_cdf, norm_pdf, norm_sf};
 
     let n = 160;

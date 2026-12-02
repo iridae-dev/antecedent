@@ -42,6 +42,9 @@ const BERNOULLI_ANCOVA: &str =
     "randomized_effect:bernoulli:ancova_hc0:pointwise_95_normal_interval";
 const BERNOULLI_FIXED_CUPED: &str =
     "randomized_effect:bernoulli:fixed_cuped_ht_score:pointwise_95_normal_interval";
+const BERNOULLI_ESTIMATED_CUPED: &str =
+    "randomized_effect:bernoulli:estimated_cuped_ht_score:pointwise_95_normal_interval";
+const FACTORIAL_BERNOULLI: &str = "randomized_effect:factorial_2x2_bernoulli:independent_factor_ht_young_bound_contrasts:three_pointwise_95_normal_intervals";
 const COMPLETE_NEYMAN: &str =
     "randomized_effect:complete:neyman_difference_in_means:pointwise_95_normal_interval";
 const CLUSTER_NEYMAN: &str =
@@ -869,6 +872,7 @@ fn table_critical(df: f64) -> f64 {
 
 #[test]
 fn switchback_student_interval_matches_the_hand_computation() {
+    antecedent::evidence_unit!("graphless", SWITCHBACK_HT);
     let (sequences, periods) = (40_usize, 6_usize);
     let n = sequences * periods;
     let assignment: Vec<bool> = (0..n).map(|i| spread(5_000 + i as u64) < 0.5).collect();
@@ -1059,6 +1063,7 @@ const SWITCHBACK_POSTERIOR: &str = "randomized_effect:switchback:compound_symmet
 /// the kernel check's interval tolerance.
 #[test]
 fn switchback_posterior_matches_the_exact_compound_symmetric_student_law() {
+    antecedent::evidence_unit!("graphless", SWITCHBACK_POSTERIOR);
     use antecedent_estimate::switchback_posterior::{
         CarryoverDeclaration, PeriodAdjustment, SequenceDependence, SwitchbackModel,
         SwitchbackPrior,
@@ -1129,4 +1134,145 @@ fn switchback_posterior_matches_the_exact_compound_symmetric_student_law() {
     let step = 0.01 * number("scale");
     assert!((summaries.q025[column] - number("exact_lower")).abs() < step);
     assert!((summaries.q975[column] - number("exact_upper")).abs() < step);
+}
+
+// ----------------------------------------------------------- Bernoulli estimated-slope CUPED
+
+/// Same-sample CUPED at the row's support: 80 rows at probability one half, 40 per arm. The
+/// published slope is the hand pooled least-squares slope of the outcome on the covariate, the
+/// effect is the mean Horvitz-Thompson score of the outcome residualized at that slope, and the
+/// interval is the effect -/+ z times the root of the hand score variance.
+#[test]
+fn estimated_slope_cuped_publishes_the_hand_pooled_slope_contrast_and_interval() {
+    use antecedent::analysis::randomized_adjustment::RandomizedAdjustment;
+
+    antecedent::evidence_unit!("graphless", BERNOULLI_ESTIMATED_CUPED);
+    let m = 80_usize;
+    let assignment: Vec<bool> = (0..m).map(|i| i % 4 < 2).collect();
+    let covariate: Vec<f64> = (0..m).map(|i| (0.19 * i as f64).sin() + 0.01 * i as f64).collect();
+    let outcomes: Vec<f64> = (0..m)
+        .map(|i| {
+            2.0 + 1.1 * covariate[i]
+                + 0.4 * (spread(900 + i as u64) - 0.5)
+                + 1.8 * f64::from(assignment[i])
+        })
+        .collect();
+    let (my, mx) = (mean(&outcomes), mean(&covariate));
+    let slope = outcomes.iter().zip(&covariate).map(|(y, x)| (y - my) * (x - mx)).sum::<f64>()
+        / covariate.iter().map(|x| (x - mx).powi(2)).sum::<f64>();
+    let scores: Vec<f64> = (0..m)
+        .map(|i| {
+            let adjusted = outcomes[i] - slope * (covariate[i] - mx);
+            if assignment[i] { adjusted / 0.5 } else { -adjusted / 0.5 }
+        })
+        .collect();
+    let data = TabularData::from_f64_columns([
+        ("outcome", outcomes.as_slice()),
+        ("baseline", covariate.as_slice()),
+    ])
+    .unwrap();
+    let result = Study::tabular(data)
+        .query(bernoulli_query(assignment, vec![0.5; m]))
+        .randomized_adjustment(RandomizedAdjustment::EstimatedCuped {
+            covariate: VariableId::from_raw(1),
+        })
+        .build()
+        .unwrap()
+        .run(&ctx())
+        .unwrap();
+    close(
+        result.randomized_effect().unwrap().adjustment_coefficient.expect("the fitted slope"),
+        slope,
+        "pooled slope",
+    );
+    assert_published_score_interval(&result, &scores, BERNOULLI_ESTIMATED_CUPED);
+}
+
+// ------------------------------------------------------------ independent-factor 2x2 contrasts
+
+/// The independent-factor 2x2 reading on 40 rows in each of the four cells (every cell
+/// probability one quarter). From the hand cell means `(1/n) sum y/q`, cell variances
+/// `(1/n^2) (1-q)/q^2 sum y^2`, main effects and interaction as fixed contrasts of the means and
+/// the Young bounds (the sum of the cell variances for a main effect, four times it for the
+/// interaction), the three published effects, bounds and normal intervals.
+#[test]
+fn independent_factor_contrasts_match_the_hand_cell_means_and_young_bounds() {
+    antecedent::evidence_unit!("graphless", FACTORIAL_BERNOULLI);
+    let n = 160_usize;
+    let q = 0.25_f64;
+    let cells: Vec<usize> = (0..n).map(|i| i % 4).collect();
+    let outcomes: Vec<f64> = (0..n)
+        .map(|i| {
+            let (a, b) =
+                (f64::from(u8::from(cells[i] >= 2)), f64::from(u8::from(cells[i] % 2 == 1)));
+            1.0 + 0.7 * a + 1.1 * b + 0.9 * a * b + (spread(2_000 + i as u64) - 0.5)
+        })
+        .collect();
+    let rows = vec![vec![q; 4]; n];
+    let query = RandomizedEffectQuery::with_design(
+        RandomizationDesign::MultiArm {
+            assignment: Arc::from(cells.clone()),
+            probabilities: rows.into(),
+            arms: ["a0b0", "a0b1", "a1b0", "a1b1"].map(Arc::<str>::from).into(),
+        },
+        VariableId::from_raw(0),
+        cells.iter().map(|cell| *cell != 0).collect::<Vec<_>>(),
+        vec![q; n],
+        labels(n, "unit"),
+        labels(n, "row"),
+        ("a0b0", "a0b1"),
+    );
+    let data = TabularData::from_f64_columns([("outcome", outcomes.as_slice())]).unwrap();
+    let result = Study::tabular(data)
+        .query(query)
+        .estimator(EstimatorId::RandomizedFactorialBernoulliHt)
+        .build()
+        .unwrap()
+        .run(&ctx())
+        .unwrap();
+    let fit = result.randomized_effect().unwrap();
+
+    let nf = n as f64;
+    let mut cell_mean = [0.0_f64; 4];
+    let mut cell_variance = [0.0_f64; 4];
+    for cell in 0..4 {
+        let (sum, squares) = (0..n)
+            .filter(|&i| cells[i] == cell)
+            .fold((0.0, 0.0), |acc, i| (acc.0 + outcomes[i], acc.1 + outcomes[i] * outcomes[i]));
+        cell_mean[cell] = sum / q / nf;
+        cell_variance[cell] = (1.0 - q) / (q * q) * squares / (nf * nf);
+    }
+    let effects = [
+        0.5 * (cell_mean[2] + cell_mean[3] - cell_mean[0] - cell_mean[1]),
+        0.5 * (cell_mean[1] + cell_mean[3] - cell_mean[0] - cell_mean[2]),
+        cell_mean[3] - cell_mean[2] - cell_mean[1] + cell_mean[0],
+    ];
+    let main_bound: f64 = cell_variance.iter().sum();
+    let bounds = [main_bound, main_bound, 4.0 * main_bound];
+    let published = [
+        (fit.effect, fit.variance_upper_bound, fit.interval_95),
+        (
+            fit.second_factor_effect.unwrap(),
+            fit.second_factor_variance.unwrap(),
+            fit.second_factor_interval_95,
+        ),
+        (
+            fit.factorial_interaction.unwrap(),
+            fit.factorial_interaction_variance.unwrap(),
+            fit.factorial_interaction_interval_95,
+        ),
+    ];
+    for (slot, (effect, bound, interval)) in published.into_iter().enumerate() {
+        close(effect, effects[slot], "effect");
+        close(bound, bounds[slot], "Young bound");
+        let [lo, hi] = interval.expect("40 rows per cell publish all three intervals");
+        close(lo, effects[slot] - Z975 * bounds[slot].sqrt(), "interval lower");
+        close(hi, effects[slot] + Z975 * bounds[slot].sqrt(), "interval upper");
+    }
+    for (cell, (_, mean, variance, support)) in fit.multi_arm_values.iter().enumerate() {
+        close(*mean, cell_mean[cell], "cell mean");
+        close(*variance, cell_variance[cell], "cell variance");
+        assert_eq!(*support, 40);
+    }
+    assert_eq!(unit_of(&result).as_deref(), Some(FACTORIAL_BERNOULLI));
 }

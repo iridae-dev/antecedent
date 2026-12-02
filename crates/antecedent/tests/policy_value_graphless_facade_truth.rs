@@ -206,6 +206,7 @@ fn check_binary_case(case: &Value, ownership: Option<(bool, bool)>, row: &str, s
 
 #[test]
 fn binary_ipw_facade_scores_match_the_frozen_rational_reference() {
+    antecedent::evidence_unit!("graphless", BINARY_IPW);
     let ipw: Vec<Value> =
         cases("binary").into_iter().filter(|case| case["mu0"].is_null()).collect();
     assert_eq!(ipw.len(), 3, "scalar, extreme-propensity and two-row IPW cases");
@@ -216,6 +217,7 @@ fn binary_ipw_facade_scores_match_the_frozen_rational_reference() {
 
 #[test]
 fn held_out_aipw_facade_scores_match_the_frozen_rational_reference() {
+    antecedent::evidence_unit!("graphless", BINARY_AIPW);
     let aipw: Vec<Value> =
         cases("binary").into_iter().filter(|case| !case["mu0"].is_null()).collect();
     assert_eq!(aipw.len(), 3, "scalar, extreme-propensity and 1e7-offset AIPW cases");
@@ -226,6 +228,7 @@ fn held_out_aipw_facade_scores_match_the_frozen_rational_reference() {
 
 #[test]
 fn crossfit_aipw_facade_scores_match_the_frozen_rational_reference() {
+    antecedent::evidence_unit!("graphless", BINARY_AIPW_CROSSFIT);
     // Cross-fitted fold ownership changes the row, never the score: the same exact values.
     let aipw: Vec<Value> =
         cases("binary").into_iter().filter(|case| !case["mu0"].is_null()).collect();
@@ -350,6 +353,7 @@ fn assert_hand_uplift_bins(result: &StudyResult, f: &PolicyFixture) {
 
 #[test]
 fn binary_ipw_facade_intervals_match_the_hand_computation() {
+    antecedent::evidence_unit!("graphless", BINARY_IPW);
     let f = policy_fixture();
     let result = run(&f.outcome, fixture_query(&f, None), 401);
     assert_unit(&result, BINARY_IPW);
@@ -358,6 +362,7 @@ fn binary_ipw_facade_intervals_match_the_hand_computation() {
 
 #[test]
 fn held_out_aipw_facade_intervals_match_the_hand_computation() {
+    antecedent::evidence_unit!("graphless", BINARY_AIPW);
     let f = policy_fixture();
     let nuisance = aipw_nuisance(f.outcome.len());
     let mut query = fixture_query(&f, Some(&nuisance));
@@ -369,6 +374,7 @@ fn held_out_aipw_facade_intervals_match_the_hand_computation() {
 
 #[test]
 fn crossfit_aipw_facade_intervals_match_the_hand_computation() {
+    antecedent::evidence_unit!("graphless", BINARY_AIPW_CROSSFIT);
     let f = policy_fixture();
     let nuisance = aipw_nuisance(f.outcome.len());
     let mut query = fixture_query(&f, Some(&nuisance));
@@ -380,6 +386,7 @@ fn crossfit_aipw_facade_intervals_match_the_hand_computation() {
 
 #[test]
 fn ipw_uplift_facade_bins_and_policy_intervals_match_the_hand_computation() {
+    antecedent::evidence_unit!("graphless", BINARY_IPW_UPLIFT);
     let f = policy_fixture();
     let mut query = fixture_query(&f, None);
     query.uplift_bins = Arc::from(f.bins.as_slice());
@@ -393,6 +400,7 @@ fn ipw_uplift_facade_bins_and_policy_intervals_match_the_hand_computation() {
 
 #[test]
 fn aipw_uplift_facade_bins_and_policy_intervals_match_the_hand_computation() {
+    antecedent::evidence_unit!("graphless", BINARY_AIPW_UPLIFT);
     // The bins are the Horvitz-Thompson bins; the scalar intervals use the doubly robust scores
     // with frozen held-out nuisance predictions.
     let f = policy_fixture();
@@ -412,6 +420,7 @@ fn aipw_uplift_facade_bins_and_policy_intervals_match_the_hand_computation() {
 
 #[test]
 fn finite_class_regret_facade_interval_matches_the_frozen_bonferroni_contrasts() {
+    antecedent::evidence_unit!("graphless", BINARY_IPW_REGRET);
     let cases = cases("regret");
     assert_eq!(cases.len(), 1);
     let case = &cases[0];
@@ -449,6 +458,7 @@ fn finite_class_regret_facade_interval_matches_the_frozen_bonferroni_contrasts()
 
 #[test]
 fn multi_action_facade_scores_match_the_frozen_rational_reference() {
+    antecedent::evidence_unit!("graphless", MULTI_ACTION_IPW);
     for (seed, case) in (0..).zip(cases("multi")) {
         let name = case["name"].as_str().unwrap();
         let y = floats(&case["y"]);
@@ -498,6 +508,7 @@ fn multi_action_facade_scores_match_the_frozen_rational_reference() {
 
 #[test]
 fn multi_action_cate_facade_group_intervals_match_the_hand_computation() {
+    antecedent::evidence_unit!("graphless", MULTI_ACTION_CATE);
     let (g1, g2) = (360_usize, 330_usize);
     let n = g1 + g2;
     let k = 3;

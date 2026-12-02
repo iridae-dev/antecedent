@@ -196,3 +196,126 @@ fn the_rate_of_a_count_outcome_in_each_cell_is_the_gamma_poisson_posterior_in_cl
         assert!((cell.predictive_variance - closed.predictive_variance(1.0)).abs() <= 1e-12);
     }
 }
+
+/// `ln Beta(a, b)` through the log-gamma function.
+fn ln_beta(a: f64, b: f64) -> f64 {
+    antecedent_stats::ln_gamma(a) + antecedent_stats::ln_gamma(b)
+        - antecedent_stats::ln_gamma(a + b)
+}
+
+/// The hand-written empirical-Bayes selection: over the grid, the log marginal likelihood of the
+/// target (up to the discount-free binomial coefficient) is `ln B(a + k, b + m - k) - ln B(a, b)`
+/// under the power prior `Beta(1 + alpha k0, 1 + alpha (n0 - k0))`, the winner is the first grid
+/// point that is not beaten, and the estimate is the posterior mean.
+fn hand_beta_selection(source: (u64, u64), successes: u64, trials: u64) -> (Vec<f64>, Vec<f64>) {
+    let (mut scores, mut means) = (Vec::new(), Vec::new());
+    for step in 0..=20_u32 {
+        let alpha = f64::from(step) / 20.0;
+        let a = 1.0 + alpha * source.0 as f64;
+        let b = 1.0 + alpha * (source.1 - source.0) as f64;
+        let (k, m) = (successes as f64, trials as f64);
+        scores.push(ln_beta(a + k, b + m - k) - ln_beta(a, b));
+        means.push((a + k) / (a + b + m));
+    }
+    (scores, means)
+}
+
+fn first_best(scores: &[f64]) -> usize {
+    let mut best = 0;
+    for (index, score) in scores.iter().enumerate() {
+        if *score > scores[best] + 1e-12 * scores[best].abs() {
+            best = index;
+        }
+    }
+    best
+}
+
+#[test]
+fn the_compiled_beta_power_prior_selection_follows_the_hand_marginal_likelihood() {
+    antecedent::evidence_unit!("capability", "association.conjugate_count_posterior");
+    // A matching source (30 of 100 against 9 of 30) is taken at face value; a discrepant source
+    // (90 of 100 against 12 of 60) is discounted.
+    for (source, successes, trials) in [((30_u64, 100_u64), 9_u64, 30_u64), ((90, 100), 12, 60)] {
+        let (scores, means) = hand_beta_selection(source, successes, trials);
+        let want = first_best(&scores);
+        let outcomes: Vec<bool> = (0..trials).map(|i| i < successes).collect();
+        let report = Study::compile_beta_power_prior_selection(
+            antecedent_prob::BetaSource {
+                base: BetaHyperparameters { alpha: 1.0, beta: 1.0 },
+                successes: source.0,
+                trials: source.1,
+            },
+            outcomes,
+            antecedent_prob::AlphaSelectionOptions::new(
+                antecedent_prob::AlphaCriterion::EmpiricalBayes,
+            ),
+            &ctx(1),
+        )
+        .unwrap()
+        .select_power_prior(&ctx(1))
+        .unwrap();
+        assert_eq!(report.selected_index, want, "{source:?}");
+        assert!((report.selected_alpha - want as f64 / 20.0).abs() < 1e-12);
+        assert!(
+            (report.estimate - means[want]).abs() < 1e-10,
+            "{} vs {}",
+            report.estimate,
+            means[want]
+        );
+        // Every grid point's score differs from the target-only score by the hand difference.
+        for (row, score) in report.sensitivity.iter().zip(&scores) {
+            let published = row.score - report.sensitivity[0].score;
+            assert!((published - (score - scores[0])).abs() < 1e-9, "alpha {}", row.alpha);
+        }
+    }
+}
+
+#[test]
+fn the_compiled_gamma_power_prior_selection_follows_the_hand_marginal_likelihood() {
+    antecedent::evidence_unit!("capability", "association.conjugate_count_posterior");
+    let counts = [2_u64, 1, 3, 2, 2, 1];
+    let (n, total) = (counts.len() as f64, counts.iter().sum::<u64>() as f64);
+    // A matching source (rate 2) and a discrepant one (rate 8) against the target rate 11 / 6.
+    for (source_total, exposure) in [(50_u64, 25.0_f64), (200, 25.0)] {
+        let (mut scores, mut means) = (Vec::new(), Vec::new());
+        for step in 0..=20_u32 {
+            let alpha = f64::from(step) / 20.0;
+            let shape = 1.0 + alpha * source_total as f64;
+            let rate = 1.0 + alpha * exposure;
+            // ln of the Gamma-Poisson marginal, without the discount-free ln(y!) terms.
+            scores.push(
+                shape * rate.ln() - antecedent_stats::ln_gamma(shape)
+                    + antecedent_stats::ln_gamma(shape + total)
+                    - (shape + total) * (rate + n).ln(),
+            );
+            means.push((shape + total) / (rate + n));
+        }
+        let want = first_best(&scores);
+        let report = Study::compile_gamma_power_prior_selection(
+            antecedent_prob::GammaSource {
+                base: GammaHyperparameters { shape: 1.0, rate: 1.0 },
+                total_count: source_total,
+                exposure,
+            },
+            counts.to_vec(),
+            antecedent_prob::AlphaSelectionOptions::new(
+                antecedent_prob::AlphaCriterion::EmpiricalBayes,
+            ),
+            &ctx(1),
+        )
+        .unwrap()
+        .select_power_prior(&ctx(1))
+        .unwrap();
+        assert_eq!(report.selected_index, want, "{source_total}");
+        assert!(
+            (report.estimate - means[want]).abs() < 1e-10,
+            "{} vs {}",
+            report.estimate,
+            means[want]
+        );
+        for (row, score) in report.sensitivity.iter().zip(&scores) {
+            let published = row.score - report.sensitivity[0].score;
+            assert!((published - (score - scores[0])).abs() < 1e-9, "alpha {}", row.alpha);
+        }
+    }
+}

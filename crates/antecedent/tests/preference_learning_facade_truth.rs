@@ -59,6 +59,7 @@ fn add(a: E, c: E) -> E {
 
 #[test]
 fn the_compiled_choice_model_reproduces_the_hand_derived_one_column_fit() {
+    antecedent::evidence_unit!("capability", "preference_learning.choice_model");
     // `per_benefit * benefit - cost`; every record offers (benefit, 0) and (benefit, 1).
     let model = ValueModel {
         attributes: vec![
@@ -211,6 +212,7 @@ fn close(got: f64, want: f64, what: &str) {
 
 #[test]
 fn the_compiled_compatible_set_relations_are_the_exact_rational_option_terms() {
+    antecedent::evidence_unit!("capability", "preference_learning.compatible_set");
     let root: Value = serde_json::from_str(include_str!(
         "../../antecedent-design/tests/oracle_data/choice_record_reference.json"
     ))

@@ -57,6 +57,7 @@ const DELAYED_SURVIVAL_BAND_IPCW: &str = "survival:delayed_entry_two_arm_individ
 const DELAYED_INCIDENCE_BAND_IPCW: &str = "survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_supremum_band:simultaneous_95_cumulative_incidence_difference_band";
 const SURVIVAL_BAND: &str = "survival:two_arm_individual_randomized:arm_stratified_subject_bootstrap_supremum_band:simultaneous_95_survival_difference_band";
 const INCIDENCE_BAND: &str = "survival:two_arm_individual_randomized:arm_stratified_subject_bootstrap_supremum_band:simultaneous_95_cumulative_incidence_difference_band";
+const CONDITIONAL_BAND: &str = "survival:binary_entry_and_censoring_strata_two_arm_individual_randomized:arm_stratified_subject_bootstrap_stratified_censoring_refit:simultaneous_95_standardized_survival_difference_band";
 const POSTERIOR: &str = "survival:two_arm_individual_randomized:piecewise_exponential_gamma_posterior:rmst_and_horizon_survival_pointwise_95_posterior_quantiles";
 
 // ------------------------------------------------------------------------------ the route
@@ -353,11 +354,13 @@ fn two_arm_scalar(weighted: bool, n: [usize; 2], events: [usize; 2], seed: u64, 
 
 #[test]
 fn facade_two_arm_scalar_intervals_are_the_exact_bootstrap_quantiles() {
+    antecedent::evidence_unit!("graphless", SCALAR);
     two_arm_scalar(false, [120, 120], [36, 24], 20_261_103, SCALAR);
 }
 
 #[test]
 fn facade_fixed_known_censoring_scalar_intervals_are_the_exact_weighted_bootstrap_quantiles() {
+    antecedent::evidence_unit!("graphless", SCALAR_IPCW);
     // The kernel's 0.3 / 0.2 event fractions at the row's 160 subjects per arm.
     two_arm_scalar(true, [160, 160], [48, 32], 20_261_113, SCALAR_IPCW);
 }
@@ -428,12 +431,14 @@ fn late_entry(weighted: bool, composition: [[usize; 3]; 2], seed: u64, unit: &st
 
 #[test]
 fn facade_delayed_entry_scalar_intervals_are_the_exact_bootstrap_quantiles() {
+    antecedent::evidence_unit!("graphless", DELAYED_SCALAR);
     // The kernel's 12/16/12 and 8/20/12 compositions of 40, scaled to 160 per arm.
     late_entry(false, [[48, 64, 48], [32, 80, 48]], 20_261_105, DELAYED_SCALAR);
 }
 
 #[test]
 fn facade_delayed_entry_fixed_known_scalar_intervals_are_the_exact_weighted_bootstrap_quantiles() {
+    antecedent::evidence_unit!("graphless", DELAYED_SCALAR_IPCW);
     // The same compositions scaled to the row's 200 per arm.
     late_entry(true, [[60, 80, 60], [40, 100, 60]], 20_261_115, DELAYED_SCALAR_IPCW);
 }
@@ -530,12 +535,14 @@ fn delayed_incidence(weighted: bool, observed: [[usize; 4]; 2], seed: u64, unit:
 
 #[test]
 fn facade_delayed_entry_incidence_interval_is_the_exact_bootstrap_quantile() {
+    antecedent::evidence_unit!("graphless", DELAYED_INCIDENCE);
     // The kernel's 4/3/5/2 and 2/4/5/3 kinds, times twelve: 168 per arm.
     delayed_incidence(false, [[48, 36, 60, 24], [24, 48, 60, 36]], 20_261_126, DELAYED_INCIDENCE);
 }
 
 #[test]
 fn facade_delayed_entry_fixed_known_incidence_interval_is_the_exact_bootstrap_quantile() {
+    antecedent::evidence_unit!("graphless", DELAYED_INCIDENCE_IPCW);
     // The same kinds times fifteen: 210 per arm, above the weighted row's 200.
     delayed_incidence(
         true,
@@ -584,9 +591,6 @@ fn delayed_entry_band(fixed_known: bool, incidence: bool, unit: &str, decides_re
     assert_eq!(band.support_status, Some(CellStatus::Supported));
     if decides_result {
         assert_row_unit(&result, unit);
-    } else {
-        // The scalar row of the same run decides the result; the band states its own row.
-        antecedent::evidence_unit!("graphless", unit);
     }
 
     // Late entrants miss the first risk set but change the target-cause jump at time 2.
@@ -645,21 +649,25 @@ fn delayed_entry_band(fixed_known: bool, incidence: bool, unit: &str, decides_re
 
 #[test]
 fn facade_delayed_entry_survival_band_matches_the_hand_resampled_reference() {
+    antecedent::evidence_unit!("graphless", DELAYED_SURVIVAL_BAND);
     delayed_entry_band(false, false, DELAYED_SURVIVAL_BAND, false);
 }
 
 #[test]
 fn facade_delayed_entry_incidence_band_matches_the_hand_resampled_reference() {
+    antecedent::evidence_unit!("graphless", DELAYED_INCIDENCE_BAND);
     delayed_entry_band(false, true, DELAYED_INCIDENCE_BAND, true);
 }
 
 #[test]
 fn facade_delayed_entry_fixed_known_survival_band_matches_the_hand_resampled_reference() {
+    antecedent::evidence_unit!("graphless", DELAYED_SURVIVAL_BAND_IPCW);
     delayed_entry_band(true, false, DELAYED_SURVIVAL_BAND_IPCW, false);
 }
 
 #[test]
 fn facade_delayed_entry_fixed_known_incidence_band_matches_the_hand_resampled_reference() {
+    antecedent::evidence_unit!("graphless", DELAYED_INCIDENCE_BAND_IPCW);
     delayed_entry_band(true, true, DELAYED_INCIDENCE_BAND_IPCW, true);
 }
 
@@ -714,6 +722,7 @@ fn band_radius(incidence: bool, event: &[i64], seed: u64, sign: f64, point: f64,
 
 #[test]
 fn facade_survival_difference_band_radius_is_the_exact_supremum_quantile() {
+    antecedent::evidence_unit!("graphless", SURVIVAL_BAND);
     // 100 per arm; 30 and 20 events at time 1. Survival difference K0 / n - K1 / n = 0.1.
     let mut event = vec![0_i64; 200];
     event[..30].fill(1);
@@ -723,6 +732,7 @@ fn facade_survival_difference_band_radius_is_the_exact_supremum_quantile() {
 
 #[test]
 fn facade_competing_incidence_band_radius_is_the_exact_supremum_quantile() {
+    antecedent::evidence_unit!("graphless", INCIDENCE_BAND);
     // Cause one: 30 control and 20 treated events; cause two: 10 in each. The cause-one
     // incidence difference at the horizon is K1 / n - K0 / n = -0.1.
     let mut event = vec![0_i64; 200];
@@ -812,6 +822,7 @@ fn close(got: f64, want: f64, rel: f64, what: &str) {
 
 #[test]
 fn facade_piecewise_survival_posterior_matches_the_exact_gamma_mixture_moments() {
+    antecedent::evidence_unit!("graphless", POSTERIOR);
     // 100 subjects per arm on durations away from the cuts; control fails in 4 of 5 subjects,
     // treated in 1 of 2; the rest are censored before the horizon.
     let mut rows = Rows::default();
@@ -872,4 +883,48 @@ fn facade_piecewise_survival_posterior_matches_the_exact_gamma_mixture_moments()
         assert!(row.lower[coordinate] < row.mean[coordinate]);
         assert!(row.mean[coordinate] < row.upper[coordinate]);
     }
+}
+
+// ------------------------------------------------------- standardized conditional-survival band
+
+#[path = "common/conditional_survival_fixture.rs"]
+mod conditional_survival_fixture;
+
+/// The standardized band over the exact pre-entry law (delayed entry and conditional censoring
+/// both binding): the stratified reverse-product-limit refit recovers the closed-form
+/// standardized arm survival at every knot, so the published difference band is centred on the
+/// closed-form difference, brackets it and carries the draw count the row requires.
+#[test]
+fn facade_standardized_conditional_survival_band_is_centred_on_the_closed_form_difference() {
+    use conditional_survival_fixture as fixture;
+    antecedent::evidence_unit!("graphless", CONDITIONAL_BAND);
+    let rows = fixture::exact(true, true);
+    let data = fixture::table(&rows);
+    let ctx = ExecutionContext::for_tests(9_732);
+    let result = Study::tabular(data.clone())
+        .query(CausalQuery::Survival(fixture::query(true)))
+        .bootstrap_replicates(fixture::DRAWS)
+        .build()
+        .unwrap()
+        .prepare(&ctx)
+        .unwrap()
+        .estimate(&data, &ctx)
+        .unwrap();
+    let curve = result.survival().unwrap();
+    for (position, &time) in curve.times.iter().enumerate() {
+        assert!((curve.control[position] - fixture::truth(0, time)).abs() < 1e-12);
+        assert!((curve.treated[position] - fixture::truth(1, time)).abs() < 1e-12);
+    }
+    let band = curve.difference_band.as_ref().expect("a standardized band");
+    assert_eq!(band.support_status, Some(CellStatus::Supported));
+    assert_eq!(band.replicates_ok, fixture::DRAWS);
+    for (index, &time) in band.times.iter().enumerate() {
+        let truth = fixture::truth(1, time) - fixture::truth(0, time);
+        assert!((band.difference[index] - truth).abs() < 1e-12, "difference at {time}");
+        assert!(band.lower[index] <= truth + 1e-12 && truth <= band.upper[index] + 1e-12);
+    }
+    assert_eq!(
+        result.unit().map(antecedent::support::UnitRef::record_id).as_deref(),
+        Some(CONDITIONAL_BAND)
+    );
 }

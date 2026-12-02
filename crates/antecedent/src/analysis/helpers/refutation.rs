@@ -112,10 +112,24 @@ impl RefutationRun<'_> {
             Some(refit) => problem.with_effect_refit(refit),
             None => problem,
         };
+        let Some(validation) = self.effect_suite() else {
+            return Ok(Vec::new());
+        };
+        match propensity {
+            Some(pws) => validation
+                .run_with_propensity(&problem, workspace, pws, ctx)
+                .map_err(CausalError::from),
+            None => validation.run(&problem, workspace, ctx).map_err(CausalError::from),
+        }
+    }
+
+    /// The effect suite this run requests with its custom validators, or `None` when nothing
+    /// is requested.
+    fn effect_suite(&self) -> Option<ValidationSuite> {
         let mut validation = match self.suite {
             RefuteSuite::None => {
                 if self.custom.is_empty() {
-                    return Ok(Vec::new());
+                    return None;
                 }
                 ValidationSuite::new()
             }
@@ -126,12 +140,45 @@ impl RefutationRun<'_> {
         for v in self.custom {
             validation = validation.with_custom(Arc::clone(v));
         }
-        match propensity {
-            Some(pws) => validation
-                .run_with_propensity(&problem, workspace, pws, ctx)
-                .map_err(CausalError::from),
-            None => validation.run(&problem, workspace, ctx).map_err(CausalError::from),
+        Some(validation)
+    }
+
+    /// [`Self::reports`] of an effect on discrete treatment cells, re-estimated through `refit`.
+    ///
+    /// Every refuter that re-estimates the effect on perturbed rows does so through `refit`, and
+    /// the placebo permutes the observed treatment column: a Gaussian placebo has no treatment
+    /// cell for a discrete-cell estimator to read, while a permutation keeps the treatment's
+    /// levels and marginal and breaks only its link to the outcome.
+    pub(crate) fn reports_discrete_refit(
+        self,
+        refit: &dyn antecedent_validate::common::EffectRefit,
+        workspace: &mut EstimationWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<(Vec<RefutationReport>, Vec<Diagnostic>), CausalError> {
+        let Some(mut validation) = self.effect_suite() else {
+            return Ok((Vec::new(), Vec::new()));
+        };
+        if matches!(self.suite, RefuteSuite::PlaceboAndRcc | RefuteSuite::Full) {
+            validation =
+                validation.with_configured(antecedent_validate::ConfiguredValidator::Placebo(
+                    antecedent_validate::PlaceboTreatment {
+                        mode: antecedent_validate::PlaceboMode::Permute,
+                        ..antecedent_validate::PlaceboTreatment::new()
+                    },
+                ));
         }
+        let problem = RefutationProblem::new(
+            self.data,
+            self.estimand,
+            self.query,
+            self.estimate,
+            Some(self.estimator),
+            self.temporal,
+        )
+        .with_effect_refit(refit);
+        let outcomes = validation.run(&problem, workspace, ctx).map_err(CausalError::from)?;
+        let diagnostics = validator_not_applicable_diagnostics(&outcomes);
+        Ok((ValidationSuite::reports_only(&outcomes), diagnostics))
     }
 
     /// Run the requested refuter suite, returning both the produced reports and one

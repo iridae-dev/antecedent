@@ -190,8 +190,9 @@ fn temporal_history_empirical_artifact_is_independently_checked_from_raw_units()
                 .unwrap_or_default()
                 .lines()
                 .filter(|line| {
-                    let fields = line.split('\t').collect::<Vec<_>>();
-                    matches!(fields.as_slice(), ["unit-return", _, test, "capability", "recalculation.temporal"] if *test == name)
+                    // A compiled route publishes `route <binary> <test> <route> <kind> <unit> ...`.
+                    let fields = line.split('\t').take(6).collect::<Vec<_>>();
+                    matches!(fields.as_slice(), ["route", _, test, _, "capability", "recalculation.temporal"] if *test == name)
                 })
                 .count(),
         )

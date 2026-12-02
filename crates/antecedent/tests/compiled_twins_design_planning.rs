@@ -77,6 +77,7 @@ fn samples() -> Vec<GraphPosteriorSample> {
 
 #[test]
 fn compiled_structure_identification_equals_the_id_algorithm_on_each_structure() {
+    antecedent::evidence_unit!("capability", "design.structure_identification");
     let ctx = ctx();
     let samples = samples();
     let single = compile_graph_identification(samples[1].graph.clone(), v(T), v(Y), &ctx).unwrap();
@@ -107,6 +108,7 @@ fn compiled_structure_identification_equals_the_id_algorithm_on_each_structure()
 
 #[test]
 fn compiled_design_ranking_equals_the_direct_ranker_and_scores_the_identified_mass_gain() {
+    antecedent::evidence_unit!("capability", "design.objective_ranking");
     let ctx = ExecutionContext::for_tests(3);
     let readout = compile_structure_identification(samples(), v(T), v(Y), Some(vec![v(T)]), &ctx)
         .unwrap()

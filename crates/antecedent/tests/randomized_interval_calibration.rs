@@ -263,6 +263,8 @@ fn measure(
 
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 746 grid"]
+#[doc = "antecedent-calibration-assay graphless:randomized_effect:bernoulli:independent_action_ht_score:pointwise_95_normal_interval randomized_itt cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.randomized_score_balanced_interval.v2_validation_not_applicable"]
 fn randomized_score_balanced_interval() {
     measure(
         "randomized_score_balanced_interval",
@@ -276,6 +278,8 @@ fn randomized_score_balanced_interval() {
 
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 747 grid"]
+#[doc = "antecedent-calibration-assay graphless:randomized_effect:bernoulli:independent_action_ht_score:pointwise_95_normal_interval randomized_itt cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.randomized_score_two_to_one_interval.v2_validation_not_applicable"]
 fn randomized_score_two_to_one_interval() {
     measure(
         "randomized_score_two_to_one_interval",
@@ -289,6 +293,8 @@ fn randomized_score_two_to_one_interval() {
 
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 748 grid"]
+#[doc = "antecedent-calibration-assay graphless:randomized_effect:bernoulli:ancova_hc0:pointwise_95_normal_interval randomized_itt cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.randomized_ancova_balanced_interval.v2_validation_not_applicable"]
 fn randomized_ancova_balanced_interval() {
     measure(
         "randomized_ancova_balanced_interval",
@@ -302,6 +308,8 @@ fn randomized_ancova_balanced_interval() {
 
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 749 grid"]
+#[doc = "antecedent-calibration-assay graphless:randomized_effect:bernoulli:ancova_hc0:pointwise_95_normal_interval randomized_itt cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.randomized_ancova_two_to_one_interval.v2_validation_not_applicable"]
 fn randomized_ancova_two_to_one_interval() {
     measure(
         "randomized_ancova_two_to_one_interval",
@@ -345,6 +353,8 @@ fn estimated_cuped_balanced_interval() {
 
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 750 grid"]
+#[doc = "antecedent-calibration-assay graphless:randomized_effect:complete:neyman_difference_in_means:pointwise_95_normal_interval randomized_itt cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.complete_randomization_neyman_interval.v2_validation_not_applicable"]
 fn complete_randomization_neyman_interval() {
     // The Neyman variance is conservative under unit-level effect variation (here
     // `0.2 * x1`, a variance of 0.02 against an outcome variance near one), so the
@@ -575,7 +585,7 @@ fn measure_decision_margin(test: &'static str, centered: bool) {
             functional: basis.functional.to_string(),
             identification: basis.identification.to_string(),
             reported_level: basis.level,
-            unit: None,
+            unit: Some("capability\tdecision.experimental_margin.interval_candidates".into()),
         };
         tally.bind_validation(
             &construction,
@@ -594,12 +604,16 @@ fn measure_decision_margin(test: &'static str, centered: bool) {
 
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 751 grid"]
+#[doc = "antecedent-calibration-assay capability:decision.experimental_margin.interval_candidates derived_7f3b759d9fd05ab854352ffa3e758a5e49197e994bf58a86001124a71b580369 cov.decision_evidence.randomized_trial.frequentist.delta_method_normal_95.l95.decision_margin_joint_cluster_delta_interval.v2_validation_none"]
 fn decision_margin_joint_cluster_delta_interval() {
     measure_decision_margin("decision_margin_joint_cluster_delta_interval", false);
 }
 
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 757 grid"]
+#[doc = "antecedent-calibration-assay capability:decision.experimental_margin.interval_candidates derived_7f3b759d9fd05ab854352ffa3e758a5e49197e994bf58a86001124a71b580369 cov.decision_evidence.randomized_trial.frequentist.delta_method_normal_95.l95.decision_margin_centered_cuped_cluster_delta_interval.v2_validation_none"]
 fn decision_margin_centered_cuped_cluster_delta_interval() {
     measure_decision_margin("decision_margin_centered_cuped_cluster_delta_interval", true);
 }
@@ -613,6 +627,8 @@ fn decision_margin_centered_cuped_cluster_delta_interval() {
 /// The truth is the population margin, with `E[base] = 0.2` in place of the sample average.
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 755 grid"]
+#[doc = "antecedent-calibration-assay capability:decision.experimental_margin.interval_candidates derived_08273672665855272e8ae61b8dc624226bfc91d26011de29c41c4ef1c1eab8e0 cov.decision_evidence.randomized_trial.frequentist.delta_method_student_95.l95.decision_margin_matched_pair_delta_interval.v2_validation_none"]
 fn decision_margin_matched_pair_delta_interval() {
     use antecedent::decision_evidence::*;
     let pairs = grid_n(80);
@@ -722,6 +738,8 @@ fn decision_margin_matched_pair_delta_interval() {
 /// Registered but `not_measured` coverage design for the joint sequence-level switchback margin.
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 756 grid"]
+#[doc = "antecedent-calibration-assay capability:decision.experimental_margin.interval_candidates derived_9226984180929e4f89419d12961fa404876cf47167dc0a9039de5019989f7fbc cov.decision_evidence.randomized_trial.frequentist.delta_method_student_95.l95.decision_margin_switchback_delta_interval.v2_validation_none"]
 fn decision_margin_switchback_delta_interval() {
     use antecedent::decision_evidence::*;
     let sequences = grid_n(80);
@@ -823,7 +841,7 @@ fn bind_decision_candidate(tally: &mut CoverageTally, basis: &antecedent_core::C
         functional: basis.functional.to_string(),
         identification: basis.identification.to_string(),
         reported_level: basis.level,
-        unit: None,
+        unit: Some("capability\tdecision.experimental_margin.interval_candidates".into()),
     };
     tally.bind_validation(
         &construction,
@@ -844,6 +862,8 @@ fn bind_decision_candidate(tally: &mut CoverageTally, basis: &antecedent_core::C
     clippy::cast_possible_wrap,
     reason = "the bounded reference fixture preserves its exact calculations and local structure"
 )]
+#[doc = "antecedent-calibration-group 752 grid"]
+#[doc = "antecedent-calibration-assay capability:decision.experimental_margin.interval_candidates excursion_68fea946936307e497ca6347ce544f9f8260e8d3208fbc0ec6dc183f2e72ca73 cov.decision_evidence.randomized_trial.frequentist.delta_method_normal_95.l95.decision_margin_lagged_excursion_delta_interval.v2_validation_none"]
 fn decision_margin_lagged_excursion_delta_interval() {
     use antecedent::decision_evidence::*;
     let units = grid_n(80);
@@ -943,6 +963,8 @@ fn decision_margin_lagged_excursion_delta_interval() {
 /// sample mean.
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 753 grid"]
+#[doc = "antecedent-calibration-assay capability:decision.experimental_margin.interval_candidates regime_68b554e3c8d23f8c603fa16a040120932fb307b6b99220c50cf69ceca16792f6 cov.decision_evidence.observational.frequentist.delta_method_normal_95.l95.decision_margin_static_regime_bootstrap_delta_interval.v2_validation_none"]
 fn decision_margin_static_regime_bootstrap_delta_interval() {
     use antecedent::decision_evidence::*;
     let n = grid_n(100);
@@ -1056,6 +1078,8 @@ fn decision_margin_static_regime_bootstrap_delta_interval() {
 /// not left empty.
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 754 grid"]
+#[doc = "antecedent-calibration-assay capability:decision.experimental_margin.interval_candidates adaptive_regime_bcacb3b2b9f5a2fad48f12ab6ad621524e720bc9f9aaffd2388383bda95561c7 cov.decision_evidence.observational.frequentist.delta_method_normal_95.l95.decision_margin_adaptive_regime_jackknife_delta_interval.v2_validation_none"]
 fn decision_margin_adaptive_regime_jackknife_delta_interval() {
     use antecedent::decision_evidence::*;
     use antecedent_estimate::joint_design::adaptive_regime::{

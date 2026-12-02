@@ -73,6 +73,8 @@ fn dataset(
 /// T randomized/root, X independent of T, Y=0.8T+0.4X+N(0,1); missing Y depends only on T.
 #[test]
 #[ignore = "calibration: run through assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 780 grid"]
+#[doc = "antecedent-calibration-assay capability:graph_imputation.compiled_candidate graph_imputation_label.v2:support=treatment_root_direct_effect:rule=unique_minimal_backdoor_adjustment_set:variables=3:graphs=6:domains=100:m=8:sweeps=10:draws=500:prior_bits=3ff0000000000000 cov.average_effect.dag.graphimputationcompositev2.nearest_rank_95.l95.graph_imputation_mar_bic_nearest_rank_candidate.v2_validation_none.v2_structure_graph_posterior"]
 fn graph_imputation_mar_bic_nearest_rank_candidate() {
     let n = grid_n(200);
     let results = map_replicates(n_sim(), |replicate| {
@@ -97,7 +99,7 @@ fn graph_imputation_mar_bic_nearest_rank_candidate() {
     for result in results {
         match result {
             Some((lower, upper, basis)) => {
-                candidate::bind(&mut tally, &basis);
+                candidate::bind_owned(&mut tally, &basis, "graph_imputation.compiled_candidate");
                 tally.record(Some((lower, upper)), 0.8);
             }
             None => tally.skip(),
@@ -147,7 +149,7 @@ fn prior_predictive_cell(
     let mut skipped = 0u64;
     for result in results {
         if let Some((truth, (lower, upper, basis))) = result {
-            candidate::bind(&mut tally, &basis);
+            candidate::bind_owned(&mut tally, &basis, "graph_imputation.compiled_candidate");
             tally.record(Some((lower, upper)), truth);
         } else {
             skipped += 1;
@@ -161,6 +163,8 @@ fn prior_predictive_cell(
 /// Three variables, randomized root treatment: the empty adjustment set in every graph.
 #[test]
 #[ignore = "calibration: run through assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 781 grid"]
+#[doc = "antecedent-calibration-assay capability:graph_imputation.compiled_candidate prior_predictive.v2:effect_uniform_minus1_plus1:linear_gaussian_outcome:logistic_binary_treatment:outcome_missing_at_random_by_treatment:graph_imputation_label.v3:support=treatment_root_direct_effect:rule=unique_minimal_backdoor_adjustment_set:variables=3:graphs=6:domains=100:m=8:sweeps=10:draws=500:prior_bits=3ff0000000000000 cov.average_effect.dag.graphimputationcompositev3.nearest_rank_95.l95.graph_imputation_prior_predictive_uniform_effect_candidate.v2_validation_none.v2_structure_graph_posterior"]
 fn graph_imputation_prior_predictive_uniform_effect_candidate() {
     prior_predictive_cell(
         "graph_imputation_prior_predictive_uniform_effect_candidate",
@@ -176,6 +180,8 @@ fn graph_imputation_prior_predictive_uniform_effect_candidate() {
 /// none.
 #[test]
 #[ignore = "calibration: run through assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 782 grid"]
+#[doc = "antecedent-calibration-assay capability:graph_imputation.compiled_candidate prior_predictive.v2:effect_uniform_minus1_plus1:linear_gaussian_outcome:logistic_binary_treatment:outcome_missing_at_random_by_treatment:graph_imputation_label.v3:support=pre_treatment_covariates:rule=unique_minimal_backdoor_adjustment_set:variables=3:graphs=4:domains=100:m=8:sweeps=10:draws=500:prior_bits=3ff0000000000000 cov.average_effect.dag.graphimputationcompositev3.nearest_rank_95.l95.graph_imputation_prior_predictive_confounded_candidate.v2_validation_none.v2_structure_graph_posterior"]
 fn graph_imputation_prior_predictive_confounded_candidate() {
     prior_predictive_cell(
         "graph_imputation_prior_predictive_confounded_candidate",
@@ -189,6 +195,8 @@ fn graph_imputation_prior_predictive_confounded_candidate() {
 /// Four variables, randomized root treatment: a larger graph, still no confounding.
 #[test]
 #[ignore = "calibration: run through assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 783 grid"]
+#[doc = "antecedent-calibration-assay capability:graph_imputation.compiled_candidate prior_predictive.v2:effect_uniform_minus1_plus1:linear_gaussian_outcome:logistic_binary_treatment:outcome_missing_at_random_by_treatment:graph_imputation_label.v3:support=treatment_root_direct_effect:rule=unique_minimal_backdoor_adjustment_set:variables=4:graphs=100:domains=1000:m=8:sweeps=10:draws=500:prior_bits=3ff0000000000000 cov.average_effect.dag.graphimputationcompositev3.nearest_rank_95.l95.graph_imputation_prior_predictive_four_variable_candidate.v2_validation_none.v2_structure_graph_posterior"]
 fn graph_imputation_prior_predictive_four_variable_candidate() {
     prior_predictive_cell(
         "graph_imputation_prior_predictive_four_variable_candidate",
@@ -205,6 +213,8 @@ fn graph_imputation_prior_predictive_four_variable_candidate() {
 /// the retained graphs only, so a record measured here covers that support rule and no other.
 #[test]
 #[ignore = "calibration: run through assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 784 grid"]
+#[doc = "antecedent-calibration-assay capability:graph_imputation.compiled_candidate prior_predictive.v2:effect_uniform_minus1_plus1:linear_gaussian_outcome:logistic_binary_treatment:outcome_missing_at_random_by_treatment:graph_imputation_label.v3:support=pre_treatment_covariates:rule=unique_minimal_backdoor_adjustment_set:variables=4:graphs=44:domains=1000:m=8:sweeps=10:draws=500:prior_bits=3ff0000000000000 cov.average_effect.dag.graphimputationcompositev3.nearest_rank_95.l95.graph_imputation_prior_predictive_four_variable_confounded_candidate.v2_validation_none.v2_structure_graph_posterior"]
 fn graph_imputation_prior_predictive_four_variable_confounded_candidate() {
     prior_predictive_cell(
         "graph_imputation_prior_predictive_four_variable_confounded_candidate",

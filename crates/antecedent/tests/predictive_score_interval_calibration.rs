@@ -250,7 +250,7 @@ fn replicate(
             functional: format!("{}{functional_suffix}", key.functional),
             identification: key.identification,
             reported_level: key.level,
-            unit: None,
+            unit: Some("capability\tpredictive_assessment.score_interval".into()),
         },
         scope: ScopeFacts {
             row_count: built.basis.scope.row_count,
@@ -267,6 +267,24 @@ fn interval_method(design: Design) -> &'static str {
         Design::Iid => "student_t_iid",
         Design::Serial => "student_t_bartlett_hac",
         Design::Cluster => "student_t_cluster_robust",
+    }
+}
+
+/// The published product an assay of this test scores; the larger-grid cells measure none.
+fn published_product(test: &str) -> Option<&'static str> {
+    match test {
+        "iid_crps_mean_l95"
+        | "iid_log_score_mean_l95"
+        | "iid_crps_difference_l95"
+        | "serial_log_score_mean_l95"
+        | "serial_crps_difference_l95"
+        | "cluster_crps_mean_l95"
+        | "cluster_log_score_mean_l95"
+        | "cluster_crps_difference_l95" => Some("predictive_assessment.score_interval.student_t"),
+        "serial_crps_mean_l95" | "iid_log_score_heavy_tailed_truth_boundary_l95" => {
+            Some("predictive_assessment.score_interval.named_boundaries")
+        }
+        _ => None,
     }
 }
 
@@ -293,6 +311,9 @@ fn run(
         LEVEL,
     )
     .measures("capability", "predictive_assessment.score_interval");
+    if let Some(product) = published_product(test) {
+        tally = tally.for_product(product);
+    }
     // The first grids keep the seeds they were measured with; larger grids draw their own.
     let size_salt = if n_base == base_cases(design) { 0 } else { (n_base as u64) << 24 };
     let base = 0x5c00_0000_u64 + size_salt + (design as u64) * 0x1000 + (kind as u64) * 0x100;
@@ -327,34 +348,10 @@ fn run(
     }
 }
 
-macro_rules! gated {
-    ($name:ident, $design:expr, $kind:expr, $difference:expr, $dgp:literal) => {
-        gated_at!($name, $design, base_cases($design), $kind, $difference, $dgp);
-    };
-}
-
-macro_rules! gated_at {
-    ($name:ident, $design:expr, $n_base:expr, $kind:expr, $difference:expr, $dgp:literal) => {
-        #[test]
-        #[ignore = "calibration: run only at the final measurement step"]
-        fn $name() {
-            run(
-                stringify!($name),
-                $dgp,
-                $n_base,
-                $design,
-                Truth::Gaussian,
-                $kind,
-                $difference,
-                "",
-                false,
-            );
-        }
-    };
-}
-
 #[test]
 #[ignore = "calibration: run only at the final measurement step"]
+#[doc = "antecedent-calibration-group 670 grid"]
+#[doc = "antecedent-calibration-assay capability:predictive_assessment.score_interval predictive_assessment.score_interval.student_t cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_crps_mean_l95.v2_validation_not_applicable"]
 fn iid_crps_mean_l95() {
     run(
         "iid_crps_mean_l95",
@@ -368,62 +365,142 @@ fn iid_crps_mean_l95() {
         false,
     );
 }
-gated!(
-    iid_log_score_mean_l95,
-    Design::Iid,
-    ScoreKind::Log,
-    false,
-    "fixed_gaussian_forecast_against_iid_standard_normal_outcomes"
-);
-gated!(
-    iid_crps_difference_l95,
-    Design::Iid,
-    ScoreKind::Crps,
-    true,
-    "two_fixed_gaussian_forecasts_against_iid_standard_normal_outcomes"
-);
-gated!(
-    serial_crps_mean_l95,
-    Design::Serial,
-    ScoreKind::Crps,
-    false,
-    "fixed_gaussian_forecast_against_stationary_ar1_phi_0_5_outcomes"
-);
-gated!(
-    serial_log_score_mean_l95,
-    Design::Serial,
-    ScoreKind::Log,
-    false,
-    "fixed_gaussian_forecast_against_stationary_ar1_phi_0_5_outcomes"
-);
-gated!(
-    serial_crps_difference_l95,
-    Design::Serial,
-    ScoreKind::Crps,
-    true,
-    "two_fixed_gaussian_forecasts_against_stationary_ar1_phi_0_5_outcomes"
-);
-gated!(
-    cluster_crps_mean_l95,
-    Design::Cluster,
-    ScoreKind::Crps,
-    false,
-    "fixed_gaussian_forecast_against_clustered_standard_normal_outcomes_size_5"
-);
-gated!(
-    cluster_log_score_mean_l95,
-    Design::Cluster,
-    ScoreKind::Log,
-    false,
-    "fixed_gaussian_forecast_against_clustered_standard_normal_outcomes_size_5"
-);
-gated!(
-    cluster_crps_difference_l95,
-    Design::Cluster,
-    ScoreKind::Crps,
-    true,
-    "two_fixed_gaussian_forecasts_against_clustered_standard_normal_outcomes_size_5"
-);
+#[test]
+#[ignore = "calibration: run only at the final measurement step"]
+#[doc = "antecedent-calibration-group 671 grid"]
+#[doc = "antecedent-calibration-assay capability:predictive_assessment.score_interval predictive_assessment.score_interval.student_t cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_log_score_mean_l95.v2_validation_not_applicable"]
+fn iid_log_score_mean_l95() {
+    run(
+        "iid_log_score_mean_l95",
+        "fixed_gaussian_forecast_against_iid_standard_normal_outcomes",
+        base_cases(Design::Iid),
+        Design::Iid,
+        Truth::Gaussian,
+        ScoreKind::Log,
+        false,
+        "",
+        false,
+    );
+}
+#[test]
+#[ignore = "calibration: run only at the final measurement step"]
+#[doc = "antecedent-calibration-group 672 grid"]
+#[doc = "antecedent-calibration-assay capability:predictive_assessment.score_interval predictive_assessment.score_interval.student_t cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_crps_difference_l95.v2_validation_not_applicable"]
+fn iid_crps_difference_l95() {
+    run(
+        "iid_crps_difference_l95",
+        "two_fixed_gaussian_forecasts_against_iid_standard_normal_outcomes",
+        base_cases(Design::Iid),
+        Design::Iid,
+        Truth::Gaussian,
+        ScoreKind::Crps,
+        true,
+        "",
+        false,
+    );
+}
+#[test]
+#[ignore = "calibration: run only at the final measurement step"]
+#[doc = "antecedent-calibration-group 682 grid"]
+#[doc = "antecedent-calibration-assay capability:predictive_assessment.score_interval predictive_assessment.score_interval.named_boundaries cov.predictive_score_interval.not_applicable.frequentist.student_t_bartlett_hac.l95.serial_crps_mean_l95.v2_validation_not_applicable"]
+fn serial_crps_mean_l95() {
+    run(
+        "serial_crps_mean_l95",
+        "fixed_gaussian_forecast_against_stationary_ar1_phi_0_5_outcomes",
+        base_cases(Design::Serial),
+        Design::Serial,
+        Truth::Gaussian,
+        ScoreKind::Crps,
+        false,
+        "",
+        false,
+    );
+}
+#[test]
+#[ignore = "calibration: run only at the final measurement step"]
+#[doc = "antecedent-calibration-group 683 grid"]
+#[doc = "antecedent-calibration-assay capability:predictive_assessment.score_interval predictive_assessment.score_interval.student_t cov.predictive_score_interval.not_applicable.frequentist.student_t_bartlett_hac.l95.serial_log_score_mean_l95.v2_validation_not_applicable"]
+fn serial_log_score_mean_l95() {
+    run(
+        "serial_log_score_mean_l95",
+        "fixed_gaussian_forecast_against_stationary_ar1_phi_0_5_outcomes",
+        base_cases(Design::Serial),
+        Design::Serial,
+        Truth::Gaussian,
+        ScoreKind::Log,
+        false,
+        "",
+        false,
+    );
+}
+#[test]
+#[ignore = "calibration: run only at the final measurement step"]
+#[doc = "antecedent-calibration-group 684 grid"]
+#[doc = "antecedent-calibration-assay capability:predictive_assessment.score_interval predictive_assessment.score_interval.student_t cov.predictive_score_interval.not_applicable.frequentist.student_t_bartlett_hac.l95.serial_crps_difference_l95.v2_validation_not_applicable"]
+fn serial_crps_difference_l95() {
+    run(
+        "serial_crps_difference_l95",
+        "two_fixed_gaussian_forecasts_against_stationary_ar1_phi_0_5_outcomes",
+        base_cases(Design::Serial),
+        Design::Serial,
+        Truth::Gaussian,
+        ScoreKind::Crps,
+        true,
+        "",
+        false,
+    );
+}
+#[test]
+#[ignore = "calibration: run only at the final measurement step"]
+#[doc = "antecedent-calibration-group 685 grid"]
+#[doc = "antecedent-calibration-assay capability:predictive_assessment.score_interval predictive_assessment.score_interval.student_t cov.predictive_score_interval.not_applicable.frequentist.student_t_cluster_robust.l95.cluster_crps_mean_l95.v2_validation_not_applicable"]
+fn cluster_crps_mean_l95() {
+    run(
+        "cluster_crps_mean_l95",
+        "fixed_gaussian_forecast_against_clustered_standard_normal_outcomes_size_5",
+        base_cases(Design::Cluster),
+        Design::Cluster,
+        Truth::Gaussian,
+        ScoreKind::Crps,
+        false,
+        "",
+        false,
+    );
+}
+#[test]
+#[ignore = "calibration: run only at the final measurement step"]
+#[doc = "antecedent-calibration-group 686 grid"]
+#[doc = "antecedent-calibration-assay capability:predictive_assessment.score_interval predictive_assessment.score_interval.student_t cov.predictive_score_interval.not_applicable.frequentist.student_t_cluster_robust.l95.cluster_log_score_mean_l95.v2_validation_not_applicable"]
+fn cluster_log_score_mean_l95() {
+    run(
+        "cluster_log_score_mean_l95",
+        "fixed_gaussian_forecast_against_clustered_standard_normal_outcomes_size_5",
+        base_cases(Design::Cluster),
+        Design::Cluster,
+        Truth::Gaussian,
+        ScoreKind::Log,
+        false,
+        "",
+        false,
+    );
+}
+#[test]
+#[ignore = "calibration: run only at the final measurement step"]
+#[doc = "antecedent-calibration-group 687 grid"]
+#[doc = "antecedent-calibration-assay capability:predictive_assessment.score_interval predictive_assessment.score_interval.student_t cov.predictive_score_interval.not_applicable.frequentist.student_t_cluster_robust.l95.cluster_crps_difference_l95.v2_validation_not_applicable"]
+fn cluster_crps_difference_l95() {
+    run(
+        "cluster_crps_difference_l95",
+        "two_fixed_gaussian_forecasts_against_clustered_standard_normal_outcomes_size_5",
+        base_cases(Design::Cluster),
+        Design::Cluster,
+        Truth::Gaussian,
+        ScoreKind::Crps,
+        true,
+        "",
+        false,
+    );
+}
 
 // The iid interval over larger case counts: grids 1,600 to 6,400, 6,400 to 25,600 and
 // 25,600 to 102,400 cases, contiguous with the first grid (400 to 1,600).
@@ -565,6 +642,8 @@ fn iid_crps_difference_51200_cases_l95() {
 
 #[test]
 #[ignore = "calibration: run only at the final measurement step"]
+#[doc = "antecedent-calibration-group 688 grid"]
+#[doc = "antecedent-calibration-assay capability:predictive_assessment.score_interval predictive_assessment.score_interval.named_boundaries cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_log_score_heavy_tailed_truth_boundary_l95.v2_validation_not_applicable"]
 fn iid_log_score_heavy_tailed_truth_boundary_l95() {
     // The expected log score under a heavy-tailed truth differs from the Gaussian-truth
     // closed form, so the scored truth is the heavy-tailed one: variance one, so the

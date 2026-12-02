@@ -181,6 +181,7 @@ fn product_influence_model(case: &Json) -> (CompiledCausalModel, Dag) {
 
 #[test]
 fn published_intrinsic_influence_matches_exact_shapley_values_of_the_variance_game() {
+    antecedent::evidence_unit!("capability", "gcm.attribution.intrinsic_influence");
     on_large_stack(|| {
         let cases: Json = serde_json::from_str(include_str!(
             "../../antecedent-attribution/tests/oracle_data/intrinsic_influence_reference.json"
@@ -606,5 +607,125 @@ fn published_weighting_do_sample_matches_the_definition_reference() {
             );
             assert_eq!(got.values.to_vec(), y, "{name}: every unit is retained");
         }
+    });
+}
+
+// ---------------------------------------------------------------------------
+// Fitted-model attribution along paths
+// ---------------------------------------------------------------------------
+
+/// `gcm.attribute.mechanism_refit`: the path decomposition of a declared linear model through a
+/// `Study` with an `AttributeTarget::Paths` target. With `x1 = 2 x0 + e`, `x2 = 0.5 x0 + 3 x1 +
+/// e` the paths from `x0` to `x2` are the direct edge (product 0.5) and the chain through `x1`
+/// (product 2 * 3 = 6), summing to the total effect 6.5; the one path from `x1` is 3.
+#[test]
+fn published_path_decomposition_is_the_product_of_the_declared_edge_coefficients() {
+    antecedent::evidence_unit!("capability", "gcm.attribute.mechanism_refit");
+    on_large_stack(|| {
+        let graph = dag(3, &[(0, 1), (1, 2), (0, 2)]);
+        let base = CompiledCausalModel::compile(graph.clone()).unwrap();
+        let into_outcome: Vec<f64> = base
+            .gather_for(node(2))
+            .unwrap()
+            .parents
+            .iter()
+            .map(|parent| if parent.as_usize() == 0 { 0.5 } else { 3.0 })
+            .collect();
+        let slots = vec![
+            linear_slot(0.0, &[], 1.0),
+            linear_slot(0.0, &[2.0], 0.1),
+            linear_slot(0.0, &into_outcome, 0.1),
+        ];
+        let model = base.with_mechanisms(CompiledMechanismStore { slots: Arc::from(slots) });
+        let names: Vec<String> = (0..3).map(|i| format!("v{i}")).collect();
+        let rows = carrier_table(&names, 40);
+        let program = declared_program(model, &rows, &names);
+        let ctx = ExecutionContext::for_tests(11);
+        let decompose = |source: u32| {
+            let query = CausalQuery::Attribute(AttributeQuery::new(AttributeTarget::Paths {
+                sources: Arc::from(vec![v(source)]),
+                outcome: v(2),
+                max_paths: 8,
+                max_len: 4,
+                through: Arc::from(Vec::<VariableId>::new()),
+            }));
+            let study = Study::tabular(rows.clone())
+                .graph(graph.clone())
+                .query(query)
+                .mechanisms(program.clone())
+                .inference(InferenceMode::Frequentist)
+                .refute(RefuteSuite::None)
+                .bootstrap_replicates(0)
+                .build()
+                .unwrap();
+            let execution = CompiledExecution::run(&study, &ctx).unwrap();
+            let payload = execution.result().attribution().expect("a path attribution");
+            match &payload.outcome {
+                AttributionOutcome::Change(change) => change.clone(),
+                other => panic!("paths return a change attribution: {other:?}"),
+            }
+        };
+        let from_root = decompose(0);
+        assert_eq!(from_root.path_breakdown.len(), 2);
+        for path in from_root.path_breakdown.iter() {
+            let want = if path.path.len() == 2 { 0.5 } else { 6.0 };
+            assert!(
+                (path.contribution - want).abs() < 1e-12,
+                "path {:?}: {} vs {want}",
+                path.path,
+                path.contribution
+            );
+        }
+        assert!((from_root.total_change - 6.5).abs() < 1e-12, "{}", from_root.total_change);
+        let from_middle = decompose(1);
+        assert_eq!(from_middle.path_breakdown.len(), 1);
+        assert!((from_middle.path_breakdown[0].contribution - 3.0).abs() < 1e-12);
+        assert!((from_middle.total_change - 3.0).abs() < 1e-12);
+    });
+}
+
+/// `gcm.prepared_policy_value`: a variable set by a prepared policy reports the set value with
+/// no simulation error, and a policy on its cause reaches the downstream mean. With
+/// `demand = 50 - 0.8 price` plus a deterministic noise pattern of mean zero, `do(price = 10)`
+/// has `E[demand] = 42` (the observational mean 41.2 misses it by more than the tolerance).
+#[test]
+fn published_prepared_policy_value_equals_the_hand_value_of_a_set_outcome() {
+    antecedent::evidence_unit!("capability", "gcm.prepared_policy_value");
+    on_large_stack(|| {
+        let price: Vec<f64> =
+            (0..600_u32).map(|i| 11.0 + (f64::from((i * 37) % 101) - 50.0) * 0.04).collect();
+        let demand: Vec<f64> = (0..600_u32)
+            .zip(&price)
+            .map(|(i, p)| 50.0 - 0.8 * p + (f64::from((i * 13) % 23) - 11.0) * 0.05)
+            .collect();
+        let data = TabularData::from_f64_columns([
+            ("price", price.as_slice()),
+            ("demand", demand.as_slice()),
+        ])
+        .unwrap();
+        let fitted = antecedent::gcm::fit_gcm(dag(2, &[(0, 1)]), &data).unwrap();
+        let price = v(0);
+        let ctx = ExecutionContext::for_tests(9);
+        let set = antecedent::gcm::PreparedPolicy::prepare(
+            &fitted.model,
+            vec![Intervention::set(price, Value::f64(3.5))],
+        )
+        .unwrap()
+        .value(&fitted.model, price, 8, &ctx)
+        .unwrap();
+        assert!((set.policy_mean - 3.5).abs() < f64::EPSILON, "{}", set.policy_mean);
+        assert!(set.policy_simulation_stderr < f64::EPSILON);
+        let downstream = antecedent::gcm::PreparedPolicy::prepare(
+            &fitted.model,
+            vec![Intervention::set(price, Value::f64(10.0))],
+        )
+        .unwrap()
+        .value(&fitted.model, v(1), 2_000, &ctx)
+        .unwrap();
+        assert!(
+            (downstream.policy_mean - 42.0).abs() <= 0.25,
+            "downstream mean {}",
+            downstream.policy_mean
+        );
     });
 }

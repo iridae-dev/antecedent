@@ -17,9 +17,10 @@ mod mixed_fixture;
 
 use std::sync::Arc;
 
+use antecedent::analysis::design_planning_programs::compile_study_addition_plan;
 use antecedent::design::{
     StudyArrivalDecision, StudyCandidate, StudyCost, StudyPlanLimits, StudyPlanResult,
-    StudyPlanRoute, plan_studies,
+    StudyPlanRoute,
 };
 use antecedent_core::{
     DependenceGroup, EvidenceCatalog, EvidenceKind, EvidenceRegime, ExecutionContext,
@@ -103,14 +104,16 @@ fn mz_route() -> StudyPlanRoute {
 
 fn mz_plan() -> StudyPlanResult {
     let ctx = ExecutionContext::for_tests(3);
-    plan_studies(
-        &graph(),
-        &mz_route(),
-        &mz_base(),
-        &mz_candidates(),
+    compile_study_addition_plan(
+        graph(),
+        mz_route(),
+        mz_base(),
+        mz_candidates(),
         StudyPlanLimits::default(),
         &ctx,
     )
+    .unwrap()
+    .execute(&ctx)
     .unwrap()
 }
 
@@ -219,6 +222,7 @@ fn request(x: bool) -> Assignment {
 
 #[test]
 fn the_sufficient_pair_s_arriving_data_identify_and_match_the_enumerated_truth() {
+    antecedent::evidence_unit!("capability", "design.study_planning");
     let plan = mz_plan();
     let top = plan.proposal(0).expect("the complementary pair is sufficient");
     assert_eq!(top.proposal().candidates, [Arc::from("a_do_z2"), Arc::from("b_do_z1")]);

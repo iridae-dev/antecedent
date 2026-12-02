@@ -1,10 +1,11 @@
 //! Independent finite source-state, terminal decision and ranking acceptance.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use antecedent::analysis::design_ranking::{DesignRankingRequestWire, evaluate};
+use antecedent::design::rollout_artifact::consume;
 use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_design::decision_artifact::source_digest;
 use antecedent_design::rollout_artifact::{
-    RolloutArtifact, RolloutExpectation, RolloutSource, StateInterpretation, consume,
+    RolloutArtifact, RolloutExpectation, RolloutSource, StateInterpretation,
 };
 use antecedent_io::distribution_artifact::{
     DistributionArtifact, DistributionCalibration, DistributionIdentity, DistributionMetadata,
@@ -110,6 +111,7 @@ fn fixture(posterior: bool) -> RolloutArtifact {
 
 #[test]
 fn rollout_finite_source_and_ranking_replay_match_independent_bet_truth() {
+    antecedent::evidence_unit!("capability", "composition.rollout_state");
     for posterior in [false, true] {
         let artifact = fixture(posterior);
         let bytes = artifact.to_bytes("rollout").unwrap();

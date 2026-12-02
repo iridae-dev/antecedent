@@ -68,6 +68,7 @@ fn query(data: &TabularData) -> AverageEffectQuery {
 
 #[test]
 fn the_point_evalue_equals_the_hand_derived_value_of_the_exactly_known_effect() {
+    antecedent::evidence_unit!("capability", "estimate.tier_diagnostics");
     let data = codetermined_data();
     let ctx = ExecutionContext::for_tests(41);
     let background = TieredBackground::from_named(

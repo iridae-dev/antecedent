@@ -31,7 +31,7 @@ use antecedent::analysis::mnar_sensitivity::{
     MnarSensitivitySpec, mnar_sensitivity,
 };
 use antecedent::analysis::msm_sensitivity::{MsmOutcomeLaw, MsmStratum, published_msm_ate_bounds};
-use antecedent::analysis::posterior_point::mechanism_coefficients;
+use antecedent::analysis::posterior_point::{self, mechanism_coefficients};
 use antecedent_core::ExecutionContext;
 use antecedent_estimate::posterior_mean::PosteriorRequest;
 
@@ -59,6 +59,24 @@ fn published_msm_bounds_at_lambda_two_match_the_hand_derivation() {
     let identified = published_msm_ate_bounds(&strata, 1.0, &ctx).unwrap();
     close(identified.lower, 0.3, 1e-12, "identified lower");
     close(identified.upper, 0.3, 1e-12, "identified upper");
+}
+
+#[test]
+fn published_msm_posterior_mean_is_the_hand_dirichlet_update() {
+    antecedent::evidence_unit!("capability", "sensitivity.marginal_structural_model.bayesian");
+    let ctx = ExecutionContext::for_tests(2);
+    // Two binary strata of mass 1/2 with treated/control rates 0.8/0.4 and 0.5/0.3. At
+    // concentration 1 every probability p becomes (p + 1) / (1 + 2) and the masses stay
+    // (1/2, 1/2); each rate difference shrinks by 1/3, so the identified contrast of the
+    // updated law is (0.4 * 0.5 + 0.2 * 0.5) / 3 = 0.1.
+    let strata = [stratum(0.5, 0.5, 0.8, 0.4), stratum(0.5, 0.25, 0.5, 0.3)];
+    let got = posterior_point::marginal_structural_model(
+        &strata,
+        PosteriorRequest::IndependentNormal { scale: 1.0 },
+        &ctx,
+    )
+    .unwrap();
+    close(got, 0.1, 1e-12, "posterior-mean ATE");
 }
 
 // ------------------------------------------------------------------ mechanism discrepancy

@@ -202,6 +202,7 @@ fn a_refit_replaces_the_carried_mechanism_and_is_never_averaged() {
 
 #[test]
 fn the_sealed_artifact_is_the_existing_one_and_replays_to_the_same_bits() {
+    antecedent::evidence_unit!("capability", "transport.fitted_mechanism_query");
     let source = prepare(chain(false), DependenceInput::Unknown, false);
     let transported =
         source.transport_to(&transport(&["M"], vec![refit_m(1.5, None)]), &ctx()).unwrap();

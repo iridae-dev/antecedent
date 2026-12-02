@@ -1774,6 +1774,7 @@ mod workflow_truth {
             let expected_mean = before.margin.mean + expected_effect - cost_mean;
             assert!((after.joint.value("mean").unwrap() - expected_mean).abs() < 1.0e-12);
             crate::evidence_unit!("capability", "composition.flagship_period_update");
+            crate::evidence_unit!("capability", "composition.flagship_mixed");
             Ok(())
         })
         .unwrap();

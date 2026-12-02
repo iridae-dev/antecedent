@@ -94,6 +94,7 @@ fn frame(threshold: f64) -> DecisionFrame {
     reason = "the test keeps its existing bounded fixture and exact scientific assertions together"
 )]
 fn switchback_uses_independent_sequences_and_preserves_period_identity() {
+    antecedent::evidence_unit!("capability", "decision_evidence.switchback");
     let nseq = 40;
     let periods = 4;
     let design = compile_joint_switchback(JointSwitchbackDesign {
@@ -224,6 +225,7 @@ fn observational_whole_regime_reuses_gformula_and_keeps_missing_joint_uncertaint
         dense_labels,
         regime::{RegimeMethod, RegimePanel, RegimeRows, StaticRegimes, regime_point_estimate},
     };
+    antecedent::evidence_unit!("capability", "decision_evidence.static_regime");
     let units = 120;
     let periods = 2;
     let n = units * periods;
@@ -416,6 +418,7 @@ fn observational_whole_regime_reuses_gformula_and_keeps_missing_joint_uncertaint
     reason = "the test keeps its existing bounded fixture and exact scientific assertions together"
 )]
 fn joint_excursion_matches_independent_rational_oracle() {
+    antecedent::evidence_unit!("capability", "decision_evidence.excursion");
     #[cfg(all(feature = "development", feature = "evidence-trace"))]
     let receipts = || {
         let path = std::env::var_os("ANTECEDENT_EVIDENCE_TRACE")?;
@@ -426,9 +429,10 @@ fn joint_excursion_matches_independent_rational_oracle() {
                 .unwrap_or_default()
                 .lines()
                 .filter_map(|line| {
-                    let fields: Vec<_> = line.split('\t').take(5).collect();
+                    // A compiled route publishes `route <binary> <test> <route> <kind> <unit> ...`.
+                    let fields: Vec<_> = line.split('\t').take(6).collect();
                     match fields.as_slice() {
-                        ["unit-return", _, test, "capability", owner] if *test == name => {
+                        ["route", _, test, _, "capability", owner] if *test == name => {
                             Some((*owner).to_owned())
                         }
                         _ => None,
@@ -620,6 +624,7 @@ fn compiled_cluster_matches_existing_estimator_and_retains_source() {
         cluster_decision::JointClusterRecipe, excursion::ExcursionOutcome,
         experiment::ExperimentExposure,
     };
+    antecedent::evidence_unit!("capability", "decision_evidence.cluster");
     let fx = fixture(80);
     let original: Vec<_> = fx.totals.iter().map(Vec::as_slice).collect();
     let arm_means = |assignment| {
@@ -710,6 +715,7 @@ fn compiled_cluster_matches_existing_estimator_and_retains_source() {
     reason = "the test keeps its existing bounded fixture and exact scientific assertions together"
 )]
 fn static_regime_bootstrap_refits_outcomes_with_the_same_subject_weights() {
+    antecedent::evidence_unit!("capability", "decision_evidence.static_regime_bootstrap");
     let n = 120;
     let assigned: Vec<bool> = (0..n).map(|i| i % 2 == 0).collect();
     let x: Vec<f64> = (0..n).map(|i| ((i as f64) * 0.29).sin()).collect();
@@ -808,6 +814,7 @@ fn static_regime_bootstrap_refits_outcomes_with_the_same_subject_weights() {
 
 #[test]
 fn compiled_matched_pair_covariance_matches_rational_oracle() {
+    antecedent::evidence_unit!("capability", "decision_evidence.matched_pairs");
     let n = 60;
     let assignment: Vec<_> = (0..n).map(|i| i % 2 == (i / 2) % 2).collect();
     let y: Vec<f64> = (0..n).map(|i| 2.0 + (i % 7) as f64 / 5.0 + (i / 2) as f64 / 10.0).collect();
@@ -871,6 +878,7 @@ fn adaptive_regime_compiler_keeps_history_joint_covariance_and_target() {
     use antecedent_estimate::joint_design::adaptive_regime::{
         AdaptiveAction, AdaptiveEpisode, AdaptivePolicy, JointAdaptiveRegimeRecipe,
     };
+    antecedent::evidence_unit!("capability", "decision_evidence.adaptive_regime");
     let mut episodes = Vec::new();
     for a in 0..2 {
         for state in 0..2 {

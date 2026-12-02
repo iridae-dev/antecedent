@@ -204,3 +204,36 @@ fn the_facade_variance_of_a_mean_difference_follows_the_declared_dependence() {
         antecedent_validate::predictive_assessment::detail::TOO_FEW_CLUSTERS
     );
 }
+
+/// The sealed assessment of a standard-normal forecast at the outcomes 0 and 1 publishes the
+/// mean CRPS of the hand values 0.2336949772551 and 0.6024413576276163 (the closed form
+/// `y (2 Phi(y) - 1) + 2 phi(y) - 1 / sqrt(pi)` at `y = 0` and `y = 1`), and an exported
+/// artifact consumed against its retained identity replays the same report.
+#[test]
+fn the_sealed_assessment_publishes_the_hand_mean_crps_and_replays_from_its_artifact() {
+    antecedent::evidence_unit!("capability", "predictive_assessment.sealed_report");
+    use antecedent::analysis::predictive_assessment::{
+        PredictiveAssessmentConsumeLimits, PreparedPredictiveAssessment,
+        consume_predictive_assessment_artifact,
+    };
+    let mut spec = PredictiveAssessmentSpec::new(
+        observations(vec![Outcome::Real(0.0), Outcome::Real(1.0)]),
+        vec![predictor("standard_normal", vec![ForecastLaw::gaussian(0.0, 1.0); 2])],
+        ValidationDesign::HeldOutSplit,
+        vec![ScoreKind::Crps],
+    );
+    spec.dependence = Some(DependenceDeclaration::Iid);
+    let prepared = PreparedPredictiveAssessment::assess(&spec, &ctx()).unwrap();
+    let want = 0.5 * (0.233_694_977_255_109 + 0.602_441_357_627_616_3);
+    assert!(close(mean_score(prepared.report(), 0, ScoreKind::Crps), want, 1e-9));
+    let bytes = prepared.export("predictive-assessment-facade-truth").unwrap();
+    let consumed = consume_predictive_assessment_artifact(
+        &bytes,
+        Some(prepared.identity()),
+        PredictiveAssessmentConsumeLimits::default(),
+        &ctx(),
+    )
+    .unwrap();
+    assert!(close(mean_score(consumed.report(), 0, ScoreKind::Crps), want, 1e-9));
+    assert_eq!(consumed.report(), prepared.report());
+}

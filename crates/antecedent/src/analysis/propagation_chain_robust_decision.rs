@@ -644,6 +644,7 @@ mod tests {
 
     #[test]
     fn robust_multi_action_dominance_compiles_and_replays() {
+        crate::evidence_unit!("capability", "composition.chain_robust_decision");
         let ctx = ExecutionContext::for_tests(19);
         let plan = compile_chain_robust_decision(draft(), contract(), &ctx).expect("compiler");
         assert_eq!(

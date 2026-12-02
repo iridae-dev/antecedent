@@ -122,7 +122,7 @@ fn bind_basis(tally: &mut CoverageTally, basis: &CalibrationBasis) {
             functional: basis.functional.to_string(),
             identification: basis.identification.to_string(),
             reported_level: basis.level,
-            unit: None,
+            unit: Some("capability\tjoint_response.interval_readings".into()),
         },
         ScopeFacts {
             row_count: basis.row_count,
@@ -144,6 +144,37 @@ struct Target {
     conservative: Option<&'static str>,
 }
 
+/// The published reading an assay of this test scores.
+fn published_product(test: &str) -> Option<&'static str> {
+    match test {
+        "joint_response_switchback_contrast_l95"
+        | "joint_response_structural_iv_contrast_l95"
+        | "joint_response_cohort_did_contrast_l95"
+        | "joint_response_synthetic_rollout_contrast_l95"
+        | "joint_response_continuous_longitudinal_contrast_l95"
+        | "joint_response_weighted_geo_contrast_l95"
+        | "joint_response_factorial_contrast_l95"
+        | "joint_response_finite_longitudinal_contrast_l95"
+        | "joint_response_local_complier_effect_l95" => {
+            Some("joint_response.interval_readings.native_contrast")
+        }
+        "joint_response_randomized_selection_exact_ties_l95"
+        | "joint_response_randomized_selection_near_ties_l95"
+        | "joint_response_randomized_selection_separated_l95"
+        | "joint_response_structural_selection_weak_separation_l95" => {
+            Some("joint_response.interval_readings.selected_value")
+        }
+        "joint_response_reference_decomposition_static_l95"
+        | "joint_response_reference_decomposition_temporal_l95" => {
+            Some("joint_response.interval_readings.reference_region")
+        }
+        "joint_response_experiment_update_contrast_l95" => {
+            Some("joint_response.interval_readings.updated_contrast")
+        }
+        _ => None,
+    }
+}
+
 /// Fold one mode's readings into its record and hold it to the gate.
 fn score<'a>(
     test: &'static str,
@@ -154,6 +185,9 @@ fn score<'a>(
     let mut tally =
         CoverageTally::for_record(RecordKey { test, dgp, interval: target.interval }, LEVEL)
             .named(format!("{test} {}", target.mode));
+    if let Some(product) = published_product(test) {
+        tally = tally.for_product(product);
+    }
     let mut refusals = std::collections::BTreeMap::<String, usize>::new();
     for reading in readings {
         let (basis, refusal) = match reading {
@@ -344,6 +378,9 @@ fn switchback_data(recipe: &mut JointDesignRecipe, rng: &mut CausalRng) -> Optio
 /// history, so the smallest design is 512 sequences (32 per history).
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 1388 grid"]
+#[doc = "antecedent-calibration-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_switchback_contrast_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.frequentist.normal_approximation.l95.joint_response_switchback_contrast_l95.v2_validation_not_applicable"]
 fn joint_response_switchback_contrast_l95() {
     native_cell(
         "joint_response_switchback_contrast_l95",
@@ -422,6 +459,9 @@ fn structural_iv_data(recipe: &mut JointDesignRecipe, rng: &mut CausalRng) -> Op
 /// The sum of the three structural coefficients, from 128 units.
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 1389 grid"]
+#[doc = "antecedent-calibration-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_structural_iv_contrast_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.frequentist.normal_approximation.l95.joint_response_structural_iv_contrast_l95.v2_validation_not_applicable"]
 fn joint_response_structural_iv_contrast_l95() {
     native_cell(
         "joint_response_structural_iv_contrast_l95",
@@ -499,6 +539,9 @@ fn cohort_did_data(recipe: &mut JointDesignRecipe, rng: &mut CausalRng) -> Optio
 /// The joint-regime interaction of three cohort effects, from four units per regime.
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 1390 grid"]
+#[doc = "antecedent-calibration-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_cohort_did_contrast_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.frequentist.normal_approximation.l95.joint_response_cohort_did_contrast_l95.v2_validation_not_applicable"]
 fn joint_response_cohort_did_contrast_l95() {
     native_cell(
         "joint_response_cohort_did_contrast_l95",
@@ -592,6 +635,9 @@ fn synthetic_rollout_data(recipe: &mut JointDesignRecipe, rng: &mut CausalRng) -
 /// least nominal coverage.
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 1391 grid"]
+#[doc = "antecedent-calibration-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_synthetic_rollout_contrast_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.frequentist.conformal_projection.l95.joint_response_synthetic_rollout_contrast_l95.v2_validation_not_applicable"]
 fn joint_response_synthetic_rollout_contrast_l95() {
     native_cell(
         "joint_response_synthetic_rollout_contrast_l95",
@@ -713,6 +759,9 @@ fn continuous_longitudinal_data(
 /// uses the covariance of 128 whole-procedure bootstrap refits.
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 1392 grid"]
+#[doc = "antecedent-calibration-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_continuous_longitudinal_contrast_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.frequentist.bootstrap_covariance_normal.l95.joint_response_continuous_longitudinal_contrast_l95.v2_validation_not_applicable"]
 fn joint_response_continuous_longitudinal_contrast_l95() {
     native_cell(
         "joint_response_continuous_longitudinal_contrast_l95",
@@ -792,6 +841,9 @@ fn weighted_geo_data(recipe: &mut JointDesignRecipe, rng: &mut CausalRng) -> Opt
 /// arm is refused and counts as a miss.
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 1393 grid"]
+#[doc = "antecedent-calibration-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_weighted_geo_contrast_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.frequentist.satterthwaite_t.l95.joint_response_weighted_geo_contrast_l95.v2_validation_not_applicable"]
 fn joint_response_weighted_geo_contrast_l95() {
     native_cell(
         "joint_response_weighted_geo_contrast_l95",
@@ -854,6 +906,9 @@ fn factorial_data(recipe: &mut JointDesignRecipe, rng: &mut CausalRng) -> Option
 /// The factorial interaction from 128 participants.
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 1394 grid"]
+#[doc = "antecedent-calibration-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_factorial_contrast_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.frequentist.satterthwaite_t.l95.joint_response_factorial_contrast_l95.v2_validation_not_applicable"]
 fn joint_response_factorial_contrast_l95() {
     native_cell(
         "joint_response_factorial_contrast_l95",
@@ -927,6 +982,9 @@ fn finite_longitudinal_data(recipe: &mut JointDesignRecipe, rng: &mut CausalRng)
 /// The always-treated against never-treated regime contrast from 512 episodes.
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 1395 grid"]
+#[doc = "antecedent-calibration-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_finite_longitudinal_contrast_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.frequentist.normal_approximation.l95.joint_response_finite_longitudinal_contrast_l95.v2_validation_not_applicable"]
 fn joint_response_finite_longitudinal_contrast_l95() {
     native_cell(
         "joint_response_finite_longitudinal_contrast_l95",
@@ -985,6 +1043,9 @@ fn local_complier_data(recipe: &mut JointDesignRecipe, rng: &mut CausalRng) -> O
 /// The complier average effect from 800 units at a first stage of one half.
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 1396 grid"]
+#[doc = "antecedent-calibration-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_local_complier_effect_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.frequentist.wald_ratio.l95.joint_response_local_complier_effect_l95.v2_validation_not_applicable"]
 fn joint_response_local_complier_effect_l95() {
     native_cell(
         "joint_response_local_complier_effect_l95",
@@ -1103,6 +1164,8 @@ fn randomized_selection_cell(test: &'static str, signal: f64) {
 /// Three programs with equal values: the selection is a coin flip among exact ties.
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 1397 grid"]
+#[doc = "antecedent-calibration-assay capability:joint_response.interval_readings joint_response.interval_readings.selected_value cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_exact_ties_l95.v2_validation_not_applicable"]
 fn joint_response_randomized_selection_exact_ties_l95() {
     randomized_selection_cell("joint_response_randomized_selection_exact_ties_l95", 0.0);
 }
@@ -1110,6 +1173,8 @@ fn joint_response_randomized_selection_exact_ties_l95() {
 /// One program better by 0.02 standard deviations: a near tie.
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 1398 grid"]
+#[doc = "antecedent-calibration-assay capability:joint_response.interval_readings joint_response.interval_readings.selected_value cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_near_ties_l95.v2_validation_not_applicable"]
 fn joint_response_randomized_selection_near_ties_l95() {
     randomized_selection_cell("joint_response_randomized_selection_near_ties_l95", 0.02);
 }
@@ -1117,6 +1182,8 @@ fn joint_response_randomized_selection_near_ties_l95() {
 /// One program better by 0.2 standard deviations: a separated winner.
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 1399 grid"]
+#[doc = "antecedent-calibration-assay capability:joint_response.interval_readings joint_response.interval_readings.selected_value cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_separated_l95.v2_validation_not_applicable"]
 fn joint_response_randomized_selection_separated_l95() {
     randomized_selection_cell("joint_response_randomized_selection_separated_l95", 0.2);
 }
@@ -1181,6 +1248,8 @@ fn structural_selection_data(seed: u64, n: usize) -> InstrumentedSelectionReques
 /// training dose range and evaluated by an independent held-out fit, from 64 units a side.
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 1400 grid"]
+#[doc = "antecedent-calibration-assay capability:joint_response.interval_readings joint_response.interval_readings.selected_value cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_structural_selection_weak_separation_l95.v2_validation_not_applicable"]
 fn joint_response_structural_selection_weak_separation_l95() {
     let test = "joint_response_structural_selection_weak_separation_l95";
     let n = 64 * scale();
@@ -1483,6 +1552,9 @@ fn reference_decomposition_cell(test: &'static str, temporal: bool) {
 /// Static decision worlds, 512 participants over sixteen arms.
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 1401 grid"]
+#[doc = "antecedent-calibration-assay capability:joint_response.interval_readings joint_response.interval_readings.reference_region cov.joint_response.not_applicable.bayesian.bonferroni_equal_tailed_posterior.l95.joint_response_reference_decomposition_static_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:joint_response.interval_readings joint_response.interval_readings.reference_region cov.joint_response.not_applicable.frequentist.bonferroni_normal_approximation.l95.joint_response_reference_decomposition_static_l95.v2_validation_not_applicable"]
 fn joint_response_reference_decomposition_static_l95() {
     reference_decomposition_cell("joint_response_reference_decomposition_static_l95", false);
 }
@@ -1491,6 +1563,9 @@ fn joint_response_reference_decomposition_static_l95() {
 /// are those of the static cell: only the compiled target differs.
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 1402 grid"]
+#[doc = "antecedent-calibration-assay capability:joint_response.interval_readings joint_response.interval_readings.reference_region cov.joint_response.not_applicable.bayesian.bonferroni_equal_tailed_posterior.l95.joint_response_reference_decomposition_temporal_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:joint_response.interval_readings joint_response.interval_readings.reference_region cov.joint_response.not_applicable.frequentist.bonferroni_normal_approximation.l95.joint_response_reference_decomposition_temporal_l95.v2_validation_not_applicable"]
 fn joint_response_reference_decomposition_temporal_l95() {
     reference_decomposition_cell("joint_response_reference_decomposition_temporal_l95", true);
 }
@@ -1757,6 +1832,8 @@ fn experiment_update_reading(chain: &Chain) -> (Reading, bool) {
 /// are declared at their generating values, so this is coverage averaged over that prior.
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 1403 grid"]
+#[doc = "antecedent-calibration-assay capability:joint_response.interval_readings joint_response.interval_readings.updated_contrast cov.joint_response.not_applicable.bayesian.weighted_equal_tailed_posterior.l95.joint_response_experiment_update_contrast_l95.v2_validation_not_applicable"]
 fn joint_response_experiment_update_contrast_l95() {
     let test = "joint_response_experiment_update_contrast_l95";
     let units = 64 * scale();

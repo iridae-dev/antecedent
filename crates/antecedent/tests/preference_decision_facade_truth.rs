@@ -15,18 +15,25 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent::analysis::claim_decision_programs::ContractSource;
+use antecedent::analysis::claim_decision_programs::SuppliedClaimSet;
+use antecedent::analysis::tradeoff_decision_programs::compile_tradeoff_structural_decision;
 use antecedent::analysis::tradeoff_decision_programs::{
     CompiledTradeoffDecision, compile_tradeoff_decision,
 };
 use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_core::ExecutionContext;
+use antecedent_design::decision_adapters::{ClaimProbability, SuppliedClaim};
 use antecedent_design::decision_contract::{ActionKind, DecisionCriterion, StructuralPolicy};
+use antecedent_design::decision_robustness::AtomSupport;
+use antecedent_design::decision_structural::AtomEvidence;
 use antecedent_design::preference_certified::{
     CertifiedOptions, CertifiedPreferenceResult, CertifiedVerdict,
 };
 use antecedent_design::preference_contract::{
     ActionInput, PreferenceAction, PreferenceContract, PreferencePolicy,
 };
+use antecedent_design::preference_decision::{PreferenceVerdict, StructuralPreferenceVerdict};
+use antecedent_design::preference_evaluation::StructuralPreferenceEvaluation;
 use antecedent_design::preference_evaluation::{
     PreferenceEvaluation, PreferenceEvaluationOptions, PreferenceRoute,
 };
@@ -62,8 +69,14 @@ fn quantity(name: &str) -> ScientificQuantity {
 
 /// The exact two-draw joint law of the four action inputs.
 fn affine_law() -> DistributionArtifact {
+    affine_law_scaled(1.0)
+}
+
+/// [`affine_law`] with `A`'s gain draws multiplied by `gain_scale`.
+fn affine_law_scaled(gain_scale: f64) -> DistributionArtifact {
     let names = ["a_gain", "a_cost", "b_gain", "b_cost"];
-    let rows: [[f64; 4]; 2] = [[9.0, 3.0, 6.0, 0.0], [11.0, 5.0, 6.0, 2.0]];
+    let rows: [[f64; 4]; 2] =
+        [[9.0 * gain_scale, 3.0, 6.0, 0.0], [11.0 * gain_scale, 5.0, 6.0, 2.0]];
     let columns: Vec<ScientificQuantity> = names.iter().map(|name| quantity(name)).collect();
     let identity = DistributionIdentity::new(
         DistributionMeaningWire::InterventionalPredictive,
@@ -168,6 +181,7 @@ fn bounds(result: &CertifiedPreferenceResult, id: &str) -> Option<(f64, f64)> {
 
 #[test]
 fn the_compiled_certified_decision_encloses_the_hand_margins_under_every_policy() {
+    antecedent::evidence_unit!("capability", "preference_decision.certified");
     let squared = || {
         P::difference(
             P::Attribute(0),
@@ -192,4 +206,108 @@ fn the_compiled_certified_decision_encloses_the_hand_margins_under_every_policy(
     assert_eq!(maximin.verdict, CertifiedVerdict::WorstCaseChoice("A".into()));
     let regret = certified(contract(squared(), utility, PreferencePolicy::MinimaxRegret));
     assert_eq!(regret.verdict, CertifiedVerdict::MinimaxRegretChoice("A".into()));
+}
+
+/// `value = x0 - w x1` on `w in [0, upper]`: the expectation is affine in `w`, so the exact
+/// route answers.
+fn linear_contract(upper: f64) -> PreferenceContract {
+    let mut declared = contract(
+        P::difference(P::Attribute(0), P::product(P::Parameter(0), P::Attribute(1))),
+        DecisionCriterion::PosteriorExpectedUtility,
+        PreferencePolicy::RequireInvariantBestAction,
+    );
+    declared.model.preferences = PreferenceSet::new(
+        vec![PreferenceParameter {
+            id: "w".into(),
+            units: "u/u".into(),
+            lower: 0.0,
+            upper,
+            assumption_id: "w-judgment".into(),
+        }],
+        vec![],
+    );
+    declared
+}
+
+/// Against the exact enumerated law of `affine_law`: `E[A] = (10, 4)` and `E[B] = (6, 1)`, so
+/// `v_A - v_B = 4 - 3 w`. On `w in [0, 1]` the margin is at least 1 and A is necessarily best;
+/// on `w in [0, 2]` it ranges over `[-2, 4]`, changes sign at `w = 4/3` and the choice depends on
+/// the preference. Across two structures whose A-gain draws are scaled by 1 and 0.95 the margins
+/// are `4 - 3 w` and `3.5 - 3 w`, both positive on `[0, 1]`, so A is best in the combination.
+#[test]
+fn the_compiled_exact_decision_publishes_the_hand_margin_switch_and_verdict() {
+    antecedent::evidence_unit!("capability", "preference_decision.exact");
+    let options = PreferenceEvaluationOptions::default;
+    let invariant = compile_tradeoff_decision(
+        linear_contract(1.0),
+        None,
+        options(),
+        ContractSource::Law(affine_law()),
+        &ctx(),
+    )
+    .expect("the decision compiles");
+    assert_eq!(invariant.route(), PreferenceRoute::Exact);
+    assert_eq!(invariant.lowered().route(), "TradeoffLawDecision");
+    let support = invariant.plan_view().unit_support().expect("bound to its capability record");
+    assert_eq!(support.unit(), "preference_decision.exact");
+    let evaluation = invariant.execute(&ctx()).expect("the decision is published");
+    let exact = evaluation.exact().expect("the exact route answered");
+    assert_eq!(exact.verdict, PreferenceVerdict::NecessarilyBest("A".into()));
+
+    let switching = compile_tradeoff_decision(
+        linear_contract(2.0),
+        None,
+        options(),
+        ContractSource::Law(affine_law()),
+        &ctx(),
+    )
+    .expect("the decision compiles")
+    .execute(&ctx())
+    .expect("the decision is published");
+    let exact = switching.exact().expect("the exact route answered");
+    assert_eq!(
+        exact.verdict,
+        PreferenceVerdict::PreferenceDependent { possibly_best: vec!["A".into(), "B".into()] }
+    );
+    let switch = exact
+        .switches
+        .iter()
+        .find(|s| s.first == "A" && s.second == "B")
+        .expect("the switch between A and B");
+    for (got, want) in switch.margin_coefficients.iter().zip([4.0, -3.0]) {
+        assert!((got - want).abs() < 1e-9, "{:?}", switch.margin_coefficients);
+    }
+    assert!(
+        (switch.margin_range.0 + 2.0).abs() < 1e-9 && (switch.margin_range.1 - 4.0).abs() < 1e-9
+    );
+    let threshold = switch.threshold.as_ref().expect("a single-parameter switch");
+    assert!((threshold.value - 4.0 / 3.0).abs() < 1e-9, "{}", threshold.value);
+
+    // Across structures.
+    let structure = |id: &str, scale: f64| SuppliedClaim {
+        id: id.into(),
+        probability: ClaimProbability::Unspecified,
+        evidence: AtomEvidence::Evaluated(Box::new(affine_law_scaled(scale))),
+        support: AtomSupport::supported(),
+    };
+    let mut declared = linear_contract(1.0);
+    declared.structural_policy = StructuralPolicy::RequireInvariantBestAction;
+    let program = compile_tradeoff_structural_decision(
+        declared,
+        None,
+        options(),
+        SuppliedClaimSet::GraphDependent(vec![structure("g1", 1.0), structure("g2", 0.95)]),
+        &ctx(),
+    )
+    .expect("the structural decision compiles");
+    assert_eq!(program.lowered().route(), "TradeoffStructuralDecision");
+    let StructuralPreferenceEvaluation::Exact(result) =
+        program.execute(&ctx()).expect("the structural decision is published")
+    else {
+        panic!("the exact route answered");
+    };
+    assert_eq!(
+        result.verdict,
+        StructuralPreferenceVerdict::Combined(PreferenceVerdict::NecessarilyBest("A".into()))
+    );
 }

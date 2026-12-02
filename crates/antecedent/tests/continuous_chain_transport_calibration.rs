@@ -101,3 +101,46 @@ fn continuous_chain_transport_l95() {
     }
     tally.assert();
 }
+
+#[test]
+#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+fn the_continuous_chain_contrast_is_the_structural_edge_effect() {
+    antecedent::evidence_unit!("capability", "transport.temporal_path_continuous");
+    // The same randomized linear sequential DAG as the coverage grid:
+    // m1 = b + a + e1, m2 = 2 m1 + 3 a + e2, y = 3 + b + m2 + 4 a + e3. Activating only the
+    // X -> M1 edge moves M1 by 1, M2 by 2 and Y by 2, so the structural contrast is 2.
+    let n = 400;
+    let mut next = uniform(0x5EED_C0DE, 0xC017_1A01);
+    let mut source = Vec::with_capacity(n);
+    for i in 0..n {
+        let treated = i >= n / 2;
+        let a = if treated { 1.0 } else { 0.0 };
+        let baseline = 2.0 * next() - 1.0;
+        let m1 = baseline + a + (2.0 * next() - 1.0);
+        let m2 = 2.0 * m1 + 3.0 * a + (2.0 * next() - 1.0);
+        let outcome = 3.0 + baseline + m2 + 4.0 * a + (2.0 * next() - 1.0);
+        source.push(ContinuousChainSourceRow {
+            baseline,
+            treated,
+            mediators: vec![m1, m2],
+            outcome,
+        });
+    }
+    let target_baseline = (0..n).map(|_| next() - 0.5).collect();
+    let request = ContinuousChainTransportRequest {
+        source,
+        target_baseline,
+        mediator_parents: vec![vec![], vec![0], vec![0, 1]],
+        treatment_edges: vec![true, true, true],
+        active_treatment_edges: vec![true, false, false],
+        bootstrap_replicates: 100,
+    };
+    let ctx = ExecutionContext::for_tests(0x5EED_C0DE);
+    let plan = compile_continuous_chain_transport(request, &ctx).expect("the chain compiles");
+    assert_eq!(plan.plan_view().unit_support().expect("a compiled publisher").unit(), UNIT);
+    let result = plan.execute(&ctx).expect("the chain executes");
+    // The standard error of the fitted contrast is about 0.05 at this size.
+    assert!((result.contrast - 2.0).abs() < 0.3, "contrast {}", result.contrast);
+    assert!((result.active - result.baseline - result.contrast).abs() < 1e-12);
+    assert!(result.interval.0 <= result.interval.1);
+}

@@ -372,7 +372,7 @@ fn bound(basis: &CalibrationBasis, functional: &str) -> (Construction, ScopeFact
             functional: functional.to_owned(),
             identification: basis.identification.to_string(),
             reported_level: basis.level,
-            unit: None,
+            unit: Some("capability\tdiscovery.sample_split_effect".into()),
         },
         ScopeFacts {
             row_count: basis.row_count,
@@ -471,6 +471,17 @@ fn reuse_replicate(rep: u64) -> Option<Scored> {
     })
 }
 
+/// The published product an assay of this test scores: the nominal coverage, or a named boundary.
+fn published_product(test: &str) -> Option<&'static str> {
+    match test {
+        "sample_split_discovered_effect_nominal_95_coverage" => Some("sample_split_effect.1"),
+        "sample_split_weak_edges_boundary_95"
+        | "sample_split_misspecified_test_boundary_95"
+        | "sample_split_full_row_reuse_boundary_95" => Some("sample_split_effect.2"),
+        _ => None,
+    }
+}
+
 fn score(
     key: RecordKey,
     runs: &[Option<Scored>],
@@ -478,6 +489,9 @@ fn score(
 ) -> (CoverageTally, CoverageTally, CoverageTally) {
     let mut tally = CoverageTally::for_record(key, LEVEL)
         .measures("capability", "discovery.sample_split_effect");
+    if let Some(product) = published_product(key.test) {
+        tally = tally.for_product(product);
+    }
     let mut reported = CoverageTally::new(format!("{} reported", key.test), LEVEL);
     let mut recovery = CoverageTally::new(format!("{} recovered", key.test), LEVEL);
     for run in runs {
@@ -542,6 +556,8 @@ fn named_boundary(test: &'static str, dgp: &'static str, runs: &[Option<Scored>]
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 605 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_effect sample_split_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_discovered_effect_nominal_95_coverage.v2_validation_not_applicable"]
 fn sample_split_discovered_effect_nominal_95_coverage() {
     const TEST: &str = "sample_split_discovered_effect_nominal_95_coverage";
     let runs = map_replicates(n_sim(), |rep| split_replicate(supported_family_data, None, rep));
@@ -552,6 +568,8 @@ fn sample_split_discovered_effect_nominal_95_coverage() {
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 606 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_effect sample_split_effect.2 cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_weak_edges_boundary_95.v2_validation_not_applicable"]
 fn sample_split_weak_edges_boundary_95() {
     let runs = map_replicates(n_sim(), |rep| {
         split_replicate(weak_edge_family_data, Some("weak_edges"), rep)
@@ -574,6 +592,8 @@ fn sample_split_cancelling_edge_boundary_95() {
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 608 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_effect sample_split_effect.2 cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_misspecified_test_boundary_95.v2_validation_not_applicable"]
 fn sample_split_misspecified_test_boundary_95() {
     let runs = map_replicates(n_sim(), |rep| {
         split_replicate(misspecified_test_family_data, Some("misspecified_test"), rep)
@@ -587,6 +607,8 @@ fn sample_split_misspecified_test_boundary_95() {
 
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 609 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_effect sample_split_effect.2 cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_full_row_reuse_boundary_95.v2_validation_not_applicable"]
 fn sample_split_full_row_reuse_boundary_95() {
     let runs = map_replicates(n_sim(), reuse_replicate);
     named_boundary("sample_split_full_row_reuse_boundary_95", "supported_family_data", &runs);

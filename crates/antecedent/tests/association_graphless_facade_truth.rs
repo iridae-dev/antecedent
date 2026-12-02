@@ -136,6 +136,7 @@ fn expected_slope(case: &Value, field: &str) -> f64 {
 
 #[test]
 fn series_newey_west_slope_error_matches_the_frozen_definition_reference() {
+    antecedent::evidence_unit!("graphless", SERIES_STANDARD_ERROR);
     let case = reference_case("cases", "linear_newey_west_100");
     let result = run_series(&case, |builder| builder);
     let term = slope(&result);
@@ -279,6 +280,7 @@ fn quantile_rank(sorted: &[f64], p: f64) -> f64 {
 
 #[test]
 fn table_leverage_student_slope_error_equals_the_hand_influence_error() {
+    antecedent::evidence_unit!("graphless", STATIC_STANDARD_ERROR);
     let result = run_table(|builder| builder);
     let term = slope(&result);
     let (y, x) = line();
@@ -304,6 +306,7 @@ fn table_leverage_student_slope_error_equals_the_hand_influence_error() {
 
 #[test]
 fn table_row_bootstrap_spread_equals_the_hand_bootstrap_t_on_the_library_stream() {
+    antecedent::evidence_unit!("graphless", STATIC_STUDENTIZED_SPREAD);
     const REPLICATES: u32 = 399;
     let result = run_table(|builder| builder.bootstrap_replicates(REPLICATES));
     let term = slope(&result);
@@ -345,6 +348,7 @@ fn table_row_bootstrap_spread_equals_the_hand_bootstrap_t_on_the_library_stream(
 
 #[test]
 fn table_conjugate_slope_interval_equals_the_closed_form_student_t_marginal() {
+    antecedent::evidence_unit!("graphless", STATIC_CONJUGATE);
     const PRIOR_SCALE: f64 = 10.0;
     let result = run_table(|builder| {
         builder.inference(InferenceMode::Bayesian(

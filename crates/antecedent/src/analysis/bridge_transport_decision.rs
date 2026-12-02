@@ -2233,6 +2233,7 @@ mod reference_tests {
     #[test]
     #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
     fn the_robust_bounds_shift_the_fitted_line_mean_by_the_hand_written_bands() {
+        crate::evidence_unit!("capability", "transport.bridge_decision.robust");
         let independent = SourceMappingDependence::Independent {
             evidence: "study-1 is not among the source validation trials".into(),
         };

@@ -275,8 +275,9 @@ fn per_scenario_leaders_and_policies_follow_the_hand_derived_utilities() {
                 .unwrap_or_default()
                 .lines()
                 .filter(|line| {
-                    let fields: Vec<_> = line.split('\t').collect();
-                    matches!(fields.as_slice(), ["unit-return", _, test, "capability", "decision.scenario_claims"] if *test == name)
+                    // A compiled route publishes `route <binary> <test> <route> <kind> <unit> ...`.
+                    let fields: Vec<_> = line.split('\t').take(6).collect();
+                    matches!(fields.as_slice(), ["route", _, test, _, "capability", "decision.scenario_claims"] if *test == name)
                 })
                 .count(),
         )

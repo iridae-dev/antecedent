@@ -115,6 +115,7 @@ fn run(
 
 #[test]
 fn a_declared_common_cause_and_graph_negative_controls_pass_on_a_sound_design() {
+    antecedent::evidence_unit!("capability", "validate.target_refutation");
     let data = static_data(800, 3, false);
     let ctx = ExecutionContext::for_tests(31);
     let prepared = static_study(&data, InferenceMode::Frequentist, &ctx);
@@ -140,6 +141,35 @@ fn a_declared_common_cause_and_graph_negative_controls_pass_on_a_sound_design() 
         assert!(r.passed, "{kind:?}: {:?}", r.failure);
     }
     // The planted-and-declared common cause is adjusted away: the effect stays at 2.
+    let rcc = report(&outcome, TargetRefuterKind::RandomCommonCause);
+    assert!((rcc.refuted[0] - 2.0).abs() < 0.3, "{:?}", rcc.refuted);
+}
+
+/// The same sound design through the retained handle: the refuters read the preparation's own
+/// retained table, and again pass on the simulated truth (effect 2, no unobserved confounder).
+#[test]
+fn the_retained_handle_passes_the_same_sound_design_and_keeps_the_effect_at_two() {
+    antecedent::evidence_unit!("capability", "validate.target_refutation_retained");
+    let data = static_data(800, 3, false);
+    let ctx = ExecutionContext::for_tests(31);
+    let prepared = static_study(&data, InferenceMode::Frequentist, &ctx);
+    let config = TargetRefutationConfig { replicates: 12, ..TargetRefutationConfig::default() };
+    let options =
+        TargetRefitOptions { common_cause_strength: 0.5, ..TargetRefitOptions::default() };
+    let result = prepared.estimate(&data, &ctx).unwrap();
+    let outcome = prepared
+        .refute_retained_target(&result, TargetSuite::Full, &config, &options, &ctx)
+        .unwrap();
+    for kind in [
+        TargetRefuterKind::PlaceboTreatment,
+        TargetRefuterKind::RandomCommonCause,
+        TargetRefuterKind::BootstrapStability,
+        TargetRefuterKind::NegativeControlExposure,
+        TargetRefuterKind::NegativeControlOutcome,
+    ] {
+        let r = report(&outcome, kind);
+        assert!(r.passed, "{kind:?}: {:?}", r.failure);
+    }
     let rcc = report(&outcome, TargetRefuterKind::RandomCommonCause);
     assert!((rcc.refuted[0] - 2.0).abs() < 0.3, "{:?}", rcc.refuted);
 }

@@ -13,7 +13,9 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent::analysis::posterior_point;
 use antecedent_contract::{QuantityRole, ScientificQuantity};
+use antecedent_core::ExecutionContext;
 use antecedent_design::decision_contract::{
     ActionKind, DecisionAction, DecisionContract, DecisionCriterion, DecisionFunctional,
     StructuralPolicy, Tail, UtilityExpr,
@@ -23,9 +25,7 @@ use antecedent_design::inverse_query::{
     Comparison, FeasibilityStatus, ForwardClaim, ForwardEvidence, GridScope, InverseConstraint,
     InverseQuery, SelectionRule, evaluate_inverse_query,
 };
-use antecedent_estimate::posterior_mean::{
-    DirichletNamespace, PosteriorRequest, dirichlet_posterior_mean,
-};
+use antecedent_estimate::posterior_mean::{DirichletNamespace, PosteriorRequest};
 use antecedent_io::distribution_artifact::{
     DistributionArtifact, DistributionCalibration, DistributionIdentity, DistributionMetadata,
     DistributionProvenance, DistributionTrust, DrawAlignment,
@@ -119,10 +119,11 @@ fn functional(weights: &[f64], which: DecisionFunctional) -> f64 {
 }
 
 fn posterior(weights: &[f64], concentration: f64, namespace: DirichletNamespace) -> Vec<f64> {
-    dirichlet_posterior_mean(
+    posterior_point::dirichlet_mean(
         weights,
         PosteriorRequest::IndependentNormal { scale: concentration },
         namespace,
+        &ExecutionContext::for_tests(1),
     )
     .unwrap()
 }
@@ -134,6 +135,7 @@ fn hand_quantile(m0: f64, p: f64) -> f64 {
 
 #[test]
 fn decision_functionals_of_the_dirichlet_posterior_mean_match_the_conjugate_update() {
+    antecedent::evidence_unit!("capability", "decision.functionals.bayesian");
     let counts = [1.0, 3.0];
     for concentration in [0.5, 1.0, 2.0, 5.0] {
         // Dirichlet(c + 1, c + 3): posterior mean masses on the atoms 0 and 2.
@@ -232,11 +234,13 @@ fn inverse_boundary_tracks_the_posterior_mean(namespace: DirichletNamespace, cou
 
 #[test]
 fn functional_inverse_boundary_is_the_conjugate_posterior_mean() {
+    antecedent::evidence_unit!("capability", "decision.functional_inverse.bayesian");
     inverse_boundary_tracks_the_posterior_mean(DirichletNamespace::FunctionalInverse, [1.0, 3.0]);
 }
 
 #[test]
 fn finite_action_inverse_boundary_is_the_conjugate_posterior_mean() {
+    antecedent::evidence_unit!("capability", "decision.finite_action_inverse.bayesian");
     // A different finite law (mass mostly on 0): E = 2 (1 + c) / (4 + 2 c).
     inverse_boundary_tracks_the_posterior_mean(DirichletNamespace::FiniteActionInverse, [3.0, 1.0]);
 }

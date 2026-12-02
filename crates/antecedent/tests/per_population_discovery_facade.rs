@@ -13,6 +13,8 @@
 
 #![allow(deprecated, reason = "exercises the deprecated direct facade path")]
 
+use antecedent::Study;
+use antecedent::analysis::compiled_per_population_discovery::PerPopulationSearchRequest;
 use antecedent::analysis::per_population_discovery::{
     PerPopulationDiscovery, PopulationRows, add_per_population_claims, discover_per_population,
     request_selection_targets_from_differences,
@@ -98,13 +100,18 @@ fn rows<'a>(population: &'a str, data: &'a TabularData) -> PopulationRows<'a> {
 
 #[test]
 fn each_population_is_discovered_on_its_own_rows_and_the_edges_are_lined_up() {
+    antecedent::evidence_unit!("capability", "discovery.per_population");
     let (north, south) = (chain(1), collider(2));
-    let driver = discover_per_population(
-        &contract(),
-        &[rows("south", &south), rows("north", &north)],
+    let compiled = Study::compile_per_population_discovery(
+        PerPopulationSearchRequest::new(
+            contract(),
+            vec![("south".to_owned(), south.clone()), ("north".to_owned(), north.clone())],
+        ),
         &ctx(),
     )
     .unwrap();
+    let run = compiled.execute(&ctx()).unwrap();
+    let driver = run.driver();
     let report = driver.report().unwrap();
 
     // Label order, whatever the request order.

@@ -271,6 +271,9 @@ fn assert_curve_owner(
     };
     assert_eq!(result.unit(), Some(&owner), "{label}: returned owner");
     assert_eq!(result.support_status(), Some(standing), "{label}: observed admission");
+    if construction.is_some() {
+        antecedent::evidence_unit!("construction", &owner.record_id());
+    }
 }
 
 #[test]
@@ -708,6 +711,7 @@ fn assert_dag_effects(
                     let unit = result.unit().expect("the temporal effect has a publishing owner");
                     assert_eq!(unit.kind(), "construction", "{cell}");
                     assert_eq!(unit.record_id(), format!("{cell}#{construction}"));
+                    antecedent::evidence_unit!("construction", &unit.record_id());
                     assert_eq!(result.logical_plan.data_classification, classification, "{cell}");
                     assert_eq!(result.posterior.is_some(), inference == "Bayesian", "{cell}");
                     assert_eq!(result.refutations.is_empty(), suite == RefuteSuite::None, "{cell}");
@@ -1003,6 +1007,7 @@ fn assert_other_panel_responses(
                     let owner = result.unit().expect("the response publishes a construction");
                     assert_eq!(owner.kind(), "construction", "{cell}");
                     assert_eq!(owner.record_id(), format!("{cell}#{construction}"));
+                    antecedent::evidence_unit!("construction", &owner.record_id());
                     assert_eq!(result.logical_plan.data_classification, DataClassification::Panel);
                     assert!(result.refutations.is_empty(), "{cell}: unexpected curve refutation");
                     let values = published(&result);
@@ -1113,6 +1118,7 @@ fn other_panel_class_effects_match_known_truth() {
                             owner.record_id(),
                             format!("{cell}#panel_temporal_effect_class")
                         );
+                        antecedent::evidence_unit!("construction", &owner.record_id());
                         assert_eq!(
                             result.logical_plan.data_classification,
                             DataClassification::Panel

@@ -35,7 +35,10 @@
 
 use std::sync::Arc;
 
-use antecedent::analysis::sensitivity_range::{SensitivityRangeOutcome, SensitivityRangeRequest};
+use antecedent::analysis::sensitivity_range::{
+    SensitivityRangeOutcome, SensitivityRangeRequest, SensitivityVectorOutcome,
+    SensitivityVectorRequest, sensitivity_vector_range,
+};
 use antecedent::analysis::target_validation::{
     TargetRefitOptions, TargetRefutationConfig, TargetRefuterKind, TargetSuite, result_quadrant,
     result_refutation_target,
@@ -538,6 +541,7 @@ fn compiled_prior_sensitivity_equals_the_direct_check_on_the_refit_posteriors() 
 
 #[test]
 fn omitted_variable_bias_of_the_dropped_confounder_is_the_short_long_gap() {
+    antecedent::evidence_unit!("capability", "sensitivity.retained_omitted_variable_bias");
     on_large_stack(|| {
         let fixture = Confounded::new(400, 21);
         let (study, result) = fixture.short();
@@ -576,6 +580,7 @@ fn omitted_variable_bias_of_the_dropped_confounder_is_the_short_long_gap() {
 
 #[test]
 fn evalue_is_the_closed_form_of_the_standardized_effect() {
+    antecedent::evidence_unit!("capability", "sensitivity.retained_evalue");
     on_large_stack(|| {
         let fixture = Confounded::new(400, 22);
         let (study, result) = fixture.full();
@@ -611,6 +616,7 @@ fn evalue_is_the_closed_form_of_the_standardized_effect() {
 
 #[test]
 fn indirect_effect_at_zero_correlation_is_the_product_of_coefficients() {
+    antecedent::evidence_unit!("capability", "sensitivity.retained_mediation_correlation");
     on_large_stack(|| {
         let fixture = Mediated::new(500, 23);
         let (study, result) = fixture.study();
@@ -628,6 +634,7 @@ fn indirect_effect_at_zero_correlation_is_the_product_of_coefficients() {
 
 #[test]
 fn marginal_sensitivity_at_lambda_one_is_the_stratified_contrast() {
+    antecedent::evidence_unit!("capability", "sensitivity.retained_empirical_msm");
     on_large_stack(|| {
         let fixture = Stratified::new(600, 24);
         let (study, result) = fixture.study();
@@ -660,5 +667,128 @@ fn marginal_sensitivity_at_lambda_one_is_the_stratified_contrast() {
         assert!(
             bounds.grid.windows(2).all(|w| w[1].lower <= w[0].lower && w[1].upper >= w[0].upper)
         );
+    });
+}
+
+/// The coefficient of column `k` of `columns` in the regression of `y` on them, its classical
+/// standard error and the residual degrees of freedom, written out here: by Frisch-Waugh the
+/// inverse-Gram diagonal is one over the residual sum of squares of column `k` on the others.
+fn coefficient(columns: &[&[f64]], y: &[f64], k: usize) -> (f64, f64, f64) {
+    let (beta, rss) = ols(columns, y);
+    let others: Vec<&[f64]> =
+        columns.iter().enumerate().filter(|(i, _)| *i != k).map(|(_, c)| *c).collect();
+    let (_, rss_k) = ols(&others, columns[k]);
+    let dof = (y.len() - columns.len()) as f64;
+    (beta[k], (rss / dof / rss_k).sqrt(), dof)
+}
+
+#[test]
+fn mediation_paths_and_components_are_the_hand_regressions() {
+    antecedent::evidence_unit!("capability", "sensitivity.retained_mediation_path_ovb");
+    on_large_stack(|| {
+        let fixture = Mediated::new(500, 31);
+        let (study, result) = fixture.study();
+        let ones = vec![1.0; fixture.t.len()];
+        let (one, t, m, y) =
+            (ones.as_slice(), fixture.t.as_slice(), fixture.m.as_slice(), fixture.y.as_slice());
+        // The three paths: m ~ 1 + t, y ~ 1 + t + m (both coefficients).
+        let a = coefficient(&[one, t], m, 1);
+        let gamma = coefficient(&[one, t, m], y, 2);
+        let direct = coefficient(&[one, t, m], y, 1);
+        let total = coefficient(&[one, t], y, 1);
+        for path in [
+            MediationPath::TreatmentMediator,
+            MediationPath::MediatorOutcome,
+            MediationPath::TreatmentOutcome,
+            MediationPath::Indirect,
+        ] {
+            let outcome = study
+                .sensitivity_range(&result, &SensitivityRangeRequest::mediation_path(path), &ctx())
+                .unwrap();
+            let SensitivityRangeOutcome::MediationPath { paths, .. } = outcome else {
+                panic!("a mediation path outcome");
+            };
+            for (summary, want) in [
+                (&paths.treatment_mediator, a),
+                (&paths.mediator_outcome, gamma),
+                (&paths.treatment_outcome, direct),
+            ] {
+                assert!(close(summary.estimate, want.0, 1e-9), "{path:?} estimate");
+                assert!(close(summary.standard_error, want.1, 1e-7), "{path:?} se");
+                assert_eq!(summary.dof, want.2);
+            }
+        }
+        // The components: total effect c = c' + a gamma, and at rho = 0 the indirect effect is
+        // a gamma and the direct effect is c'.
+        for (component, want) in
+            [(MediationComponent::Indirect, a.0 * gamma.0), (MediationComponent::Direct, direct.0)]
+        {
+            let outcome = study
+                .sensitivity_range(
+                    &result,
+                    &SensitivityRangeRequest::MediationComponent(component),
+                    &ctx(),
+                )
+                .unwrap();
+            let SensitivityRangeOutcome::MediationComponent { components, .. } = outcome else {
+                panic!("a mediation component outcome");
+            };
+            assert!(close(components.total_effect, total.0, 1e-9), "total effect");
+            assert!(close(components.mediation.beta_mediator, a.0, 1e-9), "treatment-mediator");
+            assert!(close(total.0, direct.0 + a.0 * gamma.0, 1e-9), "c = c' + a gamma");
+            let at_zero = components.effect_at(component, 0.0).unwrap();
+            assert!(close(at_zero, want, 1e-9), "{component:?}: {at_zero} against {want}");
+        }
+    });
+}
+
+#[test]
+fn vector_mediation_component_ranges_read_the_hand_coefficients() {
+    antecedent::evidence_unit!("capability", "sensitivity.retained_mediation_component_ovb");
+    antecedent::evidence_unit!("capability", "sensitivity.retained_mediation_component_evalue");
+    on_large_stack(|| {
+        let fixture = Mediated::new(500, 32);
+        let (study, result) = fixture.study();
+        let coordinates = [(&study, &result)];
+        let ones = vec![1.0; fixture.t.len()];
+        let (one, t, m, y) =
+            (ones.as_slice(), fixture.t.as_slice(), fixture.m.as_slice(), fixture.y.as_slice());
+        let a = coefficient(&[one, t], m, 1);
+        let gamma = coefficient(&[one, t, m], y, 2);
+        // The bias analysis of the mediator-outcome coefficient.
+        let outcome = sensitivity_vector_range(
+            &coordinates,
+            &SensitivityVectorRequest::MediationComponentOvb {
+                q: 1.0,
+                alpha: 0.05,
+                r2yz_extreme: 1.0,
+            },
+            &ctx(),
+        )
+        .unwrap();
+        let SensitivityVectorOutcome::OmittedVariableBias { summaries, .. } = outcome else {
+            panic!("a vector bias outcome");
+        };
+        assert!(close(summaries[0].estimate, gamma.0, 1e-9), "mediator-outcome coefficient");
+        assert!(close(summaries[0].standard_error, gamma.1, 1e-7), "its standard error");
+        assert_eq!(summaries[0].dof, gamma.2);
+        // The E-value of the natural indirect effect a gamma, standardized by the residual sd
+        // the route reports, is the closed form RR + sqrt(RR (RR - 1)) at RR = exp(0.91 d).
+        let outcome = sensitivity_vector_range(
+            &coordinates,
+            &SensitivityVectorRequest::MediationComponentEValue,
+            &ctx(),
+        )
+        .unwrap();
+        let SensitivityVectorOutcome::EValue { standardized, bounds, .. } = outcome else {
+            panic!("a vector E-value outcome");
+        };
+        let (d, _, sd) = standardized[0];
+        assert!(close(d * sd, a.0 * gamma.0, 1e-9), "the standardized effect is a gamma / sd");
+        let evalue = |rr: f64| {
+            let rr = if rr >= 1.0 { rr } else { 1.0 / rr };
+            rr + (rr * (rr - 1.0)).sqrt()
+        };
+        assert!(close(bounds[0].point, evalue((0.91 * d).exp()), 1e-9));
     });
 }

@@ -814,30 +814,54 @@ fn check_band(which: Statements) {
 
 #[test]
 fn multi_arm_band_matches_the_exact_sup_t_quantile() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:multi_arm:cluster_robust_ratio_normal:simultaneous_95_sup_t_band"
+    );
     check_band(Statements::MultiArm);
 }
 
 #[test]
 fn categorical_band_matches_the_exact_sup_t_quantile() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:categorical:cluster_robust_ratio_normal:simultaneous_95_sup_t_band"
+    );
     check_band(Statements::Categorical);
 }
 
 #[test]
 fn factorial_band_matches_the_exact_sup_t_quantile() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:factorial:cluster_robust_ratio_normal:simultaneous_95_sup_t_band"
+    );
     check_band(Statements::Factorial);
 }
 
 #[test]
 fn interference_band_matches_the_exact_sup_t_quantile() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:interference:cluster_robust_ratio_normal:simultaneous_95_sup_t_band"
+    );
     check_band(Statements::Interference);
 }
 
 #[test]
 fn smoothed_dose_band_matches_the_exact_sup_t_quantile() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:smoothed_dose:cluster_robust_ratio_normal:simultaneous_95_sup_t_band"
+    );
     check_band(Statements::SmoothedDose);
 }
 
 #[test]
 fn dose_grid_level_band_matches_the_exact_sup_t_quantile() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:dose_grid:cluster_robust_local_quadratic_bias_aware:simultaneous_95_sup_t_band"
+    );
     check_band(Statements::DoseGrid);
 }

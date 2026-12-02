@@ -192,6 +192,7 @@ fn assert_chain_truth(law: &ChainRecoveredLaw, truth: &[[f64; 2]; 2], tolerance:
 
 #[test]
 fn the_compiled_chain_recovery_equals_the_enumerated_truth_for_every_chain_shape() {
+    antecedent::evidence_unit!("capability", "recovery.chain_observation");
     for head in 0..2 {
         for dependent in [true, false] {
             let (observed, truth) = chain_scm(head, dependent);
@@ -366,6 +367,7 @@ fn reference_normal_inverse(p: f64) -> f64 {
 
 #[test]
 fn the_compiled_sampled_bca_interval_matches_the_every_row_delete_one_reference() {
+    antecedent::evidence_unit!("capability", "recovery.sampled_observation");
     let model = sampled_model();
     let derivation = derive_sampled_recovery(
         &model.graph,

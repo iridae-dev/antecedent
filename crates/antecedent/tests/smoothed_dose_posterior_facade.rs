@@ -77,6 +77,7 @@ fn smoothed_truth(a: f64, target_mean: f64) -> f64 {
 
 #[test]
 fn posterior_covers_the_closed_form_smoothed_target_under_both_designs() {
+    antecedent::evidence_unit!("capability", "transport.smoothed_dose_response.outcome_posterior");
     for design in [Design::NestedCohort, Design::IndependentSamples] {
         let (prepared, target_mean) = prepare(design, 11);
         let ctx = ExecutionContext::for_tests(11);

@@ -809,3 +809,95 @@ fn discovered_trial_confidence_set_exact_branch_accuracy() {
     }
     tally.assert_performance("exact_identified_percentiles_or_logical_support_difference");
 }
+
+#[test]
+#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+fn a_trial_refined_class_publishes_the_exact_arm_means_and_contrast() {
+    use antecedent::analysis::discovered_transport_trial::estimate_trial_compatible_discovered_transport;
+
+    antecedent::evidence_unit!("capability", "transport.discovered_trial_compatible_estimate");
+    // The trial arms hold exactly 15 and 80 events in 100 rows each: the arm means and the
+    // contrast are those counts over 100, with no sampling interval.
+    for counts in [[15_usize, 80], [80, 15]] {
+        let ctx = ExecutionContext::for_tests(7);
+        let (report, trial) = exact_trial_fixture(7, counts, false, &ctx);
+        let result = estimate_trial_compatible_discovered_transport(
+            &report,
+            &query(),
+            &TransportEvidence::new(&trial, &trial),
+            TrialCompatibilityOptions {
+                alpha: 0.01,
+                randomization: TrialRandomization::CompletelyRandomized,
+            },
+            &ctx,
+        )
+        .unwrap();
+        let answer = result.answer();
+        assert_eq!(answer.kind, AnswerKind::Point);
+        assert_eq!(answer.levels.len(), 2);
+        assert!(answer.interval.is_none());
+        let (contrast_low, contrast_high) = answer.contrast.unwrap();
+        let [control, treatment] = counts.map(|count| count as f64 / 100.0);
+        let effect = treatment - control;
+        let published = [
+            answer.levels[0].low,
+            answer.levels[0].high,
+            answer.levels[1].low,
+            answer.levels[1].high,
+            contrast_low,
+            contrast_high,
+        ];
+        let expected = [control, control, treatment, treatment, effect, effect];
+        for (got, want) in published.into_iter().zip(expected) {
+            assert!((got - want).abs() <= 1e-12, "{published:?} vs {expected:?}");
+        }
+    }
+}
+
+#[test]
+#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+fn a_trial_confidence_set_is_the_exact_effect_or_the_declared_support_difference() {
+    use antecedent::analysis::discovered_transport_trial::{
+        TransportOutcomeSupport, TrialConfidenceSetKind, TrialLogicalBoundReason,
+        estimate_trial_compatible_transport_confidence_set,
+    };
+
+    antecedent::evidence_unit!("capability", "transport.discovered_trial_confidence_set");
+    let support = TransportOutcomeSupport { lower: -0.25, upper: 1.5 };
+    for (discover_null, effect) in [(false, 1.0), (false, -1.0), (true, 1.0)] {
+        let ctx = ExecutionContext::for_tests(11);
+        let counts = if effect > 0.0 { [0, 100] } else { [100, 0] };
+        let (report, trial) = exact_trial_fixture(11, counts, discover_null, &ctx);
+        let mut evidence = TransportEvidence::new(&trial, &trial);
+        evidence.bootstrap_replicates = 64;
+        let set = estimate_trial_compatible_transport_confidence_set(
+            &report,
+            &query(),
+            &evidence,
+            TrialCompatibilityOptions {
+                alpha: 0.01,
+                randomization: TrialRandomization::CompletelyRandomized,
+            },
+            support,
+            &ctx,
+        )
+        .unwrap();
+        let identified = set.kind() == TrialConfidenceSetKind::IdentifiedSamplingInterval;
+        let (low, high) = set.bounds();
+        // Deterministic arms identify the effect; a trial that rejects every member leaves the
+        // largest signed difference the declared support allows.
+        let (truth_low, truth_high, reason) = if discover_null {
+            (
+                support.lower - support.upper,
+                support.upper - support.lower,
+                Some(TrialLogicalBoundReason::TrialRejectsEveryMember),
+            )
+        } else {
+            (effect, effect, None)
+        };
+        assert_eq!(identified, !discover_null);
+        assert_eq!(set.logical_reason(), reason);
+        assert!((low - truth_low).abs() <= 1e-12, "{low} vs {truth_low}");
+        assert!((high - truth_high).abs() <= 1e-12, "{high} vs {truth_high}");
+    }
+}

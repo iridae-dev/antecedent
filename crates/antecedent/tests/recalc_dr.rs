@@ -109,3 +109,53 @@ fn dr_existing_score_sources_match_heterogeneous_structural_truth() {
         }
     }
 }
+
+#[test]
+fn dr_recalculation_session_publishes_the_hand_effect_decision_and_weighted_retarget() {
+    use antecedent::analysis::recalc_dr::{
+        DrEstimator, DrRequest, DrSession, execute_dr_with_receipt,
+    };
+    use antecedent::analysis::recalc_receipt::{TargetWeights, UtilitySpec};
+    use antecedent_estimate::{DmlAte, DrLearner};
+    use antecedent_learn::{LearnerSpec, LinearSpec};
+    antecedent::evidence_unit!("capability", "recalculation.doubly_robust");
+    for dr in [false, true] {
+        let outcome = LearnerSpec::Linear(LinearSpec::default());
+        let mut request = DrRequest {
+            columns: columns().into(),
+            edges: vec![(2, 0), (2, 1), (0, 1)],
+            treatment: 0,
+            outcome: 1,
+            estimator: if dr {
+                DrEstimator::Cate(DrLearner::new().with_outcome(outcome).with_folds(4))
+            } else {
+                DrEstimator::Dml(DmlAte::new().with_outcome(outcome).with_folds(4))
+            },
+            target: None,
+            utility: UtilitySpec { benefit_per_unit: 2.0, cost: 0.5 },
+        };
+        let mut session = DrSession::new();
+        let first = execute_dr_with_receipt(&mut session, &request, &ctx()).unwrap();
+        // Every (T,Z) cell is balanced and the regressions are exact: tau(Z) = 2 + Z/2 with
+        // Z = +-1 in equal halves, so the effect is 2, the score variance 1/4 over n = 160
+        // with the n/(n-1) correction, and the net benefit 2 * 2 - 0.5.
+        close(first.law.ate, 2.0);
+        close(first.law.std_error, (0.25_f64 / 159.0).sqrt());
+        close(first.decision.net_benefit, 3.5);
+        assert!(first.decision.treat);
+        // Target weights 3 on Z = 1 and 1 on Z = -1: (3 * 2.5 + 1.5) / 4 = 2.25 from the
+        // plain weighted score mean, with its own weighted sandwich variance.
+        let weights: Vec<f64> =
+            request.columns[2].1.iter().map(|z| if *z > 0.0 { 3.0 } else { 1.0 }).collect();
+        request.target = Some(TargetWeights {
+            weights: weights.clone(),
+            depends_on: vec![VariableId::from_raw(2)],
+        });
+        let weighted = execute_dr_with_receipt(&mut session, &request, &ctx()).unwrap();
+        let known = oracle(session.score_table().unwrap(), &weights);
+        close(weighted.law.ate, 2.25);
+        close(weighted.law.ate, known.0);
+        close(weighted.law.std_error, known.1);
+        close(weighted.decision.net_benefit, 2.0 * 2.25 - 0.5);
+    }
+}

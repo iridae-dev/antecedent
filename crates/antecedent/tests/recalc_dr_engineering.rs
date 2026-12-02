@@ -193,8 +193,9 @@ fn dr_cate_predictions_reuse_portable_final_model_and_validate_feature_schema() 
                 .unwrap_or_default()
                 .lines()
                 .filter(|line| {
-                    let fields = line.split('\t').collect::<Vec<_>>();
-                    matches!(fields.as_slice(), ["unit-return", _, test, "capability", owner] if *test == name && *owner == unit)
+                    // A compiled route publishes `route <binary> <test> <route> <kind> <unit> ...`.
+                    let fields = line.split('\t').take(6).collect::<Vec<_>>();
+                    matches!(fields.as_slice(), ["route", _, test, _, "capability", owner] if *test == name && *owner == unit)
                 })
                 .count(),
         )

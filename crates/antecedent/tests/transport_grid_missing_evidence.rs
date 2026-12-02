@@ -108,6 +108,7 @@ fn grid() -> PreparedStudy<TransportGridState> {
 
 #[test]
 fn the_coordinate_without_a_value_is_kept_at_its_requested_position() {
+    antecedent::evidence_unit!("capability", "transport.grid_exact");
     let ctx = ExecutionContext::for_tests(0);
     let result = grid().estimate(&ctx).unwrap();
     // Both requested coordinates are retained, in request order; none is dropped.

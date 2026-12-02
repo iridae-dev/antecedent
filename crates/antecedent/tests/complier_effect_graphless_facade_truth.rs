@@ -106,6 +106,10 @@ fn assert_published_wald(result: &StudyResult, truth: (f64, f64, f64, f64), desi
 /// in rows 2 mod 4 and always-takers (receiving in the control arm) in rows 3 mod 4.
 #[test]
 fn the_two_sided_complier_effect_publishes_the_score_delta_method_interval() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "complier_effect:bernoulli:wald_ratio_influence:pointwise_95_normal_interval"
+    );
     let m = 400;
     let assignment: Vec<bool> = (0..m).map(|i| i % 10 < 5).collect();
     let received: Vec<bool> = (0..m)
@@ -137,6 +141,10 @@ fn the_two_sided_complier_effect_publishes_the_score_delta_method_interval() {
 /// control-assigned row receives), published as the effect on the treated.
 #[test]
 fn the_one_sided_complier_effect_publishes_the_score_delta_method_interval() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "complier_effect:bernoulli_one_sided:wald_ratio_influence:pointwise_95_normal_interval"
+    );
     let m = 400;
     let assignment: Vec<bool> = (0..m).map(|i| i % 10 < 5).collect();
     let received: Vec<bool> = (0..m)
@@ -169,6 +177,10 @@ fn the_one_sided_complier_effect_publishes_the_score_delta_method_interval() {
 /// Ten rows are below the row's 300, so the result names no unit; the route decides the row.
 #[test]
 fn the_complier_posterior_follows_the_exact_dirichlet_score_laws() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "complier_effect:bernoulli:bayesian_bootstrap_wald_ratio:pointwise_95_posterior_quantiles"
+    );
     const DRAWS: usize = 200_000;
     let floats = |v: &Value| -> Vec<f64> {
         v.as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).collect()

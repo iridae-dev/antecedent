@@ -180,7 +180,9 @@ fn score_into(
             tally.skip();
             continue;
         };
-        reading.construction.unit = capability.map(|unit| format!("capability\t{unit}"));
+        if let Some(unit) = capability {
+            reading.construction.unit = Some(format!("capability\t{unit}"));
+        }
         tally.bind_validation(
             &reading.construction,
             ScopeFacts {
@@ -1029,6 +1031,10 @@ fn temporal_replicate(
     let (lower, upper) = (*fit.lower.get(coordinate.index)?, *fit.upper.get(coordinate.index)?);
     let name = fit.coordinates.get(coordinate.index)?;
     let bayesian = method == TEMPORAL_CREDIBLE;
+    let unit = result
+        .unit()
+        .filter(|_| result.support_status() == Some(antecedent::support::CellStatus::Supported))
+        .map(|unit| format!("{}\t{}", unit.kind(), unit.record_id()));
     Some(Reading {
         interval: (lower, upper),
         construction: Construction {
@@ -1045,7 +1051,7 @@ fn temporal_replicate(
             functional: format!("{}|{name}", functional_label(fit.functional.as_ref())),
             identification: "point".into(),
             reported_level: REPORTED_LEVEL,
-            unit: None,
+            unit,
         },
         rows: fit.pairs,
     })
@@ -1060,6 +1066,8 @@ fn bayesian() -> InferenceMode {
 
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 1350 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:two_arm:cluster_robust_ratio_normal_with_validation_delta:pointwise_95_normal_interval ~mean%3B%20outcome%20misclassification%20corrected%7Cexcursion_effect cov.temporal_design.randomized_trial.frequentist.temporal_design_cluster_robust_normal.l95.temporal_misclassification_frequentist_contrast_l95.v2_validation_not_applicable"]
 fn temporal_misclassification_frequentist_contrast_l95() {
     measure(
         "temporal_misclassification_frequentist_contrast_l95",
@@ -1074,6 +1082,8 @@ fn temporal_misclassification_frequentist_contrast_l95() {
 
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 1351 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:two_arm:cluster_robust_ratio_normal_with_validation_delta:pointwise_95_normal_interval ~mean%3B%20outcome%20misclassification%20corrected%7Ccontrol_mean cov.temporal_design.randomized_trial.frequentist.temporal_design_cluster_robust_normal.l95.temporal_misclassification_frequentist_control_mean_l95.v2_validation_not_applicable"]
 fn temporal_misclassification_frequentist_control_mean_l95() {
     measure(
         "temporal_misclassification_frequentist_control_mean_l95",
@@ -1088,6 +1098,8 @@ fn temporal_misclassification_frequentist_control_mean_l95() {
 
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 1352 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:two_arm:bayesian_bootstrap_with_beta_validation_draws:pointwise_95_posterior_quantiles ~mean%3B%20outcome%20misclassification%20corrected%7Cexcursion_effect cov.temporal_design.randomized_trial.bayesian.temporal_design_posterior_quantile.l95.temporal_misclassification_bayesian_contrast_l95.v2_validation_not_applicable"]
 fn temporal_misclassification_bayesian_contrast_l95() {
     measure(
         "temporal_misclassification_bayesian_contrast_l95",
@@ -1102,6 +1114,8 @@ fn temporal_misclassification_bayesian_contrast_l95() {
 
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
+#[doc = "antecedent-calibration-group 1353 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:two_arm:bayesian_bootstrap_with_beta_validation_draws:pointwise_95_posterior_quantiles ~mean%3B%20outcome%20misclassification%20corrected%7Ccontrol_mean cov.temporal_design.randomized_trial.bayesian.temporal_design_posterior_quantile.l95.temporal_misclassification_bayesian_control_mean_l95.v2_validation_not_applicable"]
 fn temporal_misclassification_bayesian_control_mean_l95() {
     measure(
         "temporal_misclassification_bayesian_control_mean_l95",

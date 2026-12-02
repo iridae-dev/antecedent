@@ -68,6 +68,7 @@ fn close(a: f64, b: f64, what: &str) {
 
 #[test]
 fn selective_recalculation_gives_the_hand_values_and_refits_only_the_hand_enumerated_stages() {
+    antecedent::evidence_unit!("capability", "recalculation.selective");
     let mut session = RecalcSession::new();
     let base = request(2.0, 2.0, 0.5);
 

@@ -145,6 +145,7 @@ fn compile_sampled(
 
 #[test]
 fn the_sampled_path_contrast_converges_to_the_enumerated_direct_effect() {
+    antecedent::evidence_unit!("capability", "transport.temporal_path_sampled");
     let case = case();
     let active = target(&case, "Y_{x1,M_{x0}}").expected_value.unwrap();
     let baseline = target(&case, "Y_{x0,M_{x0}}").expected_value.unwrap();

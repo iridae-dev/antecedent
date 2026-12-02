@@ -252,6 +252,7 @@ fn cross_fitted_policy_subsampling_compiles_its_schedule_and_independently_repla
 
 #[test]
 fn cross_fitted_policy_subsampling_matches_hand_percentiles() {
+    antecedent::evidence_unit!("capability", "estimate.observational_policy_value.subsampling");
     let mut request = graph_checked_policy_for_subsampling();
     let active: Vec<_> = request.adjustment[0].values.iter().copied().map(sigmoid).collect();
     let control = active.iter().map(|p| 1.0 - p).collect();

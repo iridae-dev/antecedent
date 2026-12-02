@@ -1628,3 +1628,197 @@ fn gam_derivative_study_route_publishes_the_exact_gradient_and_hc2_sandwich_band
         }
     }
 }
+
+// ------------------------------------------------------------------ frequentist routes
+
+/// The `draw` table as a study over the backdoor graph `z0, z1 -> t, y` and `t -> y`
+/// (variables `t, y, z0, z1` in that order) with the declared AIPW estimator.
+fn aipw_study(raw: &Raw, estimator: AipwAte) -> Study {
+    let data = TabularData::from_f64_columns([
+        ("t", raw.t.as_slice()),
+        ("y", raw.y.as_slice()),
+        ("z0", raw.z[0].as_slice()),
+        ("z1", raw.z[1].as_slice()),
+    ])
+    .unwrap();
+    let mut graph = Dag::with_variables(4);
+    for (from, to) in [(2, 0), (3, 0), (2, 1), (3, 1), (0, 1)] {
+        graph.insert_directed(DenseNodeId::from_raw(from), DenseNodeId::from_raw(to)).unwrap();
+    }
+    Study::tabular(data)
+        .graph(graph)
+        .query(AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1)))
+        .estimator(estimator)
+        .refute(RefuteSuite::None)
+        .build()
+        .unwrap()
+}
+
+/// The ridge-penalized propensity study recovers the planted effect 2 within four standard
+/// errors, and its published point is the mean of the contrast of its own cross-fitted scores.
+#[test]
+fn penalized_propensity_study_recovers_the_planted_effect_and_publishes_its_score_mean() {
+    antecedent::evidence_unit!("capability", "estimate.penalized_propensity_aipw");
+    let penalized = AipwAte {
+        propensity: PropensityNuisance::ridge_logistic(RidgeTuning::new(&[0.1, 1.0], 2).unwrap()),
+        ..AipwAte::new()
+    }
+    .with_bootstrap_replicates(0);
+    let raw = draw(400, 7);
+    let result = aipw_study(&raw, penalized).run(&ExecutionContext::for_tests(7)).unwrap();
+    let effect = result.estimate().as_effect().unwrap();
+    let table = score_table(effect);
+    let contrast: Vec<f64> =
+        table.column(0).unwrap().iter().zip(table.column(1).unwrap()).map(|(c, t)| t - c).collect();
+    let mean = contrast.iter().sum::<f64>() / contrast.len() as f64;
+    assert!((effect.ate - mean).abs() < 1e-12, "{} vs {mean}", effect.ate);
+    let se = effect.se_analytic();
+    assert!(se > 0.0 && se < 0.5, "se {se}");
+    assert!(
+        (effect.ate - 2.0).abs() < 4.0 * se,
+        "ate {} against the planted 2 (se {se})",
+        effect.ate
+    );
+}
+
+/// The two-by-two logistic standardization: with no adjustment the standardized risks are the
+/// arm proportions 0.3 and 0.6, the coefficients their log odds and the slope variance
+/// `1 / (n1 p1 q1) + 1 / (n0 p0 q0)`.
+#[test]
+fn recipe_logistic_standardization_equals_the_two_by_two_table() {
+    antecedent::evidence_unit!("capability", "estimate.recipe_logistic_standardization");
+    use antecedent::analysis::recipe_glm::{logistic_provider, logistic_standardized_effect};
+    let treatment: Vec<f64> = (0..200).map(|i| f64::from(i >= 100)).collect();
+    let response: Vec<f64> =
+        (0..200).map(|i| f64::from((i % 100) < if i < 100 { 30 } else { 60 })).collect();
+    let data =
+        TabularData::from_f64_columns([("t", &treatment[..]), ("y", &response[..])]).unwrap();
+    let provider = logistic_provider(1, "logistic").unwrap();
+    let fit = logistic_standardized_effect(
+        &data,
+        VariableId::from_raw(0),
+        VariableId::from_raw(1),
+        &[],
+        &provider,
+        &ExecutionContext::for_tests(1),
+    )
+    .unwrap();
+    let logit = |p: f64| (p / (1.0 - p)).ln();
+    let want = [
+        0.3,
+        0.6,
+        0.3,
+        logit(0.3),
+        logit(0.6) - logit(0.3),
+        1.0 / (100.0 * 0.6 * 0.4) + 1.0 / (100.0 * 0.3 * 0.7),
+    ];
+    let got = [
+        fit.effect,
+        fit.treated_mean,
+        fit.control_mean,
+        fit.coefficients[0],
+        fit.coefficients[1],
+        fit.covariance[3],
+    ];
+    for (g, w) in got.iter().zip(want) {
+        assert!((g - w).abs() < 1e-6, "{got:?} vs {want:?}");
+    }
+}
+
+/// The arm-standardized risk of a frequency table indexed `4 t + 2 z + y`:
+/// `sum_z P(z) P(y = 1 | t, z)`.
+fn standardized_risk(counts: &[u64; 8], arm: usize) -> f64 {
+    let total = counts.iter().sum::<u64>() as f64;
+    (0..2)
+        .map(|z| {
+            let z_mass = (0..2)
+                .flat_map(|t| (0..2).map(move |y| (t, y)))
+                .map(|(t, y)| counts[t * 4 + z * 2 + y])
+                .sum::<u64>() as f64
+                / total;
+            let cell = |y: usize| counts[arm * 4 + z * 2 + y] as f64;
+            z_mass * cell(1) / (cell(0) + cell(1))
+        })
+        .sum()
+}
+
+/// The finite-discrete contrast of a supplied frequency table is the arm-standardized risk
+/// difference, and over two equally weighted draws its posterior mean is their average and its
+/// equal-tailed bounds are the draws' extremes.
+#[test]
+fn finite_discrete_contrast_equals_the_arm_standardized_table() {
+    antecedent::evidence_unit!("capability", "estimate.finite_discrete_contrast");
+    const SUPPLIED: [u64; 8] = [40, 10, 12, 18, 9, 21, 15, 25];
+    const DRAW_A: [u64; 8] = [30, 12, 12, 16, 10, 20, 14, 26];
+    const DRAW_B: [u64; 8] = [28, 14, 16, 12, 12, 18, 10, 30];
+    let report = antecedent::analysis::finite_discrete_contrast(
+        SUPPLIED,
+        [(DRAW_A, 0.5), (DRAW_B, 0.5)],
+        &ExecutionContext::for_tests(1),
+    )
+    .unwrap();
+    let effect = |counts: &[u64; 8]| standardized_risk(counts, 1) - standardized_risk(counts, 0);
+    let (a, b) = (effect(&DRAW_A), effect(&DRAW_B));
+    assert!((report.plug_in_effect - effect(&SUPPLIED)).abs() < 1e-12);
+    assert!((report.posterior_mean - 0.5 * (a + b)).abs() < 1e-12);
+    assert!((report.posterior_lower - a.min(b)).abs() < 1e-12);
+    assert!((report.posterior_upper - a.max(b)).abs() < 1e-12);
+}
+
+/// Groups a = [1, 3], b = [4, 6, 5], c = [9, 7, 11, 9]: group means 2, 5, 9 and residual
+/// variance 2, so `b - a = 3` has variance 5/3, `c - a = 7` has 3/2 and `c - b = 4` has 7/6;
+/// the level covariance `[[5/3, 1], [1, 3/2]]` gives the omnibus Wald statistic 319/9 on two
+/// degrees of freedom, whose tail is `exp(-W / 2)`.
+#[test]
+fn categorical_treatment_publishes_the_group_mean_contrasts_and_omnibus() {
+    antecedent::evidence_unit!("capability", "estimate.categorical_treatment");
+    use antecedent::analysis::categorical_treatment::{
+        CategoricalSpecWire, CategoricalTreatment, CategoricalTreatmentRequest, CovarianceKindWire,
+        LevelScaleWire,
+    };
+    use antecedent::analysis::vector_treatment::AdjustmentColumnRequest;
+    let rows = [
+        ("c", 9.0),
+        ("a", 1.0),
+        ("b", 4.0),
+        ("c", 7.0),
+        ("b", 6.0),
+        ("a", 3.0),
+        ("c", 11.0),
+        ("b", 5.0),
+        ("c", 9.0),
+    ];
+    let request = CategoricalTreatmentRequest {
+        outcome: rows.iter().map(|row| row.1).collect(),
+        row_snapshot: "snap".into(),
+        adjustment: Vec::<AdjustmentColumnRequest>::new(),
+        levels: rows.iter().map(|row| row.0.to_string()).collect(),
+        spec: CategoricalSpecWire {
+            declared_levels: vec!["a".into(), "b".into(), "c".into()],
+            scale: LevelScaleWire::Unordered,
+            reference: "a".into(),
+            min_level_rows: 2,
+            pairwise: vec![("b".into(), "c".into())],
+            monotonicity: None,
+            covariance: CovarianceKindWire::ModelBased,
+        },
+    };
+    let result = CategoricalTreatment::evaluate(&request).expect("categorical").report().result;
+    let truth = [(3.0, 5.0 / 3.0), (7.0, 1.5), (4.0, 7.0 / 6.0)];
+    let reported: Vec<(f64, f64, f64)> = result
+        .level_contrasts
+        .iter()
+        .map(|c| (c.estimate, c.standard_error, c.z))
+        .chain(result.pairwise.iter().map(|c| (c.estimate, c.standard_error, c.z)))
+        .collect();
+    assert_eq!(reported.len(), 3);
+    for ((estimate, se, z), (value, variance)) in reported.into_iter().zip(truth) {
+        assert!((estimate - value).abs() < 1e-12, "estimate {estimate} vs {value}");
+        assert!((se - f64::sqrt(variance)).abs() < 1e-12, "se {se} vs {}", f64::sqrt(variance));
+        assert!((z - value / f64::sqrt(variance)).abs() < 1e-9, "z {z}");
+    }
+    let wald = 319.0 / 9.0;
+    assert!((result.omnibus.statistic - wald).abs() < 1e-9, "{}", result.omnibus.statistic);
+    assert_eq!(result.omnibus.degrees_of_freedom, 2);
+    assert!((result.omnibus.p_value / (-wald / 2.0).exp() - 1.0).abs() < 1e-9);
+}

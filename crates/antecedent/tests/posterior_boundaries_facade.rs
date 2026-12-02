@@ -94,6 +94,7 @@ fn trajectory_bootstrap_interval_matches_the_binomial_standard_error() {
 
 #[test]
 fn trajectory_bootstrap_contains_the_hand_weighted_two_period_contrasts() {
+    antecedent::evidence_unit!("capability", "estimate.trajectory_survival");
     // Four histories per regime, repeated to give a stable risk set in each resample.
     // In the active arm the first hazard is 1/4 and the second is 2/4 after weighting.
     // In the control arm the first hazard is 2/4 and the second is zero.

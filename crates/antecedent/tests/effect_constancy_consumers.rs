@@ -3,7 +3,18 @@ use antecedent::analysis::effect_constancy::{
     DependenceWire, EffectConstancy, EffectConstancyRequestWire, EffectEstimandWire, FamilyWire,
     PartitionWire,
 };
-use antecedent::analysis::effect_constancy_consumers::ConstancyConsumers;
+use antecedent::analysis::effect_constancy_consumers::{
+    ConstancyConsumers, PriorPartitionBinding, published_policy_review, published_prior_ranking,
+};
+use antecedent_contract::{QuantityRole, ScientificQuantity};
+use antecedent_core::ExecutionContext;
+use antecedent_design::decision_contract::{
+    ActionKind, DecisionAction, DecisionContract, DecisionCriterion, StructuralPolicy, UtilityExpr,
+};
+use antecedent_io::prior_bank::{
+    DesignVariableRole, DesignVariableSummary, EstimandFingerprint, PriorCatalog, PriorSourceMeta,
+    PriorSourceRef, TargetDesign,
+};
 
 fn oracle() -> serde_json::Value {
     serde_json::from_str(include_str!(
@@ -88,4 +99,130 @@ fn original_covariance_aware_contrast_replays_and_does_not_support_transport() {
             antecedent_core::reason_details::effect_constancy_consumer::ARTIFACT_INVALID
         )
     );
+}
+
+fn original_of(effects: &[f64]) -> EffectConstancy {
+    EffectConstancy::evaluate(&EffectConstancyRequestWire {
+        partitions: effects
+            .iter()
+            .enumerate()
+            .map(|(i, &effect)| PartitionWire {
+                label: format!("p{i}"),
+                coordinate: format!("region:{i}"),
+                support: "supported".into(),
+                estimand: estimand(),
+                effect,
+                standard_error: 0.5,
+            })
+            .collect(),
+        dependence: DependenceWire { kind: "independent".into(), covariance: vec![] },
+        family: FamilyWire { kind: "all_pairs".into(), reference: None },
+        alpha: 0.05,
+    })
+    .unwrap()
+}
+
+fn effect_quantity() -> ScientificQuantity {
+    ScientificQuantity {
+        variable_id: "y_effect".into(),
+        variable_name: "Y effect".into(),
+        role: QuantityRole::Outcome,
+        units: "outcome_units".into(),
+        population_id: "all_observed_h2".into(),
+        regime_id: "treat_vs_control".into(),
+        horizon: 0,
+        functional_id: "ate_difference".into(),
+        conditioning: vec![],
+        transform_id: "identity".into(),
+    }
+}
+
+fn affine_contract() -> DecisionContract {
+    DecisionContract {
+        actions: vec![
+            DecisionAction {
+                id: "baseline".into(),
+                kind: ActionKind::Regime,
+                inputs: vec![effect_quantity()],
+                utility: UtilityExpr::product(UtilityExpr::Const(0.0), UtilityExpr::Input(0)),
+            },
+            DecisionAction {
+                id: "treat".into(),
+                kind: ActionKind::Intervention,
+                inputs: vec![effect_quantity()],
+                utility: UtilityExpr::Input(0),
+            },
+        ],
+        utility_units: "outcome_units".into(),
+        criterion: DecisionCriterion::PosteriorExpectedUtility,
+        constraints: vec![],
+        target_population: "all_observed_h2".into(),
+        horizon: 0,
+        structural_policy: StructuralPolicy::ReportOnly,
+    }
+}
+
+/// Target partition effect 2.1: a source at 2.0 scores -0.1, a source at 1.0 scores -1.1 and
+/// the incompatible source is not ranked. Baseline utility is 0 and treatment utility the
+/// partition effect, so effects -1 and 2 share no leader, equal effects 0 share both, and
+/// effects 1 and 2 share treatment; the partition values are the effects themselves.
+#[test]
+fn published_source_scores_and_policy_leaders_equal_the_hand_values() {
+    antecedent::evidence_unit!("capability", "temporal.effect_constancy_consumers");
+    let ctx = ExecutionContext::for_tests(3);
+    let fingerprint = EstimandFingerprint::new("ate", "A", "Y");
+    let sources = ["far", "near", "wrong"].map(|id| {
+        let mut meta = PriorSourceMeta::new(
+            id,
+            if id == "wrong" {
+                EstimandFingerprint::new("ate", "A", "Z")
+            } else {
+                fingerprint.clone()
+            },
+            "nonparametrically_identified",
+        );
+        meta.design = vec![
+            DesignVariableSummary::new("A", DesignVariableRole::Treatment),
+            DesignVariableSummary::new(
+                if id == "wrong" { "Z" } else { "Y" },
+                DesignVariableRole::Outcome,
+            ),
+        ];
+        PriorSourceRef::from_meta(meta)
+    });
+    let bank = PriorCatalog::from_sources(sources.into());
+    let target = TargetDesign::new(fingerprint, Vec::<String>::new());
+    let bindings = vec![
+        PriorPartitionBinding { artifact_id: "far".into(), partition: "p0".into() },
+        PriorPartitionBinding { artifact_id: "near".into(), partition: "p1".into() },
+        PriorPartitionBinding { artifact_id: "wrong".into(), partition: "p2".into() },
+    ];
+    let original = original_of(&[1.0, 2.0, 2.1]);
+    let ranking =
+        published_prior_ranking(&consumer(&original), &bank, &target, "p2", &bindings, &ctx)
+            .unwrap();
+    let by_id: std::collections::BTreeMap<_, _> = ranking.scores.iter().cloned().collect();
+    let ranked: Vec<(&str, f64)> =
+        ranking.ranked.iter().map(|r| (r.artifact_id(), by_id[r.artifact_id()])).collect();
+    assert_eq!(ranked.len(), 2, "the incompatible source is not ranked");
+    assert_eq!(ranked[0].0, "near");
+    assert!((ranked[0].1 + 0.1).abs() < 1e-12, "{ranked:?}");
+    assert_eq!(ranked[1].0, "far");
+    assert!((ranked[1].1 + 1.1).abs() < 1e-12, "{ranked:?}");
+
+    let review = |effects: &[f64]| {
+        published_policy_review(
+            &consumer(&original_of(effects)),
+            &affine_contract(),
+            &effect_quantity(),
+            &ctx,
+        )
+        .unwrap()
+    };
+    let disagreement = review(&[-1.0, 2.0]);
+    assert!((disagreement.partitions[0].result.actions[1].value + 1.0).abs() < 1e-12);
+    assert!((disagreement.partitions[1].result.actions[1].value - 2.0).abs() < 1e-12);
+    assert!(disagreement.common_leaders.is_empty());
+    assert_eq!(review(&[0.0, 0.0]).common_leaders, ["baseline", "treat"]);
+    assert_eq!(review(&[1.0, 2.0]).common_leaders, ["treat"]);
 }

@@ -106,12 +106,18 @@ fn prepare_frontdoor(cards: &[usize]) -> PreparedCounterfactualId {
 
 #[test]
 fn prepare_once_and_evaluate_every_law_against_the_enumerated_truth() {
+    antecedent::evidence_unit!("capability", "counterfactual.admg_exact_evaluation");
     let cards = [2, 3, 2];
     let prepared = prepare_frontdoor(&cards);
     let derivation = prepared.derivation().clone();
     for seed in [1, 2, 3] {
         let scm = frontdoor_scm(seed, &cards);
-        let effect = prepared.evaluate(&exact(&cards, scm.observational(), "s"), &ctx()).unwrap();
+        // The compiled CounterfactualIdEvaluation route, the unit this test asserts about.
+        let effect = prepared
+            .compile_evaluation(exact(&cards, scm.observational(), "s"), &ctx())
+            .unwrap()
+            .execute(&ctx())
+            .unwrap();
         // Refresh keeps the derivation: no re-identification.
         assert_eq!(effect.derivation(), &derivation);
         let truths = scm.ett_numerators(0, 1, 0, 2);

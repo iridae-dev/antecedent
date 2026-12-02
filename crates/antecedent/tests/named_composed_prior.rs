@@ -120,6 +120,7 @@ fn effect_mean(
 
 #[test]
 fn a_named_prior_maps_by_name_onto_the_design_and_equals_the_positional_prior() {
+    antecedent::evidence_unit!("capability", "prior.composed_named_coordinates");
     // Design order: intercept, coef_t, coef_z.
     let positional = effect_mean(
         vec![

@@ -151,6 +151,7 @@ fn agrees(actual: [f64; 5], truth: [f64; 5]) -> bool {
 
 #[test]
 fn complementary_mz_point_matches_the_enumerated_target_arms_and_contrast() {
+    antecedent::evidence_unit!("capability", "transport.mz_exact_point");
     let probabilities = [0.28, 0.32, 0.51, 0.38, 0.35, 0.74, 0.48];
     let truth = target_readouts(probabilities);
     let model = target_for(probabilities);
@@ -189,6 +190,7 @@ fn complementary_mz_point_matches_the_enumerated_target_arms_and_contrast() {
 
 #[test]
 fn complementary_counted_mz_point_matches_the_planted_rational_law() {
+    antecedent::evidence_unit!("capability", "transport.mz_empirical");
     let probabilities = [0.5, 0.25, 0.5, 0.5, 0.5, 0.75, 0.5];
     let ctx = ExecutionContext::for_tests(812);
     let (prepared, _) = prepare(target_for(probabilities), Some(512.0), &ctx);
@@ -211,6 +213,7 @@ fn complementary_counted_mz_point_matches_the_planted_rational_law() {
 
 #[test]
 fn degenerate_counted_mz_outcomes_have_exact_joint_bootstrap_endpoints() {
+    antecedent::evidence_unit!("capability", "transport.mz_empirical");
     let probabilities = [0.5, 0.25, 0.0, 0.5, 0.5, 0.75, 0.0];
     let ctx = ExecutionContext::for_tests(813);
     let (prepared, _) = prepare(target_for(probabilities), Some(512.0), &ctx);

@@ -58,8 +58,7 @@ impl super::super::Study {
         ctx: &ExecutionContext,
     ) -> Result<antecedent_estimate::ScoreTable, CausalError> {
         let CellAipwTarget { treatments, outcome } = *target;
-        let est =
-            antecedent_estimate::CellSaturatedAipw::new().with_fold_seed(ctx.rng.master_seed());
+        let est = cell_estimator(ctx);
         let continuous = None;
         // Folds are deliberately not shared here: `fit_scores_with_assignment` leaves
         // them unset so the cell path draws its own cell-stratified
@@ -109,25 +108,19 @@ impl super::super::Study {
                 fold_ids: fold_ids.as_deref(),
                 design: design.as_deref(),
             };
-            // A table that carries observation weights is fitted for the weighted population.
-            if data.storage().weights().is_some() {
-                est.fit_scores_sampling_weighted(data, &spec, shared)
-                    .map(|(table, _)| table)
-                    .map_err(CausalError::from)?
-            } else {
-                est.fit_scores_with_assignment(data, &spec, shared).map_err(CausalError::from)?
-            }
+            fit_cell_scores(&est, data, &spec, shared)?
         };
         Ok(table)
     }
 
-    /// Refuse the options of a joint-cell study that the weighted or dependence-aware
+    /// Refuse the option of a joint-cell study that the weighted or dependence-aware
     /// construction does not read.
     ///
-    /// The quantile inversion, the refutation suite and a bootstrap resample the rows as
-    /// independent and unweighted, so under sampling weights or a declared dependence each
-    /// would publish a number for another population or another sampling design.
-    fn refuse_cell_aipw_unread_options(&self, query: &ResponseQuery) -> Result<(), CausalError> {
+    /// The quantile inversion reads the rows as independent and unweighted, so under sampling
+    /// weights or a declared dependence it would publish a number for another population or
+    /// another sampling design. The refutation suite re-estimates through the weighted,
+    /// dependence-aware construction ([`WeightedCellRefit`]).
+    fn refuse_cell_aipw_unread_options(query: &ResponseQuery) -> Result<(), CausalError> {
         if query.outcome_functional.quantile_level().is_some() {
             return Err(crate::unsupported_reason!(
                 "option_not_applicable",
@@ -135,14 +128,6 @@ impl super::super::Study {
                  grid, so sampling weights or a declared cluster or serial dependence would be \
                  silently ignored by it. Next attempt: ask for the mean or an exceedance \
                  probability, which read the weights and the dependence, or drop them"
-            ));
-        }
-        if !matches!(self.settings.refute, RefuteSuite::None) {
-            return Err(crate::unsupported_reason!(
-                "option_not_applicable",
-                "the refutation suite of the joint cell reads unweighted independent rows, so \
-                 sampling weights or a declared cluster or serial dependence would be silently \
-                 ignored by it. Next attempt: run the study with RefuteSuite::None"
             ));
         }
         Ok(())
@@ -321,7 +306,7 @@ impl super::super::Study {
         let declared_reading =
             data.storage().weights().is_some() || self.declared.score_dependence.is_some();
         if declared_reading {
-            self.refuse_cell_aipw_unread_options(query)?;
+            Self::refuse_cell_aipw_unread_options(query)?;
         }
         let table =
             self.cell_aipw_score_table(data, query, &target, &estimand, precomputed_table, ctx)?;
@@ -358,7 +343,7 @@ impl super::super::Study {
         } else {
             None
         })
-        .with_sampling_weights(reading.record)
+        .with_sampling_weights(reading.record.clone())
         .with_exceedance_cdf(cdf)
         .with_joint_covariance(Some(summary.covariance))
         .with_monotone_rearranged(monotone_rearranged);
@@ -370,7 +355,20 @@ impl super::super::Study {
             diagnostics.push(identify_cached_diagnostic());
         }
         let ate_query = AverageEffectQuery::binary_ate(treatment, outcome);
-        let refute_estimate = cell_contrast_for_refute(&estimate, requested_arm);
+        // Under sampling weights or a declared dependence the refuted contrast is the weighted,
+        // dependence-aware requested-cell-minus-control contrast the refits re-estimate.
+        let refute_estimate = if declared_reading {
+            let table = estimate.scores.table.as_ref().ok_or_else(|| CausalError::Compile {
+                message: "the joint cell published no score table".into(),
+            })?;
+            let contrast = weighted_cell_contrast(table, &reading, requested_arm)?;
+            let mut out = estimate.clone();
+            out.ate = contrast.value;
+            out.uncertainty.analytic.se = contrast.se;
+            out
+        } else {
+            cell_contrast_for_refute(&estimate, requested_arm)
+        };
         if !matches!(self.settings.refute, RefuteSuite::None) && refute_estimate.ate != estimate.ate
         {
             diagnostics.push(Diagnostic::new(
@@ -381,7 +379,7 @@ impl super::super::Study {
             ));
         }
         let mut refute_ws = EstimationWorkspace::default();
-        let (refutations, refute_diags) = RefutationRun {
+        let refutation = RefutationRun {
             data,
             estimand: &estimand,
             query: &ate_query,
@@ -390,8 +388,19 @@ impl super::super::Study {
             estimator: "cell.aipw",
             custom: &self.declared.custom_validators,
             temporal: None,
-        }
-        .reports(&mut refute_ws, None, ctx)?;
+        };
+        let (refutations, refute_diags) = if declared_reading {
+            let refit = WeightedCellRefit {
+                study: self,
+                query,
+                target,
+                estimand: &estimand,
+                requested_arm,
+            };
+            refutation.reports_discrete_refit(&refit, &mut refute_ws, ctx)?
+        } else {
+            refutation.reports(&mut refute_ws, None, ctx)?
+        };
         diagnostics.extend(refute_diags);
         Ok(self.finish_identified_execute(
             IdentifiedExecuteFinish::new(
@@ -412,6 +421,124 @@ impl super::super::Study {
                 bootstrap_replicates_requested: Some(None),
                 ..Default::default()
             }),
+        ))
+    }
+}
+
+/// The cross-fit cell-saturated AIPW of a joint-cell study, seeded by the run.
+fn cell_estimator(ctx: &ExecutionContext) -> antecedent_estimate::CellSaturatedAipw {
+    antecedent_estimate::CellSaturatedAipw::new().with_fold_seed(ctx.rng.master_seed())
+}
+
+/// The cell score table of `data`; a table that carries observation weights is fitted for the
+/// weighted population.
+fn fit_cell_scores(
+    est: &antecedent_estimate::CellSaturatedAipw,
+    data: &TabularData,
+    spec: &antecedent_estimate::CellScoreSpec<'_>,
+    shared: antecedent_estimate::SharedCellInputs<'_>,
+) -> Result<antecedent_estimate::ScoreTable, CausalError> {
+    if data.storage().weights().is_some() {
+        est.fit_scores_sampling_weighted(data, spec, shared)
+            .map(|(table, _)| table)
+            .map_err(CausalError::from)
+    } else {
+        est.fit_scores_with_assignment(data, spec, shared).map_err(CausalError::from)
+    }
+}
+
+/// The requested cell minus the all-zero control cell, with the variance of the weighted,
+/// dependence-aware summary the reported interval is built from.
+fn weighted_cell_contrast(
+    table: &antecedent_estimate::ScoreTable,
+    reading: &CellAipwReading,
+    requested_arm: u32,
+) -> Result<antecedent_estimate::LinearContrast, CausalError> {
+    let coefficients =
+        antecedent_estimate::cell_aipw::cell_minus_control_coefficients(table, requested_arm)?;
+    let summary = table.summarize_with(reading.weights.as_deref(), reading.dependence.as_ref())?;
+    Ok(table.linear_contrast(&summary, &coefficients)?)
+}
+
+/// The joint cell's contrast re-estimated on a perturbed table under the study's sampling
+/// weights and declared dependence.
+///
+/// The placebo, random-common-cause, dummy-outcome, data-subset and simulated-confounder
+/// refuters perturb the analysed table and re-estimate the effect. Here the re-estimate is the
+/// same weighted cross-fit cell AIPW as the published one: the weights are per row of the
+/// table, so they travel unchanged with a perturbed column and a row subset keeps its rows'
+/// weights; the declared clusters or serial lag are restricted to the rows each refit analyses;
+/// an added common cause joins the adjustment set. A perturbation that moves a treatment off its
+/// binary levels has no treatment cell to re-estimate and is reported as not applicable.
+struct WeightedCellRefit<'a> {
+    study: &'a super::super::Study,
+    query: &'a ResponseQuery,
+    target: CellAipwTarget<'a>,
+    estimand: &'a IdentifiedEstimand,
+    requested_arm: u32,
+}
+
+impl std::fmt::Debug for WeightedCellRefit<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("WeightedCellRefit")
+            .field("treatments", &self.target.treatments)
+            .field("outcome", &self.target.outcome)
+            .field("requested_arm", &self.requested_arm)
+            .finish_non_exhaustive()
+    }
+}
+
+impl antecedent_validate::common::EffectRefit for WeightedCellRefit<'_> {
+    #[allow(clippy::float_cmp, reason = "binary treatment levels are detected by exact comparison")]
+    fn refit(
+        &self,
+        data: &TabularData,
+        extra_contemporaneous: &[VariableId],
+        ctx: &ExecutionContext,
+    ) -> Result<EffectEstimate, antecedent_validate::ValidationError> {
+        let failed = |error: CausalError| {
+            antecedent_validate::ValidationError::estimation_msg(error.to_string())
+        };
+        for &treatment in self.target.treatments {
+            let binary = antecedent_data::TableView::float64_values(data, treatment)
+                .map_err(antecedent_validate::ValidationError::from)?
+                .iter()
+                .all(|value| !value.is_finite() || *value == 0.0 || *value == 1.0);
+            if !binary {
+                return Err(antecedent_validate::ValidationError::NotApplicable {
+                    message: "the joint cell re-estimates binary treatment cells; this \
+                              perturbation moves a treatment off its 0/1 levels",
+                });
+            }
+        }
+        let mut estimand = self.estimand.clone();
+        if !extra_contemporaneous.is_empty() {
+            let mut adjustment: Vec<VariableId> = estimand.adjustment_set.to_vec();
+            for id in extra_contemporaneous.iter().copied() {
+                if !adjustment.contains(&id) {
+                    adjustment.push(id);
+                }
+            }
+            estimand.adjustment_set = Arc::from(adjustment);
+        }
+        let spec = antecedent_estimate::CellScoreSpec {
+            treatments: self.target.treatments,
+            outcome: self.target.outcome,
+            adjustment: &estimand.adjustment_set,
+            functional: &self.query.outcome_functional,
+            continuous: None,
+        };
+        let shared = antecedent_estimate::SharedCellInputs { fold_ids: None, design: None };
+        let table = fit_cell_scores(&cell_estimator(ctx), data, &spec, shared).map_err(failed)?;
+        let reading =
+            self.study.cell_aipw_reading(data, &table, &self.target, &estimand).map_err(failed)?;
+        let contrast =
+            weighted_cell_contrast(&table, &reading, self.requested_arm).map_err(failed)?;
+        Ok(EffectEstimate::new(
+            contrast.value,
+            contrast.se,
+            antecedent_core::AssumptionSet::new(),
+            OverlapPolicy::RequireDiagnostics { clip: Some(0.01), trim: None },
         ))
     }
 }

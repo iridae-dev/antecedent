@@ -3523,6 +3523,10 @@ mod tests {
 
     #[test]
     fn stratified_clusters_are_kept_complete_and_replayed() {
+        crate::evidence_unit!(
+            "capability",
+            "composition.sampling_assumption_union.stratified_cluster"
+        );
         let ctx = ExecutionContext::for_tests(43);
         let mut original = draft(0.0);
         original.sources[0].values = (0..40).map(|row| (f64::from(row) / 40.0).to_bits()).collect();
@@ -3583,6 +3587,7 @@ mod tests {
 
     #[test]
     fn resampled_panels_keep_one_source_panel_and_consecutive_blocks() {
+        crate::evidence_unit!("capability", "composition.sampling_assumption_union.panel_block");
         let ctx = ExecutionContext::for_tests(53);
         let mut original = draft(0.0);
         original.sources[0].values = (0..200).map(|i| (f64::from(i) / 200.0).to_bits()).collect();
@@ -3647,6 +3652,10 @@ mod tests {
 
     #[test]
     fn stratified_moving_blocks_stay_within_interleaved_series_and_replay() {
+        crate::evidence_unit!(
+            "capability",
+            "composition.sampling_assumption_union.stratified_moving_block"
+        );
         let ctx = ExecutionContext::for_tests(47);
         let mut original = draft(0.0);
         original.sources[0].values = (0..40).map(|i| (f64::from(i) / 40.0).to_bits()).collect();

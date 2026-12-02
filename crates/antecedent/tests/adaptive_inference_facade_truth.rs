@@ -1091,6 +1091,7 @@ fn autoregressive_report(measurements: u32, rho: f64, summary: UnitSummary) -> f
 
 #[test]
 fn the_published_autoregressive_variances_match_the_hand_summed_matrix_and_gls_form() {
+    antecedent::evidence_unit!("capability", "adaptive_inference.procedure_repeated_measures");
     // m = 3, rho = 0.5: the correlation matrix sums to 3 + 2 (2 * 0.5 + 0.25) = 5.5, so the
     // mean has variance 5.5 / 9.
     let mean = autoregressive_report(3, 0.5, UnitSummary::Mean);

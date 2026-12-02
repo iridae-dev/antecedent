@@ -49,6 +49,7 @@ mod compiled_programs {
 
     #[test]
     fn one_hot_marks_reproduce_the_directly_summed_catalog_likelihood() {
+        antecedent::evidence_unit!("capability", "forecast.marked_event_process");
         let ctx = ExecutionContext::for_tests(0);
         let expected = direct_log_likelihood();
         let one_hot = |k: usize| MarkPrototype {
@@ -147,6 +148,7 @@ mod compiled_programs {
 
     #[test]
     fn compiled_offspring_match_the_closed_forms() {
+        antecedent::evidence_unit!("capability", "forecast.hawkes_excitation");
         let ctx = ExecutionContext::for_tests(0);
         let (alpha, beta, horizon) = (0.4_f64, 1.0_f64, 2.0_f64);
         let univariate =

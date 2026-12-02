@@ -106,6 +106,7 @@ fn dag(edges: &[(usize, usize)]) -> Dag {
 
 #[test]
 fn the_pooled_accepted_posterior_is_the_engine_mixture_with_its_provenance() {
+    antecedent::evidence_unit!("capability", "discovery.pooled_imputation_posterior");
     let tables = tables();
     let spec = DiscoverySpec::exact_dag_posterior(params());
     let accepted = spec
@@ -115,6 +116,37 @@ fn the_pooled_accepted_posterior_is_the_engine_mixture_with_its_provenance() {
         discover_pooled_exact_dag_posterior(&tables, &variables(), &params(), &ctx()).unwrap();
     assert_eq!(accepted.posterior().atoms().as_ref(), engine.atoms().as_ref());
     assert_eq!(accepted.posterior().weights().as_ref(), engine.weights().as_ref());
+    // Independent of the pooling code: the mass of each pooled graph is the hand-computed mean
+    // of its masses in the per-table exact posteriors (zero where a table does not carry it).
+    let singles: Vec<_> = tables
+        .iter()
+        .map(|table| {
+            antecedent::discovery::discover_exact_dag_posterior(
+                table,
+                &variables(),
+                &params(),
+                &ctx(),
+            )
+            .unwrap()
+        })
+        .collect();
+    for (atom, weight) in
+        accepted.posterior().atoms().iter().zip(accepted.posterior().weights().iter())
+    {
+        let mean = singles
+            .iter()
+            .map(|single| {
+                single
+                    .atoms()
+                    .iter()
+                    .zip(single.weights().iter())
+                    .find(|(candidate, _)| *candidate == atom)
+                    .map_or(0.0, |(_, w)| *w)
+            })
+            .sum::<f64>()
+            / TABLES as f64;
+        assert!((weight - mean).abs() < 1e-12, "{weight} vs {mean}");
+    }
 
     let provenance = accepted.provenance();
     assert_eq!(&*provenance.method, "exact_dag_posterior");
@@ -211,6 +243,7 @@ fn concordant() -> ExternalPriorSource {
 
 #[test]
 fn the_study_selection_equals_the_selection_run_by_hand_on_the_same_design() {
+    antecedent::evidence_unit!("capability", "prior.outcome_alpha_selection");
     let data = table(77);
     let resolved = selection(vec![concordant()]).resolve(&data, v(2)).unwrap();
 

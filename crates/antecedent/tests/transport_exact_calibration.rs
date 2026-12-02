@@ -98,3 +98,36 @@ fn exact_transport_binary_law_accuracy() {
     }
     tally.assert_performance("complete_target_mass_absolute_error_at_most_1e-12");
 }
+
+#[test]
+#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+fn the_exact_transport_publishes_the_analytic_target_law() {
+    antecedent::evidence_unit!("capability", "transport.exact_law");
+    // Y_x = [U < p_x] with U uniform and equal mechanisms in both populations, so the target
+    // law at do(X = x) is (1 - p_x, p_x) by hand.
+    let ctx = ExecutionContext::for_tests(0);
+    let expected = [0.3_f64, 0.8].map(|p| [1.0 - p, p]);
+    let (diagram, functional) = binary_transport::identify().expect("invariant binary law");
+    for (arm, x) in [0, 1].into_iter().enumerate() {
+        let plan = binary_transport::prepare(
+            functional.clone(),
+            diagram.clone(),
+            "synthetic",
+            expected[0],
+            expected[1],
+            x,
+        )
+        .expect("the exact transport prepares");
+        let result = plan.estimate_retained(&ctx).expect("the exact transport estimates");
+        let distribution = result.distribution();
+        assert_eq!(distribution.outcomes.as_ref(), &[VariableId::from_raw(1)]);
+        assert_eq!(distribution.probabilities.len(), 2);
+        for (state, (atom, mass)) in
+            distribution.atoms.iter().zip(distribution.probabilities.iter()).enumerate()
+        {
+            assert_eq!(atom.as_ref(), &[Value::Int64(i64::try_from(state).unwrap())]);
+            assert!((mass - expected[arm][state]).abs() <= 1e-12, "{mass} vs {expected:?}");
+        }
+        assert_eq!(result.publication_unit(), Some("transport.exact_law"));
+    }
+}

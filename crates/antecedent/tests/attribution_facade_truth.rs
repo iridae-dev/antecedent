@@ -95,6 +95,7 @@ fn bh(p: &[f64]) -> Vec<f64> {
 
 #[test]
 fn mechanism_change_detection_statistics_and_family_correction_match_the_reference() {
+    antecedent::evidence_unit!("capability", "attribution.mechanism_change_detection");
     on_large_stack(|| {
         let reference: Json = serde_json::from_str(include_str!(
             "../../antecedent-attribution/tests/oracle_data/mechanism_change_detection_reference.json"
@@ -279,6 +280,7 @@ fn unit_contributions(
 
 #[test]
 fn unit_change_contributions_are_slope_times_deviation_from_the_parent_mean() {
+    antecedent::evidence_unit!("capability", "attribution.unit_change");
     on_large_stack(|| {
         let n = 12usize;
         let x1: Vec<f64> = (0..n).map(|i| (i as f64 * 0.7).sin() * 3.0 + 10.0).collect();
@@ -326,6 +328,7 @@ fn unit_change_contributions_are_slope_times_deviation_from_the_parent_mean() {
 
 #[test]
 fn unit_change_interacting_parents_receive_the_permutation_average_marginal_contribution() {
+    antecedent::evidence_unit!("capability", "attribution.unit_change");
     on_large_stack(|| {
         let n = 9usize;
         let x: Vec<Vec<f64>> = (0..3)

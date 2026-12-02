@@ -9,12 +9,18 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use antecedent::analysis::provider_callbacks::{
+    CallbackConnectionError, CallbackContext, CallbackResume, consume_callback_result,
+    export_callback_result,
+};
+use antecedent::analysis::provider_callbacks::{
     CallbackDeclaration, CallbackDependency, CallbackExecutionPolicy, CallbackFailure,
     CallbackKind, CallbackOperation, CallbackOutput, CallbackQuery, CallbackRequest,
     CallbackSession, CallbackTrust, DependencyDeclaration, DependencyKind, FnCallback,
     ProviderCallback, ReplayContract, ValidatedOutput,
 };
-use antecedent_contract::interface_contract::{EvidenceBasis, SupportDomain};
+use antecedent_contract::interface_contract::{
+    ConsumedPort, ContractOperation, EvidenceBasis, InterfaceContract, SupportDomain,
+};
 use antecedent_contract::{
     DistributionMeaning, ProviderObjectIdentity, QuantityRole, ScientificQuantity,
 };
@@ -119,6 +125,7 @@ fn run(
 
 #[test]
 fn a_posterior_update_matches_the_conjugate_normal_posterior() {
+    antecedent::evidence_unit!("capability", "provider_callback.law_posterior_protocol");
     // Prior N(0, 4), noise variance 1, observation y = 2:
     // precision = 1/4 + 1 = 1.25, posterior mean = 2 / 1.25 = 1.6, variance = 0.8.
     let mut declaration = seeded();
@@ -218,3 +225,186 @@ fn a_posterior_update_matches_the_conjugate_normal_posterior() {
 // -- portable results and fresh-process resume -------------------------------------------------------
 
 // -- the predictive assessment consumes a callback law as a provider law ----------------------------
+
+// -- replay, consumers and portable results -------------------------------------------------------
+
+/// A callback answering the mean `mu` (and, from its seeded stream, normal draws around it).
+fn reference_provider(
+    version: &str,
+    mu: f64,
+    calls: std::rc::Rc<std::cell::Cell<u64>>,
+) -> FnCallback<
+    impl FnMut(&CallbackQuery, &mut CallbackContext<'_>) -> Result<CallbackOutput, CallbackFailure>,
+> {
+    FnCallback::new(identity(version), move |query, ctx| {
+        calls.set(calls.get() + 1);
+        match query {
+            CallbackQuery::Mean => Ok(CallbackOutput::Mean { value: mu }),
+            CallbackQuery::Sample { draws } => {
+                let rng = ctx.rng.as_mut().expect("a seeded callback receives a stream");
+                let mut out = Vec::new();
+                for _ in 0..*draws {
+                    let (u1, u2) = (1.0 - rng.next_f64(), rng.next_f64());
+                    out.push(
+                        mu + 1.5
+                            * (-2.0 * u1.ln()).sqrt()
+                            * (2.0 * std::f64::consts::PI * u2).cos(),
+                    );
+                }
+                Ok(CallbackOutput::Sample { draws: out })
+            }
+            _ => Err(CallbackFailure::new("only the mean and the draws are implemented")),
+        }
+    })
+}
+
+fn pure_mean() -> CallbackDeclaration {
+    let mut declaration = declaration(ReplayContract::DeterministicPure);
+    declaration.operations = [CallbackOperation::Mean].into_iter().collect();
+    declaration
+}
+
+/// A deterministic pure callback is invoked once: the second identical request is answered from
+/// the retained result with no invocation, and both carry the hand value `mu = 2`.
+#[test]
+fn a_deterministic_pure_callback_is_reused_without_invoking_the_provider() {
+    antecedent::evidence_unit!("capability", "provider_callback.replay_policy");
+    let calls = std::rc::Rc::new(std::cell::Cell::new(0));
+    let mut provider = reference_provider("1.0", 2.0, std::rc::Rc::clone(&calls));
+    let declaration = pure_mean();
+    let mut session = CallbackSession::new();
+    let request = CallbackRequest::new(CallbackQuery::Mean, 0);
+    let first = run(&mut session, &mut provider, &declaration, &request).expect("first");
+    assert!(!first.reused);
+    assert_eq!(first.invocations, 1);
+    assert_eq!(values_of(&first), vec![2.0]);
+    let second = run(&mut session, &mut provider, &declaration, &request).expect("second");
+    assert!(second.reused);
+    assert_eq!(second.invocations, 0);
+    assert_eq!(calls.get(), 1, "a replay does not invoke the provider");
+    assert_eq!(values_of(&second), vec![2.0]);
+}
+
+fn consumer_of(population: &str) -> InterfaceContract {
+    InterfaceContract {
+        component: "transport_source".into(),
+        produces: vec![],
+        consumes: vec![
+            ConsumedPort::new(
+                "source_law",
+                quantity(population, "do(a=1)"),
+                "estimand:outcome_law",
+                SupportDomain::Real,
+                [ContractOperation::Draws],
+            )
+            .with_uncertainty(DistributionMeaning::InterventionalPredictive),
+        ],
+    }
+}
+
+/// A consumer of the callback's law connects when its population and regime are the declared
+/// ones: the provider then runs and delivers the eight requested draws; a consumer that needs
+/// another population is refused with the population mismatch before the provider runs.
+#[test]
+fn a_callback_output_connects_to_a_consumer_only_for_the_declared_population() {
+    antecedent::evidence_unit!("capability", "provider_callback.consumers");
+    let calls = std::rc::Rc::new(std::cell::Cell::new(0));
+    let mut provider = reference_provider("1.0", 2.0, std::rc::Rc::clone(&calls));
+    let declaration = seeded();
+    let mut session = CallbackSession::new();
+    let request = CallbackRequest::new(CallbackQuery::Sample { draws: 8 }, 1);
+    let (connection, execution) = session
+        .execute_for_consumer(
+            &mut provider,
+            &declaration,
+            &consumer_of("trial"),
+            "source_law",
+            &request,
+            &no_inputs(),
+            &CallbackExecutionPolicy::default(),
+            &ctx(),
+        )
+        .expect("connected and executed");
+    assert_eq!(connection.consumed_port, "source_law");
+    assert_eq!(execution.invocations, 1);
+    assert_eq!(execution.output.output().value_count(), 8);
+    let before = calls.get();
+    let error = session
+        .execute_for_consumer(
+            &mut provider,
+            &declaration,
+            &consumer_of("target"),
+            "source_law",
+            &request,
+            &no_inputs(),
+            &CallbackExecutionPolicy::default(),
+            &ctx(),
+        )
+        .expect_err("the population differs");
+    let CallbackConnectionError::Connection(refusals) = error else {
+        panic!("the connection is refused before execution");
+    };
+    assert!(
+        refusals.iter().any(|r| r.detail
+            == antecedent_core::reason_details::interface_contract::POPULATION_MISMATCH)
+    );
+    assert!(
+        refusals.iter().all(
+            |r| r.code == antecedent_core::reason_code!("interface_contract_quantity_mismatch")
+        )
+    );
+    assert_eq!(calls.get(), before, "the provider never ran");
+}
+
+/// A result exported from one session and resumed in a fresh one with a compatible provider is
+/// answered from the portable payload (the hand value 2, no invocation); a provider that is not
+/// the declared object is refused, never substituted.
+#[test]
+fn an_exported_callback_result_resumes_by_reuse_with_the_compatible_provider_only() {
+    antecedent::evidence_unit!("capability", "provider_callback.portable_result");
+    let calls = std::rc::Rc::new(std::cell::Cell::new(0));
+    let mut provider = reference_provider("1.0", 2.0, std::rc::Rc::clone(&calls));
+    let declaration = pure_mean();
+    let request = CallbackRequest::new(CallbackQuery::Mean, 0);
+    let mut producer = CallbackSession::new();
+    let produced = run(&mut producer, &mut provider, &declaration, &request).expect("produced");
+    assert_eq!(values_of(&produced), vec![2.0]);
+    let bytes = export_callback_result(&producer.history()[0], "result-1").expect("export");
+    let identity_hex =
+        consume_callback_result(&bytes, None).expect("consumes").identity().to_owned();
+
+    let counter = std::rc::Rc::new(std::cell::Cell::new(0));
+    let mut compatible = reference_provider("1.0", 2.0, std::rc::Rc::clone(&counter));
+    let mut fresh = CallbackSession::new();
+    let CallbackResume::Answered(answer) = fresh
+        .resume(
+            &bytes,
+            Some(&identity_hex),
+            Some(&mut compatible),
+            &no_inputs(),
+            &CallbackExecutionPolicy::default(),
+            &ctx(),
+        )
+        .expect("resume")
+    else {
+        panic!("a compatible provider answers");
+    };
+    assert!(answer.reused);
+    assert_eq!(counter.get(), 0, "the portable payload answers; the provider does not run");
+    assert_eq!(values_of(&answer), vec![2.0]);
+
+    let mut replaced = reference_provider("2.0", 7.0, std::rc::Rc::clone(&counter));
+    let mut fresh = CallbackSession::new();
+    let error = fresh
+        .resume(
+            &bytes,
+            None,
+            Some(&mut replaced),
+            &no_inputs(),
+            &CallbackExecutionPolicy::default(),
+            &ctx(),
+        )
+        .expect_err("a replaced provider");
+    assert_eq!(error.refusal.code, antecedent_core::reason_code!("external_binding_mismatch"));
+    assert_eq!(counter.get(), 0);
+}

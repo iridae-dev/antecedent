@@ -14,6 +14,7 @@ use antecedent::analysis::decision_reliability_programs::{
 };
 use antecedent::analysis::input_decision_programs::compile_decision_draws_ranking;
 use antecedent_core::ExecutionContext;
+use antecedent_design::decision_reliability::PublishedRoute;
 use antecedent_design::decision_reliability::{
     BatchPlan, CandidateCoupling, CandidateDraws, CandidateOrigin, DecisionDraws, DrawSegment,
     Functional, IntervalRequest, McEstimate, NoiseDependence, ProbabilityQuantity, RankingRequest,
@@ -394,5 +395,1510 @@ fn decision_interval_matches_the_fixture() {
             vec![dependent.standard_error, dependent.effective_sample_size]
         },
         &[(theory_se, 0.20 * theory_se), (theory_ess, 0.20 * theory_ess)],
+    );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Whole-procedure coverage of the published decision-reliability routes against a known optimum:
+// draw per-candidate utilities on a stream, derive the uncertainty components, and score the
+// reported statement against the truth of the known design.
+//
+// The design is one leading candidate (`c00000`, true utility `lead * s`) and `k - 1` equal
+// candidates at zero, where `s` is the per-draw standard deviation of the candidate-specific
+// noise (`sd * sqrt(1 - rho)` for a shared stream of correlation `rho`, `sd` for separate
+// streams). Scored statements, one per route: the Wilson interval for the probability that the
+// leader is best (shared streams only), the Wald interval of the leader's expected utility, the
+// Bonferroni confidence set for the best candidate (conservative, one-sided) and the simultaneous
+// selection-corrected interval (conservative, one-sided).
+// ---------------------------------------------------------------------------------------------
+
+mod decision_reliability_known_optimum {
+    use super::{Construction, ExecutionContext, ScopeFacts};
+    use antecedent_design::decision_reliability::{
+        DerivedUncertainty, IntervalRequest, KnownOptimumDesign, NoiseCoupling,
+        ProbabilityQuantity, PublishedRoute, RankingRequest, ReliabilityRequest, StreamId,
+        StreamPurpose, calibration_basis, simulate_selection_draws,
+    };
+    use antecedent_kernels::{norm_cdf, norm_pdf};
+
+    pub(super) const LEVEL: f64 = 0.95;
+    pub(super) const BASE_BUDGET: usize = 1000;
+    const SD: f64 = 1.0;
+    const LEADER: &str = "c00000";
+    const UNIT: &str = "decision_reliability.ranking_probability_interval";
+
+    pub(super) const SHARED: [(&str, NoiseCoupling); 2] = [
+        ("shared_rho_0.0", NoiseCoupling::SharedStream { correlation: 0.0 }),
+        ("shared_rho_0.5", NoiseCoupling::SharedStream { correlation: 0.5 }),
+    ];
+    pub(super) const ALL: [(&str, NoiseCoupling); 3] = [
+        ("separate_streams", NoiseCoupling::SeparateStreams),
+        ("shared_rho_0.0", NoiseCoupling::SharedStream { correlation: 0.0 }),
+        ("shared_rho_0.5", NoiseCoupling::SharedStream { correlation: 0.5 }),
+    ];
+
+    /// The published product each route's assay scores.
+    pub(super) fn product(route: PublishedRoute) -> &'static str {
+        match route {
+            PublishedRoute::RankingProbability => "decision_reliability.ranking_probability.wilson",
+            PublishedRoute::UtilityInterval => "decision_reliability.utility_interval.wald",
+            PublishedRoute::OptimalityConfidenceSet => {
+                "decision_reliability.optimality_confidence_set.bonferroni"
+            }
+            PublishedRoute::SelectionCorrectedInterval => {
+                "decision_reliability.selection_corrected_interval.simultaneous"
+            }
+        }
+    }
+
+    fn own_sd(coupling: NoiseCoupling) -> f64 {
+        match coupling {
+            NoiseCoupling::SharedStream { correlation } => SD * (1.0 - correlation).sqrt(),
+            NoiseCoupling::SeparateStreams => SD,
+        }
+    }
+
+    /// Leader's true probability of being best per draw: composite Simpson quadrature of
+    /// `phi(z) Phi(z + lead)^(k - 1)` over `[-9, 9]`.
+    fn leader_best_probability(k: usize, lead: f64) -> f64 {
+        let steps = 4000_usize;
+        let (lo, hi) = (-9.0_f64, 9.0_f64);
+        let h = (hi - lo) / steps as f64;
+        let f = |z: f64| norm_pdf(z) * norm_cdf(z + lead).powi(i32::try_from(k - 1).unwrap_or(0));
+        let mut sum = f(lo) + f(hi);
+        for i in 1..steps {
+            let weight = if i % 2 == 1 { 4.0 } else { 2.0 };
+            sum += weight * f(lo + h * i as f64);
+        }
+        sum * h / 3.0
+    }
+
+    pub(super) fn leader_design(
+        k: usize,
+        lead_in_noise_units: f64,
+        budget: usize,
+        coupling: NoiseCoupling,
+    ) -> KnownOptimumDesign {
+        let mut true_means = vec![0.0; k];
+        true_means[0] = lead_in_noise_units * own_sd(coupling);
+        KnownOptimumDesign { true_means, noise_sd: SD, n_draws: budget, coupling }
+    }
+
+    fn candidate_index(id: &str) -> usize {
+        id.trim_start_matches('c').parse().expect("known-optimum candidate id")
+    }
+
+    fn derive(
+        design: &KnownOptimumDesign,
+        run_seed: u64,
+        replicate: u64,
+        ranking: bool,
+    ) -> Option<DerivedUncertainty> {
+        let stream = StreamId::new(run_seed, StreamPurpose::Selection, replicate, "known_optimum");
+        let draws = simulate_selection_draws(design, &stream).ok()?;
+        let request = ReliabilityRequest {
+            ranking: ranking.then(RankingRequest::default),
+            ..ReliabilityRequest::expected_utility()
+        };
+        let ctx = ExecutionContext::for_tests(antecedent_core::derive_stream(run_seed, replicate));
+        antecedent::analysis::decision_reliability_programs::compile_decision_reliability_derivation(
+            draws,
+            None,
+            request,
+            IntervalRequest::marginal(LEVEL),
+            &ctx,
+        )
+        .ok()?
+        .execute(&ctx)
+        .ok()
+    }
+
+    /// What one replicate scored: the construction the runtime keyed the interval under and the
+    /// scope facts, the interval, and the truth.
+    pub(super) struct Scored {
+        pub(super) validation: String,
+        pub(super) construction: Construction,
+        pub(super) scope: ScopeFacts,
+        pub(super) interval: (f64, f64),
+        pub(super) truth: f64,
+    }
+
+    fn bind_basis(
+        route: PublishedRoute,
+        derived: &DerivedUncertainty,
+        functional_suffix: &str,
+    ) -> Option<(Construction, ScopeFacts, String)> {
+        let basis = calibration_basis(route, &derived.coordinate, LEVEL)?;
+        let key = basis.key;
+        Some((
+            Construction {
+                query: key.query,
+                graph_class: key.graph_class,
+                structure: key.structure,
+                modality: key.modality,
+                inference: key.inference,
+                estimator: key.estimator,
+                interval_method: key.interval_method,
+                se_kind: key.se_kind,
+                dependence: key.dependence,
+                posterior: key.posterior,
+                functional: format!("{}{functional_suffix}", key.functional),
+                identification: key.identification,
+                reported_level: key.level,
+                unit: Some(format!("capability\t{UNIT}")),
+            },
+            ScopeFacts {
+                row_count: basis.scope.row_count,
+                replicates_ok: basis.scope.replicates_ok,
+                posterior_draws: basis.scope.posterior_draws,
+                unidentified_mass: basis.scope.unidentified_mass,
+            },
+            key.validation,
+        ))
+    }
+
+    pub(super) fn score(
+        route: PublishedRoute,
+        design: &KnownOptimumDesign,
+        lead_in_noise_units: f64,
+        run_seed: u64,
+        replicate: u64,
+        suffix: &str,
+    ) -> Option<Scored> {
+        let k = design.true_means.len();
+        let ranking = route == PublishedRoute::RankingProbability;
+        let derived = derive(design, run_seed, replicate, ranking)?;
+        let (construction, scope, validation) = bind_basis(route, &derived, suffix)?;
+        let (interval, truth) = match route {
+            PublishedRoute::RankingProbability => {
+                let entry =
+                    derived.numerical.probabilities.iter().find(|p| {
+                        p.id == LEADER && matches!(p.quantity, ProbabilityQuantity::Best)
+                    })?;
+                (
+                    (entry.interval.lower, entry.interval.upper),
+                    leader_best_probability(k, lead_in_noise_units),
+                )
+            }
+            PublishedRoute::UtilityInterval => {
+                let entry = derived.numerical.utilities.iter().find(|u| u.id == LEADER)?;
+                ((entry.interval.lower, entry.interval.upper), design.true_means[0])
+            }
+            PublishedRoute::OptimalityConfidenceSet => {
+                // Membership is scored as containment of the truth in a degenerate interval:
+                // the unit interval holds 0.5, the shifted one does not.
+                let member = derived.selection.confidence_set.members.iter().any(|m| m == LEADER);
+                ((if member { 0.0 } else { 0.75 }, 1.0), 0.5)
+            }
+            PublishedRoute::SelectionCorrectedInterval => {
+                let corrected = derived.selection.corrected.as_ref()?;
+                let truth = design.true_means[candidate_index(&corrected.selected_id)];
+                ((corrected.lower, corrected.upper), truth)
+            }
+        };
+        Some(Scored { validation, construction, scope, interval, truth })
+    }
+
+    pub(super) fn one_sided_target(route: PublishedRoute) -> &'static str {
+        match route {
+            PublishedRoute::OptimalityConfidenceSet => {
+                "the confidence set contains the true best candidate at least at the nominal level"
+            }
+            _ => {
+                "the simultaneous interval contains the true value of the selected candidate at least at the nominal level"
+            }
+        }
+    }
+}
+
+/// One known-optimum design: `k` candidates, a leader `lead` noise units ahead, a per-candidate
+/// Monte Carlo budget of `grid_n(base_budget)` draws, and every true utility shifted by `offset`.
+#[derive(Clone, Copy)]
+struct Design {
+    k: usize,
+    lead: f64,
+    base_budget: usize,
+    offset: f64,
+}
+
+/// One route at the base budget with no offset.
+fn measure_decision_reliability(
+    route: PublishedRoute,
+    test: &'static str,
+    dgp: &'static str,
+    k: usize,
+    lead: f64,
+    couplings: &[(&'static str, antecedent_design::decision_reliability::NoiseCoupling)],
+) {
+    let base_budget = decision_reliability_known_optimum::BASE_BUDGET;
+    measure_decision_reliability_at(
+        route,
+        test,
+        dgp,
+        Design { k, lead, base_budget, offset: 0.0 },
+        couplings,
+    );
+}
+
+/// One route on `design` at every coupling in `couplings`: one record per coupling, keyed by the
+/// runtime coordinate. Coverage is scored against the shifted truths, so an offset far above the
+/// noise measures the interval where a one-pass sum of squares would lose every digit of the
+/// standard error.
+fn measure_decision_reliability_at(
+    route: PublishedRoute,
+    test: &'static str,
+    dgp: &'static str,
+    design: Design,
+    couplings: &[(&'static str, antecedent_design::decision_reliability::NoiseCoupling)],
+) {
+    use decision_reliability_known_optimum as known;
+    let Design { k, lead, base_budget, offset } = design;
+    let budget = grid_n(base_budget);
+    let (_, interval_method) = route.record_construction();
+    for (cell, &(label, coupling)) in couplings.iter().enumerate() {
+        let mut design = known::leader_design(k, lead, budget, coupling);
+        design.true_means.iter_mut().for_each(|mean| *mean += offset);
+        // The base-1000 designs keep the seeds they were first measured with.
+        let base_salt =
+            if base_budget == known::BASE_BUDGET { 0 } else { (base_budget as u64) << 20 };
+        let run_seed =
+            common::calibration::grid_seed(0x4d00_0000 + base_salt + (k as u64) * 64 + cell as u64);
+        let mut tally = CoverageTally::for_record(
+            RecordKey { test, dgp, interval: interval_method },
+            known::LEVEL,
+        )
+        .measures("capability", "decision_reliability.ranking_probability_interval")
+        .for_product(known::product(route))
+        .labelled(label);
+        let scored =
+            common::calibration::map_replicates(common::calibration::n_sim(), |replicate| {
+                known::score(route, &design, lead, run_seed, replicate, "")
+            });
+        for outcome in scored {
+            match outcome {
+                Some(one) => {
+                    tally.bind_validation(&one.construction, one.scope, &one.validation);
+                    tally.record(Some(one.interval), one.truth);
+                }
+                None => tally.skip(),
+            }
+        }
+        match route {
+            PublishedRoute::RankingProbability | PublishedRoute::UtilityInterval => tally.assert(),
+            PublishedRoute::OptimalityConfidenceSet
+            | PublishedRoute::SelectionCorrectedInterval => {
+                tally.assert_one_sided(
+                    common::calibration::CoverageSide::Upper,
+                    known::one_sided_target(route),
+                );
+            }
+        }
+    }
+}
+
+/// A named boundary of one route: `k` candidates on a shared stream of correlation 0.5 with the
+/// leader `lead` noise units ahead, recorded under the route's functional plus `suffix` so it
+/// never gates the route.
+fn measure_decision_reliability_boundary(
+    route: PublishedRoute,
+    test: &'static str,
+    dgp: &'static str,
+    k: usize,
+    lead: f64,
+    suffix: &'static str,
+) {
+    use antecedent_design::decision_reliability::NoiseCoupling;
+    use decision_reliability_known_optimum as known;
+    let budget = grid_n(known::BASE_BUDGET);
+    let (_, interval_method) = route.record_construction();
+    let coupling = NoiseCoupling::SharedStream { correlation: 0.5 };
+    let design = known::leader_design(k, lead, budget, coupling);
+    let run_seed = common::calibration::grid_seed(0x4e00_0000 + k as u64);
+    let mut tally =
+        CoverageTally::for_record(RecordKey { test, dgp, interval: interval_method }, known::LEVEL)
+            .measures("capability", "decision_reliability.ranking_probability_interval")
+            .for_product(known::product(route))
+            .labelled("shared_rho_0.5");
+    let scored = common::calibration::map_replicates(common::calibration::n_sim(), |replicate| {
+        known::score(route, &design, lead, run_seed, replicate, suffix)
+    });
+    for outcome in scored {
+        match outcome {
+            Some(one) => {
+                tally.bind_validation(&one.construction, one.scope, &one.validation);
+                tally.record(Some(one.interval), one.truth);
+            }
+            None => tally.skip(),
+        }
+    }
+    tally.emit_named_boundary();
+}
+
+#[doc = "antecedent-calibration-group 2365 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn ranking_probability_eight_candidates_l95() {
+    measure_decision_reliability(
+        PublishedRoute::RankingProbability,
+        "ranking_probability_eight_candidates_l95",
+        "leader_plus_seven_equal_candidates_gaussian_utilities_shared_stream",
+        8,
+        1.5,
+        &decision_reliability_known_optimum::SHARED,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2366 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_eight_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn utility_interval_eight_candidates_l95() {
+    measure_decision_reliability(
+        PublishedRoute::UtilityInterval,
+        "utility_interval_eight_candidates_l95",
+        "leader_plus_seven_equal_candidates_gaussian_utilities",
+        8,
+        1.5,
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2367 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_eight_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn confidence_set_eight_candidates_l95() {
+    measure_decision_reliability(
+        PublishedRoute::OptimalityConfidenceSet,
+        "confidence_set_eight_candidates_l95",
+        "leader_plus_seven_equal_candidates_gaussian_utilities",
+        8,
+        1.5,
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2368 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_eight_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_eight_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn selection_corrected_eight_candidates_l95() {
+    measure_decision_reliability(
+        PublishedRoute::SelectionCorrectedInterval,
+        "selection_corrected_eight_candidates_l95",
+        "leader_plus_seven_equal_candidates_gaussian_utilities",
+        8,
+        1.5,
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2378 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn ranking_probability_two_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::RankingProbability,
+        "ranking_probability_two_candidates_l95",
+        "leader_plus_one_equal_candidate_gaussian_utilities_shared_stream",
+        Design {
+            k: 2,
+            lead: 0.5,
+            base_budget: decision_reliability_known_optimum::BASE_BUDGET,
+            offset: 0.0,
+        },
+        &decision_reliability_known_optimum::SHARED,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2379 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn ranking_probability_sixty_four_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::RankingProbability,
+        "ranking_probability_sixty_four_candidates_l95",
+        "leader_plus_sixty_three_equal_candidates_gaussian_utilities_shared_stream",
+        Design {
+            k: 64,
+            lead: 2.5,
+            base_budget: decision_reliability_known_optimum::BASE_BUDGET,
+            offset: 0.0,
+        },
+        &decision_reliability_known_optimum::SHARED,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2380 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_two_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn utility_interval_two_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::UtilityInterval,
+        "utility_interval_two_candidates_l95",
+        "leader_plus_one_equal_candidate_gaussian_utilities",
+        Design {
+            k: 2,
+            lead: 0.5,
+            base_budget: decision_reliability_known_optimum::BASE_BUDGET,
+            offset: 0.0,
+        },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2381 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixty_four_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn utility_interval_sixty_four_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::UtilityInterval,
+        "utility_interval_sixty_four_candidates_l95",
+        "leader_plus_sixty_three_equal_candidates_gaussian_utilities",
+        Design {
+            k: 64,
+            lead: 2.5,
+            base_budget: decision_reliability_known_optimum::BASE_BUDGET,
+            offset: 0.0,
+        },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2382 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_two_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn confidence_set_two_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::OptimalityConfidenceSet,
+        "confidence_set_two_candidates_l95",
+        "leader_plus_one_equal_candidate_gaussian_utilities",
+        Design {
+            k: 2,
+            lead: 0.5,
+            base_budget: decision_reliability_known_optimum::BASE_BUDGET,
+            offset: 0.0,
+        },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2383 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixty_four_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn confidence_set_sixty_four_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::OptimalityConfidenceSet,
+        "confidence_set_sixty_four_candidates_l95",
+        "leader_plus_sixty_three_equal_candidates_gaussian_utilities",
+        Design {
+            k: 64,
+            lead: 2.5,
+            base_budget: decision_reliability_known_optimum::BASE_BUDGET,
+            offset: 0.0,
+        },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2384 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_two_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn selection_corrected_two_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::SelectionCorrectedInterval,
+        "selection_corrected_two_candidates_l95",
+        "leader_plus_one_equal_candidate_gaussian_utilities",
+        Design {
+            k: 2,
+            lead: 0.5,
+            base_budget: decision_reliability_known_optimum::BASE_BUDGET,
+            offset: 0.0,
+        },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2385 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixty_four_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixty_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn selection_corrected_sixty_four_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::SelectionCorrectedInterval,
+        "selection_corrected_sixty_four_candidates_l95",
+        "leader_plus_sixty_three_equal_candidates_gaussian_utilities",
+        Design {
+            k: 64,
+            lead: 2.5,
+            base_budget: decision_reliability_known_optimum::BASE_BUDGET,
+            offset: 0.0,
+        },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2386 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn ranking_probability_three_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::RankingProbability,
+        "ranking_probability_three_candidates_l95",
+        "leader_plus_two_equal_candidates_gaussian_utilities_shared_stream",
+        Design { k: 3, lead: 1.0, base_budget: 2000, offset: 0.0 },
+        &decision_reliability_known_optimum::SHARED,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2387 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_three_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn utility_interval_three_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::UtilityInterval,
+        "utility_interval_three_candidates_l95",
+        "leader_plus_two_equal_candidates_gaussian_utilities",
+        Design { k: 3, lead: 1.0, base_budget: 2000, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2388 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_three_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn confidence_set_three_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::OptimalityConfidenceSet,
+        "confidence_set_three_candidates_l95",
+        "leader_plus_two_equal_candidates_gaussian_utilities",
+        Design { k: 3, lead: 1.0, base_budget: 2000, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2389 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_three_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_three_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn selection_corrected_three_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::SelectionCorrectedInterval,
+        "selection_corrected_three_candidates_l95",
+        "leader_plus_two_equal_candidates_gaussian_utilities",
+        Design { k: 3, lead: 1.0, base_budget: 2000, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2390 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn ranking_probability_five_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::RankingProbability,
+        "ranking_probability_five_candidates_l95",
+        "leader_plus_four_equal_candidates_gaussian_utilities_shared_stream",
+        Design { k: 5, lead: 1.25, base_budget: 2000, offset: 0.0 },
+        &decision_reliability_known_optimum::SHARED,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2391 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_five_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn utility_interval_five_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::UtilityInterval,
+        "utility_interval_five_candidates_l95",
+        "leader_plus_four_equal_candidates_gaussian_utilities",
+        Design { k: 5, lead: 1.25, base_budget: 2000, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2392 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_five_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn confidence_set_five_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::OptimalityConfidenceSet,
+        "confidence_set_five_candidates_l95",
+        "leader_plus_four_equal_candidates_gaussian_utilities",
+        Design { k: 5, lead: 1.25, base_budget: 2000, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2393 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_five_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_five_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn selection_corrected_five_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::SelectionCorrectedInterval,
+        "selection_corrected_five_candidates_l95",
+        "leader_plus_four_equal_candidates_gaussian_utilities",
+        Design { k: 5, lead: 1.25, base_budget: 2000, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2394 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn ranking_probability_sixteen_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::RankingProbability,
+        "ranking_probability_sixteen_candidates_l95",
+        "leader_plus_fifteen_equal_candidates_gaussian_utilities_shared_stream",
+        Design { k: 16, lead: 2.0, base_budget: 2000, offset: 0.0 },
+        &decision_reliability_known_optimum::SHARED,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2395 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn utility_interval_sixteen_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::UtilityInterval,
+        "utility_interval_sixteen_candidates_l95",
+        "leader_plus_fifteen_equal_candidates_gaussian_utilities",
+        Design { k: 16, lead: 2.0, base_budget: 2000, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2396 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn confidence_set_sixteen_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::OptimalityConfidenceSet,
+        "confidence_set_sixteen_candidates_l95",
+        "leader_plus_fifteen_equal_candidates_gaussian_utilities",
+        Design { k: 16, lead: 2.0, base_budget: 2000, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2397 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn selection_corrected_sixteen_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::SelectionCorrectedInterval,
+        "selection_corrected_sixteen_candidates_l95",
+        "leader_plus_fifteen_equal_candidates_gaussian_utilities",
+        Design { k: 16, lead: 2.0, base_budget: 2000, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2398 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn ranking_probability_thirty_two_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::RankingProbability,
+        "ranking_probability_thirty_two_candidates_l95",
+        "leader_plus_thirty_one_equal_candidates_gaussian_utilities_shared_stream",
+        Design { k: 32, lead: 2.25, base_budget: 2000, offset: 0.0 },
+        &decision_reliability_known_optimum::SHARED,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2399 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_thirty_two_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn utility_interval_thirty_two_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::UtilityInterval,
+        "utility_interval_thirty_two_candidates_l95",
+        "leader_plus_thirty_one_equal_candidates_gaussian_utilities",
+        Design { k: 32, lead: 2.25, base_budget: 2000, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2400 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_thirty_two_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn confidence_set_thirty_two_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::OptimalityConfidenceSet,
+        "confidence_set_thirty_two_candidates_l95",
+        "leader_plus_thirty_one_equal_candidates_gaussian_utilities",
+        Design { k: 32, lead: 2.25, base_budget: 2000, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2401 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_thirty_two_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_thirty_two_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn selection_corrected_thirty_two_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::SelectionCorrectedInterval,
+        "selection_corrected_thirty_two_candidates_l95",
+        "leader_plus_thirty_one_equal_candidates_gaussian_utilities",
+        Design { k: 32, lead: 2.25, base_budget: 2000, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2402 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn ranking_probability_one_hundred_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::RankingProbability,
+        "ranking_probability_one_hundred_candidates_l95",
+        "leader_plus_ninety_nine_equal_candidates_gaussian_utilities_shared_stream",
+        Design { k: 100, lead: 2.75, base_budget: 2000, offset: 0.0 },
+        &decision_reliability_known_optimum::SHARED,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2403 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_one_hundred_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn utility_interval_one_hundred_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::UtilityInterval,
+        "utility_interval_one_hundred_candidates_l95",
+        "leader_plus_ninety_nine_equal_candidates_gaussian_utilities",
+        Design { k: 100, lead: 2.75, base_budget: 2000, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2404 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_one_hundred_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn confidence_set_one_hundred_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::OptimalityConfidenceSet,
+        "confidence_set_one_hundred_candidates_l95",
+        "leader_plus_ninety_nine_equal_candidates_gaussian_utilities",
+        Design { k: 100, lead: 2.75, base_budget: 2000, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2405 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_one_hundred_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_one_hundred_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn selection_corrected_one_hundred_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::SelectionCorrectedInterval,
+        "selection_corrected_one_hundred_candidates_l95",
+        "leader_plus_ninety_nine_equal_candidates_gaussian_utilities",
+        Design { k: 100, lead: 2.75, base_budget: 2000, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2406 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn ranking_probability_sixteen_candidates_budget_500_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::RankingProbability,
+        "ranking_probability_sixteen_candidates_budget_500_l95",
+        "leader_plus_fifteen_equal_candidates_gaussian_utilities_shared_stream",
+        Design { k: 16, lead: 2.0, base_budget: 500, offset: 0.0 },
+        &decision_reliability_known_optimum::SHARED,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2407 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn utility_interval_sixteen_candidates_budget_500_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::UtilityInterval,
+        "utility_interval_sixteen_candidates_budget_500_l95",
+        "leader_plus_fifteen_equal_candidates_gaussian_utilities",
+        Design { k: 16, lead: 2.0, base_budget: 500, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2408 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn confidence_set_sixteen_candidates_budget_500_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::OptimalityConfidenceSet,
+        "confidence_set_sixteen_candidates_budget_500_l95",
+        "leader_plus_fifteen_equal_candidates_gaussian_utilities",
+        Design { k: 16, lead: 2.0, base_budget: 500, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2409 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn selection_corrected_sixteen_candidates_budget_500_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::SelectionCorrectedInterval,
+        "selection_corrected_sixteen_candidates_budget_500_l95",
+        "leader_plus_fifteen_equal_candidates_gaussian_utilities",
+        Design { k: 16, lead: 2.0, base_budget: 500, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2410 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn ranking_probability_sixteen_candidates_budget_8000_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::RankingProbability,
+        "ranking_probability_sixteen_candidates_budget_8000_l95",
+        "leader_plus_fifteen_equal_candidates_gaussian_utilities_shared_stream",
+        Design { k: 16, lead: 2.0, base_budget: 8000, offset: 0.0 },
+        &decision_reliability_known_optimum::SHARED,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2411 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn utility_interval_sixteen_candidates_budget_8000_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::UtilityInterval,
+        "utility_interval_sixteen_candidates_budget_8000_l95",
+        "leader_plus_fifteen_equal_candidates_gaussian_utilities",
+        Design { k: 16, lead: 2.0, base_budget: 8000, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2412 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn confidence_set_sixteen_candidates_budget_8000_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::OptimalityConfidenceSet,
+        "confidence_set_sixteen_candidates_budget_8000_l95",
+        "leader_plus_fifteen_equal_candidates_gaussian_utilities",
+        Design { k: 16, lead: 2.0, base_budget: 8000, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2413 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_8000_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn selection_corrected_sixteen_candidates_budget_8000_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::SelectionCorrectedInterval,
+        "selection_corrected_sixteen_candidates_budget_8000_l95",
+        "leader_plus_fifteen_equal_candidates_gaussian_utilities",
+        Design { k: 16, lead: 2.0, base_budget: 8000, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2414 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn ranking_probability_sixteen_candidates_budget_16000_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::RankingProbability,
+        "ranking_probability_sixteen_candidates_budget_16000_l95",
+        "leader_plus_fifteen_equal_candidates_gaussian_utilities_shared_stream",
+        Design { k: 16, lead: 2.0, base_budget: 16000, offset: 0.0 },
+        &decision_reliability_known_optimum::SHARED,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2415 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn utility_interval_sixteen_candidates_budget_16000_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::UtilityInterval,
+        "utility_interval_sixteen_candidates_budget_16000_l95",
+        "leader_plus_fifteen_equal_candidates_gaussian_utilities",
+        Design { k: 16, lead: 2.0, base_budget: 16000, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2416 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn confidence_set_sixteen_candidates_budget_16000_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::OptimalityConfidenceSet,
+        "confidence_set_sixteen_candidates_budget_16000_l95",
+        "leader_plus_fifteen_equal_candidates_gaussian_utilities",
+        Design { k: 16, lead: 2.0, base_budget: 16000, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2417 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_16000_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn selection_corrected_sixteen_candidates_budget_16000_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::SelectionCorrectedInterval,
+        "selection_corrected_sixteen_candidates_budget_16000_l95",
+        "leader_plus_fifteen_equal_candidates_gaussian_utilities",
+        Design { k: 16, lead: 2.0, base_budget: 16000, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2418 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn ranking_probability_sixteen_candidates_budget_32768_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::RankingProbability,
+        "ranking_probability_sixteen_candidates_budget_32768_l95",
+        "leader_plus_fifteen_equal_candidates_gaussian_utilities_shared_stream",
+        Design { k: 16, lead: 2.0, base_budget: 32768, offset: 0.0 },
+        &decision_reliability_known_optimum::SHARED,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2419 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.utility_interval.wald cov.decision_reliability.not_applicable.frequentist.wald_normal.l95.utility_interval_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn utility_interval_sixteen_candidates_budget_32768_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::UtilityInterval,
+        "utility_interval_sixteen_candidates_budget_32768_l95",
+        "leader_plus_fifteen_equal_candidates_gaussian_utilities",
+        Design { k: 16, lead: 2.0, base_budget: 32768, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2420 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn confidence_set_sixteen_candidates_budget_32768_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::OptimalityConfidenceSet,
+        "confidence_set_sixteen_candidates_budget_32768_l95",
+        "leader_plus_fifteen_equal_candidates_gaussian_utilities",
+        Design { k: 16, lead: 2.0, base_budget: 32768, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2421 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn selection_corrected_sixteen_candidates_budget_32768_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::SelectionCorrectedInterval,
+        "selection_corrected_sixteen_candidates_budget_32768_l95",
+        "leader_plus_fifteen_equal_candidates_gaussian_utilities",
+        Design { k: 16, lead: 2.0, base_budget: 32768, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2422 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_three_candidates_budget_500_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_three_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_three_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn confidence_set_three_candidates_budget_500_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::OptimalityConfidenceSet,
+        "confidence_set_three_candidates_budget_500_l95",
+        "leader_plus_two_equal_candidates_gaussian_utilities",
+        Design { k: 3, lead: 1.0, base_budget: 500, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2423 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_three_candidates_budget_500_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_three_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_three_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn selection_corrected_three_candidates_budget_500_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::SelectionCorrectedInterval,
+        "selection_corrected_three_candidates_budget_500_l95",
+        "leader_plus_two_equal_candidates_gaussian_utilities",
+        Design { k: 3, lead: 1.0, base_budget: 500, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2424 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_three_candidates_budget_32768_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_three_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_three_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn confidence_set_three_candidates_budget_32768_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::OptimalityConfidenceSet,
+        "confidence_set_three_candidates_budget_32768_l95",
+        "leader_plus_two_equal_candidates_gaussian_utilities",
+        Design { k: 3, lead: 1.0, base_budget: 32768, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2425 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_three_candidates_budget_32768_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_three_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_three_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn selection_corrected_three_candidates_budget_32768_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::SelectionCorrectedInterval,
+        "selection_corrected_three_candidates_budget_32768_l95",
+        "leader_plus_two_equal_candidates_gaussian_utilities",
+        Design { k: 3, lead: 1.0, base_budget: 32768, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2426 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_thirty_two_candidates_budget_500_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_thirty_two_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_thirty_two_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn confidence_set_thirty_two_candidates_budget_500_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::OptimalityConfidenceSet,
+        "confidence_set_thirty_two_candidates_budget_500_l95",
+        "leader_plus_thirty_one_equal_candidates_gaussian_utilities",
+        Design { k: 32, lead: 2.25, base_budget: 500, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2427 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_thirty_two_candidates_budget_500_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_thirty_two_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_thirty_two_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn selection_corrected_thirty_two_candidates_budget_500_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::SelectionCorrectedInterval,
+        "selection_corrected_thirty_two_candidates_budget_500_l95",
+        "leader_plus_thirty_one_equal_candidates_gaussian_utilities",
+        Design { k: 32, lead: 2.25, base_budget: 500, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2428 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_one_hundred_candidates_budget_500_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_one_hundred_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_one_hundred_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn confidence_set_one_hundred_candidates_budget_500_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::OptimalityConfidenceSet,
+        "confidence_set_one_hundred_candidates_budget_500_l95",
+        "leader_plus_ninety_nine_equal_candidates_gaussian_utilities",
+        Design { k: 100, lead: 2.75, base_budget: 500, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2429 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_one_hundred_candidates_budget_500_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_one_hundred_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_one_hundred_candidates_budget_500_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn selection_corrected_one_hundred_candidates_budget_500_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::SelectionCorrectedInterval,
+        "selection_corrected_one_hundred_candidates_budget_500_l95",
+        "leader_plus_ninety_nine_equal_candidates_gaussian_utilities",
+        Design { k: 100, lead: 2.75, base_budget: 500, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2430 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_one_hundred_candidates_budget_32768_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_one_hundred_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_one_hundred_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn confidence_set_one_hundred_candidates_budget_32768_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::OptimalityConfidenceSet,
+        "confidence_set_one_hundred_candidates_budget_32768_l95",
+        "leader_plus_ninety_nine_equal_candidates_gaussian_utilities",
+        Design { k: 100, lead: 2.75, base_budget: 32768, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2431 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_one_hundred_candidates_budget_32768_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_one_hundred_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_one_hundred_candidates_budget_32768_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn selection_corrected_one_hundred_candidates_budget_32768_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::SelectionCorrectedInterval,
+        "selection_corrected_one_hundred_candidates_budget_32768_l95",
+        "leader_plus_ninety_nine_equal_candidates_gaussian_utilities",
+        Design { k: 100, lead: 2.75, base_budget: 32768, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2432 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_large_offset_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_large_offset_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_candidates_large_offset_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn selection_corrected_sixteen_candidates_large_offset_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::SelectionCorrectedInterval,
+        "selection_corrected_sixteen_candidates_large_offset_l95",
+        "leader_plus_fifteen_equal_candidates_gaussian_utilities_offset_one_billion",
+        Design { k: 16, lead: 2.0, base_budget: 2000, offset: 1.0e9 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2433 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_four_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_four_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn selection_corrected_four_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::SelectionCorrectedInterval,
+        "selection_corrected_four_candidates_l95",
+        "leader_plus_three_equal_candidates_gaussian_utilities",
+        Design {
+            k: 4,
+            lead: 2.0,
+            base_budget: decision_reliability_known_optimum::BASE_BUDGET,
+            offset: 0.0,
+        },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2434 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_seven_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_seven_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_seven_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn selection_corrected_seven_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::SelectionCorrectedInterval,
+        "selection_corrected_seven_candidates_l95",
+        "leader_plus_six_equal_candidates_gaussian_utilities",
+        Design {
+            k: 7,
+            lead: 2.0,
+            base_budget: decision_reliability_known_optimum::BASE_BUDGET,
+            offset: 0.0,
+        },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2435 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_ten_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_ten_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_ten_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn selection_corrected_ten_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::SelectionCorrectedInterval,
+        "selection_corrected_ten_candidates_l95",
+        "leader_plus_nine_equal_candidates_gaussian_utilities",
+        Design {
+            k: 10,
+            lead: 2.0,
+            base_budget: decision_reliability_known_optimum::BASE_BUDGET,
+            offset: 0.0,
+        },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2436 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_fifty_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_fifty_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_fifty_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn selection_corrected_fifty_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::SelectionCorrectedInterval,
+        "selection_corrected_fifty_candidates_l95",
+        "leader_plus_forty_nine_equal_candidates_gaussian_utilities",
+        Design {
+            k: 50,
+            lead: 2.0,
+            base_budget: decision_reliability_known_optimum::BASE_BUDGET,
+            offset: 0.0,
+        },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2437 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_equal_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_equal_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_equal_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn confidence_set_sixteen_equal_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::OptimalityConfidenceSet,
+        "confidence_set_sixteen_equal_candidates_l95",
+        "sixteen_equal_candidates_gaussian_utilities",
+        Design { k: 16, lead: 0.0, base_budget: 2000, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2438 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_near_tie_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_near_tie_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.optimality_confidence_set.bonferroni cov.decision_reliability.not_applicable.frequentist.bonferroni_confidence_set.l95.confidence_set_sixteen_near_tie_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn confidence_set_sixteen_near_tie_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::OptimalityConfidenceSet,
+        "confidence_set_sixteen_near_tie_candidates_l95",
+        "leader_a_tenth_above_fifteen_equal_candidates_gaussian_utilities",
+        Design { k: 16, lead: 0.1, base_budget: 2000, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2439 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_equal_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_equal_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_equal_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn selection_corrected_sixteen_equal_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::SelectionCorrectedInterval,
+        "selection_corrected_sixteen_equal_candidates_l95",
+        "sixteen_equal_candidates_gaussian_utilities",
+        Design { k: 16, lead: 0.0, base_budget: 2000, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2440 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_near_tie_candidates_l95.v2_validation_not_applicable.separate_streams"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_near_tie_candidates_l95.v2_validation_not_applicable.shared_rho_0_0"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_sixteen_near_tie_candidates_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn selection_corrected_sixteen_near_tie_candidates_l95() {
+    measure_decision_reliability_at(
+        PublishedRoute::SelectionCorrectedInterval,
+        "selection_corrected_sixteen_near_tie_candidates_l95",
+        "leader_a_tenth_above_fifteen_equal_candidates_gaussian_utilities",
+        Design { k: 16, lead: 0.1, base_budget: 2000, offset: 0.0 },
+        &decision_reliability_known_optimum::ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2441 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_all_equal_sixty_four_candidates_boundary_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn selection_corrected_all_equal_sixty_four_candidates_boundary_l95() {
+    measure_decision_reliability_boundary(
+        PublishedRoute::SelectionCorrectedInterval,
+        "selection_corrected_all_equal_sixty_four_candidates_boundary_l95",
+        "sixty_four_equal_candidates_gaussian_utilities_shared_stream",
+        64,
+        0.0,
+        ";boundary=all_equal",
+    );
+}
+
+#[doc = "antecedent-calibration-group 2442 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_dominant_leader_boundary_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn ranking_probability_dominant_leader_boundary_l95() {
+    measure_decision_reliability_boundary(
+        PublishedRoute::RankingProbability,
+        "ranking_probability_dominant_leader_boundary_l95",
+        "dominant_leader_eight_candidates_gaussian_utilities_shared_stream",
+        8,
+        6.0,
+        ";boundary=dominant_leader",
+    );
+}
+
+#[doc = "antecedent-calibration-group 2443 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_all_equal_boundary_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn ranking_probability_all_equal_boundary_l95() {
+    measure_decision_reliability_boundary(
+        PublishedRoute::RankingProbability,
+        "ranking_probability_all_equal_boundary_l95",
+        "eight_equal_candidates_gaussian_utilities_shared_stream",
+        8,
+        0.0,
+        ";boundary=all_equal",
     );
 }
