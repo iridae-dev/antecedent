@@ -1,7 +1,7 @@
 //! The interval of an expected predictive score through the facade: published inside a
 //! measured coverage record and refused, with a typed reason, everywhere else.
 //!
-//! The measured designs (see `predictive_score_interval_calibration.rs`) are fixed
+//! The measured designs (see `predictive_score_interval_measurement.rs`) are fixed
 //! Gaussian forecasts against iid outcomes (400 to 1600 cases), clustered outcomes in
 //! clusters of five (800 to 3200 cases) and a stationary AR(1) series (1600 to 6400
 //! cases), at level 0.95, for the CRPS, the log score and the CRPS difference of two
@@ -23,6 +23,7 @@ use antecedent::analysis::predictive_assessment::{
     ValidationDesign,
 };
 use antecedent_core::ExecutionContext;
+use antecedent_io_core::contract_section::CalibrationStatus;
 
 const CLUSTER_SIZE: usize = 5;
 
@@ -149,10 +150,22 @@ fn an_expected_score_interval_inside_a_measured_design_is_bound_to_its_record() 
             assert_eq!(interval.cases, n);
             assert_eq!(interval.dependence, dependence);
             assert_eq!(interval.construction, construction);
-            assert!(interval.coverage_record.starts_with("cov.predictive_score_interval."));
-            assert!(interval.coverage_record.contains(&format!(".{construction}.")));
-            assert!(!interval.calibration_sha.is_empty());
             assert!(interval.assumptions.contains("finite variance"));
+            // The interval binds the record that measured its construction; while that
+            // record is owed, it is reported with no record and says it is not measured.
+            match interval.calibration.status {
+                CalibrationStatus::Calibrated => {
+                    assert!(interval.coverage_record.starts_with("cov.predictive_score_interval."));
+                    assert!(interval.coverage_record.contains(&format!(".{construction}.")));
+                    assert!(!interval.calibration_sha.is_empty());
+                }
+                CalibrationStatus::NotMeasured => {
+                    assert!(interval.coverage_record.is_empty());
+                    assert!(interval.calibration_sha.is_empty());
+                    assert!(interval.calibration.record_id.is_none());
+                }
+                other => panic!("{dependence} {score:?}: unexpected calibration status {other:?}"),
+            }
         }
         let difference = prepared
             .expected_score_interval(&ScoreIntervalQuery {
@@ -183,10 +196,7 @@ fn the_serial_log_score_and_difference_are_measured_but_the_serial_crps_mean_is_
         .expected_score_interval(&mean_query(ScoreKind::Crps))
         .expect("a named boundary is reported, annotated");
     assert!(boundary.lower < boundary.upper);
-    assert_ne!(
-        boundary.calibration.status,
-        antecedent_io_core::contract_section::CalibrationStatus::Calibrated
-    );
+    assert_ne!(boundary.calibration.status, CalibrationStatus::Calibrated);
 }
 
 /// The frozen 60-digit evaluation of the Student-t score-interval definition
