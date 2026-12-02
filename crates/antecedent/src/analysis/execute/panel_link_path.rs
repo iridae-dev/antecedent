@@ -12,6 +12,10 @@
 //! The frequentist estimate is the unpenalized maximum-likelihood fit with its Fisher delta-method
 //! standard error. The Bayesian estimate is the Laplace posterior of the same contrast under a
 //! Gaussian coefficient prior. Neither is a supported route and their calibration is `not_measured`.
+//!
+//! A cheap or full validation suite runs the pooled panel's effect refuters on the stacked panel
+//! with every re-estimation through the same estimator ([`LinkContrastRefit`]): the perturbed
+//! panel is rebuilt, its independent-subject rows taken again, and the link contrast refitted.
 
 use std::collections::BTreeMap;
 
@@ -23,10 +27,12 @@ use antecedent_estimate::temporal_link::{
 use super::panel_path::{PanelPulseAtom, panel_unit_ids};
 use super::{
     Arc, CausalError, CausalPosterior, Diagnostic, DiagnosticKind, DiagnosticSeverity,
-    EffectEstimate, EstimatorId, ExecutionContext, IdentifiedExecuteExtras,
-    IdentifiedExecuteFinish, IdentifierId, InferenceDiagnostics, InferenceMode, Instant,
-    OverlapPolicy, PanelData, PhysicalExecutionPlan, Strategy, StudyResult, TemporalDag,
-    TemporalEffectQuery, effect_from_posterior, elapsed_ns, require_identified,
+    DiscoveryEstimationSplit, EffectEstimate, EstimationWorkspace, EstimatorId, ExecutionContext,
+    IdentifiedEstimand, IdentifiedExecuteExtras, IdentifiedExecuteFinish, IdentifierId,
+    InferenceDiagnostics, InferenceMode, Instant, OverlapPolicy, PanelData, PhysicalExecutionPlan,
+    RefutationRun, RefuteSuite, Strategy, StudyResult, TabularData, TemporalDag,
+    TemporalEffectQuery, TemporalIndexer, TemporalRefitContext, effect_from_posterior, elapsed_ns,
+    require_identified, stack_panel_tabular, temporal_refuter_average,
 };
 
 const LINK_BACKEND: &str = "laplace.temporal_glm_link_contrast";
@@ -109,15 +115,59 @@ impl super::Study {
                 (estimate, Some(posterior), EstimatorId::BayesianTemporalGlmLinkContrast, note)
             }
         };
-        let diagnostic = Diagnostic::new(
+        let mut diagnostics = vec![Diagnostic::new(
             "estimate.temporal.glm_link_contrast",
             DiagnosticKind::Scientific,
             DiagnosticSeverity::Info,
             notes,
-        );
+        )];
+        let refutations = if self.settings.refute == RefuteSuite::None {
+            Vec::new()
+        } else {
+            let stacked = stack_panel_tabular(panel).map_err(CausalError::from)?;
+            let refit = LinkContrastRefit {
+                panel,
+                stacked: &stacked,
+                estimand: &estimand,
+                query,
+                indexer: &indexer,
+                split: self.declared.split.as_ref(),
+                mode: match &self.settings.inference {
+                    InferenceMode::Frequentist => LinkMode::Frequentist,
+                    InferenceMode::Bayesian(cfg) => LinkMode::Bayesian {
+                        link: bayesian_link(cfg)?,
+                        prior_sd: cfg.prior_scale,
+                        draws: cfg.n_draws,
+                    },
+                },
+            };
+            let average = temporal_refuter_average(query);
+            let mut workspace = EstimationWorkspace::default();
+            let outcomes = RefutationRun {
+                data: &stacked,
+                estimand: &estimand,
+                query: &average,
+                estimate: &estimate,
+                suite: self.settings.refute,
+                estimator: estimator_id.as_str(),
+                custom: &self.declared.custom_validators,
+                temporal: Some(TemporalRefitContext {
+                    indexer: &indexer,
+                    temporal_query: query,
+                    split: self.declared.split.as_ref(),
+                    kernel_policy: &ctx.kernel_policy,
+                    time_index: None,
+                    panel: Some(panel),
+                    gaps: false,
+                }),
+            }
+            .outcomes_with(Some(&refit), &mut workspace, None, ctx)?;
+            diagnostics.extend(super::validator_not_applicable_diagnostics(&outcomes));
+            antecedent_validate::ValidationSuite::reports_only(&outcomes)
+        };
         let n_draws =
             posterior.as_ref().map(|p| u32::try_from(p.draws.n_draws).unwrap_or(u32::MAX));
-        Ok(self.finish_identified_execute(
+        let mut result = self.finish_identified_execute(
             IdentifiedExecuteFinish::new(
                 physical,
                 identification,
@@ -133,14 +183,109 @@ impl super::Study {
             .extras(IdentifiedExecuteExtras {
                 posterior,
                 n_draws,
-                diagnostics: Some(vec![diagnostic]),
+                diagnostics: Some(diagnostics),
                 estimate_provenance: Some((
                     Arc::from("estimate.temporal_glm_link_contrast"),
                     Arc::from("estimate.temporal.glm_link_contrast"),
                 )),
                 ..Default::default()
             }),
-        ))
+        );
+        result.refutations = refutations;
+        Ok(result)
+    }
+}
+
+/// The estimator a refit runs: the maximum-likelihood contrast, or the Laplace posterior mean
+/// under the study's link, prior and draw count.
+#[derive(Clone, Copy, Debug)]
+enum LinkMode {
+    Frequentist,
+    Bayesian { link: TemporalOutcomeLink, prior_sd: f64, draws: usize },
+}
+
+/// Re-estimation of the link contrast on a perturbed stacked panel, through the estimator that
+/// produced the original: the panel is rebuilt from the stacked rows, each unit's earliest
+/// aligned row taken again, and the contrast refitted.
+struct LinkContrastRefit<'a> {
+    panel: &'a PanelData,
+    stacked: &'a TabularData,
+    estimand: &'a IdentifiedEstimand,
+    query: &'a TemporalEffectQuery,
+    indexer: &'a TemporalIndexer,
+    split: Option<&'a DiscoveryEstimationSplit>,
+    mode: LinkMode,
+}
+
+impl std::fmt::Debug for LinkContrastRefit<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("LinkContrastRefit").field("mode", &self.mode).finish_non_exhaustive()
+    }
+}
+
+impl antecedent_validate::common::EffectRefit for LinkContrastRefit<'_> {
+    fn refit(
+        &self,
+        data: &TabularData,
+        extra_contemporaneous: &[antecedent_core::VariableId],
+        ctx: &ExecutionContext,
+    ) -> Result<EffectEstimate, antecedent_validate::ValidationError> {
+        use antecedent_validate::ValidationError;
+        if !extra_contemporaneous.is_empty() {
+            // The subject design holds the identified adjustment lags of each unit's first
+            // decision time; an added contemporaneous column has no place in it.
+            return Err(ValidationError::NotApplicable {
+                message: "the independent-subject link contrast has no slot for an added \
+                          contemporaneous covariate",
+            });
+        }
+        let failed = |error: CausalError| ValidationError::estimation_msg(error.to_string());
+        let template =
+            antecedent_validate::PanelSliceTemplate::from_panel(self.panel, self.stacked)?;
+        let rebuilt = template.apply_stacked(data)?;
+        let unit_ids = panel_unit_ids(&rebuilt);
+        let atom = PanelPulseAtom::prepare(
+            &rebuilt,
+            self.estimand,
+            self.query,
+            self.indexer,
+            self.split,
+            ctx,
+            1.0,
+        )
+        .map_err(failed)?;
+        let (prep, cluster_ids, panel_times) = atom.stacked(&unit_ids).map_err(failed)?;
+        let design = subject_columns(&prep, &cluster_ids, &panel_times)
+            .and_then(|subjects| independent_subject_design(&subjects))
+            .map_err(failed)?;
+        let estimation = |error: antecedent_estimate::EstimationError| {
+            ValidationError::estimation_msg(error.to_string())
+        };
+        let (effect, se, subjects) = match self.mode {
+            LinkMode::Frequentist => {
+                let fit = FrequentistTemporalLink::new()
+                    .fit(&design, TemporalOutcomeLink::BernoulliLogit)
+                    .map_err(estimation)?;
+                (fit.estimate, fit.standard_error, fit.trajectories)
+            }
+            LinkMode::Bayesian { link, prior_sd, draws } => {
+                let fit = BayesianTemporalLink::new(prior_sd, draws, ctx.rng.master_seed())
+                    .and_then(|bayes| bayes.fit(&design, link))
+                    .map_err(estimation)?;
+                let n = fit.draws.len() as f64;
+                let mean = fit.draws.iter().sum::<f64>() / n;
+                let variance =
+                    fit.draws.iter().map(|d| (d - mean).powi(2)).sum::<f64>() / (n - 1.0).max(1.0);
+                (fit.posterior_mean, variance.sqrt(), fit.trajectories)
+            }
+        };
+        Ok(EffectEstimate::new(
+            effect,
+            se,
+            antecedent_core::AssumptionSet::default(),
+            OverlapPolicy::ExplicitOverride,
+        )
+        .with_n_obs(u64::try_from(subjects).unwrap_or(u64::MAX)))
     }
 }
 

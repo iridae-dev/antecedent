@@ -970,18 +970,18 @@
 "TemporalMediationEffect/TemporalAdmg/graph_posterior/Bayesian/none" = { route = "GraphPosteriorTemporalMediation", estimators = ["functional.effect"] }
 "TemporalMediationEffect/TemporalAdmg/graph_posterior/Bayesian/cheap" = { route = "GraphPosteriorTemporalMediation", estimators = ["functional.effect"] }
 "TemporalMediationEffect/TemporalAdmg/graph_posterior/Bayesian/full" = { route = "GraphPosteriorTemporalMediation", estimators = ["functional.effect"] }
-"PulseEffect/TemporalDag/explicit/Frequentist/none" = { route = "TemporalEffectDag", estimators = ["temporal.glm_link_contrast", "temporal.lagged_instrument", "temporal.linear.adjustment"] }
-"PulseEffect/TemporalDag/explicit/Frequentist/cheap" = { route = "TemporalEffectDag", estimators = ["temporal.glm_link_contrast", "temporal.lagged_instrument", "temporal.linear.adjustment"] }
-"PulseEffect/TemporalDag/explicit/Frequentist/full" = { route = "TemporalEffectDag", estimators = ["temporal.glm_link_contrast", "temporal.lagged_instrument", "temporal.linear.adjustment"] }
-"PulseEffect/TemporalDag/explicit/Bayesian/none" = { route = "TemporalEffectDag", estimators = ["bayesian.temporal.gcomp", "bayesian.temporal.glm_link_contrast", "bayesian.temporal.lagged_instrument", "bayesian.temporal.white_innovation_linear"] }
-"PulseEffect/TemporalDag/explicit/Bayesian/cheap" = { route = "TemporalEffectDag", estimators = ["bayesian.temporal.gcomp", "bayesian.temporal.glm_link_contrast", "bayesian.temporal.lagged_instrument", "bayesian.temporal.white_innovation_linear"] }
-"PulseEffect/TemporalDag/explicit/Bayesian/full" = { route = "TemporalEffectDag", estimators = ["bayesian.temporal.gcomp", "bayesian.temporal.glm_link_contrast", "bayesian.temporal.lagged_instrument", "bayesian.temporal.white_innovation_linear"] }
-"PulseEffect/TemporalDag/accepted/Frequentist/none" = { route = "TemporalEffectDag", estimators = ["temporal.glm_link_contrast", "temporal.lagged_instrument", "temporal.linear.adjustment"] }
-"PulseEffect/TemporalDag/accepted/Frequentist/cheap" = { route = "TemporalEffectDag", estimators = ["temporal.glm_link_contrast", "temporal.lagged_instrument", "temporal.linear.adjustment"] }
-"PulseEffect/TemporalDag/accepted/Frequentist/full" = { route = "TemporalEffectDag", estimators = ["temporal.glm_link_contrast", "temporal.lagged_instrument", "temporal.linear.adjustment"] }
-"PulseEffect/TemporalDag/accepted/Bayesian/none" = { route = "TemporalEffectDag", estimators = ["bayesian.temporal.gcomp", "bayesian.temporal.glm_link_contrast", "bayesian.temporal.lagged_instrument", "bayesian.temporal.white_innovation_linear"] }
-"PulseEffect/TemporalDag/accepted/Bayesian/cheap" = { route = "TemporalEffectDag", estimators = ["bayesian.temporal.gcomp", "bayesian.temporal.glm_link_contrast", "bayesian.temporal.lagged_instrument", "bayesian.temporal.white_innovation_linear"] }
-"PulseEffect/TemporalDag/accepted/Bayesian/full" = { route = "TemporalEffectDag", estimators = ["bayesian.temporal.gcomp", "bayesian.temporal.glm_link_contrast", "bayesian.temporal.lagged_instrument", "bayesian.temporal.white_innovation_linear"] }
+"PulseEffect/TemporalDag/explicit/Frequentist/none" = { route = "TemporalEffectDag", estimators = ["temporal.lagged_instrument", "temporal.linear.adjustment"] }
+"PulseEffect/TemporalDag/explicit/Frequentist/cheap" = { route = "TemporalEffectDag", estimators = ["temporal.lagged_instrument", "temporal.linear.adjustment"] }
+"PulseEffect/TemporalDag/explicit/Frequentist/full" = { route = "TemporalEffectDag", estimators = ["temporal.lagged_instrument", "temporal.linear.adjustment"] }
+"PulseEffect/TemporalDag/explicit/Bayesian/none" = { route = "TemporalEffectDag", estimators = ["bayesian.temporal.gcomp", "bayesian.temporal.lagged_instrument"] }
+"PulseEffect/TemporalDag/explicit/Bayesian/cheap" = { route = "TemporalEffectDag", estimators = ["bayesian.temporal.gcomp", "bayesian.temporal.lagged_instrument"] }
+"PulseEffect/TemporalDag/explicit/Bayesian/full" = { route = "TemporalEffectDag", estimators = ["bayesian.temporal.gcomp", "bayesian.temporal.lagged_instrument"] }
+"PulseEffect/TemporalDag/accepted/Frequentist/none" = { route = "TemporalEffectDag", estimators = ["temporal.lagged_instrument", "temporal.linear.adjustment"] }
+"PulseEffect/TemporalDag/accepted/Frequentist/cheap" = { route = "TemporalEffectDag", estimators = ["temporal.lagged_instrument", "temporal.linear.adjustment"] }
+"PulseEffect/TemporalDag/accepted/Frequentist/full" = { route = "TemporalEffectDag", estimators = ["temporal.lagged_instrument", "temporal.linear.adjustment"] }
+"PulseEffect/TemporalDag/accepted/Bayesian/none" = { route = "TemporalEffectDag", estimators = ["bayesian.temporal.gcomp", "bayesian.temporal.lagged_instrument"] }
+"PulseEffect/TemporalDag/accepted/Bayesian/cheap" = { route = "TemporalEffectDag", estimators = ["bayesian.temporal.gcomp", "bayesian.temporal.lagged_instrument"] }
+"PulseEffect/TemporalDag/accepted/Bayesian/full" = { route = "TemporalEffectDag", estimators = ["bayesian.temporal.gcomp", "bayesian.temporal.lagged_instrument"] }
 "PulseEffect/TemporalDag/graph_posterior/Frequentist/none" = { route = "GraphPosteriorTemporalEffect", estimators = ["temporal.linear.adjustment"] }
 "PulseEffect/TemporalDag/graph_posterior/Frequentist/cheap" = { route = "GraphPosteriorTemporalEffect", estimators = ["temporal.linear.adjustment"] }
 "PulseEffect/TemporalDag/graph_posterior/Frequentist/full" = { route = "GraphPosteriorTemporalEffect", estimators = ["temporal.linear.adjustment"] }
@@ -1042,18 +1042,18 @@
 "PulseEffect/TemporalAdmg/graph_posterior/Bayesian/none" = { route = "GraphPosteriorTemporalEffect", estimators = ["functional.effect"] }
 "PulseEffect/TemporalAdmg/graph_posterior/Bayesian/cheap" = { route = "GraphPosteriorTemporalEffect", estimators = ["functional.effect"] }
 "PulseEffect/TemporalAdmg/graph_posterior/Bayesian/full" = { route = "GraphPosteriorTemporalEffect", estimators = ["functional.effect"] }
-"SustainedEffect/TemporalDag/explicit/Frequentist/none" = { route = "TemporalEffectDag", estimators = ["temporal.glm_link_contrast", "temporal.lagged_instrument", "temporal.linear.adjustment", "temporal.sequential.gcomp"] }
-"SustainedEffect/TemporalDag/explicit/Frequentist/cheap" = { route = "TemporalEffectDag", estimators = ["temporal.glm_link_contrast", "temporal.lagged_instrument", "temporal.linear.adjustment", "temporal.sequential.gcomp"] }
-"SustainedEffect/TemporalDag/explicit/Frequentist/full" = { route = "TemporalEffectDag", estimators = ["temporal.glm_link_contrast", "temporal.lagged_instrument", "temporal.linear.adjustment", "temporal.sequential.gcomp"] }
-"SustainedEffect/TemporalDag/explicit/Bayesian/none" = { route = "TemporalEffectDag", estimators = ["bayesian.temporal.gcomp", "bayesian.temporal.glm_link_contrast", "bayesian.temporal.lagged_instrument", "bayesian.temporal.white_innovation_linear", "temporal.sequential.gcomp"] }
-"SustainedEffect/TemporalDag/explicit/Bayesian/cheap" = { route = "TemporalEffectDag", estimators = ["bayesian.temporal.gcomp", "bayesian.temporal.glm_link_contrast", "bayesian.temporal.lagged_instrument", "bayesian.temporal.white_innovation_linear", "temporal.sequential.gcomp"] }
-"SustainedEffect/TemporalDag/explicit/Bayesian/full" = { route = "TemporalEffectDag", estimators = ["bayesian.temporal.gcomp", "bayesian.temporal.glm_link_contrast", "bayesian.temporal.lagged_instrument", "bayesian.temporal.white_innovation_linear", "temporal.sequential.gcomp"] }
-"SustainedEffect/TemporalDag/accepted/Frequentist/none" = { route = "TemporalEffectDag", estimators = ["temporal.glm_link_contrast", "temporal.lagged_instrument", "temporal.linear.adjustment", "temporal.sequential.gcomp"] }
-"SustainedEffect/TemporalDag/accepted/Frequentist/cheap" = { route = "TemporalEffectDag", estimators = ["temporal.glm_link_contrast", "temporal.lagged_instrument", "temporal.linear.adjustment", "temporal.sequential.gcomp"] }
-"SustainedEffect/TemporalDag/accepted/Frequentist/full" = { route = "TemporalEffectDag", estimators = ["temporal.glm_link_contrast", "temporal.lagged_instrument", "temporal.linear.adjustment", "temporal.sequential.gcomp"] }
-"SustainedEffect/TemporalDag/accepted/Bayesian/none" = { route = "TemporalEffectDag", estimators = ["bayesian.temporal.gcomp", "bayesian.temporal.glm_link_contrast", "bayesian.temporal.lagged_instrument", "bayesian.temporal.white_innovation_linear", "temporal.sequential.gcomp"] }
-"SustainedEffect/TemporalDag/accepted/Bayesian/cheap" = { route = "TemporalEffectDag", estimators = ["bayesian.temporal.gcomp", "bayesian.temporal.glm_link_contrast", "bayesian.temporal.lagged_instrument", "bayesian.temporal.white_innovation_linear", "temporal.sequential.gcomp"] }
-"SustainedEffect/TemporalDag/accepted/Bayesian/full" = { route = "TemporalEffectDag", estimators = ["bayesian.temporal.gcomp", "bayesian.temporal.glm_link_contrast", "bayesian.temporal.lagged_instrument", "bayesian.temporal.white_innovation_linear", "temporal.sequential.gcomp"] }
+"SustainedEffect/TemporalDag/explicit/Frequentist/none" = { route = "TemporalEffectDag", estimators = ["temporal.lagged_instrument", "temporal.linear.adjustment", "temporal.sequential.gcomp"] }
+"SustainedEffect/TemporalDag/explicit/Frequentist/cheap" = { route = "TemporalEffectDag", estimators = ["temporal.lagged_instrument", "temporal.linear.adjustment", "temporal.sequential.gcomp"] }
+"SustainedEffect/TemporalDag/explicit/Frequentist/full" = { route = "TemporalEffectDag", estimators = ["temporal.lagged_instrument", "temporal.linear.adjustment", "temporal.sequential.gcomp"] }
+"SustainedEffect/TemporalDag/explicit/Bayesian/none" = { route = "TemporalEffectDag", estimators = ["bayesian.temporal.gcomp", "bayesian.temporal.lagged_instrument", "temporal.sequential.gcomp"] }
+"SustainedEffect/TemporalDag/explicit/Bayesian/cheap" = { route = "TemporalEffectDag", estimators = ["bayesian.temporal.gcomp", "bayesian.temporal.lagged_instrument", "temporal.sequential.gcomp"] }
+"SustainedEffect/TemporalDag/explicit/Bayesian/full" = { route = "TemporalEffectDag", estimators = ["bayesian.temporal.gcomp", "bayesian.temporal.lagged_instrument", "temporal.sequential.gcomp"] }
+"SustainedEffect/TemporalDag/accepted/Frequentist/none" = { route = "TemporalEffectDag", estimators = ["temporal.lagged_instrument", "temporal.linear.adjustment", "temporal.sequential.gcomp"] }
+"SustainedEffect/TemporalDag/accepted/Frequentist/cheap" = { route = "TemporalEffectDag", estimators = ["temporal.lagged_instrument", "temporal.linear.adjustment", "temporal.sequential.gcomp"] }
+"SustainedEffect/TemporalDag/accepted/Frequentist/full" = { route = "TemporalEffectDag", estimators = ["temporal.lagged_instrument", "temporal.linear.adjustment", "temporal.sequential.gcomp"] }
+"SustainedEffect/TemporalDag/accepted/Bayesian/none" = { route = "TemporalEffectDag", estimators = ["bayesian.temporal.gcomp", "bayesian.temporal.lagged_instrument", "temporal.sequential.gcomp"] }
+"SustainedEffect/TemporalDag/accepted/Bayesian/cheap" = { route = "TemporalEffectDag", estimators = ["bayesian.temporal.gcomp", "bayesian.temporal.lagged_instrument", "temporal.sequential.gcomp"] }
+"SustainedEffect/TemporalDag/accepted/Bayesian/full" = { route = "TemporalEffectDag", estimators = ["bayesian.temporal.gcomp", "bayesian.temporal.lagged_instrument", "temporal.sequential.gcomp"] }
 "SustainedEffect/TemporalDag/graph_posterior/Frequentist/none" = { route = "GraphPosteriorTemporalEffect", estimators = ["temporal.linear.adjustment", "temporal.sequential.gcomp"] }
 "SustainedEffect/TemporalDag/graph_posterior/Frequentist/cheap" = { route = "GraphPosteriorTemporalEffect", estimators = ["temporal.linear.adjustment", "temporal.sequential.gcomp"] }
 "SustainedEffect/TemporalDag/graph_posterior/Frequentist/full" = { route = "GraphPosteriorTemporalEffect", estimators = ["temporal.linear.adjustment", "temporal.sequential.gcomp"] }

@@ -26,7 +26,7 @@
 
 use std::sync::Arc;
 
-use antecedent::{AcceptedGraph, BayesianConfig, EstimatorSpec, InferenceMode, RefuteSuite, Study};
+use antecedent::{AcceptedGraph, BayesianConfig, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
     CausalQuery, DerivativeScale, DerivativeWeighting, Lag, ResponseFunctional as F, ResponseQuery,
     TemporalPolicy, TemporalResponseSpec, VariableId,
