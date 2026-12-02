@@ -144,7 +144,7 @@ def reviewed_fingerprint(checker, selector: str, record: dict, row: dict, fp: Fi
 
     bound = prior_binding(selector, record)
     if not row["evidence_test"].endswith(".rs"):
-        raise ValueError("scientific standing requires a Rust test")
+        raise ValueError("verification standing requires a Rust test")
     return checker.judgment_fingerprint(bound, record.get("dependency_manifest"),
                                        context=[fp.fingerprint(row), declarations(row)])
 
@@ -218,7 +218,7 @@ def classify(root: Path, rows: list[dict]) -> tuple[list[dict], list[dict]]:
     owed, current = [], []
     for row in rows:
         if not row["evidence_test"].endswith(".rs"):
-            raise ValueError("scientific standing requires a Rust test")
+            raise ValueError("verification standing requires a Rust test")
         info = locate(root, row)
         rec = records.get(info["selector"])
         item = {**row, "selector": info["selector"], "fingerprint": None, "manifest_reasons": ["no_manifest"]}
@@ -281,7 +281,7 @@ def record_passes(root: Path, items: list[dict], *, source_state: tuple[str, boo
         return 0
     if any(not item["evidence_test"].endswith(".rs") or item["selector"].partition("::")[0].endswith(".py")
            for item in items):
-        raise ValueError("scientific standing requires a Rust test")
+        raise ValueError("verification standing requires a Rust test")
     commit, dirty = source_state if source_state is not None else git_state(root)
     now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     records = load_records(root)  # reread: another gate may have written meanwhile
@@ -654,9 +654,16 @@ def cmd_status(root: Path, args: argparse.Namespace) -> int:
 
 def report_status(root: Path, owed: list[dict], current: list[dict], *, check: bool) -> int:
     rows = owed + current
-    print(f"verification records: {len(current)} current, {len(owed)} flagged of {len(rows)}")
-    for item in owed:
+    # A row with no record has never been earned: it is owed. One whose record no longer
+    # matches is flagged.
+    unearned = [item for item in owed if item["manifest_reasons"] == ["no_manifest"]]
+    flagged = [item for item in owed if item["manifest_reasons"] != ["no_manifest"]]
+    print(f"verification records: {len(current)} current, {len(flagged)} flagged, "
+          f"{len(unearned)} owed of {len(rows)}")
+    for item in flagged:
         print(f"  flagged: {item['selector']} ({', '.join(item['manifest_reasons'][:3])})")
+    for item in unearned:
+        print(f"  owed: {item['selector']}")
     # Every row must name exactly one test, so a run never builds for a name it cannot find.
     unresolved = []
     for row in rows:
@@ -837,7 +844,7 @@ def cmd_run(root: Path, args: argparse.Namespace) -> int:
     # Each target is recorded as soon as it finishes, so an interrupted or partly failing
     # run keeps every pass it earned.
     if any(not item["evidence_test"].endswith(".rs") for item in run_items):
-        raise ValueError("scientific standing requires a Rust test")
+        raise ValueError("verification standing requires a Rust test")
     failed = earn_rust(root, run_items, check_reproducible=bool(getattr(args, "check_reproducible", False)),
                        previous=previous)
     recorded, status = len(run_items) - failed, int(bool(failed))

@@ -620,7 +620,7 @@ def cmd_status(args: argparse.Namespace) -> int:
             print(f"  carried by {chain['via']}: {rid} (chain {chain['length']})")
         never = sum(1 for i in items if i["kind"] == "record" and not i["has_manifest"])
         print(
-            f"flagged: {len(items)} item(s): "
+            f"owed: {len(items)} item(s): "
             + ", ".join(f"{reasons[name]} {name}" for name in OWED_REASONS)
             + f" ({never} record(s) have no manifest)"
         )
@@ -1120,7 +1120,7 @@ def cmd_check(args: argparse.Namespace) -> int:
     if items:
         reasons = owed_counts(items)
         print(
-            f"measurement records flagged: {len(items)} item(s): "
+            f"measurement records owed: {len(items)} item(s): "
             + ", ".join(f"{reasons[name]} {name}" for name in OWED_REASONS)
         )
         for item in items[:50]:
