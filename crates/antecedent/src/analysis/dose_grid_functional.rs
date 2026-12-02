@@ -37,7 +37,6 @@ pub use antecedent_io::dose_grid_functional_artifact::{
 };
 
 use crate::error::CausalError;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// Evaluate the row with bias-aware intervals and, for a grid, a simultaneous band.
 ///
@@ -110,19 +109,20 @@ impl DoseGridFunctional {
         // A `quadratic_mean` request attests an exact quadratic conditional mean: its answer is
         // the quadratic-dose unit's estimand, not the smoother's.
         let quadratic_mean = request.quadratic_mean;
-        #[allow(clippy::match_bool, reason = "the publication scanner reads a literal match")]
-        let publication = match quadratic_mean {
-            true => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("estimate.quadratic_dose")),
-                "DoseGridFunctional::evaluate_with_context",
+        let cell = if quadratic_mean {
+            crate::planner::lowered::ProgramCell::QuadraticDoseEstimate
+        } else {
+            crate::planner::lowered::ProgramCell::DoseGridFunctionalEstimate
+        };
+        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            cell,
+            "DoseGridFunctional::evaluate_with_context",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.dose_grid_functional.evaluate.v1",
+                &[&request],
             ),
-            false => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("estimate.dose_grid_functional")),
-                "DoseGridFunctional::evaluate_with_context",
-            ),
-        }
+        )
         .map_err(|error| DoseGridArtifactError::Refused {
             code: error.code(),
             detail: antecedent_core::reason_details::evidence_ledger::SUPPORT_NOT_EARNED.to_owned(),

@@ -493,98 +493,64 @@ impl PreparedStudy {
         request: &SensitivityRangeRequest,
         ctx: &ExecutionContext,
     ) -> Result<SensitivityRangeOutcome, CausalError> {
-        use crate::support::unit::{SupportKey, UnitId, begin_publication};
+        use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+        use crate::planner::lowered::ProgramCell;
 
         const ENTRY: &str = "PreparedStudy::sensitivity_range";
-        let publication = match request {
-            SensitivityRangeRequest::EValue => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("sensitivity.retained_evalue")),
-                ENTRY,
-            ),
-            SensitivityRangeRequest::OmittedVariableBias { .. } => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("sensitivity.retained_omitted_variable_bias")),
-                ENTRY,
-            ),
-            SensitivityRangeRequest::Mediation | SensitivityRangeRequest::MediationComponent(_) => {
-                begin_publication(
-                    Some(ctx),
-                    &SupportKey::Unit(UnitId::new("sensitivity.retained_mediation_correlation")),
-                    ENTRY,
-                )
+        let cell = match request {
+            SensitivityRangeRequest::EValue => ProgramCell::RetainedSensitivityEValue,
+            SensitivityRangeRequest::OmittedVariableBias { .. } => {
+                ProgramCell::RetainedSensitivityOmittedVariableBias
             }
-            SensitivityRangeRequest::MediationPath { .. } => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("sensitivity.retained_mediation_path_ovb")),
-                ENTRY,
+            SensitivityRangeRequest::Mediation | SensitivityRangeRequest::MediationComponent(_) => {
+                ProgramCell::RetainedSensitivityMediationCorrelation
+            }
+            SensitivityRangeRequest::MediationPath { .. } => {
+                ProgramCell::RetainedSensitivityMediationPathOvb
+            }
+            SensitivityRangeRequest::MarginalSensitivity(_) => {
+                ProgramCell::RetainedSensitivityEmpiricalMsm
+            }
+            SensitivityRangeRequest::EValuePosterior { .. } => {
+                ProgramCell::RetainedSensitivityEValuePosterior
+            }
+            SensitivityRangeRequest::OmittedVariableBiasPosterior { .. } => {
+                ProgramCell::RetainedSensitivityOmittedVariableBiasPosterior
+            }
+            SensitivityRangeRequest::MediationPosterior { .. } => {
+                ProgramCell::RetainedSensitivityMediationCorrelationPosterior
+            }
+            SensitivityRangeRequest::MediationComponentEValuePosterior { .. } => {
+                ProgramCell::RetainedSensitivityMediationComponentEValuePosterior
+            }
+            SensitivityRangeRequest::MediationComponentOvbPosterior { .. } => {
+                ProgramCell::RetainedSensitivityMediationComponentOvbPosterior
+            }
+            SensitivityRangeRequest::MsmParameters { .. } => {
+                ProgramCell::RetainedSensitivityMsmParametersOvb
+            }
+            SensitivityRangeRequest::MsmParameterEValue => {
+                ProgramCell::RetainedSensitivityMsmParametersEValue
+            }
+            SensitivityRangeRequest::MsmParametersRefittingWeights(_) => {
+                ProgramCell::RetainedSensitivityMsmParametersRefitOvb
+            }
+            SensitivityRangeRequest::MsmParameterEValuePosterior { .. } => {
+                ProgramCell::RetainedSensitivityMsmParametersEValuePosterior
+            }
+            SensitivityRangeRequest::MsmParametersOvbPosterior { .. } => {
+                ProgramCell::RetainedSensitivityMsmParametersOvbPosterior
+            }
+        };
+        let (_scoped, publication) = enter_family(
+            ctx,
+            cell,
+            ENTRY,
+            rendered_question(
+                "antecedent.sensitivity_range.retained.v1",
+                &[&result.lowered_program_identity(), request],
             ),
-            SensitivityRangeRequest::MarginalSensitivity(_) => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("sensitivity.retained_empirical_msm")),
-                ENTRY,
-            ),
-            SensitivityRangeRequest::EValuePosterior { .. } => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("sensitivity.retained_evalue_posterior")),
-                ENTRY,
-            ),
-            SensitivityRangeRequest::OmittedVariableBiasPosterior { .. } => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new(
-                    "sensitivity.retained_omitted_variable_bias_posterior",
-                )),
-                ENTRY,
-            ),
-            SensitivityRangeRequest::MediationPosterior { .. } => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new(
-                    "sensitivity.retained_mediation_correlation_posterior",
-                )),
-                ENTRY,
-            ),
-            SensitivityRangeRequest::MediationComponentEValuePosterior { .. } => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new(
-                    "sensitivity.retained_mediation_component_evalue_posterior",
-                )),
-                ENTRY,
-            ),
-            SensitivityRangeRequest::MediationComponentOvbPosterior { .. } => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new(
-                    "sensitivity.retained_mediation_component_ovb_posterior",
-                )),
-                ENTRY,
-            ),
-            SensitivityRangeRequest::MsmParameters { .. } => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("sensitivity.retained_msm_parameters_ovb")),
-                ENTRY,
-            ),
-            SensitivityRangeRequest::MsmParameterEValue => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("sensitivity.retained_msm_parameters_evalue")),
-                ENTRY,
-            ),
-            SensitivityRangeRequest::MsmParametersRefittingWeights(_) => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("sensitivity.retained_msm_parameters_refit_ovb")),
-                ENTRY,
-            ),
-            SensitivityRangeRequest::MsmParameterEValuePosterior { .. } => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new(
-                    "sensitivity.retained_msm_parameters_evalue_posterior",
-                )),
-                ENTRY,
-            ),
-            SensitivityRangeRequest::MsmParametersOvbPosterior { .. } => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("sensitivity.retained_msm_parameters_ovb_posterior")),
-                ENTRY,
-            ),
-        }?;
+        )?;
         publication.finish(self.sensitivity_range_retained(result, request, ctx))
     }
 

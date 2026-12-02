@@ -513,6 +513,105 @@ macro_rules! program_families {
             SampleSplitEffectCluster => DesignBased, unit "discovery.sample_split_analysis_effect_cluster";
             /// A portable regime-learning RPCMCI search, retained for replay.
             LearnedRpcmciDiscovery => Discovery, unit "discovery.learned_rpcmci_replay";
+            // Entries of sensitivity_range, evidence_ledger, data_diagnostics, staleness, transport_grid,
+            // mz_transport, discovered_transport, repair, recovery, dose_grid_functional, msm_sensitivity,
+            // finite_discrete, rank_drop_estimate, effect_constancy_consumers, counterfactual_transport,
+            // categorical_treatment, transported_measurement, horizon_composition, policy_value,
+            // structure_route/acceptance and decision_evidence/adaptive.
+            /// The statistical pooling of study summaries in an evidence ledger.
+            EvidenceLedgerStatisticalPooling => PropagationChain, unit "evidence_ledger.statistical_pooling";
+            /// The equal-study Gaussian pooling of an evidence ledger.
+            EvidenceLedgerEqualStudyGaussian => PropagationChain, unit "evidence_ledger.equal_study_gaussian";
+            /// The random-effects pooling of an evidence ledger.
+            EvidenceLedgerRandomEffects => PropagationChain, unit "evidence_ledger.random_effects";
+            /// The hierarchical borrowing of an evidence ledger.
+            EvidenceLedgerHierarchicalBorrowing => PropagationChain, unit "evidence_ledger.hierarchical_borrowing";
+            /// The range of a pooling over the dependence an evidence ledger admits.
+            EvidenceLedgerDependenceRange => PropagationChain, unit "evidence_ledger.dependence_range";
+            /// A categorical-treatment regime fitted under declared rows.
+            CategoricalTreatmentDeclared => DesignBased, unit "estimate.categorical_treatment";
+            /// The evaluation or refresh of a retained general counterfactual transport.
+            CounterfactualTransportEvaluation => DesignBased, unit "counterfactual.transport_general";
+            /// Fit-free diagnostics of a data table.
+            RetainedDataDiagnostics => Associational, unit "data.diagnostics";
+            /// Fit-free diagnostics of the data a prepared study retains.
+            PreparedDataDiagnostics => Associational, unit "data.diagnostics_prepared";
+            /// Fit-free diagnostics of the data every member of a prepared batch retains.
+            BatchDataDiagnostics => Associational, unit "data.diagnostics_batch";
+            /// The transport envelope of a discovered equivalence class.
+            DiscoveredTransportEnvelope => Structural, unit "transport.cpdag_class_envelope";
+            /// A dose-grid functional under an attested quadratic conditional mean.
+            QuadraticDoseEstimate => DesignBased, unit "estimate.quadratic_dose";
+            /// A smoothed dose-grid functional.
+            DoseGridFunctionalEstimate => DesignBased, unit "estimate.dose_grid_functional";
+            /// A consumer of a retained effect-constancy partition.
+            EffectConstancyConsumers => Temporal, unit "temporal.effect_constancy_consumers";
+            /// The contrast of a finite discrete table over its declared draws.
+            FiniteDiscreteContrastEstimate => StaticEffect, unit "estimate.finite_discrete_contrast";
+            /// A nonlinear composition of horizon draws under an aligned joint law.
+            HorizonCompositionFunctional => PropagationChain, unit "joint_law.composed_spread_aligned_functional";
+            /// The sharp average-effect bounds of a marginal sensitivity model.
+            MsmBoundsEstimate => DesignBased, unit "sensitivity.marginal_structural_model";
+            /// The exact point contrasts of a retained transport over exact laws.
+            MzTransportPoint => DesignBased, unit "transport.mz_exact_point";
+            /// The point contrasts of a retained transport over counted laws.
+            MzTransportEmpirical => DesignBased, unit "transport.mz_empirical";
+            /// An estimate on the design that remains after a rank-drop preflight.
+            RankDropEstimate => StaticEffect, unit "estimate.preflight_rank_drop";
+            /// The evaluation of a retained binary-observation recovery.
+            ObservationRecoveryEstimate => DesignBased, unit "recovery.binary_observation";
+            /// The search and ranking of caller-supplied identification repairs.
+            CallerRepairRanking => DesignBased, unit "design.caller_repair_ranking";
+            /// The replay of an identification-repair search receipt.
+            RepairSearchReceipt => DesignBased, unit "design.repair_search_receipt";
+            /// The staleness baseline of the data a prepared study retains.
+            StalenessBaseline => Associational, unit "validate.staleness_baseline";
+            /// A staleness report of new data against a prepared study.
+            PreparedStalenessReport => Associational, unit "validate.staleness_prepared";
+            /// A staleness report of new data against an exported baseline.
+            ArtifactStalenessReport => Associational, unit "validate.staleness_artifact";
+            /// The graph posterior pooled over imputed tables.
+            PooledImputationPosterior => GraphImputation, unit "discovery.pooled_imputation_posterior";
+            /// A transport grid over counted laws.
+            TransportGridEmpirical => DesignBased, unit "transport.grid_empirical";
+            /// A transport grid over exact laws.
+            TransportGridExact => DesignBased, unit "transport.grid_exact";
+            /// The transport of a measurement-error model's estimate.
+            MeasurementModelTransportEstimate => Structural, unit "transport.measurement_model";
+            /// A finite-history adaptive policy comparison as decision evidence.
+            AdaptiveRegimeEvidence => DesignBased, unit "decision_evidence.adaptive_regime";
+            /// The value of a prepared policy on a fitted model.
+            PreparedPolicyValue => DesignBased, unit "gcm.prepared_policy_value";
+            /// The E-value range of a retained result.
+            RetainedSensitivityEValue => DesignBased, unit "sensitivity.retained_evalue";
+            /// The omitted-variable-bias range of a retained result.
+            RetainedSensitivityOmittedVariableBias => DesignBased, unit "sensitivity.retained_omitted_variable_bias";
+            /// The mediation-correlation range of a retained result.
+            RetainedSensitivityMediationCorrelation => DesignBased, unit "sensitivity.retained_mediation_correlation";
+            /// The mediation-path omitted-variable-bias range of a retained result.
+            RetainedSensitivityMediationPathOvb => DesignBased, unit "sensitivity.retained_mediation_path_ovb";
+            /// The empirical marginal-sensitivity range of a retained result.
+            RetainedSensitivityEmpiricalMsm => DesignBased, unit "sensitivity.retained_empirical_msm";
+            /// The E-value posterior of a retained result.
+            RetainedSensitivityEValuePosterior => DesignBased, unit "sensitivity.retained_evalue_posterior";
+            /// The omitted-variable-bias posterior of a retained result.
+            RetainedSensitivityOmittedVariableBiasPosterior => DesignBased, unit "sensitivity.retained_omitted_variable_bias_posterior";
+            /// The mediation-correlation posterior of a retained result.
+            RetainedSensitivityMediationCorrelationPosterior => DesignBased, unit "sensitivity.retained_mediation_correlation_posterior";
+            /// The mediation-component E-value posterior of a retained result.
+            RetainedSensitivityMediationComponentEValuePosterior => DesignBased, unit "sensitivity.retained_mediation_component_evalue_posterior";
+            /// The mediation-component omitted-variable-bias posterior of a retained result.
+            RetainedSensitivityMediationComponentOvbPosterior => DesignBased, unit "sensitivity.retained_mediation_component_ovb_posterior";
+            /// The omitted-variable-bias range of a retained marginal structural model.
+            RetainedSensitivityMsmParametersOvb => DesignBased, unit "sensitivity.retained_msm_parameters_ovb";
+            /// The E-value range of a retained marginal structural model.
+            RetainedSensitivityMsmParametersEValue => DesignBased, unit "sensitivity.retained_msm_parameters_evalue";
+            /// The omitted-variable-bias range of a marginal structural model refitted under weights.
+            RetainedSensitivityMsmParametersRefitOvb => DesignBased, unit "sensitivity.retained_msm_parameters_refit_ovb";
+            /// The E-value posterior of a retained marginal structural model.
+            RetainedSensitivityMsmParametersEValuePosterior => DesignBased, unit "sensitivity.retained_msm_parameters_evalue_posterior";
+            /// The omitted-variable-bias posterior of a retained marginal structural model.
+            RetainedSensitivityMsmParametersOvbPosterior => DesignBased, unit "sensitivity.retained_msm_parameters_ovb_posterior";
         }
     };
 }

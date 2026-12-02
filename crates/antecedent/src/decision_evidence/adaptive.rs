@@ -2,8 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use super::{
     Dependence, DesignDetails, DesignRecord, Entry, EvidenceRefusal, Exposure,
-    JointExperimentEvidence, OutcomeComponent, PUBLICATION_NOT_SUPPORTED, SupportKey, UnitId,
-    begin_publication,
+    JointExperimentEvidence, OutcomeComponent, PUBLICATION_NOT_SUPPORTED,
 };
 use crate::analysis::joint_panel::designs::{NativeJointDesignResult, PreparedNativeJointDesign};
 use antecedent_estimate::joint_design::compiled::{
@@ -102,10 +101,14 @@ pub fn compile_and_evidence_from_adaptive_regime(
     evidence_id: &str,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<CompiledAdaptiveRegimeEvidence, EvidenceRefusal> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("decision_evidence.adaptive_regime")),
+    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
+        crate::planner::lowered::ProgramCell::AdaptiveRegimeEvidence,
         PUBLICATION_NOT_SUPPORTED,
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.decision_evidence.adaptive_regime.v1",
+            &[&recipe, &evidence_id],
+        ),
     )?;
     let prepared =
         PreparedNativeJointDesign::compile(JointDesignRecipe::AdaptiveRegime { recipe }, ctx)

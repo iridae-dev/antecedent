@@ -49,7 +49,7 @@
     reason = "the public error shape is kept as released; boxing the refusal would break callers that match on it"
 )]
 
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use crate::support::unit::UnitId;
 use antecedent_contract::ExternalRefusal;
 use antecedent_core::{CanonicalWriter, ExecutionContext, TransportQuery, VariableId};
 use antecedent_data::TabularData;
@@ -231,10 +231,14 @@ pub fn transport_discovered_structure_with_context(
     member_bound: usize,
     ctx: &ExecutionContext,
 ) -> Result<DiscoveredTransportReport, DiscoveredTransportError> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(DISCOVERED_ENVELOPE_UNIT),
+    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
+        crate::planner::lowered::ProgramCell::DiscoveredTransportEnvelope,
         "transport_discovered_structure_with_context",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.discovered_transport.envelope.v1",
+            &[outcome, &selection_targets, query, &member_bound],
+        ),
     )
     .map_err(discovered_support_refusal)?;
     publication.finish(evaluate_discovered_envelope(

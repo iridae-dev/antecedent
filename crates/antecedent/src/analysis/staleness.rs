@@ -28,7 +28,6 @@ use super::builder::DataInput;
 use super::prepared::PreparedStudy;
 use crate::error::CausalError;
 use crate::inference::InferenceMode;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 const PLAN_TAG: &str = "antecedent.staleness.plan.v1";
 
@@ -137,10 +136,14 @@ impl PreparedStudy {
         policy: &StalenessPolicy,
         ctx: &ExecutionContext,
     ) -> Result<StalenessBaseline, CausalError> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("validate.staleness_baseline")),
+        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            crate::planner::lowered::ProgramCell::StalenessBaseline,
             "antecedent.PreparedStudy.staleness_baseline",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.staleness.baseline.v1",
+                &[policy],
+            ),
         )?;
         publication.finish(self.build_staleness_baseline(policy, ctx))
     }
@@ -192,10 +195,14 @@ impl PreparedStudy {
         policy: &StalenessPolicy,
         ctx: &ExecutionContext,
     ) -> Result<StalenessReport, CausalError> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("validate.staleness_prepared")),
+        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            crate::planner::lowered::ProgramCell::PreparedStalenessReport,
             "antecedent.PreparedStudy.staleness",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.staleness.prepared.v1",
+                &[policy, &new_data.storage().content_digest()],
+            ),
         )?;
         let baseline = self.build_staleness_baseline(policy, ctx)?;
         publication.finish(baseline.assess(new_data, policy, ctx).map_err(causal))
@@ -214,10 +221,14 @@ pub fn assess_artifact_staleness(
     policy: &StalenessPolicy,
     ctx: &ExecutionContext,
 ) -> Result<StalenessReport, CausalError> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("validate.staleness_artifact")),
+    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
+        crate::planner::lowered::ProgramCell::ArtifactStalenessReport,
         "antecedent.assess_artifact_staleness",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.staleness.artifact.v1",
+            &[&artifact, policy, &new_data.storage().content_digest()],
+        ),
     )?;
     publication.finish(
         antecedent_validate::staleness::assess_exported_baseline(artifact, new_data, policy, ctx)

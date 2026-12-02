@@ -707,12 +707,15 @@ pub fn finite_discrete_contrast(
     draws: impl IntoIterator<Item = ([u64; 8], f64)>,
     ctx: &ExecutionContext,
 ) -> Result<FiniteDiscreteContrast, crate::CausalError> {
-    use crate::support::unit::{SupportKey, UnitId, begin_publication};
-
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("estimate.finite_discrete_contrast")),
+    let draws: Vec<([u64; 8], f64)> = draws.into_iter().collect();
+    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
+        crate::planner::lowered::ProgramCell::FiniteDiscreteContrastEstimate,
         "finite_discrete_contrast",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.finite_discrete_contrast.v1",
+            &[&counts, &draws],
+        ),
     )?;
     let inputs = DiscreteInputs::new(counts, draws)?;
     let slice = finite_discrete_slice_over(&inputs, ctx)?;

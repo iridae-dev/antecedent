@@ -54,7 +54,6 @@ use antecedent_io::counterfactual_transport_wire::{
 };
 
 use super::transport_common::estimate_err;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// What the caller asks of the decision beyond the query.
 #[derive(Clone, Debug)]
@@ -453,10 +452,14 @@ impl PreparedCounterfactualTransport {
         evidence: &ExactTransportData,
         ctx: &ExecutionContext,
     ) -> Result<CounterfactualTransportResult, IoError> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("counterfactual.transport_general")),
+        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            crate::planner::lowered::ProgramCell::CounterfactualTransportEvaluation,
             "counterfactual.transport_general.evaluate",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.counterfactual_transport.evaluate.v1",
+                &[evidence],
+            ),
         )
         .map_err(counterfactual_publication_refusal)?;
         publication.finish(self.evaluate_retained(evidence, ctx))
@@ -518,10 +521,14 @@ impl PreparedCounterfactualTransport {
         evidence: ExactTransportData,
         ctx: &ExecutionContext,
     ) -> Result<Self, IoError> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("counterfactual.transport_general")),
+        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            crate::planner::lowered::ProgramCell::CounterfactualTransportEvaluation,
             "counterfactual.transport_general.refresh",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.counterfactual_transport.refresh.v1",
+                &[&evidence],
+            ),
         )
         .map_err(counterfactual_publication_refusal)?;
         let result = self.evaluate_retained(&evidence, ctx)?;

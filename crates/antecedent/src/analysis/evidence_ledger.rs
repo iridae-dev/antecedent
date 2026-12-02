@@ -96,6 +96,8 @@ pub use antecedent_contract::evidence_ledger::{
 };
 
 use super::StudyBuilder;
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
 use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 fn publication_refusal(
@@ -769,10 +771,14 @@ impl EvidenceLedgerSession {
         dependence: PoolingDeclaration,
         ctx: &ExecutionContext,
     ) -> Result<SynthesisOutcome, EvidenceLedgerRefusal> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("evidence_ledger.statistical_pooling")),
+        let (_scoped, publication) = enter_family(
+            ctx,
+            ProgramCell::EvidenceLedgerStatisticalPooling,
             "EvidenceLedgerSession::pool_summaries",
+            rendered_question(
+                "antecedent.evidence_ledger.statistical_pooling.v1",
+                &[&request, &dependence],
+            ),
         )
         .map_err(publication_refusal)?;
         let (sources, estimates, variances) = Self::studies(&request.summaries)?;
@@ -845,10 +851,11 @@ impl EvidenceLedgerSession {
         ctx: &ExecutionContext,
     ) -> Result<SynthesisOutcome, EvidenceLedgerRefusal> {
         let (sources, estimates, _) = Self::studies(&request.summaries)?;
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("evidence_ledger.equal_study_gaussian")),
+        let (_scoped, publication) = enter_family(
+            ctx,
+            ProgramCell::EvidenceLedgerEqualStudyGaussian,
             "EvidenceLedgerSession::pool_gaussian_studies",
+            rendered_question("antecedent.evidence_ledger.equal_study_gaussian.v1", &[&request]),
         )
         .map_err(publication_refusal)?;
         let combination = CombinationRequest {
@@ -887,10 +894,11 @@ impl EvidenceLedgerSession {
         method: BetweenStudy,
         ctx: &ExecutionContext,
     ) -> Result<SynthesisOutcome, EvidenceLedgerRefusal> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("evidence_ledger.random_effects")),
+        let (_scoped, publication) = enter_family(
+            ctx,
+            ProgramCell::EvidenceLedgerRandomEffects,
             "EvidenceLedgerSession::random_effects",
+            rendered_question("antecedent.evidence_ledger.random_effects.v1", &[&request, &method]),
         )
         .map_err(publication_refusal)?;
         let (sources, estimates, variances) = Self::studies(&request.summaries)?;
@@ -941,10 +949,11 @@ impl EvidenceLedgerSession {
         request: BorrowingRequest,
         ctx: &ExecutionContext,
     ) -> Result<SynthesisOutcome, EvidenceLedgerRefusal> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("evidence_ledger.hierarchical_borrowing")),
+        let (_scoped, publication) = enter_family(
+            ctx,
+            ProgramCell::EvidenceLedgerHierarchicalBorrowing,
             "EvidenceLedgerSession::hierarchical_borrowing",
+            rendered_question("antecedent.evidence_ledger.hierarchical_borrowing.v1", &[&request]),
         )
         .map_err(publication_refusal)?;
         let (sources, estimates, variances) = Self::studies(&request.likelihood)?;
@@ -993,10 +1002,11 @@ impl EvidenceLedgerSession {
         request: DependenceRangeRequest,
         ctx: &ExecutionContext,
     ) -> Result<SynthesisOutcome, EvidenceLedgerRefusal> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("evidence_ledger.dependence_range")),
+        let (_scoped, publication) = enter_family(
+            ctx,
+            ProgramCell::EvidenceLedgerDependenceRange,
             "EvidenceLedgerSession::dependence_range",
+            rendered_question("antecedent.evidence_ledger.dependence_range.v1", &[&request]),
         )
         .map_err(publication_refusal)?;
         too_many(request.studies.len())?;

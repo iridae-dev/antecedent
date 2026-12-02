@@ -485,10 +485,14 @@ pub fn compose_horizons_with(
     map: &dyn Fn(&[f64]) -> f64,
     ctx: &ExecutionContext,
 ) -> Result<ComposedHorizons, ExternalRefusal> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("joint_law.composed_spread_aligned_functional")),
+    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
+        crate::planner::lowered::ProgramCell::HorizonCompositionFunctional,
         "antecedent.horizon_composition.compose_horizons_with",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.horizon_composition.functional.v1",
+            &[draws, &operation],
+        ),
     )
     .map_err(publication_refusal)?;
     if operation.class() != antecedent_contract::PropagationClass::Nonlinear {

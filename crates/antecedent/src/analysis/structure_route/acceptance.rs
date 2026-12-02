@@ -366,12 +366,19 @@ impl super::DiscoverySpec {
         source: Option<&str>,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<AcceptedPosterior, CausalError> {
-        let publication = crate::support::unit::begin_publication(
-            Some(ctx),
-            &crate::support::unit::SupportKey::Unit(crate::support::unit::UnitId::new(
-                "discovery.pooled_imputation_posterior",
-            )),
+        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            crate::planner::lowered::ProgramCell::PooledImputationPosterior,
             "DiscoverySpec::pooled_posterior",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.discovery.pooled_posterior.v1",
+                &[
+                    self,
+                    &tables.iter().map(|t| t.storage().content_digest()).collect::<Vec<_>>(),
+                    &variables,
+                    &source,
+                ],
+            ),
         )?;
         publication.finish(self.evaluate_pooled_posterior(tables, variables, source, ctx))
     }

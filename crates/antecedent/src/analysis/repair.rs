@@ -25,7 +25,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 pub use antecedent_contract::{
     EvidenceObligation, EvidenceObligationKind, ObligationProvenance, ObligationRegime,
 };
@@ -121,10 +120,14 @@ pub fn repair_contract(
     limits: RepairLimits,
     ctx: &ExecutionContext,
 ) -> Result<RepairReport, RepairError> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("design.caller_repair_ranking")),
+    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
+        crate::planner::lowered::ProgramCell::CallerRepairRanking,
         "antecedent.analysis.repair.repair_contract",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.repair.contract.v1",
+            &[&candidates, &objective, &limits],
+        ),
     )
     .map_err(|refusal| RepairError {
         code: refusal.code(),
@@ -148,10 +151,14 @@ pub fn consume_repair_artifact(
     limits: RepairConsumeLimits,
     ctx: &ExecutionContext,
 ) -> Result<(RepairReportArtifact, RepairReport), RepairArtifactError> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("design.repair_search_receipt")),
+    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
+        crate::planner::lowered::ProgramCell::RepairSearchReceipt,
         "antecedent.analysis.repair.consume_repair_artifact",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.repair.consume.v1",
+            &[&bytes, &limits],
+        ),
     )
     .map_err(|refusal| RepairArtifactError {
         code: refusal.code(),
