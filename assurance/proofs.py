@@ -26,7 +26,7 @@ change to any of them makes the record stale until its checks run again.
 the assurance records (schema, theorems, no sorry, inputs resolve, the lean pins agree), their
 receipts in the shared evidence store, the identity and standing site inventories
 (assurance/identity/site_inventory.py), the operation records (scripts/operation_records.py),
-the adversarial campaign declaration and its receipt (scripts/adversarial.py) and the retained
+the adversarial campaign declaration (scripts/adversarial.py) and the retained
 artifact loader scan (scripts/check_retained_artifact_loaders.py). A record without a current
 receipt is owed: `check` lists the owed records and names the command that earns them. The
 scripts/test_proofs.py, test_site_inventory.py, test_operation_records.py,
@@ -36,7 +36,7 @@ these rejects deliberately broken inputs.
 `run` needs `lake` (assurance/proofs/lean-toolchain), `cargo kani` at the version in
 `assurance/proofs/toolchain.toml`, and, for a `verified_implementation`, `AENEAS_DIR` pointing
 to the pinned Aeneas release: it retranslates the Rust and fails if the committed translation
-differs. The campaign receipt is earned by `python3 scripts/adversarial.py run --mutations`.
+differs. Adversarial evidence is recorded per surface element (`python3 scripts/surfaces.py`).
 """
 
 from __future__ import annotations
@@ -277,7 +277,7 @@ def load_records(path: Path) -> dict:
 
 def check(root: Path = REPO_ROOT) -> int:
     """The formal group: proof records and receipts, site inventories, operation records,
-    the adversarial campaign and its receipt, and the retained artifact loader scan."""
+    the adversarial campaign declaration, and the retained artifact loader scan."""
     data = load_records(root / RECORDS)
     records = data["records"]
     groups: list[tuple[str, list[str]]] = []
@@ -288,9 +288,7 @@ def check(root: Path = REPO_ROOT) -> int:
         owed = formal_receipts.owed(root, records)
     groups.append(("sites", site_inventory.errors(root)))
     groups.append(("operation records", operation_records.errors(root)))
-    campaign = adversarial.errors(root)
-    campaign_owed = adversarial.receipt_owed(root) if not campaign else {}
-    groups.append(("adversarial", campaign))
+    groups.append(("adversarial", adversarial.errors(root)))
     groups.append(("retained loaders", check_retained_artifact_loaders.errors(root)))
     failed = False
     for name, errors in groups:
@@ -299,7 +297,6 @@ def check(root: Path = REPO_ROOT) -> int:
             print(f"{name}: {error}", file=sys.stderr)
     for name, entries, total, command in (
         ("assurance", owed, len(records), "python3 assurance/proofs.py run"),
-        ("adversarial", campaign_owed, 1, "python3 scripts/adversarial.py run --mutations"),
     ):
         for line in owed_report(entries, total, command):
             failed = True

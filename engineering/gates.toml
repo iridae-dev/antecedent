@@ -120,3 +120,8 @@ command = ["python3", "scripts/check_records.py"]
 id = "formal-receipts"
 section = "records"
 command = ["python3", "assurance/proofs.py", "check"]
+
+[[check]]
+id = "surface-records"
+section = "records"
+command = ["python3", "scripts/surfaces.py", "check"]

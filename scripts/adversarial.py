@@ -10,6 +10,10 @@ introduced into production code, each naming the cases that must catch it.
     python3 scripts/adversarial.py run --mutations      # then apply each mutation and rerun
     python3 scripts/adversarial.py run --runners rust   # only the cases of the named runners (CI)
 
+Records are per surface element (ADR 0033): `python3 scripts/surfaces.py earn SURFACE` runs the
+cases and mutations attached to that surface (`run_surface`) and records the pass. A run here
+records nothing.
+
 A required case that did not run is a failure, never a pass. A mutation is reported as
 detected (a named case failed), undetected (every named case passed) or unexecuted (the
 mutation did not apply or a runner could not run); undetected and unexecuted both fail
@@ -38,7 +42,6 @@ for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assuran
         _assurance_sys.path.append(_assurance_entry)
 
 
-import json
 import os
 import re
 import signal
@@ -261,10 +264,10 @@ def disposable_source(root: Path, checkout: Path):
     """A separate clean checkout of the candidate may retain its ignored build caches."""
     checkout = checkout.resolve()
     if checkout == root.resolve():
-        raise ValueError("the disposable checkout must be separate from the receipt destination")
+        raise ValueError("the disposable checkout must be separate from the source checkout")
     head = formal_receipts.git(root, "rev-parse", "HEAD").decode().strip()
     if formal_receipts.git(root, "status", "--porcelain", "--untracked-files=all"):
-        raise ValueError("earning the campaign receipt requires a clean destination")
+        raise ValueError("a mutation run requires a clean source checkout")
     if formal_receipts.git(checkout, "rev-parse", "HEAD").decode().strip() != head:
         raise ValueError("the disposable checkout must start at the destination commit")
     if formal_receipts.git(checkout, "status", "--porcelain", "--untracked-files=all"):
@@ -280,7 +283,7 @@ def disposable_source(root: Path, checkout: Path):
         raise ValueError("the disposable checkout still contains changed source files")
     if (formal_receipts.git(root, "rev-parse", "HEAD").decode().strip() != head
             or formal_receipts.git(root, "status", "--porcelain", "--untracked-files=all")):
-        raise ValueError("the receipt destination changed during the campaign")
+        raise ValueError("the source checkout changed during the campaign")
 
 
 def run(root: Path = REPO_ROOT, mutations: bool = False, runners: set[str] | None = None,
@@ -288,13 +291,8 @@ def run(root: Path = REPO_ROOT, mutations: bool = False, runners: set[str] | Non
     if mutations:
         try:
             source = committed_source(root) if checkout is None else disposable_source(root, checkout)
-            with source as (snapshot, head):
-                checker = formal_receipts.evidence.Checker(snapshot)
-                receipt = formal_receipts.manifest(formal_receipts.campaign_record(), head, {}, checker)
-                if _run(snapshot, True, runners, receipt["formal_execution"]):
-                    return 1
-            formal_receipts.publish(root, [receipt])
-            return 0
+            with source as (snapshot, _head):
+                return _run(snapshot, True, runners)
         except (OSError, ValueError, subprocess.CalledProcessError) as error:
             print(f"adversarial: {error}", file=sys.stderr)
             return 1
@@ -304,8 +302,52 @@ def run(root: Path = REPO_ROOT, mutations: bool = False, runners: set[str] | Non
     return _run(root, False, runners)
 
 
-def _run(root: Path, mutations: bool, runners: set[str] | None,
-         execution: dict | None = None) -> int:
+def run_surface(root: Path, campaign: dict, cases: set[str], mutations: set[str]) -> dict | None:
+    """Run one surface element's cases, then apply each of its mutations and rerun the cases that
+    must catch it. Returns what ran and was detected, or `None` when a case failed or did not
+    run or a mutation was not detected (each is reported). Each mutated file is restored."""
+    errors = validate(root, campaign)
+    if errors:
+        for error in errors:
+            print(f"adversarial: {error}", file=sys.stderr)
+        return None
+    outcomes = run_cases(root, campaign, cases)
+    bad = {case: verdict for case, verdict in outcomes.items() if verdict != "passed"}
+    if bad or set(outcomes) != cases:
+        print(f"adversarial: case(s) did not pass: {sorted(bad) or sorted(cases - set(outcomes))}",
+              file=sys.stderr)
+        return None
+    detections: dict[str, list[str]] = {}
+    for mutation in campaign["mutations"]:
+        if mutation["id"] not in mutations:
+            continue
+        verdict, detected = _mutate(root, campaign, mutation)
+        if verdict != "detected":
+            print(f"adversarial: mutation {mutation['id']} {verdict}", file=sys.stderr)
+            return None
+        detections[mutation["id"]] = detected
+    return {"cases": sorted(outcomes), "detected_by": detections}
+
+
+def _mutate(root: Path, campaign: dict, mutation: dict) -> tuple[str, list[str]]:
+    """Apply one mutation, run the cases that must catch it, restore the file."""
+    path = root / mutation["file"]
+    original = path.read_text(encoding="utf-8")
+    if original.count(mutation["old"]) != 1:
+        return "unexecuted", []
+    try:
+        path.write_text(original.replace(mutation["old"], mutation["new"], 1), encoding="utf-8")
+        results = run_cases(root, campaign, set(mutation["caught_by"]))
+    finally:
+        path.write_text(original, encoding="utf-8")
+    if any(v == "failed" for v in results.values()):
+        return "detected", sorted(case for case, verdict in results.items() if verdict == "failed")
+    if any(v == "not run" for v in results.values()):
+        return "unexecuted", []
+    return "undetected", []
+
+
+def _run(root: Path, mutations: bool, runners: set[str] | None) -> int:
     campaign = load(root)
     errors = validate(root, campaign)
     unknown = (runners or set()) - set(campaign["runners"])
@@ -331,60 +373,16 @@ def _run(root: Path, mutations: bool, runners: set[str] | None,
         print(f"adversarial: {len(outcomes)} cases passed")
         return 0
     report: dict[str, str] = {}
-    detections: dict[str, list[str]] = {}
     for mutation in campaign["mutations"]:
-        path = root / mutation["file"]
-        original = path.read_text(encoding="utf-8")
-        if original.count(mutation["old"]) != 1:
-            report[mutation["id"]] = "unexecuted"
-            continue
-        try:
-            path.write_text(original.replace(mutation["old"], mutation["new"], 1), encoding="utf-8")
-            results = run_cases(root, campaign, set(mutation["caught_by"]))
-        finally:
-            path.write_text(original, encoding="utf-8")
-        if any(v == "failed" for v in results.values()):
-            report[mutation["id"]] = "detected"
-            detections[mutation["id"]] = sorted(case for case, verdict in results.items()
-                                                 if verdict == "failed")
-        elif any(v == "not run" for v in results.values()):
-            report[mutation["id"]] = "unexecuted"
-        else:
-            report[mutation["id"]] = "undetected"
+        report[mutation["id"]], _ = _mutate(root, campaign, mutation)
     for mid, status in report.items():
         print(f"  {status:10} {mid}")
     failing = {k: v for k, v in report.items() if v != "detected"}
     if failing:
         print(f"adversarial: mutations not detected: {failing}", file=sys.stderr)
         return 1
-    if execution is not None:
-        execution["campaign"] = json.dumps({"cases": sorted(outcomes), "detected_by": detections},
-                                           sort_keys=True)
     print(f"adversarial: {len(outcomes)} cases passed; {len(report)} mutations detected")
     return 0
-
-
-def receipt_owed(root: Path = REPO_ROOT) -> dict[str, list[str]]:
-    """The campaign receipt as owed work: absent, stale, incomplete or not matching the campaign."""
-    owing = formal_receipts.owed(root, [formal_receipts.campaign_record()])
-    if owing:
-        return owing
-    checker = formal_receipts.evidence.Checker(root)
-    receipt = checker.load("pass:formal:adversarial_campaign")
-    campaign = load(root)
-    cases = {case["id"] for case in campaign["cases"]}
-    mutations = {entry["id"]: set(entry["caught_by"]) for entry in campaign["mutations"]}
-    try:
-        execution = json.loads(receipt["formal_execution"]["campaign"])
-        detections = execution["detected_by"]
-        if (execution["cases"] != sorted(cases) or set(detections) != set(mutations)
-                or any(not detected or not set(detected) <= mutations[mid]
-                       for mid, detected in detections.items())):
-            return {"adversarial_campaign": [
-                "campaign receipt is missing required case executions or mutation detections"]}
-    except (TypeError, ValueError, KeyError, AttributeError):
-        return {"adversarial_campaign": ["malformed campaign execution receipt"]}
-    return {}
 
 
 def errors(root: Path = REPO_ROOT) -> list[str]:
@@ -392,22 +390,9 @@ def errors(root: Path = REPO_ROOT) -> list[str]:
     return validate(root, load(root))
 
 
-def check_receipt(root: Path = REPO_ROOT) -> int:
-    owing = receipt_owed(root)
-    for rid, reasons in owing.items():
-        for reason in reasons:
-            print(f"adversarial: {rid}: {reason}", file=sys.stderr)
-    if owing:
-        print("adversarial: the campaign owes a receipt; earn with: "
-              "python3 scripts/adversarial.py run --mutations", file=sys.stderr)
-    return int(bool(owing))
-
-
 def main(argv: list[str]) -> int:
     if argv == ["check"]:
         return check()
-    if argv == ["check", "--receipt"]:
-        return check_receipt()
     if argv[:1] == ["run"]:
         rest = argv[1:]
         runners = None

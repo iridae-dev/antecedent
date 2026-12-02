@@ -276,6 +276,13 @@ _ADMISSION_ROW = re.compile(
 
 
 GRAPHLESS_ADMISSION_SOURCE = "crates/antecedent-io-core/data/graphless_admission.rs"
+# Release standing generated wholly from the records (surface records, measurement records) and
+# from surfaces and units already derived from hashed code: hashing it would let earning a
+# record invalidate the records it guards, so it is one constant.
+DERIVED_STANDING_SOURCES = (
+    "crates/antecedent-io-core/data/surface_standing.rs",
+    "crates/antecedent-io-core/data/measurement_standing.rs",
+)
 _GRAPHLESS_ADMISSION_ROW = re.compile(
     r'^(    GraphlessStanding \{ key: \((?:"[^"\\]+", ){3}"[^"\\]+"\), candidate: (?:true|false)),'
     r' admitted: (?:true|false), missing: &\[(?:"(?:[^"\\]|\\.)*"(?:, )?)*\] \},$',
@@ -311,6 +318,8 @@ def file_digest(path: Path, root: Path | None = None) -> str:
     if root is not None:
         try:
             relative = path.relative_to(root).as_posix()
+            if relative in DERIVED_STANDING_SOURCES:
+                return _sha("derived-standing")
             if relative in (UNIT_ADMISSION_SOURCE, GRAPHLESS_ADMISSION_SOURCE):
                 return _sha("named-structural-admission", normalized_admission(data))
             if relative == MATRIX_ADMISSION_SOURCE:

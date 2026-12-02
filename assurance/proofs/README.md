@@ -53,13 +53,17 @@ Each assurance record describes the scope of its claims. For example:
 | Declaration-order encoders | Lean proves the model. The correspondence with `write_ids` and `TransportIdentity::encode` is hand-reviewed and exercised by the generated production cases. |
 | Graph identity helpers | Kani checks the production helpers on three distinct static variable labels below four, with native exhaustive tests for wire assembly. |
 
-The full adversarial campaign, including every deliberate defect, earns a separate
-pass. It builds the extension using the interpreter in `assurance/proofs/python-version`
-and executes mutations inside a disposable checkout.
+The adversarial cases and deliberate defects are recorded per surface element
+([ADR 0033](../../adr/0033-surface-robustness-records.md)): each case and mutation is
+attached to the entry points, artifact formats and operation boundaries it reaches, and a
+surface's record is earned by running its own cases and mutations. The whole campaign can
+still be run, recording nothing; it builds the extension using the interpreter in
+`assurance/proofs/python-version` and executes mutations inside a disposable checkout.
 
 ```bash
 AENEAS_DIR=/path/to/aeneas python3 scripts/adversarial.py run --mutations
-python3 scripts/adversarial.py check --receipt   # also part of proofs.py check
+python3 scripts/surfaces.py earn --evidence adversarial SURFACE   # records one surface
+python3 scripts/surfaces.py check                                  # what is owed
 ```
 
 ## Operation records

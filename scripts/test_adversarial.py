@@ -1,4 +1,4 @@
-"""The adversarial campaign check rejects a broken campaign and a broken receipt."""
+"""The adversarial campaign check rejects a broken campaign; a surface run reports its outcome."""
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
@@ -11,20 +11,11 @@ for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assuran
 
 
 import copy
-import json
 import unittest
 from unittest import mock
 
 import adversarial
 from _repo import REPO_ROOT
-
-
-class FakeChecker:
-    def __init__(self, receipt):
-        self.receipt = receipt
-
-    def load(self, ref):
-        return self.receipt
 
 
 class AdversarialCheckTest(unittest.TestCase):
@@ -71,48 +62,25 @@ class AdversarialCheckTest(unittest.TestCase):
                 edit(broken)
                 self.assertTrue(adversarial.validate(self.root, broken))
 
-    def receipt(self, execution):
-        return {"formal_execution": {"campaign": execution}}
+    def test_a_surface_run_records_its_cases_and_detections(self):
+        mutation = self.campaign["mutations"][0]
+        case = mutation["caught_by"][0]
+        with mock.patch.object(adversarial, "run_cases", return_value={case: "passed"}), \
+                mock.patch.object(adversarial, "_mutate", return_value=("detected", [case])):
+            outcome = adversarial.run_surface(self.root, self.campaign, {case}, {mutation["id"]})
+        self.assertEqual(outcome, {"cases": [case], "detected_by": {mutation["id"]: [case]}})
 
-    def owed_with(self, receipt):
-        with mock.patch.object(adversarial.formal_receipts, "owed", return_value={}), \
-                mock.patch.object(adversarial.formal_receipts.evidence, "Checker",
-                                  return_value=FakeChecker(receipt)):
-            return adversarial.receipt_owed(self.root)
-
-    def faithful(self):
-        return {"cases": sorted(c["id"] for c in self.campaign["cases"]),
-                "detected_by": {m["id"]: [m["caught_by"][0]] for m in self.campaign["mutations"]}}
-
-    def test_a_faithful_receipt_owes_nothing(self):
-        self.assertEqual(self.owed_with(self.receipt(json.dumps(self.faithful()))), {})
-
-    def test_a_broken_receipt_is_owed(self):
-        def drop_case(e):
-            e["cases"].pop()
-
-        def drop_mutation(e):
-            e["detected_by"].pop(next(iter(e["detected_by"])))
-
-        def undetected(e):
-            e["detected_by"][next(iter(e["detected_by"]))] = []
-
-        def foreign_catcher(e):
-            e["detected_by"][next(iter(e["detected_by"]))] = ["no.such.case"]
-
-        for edit in (drop_case, drop_mutation, undetected, foreign_catcher):
-            with self.subTest(edit.__name__):
-                execution = self.faithful()
-                edit(execution)
-                self.assertTrue(self.owed_with(self.receipt(json.dumps(execution))))
-        for name, execution in (("not json", "{"), ("not an object", "[]"), ("absent", None)):
-            with self.subTest(name):
-                self.assertTrue(self.owed_with(self.receipt(execution)))
-
-    def test_a_missing_receipt_is_owed(self):
-        with mock.patch.object(adversarial.formal_receipts, "owed",
-                               return_value={"adversarial_campaign": ["manifest_owed:no pass"]}):
-            self.assertTrue(adversarial.receipt_owed(self.root))
+    def test_a_surface_run_fails_on_a_failed_case_or_an_undetected_mutation(self):
+        mutation = self.campaign["mutations"][0]
+        case = mutation["caught_by"][0]
+        with mock.patch.object(adversarial, "run_cases", return_value={case: "failed"}):
+            self.assertIsNone(adversarial.run_surface(self.root, self.campaign, {case}, set()))
+        for verdict in ("undetected", "unexecuted"):
+            with self.subTest(verdict), \
+                    mock.patch.object(adversarial, "run_cases", return_value={case: "passed"}), \
+                    mock.patch.object(adversarial, "_mutate", return_value=(verdict, [])):
+                self.assertIsNone(adversarial.run_surface(
+                    self.root, self.campaign, {case}, {mutation["id"]}))
 
 
 if __name__ == "__main__":

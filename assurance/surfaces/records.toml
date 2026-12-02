@@ -1,0 +1,14 @@
+# Fuzz and adversarial records, one per surface element and kind of evidence (ADR 0033).
+# The surface elements are derived from code (assurance/support/generated/surfaces.toml, by
+# scripts/surfaces.py); which units each reaches is computed on every run and never stored here.
+#
+# [[record]]  surface, evidence ("fuzz" or "adversarial"), fingerprint (the surface's code, the
+#             code of the units reachable through it, and the targets or cases and mutations it
+#             ran), outcome (digest of what ran and its result), ran, commit, recorded_at.
+#             Written only by `python3 scripts/surfaces.py earn` on a development machine.
+# [[carry]]   surface, evidence, from_fingerprint, to_fingerprint, reason, author: a reviewed
+#             judgment that a flagged record still holds for the changed code.
+# [[reason]]  surface, evidence, reason, author: why a surface element has no record of a kind.
+#
+# A surface element some unit is reachable through owes both kinds until each is current or has
+# a reason. `python3 scripts/surfaces.py check` reports what is owed; it never earns.
