@@ -11187,13 +11187,6 @@ path = "assurance/measurement/test_measurement_groups.py"
 gates = ["inventory"]
 
 [[test]]
-id = "calibration-key-aliases-script"
-crate = "scripts"
-cargo_target = "script"
-path = "assurance/measurement/test_calibration_key_aliases.py"
-gates = ["inventory"]
-
-[[test]]
 id = "measurement-probe-script"
 crate = "scripts"
 cargo_target = "script"
@@ -11313,24 +11306,10 @@ path = "scripts/test_recover_published_crate.py"
 gates = ["inventory"]
 
 [[test]]
-id = "rust-equivalence-script"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_rust_equivalence.py"
-gates = ["inventory"]
-
-[[test]]
 id = "rust-source-script"
 crate = "scripts"
 cargo_target = "script"
 path = "scripts/test_rust_source.py"
-gates = ["inventory"]
-
-[[test]]
-id = "temporal-capture-transfer-script"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_temporal_capture_transfer.py"
 gates = ["inventory"]
 
 [[test]]
@@ -21770,14 +21749,14 @@ gates = ["inventory"]
 id = "audit-inventory-scripts-test-measure-calibration-all-branches-py"
 crate = "scripts"
 cargo_target = "script"
-path = "scripts/test_measure_measurement_all_branches.py"
+path = "scripts/test_measurement_all_branches.py"
 gates = ["inventory"]
 
 [[test]]
 id = "audit-inventory-scripts-test-measure-calibration-arrays-py"
 crate = "scripts"
 cargo_target = "script"
-path = "scripts/test_measure_measurement_arrays.py"
+path = "scripts/test_measurement_arrays.py"
 gates = ["inventory"]
 
 [[test]]
@@ -25242,13 +25221,6 @@ path = "scripts/test_example_coverage.py"
 gates = ["inventory"]
 
 [[test]]
-id = "narrow-evidence-binding-script"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_narrow_evidence_binding.py"
-gates = ["inventory"]
-
-[[test]]
 id = "release-body-script"
 crate = "scripts"
 cargo_target = "script"
@@ -28661,13 +28633,6 @@ id = "scripts-test-check-retained-artifact-loaders"
 crate = "scripts"
 cargo_target = "script"
 path = "scripts/test_check_retained_artifact_loaders.py"
-gates = ["inventory"]
-
-[[test]]
-id = "scripts-test-path-rebind"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_path_rebind.py"
 gates = ["inventory"]
 
 [[test]]
