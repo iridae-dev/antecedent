@@ -24,17 +24,21 @@ class CompositionPublication(unittest.TestCase):
         source = "crates/antecedent/src/analysis/horizon_composition.rs"
         text = """
         pub fn compose_horizons() -> Result<ComposedHorizons, ExternalRefusal> {
-            let publication = begin_publication(
-                None,
-                &SupportKey::Unit(UnitId::new("joint_law.composed_spread_linear")),
+            let publication = crate::analysis::supplied_terminal::enter_family_unscoped(
+                crate::planner::lowered::ProgramCell::JointLawLinearSpread,
                 "antecedent.horizon_composition.compose_horizons",
-            ).map_err(publication_refusal)?;
+                crate::analysis::supplied_terminal::rendered_question(
+                    "antecedent.horizon_composition.linear.v1",
+                    &[draws, &coefficients, &operation],
+                ),
+            )
+            .map_err(publication_refusal)?;
             publication.finish(compose_linear_horizons(draws, coefficients, operation))
         }
         """
         self.assertEqual(self.classify(source, "compose_horizons", text)["disposition"], "computed")
         self.assertIsNone(self.classify(
-            source, "compose_horizons", text.replace("composed_spread_linear", "composed_interval"),
+            source, "compose_horizons", text.replace("JointLawLinearSpread", "JointLawComposedInterval"),
         ))
 
     def test_chain_receipt_witness_rejects_a_bypassed_terminal_comparison(self):

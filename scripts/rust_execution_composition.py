@@ -136,22 +136,28 @@ def _bundle_replay(root, definition, name: str, owner: str, body: str) -> tuple[
 def _horizon_publication(name: str, raw: str, original: str, body: str) -> tuple[str, str] | None:
     from rust_execution_audit import _top_level_semicolons
 
-    match = re.match(
-        r"letpublication=begin_publication\((None|Some\(ctx\)),&SupportKey::Unit\(UnitId::new\(\"\"\)\),\"\",\)"
-        r"\.map_err\(publication_refusal\)\?;",
-        body,
-    )
-    units = {
-        "compose_horizons": ("None", "joint_law.composed_spread_linear"),
-        "compose_horizons_with": ("Some(ctx)", "joint_law.composed_spread_aligned_functional"),
+    terminal = "crate::analysis::supplied_terminal::"
+    cells = {
+        "compose_horizons": ("JointLawLinearSpread", "letpublication=" + terminal + "enter_family_unscoped(", ""),
+        "compose_horizons_with": (
+            "HorizonCompositionFunctional", "let(_scoped,publication)=" + terminal + "enter_family(", "ctx,",
+        ),
     }
-    if (name not in units or not match
-            or "publication" in body[match.end():body.rfind("publication.finish")]):
+    if name not in cells:
         return None
-    context, unit = units[name]
+    cell, opening, context = cells[name]
+    pattern = (
+        re.escape(opening)
+        + re.escape(context) + r"crate::planner::lowered::ProgramCell::" + re.escape(cell)
+        + r',"",' + re.escape(terminal) + r'rendered_question\("",&\[[^\]]*\],?\),\)'
+        + r"\.map_err\(publication_refusal\)\?;"
+    )
+    match = re.match(pattern, body)
+    if (not match or "publication" in body[match.end():body.rfind("publication.finish")]):
+        return None
     if not _compact(raw).split("{", 1)[-1].startswith(
-        f'letpublication=begin_publication({context},&SupportKey::Unit(UnitId::new("{unit}")),'
-        f'"antecedent.horizon_composition.{name}",)'
+        opening + context
+        + f'crate::planner::lowered::ProgramCell::{cell},"antecedent.horizon_composition.{name}",'
     ):
         return None
     tail = _tail(body, "publication.finish")
@@ -208,7 +214,11 @@ def _mechanism(root, fn, definition, body: str) -> tuple[str, str] | None:
         helpers = [mask.code[slice(*item.body)] for item in items
                    if item.kind == "fn" and item.name == "publish_mechanism"]
         if (f'"{prefix}{fn.name}"' in method_text and len(helpers) == 1
-                and 'SupportKey::Unit(UnitId::new("mechanism_composition.acyclic_joint_model"))'
+                and "letcell=crate::planner::lowered::ProgramCell::MechanismCompositionAcyclicJointModel;"
+                in _compact(helpers[0])
+                and "Some(ctx)=>crate::analysis::supplied_terminal::enter_family(ctx,cell,entry,question)"
+                in _compact(helpers[0])
+                and "None=>crate::analysis::supplied_terminal::enter_family_unscoped(cell,entry,question)"
                 in _compact(helpers[0])
                 and _tail(_compact(helpers[0])[1:-1], "publication.finish")
                 == "publication.finish(compute())"):

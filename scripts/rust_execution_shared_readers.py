@@ -737,7 +737,7 @@ _BY_SIGNATURE = {signature: review for review in _REVIEWS for signature in revie
 _CHAIN_DECISION_ROUTES = {
     'crates/antecedent/src/analysis/trial_ipw_transport_decision.rs': (
         'trial_ipw', 'TrialIpw', 'transport',
-        '46150d4dd84290c6450ea8b9cdb78ddb3acdab004487a3347bf7e7a63c9a46fa',
+        'cd7cfebd7e8a3054d235ebf197259c69b2da507d7d98cd9b0361776d2f896955',
     ),
     'crates/antecedent/src/analysis/trial_ipw_predictive_decision.rs': (
         'trial_ipw', 'TrialIpw', 'predictive',
@@ -756,9 +756,9 @@ _CHAIN_DECISION_DEPENDENCIES = {
     'crates/antecedent/src/analysis/propagation_chain.rs':
         '47bccbcf18401c80dc874b57a3ef4d9a80f0d089698b5f2b8ca2383192c36d1f',
     'crates/antecedent/src/analysis/propagation_chain_decision.rs':
-        'eb27494f8031bf78937dd8cd7472fef20195a615e12ca06c4aa658441a689669',
+        '5e7faabc66b6ae0182e928a95e313a2c69734a3da9fe2cfde7178c0eef0b0530',
     'crates/antecedent/src/analysis/program_handle.rs':
-        '520640eb8ed4b674638658034a21214be10df5bb1ae798b272efb58b0644923d',
+        '45075ca3dd705643c382a2419df6a40d1b6a468735a0ce982772dd7e813f0219',
 }
 
 _CHAIN_DECISION_PRODUCTS = {
