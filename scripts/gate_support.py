@@ -265,13 +265,21 @@ class Provenance:
 
     def method(self, unit: str) -> dict | None:
         """The unit's `[[method_provenance]]` row of compiled_units.toml: its method's `records`,
-        or `unavailable` disclosing that it has none."""
+        or `unavailable` disclosing that it has none. A graphless statement row (a band or an
+        adjusted p-value family published beside the pointwise intervals of the same fit) runs
+        the method of its family, design and method, so it reads that method's row."""
         if not hasattr(self, "_methods"):
             self._methods = {
                 row["unit"]: row for row in _load(COMPILED_UNITS).get("method_provenance", [])
                 if isinstance(row, dict) and "unit" in row
             }
-        return self._methods.get(unit)
+        found = self._methods.get(unit)
+        if found is None and unit.count(":") == 3:
+            prefix = unit.rpartition(":")[0] + ":"
+            same_method = [row for ident, row in sorted(self._methods.items()) if ident.startswith(prefix)]
+            if same_method:
+                found = same_method[0]
+        return found
 
 
 # --------------------------------------------------------------------------- matrix cells

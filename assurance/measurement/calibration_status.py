@@ -739,13 +739,31 @@ def calibration_groups() -> list[tuple[str, str]]:
     return [(g.label.partition(": ")[0], g.label.partition(": ")[2]) for g in load_groups(ROOT)]
 
 
+@functools.cache
+def _indexed_groups() -> dict[tuple[str, ...], frozenset[str]]:
+    """The measurement groups the unit index assigns to the cells of each coordinate."""
+    import unit_index
+
+    found: dict[tuple[str, ...], set[str]] = collections.defaultdict(set)
+    for (kind, ident), unit in unit_index.load().items():
+        if kind == "matrix":
+            found[tuple(ident.split("/")[: len(AXES)])].update(unit.get("measurement_groups", []))
+    return {key: frozenset(labels) for key, labels in found.items()}
+
+
 def candidate_groups(key: tuple[str, ...], groups: list[tuple[str, str]]) -> list[str]:
-    """Groups whose name matches the coordinate's query, graph and inference: candidates, never proof of fit."""
+    """Groups whose name matches the coordinate's query, graph and inference, or that the unit
+    index assigns to a cell of the coordinate: candidates, never proof of fit."""
     query, graph, structure, inference = key
     static = graph in {"Dag", "Cpdag", "Pag", "Admg"}
+    assigned = _indexed_groups().get(tuple(key), frozenset())
     out = []
     for head, test_filter in groups:
         label = f"{head}: {test_filter}" if test_filter else head
+        posterior_route = structure != "graph_posterior" or _phrase(label, structure)
+        if label in assigned and posterior_route:
+            out.append(label)
+            continue
         if (
             _phrase(label, query)
             and _phrase(label, graph, static_graph=static)

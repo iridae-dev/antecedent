@@ -69,7 +69,8 @@ use crate::support::UnitId;
 
 pub(crate) const CAPABILITY: &str =
     crate::support::units_generated::FORECAST_EVENT_PROCESS.as_str();
-pub(super) const COUNT_INTERVAL_UNIT: UnitId = UnitId::new("forecast.event_count_interval");
+pub(super) const COUNT_INTERVAL_UNIT: UnitId =
+    crate::support::units_generated::FORECAST_EVENT_COUNT_INTERVAL;
 pub(crate) const COUNT_INTERVAL: &str = COUNT_INTERVAL_UNIT.as_str();
 /// The support unit of the finite-rank marked kernel routes.
 pub(crate) const MARKED_UNIT: &str =

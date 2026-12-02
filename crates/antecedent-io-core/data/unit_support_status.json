@@ -733,9 +733,9 @@
       "inference_claim": "simultaneous_95_sup_t_band",
       "status": "not_supported",
       "missing_evidence": [
-        "no provenance: compiled_units.toml declares no method provenance for this unit"
+        "flagged: antecedent::temporal_design_graphless_facade_truth::multi_arm_band_matches_the_exact_sup_t_quantile: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "family": "temporal_design",
@@ -744,9 +744,9 @@
       "inference_claim": "holm_family_wise_error_control",
       "status": "not_supported",
       "missing_evidence": [
-        "no provenance: compiled_units.toml declares no method provenance for this unit"
+        "flagged: antecedent-estimate::temporal_design_excursion_reference::excursion_designs_match_the_exact_reference: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "family": "temporal_design",
@@ -755,9 +755,9 @@
       "inference_claim": "simultaneous_95_sup_t_band",
       "status": "not_supported",
       "missing_evidence": [
-        "no provenance: compiled_units.toml declares no method provenance for this unit"
+        "flagged: antecedent::temporal_design_graphless_facade_truth::categorical_band_matches_the_exact_sup_t_quantile: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "family": "temporal_design",
@@ -766,9 +766,9 @@
       "inference_claim": "holm_family_wise_error_control",
       "status": "not_supported",
       "missing_evidence": [
-        "no provenance: compiled_units.toml declares no method provenance for this unit"
+        "flagged: antecedent-estimate::temporal_design_excursion_reference::excursion_designs_match_the_exact_reference: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "family": "temporal_design",
@@ -777,9 +777,9 @@
       "inference_claim": "simultaneous_95_sup_t_band",
       "status": "not_supported",
       "missing_evidence": [
-        "no provenance: compiled_units.toml declares no method provenance for this unit"
+        "flagged: antecedent::temporal_design_graphless_facade_truth::factorial_band_matches_the_exact_sup_t_quantile: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "family": "temporal_design",
@@ -788,9 +788,9 @@
       "inference_claim": "holm_family_wise_error_control",
       "status": "not_supported",
       "missing_evidence": [
-        "no provenance: compiled_units.toml declares no method provenance for this unit"
+        "flagged: antecedent-estimate::temporal_design_excursion_reference::excursion_designs_match_the_exact_reference: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "family": "temporal_design",
@@ -799,9 +799,9 @@
       "inference_claim": "simultaneous_95_sup_t_band",
       "status": "not_supported",
       "missing_evidence": [
-        "no provenance: compiled_units.toml declares no method provenance for this unit"
+        "flagged: antecedent::temporal_design_graphless_facade_truth::interference_band_matches_the_exact_sup_t_quantile: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "family": "temporal_design",
@@ -810,9 +810,9 @@
       "inference_claim": "holm_family_wise_error_control",
       "status": "not_supported",
       "missing_evidence": [
-        "no provenance: compiled_units.toml declares no method provenance for this unit"
+        "flagged: antecedent-estimate::temporal_design_excursion_reference::excursion_designs_match_the_exact_reference: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "family": "temporal_design",
@@ -821,9 +821,9 @@
       "inference_claim": "simultaneous_95_sup_t_band",
       "status": "not_supported",
       "missing_evidence": [
-        "no provenance: compiled_units.toml declares no method provenance for this unit"
+        "flagged: antecedent::temporal_design_graphless_facade_truth::smoothed_dose_band_matches_the_exact_sup_t_quantile: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "family": "temporal_design",
@@ -832,9 +832,9 @@
       "inference_claim": "simultaneous_95_sup_t_band",
       "status": "not_supported",
       "missing_evidence": [
-        "no provenance: compiled_units.toml declares no method provenance for this unit"
+        "flagged: antecedent::temporal_design_graphless_facade_truth::dose_grid_level_band_matches_the_exact_sup_t_quantile: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "family": "temporal_design",
