@@ -1288,7 +1288,9 @@ def shared_namespace_problems(
         ):
             problems.append(f"{ns}: sources must exactly equal emitting production Rust files")
         owners = [r for r in records if r.get("id") == owner]
-        if len(owners) != 1 or owners[0].get("status") != "supported":
+        if len(owners) != 1 or not any(
+            not r.get("reason_code") for r in owners[0].get("routes") or []
+        ):
             problems.append(f"{ns}: missing implemented namespace owner")
             continue
         if declaration not in owners[0].get("shared_refusal_namespaces", []):

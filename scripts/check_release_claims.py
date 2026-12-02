@@ -36,6 +36,7 @@ from pathlib import Path
 
 import _repo
 from _repo import REPO_ROOT as REPO
+from route_behaviour import route_status
 
 ROOT = Path(os.environ.get("RELEASE_CLAIMS_ROOT", REPO))
 RECORDS = "assurance/support/capability_records.toml"
@@ -101,7 +102,7 @@ def project_record(rec: dict) -> dict:
         row = {
             "name": str(route.get("name") or "uncertainty"),
             "stage": "uncertainty",
-            "status": str(route.get("status") or ""),
+            "status": route_status(route),
         }
         if route.get("reason_code"):
             row["reason_code"] = str(route["reason_code"])
@@ -392,13 +393,13 @@ def closed_uncertainty(rec: dict) -> list[dict]:
     return [
         r
         for r in rec.get("routes") or []
-        if r.get("stage") == "uncertainty" and r.get("status") == "closed"
+        if r.get("stage") == "uncertainty" and route_status(r) == "closed"
     ]
 
 
 def supported_uncertainty(rec: dict) -> bool:
     return any(
-        r.get("stage") == "uncertainty" and r.get("status") == "supported"
+        r.get("stage") == "uncertainty" and route_status(r) == "supported"
         for r in rec.get("routes") or []
     )
 

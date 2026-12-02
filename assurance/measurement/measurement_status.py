@@ -366,7 +366,7 @@ def interval_routes(
             current = linked_current if current is None else linked_current & current
         for route in rec.get("routes") or []:
             if (
-                route.get("status") != "supported"
+                route.get("reason_code")
                 or (route.get("claim") or claim) != "interval"
             ):
                 continue

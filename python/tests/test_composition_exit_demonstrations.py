@@ -58,7 +58,7 @@ def _registry() -> dict[str, dict[str, Any]]:
 
 def _route_is_unsupported(record_id: str, route: str) -> bool:
     routes = {r["name"]: r for r in _registry()[record_id]["routes"]}
-    return routes[route]["status"] == "closed"
+    return bool(routes[route].get("reason_code"))
 
 
 def _refused_unsupported(call: Any, record_id: str, route: str, detail: str) -> None:
