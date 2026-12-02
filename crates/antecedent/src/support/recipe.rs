@@ -662,11 +662,11 @@ mod tests {
                     .all(|found| !found.estimators().contains(&estimator)),
                 "{estimator:?} is in a recipe"
             );
-            let suffix = format!("#{}", selection.key);
+            let suffix = format!("#{}", selection.construction.key());
             assert!(
                 constructions.iter().any(|unit| unit.ends_with(&suffix)),
                 "{estimator:?}: no construction unit {}",
-                selection.key
+                selection.construction.key()
             );
         }
     }

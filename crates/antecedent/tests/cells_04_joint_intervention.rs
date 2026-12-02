@@ -28,6 +28,9 @@
 
 use std::sync::Arc;
 
+use antecedent::support::{
+    Construction, SupportGraphClass, SupportStructure, SupportValidation, construction_cells,
+};
 use antecedent::{AcceptedGraph, CausalError, EstimatorId, RefuteSuite, Study, StudyResult};
 use antecedent_core::{
     CausalQuery, DeclaredSamplingDesign, ExecutionContext, Intervention, ResponseFunctional,
@@ -410,33 +413,34 @@ fn scope_body() {
         expected
     };
     let folds = reference["folds"]["weighted"].clone();
-    for structure in [Structure::Explicit, Structure::Accepted] {
-        let what = format!("{}/none", structure.name());
-        let result =
-            cell_study(reference_table(&reference, true), structure, RefuteSuite::None, None, None)
-                .unwrap_or_else(|e| panic!("{what}: {e}"));
-        declare_construction(&result, structure, "none");
-        assert_matches_reference(&result, &expected("independent", &folds), &what, true);
+    let cells = construction_cells(Construction::WeightedOrDependentCellAipwInterval);
+    assert!(!cells.is_empty(), "the construction applies to no coordinate");
+    for cell in cells {
+        let structure = match (cell.graph_class, cell.structure) {
+            (SupportGraphClass::Dag, SupportStructure::Explicit) => Structure::Explicit,
+            (SupportGraphClass::Dag, SupportStructure::Accepted) => Structure::Accepted,
+            (SupportGraphClass::CoDetermined, SupportStructure::Explicit) => {
+                Structure::CoDetermined
+            }
+            other => panic!("{cell:?}: no fixture supplies {other:?}"),
+        };
+        let (suite, validation) = match cell.validation {
+            SupportValidation::None => (RefuteSuite::None, "none"),
+            SupportValidation::Cheap => (RefuteSuite::Cheap, "cheap"),
+            SupportValidation::Full => (RefuteSuite::Full, "full"),
+            other => panic!("no refutation suite for {other:?}"),
+        };
+        let what = format!("{}/{}/{validation}", structure.graph_class(), structure.name());
+        let result = cell_study(reference_table(&reference, true), structure, suite, None, None)
+            .unwrap_or_else(|e| panic!("{what}: {e}"));
+        declare_construction(&result, structure, validation);
+        // The tier closure of a co-determined background has a fold plan of its own.
+        let same_folds = !matches!(structure, Structure::CoDetermined);
+        assert_matches_reference(&result, &expected("independent", &folds), &what, same_folds);
         // Under cheap or full validation the published cell is the same weighted construction,
         // and the refuters read the weighted contrast and re-estimate it with the weights.
-        for (suite, validation) in [(RefuteSuite::Cheap, "cheap"), (RefuteSuite::Full, "full")] {
-            let what = format!("{}/{validation}", structure.name());
-            let result =
-                cell_study(reference_table(&reference, true), structure, suite, None, None)
-                    .unwrap_or_else(|e| panic!("{what}: {e}"));
-            declare_construction(&result, structure, validation);
-            assert_matches_reference(&result, &expected("independent", &folds), &what, true);
+        if suite != RefuteSuite::None {
             assert_weighted_refutations(&result, validation, &what);
         }
     }
-    let result = cell_study(
-        reference_table(&reference, true),
-        Structure::CoDetermined,
-        RefuteSuite::None,
-        None,
-        None,
-    )
-    .unwrap();
-    declare_construction(&result, Structure::CoDetermined, "none");
-    assert_matches_reference(&result, &expected("independent", &folds), "codetermined", false);
 }

@@ -16,7 +16,7 @@ use crate::inference::InferenceMode;
 use crate::strategy_table::{
     EstimatorId, IdentifierId, Site, estimator_targets, estimator_validation,
 };
-use crate::support::{CellStatus, StructureSource};
+use crate::support::{CellStatus, Construction, StructureSource};
 
 use super::super::execute::{Study, StudyConfig, StudyDeclarations, StudyInference};
 use super::super::latency::{ResolvedLatencyBudget, refuse_non_report_hmc};
@@ -1796,11 +1796,9 @@ fn classify_support(settled: SettledRefute) -> Result<ClassifiedSupport, CausalE
                     "construction_evidence:{}_and_inference_modifier",
                     route.as_str()
                 ));
-            } else if let Some((_, key, _, _, _)) =
-                TEMPORAL_MODALITY_CHECKS.iter().find(|(candidate, ..)| *candidate == route)
-            {
+            } else if let Some(construction) = Construction::of_route(route) {
                 carry_construction(
-                    key,
+                    construction,
                     None,
                     &mut support_status,
                     &mut support_unit,
@@ -1818,7 +1816,7 @@ fn classify_support(settled: SettledRefute) -> Result<ClassifiedSupport, CausalE
         {
             // The block-weight posterior over the surface replaces the supported conjugate fits.
             carry_construction(
-                "joint_horizon_block_weight_posterior",
+                Construction::JointHorizonBlockWeightPosterior,
                 None,
                 &mut support_status,
                 &mut support_unit,
@@ -1829,7 +1827,7 @@ fn classify_support(settled: SettledRefute) -> Result<ClassifiedSupport, CausalE
             && matches!(&carry.settings.inference, InferenceMode::Bayesian(cfg) if cfg.white_innovation.is_some())
         {
             carry_construction(
-                "untempered_white_innovation_posterior",
+                Construction::UntemperedWhiteInnovationPosterior,
                 None,
                 &mut support_status,
                 &mut support_unit,
@@ -1850,7 +1848,7 @@ fn classify_support(settled: SettledRefute) -> Result<ClassifiedSupport, CausalE
             )
         {
             carry_construction(
-                "mechanism_refit_bootstrap_interval",
+                Construction::MechanismRefitBootstrapInterval,
                 None,
                 &mut support_status,
                 &mut support_unit,
@@ -1867,7 +1865,7 @@ fn classify_support(settled: SettledRefute) -> Result<ClassifiedSupport, CausalE
                 || matches!(&carry.data, DataInput::Tabular(t) if t.storage().weights().is_some()))
         {
             carry_construction(
-                "weighted_or_dependent_cell_aipw_interval",
+                Construction::WeightedOrDependentCellAipwInterval,
                 carry.declared.estimator,
                 &mut support_status,
                 &mut support_unit,
@@ -1915,11 +1913,11 @@ fn targeted_mixture_status(
     }
 }
 
-/// Move a supported cell's decision onto its construction `key`, which carries the cell's support
-/// only through an executed construction check: with one, the unit becomes the construction;
-/// without, the status is not supported and the missing check is listed.
+/// Move a supported cell's decision onto `construction`, which carries the cell's support only
+/// through an executed construction check: with one, the unit becomes the construction; without,
+/// the status is not supported and the missing check is listed.
 fn carry_construction(
-    key: &'static str,
+    construction: Construction,
     estimator: Option<EstimatorId>,
     status: &mut Option<CellStatus>,
     unit: &mut Option<crate::support::UnitRef>,
@@ -1929,14 +1927,11 @@ fn carry_construction(
         if matches!(status, None | Some(CellStatus::NotApplicable { .. })) {
             return;
         }
-        let modality = TEMPORAL_MODALITY_CHECKS.iter().find(|(_, id, ..)| *id == key);
-        let applies = modality
-            .is_some_and(|(_, _, _, axes, _)| construction_applies(&cell, axes, "*", None))
-            || CONSTRUCTION_CHECKS.iter().any(|(id, _, axes, method)| {
-                *id == key && construction_applies(&cell, axes, method, estimator)
-            });
+        let key = construction.key();
+        let modality = construction.route().is_some();
+        let applies = construction.applies(&cell, estimator);
         let parent_supported = *status == Some(CellStatus::Supported);
-        if modality.is_none() && !applies && !parent_supported {
+        if !modality && !applies && !parent_supported {
             return;
         }
         let construction = crate::support::UnitRef::Construction { cell, key };
@@ -1957,36 +1952,6 @@ fn carry_construction(
         *unit = Some(construction);
     }
 }
-
-/// A construction key, its independent check, its matrix scope (five axes in cell order), and
-/// its required estimator. The compiler matches the scope here and the evidence generator uses
-/// the same rows to enumerate units before any fixture runs.
-const CONSTRUCTION_CHECKS: &[(&str, &str, &str, &str)] = &[
-    (
-        "weighted_or_dependent_cell_aipw_interval",
-        "crates/antecedent/tests/cells_04_joint_intervention.rs::the_joint_cell_equals_the_exact_weighted_cross_fit_aipw_and_its_sandwich_variances",
-        "InterventionResponse/*/*/Frequentist/*",
-        "cell.aipw",
-    ),
-    (
-        "mechanism_refit_bootstrap_interval",
-        "crates/antecedent/tests/mechanism_refit_bootstrap_construction.rs::the_refit_bootstrap_interval_equals_the_hand_refit_of_the_same_seeded_resamples",
-        "Counterfactual|AnomalyAttribution|ChangeAttribution/Dag/*/Frequentist/*",
-        "*",
-    ),
-    (
-        "untempered_white_innovation_posterior",
-        "crates/antecedent/tests/white_innovation_posterior_construction.rs::the_untempered_posterior_is_the_exact_normal_inverse_gamma_posterior_of_the_lag_window",
-        "PulseEffect|SustainedEffect|ResponseCurve/TemporalDag/accepted|explicit/Bayesian/*",
-        "*",
-    ),
-    (
-        "joint_horizon_block_weight_posterior",
-        "crates/antecedent/tests/joint_horizon_block_weight_construction.rs::the_block_weight_draws_are_the_exp1_block_weighted_refits_up_to_one_dispersion_factor_per_cell",
-        "ResponseCurve|InterventionResponse/TemporalDag/*/Bayesian/*",
-        "*",
-    ),
-];
 
 /// Use the same route cells that distinguish the compiler's panel and multi-environment inputs.
 fn temporal_modality_route(
@@ -2018,138 +1983,21 @@ fn temporal_modality_route(
     }
 }
 
-/// Each typed lowering owns its own dataset modality on every applicable matrix coordinate.
-/// The final field delimits where the cited assertion actually publishes its reference result.
-/// The first matching reference retains the existing citation where published scopes overlap.
-const TEMPORAL_MODALITY_CHECKS: &[(RouteCell, &str, &str, &str, &str)] = &[
-    (
-        RouteCell::MultiEnvTemporalEffect,
-        "multi_environment_temporal_effect",
-        "crates/antecedent/tests/data_modalities.rs::multi_env_pulse_pools_every_environment",
-        "PulseEffect|SustainedEffect/TemporalDag/accepted|explicit/*/*",
-        "PulseEffect/TemporalDag/explicit/Frequentist/none",
-    ),
-    (
-        RouteCell::MultiEnvTemporalEffect,
-        "multi_environment_temporal_effect",
-        "crates/antecedent/tests/response_curve_validation_routes_known_truth.rs::multi_environment_dag_effect_validation_known_truth",
-        "PulseEffect|SustainedEffect/TemporalDag/accepted|explicit/*/*",
-        "PulseEffect|SustainedEffect/TemporalDag/accepted|explicit/Bayesian|Frequentist/none|cheap|full",
-    ),
-    (
-        RouteCell::PanelTemporalEffectDag,
-        "panel_temporal_effect_dag",
-        "crates/antecedent/tests/data_modalities.rs::panel_stacked_estimate_with_cluster_se",
-        "PulseEffect|SustainedEffect/TemporalDag/accepted|explicit/*/*",
-        "PulseEffect/TemporalDag/explicit/Frequentist/none",
-    ),
-    (
-        RouteCell::PanelTemporalEffectDag,
-        "panel_temporal_effect_dag",
-        "crates/antecedent/tests/response_curve_validation_routes_known_truth.rs::panel_dag_effect_validation_known_truth",
-        "PulseEffect|SustainedEffect/TemporalDag/accepted|explicit/*/*",
-        "PulseEffect|SustainedEffect/TemporalDag/accepted|explicit/Bayesian|Frequentist/none|cheap|full",
-    ),
-    (
-        RouteCell::PanelTemporalEffectClass,
-        "panel_temporal_effect_class",
-        "crates/antecedent/tests/data_modalities.rs::panel_class_pulse_uses_completion_masses",
-        "PulseEffect|SustainedEffect/TemporalCpdag|TemporalPag/accepted|explicit/*/*",
-        "PulseEffect/TemporalCpdag/explicit/Frequentist/none",
-    ),
-    (
-        RouteCell::PanelTemporalEffectClass,
-        "panel_temporal_effect_class",
-        "crates/antecedent/tests/response_curve_validation_routes_known_truth.rs::other_panel_class_effects_match_known_truth",
-        "PulseEffect|SustainedEffect/TemporalCpdag|TemporalPag/accepted|explicit/*/*",
-        "PulseEffect|SustainedEffect/TemporalCpdag|TemporalPag/accepted|explicit/Bayesian|Frequentist/none|cheap|full",
-    ),
-    (
-        RouteCell::PanelTemporalResponseDag,
-        "panel_temporal_response_dag",
-        "crates/antecedent/tests/response_curve_validation_routes_known_truth.rs::response_curve_validation_panel_known_truth",
-        "ResponseCurve|InterventionResponse/TemporalDag/accepted|explicit/*/*",
-        "ResponseCurve/TemporalDag/accepted|explicit/Bayesian|Frequentist/cheap|full",
-    ),
-    (
-        RouteCell::PanelTemporalResponseDag,
-        "panel_temporal_response_dag",
-        "crates/antecedent/tests/response_curve_validation_routes_known_truth.rs::other_panel_dag_responses_match_known_truth",
-        "ResponseCurve|InterventionResponse/TemporalDag/accepted|explicit/*/*",
-        "ResponseCurve/TemporalDag/accepted|explicit/Bayesian|Frequentist/none",
-    ),
-    (
-        RouteCell::PanelTemporalResponseDag,
-        "panel_temporal_response_dag",
-        "crates/antecedent/tests/response_curve_validation_routes_known_truth.rs::other_panel_dag_responses_match_known_truth",
-        "ResponseCurve|InterventionResponse/TemporalDag/accepted|explicit/*/*",
-        "InterventionResponse/TemporalDag/accepted|explicit/Bayesian|Frequentist/none|cheap|full",
-    ),
-    (
-        RouteCell::PanelTemporalResponseClass,
-        "panel_temporal_response_class",
-        "crates/antecedent/tests/response_curve_validation_routes_known_truth.rs::response_curve_validation_panel_class_known_truth",
-        "ResponseCurve|InterventionResponse/TemporalCpdag|TemporalPag/accepted|explicit/*/*",
-        "ResponseCurve/TemporalCpdag|TemporalPag/accepted|explicit/Bayesian|Frequentist/cheap|full",
-    ),
-    (
-        RouteCell::PanelTemporalResponseClass,
-        "panel_temporal_response_class",
-        "crates/antecedent/tests/response_curve_validation_routes_known_truth.rs::other_panel_class_responses_match_known_truth",
-        "ResponseCurve|InterventionResponse/TemporalCpdag|TemporalPag/accepted|explicit/*/*",
-        "ResponseCurve/TemporalCpdag|TemporalPag/accepted|explicit/Bayesian|Frequentist/none",
-    ),
-    (
-        RouteCell::PanelTemporalResponseClass,
-        "panel_temporal_response_class",
-        "crates/antecedent/tests/response_curve_validation_routes_known_truth.rs::other_panel_class_responses_match_known_truth",
-        "ResponseCurve|InterventionResponse/TemporalCpdag|TemporalPag/accepted|explicit/*/*",
-        "InterventionResponse/TemporalCpdag|TemporalPag/accepted|explicit/Bayesian|Frequentist/none|cheap|full",
-    ),
-];
-
-fn construction_applies(
-    cell: &crate::support::SupportCell,
-    scope: &str,
-    method: &str,
-    estimator: Option<EstimatorId>,
-) -> bool {
-    let axes = [
-        cell.query.as_str(),
-        cell.graph_class.as_str(),
-        cell.structure.as_str(),
-        cell.inference.as_str(),
-        cell.validation.as_str(),
-    ];
-    (method == "*" || estimator.is_some_and(|id| id.as_str() == method))
-        && scope
-            .split('/')
-            .zip(axes)
-            .all(|(values, axis)| values == "*" || values.split('|').any(|value| value == axis))
-}
-
 /// The construction keys that apply to `cell` when it runs with one of `estimators`: the keys
-/// `carry_construction` turns into the cell's construction units, by the same scope and
-/// estimator match (`construction_applies`). Data-free; backs the generated construction units.
+/// `carry_construction` turns into the cell's construction units, by each construction's own
+/// scope and required estimator. Data-free; backs the generated construction units.
 pub(crate) fn construction_keys(
     cell: &crate::support::SupportCell,
     estimators: &[EstimatorId],
 ) -> Vec<&'static str> {
-    let mut keys: Vec<&'static str> = TEMPORAL_MODALITY_CHECKS
-        .iter()
-        .filter(|(_, _, _, scope, _)| construction_applies(cell, scope, "*", None))
-        .map(|(_, key, ..)| *key)
+    let mut keys: Vec<&'static str> = Construction::ALL
+        .into_iter()
+        .filter(|construction| {
+            construction.scope().contains(cell)
+                && construction.estimator().is_none_or(|required| estimators.contains(&required))
+        })
+        .map(Construction::key)
         .collect();
-    for (key, _, scope, method) in CONSTRUCTION_CHECKS {
-        let applies = if *method == "*" {
-            construction_applies(cell, scope, method, None)
-        } else {
-            estimators.iter().any(|id| construction_applies(cell, scope, method, Some(*id)))
-        };
-        if applies {
-            keys.push(key);
-        }
-    }
     keys.sort_unstable();
     keys.dedup();
     keys

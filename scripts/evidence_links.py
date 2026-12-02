@@ -456,8 +456,8 @@ def test_matches(selector_path: str, test: str) -> bool:
 def cited_units() -> dict[str, set[str]]:
     """Check `path::name` -> the construction units whose exact check it is.
 
-    A construction's exact check is named beside its scope in the builder
-    (`CONSTRUCTION_CHECKS`). No other unit cites a check: a unit is backed by a test handed its
+    A construction's exact check is declared beside its scope on the construction
+    (`support::Construction::checks`). No other unit cites a check: a unit is backed by a test handed its
     result or declaring it with `evidence_unit!` (ADR 0032)."""
     import unit_index as ui
     import unit_sources as us

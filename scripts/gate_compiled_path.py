@@ -1620,8 +1620,8 @@ def rust_publication_audit(root: Path = ROOT, sources: Path | None = None) -> di
     for row in read("assurance/support/generated/graphless_units.toml", "unit"):
         if route := row.get("route"):
             route_owners[route].add("graphless")
-    from unit_index import FINISH, temporal_modality_checks
-    if (root / FINISH.relative_to(ROOT)).is_file():
+    from unit_index import CONSTRUCTIONS, temporal_modality_checks
+    if (root / CONSTRUCTIONS.relative_to(ROOT)).is_file():
         for route, (key, _, _) in temporal_modality_checks(root).items():
             route_owners[route].add(f"construction:#{key}")
     routes = [{"lowering": route, "owners": sorted(route_owners[route])}

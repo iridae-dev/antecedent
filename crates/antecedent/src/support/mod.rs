@@ -38,6 +38,7 @@ mod axis;
 mod bridge;
 mod calibration;
 mod cell;
+mod construction;
 mod gate;
 mod matrix;
 mod matrix_data;
@@ -53,6 +54,8 @@ pub(crate) use calibration::capability_calibration;
 pub use calibration::{
     NOT_MEASURED, PerformanceEvidence, unit_calibration, unit_performance_evidence,
 };
+#[doc(hidden)]
+pub use construction::{AxisScope, CellScope, Construction, ConstructionCheck};
 pub(crate) use gate::construction_status;
 pub(crate) use matrix::is_declared_candidate;
 #[doc(hidden)]
@@ -130,14 +133,14 @@ pub fn construction_estimators() -> Vec<(&'static str, &'static str)> {
         .iter()
         .filter_map(|estimator| {
             crate::strategy_table::construction_selection(*estimator)
-                .map(|selection| (estimator.as_str(), selection.key))
+                .map(|selection| (estimator.as_str(), selection.construction.key()))
         })
         .collect()
 }
 
 /// Every construction unit the compiler lowers: for each coordinate with a recipe, the
-/// constructions its builder attaches to it (`<cell>#<key>`), by the builder's own scope match.
-/// Data-free; backs the generated construction units.
+/// constructions its builder attaches to it (`<cell>#<key>`), by each construction's own scope
+/// and estimator. Data-free; backs the generated construction units.
 #[doc(hidden)]
 #[must_use]
 pub fn construction_units() -> Vec<String> {
@@ -149,6 +152,21 @@ pub fn construction_units() -> Vec<String> {
         }
     }
     units
+}
+
+/// The coordinates with a compile recipe that `construction` applies to: the cells of its
+/// construction units, in axis order. A construction check loops over these.
+#[doc(hidden)]
+#[must_use]
+pub fn construction_cells(construction: Construction) -> Vec<SupportCell> {
+    axis_product()
+        .filter(|cell| {
+            recipe(*cell).is_ok_and(|found| {
+                crate::analysis::construction_keys(cell, found.estimators())
+                    .contains(&construction.key())
+            })
+        })
+        .collect()
 }
 
 /// The graphless route of one published output: the route the study's lowered program

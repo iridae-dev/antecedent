@@ -352,7 +352,7 @@ def independent_fixture_citations(record: dict) -> list[dict]:
 def cited_checks(root: Path = ROOT) -> list[dict]:
     """The verification checks named outside the verification test registry: a raw native
     product's independent check (`raw_products!`), a construction's exact check
-    (`CONSTRUCTION_CHECKS`) and the truth and parity fixtures of the capability records of
+    (`support::Construction::checks`) and the truth and parity fixtures of the capability records of
     lowered units that publish a measured product. Each must be a verification row, or it could never earn its record. They are the
     inventory the verification lane earns; none attaches a pass to a unit, which only a test
     returning or declaring the unit does. Measurement simulations are excluded."""
