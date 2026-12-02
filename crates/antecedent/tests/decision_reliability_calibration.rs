@@ -1859,7 +1859,7 @@ fn selection_corrected_sixteen_near_tie_candidates_l95() {
 }
 
 #[doc = "antecedent-calibration-group 2441 grid"]
-#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.selection_corrected_interval.simultaneous cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_all_equal_sixty_four_candidates_boundary_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.named_boundaries cov.decision_reliability.not_applicable.frequentist.simultaneous_wald_normal.l95.selection_corrected_all_equal_sixty_four_candidates_boundary_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
 fn selection_corrected_all_equal_sixty_four_candidates_boundary_l95() {
@@ -1874,7 +1874,7 @@ fn selection_corrected_all_equal_sixty_four_candidates_boundary_l95() {
 }
 
 #[doc = "antecedent-calibration-group 2442 grid"]
-#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_dominant_leader_boundary_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.named_boundaries cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_dominant_leader_boundary_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
 fn ranking_probability_dominant_leader_boundary_l95() {
@@ -1889,7 +1889,7 @@ fn ranking_probability_dominant_leader_boundary_l95() {
 }
 
 #[doc = "antecedent-calibration-group 2443 grid"]
-#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.ranking_probability.wilson cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_all_equal_boundary_l95.v2_validation_not_applicable.shared_rho_0_5"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_probability_interval decision_reliability.named_boundaries cov.decision_reliability.not_applicable.frequentist.wilson_effective_sample.l95.ranking_probability_all_equal_boundary_l95.v2_validation_not_applicable.shared_rho_0_5"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
 fn ranking_probability_all_equal_boundary_l95() {

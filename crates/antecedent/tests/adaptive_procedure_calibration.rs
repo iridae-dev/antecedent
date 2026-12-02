@@ -937,7 +937,7 @@ fn weighted_fixed_truth_design(
 }
 
 #[doc = "antecedent-calibration-group 2372 grid"]
-#[doc = "antecedent-calibration-assay capability:adaptive_inference.unsupported_guarantees adaptive_inference.unsupported_guarantees.weighted_contrast_interval cov.adaptive_experiment_contrast.not_applicable.frequentist.analytic_se.l95.epsilon_greedy_weighted_contrast_whole_procedure_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.unsupported_guarantees adaptive_inference.unsupported_guarantees.stopped_wald_interval cov.adaptive_experiment_contrast.not_applicable.frequentist.analytic_se.l95.epsilon_greedy_weighted_contrast_whole_procedure_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
 fn epsilon_greedy_weighted_contrast_whole_procedure_l95() {
@@ -955,7 +955,7 @@ fn epsilon_greedy_weighted_contrast_whole_procedure_l95() {
 }
 
 #[doc = "antecedent-calibration-group 2373 grid"]
-#[doc = "antecedent-calibration-assay capability:adaptive_inference.unsupported_guarantees adaptive_inference.unsupported_guarantees.weighted_contrast_interval cov.adaptive_experiment_contrast.not_applicable.frequentist.analytic_se.l95.epsilon_greedy_weighted_contrast_thin_exploration_boundary_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.unsupported_guarantees adaptive_inference.unsupported_guarantees.stopped_wald_interval cov.adaptive_experiment_contrast.not_applicable.frequentist.analytic_se.l95.epsilon_greedy_weighted_contrast_thin_exploration_boundary_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
 fn epsilon_greedy_weighted_contrast_thin_exploration_boundary_l95() {
@@ -973,7 +973,7 @@ fn epsilon_greedy_weighted_contrast_thin_exploration_boundary_l95() {
 }
 
 #[doc = "antecedent-calibration-group 2374 grid"]
-#[doc = "antecedent-calibration-assay capability:adaptive_inference.unsupported_guarantees adaptive_inference.unsupported_guarantees.weighted_contrast_interval cov.adaptive_experiment_contrast.not_applicable.frequentist.analytic_se.l95.epsilon_greedy_weighted_contrast_delayed_outcomes_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.unsupported_guarantees adaptive_inference.unsupported_guarantees.stopped_wald_interval cov.adaptive_experiment_contrast.not_applicable.frequentist.analytic_se.l95.epsilon_greedy_weighted_contrast_delayed_outcomes_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
 fn epsilon_greedy_weighted_contrast_delayed_outcomes_l95() {
@@ -990,7 +990,7 @@ fn epsilon_greedy_weighted_contrast_delayed_outcomes_l95() {
 }
 
 #[doc = "antecedent-calibration-group 2375 grid"]
-#[doc = "antecedent-calibration-assay capability:adaptive_inference.unsupported_guarantees adaptive_inference.unsupported_guarantees.weighted_contrast_interval cov.adaptive_experiment_contrast.not_applicable.frequentist.analytic_se.l95.epsilon_greedy_repeated_measures_weighted_contrast_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.unsupported_guarantees adaptive_inference.unsupported_guarantees.weighted_contrast cov.adaptive_experiment_contrast.not_applicable.frequentist.analytic_se.l95.epsilon_greedy_repeated_measures_weighted_contrast_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
 fn epsilon_greedy_repeated_measures_weighted_contrast_l95() {
