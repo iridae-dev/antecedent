@@ -773,6 +773,13 @@ path = "crates/antecedent-io-core/src/staleness_artifact.rs"
 gates = ["inventory", "named"]
 
 [[test]]
+id = "release-standing"
+crate = "antecedent-io-core"
+cargo_target = "lib"
+path = "crates/antecedent-io-core/src/release_standing.rs"
+gates = ["inventory", "named"]
+
+[[test]]
 id = "staleness-facade"
 crate = "antecedent"
 cargo_target = "staleness_facade"
@@ -28616,6 +28623,13 @@ id = "scripts-test-adversarial"
 crate = "scripts"
 cargo_target = "script"
 path = "scripts/test_adversarial.py"
+gates = ["inventory"]
+
+[[test]]
+id = "scripts-test-surfaces"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_surfaces.py"
 gates = ["inventory"]
 
 [[test]]
