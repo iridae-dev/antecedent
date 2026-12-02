@@ -1,6 +1,6 @@
 //! Allocation-free admission using the generated matrix and a sorted index.
 
-use super::{NaRule, SupportedCell};
+use super::SupportedCell;
 
 struct MatrixRow {
     cell: SupportedCell,
@@ -25,14 +25,6 @@ impl MatrixStanding {
 }
 
 include!("../../../data/matrix_admission.rs");
-
-pub(in crate::support) const fn na_rules() -> &'static [NaRule] {
-    COMPILED_NA
-}
-
-pub(in crate::support) const fn closed_rules() -> &'static [NaRule] {
-    COMPILED_CLOSED
-}
 
 pub(in crate::support) const fn supported() -> &'static [SupportedCell] {
     PUBLISHED

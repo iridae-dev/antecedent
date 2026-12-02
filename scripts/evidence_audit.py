@@ -227,6 +227,7 @@ def claim_rows(root: Path) -> list[dict]:
                             "known_truth_reference",
                             "evidence_fields",
                             "evidence_activity",
+                            "units",
                             *AXES,
                         )
                         if k in row
@@ -318,6 +319,9 @@ def software_fixture_claim_problems(claim: dict, fixture: dict) -> list[str]:
     return []
 
 
+MATRIX_CLAIMS = "assurance/support/claims.toml"
+
+
 def axis_coverage(claims: list[dict]) -> dict[str, dict[str, int]]:
     """Supported rows per graph class and inference, split by evidence role.
 
@@ -325,12 +329,18 @@ def axis_coverage(claims: list[dict]) -> dict[str, dict[str, int]]:
     where evidence is thin, not a verdict on any row."""
     table: dict[str, dict[str, int]] = {}
     for claim in claims:
-        if claim["registry"] != "assurance/support/support_cells.toml":
+        if claim["registry"] != MATRIX_CLAIMS:
             continue
-        key = f"{claim.get('graph_class')}/{claim.get('inference')}"
-        row = table.setdefault(key, {"rows": 0, "scientific": 0, "software_only": 0})
-        row["rows"] += 1
-        row["scientific" if "scientific" in claim["roles"] else "software_only"] += 1
+        keys = {
+            f"{graph}/{inference}"
+            for selector in claim.get("units") or [] if selector.get("kind") == "matrix"
+            for graph in selector.get("graph_class", ["*"])
+            for inference in selector.get("inference", ["*"])
+        }
+        for key in sorted(keys):
+            row = table.setdefault(key, {"rows": 0, "scientific": 0, "software_only": 0})
+            row["rows"] += 1
+            row["scientific" if "scientific" in claim["roles"] else "software_only"] += 1
     return dict(sorted(table.items()))
 
 
@@ -569,8 +579,8 @@ def build_report(root: Path) -> dict:
             ),
         },
         "supported_claims": {
-            "registry": "assurance/support/support_cells.toml",
-            "claims": sum(c["registry"] == "assurance/support/support_cells.toml" for c in claims),
+            "registry": MATRIX_CLAIMS,
+            "claims": sum(c["registry"] == MATRIX_CLAIMS for c in claims),
         },
         "supported_axis_coverage": axis_coverage(claims),
         "pending_calibration": {

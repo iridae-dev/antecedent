@@ -11,7 +11,7 @@ class RequiredReleaseInputs(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "parity").mkdir()
-            paths = [gate.RECORDS, gate.COVERAGE, "assurance/support/support_axes.toml", "assurance/support/support_cells.toml"]
+            paths = [gate.RECORDS, gate.COVERAGE, "assurance/support/support_axes.toml", "assurance/support/generated/matrix_recipes.toml"]
             for rel in paths:
                 (root / rel).parent.mkdir(parents=True, exist_ok=True)
                 (root / rel).write_text("", encoding="utf-8")

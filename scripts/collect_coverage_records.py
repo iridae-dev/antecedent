@@ -128,7 +128,6 @@ coverage_family = calibration_family
 LOG_DIR = ROOT / "target" / "calibration-records"
 OUT = ROOT / "assurance" / "measurement" / "records.toml"
 GATES = ROOT / "assurance" / "measurement" / "calibration_gates.toml"
-SUPPORTED = ROOT / "assurance" / "support" / "support_cells.toml"
 GENERATOR = ROOT / "scripts" / "generate_support_matrix_docs.py"
 
 HEADER = """# Coverage records bound onto executions at claim time.
@@ -1635,6 +1634,13 @@ def supported_record_matches(cell: dict, record: dict) -> bool:
     )
 
 
+def supported_cells() -> list[dict]:
+    """The matrix units the compiler lowers, with the estimators their recipes admit."""
+    import derived_units
+
+    return list(derived_units.matrix().values())
+
+
 def sync_supported_cells(
     records: dict[str, dict],
     only_cells: dict[tuple[str, str, str, str, str], list[str]] | None = None,
@@ -1644,7 +1650,7 @@ def sync_supported_cells(
     A cell's records are the ones whose test executed it (`assurance/unit_index.json`), so a
     cell binds no list. `--only-cell` names cells and the records they must own."""
     seen: set[tuple[str, str, str, str, str]] = set()
-    for cell in load_toml(SUPPORTED).get("cell", []):
+    for cell in supported_cells():
         cell_key = (
             cell["query"],
             cell["graph_class"],

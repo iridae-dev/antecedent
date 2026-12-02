@@ -153,13 +153,15 @@ class OwedSelectionTest(unittest.TestCase):
         self.assertIn("no gate group 'nobody: x' for route:cap/typo", text)
 
     def test_graphless_claim_keys_resolve_to_published_design_methods(self):
-        support = load_toml(groups.ROOT / "assurance/support/support_graphless.toml")["support"]
+        import derived_units
+
+        support = list(derived_units.graphless().values())
         # A claim is a graphless row's family, design and method, plus its inference claim where
         # one design method publishes several (a pointwise interval and a band), or a capability
         # record followed by the construction it measures.
         keys = {" / ".join(row[key] for key in axes) for row in support
                 for axes in (("family", "design", "method"), ("family", "design", "method", "inference_claim"))}
-        capabilities = {r["id"] for r in load_toml(groups.ROOT / "assurance/support/capability_records.toml")["record"]}
+        capabilities = set(derived_units.capabilities())
         unowned = sorted({f"{group.claim} ({group.label})" for group in groups.gate_groups()
                           if group.claim and group.head != "joint_panel_calibration"
                           and group.claim not in keys

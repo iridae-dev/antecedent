@@ -1,4 +1,4 @@
-//! Generated from `assurance/support/support_graphless.toml`; do not edit by hand.
+//! Generated from the graphless claims of `assurance/support/claims.toml`; do not edit by hand.
 pub(crate) struct GraphlessClaimRow {
     pub(crate) family: &'static str,
     pub(crate) design: &'static str,

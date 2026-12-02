@@ -1323,7 +1323,7 @@ fn discovered_temporal_pag_records_its_algorithm() {
 // PulseEffect / SustainedEffect × TemporalDag × Frequentist × {cheap, full}
 // refuter coverage.
 //
-// `assurance/support/support_cells.toml` supports these 8 cells with
+// the compile recipes (`assurance/support/generated/matrix_recipes.toml`) admit these 8 cells with
 // `staged = true`, but before this addition no test anywhere ever passed
 // `RefuteSuite::Cheap` or `RefuteSuite::Full` through the temporal Frequentist
 // path — every existing test used `RefuteSuite::None`. `execute_temporal`
@@ -1341,7 +1341,7 @@ fn discovered_temporal_pag_records_its_algorithm() {
 // (`y_i = 1 + 2*t_(i-1) + 3*t_(i-2)`, n chosen so both lag-aligned OLS
 // windows are exactly orthogonal): a `Pulse` at treatment lag 1 recovers the
 // structural coefficient 2.0 exactly, and the single-step `Sustained` window
-// at the same offset matches it (`assurance/support/support_cells.toml`'s own
+// at the same offset matches it (the recipes' own
 // "Projection matches Pulse at the same offset" language for the Sustained
 // cells).
 // ---------------------------------------------------------------------------

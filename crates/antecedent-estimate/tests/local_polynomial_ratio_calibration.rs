@@ -58,7 +58,7 @@ fn regression_kink_quartic_trend_uses_the_higher_order_pilot() {
 }
 
 // The two self-contained tests below are the graphless-support evidence rows
-// cited by `assurance/support/support_graphless.toml`. Each owns its own 2,000-replication
+// named by the graphless claims of `assurance/support/claims.toml`. Each owns its own 2,000-replication
 // known-truth loop so the generator gate can read the literal `interval_95`,
 // `covered`, `REPLICATES`, `TRUTH`, and `0.93..=0.985` tokens in one test body.
 #[test]

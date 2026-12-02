@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""The claim sources of evidence units and how an execution link credits them (ADR 0031).
+"""The claim sources of evidence units and how an execution link credits them (ADR 0031, 0032).
 
-A unit's claim source is its row in `assurance/support/support_cells.toml`,
-`assurance/support/support_graphless.toml` or `assurance/support/capability_records.toml`,
-merged with the native publication it declares in Rust. The claim digest of a unit covers
-that row without its record attachments: execution links, not rows, attach records.
+A unit exists because the compiler lowers it (`derived_units`, the generated unit files). Its
+claim source is that derived row merged with the text of the one claim that selects it
+(`assurance/support/claims.toml`) and, for a capability unit, the engineering fields of its
+`assurance/support/capability_records.toml` row and the native publication it declares in Rust.
+The claim digest of a unit covers that row without its record attachments: execution links, not
+rows, attach records.
 """
 
 from __future__ import annotations
@@ -25,8 +27,6 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CELLS = "assurance/support/support_cells.toml"
-GRAPHLESS = "assurance/support/support_graphless.toml"
 CAPABILITIES = "assurance/support/capability_records.toml"
 CELL_AXES = ("query", "graph_class", "structure", "inference", "validation")
 # Record attachments a claim row may still carry. They are excluded from the claim digest and
@@ -40,7 +40,8 @@ ATTACHMENTS = frozenset({
     "inherited_coverage_records",
     "candidate_coverage_records",
 })
-# Fixture roles whose evidence assertion a capability record cites as its check.
+# The selector of a claim is how it reaches the unit, not part of what the unit states.
+CLAIM_SELECTORS = frozenset({"units"})
 INDEPENDENT_ROLES = frozenset({"truth", "parity", "positive"})
 REACHED = ("executed", "returned", "cited", "declared")
 
@@ -58,29 +59,32 @@ def graphless_ident(row: dict) -> str:
 
 
 def claim_sources() -> dict[tuple[str, str], dict]:
-    """(kind, id) -> the current claim-source row of every unit."""
+    """(kind, id) -> the claim-source row of every unit the compiler lowers."""
+    import check_claims
+    import derived_units as du
 
-    def read(path: str) -> dict:
-        return tomllib.loads((ROOT / path).read_text(encoding="utf-8"))
+    claims = check_claims.claim_of(ROOT)
+
+    def text(key: tuple[str, str]) -> dict:
+        claim = claims.get(key, {})
+        return {k: v for k, v in claim.items() if k not in CLAIM_SELECTORS}
 
     rows: dict[tuple[str, str], dict] = {}
-    for cell in read(CELLS).get("cell", []):
-        rows[("matrix", cell_ident(cell))] = cell
-    for row in read(GRAPHLESS).get("support", []):
-        rows[("graphless", graphless_ident(row))] = row
-    for record in read(CAPABILITIES).get("record", []):
-        rows[("capability", str(record["id"]))] = record
+    for ident, row in du.matrix(ROOT).items():
+        rows[("matrix", ident)] = {**row, **text(("matrix", ident))}
+    for ident, row in du.graphless(ROOT).items():
+        rows[("graphless", ident)] = {**row, **text(("graphless", ident))}
+    records = {
+        str(record["id"]): record
+        for record in tomllib.loads((ROOT / CAPABILITIES).read_text(encoding="utf-8")).get("record", [])
+    }
     from gate_support import raw_native_claims
 
-    for key, claim in raw_native_claims(ROOT).items():
-        record = rows.get(key)
-        if record is None:
-            rows[key] = claim
-            continue
-        if any(record.get(field) != claim[field] for field in ("native_binding", "rust_operation")):
-            raise ValueError(f"Rust publication {key[1]} does not match its declared native result")
-        rows[key] = {**claim, **record}
-        rows[key].pop("scientific_debt")
+    raw = raw_native_claims(ROOT)
+    for ident in du.capabilities(ROOT):
+        key = ("capability", ident)
+        record = {**raw.get(key, {}), **records.get(ident, {}), **text(key)}
+        rows[key] = {"id": ident, **record}
     return rows
 
 

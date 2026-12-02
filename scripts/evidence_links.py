@@ -454,26 +454,15 @@ def test_matches(selector_path: str, test: str) -> bool:
 
 
 def cited_units() -> dict[str, set[str]]:
-    """Check `path::name` -> the units whose current claim source cites it."""
+    """Check `path::name` -> the construction units whose exact check it is.
+
+    A construction's exact check is named beside its scope in the builder
+    (`CONSTRUCTION_CHECKS`). No other unit cites a check: a unit is backed by a test handed its
+    result or declaring it with `evidence_unit!` (ADR 0032)."""
     import unit_index as ui
     import unit_sources as us
 
-    cells = tomllib.loads((ROOT / us.CELLS).read_text(encoding="utf-8"))
-    rows = tomllib.loads((ROOT / us.GRAPHLESS).read_text(encoding="utf-8"))
-    caps = tomllib.loads((ROOT / us.CAPABILITIES).read_text(encoding="utf-8"))
     cited: dict[str, set[str]] = {}
-    for cell in cells.get("cell", []):
-        if cell.get("evidence_test") and cell.get("evidence_assertion"):
-            check = f"{cell['evidence_test']}::{cell['evidence_assertion']}"
-            cited.setdefault(check, set()).add(f"matrix\t{us.cell_ident(cell)}")
-    for row in rows.get("support", []):
-        for field in ("independent_check", "known_truth_test"):
-            check = row.get(field)
-            if isinstance(check, str) and "::" in check:
-                cited.setdefault(check, set()).add(f"graphless\t{us.graphless_ident(row)}")
-    for record in caps.get("record", []):
-        for check in us.capability_checks(record):
-            cited.setdefault(check, set()).add(f"capability\t{record['id']}")
     for (kind, ident), check in ui.construction_units(us.claim_sources()).items():
         if check is not None:
             cited.setdefault(check, set()).add(f"{kind}\t{ident}")

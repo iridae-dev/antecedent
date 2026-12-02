@@ -26,7 +26,14 @@ ORACLE_KINDS = {
 }
 
 
-def problems(cells: list[dict], records: list[dict], stages: list[dict]) -> list[str]:
+def problems(cells: list[dict], records: list[dict], stages: list[dict],
+             lowered: set[str] | None = None) -> list[str]:
+    """`lowered`: the capability units a compiled route runs under (default: the derived units);
+    a ledger cell of one of them must not be pending."""
+    if lowered is None:
+        import derived_units
+
+        lowered = derived_units.lowered()
     errors: list[str] = []
     expected = {
         (record["id"], route["name"]): (record, route)
@@ -99,7 +106,7 @@ def problems(cells: list[dict], records: list[dict], stages: list[dict]) -> list
             errors.append(f"{prefix}: calibration omits a capability coverage coordinate")
         if not coverage and cell.get("calibration", "").startswith("cov."):
             errors.append(f"{prefix}: undeclared calibration coordinate")
-        if record["status"] == "supported":
+        if record["id"] in lowered:
             if any(path.startswith("pending:") for path in provenance):
                 errors.append(f"{prefix}: implemented cell has pending provenance")
             for field in ("oracle_kind", "oracle_inputs", "expected_values", "tolerance"):
@@ -118,7 +125,6 @@ def self_test() -> None:
     record = {
         "id": "distribution.test",
         "capability": "distribution.test",
-        "status": "not_supported",
         "routes": [
             {
                 "name": "test.route",
@@ -153,13 +159,13 @@ def self_test() -> None:
         "provider_trust": "native_route_pending_evidence",
         "exact_request_verification": "not_applicable_no_external_provider",
     }
-    assert not problems([cell], [record], [stage])
-    assert any("duplicate" in item for item in problems([cell, cell], [record], [stage]))
-    assert any("missing from evidence ledger" in item for item in problems([], [record], [stage]))
-    assert any("no matching stage" in item for item in problems([cell], [record], []))
+    assert not problems([cell], [record], [stage], set())
+    assert any("duplicate" in item for item in problems([cell, cell], [record], [stage], set()))
+    assert any("missing from evidence ledger" in item for item in problems([], [record], [stage], set()))
+    assert any("no matching stage" in item for item in problems([cell], [record], [], set()))
     assert any(
         "pending provenance" in item
-        for item in problems([cell], [{**record, "status": "supported"}], [stage])
+        for item in problems([cell], [record], [stage], {"distribution.test"})
     )
     print("evidence ledger self-test: ok")
 

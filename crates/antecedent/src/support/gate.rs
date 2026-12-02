@@ -1,8 +1,8 @@
 //! The facade's conversion from the shared `not_supported` refusal, and the gate an entry point
 //! of a capability unit outside the support matrix passes through.
 //!
-//! A route listed under a capability record (`assurance/support/capability_records.toml`) has no support
-//! status of its own: it runs as an entry point of the unit that owns it. The unit's status is
+//! An entry point of a capability unit has no support status of its own: it runs under the unit
+//! its compiled route names. The unit's status is
 //! derived from the support model by `scripts/generate_support_matrix_docs.py` into
 //! `antecedent-io-core/data/unit_support_status.json`, which this build embeds.
 //!

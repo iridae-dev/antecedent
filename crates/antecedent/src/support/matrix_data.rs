@@ -1,7 +1,9 @@
-//! Borrow generated support rules and cells for ordinary lookups.
+//! Borrow the generated matrix rows for ordinary lookups.
 //!
-//! The support generator emits the compiled rows and the JSON documentation snapshot
-//! from the same matrix. Only the trace runner parses its substituted JSON snapshot.
+//! The support generator emits one row per coordinate with a compile recipe
+//! (`assurance/support/generated/matrix_recipes.toml`), with its evidence standing, as compiled
+//! rows and as the JSON documentation snapshot. Only the trace runner parses its substituted JSON
+//! snapshot. A coordinate without a recipe has no row: its refusal is `support::recipe`'s.
 
 #![allow(missing_docs)]
 
@@ -17,7 +19,7 @@ use compiled as backend;
 #[cfg(antecedent_trace_attribution)]
 use snapshot as backend;
 
-use backend::{closed_rules, na_rules, supported};
+use backend::supported;
 pub(super) use backend::{is_candidate, missing_evidence, supported_cell};
 
 /// Copy handle for a borrowed static slice.
@@ -55,16 +57,6 @@ impl<T: 'static> IntoIterator for StaticTable<T> {
 }
 
 #[derive(Clone, Copy, Debug)]
-pub struct NaRule {
-    pub queries: Option<&'static [&'static str]>,
-    pub graph_classes: Option<&'static [&'static str]>,
-    pub structures: Option<&'static [&'static str]>,
-    pub inferences: Option<&'static [&'static str]>,
-    pub validations: Option<&'static [&'static str]>,
-    pub reason: &'static str,
-}
-
-#[derive(Clone, Copy, Debug)]
 pub struct SupportedCell {
     pub query: &'static str,
     pub graph_class: &'static str,
@@ -73,7 +65,7 @@ pub struct SupportedCell {
     pub validation: &'static str,
     /// Compiler-plan estimator from `assurance/support/supported_routes.toml`, when present.
     pub route_estimator: Option<&'static str>,
-    /// Estimators admitted by the compiled route and source claim.
+    /// Estimators the coordinate's compile recipe admits: those whose declared target covers it.
     pub estimators: &'static [&'static str],
 }
 
@@ -81,6 +73,4 @@ const fn table<T: 'static>(load: fn() -> &'static [T]) -> StaticTable<T> {
     StaticTable { load }
 }
 
-pub static NA_RULES: StaticTable<NaRule> = table(na_rules);
-pub static CLOSED_RULES: StaticTable<NaRule> = table(closed_rules);
 pub static SUPPORTED: StaticTable<SupportedCell> = table(supported);

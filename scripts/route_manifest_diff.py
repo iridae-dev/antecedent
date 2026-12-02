@@ -3,9 +3,11 @@
 
 Every coordinate of the cartesian product of the support axes (query x graph class x structure x
 inference x validation) is classified at the predecessor tag and in the working tree as
-`supported`, `n_a` or `not_supported`, using the same precedence as the support matrix: a
-supported cell wins, then an n/a rule, then a closed rule. A route that is not supported refuses in
-release builds.
+`supported`, `n_a` or `not_supported`. At the tag the hand-classified registries decide, with a
+supported cell first, then an n/a rule, then a closed rule. In the working tree the compiler's
+recipes decide (`derived_units`): a coordinate with a compile recipe runs (its release standing is
+its records'), a typed impossibility is n/a, and every other coordinate is refused with its recipe
+refusal. A route that is not supported refuses in release builds.
 
 * A lost capability is a coordinate that was supported at the predecessor and is not supported now. The release condition is zero of them.
 * A graphless support entry (family, design, method) at the predecessor that is absent now is a lost
@@ -47,6 +49,7 @@ FILES = {
     "n_a": "assurance/support/support_n_a.toml",
     "graphless": "assurance/support/support_graphless.toml",
 }
+"""The registries at a tag before the units were derived from the compiler."""
 #: The registry file names at a published tag that predates the support vocabulary. A historical
 #: ref is read by the name the file had at that ref; the working tree by its current name.
 HISTORICAL_FILES = {
@@ -77,15 +80,37 @@ def _historical_path(name: str, path: str, tag: str) -> str:
 
 
 def load_registries(tag: str | None = None) -> dict:
-    """The four support registries from the working tree, or from a tag."""
-    out = {}
-    for name, path in FILES.items():
-        if tag:
-            text = _tag_text(_historical_path(name, path, tag), tag)
-        else:
-            text = (REPO_ROOT / path).read_text(encoding="utf-8")
-        out[name] = tomllib.loads(text)
-    return out
+    """The support registries at a tag, or the working tree's derived from the recipes."""
+    if tag is None:
+        return derived_registries()
+    return {
+        name: tomllib.loads(_tag_text(_historical_path(name, path, tag), tag))
+        for name, path in FILES.items()
+    }
+
+
+def derived_registries() -> dict:
+    """The working tree in the registries' shape: one exact rule per refused coordinate."""
+    import derived_units
+    import unit_index
+
+    text = unit_index.recipe_refusal_text()
+
+    def rules(refusals: dict[str, str]) -> list[dict]:
+        out = []
+        for coordinate, detail in refusals.items():
+            cell = derived_units.cell_of(coordinate)
+            out.append({**{key: [cell[axis]] for key, axis in RULE_AXES.items()},
+                        "reason": text.get(detail, detail)})
+        return out
+
+    return {
+        "axes": tomllib.loads((REPO_ROOT / FILES["axes"]).read_text(encoding="utf-8")),
+        "supported": {"cell": [derived_units.cell_of(ident) for ident in derived_units.matrix()]},
+        "closed": {"closed": rules(derived_units.refused())},
+        "n_a": {"n_a": rules(derived_units.not_applicable())},
+        "graphless": {"support": list(derived_units.graphless().values())},
+    }
 
 
 def coordinates(axes: dict) -> list[tuple]:

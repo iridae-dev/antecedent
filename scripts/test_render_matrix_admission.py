@@ -35,7 +35,7 @@ class MatrixAdmissionTests(unittest.TestCase):
                 output.write_text(render_matrix_admission(matrix), encoding="utf-8")
                 return file_digest(output, root)
 
-            matrix = {"na_rules": [], "closed_rules": [], "supported": [_row("AverageEffect")]}
+            matrix = {"supported": [_row("AverageEffect")]}
             before = digest(matrix)
             admitted = deepcopy(matrix)
             admitted["supported"][0].update(status="supported", missing_evidence=[])
@@ -52,7 +52,7 @@ class MatrixAdmissionTests(unittest.TestCase):
     def test_development_publishes_owed_recipes_and_release_publishes_current_ones(self):
         current = _row("RiskDifference")
         current.update(status="supported", missing_evidence=[])
-        matrix = {"na_rules": [], "closed_rules": [], "supported": [_row("AverageEffect"), current]}
+        matrix = {"supported": [_row("AverageEffect"), current]}
         text = render_matrix_admission(matrix)
         release, development = (
             text.split(f"#[cfg({attr})]\n", 1)[1].split("];", 1)[0]
@@ -66,10 +66,10 @@ class MatrixAdmissionTests(unittest.TestCase):
         owed = _row("AverageEffect")
         owed["missing_evidence"] = []
         with self.assertRaisesRegex(ValueError, "lists no missing evidence"):
-            render_matrix_admission({"na_rules": [], "closed_rules": [], "supported": [owed]})
+            render_matrix_admission({"supported": [owed]})
 
     def test_duplicates_cannot_enter_the_compiled_matrix(self):
         row = _row("AverageEffect")
-        matrix = {"na_rules": [], "closed_rules": [], "supported": [row, row]}
+        matrix = {"supported": [row, row]}
         with self.assertRaisesRegex(ValueError, "duplicate coordinates"):
             render_matrix_admission(matrix)

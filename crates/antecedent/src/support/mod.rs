@@ -1,19 +1,16 @@
 //! Public support-matrix lookup.
 //!
-//! Axes, n/a predicates, supported cells, and refusal-reason rules are generated
-//! from `parity/support_*.toml`. Runtime states are three: supported
-//! (`assurance/support/support_cells.toml`), n/a (`assurance/support/support_n_a.toml`, typed
-//! impossibility, [`SupportRefusal::NotApplicable`]), or not supported
-//! ([`SupportRefusal::NotSupported`]). `assurance/support/support_refusal_reasons.toml` is the reason
-//! table for refused cells, not a fourth state; its filename is retained for
-//! compatibility. Any refused cell without a reason uses the shared
-//! default-refusal message.
+//! A coordinate's compile recipe ([`recipe`]) decides what it can be: a coordinate whose recipe
+//! refusal is a typed impossibility is n/a ([`SupportRefusal::NotApplicable`]); a coordinate
+//! that denotes and has no honest recipe is refused with its refusal's text
+//! (`contract/reason_details.toml`, family `support_recipe`); a coordinate with a recipe is
+//! supported once its records are current, and refused before. The runtime rows and their
+//! evidence standing are generated from the recipes and the records.
 //!
 //! Geometric [`classify`] keys on the five-tuple cell. [`classify_estimator`]
-//! additionally requires the concrete [`EstimatorId`](crate::EstimatorId) to appear on that cell's
-//! evidence list (`SupportedCell::estimators`), so matching / IV / RD / forest /
-//! two-stage front-door cannot inherit support whose calibration never ran
-//! them.
+//! additionally requires the concrete [`EstimatorId`](crate::EstimatorId) to be one the cell's
+//! recipe admits (`SupportedCell::estimators`), so an estimator whose declared target does not
+//! cover the coordinate cannot inherit the cell's support.
 //!
 //! # Module boundary
 //!
@@ -34,7 +31,7 @@
 //! `AcceptedGraph` and `EstimatorId` must live below it (they are facade
 //! types today), and `CausalError::Support` embeds [`SupportRefusal`], so the
 //! refusal type has to move with the matrix while `CausalError` stays above it
-//! and converts. The `parity/support_*.toml` generator and
+//! and converts. The generated `data/matrix_admission.rs`, `data/recipe_refusals.rs` and
 //! `data/support_matrix.json` move with `matrix_data`.
 
 mod axis;
@@ -94,12 +91,14 @@ pub use cell::{
     SupportQuery, SupportRefusal, SupportStructure, SupportValidation,
 };
 pub(crate) use gate::{capability_release_supported, capability_supported};
+pub(crate) use matrix::{
+    UNSUPPORTED as UNSUPPORTED_CELL, release_missing_evidence, retarget_permitted,
+};
 pub use matrix::{
     cell_coordinate, classify, classify_estimator, refuse_if_not_applicable,
     refuse_if_not_applicable_in, refused_message, support_cell_from_coordinate, supported_cells,
     supported_estimators, supported_neighbors, supported_route_estimator,
 };
-pub(crate) use matrix::{release_missing_evidence, retarget_permitted};
 
 /// Every compiled route that runs under a capability unit, with that unit: the program families
 /// (`program_families!`) and the route-cell and string-carrying routes whose lowering-registry

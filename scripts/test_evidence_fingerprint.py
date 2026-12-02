@@ -548,7 +548,6 @@ class CycleGuardTests(_InputCase):
             "publication_owners": {"graphless:a": ["cov.a"]},
         }
         self.support = {
-            "na_rules": [],
             "supported": [
                 {
                     "query": "AverageEffect",

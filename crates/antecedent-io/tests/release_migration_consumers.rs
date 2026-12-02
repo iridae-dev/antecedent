@@ -1,13 +1,13 @@
 //! Independent consumers of the previous-release route inventory.
 //!
 //! The consumer here reads the frozen route inventory of the published predecessor
-//! (`tests/fixtures/previous_release_route_inventory.toml`) and the support model
-//! (`assurance/support/support_cells.toml`, `assurance/support/support_graphless.toml`,
-//! `assurance/support/capability_records.toml`) as plain text, with no use of the inventory
-//! parsers elsewhere in the workspace. The inventory's `[[route]]` records are the
-//! previous-release routes; the current methods are the support model's units: one per estimator
-//! and inference of a support-matrix cell, and one per previous route that is an entry point of a
-//! supported estimator, a graphless support row or a supported capability record. Every route is carried onto the
+//! (`tests/fixtures/previous_release_route_inventory.toml`) and the units the compiler lowers
+//! (`assurance/support/generated/*.toml`, with the graphless claims of
+//! `assurance/support/claims.toml`) as plain text, with no use of the inventory parsers elsewhere
+//! in the workspace. The inventory's `[[route]]` records are the previous-release routes; the
+//! current methods are the units: one per admitted estimator and inference of a coordinate with a
+//! compile recipe, and one per previous route that is an entry point of an admitted estimator, a
+//! graphless route or a lowered capability. Every route is carried onto the
 //! methods that carry it; each gets an explicit one-to-one, split, retired or kept-refusal
 //! outcome, or an explicit error that names the remedy. A frozen previous-release route
 //! artifact is read through the current reader.
@@ -118,16 +118,32 @@ fn routes_and_methods() -> (Vec<Route>, Vec<CurrentMethod>) {
     })
     .collect();
 
-    // Support-matrix cells: one method per (query, graph class, estimator, inference).
+    // Coordinates with a compile recipe: one method per (query, graph class, estimator,
+    // inference). A recipe row is `"query/graph/structure/inference/validation" = { route = ..,
+    // estimators = [..] }`.
     let mut units: BTreeSet<(String, String, String, String)> = BTreeSet::new();
     let mut estimators: BTreeSet<String> = BTreeSet::new();
-    for cell in tables(&read("assurance/support/support_cells.toml"), "[[cell]]") {
-        let query = value(&cell, "query").unwrap_or_default();
-        let graph = value(&cell, "graph_class").unwrap_or_default();
-        let inference = value(&cell, "inference").unwrap_or_default();
-        for estimator in strings(&cell, "estimators") {
-            estimators.insert(estimator.clone());
-            units.insert((query.clone(), graph.clone(), estimator, inference.clone()));
+    let recipes = read("assurance/support/generated/matrix_recipes.toml");
+    let mut inside = false;
+    for line in recipes.lines() {
+        if line.starts_with('[') {
+            inside = line.trim() == "[recipes]";
+            continue;
+        }
+        let Some((coordinate, recipe)) = line.split_once(" = ").filter(|_| inside) else {
+            continue;
+        };
+        let axes: Vec<&str> = coordinate.trim_matches('"').split('/').collect();
+        let (query, graph, inference) = (axes[0], axes[1], axes[3]);
+        let listed = recipe.split("estimators = [").nth(1).unwrap_or("");
+        for estimator in listed.split('"').skip(1).step_by(2) {
+            estimators.insert(estimator.to_owned());
+            units.insert((
+                query.to_owned(),
+                graph.to_owned(),
+                estimator.to_owned(),
+                inference.to_owned(),
+            ));
         }
     }
     let mut methods: Vec<CurrentMethod> = units
@@ -142,8 +158,9 @@ fn routes_and_methods() -> (Vec<Route>, Vec<CurrentMethod>) {
         })
         .collect();
 
-    // Graphless support rows, by the route id they extend or the retained test they cite.
-    let rows = tables(&read("assurance/support/support_graphless.toml"), "[[support]]");
+    // Graphless routes, by the route id they extend or the retained test their claim names.
+    let rows = tables(&read("assurance/support/generated/graphless_units.toml"), "[[unit]]");
+    let claims = tables(&read("assurance/support/claims.toml"), "[[claim]]");
     let graphless_ids: Vec<String> = rows
         .iter()
         .map(|r| {
@@ -153,18 +170,23 @@ fn routes_and_methods() -> (Vec<Route>, Vec<CurrentMethod>) {
         .collect();
     // A retained test moved beside the assertions of its file keeps its name: the previous
     // inventory cites `<stem>.rs::name`, the current one `<stem>_engineering.rs::name`.
-    let graphless_tests: BTreeSet<String> = rows
+    let graphless_tests: BTreeSet<String> = claims
         .iter()
         .filter_map(|r| value(r, "retained_route_test"))
         .map(|test| test.replacen("_engineering.rs::", ".rs::", 1))
         .collect();
-    // Capability records the support model supports.
-    let supported_records: BTreeSet<String> =
-        tables(&read("assurance/support/capability_records.toml"), "[[record]]")
-            .iter()
-            .filter(|r| value(r, "status").as_deref() == Some("supported"))
-            .filter_map(|r| value(r, "id"))
-            .collect();
+    // Capability units a compiled route or a raw native product runs under.
+    let lowered = read("assurance/support/generated/capability_units.toml");
+    let supported_records: BTreeSet<String> = lowered
+        .split("\nunits = [")
+        .nth(1)
+        .and_then(|rest| rest.split(']').next())
+        .unwrap_or("")
+        .split('"')
+        .skip(1)
+        .step_by(2)
+        .map(str::to_owned)
+        .collect();
 
     // Every other route is an entry point of one support unit.
     for route in routes.iter().filter(|r| !r.id.starts_with("supported.")) {

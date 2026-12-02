@@ -683,7 +683,6 @@ def cmd_justify(args: argparse.Namespace) -> int:
 
 
 # ---------------------------------------------------------------- inventories
-SUPPORT_CELLS = ROOT / "assurance" / "support" / "support_cells.toml"
 BACKLOG_REASON = "estimator_grid_not_measured"
 AXES = ("query", "graph_class", "structure", "inference")
 
@@ -691,10 +690,11 @@ AXES = ("query", "graph_class", "structure", "inference")
 def not_measured_coordinates() -> dict[tuple[str, ...], list[dict]]:
     """Cells whose derived calibration reason (`unit_index.calibration_reason`) says no
     coverage record measures their estimator grid, by coordinate."""
+    import derived_units
     import gate_support
     import unit_index
 
-    cells = tomllib.loads(read_text(SUPPORT_CELLS)).get("cell", [])
+    cells = list(derived_units.matrix().values())
     indexed = unit_index.load()
     grouped: dict[tuple[str, ...], list[dict]] = collections.defaultdict(list)
     for cell in cells:

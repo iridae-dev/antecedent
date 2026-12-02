@@ -101,21 +101,6 @@ def render_catalog(claims: list[dict]) -> str:
     return "\n".join(lines).rstrip()
 
 
-def matches(rule: dict, cell: dict) -> bool:
-    mapping = {
-        "queries": "query",
-        "graph_classes": "graph_class",
-        "structures": "structure",
-        "inferences": "inference",
-        "validations": "validation",
-    }
-    for rule_key, cell_key in mapping.items():
-        allowed = rule.get(rule_key)
-        if allowed is not None and cell[cell_key] not in allowed:
-            return False
-    return True
-
-
 def ordered(values: set[str], axis: list[str]) -> list[str]:
     return [name for name in axis if name in values]
 
@@ -150,15 +135,16 @@ def cover(triples: list[tuple[str, str, str]], axes: dict) -> list[tuple[str, st
 
 def render_inventory() -> str:
     axes = load_toml("assurance/support/support_axes.toml")
-    na_rules = load_toml("assurance/support/support_n_a.toml").get("n_a") or []
+    import derived_units
     import gate_support
 
+    not_applicable = set(derived_units.not_applicable())
     # One support count: the cells counted below are the matrix units that pass the one
     # support rule (scripts/gate_support.py); a listed cell that fails it is not supported.
     units = gate_support.summarize(gate_support.evaluate())
     cells = [
         c
-        for c in load_toml("assurance/support/support_cells.toml").get("cell") or []
+        for c in derived_units.matrix().values()
         if gate_support.cell_ident(c) in units["matrix_ok"]
     ]
     queries = list(axes["queries"])
@@ -172,15 +158,14 @@ def render_inventory() -> str:
         key = (cell["graph_class"], cell["structure"], cell["inference"], cell["validation"])
         supported[cell["query"]].append(key)
         if cell["query"] not in queries:
-            raise SystemExit(f"support_cells.toml: query {cell['query']} is not on the axes")
+            raise SystemExit(f"matrix_recipes.toml: query {cell['query']} is not on the axes")
 
     lines = [
-        "Generated from `assurance/support/support_axes.toml`, `assurance/support/support_cells.toml`,",
-        "and `assurance/support/support_n_a.toml` by `scripts/generate_claim_inventory.py`.",
+        "Generated from `assurance/support/support_axes.toml` and the compiler's recipes",
+        "(`assurance/support/generated/matrix_recipes.toml`) by `scripts/generate_claim_inventory.py`.",
         "Supported coordinates are grouped only where the cell lists the full product",
         "of the structures, inferences, and validations shown. A coordinate that is",
-        "not listed is n/a or refused. Refusal is the default;",
-        "`assurance/support/support_refusal_reasons.toml` names reasons and does not create a fourth state.",
+        "not listed is n/a or refused; a refused coordinate's recipe refusal names its reason.",
         "The [support matrix](support-matrix.md) is the support.",
         "Do not edit this block by hand.",
         "",
@@ -202,14 +187,7 @@ def render_inventory() -> str:
         for graph, structure, inference, validation in product(
             graphs, structures, inferences, validations
         ):
-            cell = {
-                "query": query,
-                "graph_class": graph,
-                "structure": structure,
-                "inference": inference,
-                "validation": validation,
-            }
-            if any(matches(rule, cell) for rule in na_rules):
+            if "/".join((query, graph, structure, inference, validation)) in not_applicable:
                 if (graph, structure, inference, validation) in coordinate_set:
                     raise SystemExit(f"{query}: supported cell is also n/a ({graph})")
                 n_na += 1
@@ -238,7 +216,7 @@ def render_inventory() -> str:
                 )
     if supported_total != len(cells):
         raise SystemExit(
-            f"inventory covers {supported_total} supported cells; support_cells.toml has {len(cells)}"
+            f"inventory covers {supported_total} supported cells; the recipes support {len(cells)}"
         )
     lines.append("")
     lines.append(f"**{gate_support.headline(units)}.**")

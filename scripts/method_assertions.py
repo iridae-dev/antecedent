@@ -243,8 +243,11 @@ def owners(root: Path, selectors: set[str]) -> dict[str, dict]:
         and row.get("kind") in ("known_truth", "reference", "posterior", "simulation")
     }
     capabilities = "assurance/support/capability_records.toml"
+    import derived_units
+
+    lowered = derived_units.lowered(root) if (root / derived_units.CAPABILITIES).is_file() else set()
     constructions = (fixture for cap in load_if_present(root / capabilities).get("record", [])
-                     if cap.get("status") == "supported" for fixture in cap.get("fixtures", [])
+                     if cap.get("id") in lowered for fixture in cap.get("fixtures", [])
                      if fixture.get("role") == "construction")
     gcm = "assurance/verification/gcm_conformance.toml"
     clauses = (item for item in load_if_present(root / gcm).get("conformance", [])

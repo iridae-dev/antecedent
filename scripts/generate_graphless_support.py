@@ -1,9 +1,11 @@
 """Generate the graphless claim table for Rust and the graphless support documentation.
 
-The claim rows of `assurance/support/support_graphless.toml` (limitations and the tests each claim
-cites) become `crates/antecedent-io-core/src/support_graphless_data.rs`. The routes, their route
-cells and their run-time thresholds are the compiler's: `assurance/support/generated/graphless_units.toml`,
-written by `crates/antecedent/tests/matrix_recipes.rs`, is read for the documentation.
+The graphless claims of `assurance/support/claims.toml` (each one's limitations and the two
+tests the public `GraphlessSupportStatus::Supported` names) become
+`crates/antecedent-io-core/src/support_graphless_data.rs`. The claims are text: support is the
+route's recipe and a current verification pass. The routes, their route cells and their run-time
+thresholds are the compiler's: `assurance/support/generated/graphless_units.toml`, written by
+`crates/antecedent/tests/matrix_recipes.rs`, is read for the documentation.
 """
 
 from __future__ import annotations
@@ -19,15 +21,12 @@ for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assuran
 
 
 import argparse
-import functools
 import json
-import re
 
-import test_evidence
 from _repo import REPO_ROOT as ROOT
 from _repo import load_toml, source_url
 
-SOURCE = ROOT / "assurance/support/support_graphless.toml"
+SOURCE = ROOT / "assurance/support/claims.toml"
 ROUTES = ROOT / "assurance/support/generated/graphless_units.toml"
 RUST = ROOT / "crates/antecedent-io-core/src/support_graphless_data.rs"
 DOC = ROOT / "docs/graphless-support-matrix.md"
@@ -58,6 +57,7 @@ FLOAT_LOWER_LIMITS = (
     "min_first_stage_t",
 )
 FLOAT_UPPER_LIMITS = ("max_normalized_weight",)
+TEXT = ("known_truth_test", "retained_route_test", "limitations")
 BOOLEAN_REQUIREMENTS = (
     "requires_uncoupled_constraints",
     "requires_disjoint_nuisance_training",
@@ -68,57 +68,23 @@ BOOLEAN_REQUIREMENTS = (
 
 
 
-def citation_source(citation: str) -> tuple[str, str] | None:
-    """(defining file relative to the repository, function) of a `path::function` citation.
-
-    A citation may name a Rust module file whose child module file defines the test; the
-    calibration-simulation exclusion and the cited-test gate key on the defining file
-    (`test_evidence.rust_defining_file`), so the two always agree."""
-    path, sep, function = citation.partition("::")
-    if not sep or not re.fullmatch(r"[a-zA-Z_][a-zA-Z_0-9]*", function):
-        return None
-    source = test_evidence.rust_defining_file(ROOT / path, function)
-    if source is None:
-        return None
-    return source.relative_to(ROOT).as_posix(), function
-
-
-@functools.cache
-def calibration_simulations() -> set[tuple[str, str]]:
-    """Registered repeated-sampling calibration simulations, as (defining file, function)."""
-    return {
-        (row["evidence_test"], row["evidence_assertion"])
-        for row in test_evidence.registered_calibration_simulations(ROOT)
-    }
-
-
 def load_rows() -> list[dict]:
-    rows = load_toml(SOURCE)["support"]
+    """One row per graphless claim: its route key and its text."""
+    rows = []
     seen: set[tuple[str, ...]] = set()
-    for row in rows:
-        key = tuple(row[field] for field in KEYS)
-        if key in seen:
-            raise ValueError(f"duplicate graphless support key: {key}")
-        seen.add(key)
-        for field in (*KEYS, "known_truth_test", "retained_route_test", "limitations"):
-            if not isinstance(row.get(field), str) or not row[field].strip():
-                raise ValueError(f"{key}: missing {field}")
-        for evidence in ("known_truth_test", "retained_route_test"):
-            _, sep, function = row[evidence].partition("::")
-            if not sep or not re.fullmatch(r"[a-zA-Z_][a-zA-Z_0-9]*", function):
-                raise ValueError(f"{key}: invalid {evidence} citation")
-            source = citation_source(row[evidence])
-            if source is None:
-                raise ValueError(f"{key}: missing {evidence} function")
-            # Known truth is a deterministic software-lane check. A repeated-sampling coverage
-            # simulation is calibration evidence: it annotates the row's intervals through the
-            # coverage records and never decides whether the row runs. The check keys on the
-            # defining file, so citing the simulation by its parent module file cannot pass.
-            if evidence == "known_truth_test" and source in calibration_simulations():
-                raise ValueError(
-                    f"{key}: known_truth_test {row[evidence]} is a calibration simulation; "
-                    "cite a deterministic known-truth check"
-                )
+    for claim in load_toml(SOURCE).get("claim", []):
+        for selector in claim.get("units") or []:
+            if selector.get("kind") != "graphless":
+                continue
+            key = tuple(selector[field] for field in KEYS)
+            if key in seen:
+                raise ValueError(f"duplicate graphless claim key: {key}")
+            seen.add(key)
+            row = {**dict(zip(KEYS, key)), **{field: claim.get(field) for field in TEXT}}
+            for field in TEXT:
+                if not isinstance(row[field], str) or not row[field].strip():
+                    raise ValueError(f"{key}: graphless claim has no {field}")
+            rows.append(row)
     return sorted(rows, key=lambda row: tuple(row[field] for field in KEYS))
 
 
@@ -133,7 +99,7 @@ def load_routes() -> dict[tuple[str, ...], dict]:
 def rust(rows: list[dict]) -> str:
     fields = (*KEYS, "known_truth_test", "retained_route_test", "limitations")
     lines = [
-        "//! Generated from `assurance/support/support_graphless.toml`; do not edit by hand.",
+        "//! Generated from the graphless claims of `assurance/support/claims.toml`; do not edit by hand.",
         "pub(crate) struct GraphlessClaimRow {",
         *(f"    pub(crate) {field}: &'static str," for field in fields),
         "}",

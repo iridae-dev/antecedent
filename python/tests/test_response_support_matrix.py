@@ -5,7 +5,7 @@ Covers two branch-review defects fixed together:
 * The native response preparation (python/src/response_api.rs) now consults the
   generated support matrix itself (`antecedent::support::refuse_if_not_applicable`)
   instead of being enforced only by hand-typed Python literals that could drift
-  from `assurance/support/support_refusal_reasons.toml`.
+  from the recipe refusals (`contract/reason_details.toml`, family `support_recipe`).
 * `AcceptedGraph.analyze(..., query=ResponseCurve(...))` now threads
   `structure_accepted` down to the native call's `accepted=` parameter, so the
   response family is not silently misclassified as `explicit` structure the way

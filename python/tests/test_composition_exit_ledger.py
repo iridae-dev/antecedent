@@ -48,7 +48,8 @@ CARRIED_IDS = frozenset({"counterfactual.transported_path_specific"})
 CARRIED = [
     r
     for r in CAPABILITY["record"]
-    if r["id"] in LEDGER_IDS and r["status"] == "not_supported" and r["id"] in CARRIED_IDS
+    if r["id"] in LEDGER_IDS and r["id"] in CARRIED_IDS
+    and r["id"] not in load_toml("assurance/support/generated/capability_units.toml")["units"]
 ]
 
 

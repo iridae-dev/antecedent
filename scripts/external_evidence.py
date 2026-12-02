@@ -3,10 +3,9 @@
 
 Two kinds are kept apart and never merged:
 
-* **cell-level**: the supported row's own evidence is `frozen_external_oracle`:
-  its cited test compares the cell's output with a pinned upstream run
-  recorded in `known_truth_fixture` (gate_support.py requires that test
-  to consume the fixture).
+* **cell-level**: the claim of the cell (`assurance/support/claims.toml`) states
+  `evidence_kind = "frozen_external_oracle"`: its verification compares the cell's
+  output with a pinned upstream run, the claim's `reference`.
 * **component-level**: a component the cell's execution ran is checked against
   an external oracle elsewhere. The components come from
   `assurance/support/supported_routes.toml`, which the supported compiler test generates from
@@ -31,7 +30,6 @@ import _repo
 from _repo import REPO_ROOT as ROOT
 from evidence_kinds import EXTERNAL_KINDS
 
-SUPPORTED = ROOT / "assurance/support/support_cells.toml"
 ROUTES = ROOT / "assurance/support/supported_routes.toml"
 AXES = ROOT / "assurance/support/support_axes.toml"
 COMPONENT_KINDS = ("estimator", "identifier", "discovery")
@@ -50,7 +48,7 @@ def _manifests() -> list[Path]:
     return sorted(
         p
         for p in paths
-        if p.name not in {"support_cells.toml", "supported_routes.toml", "coverage_records.toml"}
+        if p.name not in {"claims.toml", "supported_routes.toml", "coverage_records.toml"}
     )
 
 
@@ -77,7 +75,7 @@ def cell_links(cell: dict, route: dict | None, components: dict[str, list[dict]]
     """{'cell': fixture or None, 'components': [(row id, component)], 'discovery': [...]}."""
     links: dict = {"cell": None, "components": [], "discovery": []}
     if cell.get("evidence_kind") in EXTERNAL_KINDS:
-        links["cell"] = cell.get("known_truth_fixture")
+        links["cell"] = cell.get("reference")
     if route:
         for kind in ("identifier", "estimator"):
             key = f"{kind}:{route.get(kind)}"
@@ -103,10 +101,17 @@ def render(links: dict) -> str:
     return "; ".join(parts) or "none"
 
 
+def matrix_cells() -> list[dict]:
+    """Every matrix unit the compiler lowers, with the text of its claim."""
+    from unit_sources import claim_sources
+
+    return [row for (kind, _), row in claim_sources().items() if kind == "matrix"]
+
+
 def counts(cells: list[dict] | None = None) -> dict[str, int]:
-    """Evidence-link split of the given cells (default: every listed cell)."""
+    """Evidence-link split of the given cells (default: every matrix unit)."""
     if cells is None:
-        cells = _repo.load_toml(SUPPORTED).get("cell", [])
+        cells = matrix_cells()
     comps, rts = component_rows(), routes()
     out = {"cell_level": 0, "component_level_only": 0, "discovery_only": 0, "neither": 0}
     for cell in cells:
@@ -124,7 +129,7 @@ def counts(cells: list[dict] | None = None) -> dict[str, int]:
 
 def check() -> list[str]:
     problems: list[str] = []
-    cells = _repo.load_toml(SUPPORTED).get("cell", [])
+    cells = matrix_cells()
     rts = routes()
     supported = {coordinate(c) for c in cells}
     if not rts:

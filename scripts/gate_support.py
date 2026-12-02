@@ -1,39 +1,30 @@
 """One support rule for every supported unit, and the one support count.
 
-A supported unit is one scientific combination or one named Rust publication:
+A unit is what the compiler lowers (ADR 0032), read from the generated unit files
+(`derived_units`):
 
-  matrix cell     assurance/support/support_cells.toml        one [[cell]] per (query, graph class,
-                                                    structure, inference, validation)
-  graphless row   assurance/support/support_graphless.toml    one [[support]] per design-family method
-  capability      assurance/support/capability_records.toml   one supported [[record]] for a capability
-                  outside the matrix               with no matrix axes (transport stages,
-                                                    adaptive procedures, decisions, bridges)
-  construction    compiler construction registry  one qualified construction on a matrix cell
+  matrix cell     generated/matrix_recipes.toml     a coordinate with a compile recipe
+  graphless row   generated/graphless_units.toml    a graphless route the compiler lowers
+  capability      generated/capability_units.toml   the unit of a compiled route outside the
+                                                    matrix, or of a raw native product
+  construction    generated/construction_units.toml a construction on a matrix cell
 
-A record whose scientific combination is already a matrix cell or graphless row names it with
-`matrix_units` (selectors over the five cell axes) or `graphless_units` (selectors over family,
-design, method). Such a record is an alias of those units: it is not counted again, and its
-routes are entry points of them.
+What a unit states is its claim (`assurance/support/claims.toml`); a claim never decides support.
 
 One rule decides support for every unit:
 
-  provenance   a provenance record (assurance/verification/provenance/*.toml) exists for the algorithm
-  independent  an executed check against something other than this library's own output:
-  check        known truth, an analytic or enumerated value, or an external/reference
-               implementation. Internal consistency, a frozen own output (regression pin)
-               and "implementation exists" never count.
+  provenance   a provenance record (assurance/verification/provenance/*.toml) exists for the
+               algorithm: the cell's admissible estimators, the graphless row's method, the
+               capability's record or modules
+  current      a current verification pass from a verification test that returned the unit's
+  pass         result or declared it with `evidence_unit!` (the unit index, from the execution
+               links). A flagged or missing pass makes the unit not_supported with missing
+               evidence `flagged: <selector>`, until the verification lane re-earns it. The
+               release build refuses the unit like any other not_supported route; the
+               development build runs it with `would_refuse`.
 
-  current      every scientific check the unit cites has a CURRENT PASSING record in the
-  record       scientific-records ledger (assurance/verification/records.toml, maintained by
-               assurance/verification/scientific_records.py). A record is current while the fingerprint of
-               everything the check depends on is unchanged. A flagged or missing record
-               (including a failing check, which is never recorded) makes the unit
-               not_supported with missing evidence `flagged: <selector>`, until the scientific
-               lane re-earns it. The release build refuses the unit like any other
-               not_supported route; the development build runs it with `would_refuse`.
-
-API and stage routes listed under a record are entry points. They have no support status of
-their own: a route is open only as an entry point of a supported unit, and refuses with
+API and stage routes listed under a capability record are entry points. They have no support
+status of their own: a route is open only as an entry point of a supported unit, and refuses with
 `not_supported` otherwise. Route counts are never a support count.
 
 This module is a library, not a gate: the unit rule (`evaluate`) and the one support count
@@ -55,7 +46,6 @@ for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assuran
 
 
 import re
-from collections import Counter
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
@@ -68,10 +58,7 @@ ensure_scripts_on_path()
 import _repo  # noqa: E402
 import provenance_links  # noqa: E402
 import test_evidence  # noqa: E402
-from evidence_kinds import KNOWN_TRUTH_KINDS, fixture_kind_problems  # noqa: E402
 
-CELLS = "assurance/support/support_cells.toml"
-GRAPHLESS = "assurance/support/support_graphless.toml"
 RECORDS = "assurance/support/capability_records.toml"
 UNIT_INDEX = "assurance/unit_index.json"
 IDS = "crates/antecedent/src/strategy_table/ids.rs"
@@ -79,14 +66,6 @@ IDS = "crates/antecedent/src/strategy_table/ids.rs"
 CELL_AXES = ("query", "graph_class", "structure", "inference", "validation")
 GRAPHLESS_AXES = ("family", "design", "method")
 
-# Fixture roles that are an independent verification check. `truth` is exact agreement with a
-# closed form, an enumerated model or a simulation truth; `parity` is agreement with a
-# reference implementation. Positive, negative, artifact, invariance, budget, lifecycle and
-# regression fixtures are software checks; a calibration fixture is a measured coverage
-# attestation and is a separate claim (see the coverage records).
-INDEPENDENT_FIXTURE_ROLES = ("truth", "parity")
-# A record fixture may state its own evidence kind; only a known-truth kind counts.
-CALIBRATION_ROLE = "calibration"
 
 
 @dataclass
@@ -289,49 +268,18 @@ def cell_ident(cell: dict) -> str:
 
 def check_cell(cell: dict, prov: Provenance, ledger: Ledger | None = None,
                fixture_cache: dict | None = None) -> Unit:
+    """A matrix unit: its recipe's admissible estimators each resolve to a provenance record."""
     unit = Unit("matrix", cell_ident(cell))
     estimators = cell.get("estimators") or []
     if not estimators:
-        unit.problems.append("no provenance: the cell names no estimator")
-        unit.recipe.append("the cell names no estimator")
+        unit.problems.append("no provenance: the recipe admits no estimator")
+        unit.recipe.append("the recipe admits no estimator")
     for est in estimators:
         if est not in prov.estimators:
             unit.recipe.append(f"estimator {est!r} is not a closed EstimatorId")
         why = prov.estimator(est)
         if why:
             unit.problems.append(f"no provenance: {why}")
-    kind = cell.get("evidence_kind")
-    if kind not in KNOWN_TRUTH_KINDS:
-        unit.problems.append(
-            f"no independent check: evidence_kind {kind} is not known truth or an external oracle"
-        )
-        return unit
-    fixture = cell.get("known_truth_fixture")
-    if not isinstance(fixture, str) or not (ROOT / fixture).exists():
-        unit.problems.append(f"no independent check: known_truth_fixture {fixture!r} is missing")
-    else:
-        key = (fixture, kind, cell.get("inference"), repr(cell.get("evidence_fields")))
-        if fixture_cache is None:
-            problems = fixture_kind_problems(ROOT, cell)
-        else:
-            if key not in fixture_cache:
-                fixture_cache[key] = fixture_kind_problems(ROOT, cell)
-            problems = fixture_cache[key]
-        for why in problems:
-            unit.problems.append(f"no independent check: {why}")
-    test, name = cell.get("evidence_test"), cell.get("evidence_assertion")
-    if not (test and name):
-        unit.problems.append("no independent check: no evidence_test/evidence_assertion")
-    else:
-        if (test, name) in calibration_simulations():
-            unit.problems.append(
-                f"no independent check: {test}::{name} is a calibration simulation, not an independent check"
-            )
-        why_not = test_problems(test, name)
-        for why in why_not:
-            unit.problems.append(f"no independent check: {test}::{name}: {why}")
-        if not why_not:
-            unit.require_current(ledger, test, name)
     return unit
 
 
@@ -341,6 +289,7 @@ def graphless_ident(row: dict) -> str:
 
 
 def check_graphless(row: dict, prov: Provenance, ledger: Ledger | None = None) -> Unit:
+    """A graphless unit: its method has a provenance record or discloses that it has none."""
     unit = Unit("graphless", graphless_ident(row))
     declared = prov.method(unit.ident)
     if declared is None:
@@ -352,23 +301,6 @@ def check_graphless(row: dict, prov: Provenance, ledger: Ledger | None = None) -
         missing = [r for r in declared["records"] if r not in prov.stems]
         if missing:
             unit.problems.append(f"no provenance: no provenance record {', '.join(missing)}")
-    # The independent check is `independent_check`; a row that names none falls back to its
-    # `known_truth_test`. A registered calibration simulation never satisfies the rule.
-    citation = graphless_citation(row)
-    if citation is None:
-        unit.problems.append("no independent check: no independent_check or known_truth_test")
-    else:
-        field_name, path, name = citation
-        ref = f"{path}::{name}"
-        if (path, name) in calibration_simulations():
-            unit.problems.append(
-                f"no independent check: {field_name} {ref} is a calibration simulation, not an independent check"
-            )
-        why_not = test_problems(path, name)
-        for why in why_not:
-            unit.problems.append(f"no independent check: {field_name} {ref}: {why}")
-        if not why_not:
-            unit.require_current(ledger, path, name)
     return unit
 
 
@@ -404,57 +336,36 @@ def record_provenance(record: dict, prov: Provenance) -> list[str]:
 _PROVENANCE_TEXT: dict[str, str] = {}
 
 
-def graphless_citation(row: dict) -> tuple[str, str, str] | None:
-    """A graphless row's independent check: (field, test path, function), or None."""
-    ref = row.get("independent_check") or row.get("known_truth_test")
-    field_name = "independent_check" if row.get("independent_check") else "known_truth_test"
-    if not isinstance(ref, str) or "::" not in ref:
-        return None
-    path, name = ref.split("::", 1)
-    defining = test_evidence.rust_defining_file(ROOT / path, name) if path.endswith(".rs") else None
-    if defining is not None:
-        path = defining.relative_to(ROOT).as_posix()
-    return field_name, path, name
+def independent_fixture_citations(record: dict) -> list[dict]:
+    """A capability record's fixtures in a truth or parity role, with a known-truth kind and a
+    cited test: the record's verification checks."""
+    from evidence_kinds import KNOWN_TRUTH_KINDS
 
-
-def capability_citations(record: dict) -> tuple[list[dict], list[str]]:
-    """A capability's fixtures in an independent role with a known-truth kind and a cited
-    test, and why the others in that role do not count (before resolving the test)."""
-    cited, notes = [], []
-    for fx in record.get("fixtures") or []:
-        if fx.get("role") not in INDEPENDENT_FIXTURE_ROLES:
-            continue
-        kind = fx.get("evidence_kind")
-        if kind is not None and kind not in KNOWN_TRUTH_KINDS:
-            notes.append(f"{fx['id']}: evidence_kind {kind}")
-            continue
-        if not (fx.get("evidence_test") and fx.get("evidence_assertion")):
-            notes.append(f"{fx['id']}: no cited test")
-            continue
-        cited.append(fx)
-    return cited, notes
+    return [
+        fx for fx in record.get("fixtures") or []
+        if fx.get("role") in ("truth", "parity")
+        and (fx.get("evidence_kind") is None or fx.get("evidence_kind") in KNOWN_TRUTH_KINDS)
+        and fx.get("evidence_test") and fx.get("evidence_assertion")
+    ]
 
 
 def cited_checks(root: Path = ROOT) -> list[dict]:
-    """Every check the support rule cites as a unit's independent check outside the claim
-    registries (graphless rows, capability records, constructions): each must be a scientific row, or it
-    could never earn the record the rule requires. Calibration simulations are excluded,
-    as the rule excludes them."""
+    """The verification checks named outside the scientific test registry: a raw native
+    product's independent check (`raw_products!`), a construction's exact check
+    (`CONSTRUCTION_CHECKS`) and the truth and parity fixtures of the capability records of
+    lowered units that publish a measured product. Each must be a scientific row, or it could never earn its record. They are the
+    inventory the verification lane earns; none attaches a pass to a unit, which only a test
+    returning or declaring the unit does. Calibration simulations are excluded."""
+    import derived_units
     import unit_index
 
     simulations = calibration_simulations()
     found: dict[tuple[str, str], dict] = {}
-    for row in _repo.load_toml(root / GRAPHLESS).get("support") or []:
-        citation = graphless_citation(row)
-        if citation is not None:
-            _, path, name = citation
-            found.setdefault((path, name), {"evidence_test": path, "evidence_assertion": name,
-                                            "id": f"{GRAPHLESS}::{graphless_ident(row)}", "fixtures": []})
+    lowered = set(derived_units.capabilities(root))
     for record in _repo.load_toml(root / RECORDS).get("record") or []:
-        if not unit_index.publishes_product("capability", record) \
-                or record.get("matrix_units") or record.get("graphless_units"):
+        if record["id"] not in lowered or not unit_index.publishes_product("capability", record):
             continue
-        for fx in capability_citations(record)[0]:
+        for fx in independent_fixture_citations(record):
             found.setdefault((fx["evidence_test"], fx["evidence_assertion"]),
                              {"evidence_test": fx["evidence_test"], "evidence_assertion": fx["evidence_assertion"],
                               "id": f"{RECORDS}::{record['id']}", "fixtures": []})
@@ -473,39 +384,11 @@ def cited_checks(root: Path = ROOT) -> list[dict]:
     return [row for key, row in sorted(found.items()) if key not in simulations]
 
 
-def independent_fixtures(record: dict) -> tuple[list[dict], list[str]]:
-    """Fixtures that are an independent check, and why others in the role set do not count."""
-    good: list[dict] = []
-    cited, notes = capability_citations(record)
-    for fx in cited:
-        test, name = fx["evidence_test"], fx["evidence_assertion"]
-        if (test, name) in calibration_simulations():
-            notes.append(f"{fx['id']}: {test}::{name} is a calibration simulation")
-            continue
-        why = test_problems(test, name, scientific=True)
-        if why:
-            notes.append(f"{fx['id']}: {test}::{name}: {why[0]}")
-            continue
-        good.append(fx)
-    return good, notes
-
-
 def check_capability(record: dict, prov: Provenance, ledger: Ledger | None = None) -> Unit:
+    """A capability unit: a provenance record names it or its modules."""
     unit = Unit("capability", record["id"])
     if not record_provenance(record, prov):
         unit.problems.append("no provenance: no provenance record names this capability or its modules")
-    good, notes = independent_fixtures(record)
-    if not good:
-        have = Counter(f.get("role") for f in record.get("fixtures") or [])
-        extra = "; ".join(notes[:2]) if notes else "no truth or parity fixture"
-        calibration = have.get(CALIBRATION_ROLE, 0)
-        unit.problems.append(
-            "no independent check: "
-            + extra
-            + (f" ({calibration} calibration fixture(s) are coverage attestations, not a truth check)" if calibration else "")
-        )
-    for fx in good:
-        unit.require_current(ledger, fx["evidence_test"], fx["evidence_assertion"])
     return unit
 
 
@@ -537,7 +420,6 @@ def raw_native_claims(root: Path = ROOT) -> dict[tuple[str, str], dict]:
     return {
         ("capability", ident): {
             "id": ident,
-            "status": "not_supported",
             "rust_publication": RAW_NATIVE_SOURCE,
             "native_binding": ident.split(".", 1)[1],
             "rust_variant": variant,
@@ -612,59 +494,42 @@ def evaluate(ledger: Ledger | None = None, evidence_only: bool = False) -> dict:
 
     An already classified ledger can be reused by the verification lane.
     """
+    import derived_units
     import unit_index
     from unit_sources import claim_sources
 
     prov = Provenance()
-    cells = _load(CELLS).get("cell") or []
-    rows = _load(GRAPHLESS).get("support") or []
+    sources = claim_sources()
+    raw = raw_native_claims()
     records = _load(RECORDS).get("record") or []
-    compiled_publishers = compiled_capability_publishers()
+    derived = set(derived_units.capabilities())
 
-    fixture_cache = {}
-    matrix = [check_cell(c, prov, None, fixture_cache) for c in cells]
-    graphless = [check_graphless(r, prov, None) for r in rows]
+    fixture_cache: dict = {}
+    matrix = [check_cell(row, prov, None, fixture_cache)
+              for (kind, _), row in sources.items() if kind == "matrix"]
+    graphless = [check_graphless(row, prov, None)
+                 for (kind, _), row in sources.items() if kind == "graphless"]
 
     structural: list[str] = []
-    aliased: list[tuple[str, int, int]] = []
     capabilities: list[Unit] = []
-    closed = 0
-    engineering: list[str] = []
-    for rec in records:
-        if not capability_product(rec, compiled_publishers):
-            if rec.get("support_unit") is False:
-                engineering.append(rec["id"])
+    for (kind, ident), row in sources.items():
+        if kind != "capability":
+            continue
+        if ("capability", ident) in raw and ident not in {r["id"] for r in records}:
+            unit = Unit(kind, ident)
+            if debt := row.get("scientific_debt"):
+                unit.problems.append(debt)
             else:
-                closed += 1
+                check = test_problems(row["evidence_test"], row["evidence_assertion"], scientific=True)
+                if check:
+                    unit.problems.append(f"no independent check: {check[0]}")
+            capabilities.append(unit)
             continue
-        m_sel = rec.get("matrix_units") or []
-        g_sel = rec.get("graphless_units") or []
-        if m_sel or g_sel:
-            hit_m = [c for c in cells if any(selector_matches(s, c, CELL_AXES) for s in m_sel)]
-            hit_g = [r for r in rows if any(selector_matches(s, r, GRAPHLESS_AXES) for s in g_sel)]
-            for sel_list, hits, label in ((m_sel, hit_m, "matrix_units"), (g_sel, hit_g, "graphless_units")):
-                for sel in sel_list:
-                    axes = CELL_AXES if label == "matrix_units" else GRAPHLESS_AXES
-                    bad = [k for k in sel if k not in axes]
-                    if bad:
-                        structural.append(f"{rec['id']}: {label} selector has unknown key(s) {bad}")
-                    elif not any(selector_matches(sel, h, axes) for h in hits):
-                        structural.append(f"{rec['id']}: {label} selector {sel} matches no unit")
-            aliased.append((rec["id"], len(hit_m), len(hit_g)))
-            continue
-        capabilities.append(check_capability(rec, prov, None))
-    sources = claim_sources()
-    for (kind, ident), row in raw_native_claims().items():
-        if any(rec["id"] == ident for rec in records):
-            continue
-        unit = Unit(kind, ident)
-        if debt := row.get("scientific_debt"):
-            unit.problems.append(debt)
-        else:
-            check = test_problems(row["evidence_test"], row["evidence_assertion"], scientific=True)
-            if check:
-                unit.problems.append(f"no independent check: {check[0]}")
-        capabilities.append(unit)
+        capabilities.append(check_capability(row, prov, None))
+    # A record no compiled route runs under is not a unit: its checks are operation assurance.
+    non_units = [rec["id"] for rec in records if rec["id"] not in derived]
+    engineering = [ident for ident in non_units
+                   if next(r for r in records if r["id"] == ident).get("support_unit") is False]
     parents = {unit.ident: unit for unit in matrix}
     constructions = [
         Unit(kind, ident, [*parents[ident.partition("#")[0]].problems,
@@ -677,8 +542,8 @@ def evaluate(ledger: Ledger | None = None, evidence_only: bool = False) -> dict:
         "graphless": graphless,
         "capabilities": capabilities,
         "constructions": constructions,
-        "closed_records": closed,
-        "aliased": aliased,
+        "closed_records": len(non_units) - len(engineering),
+        "aliased": [],
         "engineering": engineering,
         "structural": structural,
         "records_current_owed": (0, 0),
@@ -690,7 +555,6 @@ def evaluate(ledger: Ledger | None = None, evidence_only: bool = False) -> dict:
         data = unit_index.build(
             attesting_ids=[], candidates=unit_index.structural_states(result),
             ledger_current=ledger.current_selectors if ledger is not None else None,
-            include_method_scopes=False,
         )
         unit_index.scientific_support(result, unit_index.resolve(data))
     return result
@@ -955,10 +819,8 @@ def compiled_capability_publishers(root: Path = ROOT) -> set[str]:
 
 
 def capability_product(record: dict, compiled_publishers: set[str]) -> bool:
-    """Compiler ownership implies evidence debt independently of historical claim metadata."""
-    return record.get("id") in compiled_publishers or (
-        record.get("status") == "supported" and record.get("support_unit") is not False
-    )
+    """A capability publishes a result when a compiled route or a publication boundary runs it."""
+    return record.get("id") in compiled_publishers
 
 
 def program_family_rows(families_text: str) -> dict[str, str]:
