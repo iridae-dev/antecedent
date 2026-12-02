@@ -714,11 +714,18 @@ impl super::Study {
                 "antecedent.analyze.weighted_target"
             },
         ));
-        let cluster_dml = aipw
-            .is_some_and(|config| config.cluster_dml.is_some())
-            .then_some(("estimate.clustered_dml_aipw", "antecedent.estimators.Aipw.cluster_dml"));
+        let cluster_dml = aipw.is_some_and(|config| config.cluster_dml.is_some()).then_some((
+            crate::analysis::supplied_terminal::family_unit(
+                crate::planner::lowered::ProgramCell::ClusteredDmlAipw,
+            )
+            .as_str(),
+            "antecedent.estimators.Aipw.cluster_dml",
+        ));
         let penalized = aipw.is_some_and(|config| !config.propensity.is_default()).then_some((
-            "estimate.penalized_propensity_aipw",
+            crate::analysis::supplied_terminal::family_unit(
+                crate::planner::lowered::ProgramCell::PenalizedPropensityAipw,
+            )
+            .as_str(),
             "antecedent.estimators.Aipw.propensity_penalty",
         ));
         let named_prior = matches!(
@@ -729,7 +736,10 @@ impl super::Study {
                 .is_some_and(|compose| compose.composed.coefficient_names.is_some())
         )
         .then_some((
-            "prior.composed_named_coordinates",
+            crate::analysis::supplied_terminal::family_unit(
+                crate::planner::lowered::ProgramCell::PowerPriorLinearSelection,
+            )
+            .as_str(),
             "antecedent.inference.Bayesian.prior_from_named_composed",
         ));
         [weighted_target, cluster_dml, penalized, named_prior]

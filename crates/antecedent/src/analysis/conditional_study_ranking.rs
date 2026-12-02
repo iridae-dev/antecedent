@@ -78,8 +78,8 @@ fn refuse(detail: &'static str) -> ConditionalRankingError {
 /// The support gate of the conditional-study-ranking unit at its entry point `entry`.
 fn require_unit(entry: &'static str) -> Result<(), ConditionalRankingError> {
     crate::support::unit::require_program_unscoped(
-        &crate::support::unit::SupportKey::Unit(crate::support::UnitId::new(
-            "design.conditional_study_ranking",
+        &crate::support::unit::SupportKey::Unit(crate::analysis::supplied_terminal::family_unit(
+            crate::planner::lowered::ProgramCell::ConditionalStudyRanking,
         )),
         entry,
     )

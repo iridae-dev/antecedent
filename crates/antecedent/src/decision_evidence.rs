@@ -30,7 +30,9 @@ use crate::planner::lowered::ProgramCell;
 pub(crate) use antecedent_core::reason_details::decision_evidence::PUBLICATION_NOT_SUPPORTED;
 
 const MARGIN_INTERVAL_UNIT: crate::support::UnitId =
-    crate::support::UnitId::new("decision.experimental_margin.interval_candidates");
+    crate::analysis::supplied_terminal::family_unit(
+        crate::planner::lowered::ProgramCell::DecisionMarginIntervalCandidates,
+    );
 
 /// Evaluate a derived quantity over joint evidence, decided under the experimental-margin
 /// interval unit ([`antecedent_design::decision_evidence::derive`]).

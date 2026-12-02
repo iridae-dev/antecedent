@@ -831,19 +831,28 @@ impl CheckedAttributionOperation {
         if attribute_intrinsic_target(query) {
             result.decide_capability(
                 ctx,
-                "gcm.attribution.intrinsic_influence",
+                crate::analysis::supplied_terminal::family_unit(
+                    crate::planner::lowered::ProgramCell::IntrinsicInfluenceAttribution,
+                )
+                .as_str(),
                 "antecedent.gcm.attribute_intrinsic_influence",
             )?;
         } else if self.inference.is_bayesian() && is_mechanism_change_query(query) {
             result.decide_capability(
                 ctx,
-                "attribution.mechanism_change_detection",
+                crate::analysis::supplied_terminal::family_unit(
+                    crate::planner::lowered::ProgramCell::MechanismChangeDetection,
+                )
+                .as_str(),
                 "antecedent.attribution.mechanism_change.posterior_probability",
             )?;
         } else if is_mechanism_change_query(query) {
             result.decide_capability(
                 ctx,
-                "attribution.mechanism_change_detection",
+                crate::analysis::supplied_terminal::family_unit(
+                    crate::planner::lowered::ProgramCell::MechanismChangeDetection,
+                )
+                .as_str(),
                 "antecedent.attribution.mechanism_change.detection",
             )?;
         } else if matches!(query, CausalQuery::UnitChange(_))
@@ -855,7 +864,10 @@ impl CheckedAttributionOperation {
             // or as an attribution target (which runs on the declared mechanism program).
             result.decide_capability(
                 ctx,
-                "attribution.unit_change",
+                crate::analysis::supplied_terminal::family_unit(
+                    crate::planner::lowered::ProgramCell::UnitChangeAttribution,
+                )
+                .as_str(),
                 "antecedent.attribution.unit_change.contributions",
             )?;
         } else if self.lag_aligned.is_some()
@@ -865,7 +877,10 @@ impl CheckedAttributionOperation {
         {
             result.decide_capability(
                 ctx,
-                "gcm.attribute.mechanism_refit",
+                crate::analysis::supplied_terminal::family_unit(
+                    crate::planner::lowered::ProgramCell::FittedModelAttribution,
+                )
+                .as_str(),
                 "antecedent.gcm.attribute_mechanism_refit",
             )?;
         }

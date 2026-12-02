@@ -26,7 +26,9 @@ use antecedent_prob::{
 use crate::error::CausalError;
 
 pub(crate) const WEIGHTED_TARGET_UNIT: crate::support::UnitId =
-    crate::support::UnitId::new("estimate.weighted_target_effect");
+    crate::analysis::supplied_terminal::family_unit(
+        crate::planner::lowered::ProgramCell::WeightedTargetEffect,
+    );
 
 fn invalid(message: &'static str) -> CausalError {
     CausalError::from(ProbError::from(TransportError::InvalidWeights { message }))

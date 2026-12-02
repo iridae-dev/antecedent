@@ -467,6 +467,16 @@ pub(crate) fn enter_family(
     }
 }
 
+/// The unit the program of the family `cell` publishes under: the unit its route names.
+#[must_use]
+pub(crate) const fn family_unit(cell: ProgramCell) -> crate::support::unit::UnitId {
+    let route = cell.plan_route();
+    crate::support::unit::UnitId::new(match route.unit() {
+        Some(unit) => unit,
+        None => route.as_str(),
+    })
+}
+
 /// [`enter_family`] for an entry that takes no [`ExecutionContext`]: the entry's declared
 /// inputs are lowered into a program of the family `cell`, which runs under the default
 /// execution context (no budget, no cancellation). A development build records what a release

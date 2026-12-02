@@ -1054,7 +1054,10 @@ impl super::Study {
         // output.
         result.decide_capability(
             ctx,
-            "attribution.mechanism_change_detection",
+            crate::analysis::supplied_terminal::family_unit(
+                crate::planner::lowered::ProgramCell::MechanismChangeDetection,
+            )
+            .as_str(),
             "antecedent.attribution.mechanism_change.detection",
         )?;
         Ok(result)
@@ -1088,7 +1091,10 @@ impl super::Study {
         // The per-unit parent contributions are the unit-change unit's output.
         result.decide_capability(
             ctx,
-            "attribution.unit_change",
+            crate::analysis::supplied_terminal::family_unit(
+                crate::planner::lowered::ProgramCell::UnitChangeAttribution,
+            )
+            .as_str(),
             "antecedent.attribution.unit_change.contributions",
         )?;
         Ok(result)

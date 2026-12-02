@@ -864,6 +864,22 @@ macro_rules! program_families {
             /// The compiled complete-cluster design and its decision evidence.
             ClusterEvidence => DesignBased, unit "decision_evidence.cluster";
             // Entries and nested units of the remaining publication sites.
+            /// A weighted target-population effect declared over a study's route.
+            WeightedTargetEffect => DesignBased, unit "estimate.weighted_target_effect";
+            /// An AIPW estimate with cluster-level cross-fitting declared over a study's route.
+            ClusteredDmlAipw => DesignBased, unit "estimate.clustered_dml_aipw";
+            /// An AIPW estimate with a penalized propensity model declared over a study's route.
+            PenalizedPropensityAipw => DesignBased, unit "estimate.penalized_propensity_aipw";
+            /// The interval candidates of a decision margin derived from joint experiment evidence.
+            DecisionMarginIntervalCandidates => Planning, unit "decision.experimental_margin.interval_candidates";
+            /// The ranking of candidate studies conditional on retained evidence.
+            ConditionalStudyRanking => Planning, unit "design.conditional_study_ranking";
+            /// The detection of a changed mechanism between two fitted structural models.
+            MechanismChangeDetection => Structural, unit "attribution.mechanism_change_detection";
+            /// The attribution of one unit's outcome change to its mechanisms.
+            UnitChangeAttribution => Structural, unit "attribution.unit_change";
+            /// The intrinsic causal influence of each node of a fitted structural model.
+            IntrinsicInfluenceAttribution => Structural, unit "gcm.attribution.intrinsic_influence";
             /// Confidence set of the candidates that attain the best value, published by a reliability derivation.
             DecisionReliabilityOptimalityConfidenceSet => PropagationChain, unit "decision_reliability.optimality_confidence_set";
             /// Wilson intervals of the ranking probabilities at the effective sample size.

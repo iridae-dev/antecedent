@@ -495,7 +495,10 @@ impl super::Study {
         if super::checked_attribution::attribute_intrinsic_target(&self.query) {
             result.decide_capability(
                 ctx,
-                "gcm.attribution.intrinsic_influence",
+                crate::analysis::supplied_terminal::family_unit(
+                    crate::planner::lowered::ProgramCell::IntrinsicInfluenceAttribution,
+                )
+                .as_str(),
                 "antecedent.gcm.attribute_intrinsic_influence",
             )?;
         }
