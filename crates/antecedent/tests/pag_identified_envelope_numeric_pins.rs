@@ -237,6 +237,14 @@ fn bayes(block: &serde_json::Value) -> InferenceMode {
     )
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `AverageEffect/Pag/accepted/Frequentist/cheap`, matrix
+/// `AverageEffect/Pag/accepted/Frequentist/full`, matrix
+/// `AverageEffect/Pag/accepted/Frequentist/none`, matrix
+/// `AverageEffect/Pag/explicit/Frequentist/cheap`, matrix
+/// `AverageEffect/Pag/explicit/Frequentist/full`, matrix
+/// `AverageEffect/Pag/explicit/Frequentist/none`; kept a scientific row after the per-unit citation
+/// fields were removed.
 #[test]
 fn pag_identified_envelope_average_effect_pins() {
     let pin = pin();
@@ -342,6 +350,14 @@ fn pag_identified_envelope_average_effect_pins() {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `ConditionalEffect/Pag/accepted/Frequentist/cheap`, matrix
+/// `ConditionalEffect/Pag/accepted/Frequentist/full`, matrix
+/// `ConditionalEffect/Pag/accepted/Frequentist/none`, matrix
+/// `ConditionalEffect/Pag/explicit/Frequentist/cheap`, matrix
+/// `ConditionalEffect/Pag/explicit/Frequentist/full`, matrix
+/// `ConditionalEffect/Pag/explicit/Frequentist/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn pag_identified_envelope_conditional_effect_pins() {
     let pin = pin();

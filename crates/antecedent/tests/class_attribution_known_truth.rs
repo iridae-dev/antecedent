@@ -1026,16 +1026,40 @@ fn known_truth(names: &[&str]) {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `AnomalyAttribution/Admg/accepted/Bayesian/none`, matrix
+/// `AnomalyAttribution/Admg/accepted/Frequentist/none`, matrix
+/// `AnomalyAttribution/Admg/explicit/Bayesian/none`, matrix
+/// `AnomalyAttribution/Admg/explicit/Frequentist/none`, matrix
+/// `AnomalyAttribution/Cpdag/accepted/Bayesian/none`, matrix
+/// `AnomalyAttribution/Cpdag/accepted/Frequentist/none` and 18 more; kept a scientific row after
+/// the per-unit citation fields were removed.
 #[test]
 fn class_anomaly_attribution_known_truth() {
     on_large_stack(|| known_truth(&ANOMALY_CASES));
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `ChangeAttribution/Admg/accepted/Bayesian/none`, matrix
+/// `ChangeAttribution/Admg/accepted/Frequentist/none`, matrix
+/// `ChangeAttribution/Admg/explicit/Bayesian/none`, matrix
+/// `ChangeAttribution/Admg/explicit/Frequentist/none`, matrix
+/// `ChangeAttribution/Cpdag/accepted/Bayesian/none`, matrix
+/// `ChangeAttribution/Cpdag/accepted/Frequentist/none` and 18 more; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn class_change_attribution_known_truth() {
     on_large_stack(|| known_truth(&CHANGE_CASES));
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `AnomalyAttribution/Admg/graph_posterior/Bayesian/none`, matrix
+/// `AnomalyAttribution/Admg/graph_posterior/Frequentist/none`, matrix
+/// `AnomalyAttribution/Cpdag/graph_posterior/Bayesian/none`, matrix
+/// `AnomalyAttribution/Cpdag/graph_posterior/Frequentist/none`, matrix
+/// `AnomalyAttribution/Dag/graph_posterior/Bayesian/none`, matrix
+/// `AnomalyAttribution/Dag/graph_posterior/Frequentist/none` and 26 more; kept a scientific row
+/// after the per-unit citation fields were removed.
 #[test]
 fn graph_posterior_attribution_known_truth() {
     on_large_stack(|| {
@@ -1321,6 +1345,14 @@ fn refuter_states(names: &[&str]) {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `AnomalyAttribution/Admg/accepted/Bayesian/cheap`, matrix
+/// `AnomalyAttribution/Admg/accepted/Bayesian/full`, matrix
+/// `AnomalyAttribution/Admg/accepted/Frequentist/cheap`, matrix
+/// `AnomalyAttribution/Admg/accepted/Frequentist/full`, matrix
+/// `AnomalyAttribution/Admg/explicit/Bayesian/cheap`, matrix
+/// `AnomalyAttribution/Admg/explicit/Bayesian/full` and 42 more; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn class_anomaly_attribution_refuter_states_known_truth() {
     on_large_stack(|| {
@@ -1335,6 +1367,14 @@ fn class_anomaly_attribution_refuter_states_known_truth() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `AnomalyAttribution/Admg/graph_posterior/Bayesian/cheap`, matrix
+/// `AnomalyAttribution/Admg/graph_posterior/Bayesian/full`, matrix
+/// `AnomalyAttribution/Admg/graph_posterior/Frequentist/cheap`, matrix
+/// `AnomalyAttribution/Admg/graph_posterior/Frequentist/full`, matrix
+/// `AnomalyAttribution/Cpdag/graph_posterior/Bayesian/cheap`, matrix
+/// `AnomalyAttribution/Cpdag/graph_posterior/Bayesian/full` and 26 more; kept a scientific row
+/// after the per-unit citation fields were removed.
 #[test]
 fn graph_posterior_anomaly_attribution_refuter_states_known_truth() {
     on_large_stack(|| {

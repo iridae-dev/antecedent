@@ -327,6 +327,14 @@ fn report<'a>(
     result.refutations.iter().find(|report| report.refuter.as_ref() == refuter)
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `Counterfactual/TemporalCpdag/accepted/Bayesian/cheap`, matrix
+/// `Counterfactual/TemporalCpdag/accepted/Bayesian/full`, matrix
+/// `Counterfactual/TemporalCpdag/accepted/Frequentist/cheap`, matrix
+/// `Counterfactual/TemporalCpdag/accepted/Frequentist/full`, matrix
+/// `Counterfactual/TemporalCpdag/explicit/Bayesian/cheap`, matrix
+/// `Counterfactual/TemporalCpdag/explicit/Bayesian/full` and 146 more; kept a scientific row after
+/// the per-unit citation fields were removed.
 #[test]
 fn temporal_cross_world_cells_match_the_linear_mechanism_under_every_suite() {
     antecedent::support::caller_thread()
@@ -424,6 +432,8 @@ fn temporal_cross_world_cells_match_the_linear_mechanism_under_every_suite() {
         .unwrap();
 }
 
+/// Temporal lead refuters' size on clean series and detection of planted anticipation over a seed
+/// grid.
 #[test]
 fn temporal_lead_refuters_pass_the_clean_series_at_their_size_and_flag_a_planted_anticipation() {
     let ctx = ExecutionContext::for_tests(11);
@@ -467,6 +477,8 @@ fn temporal_lead_refuters_pass_the_clean_series_at_their_size_and_flag_a_planted
     }
 }
 
+/// Temporal cross-world effects match the linear mechanism for every class, structure, inference
+/// and suite.
 #[test]
 fn temporal_cross_world_cells_execute_from_the_retained_plan_without_the_builder() {
     antecedent::support::caller_thread()

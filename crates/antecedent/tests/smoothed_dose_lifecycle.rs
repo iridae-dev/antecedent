@@ -198,8 +198,12 @@ fn quadrature_matches_exact_integration_and_the_oracle_score_is_centred() {
     }
 }
 
+/// The prepared Rust interval's two pointwise endpoints equal independently calculated type-7
+/// quantiles from the 199 retained whole-fit replicates, and its point equals the separately
+/// published fit.
 #[test]
 fn bootstrap_endpoints_equal_the_percentiles_of_the_facade_replicates() {
+    antecedent::evidence_unit!("capability", "transport.smoothed_dose_response");
     let ctx = ExecutionContext::for_tests(9);
     let grid = [1.5, 2.5];
     let input = draw(Design::IndependentSamples, Scenario::Good, 500, 350, 21);

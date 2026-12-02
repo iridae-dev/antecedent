@@ -264,6 +264,7 @@ fn factorized_components_match_the_product() {
     );
 }
 
+/// hand product of 0.25 and 0.60
 #[test]
 #[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
 fn independent_components_publish_the_product_of_their_laws() {
@@ -291,6 +292,7 @@ fn independent_components_publish_the_product_of_their_laws() {
     assert!(got.iter().zip(want).all(|(a, b)| (a - b).abs() < 1e-12), "{got:?} vs {want:?}");
 }
 
+/// hand product of 0.3 and 0.6
 #[test]
 #[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
 fn factorized_components_publish_the_product_of_their_laws() {

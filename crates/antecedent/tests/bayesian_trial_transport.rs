@@ -10,6 +10,9 @@ use antecedent_core::{
 use antecedent_data::TabularData;
 use antecedent_graph::{Admg, DenseNodeId};
 
+/// Independent check previously cited by the claim of matrix
+/// `TransportQuery/Admg/explicit/Bayesian/none`; kept a scientific row after the per-unit citation
+/// fields were removed.
 #[test]
 fn bayesian_trial_transport_matches_two_source_row_dirichlet_moments() {
     // Equal selection/treatment probabilities make the posterior draw

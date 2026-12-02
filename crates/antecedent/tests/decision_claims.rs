@@ -328,6 +328,8 @@ fn cpdag_of(report: ScenarioSetReport, not_enumerated: usize) -> CpdagScenarioRe
     }
 }
 
+/// hand-derived scenario laws: atom statuses/weights/support, unrenormalized masses 0.5/0.25/0.25
+/// and weighted values 0.138, 0.119
 #[test]
 fn b_claims_scenario_atoms_keep_status_weight_support_and_unrenormalized_mass() {
     antecedent::evidence_unit!("capability", "decision.scenario_claims");

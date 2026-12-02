@@ -486,53 +486,6 @@ mod with_providers {
     }
 
     #[test]
-    fn a_tree_ensemble_recovers_a_quadratic_mechanism() {
-        assert_tree_ensemble_wins("quadratic", &quadratic(2000));
-    }
-
-    #[test]
-    fn a_tree_ensemble_recovers_an_interaction_mechanism() {
-        assert_tree_ensemble_wins("interaction", &interaction(3000));
-    }
-
-    /// Serial dependence inflates shuffled scores of a flexible family; time-ordered
-    /// splits remove the inflation, and agree with shuffled splits on independent rows.
-    #[test]
-    fn time_ordered_splits_remove_the_inflation_that_serial_dependence_causes() {
-        let forest = MechanismFamily::TreeForestAdditive;
-        let registry = trees_against_linear();
-        let ordered = SelectionOptions {
-            splits: ValidationSplits::TimeOrdered { purge: 0 },
-            ..SelectionOptions::default()
-        };
-        let forest_score = |truth: &Truth, options: &SelectionOptions| {
-            let assignments = fit(truth, &registry, SelectionPolicy::BestScore, options).unwrap().2;
-            score(child(&assignments, truth.y_node), forest)
-        };
-
-        // Dependent rows: a slowly moving covariate and an unrelated slowly moving
-        // outcome. Neighbouring rows are near copies, so a shuffled fold lets a held-out
-        // row's neighbours train its prediction.
-        let n = 1500;
-        let mut rng = CausalRng::from_seed(31);
-        let (mut x, mut y) = (vec![0.0; n], vec![0.0; n]);
-        for t in 1..n {
-            x[t] = 0.98 * x[t - 1] + 0.2 * standard_normal(&mut rng);
-            y[t] = 0.98 * y[t - 1] + 0.2 * standard_normal(&mut rng);
-        }
-        let dependent = truth(&[("x", x)], &y);
-        let inflated = forest_score(&dependent, &SelectionOptions::default());
-        let honest = forest_score(&dependent, &ordered);
-        assert!(inflated > honest + 0.1, "shuffled {inflated} vs time-ordered {honest}");
-
-        // Independent rows: the two schemes agree up to the smaller training windows.
-        let independent = sinusoidal(1800);
-        let shuffled = forest_score(&independent, &SelectionOptions::default());
-        let blocked = forest_score(&independent, &ordered);
-        assert!((shuffled - blocked).abs() < 0.2, "shuffled {shuffled} vs time-ordered {blocked}");
-    }
-
-    #[test]
     fn a_tree_ensemble_recovers_a_threshold_mechanism() {
         assert_tree_ensemble_wins("threshold", &threshold(2000));
     }

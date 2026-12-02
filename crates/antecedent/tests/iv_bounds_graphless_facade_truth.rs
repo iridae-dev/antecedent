@@ -211,6 +211,9 @@ fn close(got: f64, want: f64, what: &str) {
     assert!((got - want).abs() <= TOLERANCE, "{what}: {got} vs {want}");
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`the_study_row_bootstrap_interval_is_the_imbens_manski_construction_of_its_replicates`)
 #[test]
 fn the_study_row_bootstrap_interval_is_the_imbens_manski_construction_of_its_replicates() {
     antecedent::evidence_unit!("graphless", ROW_BOOTSTRAP);
@@ -267,6 +270,9 @@ fn the_study_row_bootstrap_interval_is_the_imbens_manski_construction_of_its_rep
     close(c, 1.644_853_626_951_472, "one-sided critical value");
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`the_study_endpoint_posterior_interval_is_the_tail_quantile_of_its_draws`)
 #[test]
 fn the_study_endpoint_posterior_interval_is_the_tail_quantile_of_its_draws() {
     antecedent::evidence_unit!("graphless", POSTERIOR_QUANTILES);

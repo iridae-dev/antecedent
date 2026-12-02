@@ -906,6 +906,10 @@ mod tests {
         TransportGraphClass,
     };
 
+    /// Paired target outcome worlds under the shared-baseline premise have a mean paired difference
+    /// within 0.05 of the planted effect 2; the fit and decision replay independently, and changing
+    /// the declared potential-outcome correlation keeps the fit but changes the chain. This source
+    /// assertion is unearned.
     #[test]
     #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
     fn paired_target_outcomes_replay_with_a_shared_baseline() {

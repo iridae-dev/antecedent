@@ -87,6 +87,9 @@ fn reference_rule(v: &Value) -> Vec<(String, f64)> {
     v.as_object().unwrap().iter().map(|(g, d)| (g.clone(), num(d))).collect()
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`published_fixed_dose_policy_matches_the_exact_rational_reference`)
 #[test]
 fn published_fixed_dose_policy_matches_the_exact_rational_reference() {
     antecedent::evidence_unit!("graphless", KERNEL_ROW);
@@ -276,6 +279,9 @@ fn normal(rng: &mut CausalRng) -> f64 {
     radius * (std::f64::consts::TAU * rng.next_f64()).cos()
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`published_dose_policy_posterior_has_the_student_t_moments_of_the_conjugate_model`)
 #[test]
 fn published_dose_policy_posterior_has_the_student_t_moments_of_the_conjugate_model() {
     antecedent::evidence_unit!("graphless", POSTERIOR_ROW);

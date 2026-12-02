@@ -1888,6 +1888,11 @@ mod paired_world_tests {
         DecisionAction, DecisionCriterion, StructuralPolicy, UtilityExpr,
     };
 
+    /// Bernoulli predictive outcome worlds from a graph-selection imputation fit with missing
+    /// binary outcomes take only the values 0 and 1 and replay independently, a non-predictive
+    /// binding is refused, and a forty-replicate target cluster bootstrap changes the program
+    /// identity, replays its worlds and refuses changed cluster ids. This source assertion is
+    /// unearned.
     #[test]
     #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
     #[allow(clippy::float_cmp, reason = "the predictive worlds are exactly zero or one")]
@@ -2061,6 +2066,11 @@ mod paired_world_tests {
         );
     }
 
+    /// Gaussian target-predictive worlds under a declared cross-world correlation, a target cluster
+    /// bootstrap, a transport world bootstrap and paired source and target worlds each share every
+    /// graph and coefficient draw across both actions and replay their worlds and decisions
+    /// independently under distinct program identities; altered declarations are refused. This
+    /// source assertion is unearned.
     #[test]
     #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
     #[allow(clippy::float_cmp, reason = "the paired worlds are compared for any exact difference")]

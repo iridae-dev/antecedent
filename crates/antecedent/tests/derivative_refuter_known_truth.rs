@@ -148,6 +148,14 @@ fn report<'a>(
     result.refutations.iter().find(|report| report.refuter.as_ref() == name)
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `AverageDerivative/Dag/accepted/Bayesian/cheap`, matrix
+/// `AverageDerivative/Dag/accepted/Bayesian/full`, matrix
+/// `AverageDerivative/Dag/accepted/Frequentist/cheap`, matrix
+/// `AverageDerivative/Dag/accepted/Frequentist/full`, matrix
+/// `AverageDerivative/Dag/explicit/Bayesian/cheap`, matrix
+/// `AverageDerivative/Dag/explicit/Bayesian/full` and 42 more; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 #[allow(
     clippy::too_many_lines,

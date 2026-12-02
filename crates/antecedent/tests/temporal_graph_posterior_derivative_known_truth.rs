@@ -290,6 +290,14 @@ fn atoms_suites(atoms: Atoms) -> Vec<RefuteSuite> {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `AverageDerivative/TemporalCpdag/graph_posterior/Bayesian/cheap`, matrix
+/// `AverageDerivative/TemporalCpdag/graph_posterior/Bayesian/full`, matrix
+/// `AverageDerivative/TemporalCpdag/graph_posterior/Frequentist/cheap`, matrix
+/// `AverageDerivative/TemporalCpdag/graph_posterior/Frequentist/full`, matrix
+/// `AverageDerivative/TemporalDag/graph_posterior/Bayesian/cheap`, matrix
+/// `AverageDerivative/TemporalDag/graph_posterior/Bayesian/full` and 78 more; kept a scientific row
+/// after the per-unit citation fields were removed.
 #[test]
 fn temporal_graph_posterior_derivative_routes_and_refuter_states_known_truth() {
     let pin = fixture();

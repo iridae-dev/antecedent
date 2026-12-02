@@ -98,6 +98,8 @@ fn rows<'a>(population: &'a str, data: &'a TabularData) -> PopulationRows<'a> {
     PopulationRows { population, data }
 }
 
+/// chain (no v-structure, both edges undirected) vs collider (both edges compelled): edge lineup, 2
+/// vs 0 unresolved edges and differing marks derived by hand
 #[test]
 fn each_population_is_discovered_on_its_own_rows_and_the_edges_are_lined_up() {
     antecedent::evidence_unit!("capability", "discovery.per_population");

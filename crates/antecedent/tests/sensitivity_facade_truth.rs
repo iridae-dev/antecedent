@@ -61,6 +61,8 @@ fn published_msm_bounds_at_lambda_two_match_the_hand_derivation() {
     close(identified.upper, 0.3, 1e-12, "identified upper");
 }
 
+/// `posterior_point::marginal_structural_model` with concentration 1: masses stay (.5,.5), every
+/// contrast shrinks by 1/3, posterior-mean ATE 0.3/3=0.1
 #[test]
 fn published_msm_posterior_mean_is_the_hand_dirichlet_update() {
     antecedent::evidence_unit!("capability", "sensitivity.marginal_structural_model.bayesian");

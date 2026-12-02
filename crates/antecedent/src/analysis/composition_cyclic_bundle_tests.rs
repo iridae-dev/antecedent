@@ -122,8 +122,15 @@ fn contract() -> DecisionContract {
     }
 }
 
+/// A cyclic feedback posterior (four chains of 500 warmup and 1,500 draws over 260
+/// intervention-labelled rows) is refitted from its raw evidence by the bundle recomputation
+/// compiler and reproduces the embedded chain terminal; the portable artifact replays under
+/// independently retained bundle and program identities and a changed identity or producer artifact
+/// is refused. This source assertion is unearned.
 #[test]
 fn cyclic_fit_reproduces_the_bundle_terminal_from_raw_evidence() {
+    crate::evidence_unit!("capability", "composition.bundle");
+    crate::evidence_unit!("capability", "cyclic.action_world_decisions");
     let ctx = ExecutionContext::for_tests(47);
     let producer = compile_cyclic_posterior_action_decision(request(), outputs(), contract(), &ctx)
         .expect("compile producer");
@@ -183,8 +190,14 @@ fn cyclic_fit_reproduces_the_bundle_terminal_from_raw_evidence() {
     );
 }
 
+/// An embedded cyclic posterior fit node is refitted from its raw evidence by the native bundle
+/// consumer; the node-bundle compiler requires the fit-to-terminal edge, executes a nested
+/// predictive fit and replays its portable receipt, and a corrupted producer and a changed bundle
+/// identity are refused. This source assertion is unearned.
 #[test]
 fn embedded_fit_node_is_refitted_by_the_bundle_consumer() {
+    crate::evidence_unit!("capability", "composition.bundle");
+    crate::evidence_unit!("capability", "cyclic.action_world_decisions");
     let ctx = ExecutionContext::for_tests(47);
     let producer = compile_cyclic_posterior_action_decision(request(), outputs(), contract(), &ctx)
         .expect("compile producer");
@@ -258,6 +271,10 @@ fn embedded_fit_node_is_refitted_by_the_bundle_consumer() {
     );
 }
 
+/// An 80-row trial-to-target IPW Bayesian-bootstrap effect fit is embedded as a bundle node and
+/// refitted by the trial consumer; the node-bundle compiler's nested posterior fit reproduces the
+/// live chain terminal and replays portably, and a corrupted fit, a missing edge and a changed
+/// bundle identity are refused. This source assertion is unearned.
 #[test]
 #[allow(clippy::too_many_lines, reason = "one linear sequence of steps that reads top to bottom")]
 fn embedded_trial_fit_is_refitted_and_matches_the_live_chain() {
@@ -268,6 +285,8 @@ fn embedded_trial_fit_is_refitted_and_matches_the_live_chain() {
         ContinuousDomain, GridSpec, ResponseFunctional, ResponseQuery, TransportQuery, VariableId,
     };
     use antecedent_graph::SelectionDiagram;
+    crate::evidence_unit!("capability", "composition.bundle");
+    crate::evidence_unit!("capability", "transport.trial_ipw_decision");
     let treatment = VariableId::from_raw(0);
     let outcome = VariableId::from_raw(2);
     let mut graph = antecedent_graph::Admg::with_variables(3);
@@ -400,6 +419,10 @@ fn embedded_trial_fit_is_refitted_and_matches_the_live_chain() {
     );
 }
 
+/// A graph-selection imputation transport fit with missing outcomes and an independent target frame
+/// is embedded as a bundle node and refitted from raw evidence by the native consumer; the
+/// node-bundle compiler reproduces the live chain terminal and replays its portable receipt, and
+/// corrupted, unconnected and misidentified bundles are refused. This source assertion is unearned.
 #[test]
 #[allow(clippy::too_many_lines, reason = "one linear sequence of steps that reads top to bottom")]
 fn embedded_graph_transport_fit_replays_raw_evidence_and_chain() {
@@ -408,6 +431,8 @@ fn embedded_graph_transport_fit_replays_raw_evidence_and_chain() {
     use antecedent_core::{VariableId, graph_imputation_contract::GraphSupport};
     use antecedent_data::{ImputationSpec, TabularData};
     use antecedent_io::measured_inference::graph_candidate::TransportStandardization;
+    crate::evidence_unit!("capability", "composition.bundle");
+    crate::evidence_unit!("capability", "graph_imputation.compiled_decision");
     let mut treatment = Vec::new();
     let mut outcome = Vec::new();
     let mut covariate = Vec::new();
@@ -572,8 +597,13 @@ fn embedded_graph_transport_fit_replays_raw_evidence_and_chain() {
     );
 }
 
+/// Two cyclic posterior fits produced under different seeds are refitted in one bundle under an
+/// unrelated caller context, each from its own bound replay seed; a changed bound seed fails the
+/// producer's seed check, a legacy seedless node replays only under its producing context, and a
+/// cancelled context fails the node at `execution_cancelled`. This source assertion is unearned.
 #[test]
 fn native_fit_consumer_replays_each_bound_seed_and_preserves_cancellation() {
+    crate::evidence_unit!("capability", "cyclic.action_world_decisions");
     let mut builder = BundleBuilder::new();
     let mut artifacts = Vec::new();
     for seed in [47_u64, 48] {

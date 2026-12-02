@@ -181,6 +181,8 @@ fn has_cached_identification(result: &antecedent::StudyResult) -> bool {
     result.diagnostics.iter().any(|d| d.code.as_ref() == "exec.identify.cached")
 }
 
+/// Every temporal-class envelope mediation coordinate has both bounds at the mediated truth within
+/// tolerance.
 #[test]
 #[allow(
     clippy::too_many_lines,
@@ -399,6 +401,8 @@ fn posterior_with_weights(
     .unwrap()
 }
 
+/// Every temporal-class graph-posterior mediation coordinate matches the known-truth mixture
+/// effect.
 #[test]
 #[allow(
     clippy::too_many_lines,

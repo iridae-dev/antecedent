@@ -151,6 +151,8 @@ fn accepting() -> SupportPolicy {
     }
 }
 
+/// transported effect mean 2: expected utility of treat 4x2-1.5 = 6.5 by hand through the compiled
+/// route
 #[test]
 fn compiled_transported_decision_equals_the_direct_kernel_call() {
     antecedent::evidence_unit!("capability", "decision.transported_source");
@@ -256,6 +258,7 @@ fn compiled_inverse_on_a_transported_source_equals_the_direct_entries() {
 
 // --- a finite-action inverse-outcome query ---------------------------------------------------
 
+/// forward means 1,2.5,4 and threshold 2: feasible {high,mid}, cheapest mid by hand
 #[test]
 fn compiled_inverse_outcome_equals_the_direct_classification() {
     use antecedent::analysis::compile_inverse_outcome;

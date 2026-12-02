@@ -172,6 +172,14 @@ fn report<'a>(
     result.refutations.iter().find(|report| report.refuter.as_ref() == name)
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `AverageDerivative/TemporalDag/accepted/Bayesian/cheap`, matrix
+/// `AverageDerivative/TemporalDag/accepted/Bayesian/full`, matrix
+/// `AverageDerivative/TemporalDag/accepted/Frequentist/cheap`, matrix
+/// `AverageDerivative/TemporalDag/accepted/Frequentist/full`, matrix
+/// `AverageDerivative/TemporalDag/explicit/Bayesian/cheap`, matrix
+/// `AverageDerivative/TemporalDag/explicit/Bayesian/full` and 42 more; kept a scientific row after
+/// the per-unit citation fields were removed.
 #[test]
 fn temporal_derivative_refuter_states_known_truth() {
     let pin = fixture();

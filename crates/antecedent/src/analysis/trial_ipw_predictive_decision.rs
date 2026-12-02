@@ -822,6 +822,10 @@ mod tests {
         DecisionAction, DecisionCriterion, StructuralPolicy, UtilityExpr,
     };
 
+    /// Dirichlet Bayesian-bootstrap predictive draws stay on each trial arm's empirical support
+    /// ({1, 3} treated, {0, 2} control), are refitted and replayed from raw rows, a changed row is
+    /// refused and an undeclared cross-world independence premise refuses compilation. This source
+    /// assertion is unearned.
     #[test]
     #[allow(clippy::too_many_lines, reason = "one scenario walked from compile through replay")]
     #[allow(clippy::float_cmp, reason = "the planted predictive draws take exact coded values")]

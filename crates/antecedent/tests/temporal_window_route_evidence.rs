@@ -211,6 +211,14 @@ fn report<'a>(result: &'a StudyResult, id: &str) -> &'a antecedent_validate::Ref
 // A TemporalAdmg supplied or accepted: pulse, sustained and the conditional contrasts.
 // ---------------------------------------------------------------------------
 
+/// Independent check previously cited by the claim of matrix
+/// `PulseEffect/TemporalAdmg/accepted/Bayesian/none`, matrix
+/// `PulseEffect/TemporalAdmg/accepted/Frequentist/none`, matrix
+/// `PulseEffect/TemporalAdmg/explicit/Bayesian/none`, matrix
+/// `PulseEffect/TemporalAdmg/explicit/Frequentist/none`, matrix
+/// `SustainedEffect/TemporalAdmg/accepted/Bayesian/none`, matrix
+/// `SustainedEffect/TemporalAdmg/accepted/Frequentist/none` and 10 more; kept a scientific row
+/// after the per-unit citation fields were removed.
 #[test]
 #[allow(
     clippy::no_effect_underscore_binding,
@@ -271,6 +279,7 @@ fn temporal_admg_window_contrasts_match_the_enumerated_truth_on_both_inferences(
     assert!(statuses.iter().all(|status| *status == Some(CellStatus::Supported)), "{statuses:?}");
 }
 
+/// Temporal ADMG window contrasts against the temporal-window truth from the retained plan.
 #[test]
 #[allow(
     clippy::no_effect_underscore_binding,
@@ -309,6 +318,14 @@ fn temporal_admg_window_contrasts_run_from_the_retained_plan_without_the_builder
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PulseEffect/TemporalAdmg/accepted/Bayesian/cheap`, matrix
+/// `PulseEffect/TemporalAdmg/accepted/Bayesian/full`, matrix
+/// `PulseEffect/TemporalAdmg/accepted/Frequentist/cheap`, matrix
+/// `PulseEffect/TemporalAdmg/accepted/Frequentist/full`, matrix
+/// `PulseEffect/TemporalAdmg/explicit/Bayesian/cheap`, matrix
+/// `PulseEffect/TemporalAdmg/explicit/Bayesian/full` and 26 more; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 #[allow(
     clippy::no_effect_underscore_binding,
@@ -492,6 +509,14 @@ fn posterior_study(
         .unwrap()
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PulseEffect/TemporalAdmg/graph_posterior/Bayesian/none`, matrix
+/// `PulseEffect/TemporalAdmg/graph_posterior/Frequentist/none`, matrix
+/// `SustainedEffect/TemporalAdmg/graph_posterior/Bayesian/none`, matrix
+/// `SustainedEffect/TemporalAdmg/graph_posterior/Frequentist/none`, matrix
+/// `TemporalConditionalPulse/TemporalAdmg/graph_posterior/Bayesian/none`, matrix
+/// `TemporalConditionalPulse/TemporalAdmg/graph_posterior/Frequentist/none` and 2 more; kept a
+/// scientific row after the per-unit citation fields were removed.
 #[test]
 #[allow(
     clippy::no_effect_underscore_binding,
@@ -558,6 +583,8 @@ fn temporal_admg_window_posterior_mixes_by_posterior_weight_and_accounts_for_uni
     assert!(statuses.iter().all(|status| *status == Some(CellStatus::Supported)), "{statuses:?}");
 }
 
+/// Temporal ADMG window posterior effect and 0.2 unidentified mass against the temporal-window
+/// truth from the retained plan.
 #[test]
 #[allow(
     clippy::no_effect_underscore_binding,
@@ -595,6 +622,14 @@ fn temporal_admg_window_posterior_runs_from_the_retained_plan_without_the_builde
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PulseEffect/TemporalAdmg/graph_posterior/Bayesian/cheap`, matrix
+/// `PulseEffect/TemporalAdmg/graph_posterior/Bayesian/full`, matrix
+/// `PulseEffect/TemporalAdmg/graph_posterior/Frequentist/cheap`, matrix
+/// `PulseEffect/TemporalAdmg/graph_posterior/Frequentist/full`, matrix
+/// `SustainedEffect/TemporalAdmg/graph_posterior/Bayesian/cheap`, matrix
+/// `SustainedEffect/TemporalAdmg/graph_posterior/Bayesian/full` and 10 more; kept a scientific row
+/// after the per-unit citation fields were removed.
 #[test]
 #[allow(
     clippy::no_effect_underscore_binding,
@@ -766,6 +801,12 @@ fn mediation_study(
         .unwrap()
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `TemporalMediationEffect/TemporalAdmg/accepted/Bayesian/none`, matrix
+/// `TemporalMediationEffect/TemporalAdmg/accepted/Frequentist/none`, matrix
+/// `TemporalMediationEffect/TemporalAdmg/explicit/Bayesian/none`, matrix
+/// `TemporalMediationEffect/TemporalAdmg/explicit/Frequentist/none`; kept a scientific row after
+/// the per-unit citation fields were removed.
 #[test]
 #[allow(
     clippy::no_effect_underscore_binding,
@@ -822,6 +863,8 @@ fn temporal_admg_window_mediation_matches_the_enumerated_decomposition_on_both_i
     assert!(statuses.iter().all(|status| *status == Some(CellStatus::Supported)), "{statuses:?}");
 }
 
+/// Temporal ADMG window mediation components against the temporal-window truth from the retained
+/// plan.
 #[test]
 #[allow(
     clippy::no_effect_underscore_binding,
@@ -891,6 +934,14 @@ fn assert_mediation_suite(result: &StudyResult, suite: RefuteSuite) {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `TemporalMediationEffect/TemporalAdmg/accepted/Bayesian/cheap`, matrix
+/// `TemporalMediationEffect/TemporalAdmg/accepted/Bayesian/full`, matrix
+/// `TemporalMediationEffect/TemporalAdmg/accepted/Frequentist/cheap`, matrix
+/// `TemporalMediationEffect/TemporalAdmg/accepted/Frequentist/full`, matrix
+/// `TemporalMediationEffect/TemporalAdmg/explicit/Bayesian/cheap`, matrix
+/// `TemporalMediationEffect/TemporalAdmg/explicit/Bayesian/full` and 2 more; kept a scientific row
+/// after the per-unit citation fields were removed.
 #[test]
 #[allow(
     clippy::no_effect_underscore_binding,
@@ -991,6 +1042,10 @@ fn mediation_posterior() -> GraphPosterior {
     )
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `TemporalMediationEffect/TemporalAdmg/graph_posterior/Bayesian/none`, matrix
+/// `TemporalMediationEffect/TemporalAdmg/graph_posterior/Frequentist/none`; kept a scientific row
+/// after the per-unit citation fields were removed.
 #[test]
 #[allow(
     clippy::no_effect_underscore_binding,
@@ -1079,6 +1134,12 @@ fn temporal_admg_window_mediation_posterior_mixes_each_component_over_the_atoms_
     assert!(statuses.iter().all(|status| *status == Some(CellStatus::Supported)), "{statuses:?}");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `TemporalMediationEffect/TemporalAdmg/graph_posterior/Bayesian/cheap`, matrix
+/// `TemporalMediationEffect/TemporalAdmg/graph_posterior/Bayesian/full`, matrix
+/// `TemporalMediationEffect/TemporalAdmg/graph_posterior/Frequentist/cheap`, matrix
+/// `TemporalMediationEffect/TemporalAdmg/graph_posterior/Frequentist/full`; kept a scientific row
+/// after the per-unit citation fields were removed.
 #[test]
 #[allow(
     clippy::no_effect_underscore_binding,
@@ -1197,6 +1258,12 @@ fn pag_study(
         .unwrap()
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `TemporalMediationEffect/TemporalPag/accepted/Bayesian/none`, matrix
+/// `TemporalMediationEffect/TemporalPag/accepted/Frequentist/none`, matrix
+/// `TemporalMediationEffect/TemporalPag/explicit/Bayesian/none`, matrix
+/// `TemporalMediationEffect/TemporalPag/explicit/Frequentist/none`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 #[allow(
     clippy::no_effect_underscore_binding,
@@ -1236,6 +1303,7 @@ fn temporal_pag_window_mediation_brackets_the_enumerated_decomposition_on_both_i
     assert!(statuses.iter().all(|status| *status == Some(CellStatus::Supported)), "{statuses:?}");
 }
 
+/// Temporal PAG window mediation brackets against the temporal-window truth from the retained plan.
 #[test]
 #[allow(
     clippy::no_effect_underscore_binding,
@@ -1271,6 +1339,10 @@ fn temporal_pag_window_mediation_runs_from_the_retained_plan_without_the_builder
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `TemporalMediationEffect/TemporalPag/graph_posterior/Bayesian/none`, matrix
+/// `TemporalMediationEffect/TemporalPag/graph_posterior/Frequentist/none`; kept a scientific row
+/// after the per-unit citation fields were removed.
 #[test]
 #[allow(
     clippy::no_effect_underscore_binding,
@@ -1380,6 +1452,14 @@ fn mediator_detached_series(shift: usize) -> TimeSeriesData {
     .unwrap()
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `TemporalMediationEffect/TemporalPag/accepted/Bayesian/cheap`, matrix
+/// `TemporalMediationEffect/TemporalPag/accepted/Bayesian/full`, matrix
+/// `TemporalMediationEffect/TemporalPag/accepted/Frequentist/cheap`, matrix
+/// `TemporalMediationEffect/TemporalPag/accepted/Frequentist/full`, matrix
+/// `TemporalMediationEffect/TemporalPag/explicit/Bayesian/cheap`, matrix
+/// `TemporalMediationEffect/TemporalPag/explicit/Bayesian/full` and 6 more; kept a scientific row
+/// after the per-unit citation fields were removed.
 #[test]
 #[allow(
     clippy::no_effect_underscore_binding,

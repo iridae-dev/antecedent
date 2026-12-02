@@ -195,6 +195,8 @@ fn identity_link_outcome_error_returns_the_hand_calculated_slope() {
     assert!((estimate.point() - 1.8).abs() < 1e-12);
 }
 
+/// four rows `y=[0,2,5,5]`, `w=[0,1,2,3]`, error variance 0.25: naive 1.8, corrected
+/// (9/4)/(5/4-1/4)=2.25
 #[test]
 #[ignore = "scientific assertion"]
 fn linear_regression_calibration_returns_the_hand_corrected_slope() {

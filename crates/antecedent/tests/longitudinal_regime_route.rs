@@ -53,6 +53,9 @@ fn assert_close(got: f64, want: f64, relative: f64, what: &str) {
     );
 }
 
+/// Independent check previously cited by the claim of graphless
+/// `longitudinal_regime:known_sequential_randomized_four_period:subject_excluded_q_sequential_dr_scores:conditional_q_pointwise_95_normal_interval`;
+/// kept a scientific row after the per-unit citation fields were removed.
 #[test]
 #[allow(
     clippy::too_many_lines,
@@ -350,6 +353,10 @@ fn four_period_sequential_dr_interval_matches_the_forward_score_and_replays() {
     }
 }
 
+/// An independent two-period reference expands whole-subject draws within fixed folds, fits
+/// conditional means by direct scanning, and standardizes on held-out subjects. It checks both
+/// percentile endpoints for internal cross-fitting and independent external training, separates
+/// fitted uncertainty from conditional frozen-Q uncertainty, and replays the source artifact.
 #[test]
 #[allow(clippy::too_many_lines, reason = "one shared fixture")]
 fn fitted_two_period_q_repeats_training_and_evaluation_in_both_subject_bootstraps() {

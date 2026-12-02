@@ -6,13 +6,14 @@
 
 `assurance/support/supported_routes.toml` assigns every supported cell to the route its execution ran:
 an identifier, an estimator and a lowering. Cells of one route run the same code, so each
-route gets its own tests in `crates/antecedent/tests/supported_compiler.rs`, and its own
-scientific rows in `assurance/verification/scientific_tests.toml`. A record then binds only the code its
-route's cells run, and a change to one route re-owes that route's tests alone.
+route gets its own tests in `crates/antecedent/tests/supported_compiler.rs`, each with the
+doc comment `scripts/verification_tests.py` reads as its statement. A record then binds only
+the code its route's cells run, and a change to one route re-owes that route's tests alone.
 
-Both files hold the generated text between BEGIN/END marker lines; everything else is
-left as it is. After a rewrite, `python3 scripts/evidence_audit.py --write` regenerates the
-nextest default filter from the scientific rows.
+The file holds the generated text between BEGIN/END marker lines; everything else is
+left as it is. After a rewrite, `python3 scripts/verification_tests.py --write` and
+`python3 scripts/evidence_audit.py rust-engineering-filter --write` regenerate the
+verification tests and the nextest default filter.
 """
 from __future__ import annotations
 
@@ -26,21 +27,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ROUTES = ROOT / "assurance/support/supported_routes.toml"
 TESTS = ROOT / "crates/antecedent/tests/supported_compiler.rs"
-SCIENTIFIC = ROOT / "assurance/verification/scientific_tests.toml"
 RUST_BEGIN = "// BEGIN generated route tests (scripts/generate_supported_route_tests.py)"
 RUST_END = "// END generated route tests"
-TOML_BEGIN = "# BEGIN generated route tests (scripts/generate_supported_route_tests.py)"
-TOML_END = "# END generated route tests"
-# The fixtures the cell setups of crates/antecedent/tests/supported_compiler.rs read.
-FIXTURES = [
-    "assurance/verification/conformance/estimate/cross_world_class_truth",
-    "assurance/verification/conformance/estimate/functional_graph_posterior_mixtures",
-    "assurance/verification/conformance/estimate/pag_ate_envelope_identified",
-    "assurance/verification/conformance/estimate/temporal_class_envelope/identified_pag.json",
-    "assurance/verification/conformance/estimate/temporal_window_truth",
-    "assurance/verification/conformance/response/class_aware_envelope/pag_identified.json",
-    "assurance/verification/conformance/response/temporal_admg_derivative_states",
-]
 
 
 def routes() -> list[tuple[str, str, str, int]]:
@@ -83,43 +71,21 @@ def rust_block(rows) -> str:
         cells = "cell" if n == 1 else "cells"
         lines += [
             "",
-            f"/// {n} supported {cells}: `{identifier}` / `{estimator}` / `{lowering}`.",
+            f"/// The {n} supported {cells} of `{identifier}` / `{estimator}` / `{lowering}` run the",
+            "/// compiler path with real estimators and the route the committed route file records.",
             "#[test]",
             f"fn compiler_path_{name}() {{",
             f"    route_completes_the_compiler_path({args});",
             "}",
             "",
+            f"/// Every ninth supported cell of `{identifier}` / `{estimator}` / `{lowering}`, its first",
+            "/// always, replays bit for bit; a fresh consumer reads back the number the route published.",
             "#[test]",
             f"fn replay_{name}() {{",
             f"    route_replays_to_the_published_number({args});",
             "}",
         ]
     lines.append(RUST_END)
-    return "\n".join(lines)
-
-
-def toml_block(rows) -> str:
-    fixtures = "[" + ", ".join(f'"{f}"' for f in FIXTURES) + "]"
-    lines = [TOML_BEGIN]
-    for name, identifier, estimator, lowering, n in rows:
-        cells = "cell" if n == 1 else "cells"
-        lines += [
-            "",
-            "[[test]]",
-            'evidence_test = "crates/antecedent/tests/supported_compiler.rs"',
-            f'evidence_assertion = "compiler_path_{name}"',
-            'kind = "route_sweep"',
-            f"fixtures = {fixtures}",
-            f'why = "The {n} supported {cells} of {identifier} / {estimator} / {lowering} run the compiler path with real estimators and the route the committed route file records."',
-            "",
-            "[[test]]",
-            'evidence_test = "crates/antecedent/tests/supported_compiler.rs"',
-            f'evidence_assertion = "replay_{name}"',
-            'kind = "route_sweep"',
-            f"fixtures = {fixtures}",
-            f'why = "Every ninth supported cell of {identifier} / {estimator} / {lowering}, its first always, replays bit for bit; a fresh consumer reads back the number the route published."',
-        ]
-    lines.append(TOML_END)
     return "\n".join(lines)
 
 
@@ -146,10 +112,7 @@ def main() -> int:
     args = parser.parse_args()
     rows = named()
     stale = []
-    for path, begin, end, block in (
-        (TESTS, RUST_BEGIN, RUST_END, rust_block(rows)),
-        (SCIENTIFIC, TOML_BEGIN, TOML_END, toml_block(rows)),
-    ):
+    for path, begin, end, block in ((TESTS, RUST_BEGIN, RUST_END, rust_block(rows)),):
         text = path.read_text(encoding="utf-8")
         new = splice(text, begin, end, block, path)
         if path == TESTS:

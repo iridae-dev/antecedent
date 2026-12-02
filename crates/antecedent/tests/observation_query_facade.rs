@@ -154,6 +154,10 @@ fn direct(variable: &str, level: &str) -> ObservedSlot {
     }
 }
 
+/// The new fitted dependent-indicator compiler's posterior-mean plug-in probability is checked
+/// against a hand-computed binary construct calculation; the source test also binds posterior draws
+/// and independent artifact replay. This row is unearned until the scientific-record runner
+/// executes it.
 #[test]
 fn fitted_joint_error_table_propagates_labelled_count_uncertainty() {
     let prepared = construct_model();

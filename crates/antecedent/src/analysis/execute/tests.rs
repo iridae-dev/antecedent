@@ -561,6 +561,11 @@ mod identify_only_tests {
         );
     }
 
+    /// Independent check previously cited by the claim of matrix
+    /// `AverageEffect/Dag/graph_posterior/Bayesian/cheap`, matrix
+    /// `AverageEffect/Dag/graph_posterior/Bayesian/full`, matrix
+    /// `AverageEffect/Dag/graph_posterior/Bayesian/none`; kept a scientific row after the per-unit
+    /// citation fields were removed.
     #[test]
     #[allow(
         clippy::too_many_lines,
@@ -772,6 +777,11 @@ mod identify_only_tests {
         );
     }
 
+    /// Independent check previously cited by the claim of matrix
+    /// `AverageEffect/Dag/graph_posterior/Frequentist/cheap`, matrix
+    /// `AverageEffect/Dag/graph_posterior/Frequentist/full`, matrix
+    /// `AverageEffect/Dag/graph_posterior/Frequentist/none`; kept a scientific row after the
+    /// per-unit citation fields were removed.
     #[test]
     #[allow(
         clippy::too_many_lines,

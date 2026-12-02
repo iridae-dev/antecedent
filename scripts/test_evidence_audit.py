@@ -935,11 +935,12 @@ class Classification(unittest.TestCase):
         (root / "engineering/test_registry.toml").write_text(
             '[[test]]\npath="crates/p/src/lib.rs"\ncrate="p"\ncargo_target="lib"\n'
             'calibration_acceptance_assertions=["cal"]\n', encoding="utf-8")
-        (root / "assurance/verification/scientific_tests.toml").write_text(registry, encoding="utf-8")
+        (root / "assurance/verification/generated").mkdir(parents=True)
+        (root / audit.SCIENTIFIC_TESTS).write_text(registry, encoding="utf-8")
         return root
 
     ROW = ('[[test]]\nevidence_test="crates/p/src/lib.rs"\nevidence_assertion="{name}"\n'
-           'kind="known_truth"\nfixtures=["assurance/verification/conformance/fx"]\nwhy="checks b"\n')
+           'basis=["declares"]\nfixtures=["assurance/verification/conformance/fx"]\nwhy="checks b"\n')
 
     def test_registry_row_is_a_scientific_row_excluded_from_the_engineering_filter(self):
         # The fixture repository has no support registries, so the support rule cites nothing.
@@ -953,7 +954,7 @@ class Classification(unittest.TestCase):
             self.assertIn("tests::slow_truth", engineering)
             self.assertIn("tests::cal", engineering)
             self.assertNotIn("tests::plain", engineering)
-            # A citing claim and the registry name one assertion: it is one row.
+            # A citing claim and the derived set name one assertion: it is one row.
             claim = {"key": "c", "roles": ["scientific"], "evidence_test": "crates/p/src/lib.rs",
                      "evidence_assertion": "slow_truth", "known_truth_fixture": "assurance/verification/conformance/other"}
             merged, = audit.scientific_rows([claim], audit.registered_scientific_tests(root))
@@ -978,20 +979,20 @@ class Classification(unittest.TestCase):
             self.assertEqual([r["libtest_name"] for r in audit.scientific_rust_rows(root)],
                              ["tests::slow_truth"])
 
-    def test_registry_row_with_a_missing_assertion_fixture_or_kind_is_reported(self):
+    def test_derived_row_with_a_missing_assertion_fixture_or_basis_is_reported(self):
         with tempfile.TemporaryDirectory() as tmp:
             bad = (self.ROW.format(name="removed")
                    + self.ROW.format(name="slow_truth").replace("assurance/verification/conformance/fx", "assurance/verification/conformance/gone")
-                   + self.ROW.format(name="plain").replace("known_truth", "vibes"))
+                   + self.ROW.format(name="plain").replace('"declares"', '"vibes"'))
             root = self._registry_root(tmp, bad)
             problems = "\n".join(audit.scientific_test_problems(root))
             self.assertIn("removed", problems)
             self.assertIn("no fn removed", problems)
             self.assertIn("fixture assurance/verification/conformance/gone does not exist", problems)
-            self.assertIn("kind must be one of", problems)
+            self.assertIn("basis must name", problems)
             self.assertEqual(audit.build_report(root)["scientific_test_registry_findings"],
                              audit.scientific_test_problems(root))
-            with self.assertRaisesRegex(ValueError, "invalid scientific test registry"):
+            with self.assertRaisesRegex(ValueError, "invalid derived verification tests"):
                 audit.registered_scientific_tests(root)
 
     def test_calibration_simulations_are_distinct_and_explicitly_selectable(self):

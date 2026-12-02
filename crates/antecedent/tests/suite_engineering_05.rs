@@ -4,6 +4,12 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "context_effects.rs"]
+mod context_effects;
+#[path = "continuous_dose_policy_route.rs"]
+mod continuous_dose_policy_route;
+#[path = "continuous_dose_route.rs"]
+mod continuous_dose_route;
 #[path = "continuous_measurement_facade_engineering.rs"]
 mod continuous_measurement_facade_engineering;
 #[path = "continuous_program_search_reliability.rs"]
@@ -18,8 +24,6 @@ mod count_conjugate_calibration_engineering;
 mod count_fitted_observation_facade_engineering;
 #[path = "counterfactual_class_route.rs"]
 mod counterfactual_class_route;
-#[path = "counterfactual_contrasts.rs"]
-mod counterfactual_contrasts;
 #[path = "counterfactual_id_lifecycle_engineering.rs"]
 mod counterfactual_id_lifecycle_engineering;
 #[path = "counterfactual_noise_posterior.rs"]
@@ -71,14 +75,10 @@ mod dbn_mediation_horizon_mass;
 mod dbn_posterior_atom_identity_engineering;
 #[path = "dbn_sustained_validation.rs"]
 mod dbn_sustained_validation;
-#[path = "decision_claims.rs"]
-mod decision_claims;
 #[path = "decision_evidence_workflow_engineering.rs"]
 mod decision_evidence_workflow_engineering;
 #[path = "decision_exit_gate.rs"]
 mod decision_exit_gate;
-#[path = "decision_facade_truth_engineering.rs"]
-mod decision_facade_truth_engineering;
 #[path = "decision_reliability_derived_facade_engineering.rs"]
 mod decision_reliability_derived_facade_engineering;
 #[path = "decision_reliability_facade.rs"]
@@ -95,8 +95,6 @@ mod derivative_refuter_known_truth_engineering;
 mod derivative_validation_on_classes;
 #[path = "derived_treatment_engineering.rs"]
 mod derived_treatment_engineering;
-#[path = "descriptive_fallback.rs"]
-mod descriptive_fallback;
 #[path = "descriptive_fallback_engineering.rs"]
 mod descriptive_fallback_engineering;
 #[path = "design_ar_precision_calibration_engineering.rs"]
@@ -105,8 +103,6 @@ mod design_ar_precision_calibration_engineering;
 mod design_facade_truth_engineering;
 #[path = "design_state.rs"]
 mod design_state;
-#[path = "difference_in_differences_graphless_facade_truth.rs"]
-mod difference_in_differences_graphless_facade_truth;
 #[path = "dirichlet_update_exact_engineering.rs"]
 mod dirichlet_update_exact_engineering;
 #[path = "discovered_transport_calibration_engineering.rs"]
@@ -117,5 +113,3 @@ mod discovered_transport_facade_engineering;
 mod discovery_admission;
 #[path = "discretized_composition_facade.rs"]
 mod discretized_composition_facade;
-#[path = "distribution_route_evidence.rs"]
-mod distribution_route_evidence;

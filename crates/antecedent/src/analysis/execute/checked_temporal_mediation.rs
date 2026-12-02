@@ -678,6 +678,8 @@ mod tests {
         (data, graph)
     }
 
+    /// Every fixed temporal DAG support coordinate executes; the posterior 95% interval covers the
+    /// mediated truth.
     #[test]
     fn checked_operation_executes_every_fixed_temporal_dag_support_coordinate() {
         let (data, graph) = fixture();
@@ -736,6 +738,7 @@ mod tests {
                         "TemporalMediationEffect/TemporalDag/{structure_id}/{inference_id}/{validation_id}"
                     );
                     assert_eq!(result.unit().unwrap().record_id(), unit_id);
+                    crate::evidence_unit!("matrix", &unit_id);
                     let estimate = result.estimate().as_effect().unwrap().ate;
                     assert!(
                         (estimate - MEDIATED_TRUTH).abs() < 0.12,

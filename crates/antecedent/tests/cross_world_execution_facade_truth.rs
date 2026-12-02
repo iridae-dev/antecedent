@@ -225,6 +225,8 @@ mod temporal_selective {
         }
     }
 
+    /// the same closed-form SCM through the one-shot `TemporalCounterfactual::evaluate`, equal to
+    /// the staged answer and the hand outcomes
     #[test]
     fn the_selective_executor_replays_each_units_noise_in_both_histories() {
         antecedent::evidence_unit!("capability", "cross_world_execution.temporal_selective");
@@ -366,6 +368,8 @@ mod whole_path {
         Study::compile_cross_world_execution((&request()).into(), ctx).unwrap().seal(ctx).unwrap()
     }
 
+    /// three-unit finite SCM enumerated by hand: mean 169/210, predictive variance 2029/44100,
+    /// independent sampling variance 2526/264600
     #[test]
     fn the_whole_path_spread_equals_the_enumerated_mean_and_variances() {
         antecedent::evidence_unit!("capability", "cross_world_execution.whole_path_spread");
@@ -382,6 +386,8 @@ mod whole_path {
         assert!((published - sampling).abs() < 1e-12, "{published} vs {sampling}");
     }
 
+    /// same enumerated model: interval is the mean plus/minus the df=2 closed-form t quantile times
+    /// the hand sampling variance root
     #[test]
     fn the_measured_interval_is_the_student_t_band_of_the_enumerated_mean() {
         antecedent::evidence_unit!(

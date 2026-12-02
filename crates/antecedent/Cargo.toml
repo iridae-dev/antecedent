@@ -1242,9 +1242,6 @@ name = "compiled_twins_transport_supplied"
 path = "tests/compiled_twins_transport_supplied.rs"
 
 [[test]]
-name = "compiled_twins_transport_families"
-path = "tests/compiled_twins_transport_families.rs"
-[[test]]
 name = "compiled_twins_trial_joint_learners"
 path = "tests/compiled_twins_trial_joint_learners.rs"
 
@@ -1944,6 +1941,182 @@ path = "tests/temporal_path_transport_reference_engineering.rs"
 [[test]]
 name = "temporal_transport"
 path = "tests/temporal_transport.rs"
+
+[[test]]
+name = "adaptive_inference_facade_truth_engineering"
+path = "tests/adaptive_inference_facade_truth_engineering.rs"
+
+[[test]]
+name = "association_graphless_facade_truth"
+path = "tests/association_graphless_facade_truth.rs"
+
+[[test]]
+name = "bayesian_design_routes"
+path = "tests/bayesian_design_routes.rs"
+
+[[test]]
+name = "bayesian_engineering"
+path = "tests/bayesian_engineering.rs"
+
+[[test]]
+name = "bayesian_iv_rd_staged_engineering"
+path = "tests/bayesian_iv_rd_staged_engineering.rs"
+
+[[test]]
+name = "bayesian_robust_ate"
+path = "tests/bayesian_robust_ate.rs"
+
+[[test]]
+name = "bayesian_temporal_mediation_validation_targets"
+path = "tests/bayesian_temporal_mediation_validation_targets.rs"
+
+[[test]]
+name = "compiled_twins_discovery_validation"
+path = "tests/compiled_twins_discovery_validation.rs"
+
+[[test]]
+name = "compiled_twins_fitted_mechanism_transport"
+path = "tests/compiled_twins_fitted_mechanism_transport.rs"
+
+[[test]]
+name = "compiled_twins_input_decisions"
+path = "tests/compiled_twins_input_decisions.rs"
+
+[[test]]
+name = "compiled_twins_lowered_publishers"
+path = "tests/compiled_twins_lowered_publishers.rs"
+
+[[test]]
+name = "complier_effect_graphless_facade_truth"
+path = "tests/complier_effect_graphless_facade_truth.rs"
+
+[[test]]
+name = "continuous_dose_policy_graphless_facade_truth"
+path = "tests/continuous_dose_policy_graphless_facade_truth.rs"
+
+[[test]]
+name = "counterfactual_contrasts"
+path = "tests/counterfactual_contrasts.rs"
+
+[[test]]
+name = "decision_claims"
+path = "tests/decision_claims.rs"
+
+[[test]]
+name = "decision_facade_truth_engineering"
+path = "tests/decision_facade_truth_engineering.rs"
+
+[[test]]
+name = "descriptive_fallback"
+path = "tests/descriptive_fallback.rs"
+
+[[test]]
+name = "difference_in_differences_graphless_facade_truth"
+path = "tests/difference_in_differences_graphless_facade_truth.rs"
+
+[[test]]
+name = "dml_scores_retarget"
+path = "tests/dml_scores_retarget.rs"
+
+[[test]]
+name = "estimate_conformance"
+path = "tests/estimate_conformance.rs"
+
+[[test]]
+name = "estimate_linear_gaussian_ate"
+path = "tests/estimate_linear_gaussian_ate.rs"
+
+[[test]]
+name = "history_match_graphless_facade_truth"
+path = "tests/history_match_graphless_facade_truth.rs"
+
+[[test]]
+name = "interference_graphless_facade_truth"
+path = "tests/interference_graphless_facade_truth.rs"
+
+[[test]]
+name = "inverse_cohort_source_facade"
+path = "tests/inverse_cohort_source_facade.rs"
+
+[[test]]
+name = "iv_bounds_graphless_facade_truth"
+path = "tests/iv_bounds_graphless_facade_truth.rs"
+
+[[test]]
+name = "joint_sensitivity_source_exact"
+path = "tests/joint_sensitivity_source_exact.rs"
+
+[[test]]
+name = "local_polynomial_ratio_graphless_facade_truth"
+path = "tests/local_polynomial_ratio_graphless_facade_truth.rs"
+
+[[test]]
+name = "longitudinal_regime_graphless_facade_truth"
+path = "tests/longitudinal_regime_graphless_facade_truth.rs"
+
+[[test]]
+name = "per_population_discovery_facade"
+path = "tests/per_population_discovery_facade.rs"
+
+[[test]]
+name = "policy_value_graphless_facade_truth"
+path = "tests/policy_value_graphless_facade_truth.rs"
+
+[[test]]
+name = "predictive_assessment_facade_truth_engineering"
+path = "tests/predictive_assessment_facade_truth_engineering.rs"
+
+[[test]]
+name = "randomized_effect_graphless_facade_truth"
+path = "tests/randomized_effect_graphless_facade_truth.rs"
+
+[[test]]
+name = "recovery_facade_truth_engineering"
+path = "tests/recovery_facade_truth_engineering.rs"
+
+[[test]]
+name = "source_evidence"
+path = "tests/source_evidence.rs"
+
+[[test]]
+name = "source_projection"
+path = "tests/source_projection.rs"
+
+[[test]]
+name = "survival_graphless_facade_truth"
+path = "tests/survival_graphless_facade_truth.rs"
+
+[[test]]
+name = "synthetic_control_graphless_facade_truth"
+path = "tests/synthetic_control_graphless_facade_truth.rs"
+
+[[test]]
+name = "target_constructed_refuters"
+path = "tests/target_constructed_refuters.rs"
+
+[[test]]
+name = "temporal_design_graphless_facade_truth_engineering"
+path = "tests/temporal_design_graphless_facade_truth_engineering.rs"
+
+[[test]]
+name = "temporal_facade_truth_engineering"
+path = "tests/temporal_facade_truth_engineering.rs"
+
+[[test]]
+name = "temporal_observation"
+path = "tests/temporal_observation.rs"
+
+[[test]]
+name = "temporal_observed_bayesian"
+path = "tests/temporal_observed_bayesian.rs"
+
+[[test]]
+name = "temporal_prior_transfer"
+path = "tests/temporal_prior_transfer.rs"
+
+[[test]]
+name = "temporal_response_facade_engineering"
+path = "tests/temporal_response_facade_engineering.rs"
 
 [[test]]
 name = "suite_engineering_01"

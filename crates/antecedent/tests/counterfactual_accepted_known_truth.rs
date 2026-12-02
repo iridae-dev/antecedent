@@ -17,6 +17,9 @@ use antecedent_core::{
 use antecedent_data::TabularData;
 use antecedent_graph::{Dag, DenseNodeId};
 
+/// Independent check previously cited by the claim of matrix
+/// Counterfactual/Dag/accepted/Bayesian/none, matrix Counterfactual/Dag/accepted/Frequentist/none;
+/// kept a scientific row after the per-unit citation fields were removed.
 #[test]
 fn accepted_counterfactual_matches_the_closed_form_mean_effect() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(

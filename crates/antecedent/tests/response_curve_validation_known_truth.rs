@@ -137,6 +137,12 @@ fn grid(pin: &Value) -> Vec<f64> {
     pin["grid"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect()
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `ResponseCurve/Dag/accepted/Frequentist/cheap`, matrix
+/// `ResponseCurve/Dag/accepted/Frequentist/full`, matrix
+/// `ResponseCurve/Dag/explicit/Frequentist/cheap`, matrix
+/// `ResponseCurve/Dag/explicit/Frequentist/full`; kept a scientific row after the per-unit citation
+/// fields were removed.
 #[test]
 fn response_curve_validation_known_truth() {
     let pin = fixture();
@@ -312,6 +318,14 @@ fn closed_form(pin: &Value, mean_z: f64, x: f64) -> f64 {
         + number(pin, "confounder_coefficient") * mean_z
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `ResponseCurve/Cpdag/accepted/Bayesian/cheap`, matrix
+/// `ResponseCurve/Cpdag/accepted/Bayesian/full`, matrix
+/// `ResponseCurve/Cpdag/accepted/Frequentist/cheap`, matrix
+/// `ResponseCurve/Cpdag/accepted/Frequentist/full`, matrix
+/// `ResponseCurve/Cpdag/explicit/Bayesian/cheap`, matrix
+/// `ResponseCurve/Cpdag/explicit/Bayesian/full` and 10 more; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn response_curve_validation_class_known_truth() {
     let pin = fixture();
@@ -481,6 +495,13 @@ fn assert_frontdoor_contrast(
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `ResponseCurve/Admg/accepted/Bayesian/cheap`, matrix
+/// `ResponseCurve/Admg/accepted/Bayesian/full`, matrix
+/// `ResponseCurve/Admg/accepted/Frequentist/cheap`, matrix
+/// `ResponseCurve/Admg/accepted/Frequentist/full`, matrix
+/// `ResponseCurve/Admg/explicit/Bayesian/cheap`, matrix `ResponseCurve/Admg/explicit/Bayesian/full`
+/// and 2 more; kept a scientific row after the per-unit citation fields were removed.
 #[test]
 fn response_curve_validation_admg_known_truth() {
     let (data, graph, query, pin) = admg_fixture();

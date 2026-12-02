@@ -122,6 +122,7 @@ fn construction() -> Construction {
 /// interval is withheld with its calibration status and the standard error stays `not_measured`.
 #[test]
 fn a_published_interval_is_the_estimate_plus_or_minus_z_standard_errors_or_withheld() {
+    antecedent::evidence_unit!("capability", "estimate.generalized_propensity_aipw");
     let report = fit(3000, BASE_SEED).expect("a full-population fit");
     assert_eq!(report.n_obs, 3000);
     let half = reported_se_interval_z() * report.se_analytic;

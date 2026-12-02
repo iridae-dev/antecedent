@@ -32,6 +32,7 @@ fn parameters(baseline: f64, branching: f64) -> HawkesParameters {
     HawkesParameters { baseline: vec![baseline], branching: vec![branching], decay: vec![1.0] }
 }
 
+/// Keep the independent conditional likelihood oracle in the scientific lane.
 #[test]
 fn conditional_likelihood_matches_poisson_and_direct_asymmetric_reference() {
     let ctx = ExecutionContext::for_tests(0);
@@ -126,6 +127,7 @@ fn worlds() -> EventWorldRequest {
     }
 }
 
+/// Keep the independent joint path reference and replay check in the scientific lane.
 #[test]
 #[expect(clippy::float_cmp, reason = "the zero-baseline declared law draws exactly zero")]
 fn fixture_worlds_match_off_grid_path_oracle_and_hawkes_composes() {
@@ -190,6 +192,8 @@ fn rejects_leakage_unstable_parameters_and_unverified_external_source() {
     ));
 }
 
+/// Finite posterior weights agree with an independent Poisson Bayes factor and the observation
+/// window cannot be used twice.
 #[test]
 fn actual_update_matches_poisson_bayes_factor_and_rejects_reuse() {
     let ctx = ExecutionContext::for_tests(0);
@@ -217,6 +221,7 @@ fn actual_update_matches_poisson_bayes_factor_and_rejects_reuse() {
     assert!(Study::prepare_event_update(updated, observation, forecast, 16, 64, 43, &ctx).is_err());
 }
 
+/// Fixed-decay likelihood recovers parameters from an independently simulated cluster process.
 #[test]
 fn fixed_decay_fit_recovers_independent_cluster_fixture() {
     let ctx = ExecutionContext::for_tests(0);
@@ -289,6 +294,7 @@ fn recursive_count_candidate_matches_forecast_rank_slots() {
     antecedent::evidence_unit!("capability", "forecast.event_count_interval");
 }
 
+/// Long-run two-type means match an independently solved asymmetric branching system.
 #[test]
 fn asymmetric_stationary_rates_match_two_type_reference() {
     let ctx = ExecutionContext::for_tests(0);
@@ -322,6 +328,8 @@ fn asymmetric_stationary_rates_match_two_type_reference() {
     }
 }
 
+/// A single conditional parameter hypothesis still values observing the stream when arrival memory
+/// affects the continuation.
 #[test]
 fn same_stream_signal_changes_compiled_terminal_choice() {
     use antecedent::analysis::events::EventStudyRequest;
@@ -378,6 +386,8 @@ fn same_stream_signal_changes_compiled_terminal_choice() {
     assert!(result.gross_value > 0.01);
 }
 
+/// An added post-cutoff arrival changes held-out outcomes while preserving the issued forecast and
+/// fit inputs.
 #[test]
 #[expect(clippy::float_cmp, reason = "the forecast at the cutoff is replayed bit for bit")]
 fn holdout_changes_scores_without_changing_the_forecast_at_cutoff() {
@@ -409,6 +419,8 @@ fn holdout_changes_scores_without_changing_the_forecast_at_cutoff() {
     assert_ne!(before.log_likelihood, after.log_likelihood);
 }
 
+/// An exact receipt admits the event paths and a changed provider version refuses before world
+/// binding.
 #[test]
 fn verified_external_events_bind_payload_and_provider_version() {
     use antecedent::analysis::events::external_execution_contract;

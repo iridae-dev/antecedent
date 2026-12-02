@@ -703,6 +703,7 @@ fn hand_group_proportion(estimator: EmpiricalTableEstimator, tolerance: f64) -> 
     reported
 }
 
+/// plug-in table equals the group proportion 3/4
 #[test]
 #[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
 fn the_plugin_table_publishes_the_group_proportion() {
@@ -710,6 +711,7 @@ fn the_plugin_table_publishes_the_group_proportion() {
     hand_group_proportion(EmpiricalTableEstimator::Plugin, 1e-12);
 }
 
+/// saturated logistic equals the group proportion 3/4
 #[test]
 #[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
 fn the_saturated_logistic_table_publishes_the_group_proportion() {
@@ -777,6 +779,7 @@ fn assert_hand_posterior(estimator: EmpiricalTableEstimator) {
     assert!((upper - (0.7 + half)).abs() < 0.006, "{upper} vs {}", 0.7 + half);
 }
 
+/// development-gated; 700/1000 events: hand Beta interval 0.7 +- 1.96 sd (tolerance 0.006)
 #[cfg(feature = "development")]
 #[test]
 #[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
@@ -785,6 +788,7 @@ fn the_empirical_support_posterior_interval_is_the_hand_conjugate_interval() {
     assert_hand_posterior(EmpiricalTableEstimator::EmpiricalSupportBayesianBootstrap);
 }
 
+/// development-gated; hand Beta interval for 700/1000 events (tolerance 0.006)
 #[cfg(feature = "development")]
 #[test]
 #[ignore = "scientific: earn through assurance/verification/scientific_records.py"]

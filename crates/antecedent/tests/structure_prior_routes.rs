@@ -101,6 +101,10 @@ fn posterior_of(execution: &CompiledExecution) -> GraphPosterior {
     posterior
 }
 
+/// A per-edge prior and soft tiers declared on the compiled exact posterior are carried by the
+/// query, equal the engine posterior bit for bit, equal the uniform posterior reweighted by the
+/// hand-computed prior factors over every DAG on three nodes, and are stated in the accepted
+/// posterior's provenance.
 #[test]
 fn a_declared_prior_is_the_query_the_engine_and_the_hand_reweighting() {
     on_large_stack(|| {

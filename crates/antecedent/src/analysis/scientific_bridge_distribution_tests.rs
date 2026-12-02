@@ -140,8 +140,11 @@ fn disjoint_validation_trials() -> SourceMappingDependence {
     }
 }
 
+/// The predictive bridge declaration, target-scope transport premise and nonlinear decision share
+/// one compiler identity and a portable replay artifact. This source assertion is unearned.
 #[test]
 fn predictive_transport_bridge_and_nonlinear_utility_compile_together() {
+    crate::evidence_unit!("capability", "transport.bridge_decision");
     let mut declaration =
         contract(BridgeMapping::Affine { intercept: 0.5, slope: 2.0 }, None, None);
     declaration.source_value = ValueKind::PredictiveLaw;
@@ -212,9 +215,14 @@ fn predictive_transport_bridge_and_nonlinear_utility_compile_together() {
     assert_eq!(replay.decision.decision, result.decision.decision);
 }
 
+/// Matched source and target validation trials (planted target shift 0.05 inside a 0.2 margin) pass
+/// the premise screen, and the assessed bridge decision and its maximin robust decision replay
+/// independently together with their assessment. This source assertion is unearned.
 #[test]
 #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
 fn matched_trial_validation_and_bridge_decision_replay_together() {
+    crate::evidence_unit!("capability", "transport.bridge_decision.assessed");
+    crate::evidence_unit!("capability", "transport.bridge_decision.robust");
     let trials = |offset: f64| TrialLevelValidation {
         trials: (0..20)
             .map(|index| {
@@ -335,6 +343,10 @@ fn matched_trial_validation_and_bridge_decision_replay_together() {
     assert_eq!(replayed.robust, bounds.robust);
 }
 
+/// A bundle holding a 64-draw posterior-predictive source and its affine predictive bridge
+/// recomputes the bridge as a live terminal whose identity equals the independently derived bridge
+/// artifact, and the portable receipt replays under independently retained bundle and program
+/// identities. This source assertion is unearned.
 #[test]
 fn predictive_bridge_bundle_recomputes_a_live_terminal() {
     assert_bridge_bundle_replay(
@@ -343,6 +355,8 @@ fn predictive_bridge_bundle_recomputes_a_live_terminal() {
     );
 }
 
+/// The compiled bundle recomputes the affine terminal from retained sampling or bootstrap draws and
+/// reproduces the live receipt under independent bundle and program expectations.
 #[test]
 fn sampling_bridge_bundle_recomputes_a_live_terminal() {
     assert_bridge_bundle_replay(ValueKind::Bootstrap, DistributionMeaningWire::Bootstrap);
@@ -353,6 +367,7 @@ fn sampling_bridge_bundle_recomputes_a_live_terminal() {
 }
 
 fn assert_bridge_bundle_replay(kind: ValueKind, semantic: DistributionMeaningWire) {
+    crate::evidence_unit!("capability", "composition.bundle");
     let mut declaration =
         contract(BridgeMapping::Affine { intercept: 0.5, slope: 2.0 }, None, None);
     declaration.source_value = kind;
@@ -687,6 +702,11 @@ fn a_predictive_bridge_handoff_compiles_as_a_predictive_law() {
     assert!((output.value("mean").unwrap() - result.mean()).abs() < 1e-9);
 }
 
+/// An assessed bridge target posterior from independent target validation trials and a transferred
+/// source innovation yields a 63-weight predictive law whose chain and decision replay
+/// independently; the fit, chain and decision bundle nodes are refitted by the predictive
+/// node-decision compiler and replay through its portable consumer, and unconnected nodes and a
+/// changed identity are refused. This source assertion is unearned.
 #[test]
 #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
 fn independent_target_posterior_and_source_innovation_replay_together() {
@@ -698,6 +718,8 @@ fn independent_target_posterior_and_source_innovation_replay_together() {
         BundleBuilder, NodeKind, compile_assessed_bridge_posterior_node_decision_bundle,
         consume_portable_predictive_fit_decision_bundle,
     };
+    crate::evidence_unit!("capability", "transport.bridge_decision.posterior");
+    crate::evidence_unit!("capability", "composition.bundle");
     let trials = |offset: f64| TrialLevelValidation {
         trials: (0..20)
             .map(|index| {

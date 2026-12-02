@@ -1112,6 +1112,10 @@ mod tests {
         ActionKind, DecisionAction, DecisionCriterion, StructuralPolicy, UtilityExpr,
     };
 
+    /// Graph selection, imputation and a Gaussian-kernel density-ratio transport to an independent
+    /// continuous target frame feed a nonlinear utility; the fixed route, a forty-replicate cluster
+    /// bootstrap and a sampled bootstrap candidate each replay their receipts and decisions, and a
+    /// disjoint target frame is refused. This source assertion is unearned.
     #[test]
     #[allow(
         clippy::too_many_lines,
@@ -1344,6 +1348,10 @@ mod tests {
         assert_eq!(sampled.producer.receipt, replay.producer.receipt);
         assert_eq!(sampled.decision.decision, replay.decision.decision);
     }
+    /// A confounded source with binary and continuous target covariates needs kernel support in
+    /// both treatment arms; the fixed and sampled kernel transport schedules compile to distinct
+    /// identities, the sampled candidate replays its draws and decision, and a missing arm support
+    /// is refused. This source assertion is unearned.
     #[test]
     #[allow(
         clippy::too_many_lines,

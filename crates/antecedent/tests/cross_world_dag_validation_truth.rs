@@ -197,6 +197,12 @@ fn nde(result: &StudyResult) -> f64 {
     result.estimate().as_effect().unwrap().ate
 }
 
+/// Independent check previously cited by the claim of matrix
+/// Counterfactual/Dag/accepted/Bayesian/cheap, matrix Counterfactual/Dag/accepted/Bayesian/full,
+/// matrix Counterfactual/Dag/accepted/Frequentist/cheap, matrix
+/// Counterfactual/Dag/accepted/Frequentist/full, matrix Counterfactual/Dag/explicit/Bayesian/cheap,
+/// matrix Counterfactual/Dag/explicit/Bayesian/full and 2 more; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn counterfactual_dag_cheap_and_full_validation_refutes_the_structural_slope() {
     let pin = pin();
@@ -283,6 +289,14 @@ fn counterfactual_dag_cheap_and_full_validation_refutes_the_structural_slope() {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `NestedCounterfactualEffect/Dag/accepted/Bayesian/cheap`, matrix
+/// `NestedCounterfactualEffect/Dag/accepted/Bayesian/full`, matrix
+/// `NestedCounterfactualEffect/Dag/accepted/Bayesian/none`, matrix
+/// `NestedCounterfactualEffect/Dag/accepted/Frequentist/cheap`, matrix
+/// `NestedCounterfactualEffect/Dag/accepted/Frequentist/full`, matrix
+/// `NestedCounterfactualEffect/Dag/accepted/Frequentist/none` and 4 more; kept a scientific row
+/// after the per-unit citation fields were removed.
 #[test]
 fn nested_dag_validation_refutes_the_structural_direct_effect() {
     let pin = pin();

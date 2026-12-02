@@ -4,12 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "temporal_parent_adjustment.rs"]
-mod temporal_parent_adjustment;
-#[path = "temporal_point_uncertainty.rs"]
-mod temporal_point_uncertainty;
-#[path = "temporal_prior_transfer.rs"]
-mod temporal_prior_transfer;
 #[cfg(feature = "calibration-internal")]
 #[path = "temporal_recalc_calibration_engineering.rs"]
 mod temporal_recalc_calibration_engineering;
@@ -17,8 +11,6 @@ mod temporal_recalc_calibration_engineering;
 mod temporal_response_calibration_engineering;
 #[path = "temporal_response_dose_identification.rs"]
 mod temporal_response_dose_identification;
-#[path = "temporal_response_facade_engineering.rs"]
-mod temporal_response_facade_engineering;
 #[path = "temporal_response_observation_adjusted_reference.rs"]
 mod temporal_response_observation_adjusted_reference;
 #[path = "temporal_response_redundancy.rs"]

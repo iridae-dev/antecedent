@@ -852,6 +852,9 @@ mod mar_schedule_tests {
     };
     use antecedent_io::measured_inference::graph_candidate::RawTargetFrame;
 
+    /// Weighted complete-case target transport under declared MAR observation probabilities, with a
+    /// binary kernel and a confounded source, replays its receipt and decision from the raw frame
+    /// for the fixed and the clustered schedule. This source assertion is unearned.
     #[test]
     #[allow(
         clippy::too_many_lines,

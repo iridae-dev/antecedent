@@ -79,6 +79,9 @@ fn compiled(
         .unwrap()
 }
 
+/// The reference expands each paired subject score and explicitly recomputes the maximum-t
+/// distribution and endpoints on common multipliers. Removing a candidate changes the program
+/// identity. The bundled interval replays against the original endpoint table.
 #[test]
 fn simultaneous_schedule_intervals_use_paired_subject_scores_and_bound_the_contrast_family() {
     antecedent::evidence_unit!(
@@ -154,6 +157,10 @@ fn simultaneous_schedule_intervals_use_paired_subject_scores_and_bound_the_contr
     );
 }
 
+/// Balanced two-decision data have either a unique best schedule or a known optimal tie. The honest
+/// training rule selects the smaller tied schedule code and the complete-class confidence set
+/// contains both tied optima. Known support failure refuses, and source replay reproduces the
+/// training, evaluation, and bootstrap selection counts.
 #[test]
 fn learned_schedule_replays_unique_and_tied_optima_and_refuses_missing_trajectory_support() {
     antecedent::evidence_unit!(

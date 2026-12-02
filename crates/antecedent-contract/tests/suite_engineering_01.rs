@@ -54,8 +54,6 @@ mod interface_contract;
 mod interface_contract_engineering;
 #[path = "interface_cyclic_composition_reference.rs"]
 mod interface_cyclic_composition_reference;
-#[path = "ledger_dependence_exact.rs"]
-mod ledger_dependence_exact;
 #[path = "ledger_dependence_exact_engineering.rs"]
 mod ledger_dependence_exact_engineering;
 #[path = "ledger_independence_exhaustive.rs"]

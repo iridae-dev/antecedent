@@ -7,6 +7,9 @@ use antecedent_core::{CausalQuery, ExecutionContext, NestedCounterfactualQuery, 
 use antecedent_data::TabularData;
 use antecedent_graph::{Dag, DenseNodeId};
 
+/// Independent check previously cited by the claim of matrix
+/// `NestedCounterfactualEffect/Dag/explicit/Bayesian/none`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn bayesian_natural_direct_effect_publishes_the_posterior_mean_without_an_interval() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(

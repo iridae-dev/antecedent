@@ -375,6 +375,9 @@ fn verify_coordinate(spec: &Coordinate<'_>) {
     replay_analysis_result(&artifact).unwrap();
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/Admg/explicit/Frequentist/cheap`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn distribution_admg_explicit_frequentist_cheap() {
     verify_coordinate(&Coordinate {
@@ -385,6 +388,9 @@ fn distribution_admg_explicit_frequentist_cheap() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/Admg/explicit/Frequentist/full`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn distribution_admg_explicit_frequentist_full() {
     verify_coordinate(&Coordinate {
@@ -395,6 +401,9 @@ fn distribution_admg_explicit_frequentist_full() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/Admg/explicit/Bayesian/cheap`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn distribution_admg_explicit_bayesian_cheap() {
     verify_coordinate(&Coordinate {
@@ -405,6 +414,9 @@ fn distribution_admg_explicit_bayesian_cheap() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/Admg/explicit/Bayesian/full`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn distribution_admg_explicit_bayesian_full() {
     verify_coordinate(&Coordinate {
@@ -415,6 +427,9 @@ fn distribution_admg_explicit_bayesian_full() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/Admg/accepted/Frequentist/cheap`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn distribution_admg_accepted_frequentist_cheap() {
     verify_coordinate(&Coordinate {
@@ -425,6 +440,9 @@ fn distribution_admg_accepted_frequentist_cheap() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/Admg/accepted/Frequentist/full`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn distribution_admg_accepted_frequentist_full() {
     verify_coordinate(&Coordinate {
@@ -435,6 +453,9 @@ fn distribution_admg_accepted_frequentist_full() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/Admg/accepted/Bayesian/cheap`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn distribution_admg_accepted_bayesian_cheap() {
     verify_coordinate(&Coordinate {
@@ -445,6 +466,9 @@ fn distribution_admg_accepted_bayesian_cheap() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/Admg/accepted/Bayesian/full`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn distribution_admg_accepted_bayesian_full() {
     verify_coordinate(&Coordinate {
@@ -455,6 +479,9 @@ fn distribution_admg_accepted_bayesian_full() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/TemporalAdmg/explicit/Frequentist/cheap`; kept a scientific row
+/// after the per-unit citation fields were removed.
 #[test]
 fn distribution_temporal_admg_explicit_frequentist_cheap() {
     verify_coordinate(&Coordinate {
@@ -465,6 +492,9 @@ fn distribution_temporal_admg_explicit_frequentist_cheap() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/TemporalAdmg/explicit/Frequentist/full`; kept a scientific row after
+/// the per-unit citation fields were removed.
 #[test]
 fn distribution_temporal_admg_explicit_frequentist_full() {
     verify_coordinate(&Coordinate {
@@ -475,6 +505,9 @@ fn distribution_temporal_admg_explicit_frequentist_full() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/TemporalAdmg/explicit/Bayesian/cheap`; kept a scientific row after
+/// the per-unit citation fields were removed.
 #[test]
 fn distribution_temporal_admg_explicit_bayesian_cheap() {
     verify_coordinate(&Coordinate {
@@ -485,6 +518,9 @@ fn distribution_temporal_admg_explicit_bayesian_cheap() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/TemporalAdmg/explicit/Bayesian/full`; kept a scientific row after
+/// the per-unit citation fields were removed.
 #[test]
 fn distribution_temporal_admg_explicit_bayesian_full() {
     verify_coordinate(&Coordinate {
@@ -495,6 +531,9 @@ fn distribution_temporal_admg_explicit_bayesian_full() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/TemporalAdmg/accepted/Frequentist/cheap`; kept a scientific row
+/// after the per-unit citation fields were removed.
 #[test]
 fn distribution_temporal_admg_accepted_frequentist_cheap() {
     verify_coordinate(&Coordinate {
@@ -505,6 +544,9 @@ fn distribution_temporal_admg_accepted_frequentist_cheap() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/TemporalAdmg/accepted/Frequentist/full`; kept a scientific row after
+/// the per-unit citation fields were removed.
 #[test]
 fn distribution_temporal_admg_accepted_frequentist_full() {
     verify_coordinate(&Coordinate {
@@ -515,6 +557,9 @@ fn distribution_temporal_admg_accepted_frequentist_full() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/TemporalAdmg/accepted/Bayesian/cheap`; kept a scientific row after
+/// the per-unit citation fields were removed.
 #[test]
 fn distribution_temporal_admg_accepted_bayesian_cheap() {
     verify_coordinate(&Coordinate {
@@ -525,6 +570,9 @@ fn distribution_temporal_admg_accepted_bayesian_cheap() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/TemporalAdmg/accepted/Bayesian/full`; kept a scientific row after
+/// the per-unit citation fields were removed.
 #[test]
 fn distribution_temporal_admg_accepted_bayesian_full() {
     verify_coordinate(&Coordinate {
@@ -535,6 +583,9 @@ fn distribution_temporal_admg_accepted_bayesian_full() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/Cpdag/explicit/Frequentist/cheap`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn distribution_cpdag_explicit_frequentist_cheap() {
     verify_coordinate(&Coordinate {
@@ -545,6 +596,9 @@ fn distribution_cpdag_explicit_frequentist_cheap() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/Cpdag/explicit/Frequentist/full`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn distribution_cpdag_explicit_frequentist_full() {
     verify_coordinate(&Coordinate {
@@ -555,6 +609,9 @@ fn distribution_cpdag_explicit_frequentist_full() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/Cpdag/explicit/Bayesian/cheap`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn distribution_cpdag_explicit_bayesian_cheap() {
     verify_coordinate(&Coordinate {
@@ -565,6 +622,9 @@ fn distribution_cpdag_explicit_bayesian_cheap() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/Cpdag/explicit/Bayesian/full`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn distribution_cpdag_explicit_bayesian_full() {
     verify_coordinate(&Coordinate {
@@ -575,6 +635,9 @@ fn distribution_cpdag_explicit_bayesian_full() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/Cpdag/accepted/Frequentist/cheap`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn distribution_cpdag_accepted_frequentist_cheap() {
     verify_coordinate(&Coordinate {
@@ -585,6 +648,9 @@ fn distribution_cpdag_accepted_frequentist_cheap() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/Cpdag/accepted/Frequentist/full`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn distribution_cpdag_accepted_frequentist_full() {
     verify_coordinate(&Coordinate {
@@ -595,6 +661,9 @@ fn distribution_cpdag_accepted_frequentist_full() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/Cpdag/accepted/Bayesian/cheap`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn distribution_cpdag_accepted_bayesian_cheap() {
     verify_coordinate(&Coordinate {
@@ -605,6 +674,9 @@ fn distribution_cpdag_accepted_bayesian_cheap() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/Cpdag/accepted/Bayesian/full`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn distribution_cpdag_accepted_bayesian_full() {
     verify_coordinate(&Coordinate {
@@ -615,6 +687,9 @@ fn distribution_cpdag_accepted_bayesian_full() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/Pag/explicit/Frequentist/cheap`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn distribution_pag_explicit_frequentist_cheap() {
     verify_coordinate(&Coordinate {
@@ -625,6 +700,9 @@ fn distribution_pag_explicit_frequentist_cheap() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/Pag/explicit/Frequentist/full`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn distribution_pag_explicit_frequentist_full() {
     verify_coordinate(&Coordinate {
@@ -635,6 +713,9 @@ fn distribution_pag_explicit_frequentist_full() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/Pag/explicit/Bayesian/cheap`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn distribution_pag_explicit_bayesian_cheap() {
     verify_coordinate(&Coordinate {
@@ -645,6 +726,9 @@ fn distribution_pag_explicit_bayesian_cheap() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/Pag/explicit/Bayesian/full`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn distribution_pag_explicit_bayesian_full() {
     verify_coordinate(&Coordinate {
@@ -655,6 +739,9 @@ fn distribution_pag_explicit_bayesian_full() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/Pag/accepted/Frequentist/cheap`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn distribution_pag_accepted_frequentist_cheap() {
     verify_coordinate(&Coordinate {
@@ -665,6 +752,9 @@ fn distribution_pag_accepted_frequentist_cheap() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/Pag/accepted/Frequentist/full`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn distribution_pag_accepted_frequentist_full() {
     verify_coordinate(&Coordinate {
@@ -675,6 +765,9 @@ fn distribution_pag_accepted_frequentist_full() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/Pag/accepted/Bayesian/cheap`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn distribution_pag_accepted_bayesian_cheap() {
     verify_coordinate(&Coordinate {
@@ -685,6 +778,9 @@ fn distribution_pag_accepted_bayesian_cheap() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionalDistribution/Pag/accepted/Bayesian/full`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn distribution_pag_accepted_bayesian_full() {
     verify_coordinate(&Coordinate {

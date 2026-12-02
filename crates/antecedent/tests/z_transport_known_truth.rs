@@ -290,6 +290,7 @@ fn an_empirical_table_at_the_law_returns_the_enumerated_point_with_a_nominal_int
     }
 }
 
+/// `Study::compile_z_transport` on the SCM fixture: 0.4 and 0.3 by hand
 #[test]
 fn the_compiled_route_publishes_the_enumerated_target_law_from_the_source_experiment() {
     antecedent::evidence_unit!("capability", "transport.single_source_z_transport");
@@ -313,6 +314,7 @@ fn the_compiled_route_publishes_the_enumerated_target_law_from_the_source_experi
     }
 }
 
+/// `Request::ZTransport` and binding, evaluated to the enumerated 0.4
 #[test]
 fn the_compiled_identification_binds_a_formula_that_evaluates_to_the_enumerated_truth() {
     use antecedent::analysis::transport_identification::{

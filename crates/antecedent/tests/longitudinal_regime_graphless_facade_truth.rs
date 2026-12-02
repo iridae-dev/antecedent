@@ -153,6 +153,7 @@ fn orthogonal_two_period_ols(y: &[f64], t1: &[f64], t2: &[f64]) -> ([f64; 3], [f
     ([b0, b1, b2], sums.map(|sum| (scale * sum).sqrt()))
 }
 
+/// Orthogonal design; coefficients, HC1 `SEs` and intervals against hand OLS.
 #[test]
 fn additive_msm_facade_coefficients_errors_and_intervals_match_least_squares() {
     antecedent::evidence_unit!(
@@ -213,6 +214,7 @@ fn additive_msm_facade_coefficients_errors_and_intervals_match_least_squares() {
     }
 }
 
+/// 500-subject design; value, SE, interval against hand telescoped scores.
 #[test]
 fn two_period_sequential_dr_facade_value_and_interval_match_the_telescoped_scores() {
     antecedent::evidence_unit!(
@@ -249,6 +251,7 @@ fn two_period_sequential_dr_facade_value_and_interval_match_the_telescoped_score
     assert_published_normal_interval(&result, &scores, "two-period dr");
 }
 
+/// 800-subject design; value, SE, interval against hand telescoped scores.
 #[test]
 fn three_period_sequential_dr_facade_value_and_interval_match_the_telescoped_scores() {
     antecedent::evidence_unit!(
@@ -426,6 +429,8 @@ fn sequential_regime_bayesian_bootstrap_facade_interval_is_the_exact_central_int
     assert!((exact_cdf(&scores, upper) - 0.975).abs() < 0.0025, "upper {upper}");
 }
 
+/// 400-subject row-size design asserts the unit; posterior mean and interval against hand scores
+/// (an exact-law 5-subject test also declares it).
 #[test]
 fn sequential_regime_bayesian_bootstrap_facade_row_unit_and_posterior_follow_the_hand_scores() {
     antecedent::evidence_unit!(

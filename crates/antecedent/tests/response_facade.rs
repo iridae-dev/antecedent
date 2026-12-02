@@ -95,6 +95,14 @@ fn intervention_response_conforms_to_known_truth_fixture() {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionResponse/Dag/accepted/Bayesian/none`, matrix
+/// `InterventionResponse/Dag/explicit/Bayesian/none`, matrix
+/// `ResponseCurve/Dag/accepted/Bayesian/none`, matrix
+/// `ResponseCurve/Dag/accepted/Frequentist/none`, matrix
+/// `ResponseCurve/Dag/explicit/Bayesian/none`, matrix
+/// `ResponseCurve/Dag/explicit/Frequentist/none`; kept a scientific row after the per-unit citation
+/// fields were removed.
 #[test]
 #[allow(
     clippy::too_many_lines,

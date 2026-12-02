@@ -10,6 +10,13 @@ use antecedent_estimate::ContinuousResponseOptions;
 use antecedent_graph::{Dag, DenseNodeId};
 use std::sync::Arc;
 
+/// Independent check previously cited by the claim of matrix
+/// `AverageDerivative/Dag/accepted/Frequentist/none`, matrix
+/// `AverageDerivative/Dag/explicit/Frequentist/none`, matrix
+/// `DirectionalDerivative/Dag/accepted/Frequentist/none`, matrix
+/// `DirectionalDerivative/Dag/explicit/Frequentist/none`, matrix
+/// Elasticity/Dag/accepted/Frequentist/none, matrix Elasticity/Dag/explicit/Frequentist/none and 6
+/// more; kept a scientific row after the per-unit citation fields were removed.
 #[test]
 #[allow(
     clippy::too_many_lines,

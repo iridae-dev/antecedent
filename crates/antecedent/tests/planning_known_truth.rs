@@ -14,6 +14,7 @@ use antecedent::design::{
 use antecedent_core::ExecutionContext;
 
 fn run(request: &PlanningRequest) -> PlanningResult {
+    antecedent::evidence_unit!("capability", "design.experiment_planning");
     let ctx = ExecutionContext::for_tests(7);
     let plan = compile_planning(request, &ctx).expect("compiles");
     let executed = plan.execute(&ctx).expect("executes");
@@ -26,6 +27,8 @@ fn power(target: f64) -> PlanningCriterion {
     PlanningCriterion::Power { target }
 }
 
+/// Through the compiled program the smallest total sizes for power 0.80 at effects 0.5, 0.8 and 0.2
+/// are within a unit or four of Cohen's table (128, 52 and 788). This source assertion is unearned.
 #[test]
 fn sample_sizes_match_cohens_two_sample_t_table() {
     // Two-sided 0.05, power 0.80, unit variance (Cohen 1988): d = 0.5 needs 64 per group
@@ -43,6 +46,8 @@ fn sample_sizes_match_cohens_two_sample_t_table() {
     }
 }
 
+/// The power at 64 per arm and effect 0.5 lies between 0.795 and 0.81 around the exact noncentral t
+/// value 0.8015. This source assertion is unearned.
 #[test]
 fn power_at_a_given_size_matches_the_noncentral_t_value() {
     // 64 per group at d = 0.5 has power 0.8015 (exact noncentral t; the z approximation
@@ -56,6 +61,8 @@ fn power_at_a_given_size_matches_the_noncentral_t_value() {
     assert!((0.795..0.81).contains(&result.analytic.value), "{}", result.analytic.value);
 }
 
+/// Proportions 0.5 against 0.6 at power 0.80 need 384 to 386 per arm around the closed-form 384.6.
+/// This source assertion is unearned.
 #[test]
 fn proportions_follow_the_unpooled_formula() {
     // 0.5 against 0.6, two-sided 0.05, power 0.80: n = (1.96 + 0.8416)^2 (0.25 + 0.24) / 0.01
@@ -69,6 +76,8 @@ fn proportions_follow_the_unpooled_formula() {
     assert!((384..=386).contains(&result.arm_units[0]), "{}", result.arm_units[0]);
 }
 
+/// The design effect of clusters of 20 at intraclass correlation 0.05 is 1.95 for equal and 2.2 for
+/// coefficient of variation 0.5 to 1e-12. This source assertion is unearned.
 #[test]
 fn cluster_design_effect_is_the_closed_form() {
     // 1 + (m - 1) rho for equal clusters of 20 at rho = 0.05 is 1.95; with a cluster-size
@@ -89,6 +98,9 @@ fn cluster_design_effect_is_the_closed_form() {
     assert!((unequal.analytic.design_effect.unwrap() - 2.2).abs() < 1e-12);
 }
 
+/// The smallest size reaching power 0.85 reaches it, one fewer unit does not, and the minimum
+/// detectable effect at that size is at most the planned effect with power 0.85 to 1e-6. This
+/// source assertion is unearned.
 #[test]
 fn the_three_goals_invert_one_another() {
     // The smallest size reaching power 0.85 reaches it, one fewer unit does not, and the

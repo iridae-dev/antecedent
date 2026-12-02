@@ -297,6 +297,7 @@ impl Case {
         );
 
         // The compiled route reproduces the formulas on every realization of the support.
+        antecedent::evidence_unit!("matrix", "InterferenceQuery/Dag/explicit/Frequentist/none");
         let minimum = from_p.iter().chain(&to_p).copied().fold(f64::INFINITY, f64::min);
         let mut defined = 0;
         for (assignment, _) in &support {
@@ -331,6 +332,12 @@ fn close(route: f64, formula: f64, label: &str, what: &str) {
     );
 }
 
+/// Complete randomization of 3 of 8 ring units under `OwnTreatment`, `NeighborCount`,
+/// `NeighborFraction` and `WeightedNeighborExposure`: over the enumerated support the
+/// Horvitz-Thompson contrast averages to the known linear potential-outcome contrast and the mean
+/// Young bound dominates its design variance; the compiled `InterferenceDag` route equals the
+/// textbook Horvitz-Thompson, Hajek and Young-bound values on every realization and refuses exactly
+/// the realizations that leave a level unobserved.
 #[test]
 fn complete_randomization_contrasts_are_unbiased_and_the_route_reproduces_them() {
     for case in [
@@ -348,6 +355,9 @@ fn complete_randomization_contrasts_are_unbiased_and_the_route_reproduces_them()
     }
 }
 
+/// Unit-specific Bernoulli assignment on 8 ring units under `OwnTreatment`, `NeighborFraction` and
+/// `WeightedNeighborExposure`: the same unbiasedness, Young-bound dominance and
+/// route-equals-formula checks over all 256 assignments.
 #[test]
 fn bernoulli_contrasts_under_the_other_mappings_are_unbiased_and_the_route_reproduces_them() {
     for case in [

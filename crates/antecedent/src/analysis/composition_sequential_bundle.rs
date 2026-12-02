@@ -661,9 +661,16 @@ mod tests {
         ];
         (model, policies)
     }
+    /// A finite sequential policy-reliability rollout (128 rollouts), its aligned decision draws
+    /// and its reliability diagnostic form three connected bundle nodes; the node-bundle compiler
+    /// reruns the rollouts, reproduces the draws digest and replays the portable receipt, and
+    /// changed draws are refused at the diagnostic node and at execution. This source assertion is
+    /// unearned.
     #[test]
     #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
     fn producer_carrier_and_diagnostic_recompute_portably() {
+        crate::evidence_unit!("capability", "composition.bundle");
+        crate::evidence_unit!("capability", "decision_reliability.sampled_decision");
         let (model, policies) = fixture();
         let producer = compile_sequential_policy_reliability(
             model,

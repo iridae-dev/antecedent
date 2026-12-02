@@ -165,6 +165,7 @@ fn live_learned_trial_bootstrap_matches_hand_percentiles() {
     assert!((reported.1 - expected.1).abs() < 1e-12);
 }
 
+/// trial outcomes exactly 0.5+2t: estimate 2, no interval
 #[test]
 fn live_learned_trial_point_recovers_the_planted_contrast() {
     antecedent::evidence_unit!("capability", "transport.learned_trial_aipw.point");

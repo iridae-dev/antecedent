@@ -4,6 +4,8 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "static_class_bounds.rs"]
+mod static_class_bounds;
 #[path = "static_mixture_calibration_engineering.rs"]
 mod static_mixture_calibration_engineering;
 #[path = "static_route_input_boundaries.rs"]
@@ -23,20 +25,14 @@ mod structure_uncertainty_routes;
 mod study_ranking_verified_unlocks_engineering;
 #[path = "supported_static_cells_engineering.rs"]
 mod supported_static_cells_engineering;
-#[path = "survival_graphless_facade_truth.rs"]
-mod survival_graphless_facade_truth;
 #[path = "survival_route_engineering.rs"]
 mod survival_route_engineering;
 #[path = "switchback_interval_route.rs"]
 mod switchback_interval_route;
-#[path = "synthetic_control_graphless_facade_truth.rs"]
-mod synthetic_control_graphless_facade_truth;
 #[path = "synthetic_control_route.rs"]
 mod synthetic_control_route;
 #[path = "synthetic_did_randomization_route.rs"]
 mod synthetic_did_randomization_route;
-#[path = "target_constructed_refuters.rs"]
-mod target_constructed_refuters;
 #[path = "target_native_validation_engineering.rs"]
 mod target_native_validation_engineering;
 #[path = "target_refuter_extensions.rs"]
@@ -85,12 +81,8 @@ mod temporal_derivative_effect_engineering;
 mod temporal_derivative_refuter_known_truth_engineering;
 #[path = "temporal_design_calibration_engineering.rs"]
 mod temporal_design_calibration_engineering;
-#[path = "temporal_design_graphless_facade_truth_engineering.rs"]
-mod temporal_design_graphless_facade_truth_engineering;
 #[path = "temporal_design_routes_engineering.rs"]
 mod temporal_design_routes_engineering;
-#[path = "temporal_facade_truth_engineering.rs"]
-mod temporal_facade_truth_engineering;
 #[path = "temporal_frequentist_engineering.rs"]
 mod temporal_frequentist_engineering;
 #[path = "temporal_glm_link_contrast_known_truth.rs"]
@@ -114,9 +106,9 @@ mod temporal_mag_numeric;
 mod temporal_mediation_horizons_engineering;
 #[path = "temporal_mediator_set.rs"]
 mod temporal_mediator_set;
-#[path = "temporal_observation.rs"]
-mod temporal_observation;
-#[path = "temporal_observed_bayesian.rs"]
-mod temporal_observed_bayesian;
 #[path = "temporal_pag_mediation_engineering.rs"]
 mod temporal_pag_mediation_engineering;
+#[path = "temporal_parent_adjustment.rs"]
+mod temporal_parent_adjustment;
+#[path = "temporal_point_uncertainty.rs"]
+mod temporal_point_uncertainty;

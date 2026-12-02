@@ -655,6 +655,9 @@ mod tests {
 
     // Known-truth fixture; deliberately unearned until builds and reference
     // assertions are permitted. The effect is exactly 2 at every target unit.
+    /// The conjugate joint source-target fit (1024 draws) recovers the planted target average
+    /// effect 2 within 0.05, and its fit and utility decision replay independently. This source
+    /// assertion is unearned.
     #[test]
     #[allow(
         clippy::too_many_lines,

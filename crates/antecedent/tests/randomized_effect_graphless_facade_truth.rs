@@ -215,6 +215,9 @@ fn assert_published_score_interval(result: &StudyResult, scores: &[f64], row: &s
     assert_eq!(unit_of(result).as_deref(), Some(row));
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`bernoulli_score_contrast_is_unbiased_over_every_assignment_and_publishes_the_hand_interval`)
 #[test]
 fn bernoulli_score_contrast_is_unbiased_over_every_assignment_and_publishes_the_hand_interval() {
     antecedent::evidence_unit!("graphless", BERNOULLI_HT);
@@ -233,6 +236,9 @@ fn bernoulli_score_contrast_is_unbiased_over_every_assignment_and_publishes_the_
     assert_published_score_interval(&result, &scores, BERNOULLI_HT);
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`fixed_coefficient_cuped_is_unbiased_over_every_assignment_and_publishes_the_hand_interval`)
 #[test]
 fn fixed_coefficient_cuped_is_unbiased_over_every_assignment_and_publishes_the_hand_interval() {
     antecedent::evidence_unit!("graphless", BERNOULLI_FIXED_CUPED);
@@ -330,6 +336,9 @@ fn ancova_effect_and_hc0_variance_match_the_exact_rational_fit() {
 const NEYMAN_Y0: [f64; 9] = [0.0, 1.0, 1.0, 2.0, 2.5, 3.0, 7.0, 0.5, 12.0];
 const NEYMAN_TAU: [f64; 9] = [1.0, -2.0, 0.5, 4.0, 0.0, 3.0, -1.5, 6.0, -4.0];
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`complete_randomization_is_unbiased_with_the_neyman_variance_and_exact_slack`)
 #[test]
 fn complete_randomization_is_unbiased_with_the_neyman_variance_and_exact_slack() {
     antecedent::evidence_unit!("graphless", COMPLETE_NEYMAN);
@@ -369,6 +378,9 @@ fn complete_randomization_is_unbiased_with_the_neyman_variance_and_exact_slack()
 
 // ---------------------------------------------------------------------- blocked Neyman
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`blocked_randomization_matches_the_independent_block_law`)
 #[test]
 fn blocked_randomization_matches_the_independent_block_law() {
     antecedent::evidence_unit!("graphless", STRATIFIED_NEYMAN);
@@ -463,6 +475,9 @@ fn cluster_rows(
     (query, outcomes, baseline)
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`cluster_totals_estimate_the_per_row_effect_with_the_cluster_neyman_variance`)
 #[test]
 fn cluster_totals_estimate_the_per_row_effect_with_the_cluster_neyman_variance() {
     antecedent::evidence_unit!("graphless", CLUSTER_NEYMAN);
@@ -496,6 +511,9 @@ fn cluster_totals_estimate_the_per_row_effect_with_the_cluster_neyman_variance()
     close(bound / count, scale * scale * (s1 / n1 as f64 + s0 / n0), "cluster mean bound");
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`covariate_adjusted_cluster_totals_have_the_exact_neyman_mean_and_variance`)
 #[test]
 fn covariate_adjusted_cluster_totals_have_the_exact_neyman_mean_and_variance() {
     antecedent::evidence_unit!("graphless", CLUSTER_FIXED_CUPED);
@@ -616,6 +634,9 @@ fn estimated_cluster_total_slope_is_not_the_fixed_coefficient_identity() {
 
 // ----------------------------------------------------------------------------- factorial
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`factorial_main_effects_and_interaction_match_the_four_cell_randomization_law`)
 #[test]
 fn factorial_main_effects_and_interaction_match_the_four_cell_randomization_law() {
     antecedent::evidence_unit!("graphless", FACTORIAL_NEYMAN);
@@ -735,6 +756,9 @@ fn multi_arm_query(
     )
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`three_action_contrast_selects_the_right_columns_and_stays_unbiased`)
 #[test]
 fn three_action_contrast_selects_the_right_columns_and_stays_unbiased() {
     antecedent::evidence_unit!("graphless", MULTI_ARM_HT);
@@ -870,6 +894,9 @@ fn table_critical(df: f64) -> f64 {
     lo.1 + share * (hi.1 - lo.1)
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`switchback_student_interval_matches_the_hand_computation`)
 #[test]
 fn switchback_student_interval_matches_the_hand_computation() {
     antecedent::evidence_unit!("graphless", SWITCHBACK_HT);
@@ -1031,18 +1058,27 @@ fn check_arm_posterior_cases(model_name: &str, estimand: &str) -> usize {
     ran
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`gaussian_arm_finite_population_posterior_matches_the_exact_contrast_law`)
 #[test]
 fn gaussian_arm_finite_population_posterior_matches_the_exact_contrast_law() {
     antecedent::evidence_unit!("graphless", GAUSSIAN_FINITE_POSTERIOR);
     assert_eq!(check_arm_posterior_cases("gaussian", "finite_population"), 1);
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`gaussian_arm_superpopulation_posterior_matches_the_exact_contrast_law`)
 #[test]
 fn gaussian_arm_superpopulation_posterior_matches_the_exact_contrast_law() {
     antecedent::evidence_unit!("graphless", GAUSSIAN_SUPER_POSTERIOR);
     assert_eq!(check_arm_posterior_cases("gaussian", "superpopulation"), 1);
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`bernoulli_arm_superpopulation_posterior_matches_the_exact_contrast_law`)
 #[test]
 fn bernoulli_arm_superpopulation_posterior_matches_the_exact_contrast_law() {
     antecedent::evidence_unit!("graphless", BERNOULLI_SUPER_POSTERIOR);

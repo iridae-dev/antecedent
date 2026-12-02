@@ -812,6 +812,9 @@ fn check_band(which: Statements) {
     }
 }
 
+/// Independent check previously cited by the claim of graphless
+/// `temporal_design:multi_arm:cluster_robust_ratio_normal:simultaneous_95_sup_t_band`; kept a
+/// scientific row after the per-unit citation fields were removed.
 #[test]
 fn multi_arm_band_matches_the_exact_sup_t_quantile() {
     antecedent::evidence_unit!(
@@ -821,6 +824,9 @@ fn multi_arm_band_matches_the_exact_sup_t_quantile() {
     check_band(Statements::MultiArm);
 }
 
+/// Independent check previously cited by the claim of graphless
+/// `temporal_design:categorical:cluster_robust_ratio_normal:simultaneous_95_sup_t_band`; kept a
+/// scientific row after the per-unit citation fields were removed.
 #[test]
 fn categorical_band_matches_the_exact_sup_t_quantile() {
     antecedent::evidence_unit!(
@@ -830,6 +836,9 @@ fn categorical_band_matches_the_exact_sup_t_quantile() {
     check_band(Statements::Categorical);
 }
 
+/// Independent check previously cited by the claim of graphless
+/// `temporal_design:factorial:cluster_robust_ratio_normal:simultaneous_95_sup_t_band`; kept a
+/// scientific row after the per-unit citation fields were removed.
 #[test]
 fn factorial_band_matches_the_exact_sup_t_quantile() {
     antecedent::evidence_unit!(
@@ -839,6 +848,9 @@ fn factorial_band_matches_the_exact_sup_t_quantile() {
     check_band(Statements::Factorial);
 }
 
+/// Independent check previously cited by the claim of graphless
+/// `temporal_design:interference:cluster_robust_ratio_normal:simultaneous_95_sup_t_band`; kept a
+/// scientific row after the per-unit citation fields were removed.
 #[test]
 fn interference_band_matches_the_exact_sup_t_quantile() {
     antecedent::evidence_unit!(
@@ -848,6 +860,9 @@ fn interference_band_matches_the_exact_sup_t_quantile() {
     check_band(Statements::Interference);
 }
 
+/// Independent check previously cited by the claim of graphless
+/// `temporal_design:smoothed_dose:cluster_robust_ratio_normal:simultaneous_95_sup_t_band`; kept a
+/// scientific row after the per-unit citation fields were removed.
 #[test]
 fn smoothed_dose_band_matches_the_exact_sup_t_quantile() {
     antecedent::evidence_unit!(
@@ -857,6 +872,9 @@ fn smoothed_dose_band_matches_the_exact_sup_t_quantile() {
     check_band(Statements::SmoothedDose);
 }
 
+/// Independent check previously cited by the claim of graphless
+/// `temporal_design:dose_grid:cluster_robust_local_quadratic_bias_aware:simultaneous_95_sup_t_band`;
+/// kept a scientific row after the per-unit citation fields were removed.
 #[test]
 fn dose_grid_level_band_matches_the_exact_sup_t_quantile() {
     antecedent::evidence_unit!(

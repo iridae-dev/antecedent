@@ -83,6 +83,9 @@ fn true_optima(structure: ScheduleStructure, costs: [f64; 4]) -> Vec<u8> {
     (0_u8..4).filter(|&i| utilities[i as usize] == best).collect()
 }
 
+/// An eight-cell rational oracle checks the target utility of each schedule under each
+/// structural/preference state, including an exact tie. The compiled route reproduces the final
+/// joint optimum set and rejects replaced or disconnected target evidence.
 #[test]
 fn point_oracle_replays_and_changed_parent_invalidates_terminal() {
     let ctx = ExecutionContext::for_tests(0);
@@ -215,6 +218,9 @@ fn point_oracle_replays_and_changed_parent_invalidates_terminal() {
     );
 }
 
+/// A fractional sample with the matching sizes and declared study scope retains the theorem but
+/// cannot activate the fixed Bernoulli calibration. The binary sample retains its calibration
+/// coordinate through replay.
 #[test]
 fn empirical_schedule_scope_requires_verified_binary_endpoints() {
     let rows = exact_source();

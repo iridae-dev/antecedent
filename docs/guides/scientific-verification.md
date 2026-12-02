@@ -64,7 +64,7 @@ A record is **current** while its manifest still matches the tree, and **owed** 
 
 `measured_below_nominal` is a calibration *status*, not an owed state. A record can be current and show that the measured coverage fell below nominal. The result carries that annotation. It changes neither support nor routing.
 
-A scientific assertion that no evidence claim cites is still scientific. Such tests are listed in `assurance/verification/scientific_tests.toml` with their fixtures. They are excluded from the engineering lane and recorded exactly like cited ones.
+A test is a verification test because it declares a unit with `evidence_unit!` (in its body or a function it reaches) or because the evidence trace records it returning a unit's result. No list of them is written by hand: `scripts/verification_tests.py` derives them into `assurance/verification/generated/verification_tests.toml`, reading each test's statement from its doc comment and its fixtures from the paths its source names. They are excluded from the engineering lane and recorded exactly like cited ones.
 
 ### Earning locally, checking in CI
 

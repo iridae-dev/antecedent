@@ -162,6 +162,11 @@ fn route() -> StudyResult {
         .unwrap()
 }
 
+/// A structure posterior studied for a kernel-weighted target equals the hand mixture of
+/// single-structure studies over the answered mass: an atom with no directed path from the
+/// treatment to the outcome contributes exactly zero, an atom the target's covariate cannot be
+/// adjusted in is reported as unanswered mass and not redistributed, and the published standard
+/// error is sqrt((sum w se)^2 + between-structure variance).
 #[test]
 fn the_route_equals_the_hand_mixture_over_the_answered_mass() {
     let result = route();
@@ -228,6 +233,12 @@ fn single_bayesian_mean(edges: &[(usize, usize)]) -> f64 {
     result.estimate().as_effect().unwrap().ate
 }
 
+/// Under Bayesian inference a structure posterior studied for a kernel-weighted target has the
+/// posterior mean of the hand mixture over the answered mass of the single-structure posteriors,
+/// with a structure that has no directed path from the treatment to the outcome a point mass at
+/// exactly zero (the model-based effect with treatment interactions centred at the weighted
+/// covariate means), and the mass of a structure the target cannot be estimated in is reported as
+/// unevaluable.
 #[test]
 fn the_bayesian_route_equals_the_hand_mixture_of_per_structure_posteriors() {
     let result = Study::tabular(data())
@@ -323,6 +334,9 @@ fn assert_targeted(result: &StudyResult, id: &str) {
     );
 }
 
+/// The random-common-cause and data-subset refuters of a structure posterior studied for a
+/// kernel-weighted target re-estimate the targeted effect through the study's own estimator,
+/// reporting the targeted value and not the all-rows effect; the placebo treatment centres on zero.
 #[test]
 fn every_refuter_re_estimates_the_targeted_effect_under_frequentist_inference() {
     let result = refuted(false, RefuteSuite::Full);
@@ -332,6 +346,9 @@ fn every_refuter_re_estimates_the_targeted_effect_under_frequentist_inference() 
     assert!(report(&result, "placebo.treatment").refuted_ate.abs() < 0.3);
 }
 
+/// Under Bayesian inference the random-common-cause and data-subset refuters re-estimate the
+/// model-based effect on the declared target, reporting the targeted value and not the all-rows
+/// effect.
 #[test]
 fn every_refuter_re_estimates_the_targeted_effect_under_bayesian_inference() {
     let result = refuted(true, RefuteSuite::Full);

@@ -1544,6 +1544,10 @@ mod tests {
         ActionKind, DecisionAction, DecisionCriterion, StructuralPolicy, UtilityExpr,
     };
 
+    /// A missing-outcome source graph mixture is standardized to a declared target covariate frame;
+    /// the fixed route, cluster bootstrap, confounded and confounded-bootstrap schedules compile to
+    /// distinct identities and replay their draws, receipts and decisions, and overlapping frames
+    /// and a target without overlap are refused. This source assertion is unearned.
     #[test]
     #[allow(clippy::too_many_lines, reason = "one scenario walked from compile through replay")]
     fn missing_source_graph_mixture_transports_to_target_and_replays() {

@@ -180,6 +180,10 @@ fn accept(
         .unwrap()
 }
 
+/// A two-node unoriented CPDAG has the members release -> activity and activity -> release; the
+/// complete ID algorithm identifies both (the second as zero), so under an identity map the
+/// structural reading's envelope is [0, alpha (1 - e^{-1})], with identified weight 1 and no
+/// mixture. This source assertion is unearned.
 #[test]
 fn an_unoriented_pair_reads_an_envelope_from_zero_to_the_mass() {
     // release - activity holds release -> activity (reads the mass) and activity -> release
@@ -209,6 +213,9 @@ fn an_unoriented_pair_reads_an_envelope_from_zero_to_the_mass() {
     assert!(reading.cyclic_reading.is_none());
 }
 
+/// Candidates weighted 0.5, 0.3, 0.2 read the mass, zero and nothing (an unidentified bow):
+/// identified weight 0.8, conditional mixture 0.625 times the mass, envelope [0, mass], all written
+/// out by hand. This source assertion is unearned.
 #[test]
 fn a_weighted_candidate_set_mixes_its_identified_readings() {
     // Weights 0.5, 0.3, 0.2 on release -> activity (mass), activity -> release (zero) and the
@@ -243,6 +250,9 @@ fn a_weighted_candidate_set_mixes_its_identified_readings() {
     assert_eq!(reading.evidence, identity);
 }
 
+/// An ADMG posterior with masses 0.6, 0.3 and 0.1 on an oriented, a reversed and a
+/// Tian-unidentified atom (edge probability 0.6) gives identified weight 0.9 and a mixture
+/// conditional on identified atoms of 0.6 / 0.9 times the mass. This source assertion is unearned.
 #[test]
 fn a_posterior_mixes_conditional_on_its_identified_atoms() {
     // ADMG atoms over release, activity, w, z with masses 0.6 (release -> activity), 0.3
@@ -292,6 +302,10 @@ fn a_posterior_mixes_conditional_on_its_identified_atoms() {
     assert_eq!(reading.members[2].bridged, None);
 }
 
+/// For release -> activity mass a = 0.4 and activity -> release mass b = 0.3 the total offspring
+/// crossing an identity map equals the resolvent closed form a / (1 - ab) = a + a^2 b / (1 - ab);
+/// under an affine map the direct mass crosses and the same resolvent value is reported beside it.
+/// This source assertion is unearned.
 #[test]
 fn a_feedback_cycle_carries_the_total_offspring_of_the_resolvent() {
     // release -> activity with mass a = 0.4 and activity -> release with b = 0.3. The
@@ -359,6 +373,10 @@ fn a_two_way_kernel_on_an_oriented_dag_reports_the_resolvent_beside_the_direct_m
     assert!((accepted.structure.cyclic_reading.unwrap() - a / (1.0 - a * b)).abs() < 1e-12);
 }
 
+/// With candidate weights 0.25 and 0.75 every null-member path equals the hawkes continuation
+/// without the added event on the same stream index, every oriented path is the added event
+/// followed by the continuation with it, and the weighted mean activity count of the mixture equals
+/// the weighted member means. This source assertion is unearned.
 #[test]
 fn a_mixture_law_draws_null_members_on_the_same_streams() {
     // Candidates release -> activity (0.25) and activity -> release (0.75). The law draws

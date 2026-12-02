@@ -499,6 +499,13 @@ fn run_transport_point_cell(
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `TransportQuery/Dag/accepted/Bayesian/cheap`, matrix
+/// `TransportQuery/Dag/accepted/Bayesian/full`, matrix `TransportQuery/Dag/accepted/Bayesian/none`,
+/// matrix `TransportQuery/Dag/accepted/Frequentist/cheap`, matrix
+/// `TransportQuery/Dag/accepted/Frequentist/full`, matrix
+/// `TransportQuery/Dag/accepted/Frequentist/none` and 6 more; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn transport_dag_cells_publish_the_pinned_contrast_and_the_hand_counted_suite() {
     on_large_stack(|| {
@@ -513,6 +520,14 @@ fn transport_dag_cells_publish_the_pinned_contrast_and_the_hand_counted_suite() 
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `TransportQuery/Admg/accepted/Bayesian/cheap`, matrix
+/// `TransportQuery/Admg/accepted/Bayesian/full`, matrix
+/// `TransportQuery/Admg/accepted/Bayesian/none`, matrix
+/// `TransportQuery/Admg/accepted/Frequentist/cheap`, matrix
+/// `TransportQuery/Admg/accepted/Frequentist/full`, matrix
+/// `TransportQuery/Admg/accepted/Frequentist/none` and 6 more; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn transport_admg_and_temporal_admg_accepted_cells_publish_the_pinned_contrast() {
     on_large_stack(|| {
@@ -527,6 +542,14 @@ fn transport_admg_and_temporal_admg_accepted_cells_publish_the_pinned_contrast()
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `TransportQuery/Admg/explicit/Bayesian/cheap`, matrix
+/// `TransportQuery/Admg/explicit/Bayesian/full`, matrix
+/// `TransportQuery/Admg/explicit/Frequentist/cheap`, matrix
+/// `TransportQuery/Admg/explicit/Frequentist/full`, matrix
+/// `TransportQuery/TemporalAdmg/explicit/Bayesian/cheap`, matrix
+/// `TransportQuery/TemporalAdmg/explicit/Bayesian/full` and 2 more; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn transport_admg_and_temporal_admg_explicit_cheap_and_full_run_the_hand_counted_suite() {
     on_large_stack(|| {
@@ -541,6 +564,14 @@ fn transport_admg_and_temporal_admg_explicit_cheap_and_full_run_the_hand_counted
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `TransportQuery/Cpdag/accepted/Bayesian/cheap`, matrix
+/// `TransportQuery/Cpdag/accepted/Bayesian/full`, matrix
+/// `TransportQuery/Cpdag/accepted/Bayesian/none`, matrix
+/// `TransportQuery/Cpdag/accepted/Frequentist/cheap`, matrix
+/// `TransportQuery/Cpdag/accepted/Frequentist/full`, matrix
+/// `TransportQuery/Cpdag/accepted/Frequentist/none` and 18 more; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn transport_cpdag_and_pag_cells_publish_the_pinned_contrast_and_the_hand_counted_suite() {
     on_large_stack(|| {
@@ -854,16 +885,40 @@ fn run_transport_posterior_cells(kind: &str, ctx: &ExecutionContext) {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `TransportQuery/Dag/graph_posterior/Bayesian/cheap`, matrix
+/// `TransportQuery/Dag/graph_posterior/Bayesian/full`, matrix
+/// `TransportQuery/Dag/graph_posterior/Bayesian/none`, matrix
+/// `TransportQuery/Dag/graph_posterior/Frequentist/cheap`, matrix
+/// `TransportQuery/Dag/graph_posterior/Frequentist/full`, matrix
+/// `TransportQuery/Dag/graph_posterior/Frequentist/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn transport_dag_posterior_cells_mix_the_atoms_sid_certifies() {
     on_large_stack(|| run_transport_posterior_cells("dag", &ExecutionContext::for_tests(8_201)));
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `TransportQuery/Admg/graph_posterior/Bayesian/cheap`, matrix
+/// `TransportQuery/Admg/graph_posterior/Bayesian/full`, matrix
+/// `TransportQuery/Admg/graph_posterior/Bayesian/none`, matrix
+/// `TransportQuery/Admg/graph_posterior/Frequentist/cheap`, matrix
+/// `TransportQuery/Admg/graph_posterior/Frequentist/full`, matrix
+/// `TransportQuery/Admg/graph_posterior/Frequentist/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn transport_admg_posterior_cells_state_the_unidentified_and_unevaluable_mass() {
     on_large_stack(|| run_transport_posterior_cells("admg", &ExecutionContext::for_tests(8_202)));
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `TransportQuery/TemporalAdmg/graph_posterior/Bayesian/cheap`, matrix
+/// `TransportQuery/TemporalAdmg/graph_posterior/Bayesian/full`, matrix
+/// `TransportQuery/TemporalAdmg/graph_posterior/Bayesian/none`, matrix
+/// `TransportQuery/TemporalAdmg/graph_posterior/Frequentist/cheap`, matrix
+/// `TransportQuery/TemporalAdmg/graph_posterior/Frequentist/full`, matrix
+/// `TransportQuery/TemporalAdmg/graph_posterior/Frequentist/none`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn transport_temporal_admg_posterior_cells_mix_the_atoms_sid_certifies() {
     on_large_stack(|| {
@@ -871,11 +926,27 @@ fn transport_temporal_admg_posterior_cells_mix_the_atoms_sid_certifies() {
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `TransportQuery/Cpdag/graph_posterior/Bayesian/cheap`, matrix
+/// `TransportQuery/Cpdag/graph_posterior/Bayesian/full`, matrix
+/// `TransportQuery/Cpdag/graph_posterior/Bayesian/none`, matrix
+/// `TransportQuery/Cpdag/graph_posterior/Frequentist/cheap`, matrix
+/// `TransportQuery/Cpdag/graph_posterior/Frequentist/full`, matrix
+/// `TransportQuery/Cpdag/graph_posterior/Frequentist/none`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn transport_cpdag_posterior_cells_run_the_class_envelope_of_sid() {
     on_large_stack(|| run_transport_posterior_cells("cpdag", &ExecutionContext::for_tests(8_204)));
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `TransportQuery/Pag/graph_posterior/Bayesian/cheap`, matrix
+/// `TransportQuery/Pag/graph_posterior/Bayesian/full`, matrix
+/// `TransportQuery/Pag/graph_posterior/Bayesian/none`, matrix
+/// `TransportQuery/Pag/graph_posterior/Frequentist/cheap`, matrix
+/// `TransportQuery/Pag/graph_posterior/Frequentist/full`, matrix
+/// `TransportQuery/Pag/graph_posterior/Frequentist/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn transport_pag_posterior_cells_state_the_mass_sid_does_not_certify() {
     on_large_stack(|| run_transport_posterior_cells("pag", &ExecutionContext::for_tests(8_205)));
@@ -1177,6 +1248,14 @@ fn run_interference_cell(
     assert_eq!(result.logical_plan.identifier.as_deref(), Some("interference.design"), "{label}");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterferenceQuery/Admg/accepted/Bayesian/cheap`, matrix
+/// `InterferenceQuery/Admg/accepted/Bayesian/full`, matrix
+/// `InterferenceQuery/Admg/accepted/Bayesian/none`, matrix
+/// `InterferenceQuery/Admg/accepted/Frequentist/cheap`, matrix
+/// `InterferenceQuery/Admg/accepted/Frequentist/full`, matrix
+/// `InterferenceQuery/Admg/accepted/Frequentist/none` and 24 more; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn interference_accepted_cells_publish_the_enumerated_contrast_and_the_design_suite() {
     on_large_stack(|| {
@@ -1191,6 +1270,14 @@ fn interference_accepted_cells_publish_the_enumerated_contrast_and_the_design_su
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterferenceQuery/Admg/explicit/Bayesian/cheap`, matrix
+/// `InterferenceQuery/Admg/explicit/Bayesian/full`, matrix
+/// `InterferenceQuery/Admg/explicit/Bayesian/none`, matrix
+/// `InterferenceQuery/Admg/explicit/Frequentist/cheap`, matrix
+/// `InterferenceQuery/Admg/explicit/Frequentist/full`, matrix
+/// `InterferenceQuery/Admg/explicit/Frequentist/none` and 18 more; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn interference_admg_temporal_admg_cpdag_and_pag_explicit_cells_publish_the_enumerated_contrast() {
     on_large_stack(|| {
@@ -1205,6 +1292,12 @@ fn interference_admg_temporal_admg_cpdag_and_pag_explicit_cells_publish_the_enum
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterferenceQuery/Dag/explicit/Bayesian/cheap`, matrix
+/// `InterferenceQuery/Dag/explicit/Bayesian/full`, matrix
+/// `InterferenceQuery/Dag/explicit/Frequentist/cheap`, matrix
+/// `InterferenceQuery/Dag/explicit/Frequentist/full`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn interference_dag_explicit_cheap_and_full_run_the_design_suite() {
     on_large_stack(|| {
@@ -1311,6 +1404,14 @@ fn run_interference_posterior_cells(kind: GraphPosteriorAtomKind, ctx: &Executio
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterferenceQuery/Dag/graph_posterior/Bayesian/cheap`, matrix
+/// `InterferenceQuery/Dag/graph_posterior/Bayesian/full`, matrix
+/// `InterferenceQuery/Dag/graph_posterior/Bayesian/none`, matrix
+/// `InterferenceQuery/Dag/graph_posterior/Frequentist/cheap`, matrix
+/// `InterferenceQuery/Dag/graph_posterior/Frequentist/full`, matrix
+/// `InterferenceQuery/Dag/graph_posterior/Frequentist/none`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn interference_dag_posterior_cells_carry_the_design_contrast_and_the_atom_mass() {
     on_large_stack(|| {
@@ -1321,6 +1422,14 @@ fn interference_dag_posterior_cells_carry_the_design_contrast_and_the_atom_mass(
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterferenceQuery/Admg/graph_posterior/Bayesian/cheap`, matrix
+/// `InterferenceQuery/Admg/graph_posterior/Bayesian/full`, matrix
+/// `InterferenceQuery/Admg/graph_posterior/Bayesian/none`, matrix
+/// `InterferenceQuery/Admg/graph_posterior/Frequentist/cheap`, matrix
+/// `InterferenceQuery/Admg/graph_posterior/Frequentist/full`, matrix
+/// `InterferenceQuery/Admg/graph_posterior/Frequentist/none`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn interference_admg_posterior_cells_carry_the_design_contrast_and_the_atom_mass() {
     on_large_stack(|| {
@@ -1331,6 +1440,14 @@ fn interference_admg_posterior_cells_carry_the_design_contrast_and_the_atom_mass
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterferenceQuery/TemporalAdmg/graph_posterior/Bayesian/cheap`, matrix
+/// `InterferenceQuery/TemporalAdmg/graph_posterior/Bayesian/full`, matrix
+/// `InterferenceQuery/TemporalAdmg/graph_posterior/Bayesian/none`, matrix
+/// `InterferenceQuery/TemporalAdmg/graph_posterior/Frequentist/cheap`, matrix
+/// `InterferenceQuery/TemporalAdmg/graph_posterior/Frequentist/full`, matrix
+/// `InterferenceQuery/TemporalAdmg/graph_posterior/Frequentist/none`; kept a scientific row after
+/// the per-unit citation fields were removed.
 #[test]
 fn interference_temporal_admg_posterior_cells_carry_the_design_contrast_and_the_atom_mass() {
     on_large_stack(|| {
@@ -1341,6 +1458,14 @@ fn interference_temporal_admg_posterior_cells_carry_the_design_contrast_and_the_
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterferenceQuery/Cpdag/graph_posterior/Bayesian/cheap`, matrix
+/// `InterferenceQuery/Cpdag/graph_posterior/Bayesian/full`, matrix
+/// `InterferenceQuery/Cpdag/graph_posterior/Bayesian/none`, matrix
+/// `InterferenceQuery/Cpdag/graph_posterior/Frequentist/cheap`, matrix
+/// `InterferenceQuery/Cpdag/graph_posterior/Frequentist/full`, matrix
+/// `InterferenceQuery/Cpdag/graph_posterior/Frequentist/none`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn interference_cpdag_posterior_cells_carry_the_design_contrast_and_the_atom_mass() {
     on_large_stack(|| {
@@ -1351,6 +1476,14 @@ fn interference_cpdag_posterior_cells_carry_the_design_contrast_and_the_atom_mas
     });
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterferenceQuery/Pag/graph_posterior/Bayesian/cheap`, matrix
+/// `InterferenceQuery/Pag/graph_posterior/Bayesian/full`, matrix
+/// `InterferenceQuery/Pag/graph_posterior/Bayesian/none`, matrix
+/// `InterferenceQuery/Pag/graph_posterior/Frequentist/cheap`, matrix
+/// `InterferenceQuery/Pag/graph_posterior/Frequentist/full`, matrix
+/// `InterferenceQuery/Pag/graph_posterior/Frequentist/none`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn interference_pag_posterior_cells_carry_the_design_contrast_and_the_atom_mass() {
     on_large_stack(|| {

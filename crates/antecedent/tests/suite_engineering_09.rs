@@ -4,12 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "preference_decision_compiled_outcomes.rs"]
-mod preference_decision_compiled_outcomes;
-#[path = "preference_decision_compiled_plan_facts.rs"]
-mod preference_decision_compiled_plan_facts;
-#[path = "preference_decision_compiled_program_identity.rs"]
-mod preference_decision_compiled_program_identity;
 #[path = "preference_decision_compiled_structures.rs"]
 mod preference_decision_compiled_structures;
 #[path = "preference_decision_compiled_unit_keys_engineering.rs"]
@@ -50,8 +44,6 @@ mod quasi_rollout_routes_engineering;
 mod randomized_design_boundaries;
 #[path = "randomized_design_missing_policies.rs"]
 mod randomized_design_missing_policies;
-#[path = "randomized_effect_graphless_facade_truth.rs"]
-mod randomized_effect_graphless_facade_truth;
 #[path = "randomized_interval_calibration_engineering.rs"]
 mod randomized_interval_calibration_engineering;
 #[path = "randomized_precision_intervals.rs"]
@@ -92,8 +84,6 @@ mod recalc_receipt;
 mod recalc_static_engineering;
 #[path = "recalc_temporal_engineering.rs"]
 mod recalc_temporal_engineering;
-#[path = "recovery_facade_truth_engineering.rs"]
-mod recovery_facade_truth_engineering;
 #[path = "refusal_fields_existing_sites.rs"]
 mod refusal_fields_existing_sites;
 #[path = "refusal_remedy.rs"]
@@ -118,3 +108,5 @@ mod resampling_accuracy;
 mod response_cells_known_truth;
 #[path = "response_curve_posterior_validation_truth_engineering.rs"]
 mod response_curve_posterior_validation_truth_engineering;
+#[path = "response_curve_validation_known_truth_engineering.rs"]
+mod response_curve_validation_known_truth_engineering;

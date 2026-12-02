@@ -233,6 +233,9 @@ fn inherited_cohort_bundle_replays_affine_decision_and_reweights() {
     assert_ne!(receipts[0].decision_fingerprint, receipts[1].decision_fingerprint);
 }
 
+/// A balanced linear fixture gives an independently calculated contrast of 2.75 at z=0.5. Refit
+/// requires the original row snapshot, the native learner and the unchanged mask, both standalone
+/// and from an authenticated bundle.
 #[test]
 #[allow(
     clippy::too_many_lines,

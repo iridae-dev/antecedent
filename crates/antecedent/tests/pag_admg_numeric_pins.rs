@@ -196,6 +196,14 @@ fn run_prepared(
     (fresh, click, refreshed)
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `AverageEffect/Admg/accepted/Frequentist/cheap`, matrix
+/// `AverageEffect/Admg/accepted/Frequentist/full`, matrix
+/// `AverageEffect/Admg/accepted/Frequentist/none`, matrix
+/// `AverageEffect/Admg/explicit/Frequentist/cheap`, matrix
+/// `AverageEffect/Admg/explicit/Frequentist/full`, matrix
+/// `AverageEffect/Admg/explicit/Frequentist/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn admg_frontdoor_functional_effect_numeric_pin() {
     let pin = admg_pin();

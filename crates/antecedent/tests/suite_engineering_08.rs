@@ -4,12 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "multilevel_interval_calibration_engineering.rs"]
-mod multilevel_interval_calibration_engineering;
-#[path = "mz_transport_lifecycle.rs"]
-mod mz_transport_lifecycle;
-#[path = "named_composed_prior_engineering.rs"]
-mod named_composed_prior_engineering;
 #[path = "nan_cell_ingest.rs"]
 mod nan_cell_ingest;
 #[path = "native_claim_support_and_horizon_draws.rs"]
@@ -60,8 +54,6 @@ mod path_specific_mixed_graph_route_evidence_engineering;
 mod path_specific_pag_route;
 #[path = "patient_surrogate_engineering.rs"]
 mod patient_surrogate_engineering;
-#[path = "per_population_discovery_facade.rs"]
-mod per_population_discovery_facade;
 #[path = "period_refresh_contract.rs"]
 mod period_refresh_contract;
 #[path = "period_refresh_lifecycle.rs"]
@@ -80,8 +72,6 @@ mod policy_python_parity_engineering;
 #[cfg(feature = "calibration-internal")]
 #[path = "policy_value_error_calibration.rs"]
 mod policy_value_error_calibration;
-#[path = "policy_value_graphless_facade_truth.rs"]
-mod policy_value_graphless_facade_truth;
 #[path = "policy_value_route.rs"]
 mod policy_value_route;
 #[path = "pooled_structure_and_prior_selection_engineering.rs"]
@@ -100,8 +90,6 @@ mod practitioner_facade;
 mod practitioner_scale_calibration_engineering;
 #[path = "predictive_assessment_facade_engineering.rs"]
 mod predictive_assessment_facade_engineering;
-#[path = "predictive_assessment_facade_truth_engineering.rs"]
-mod predictive_assessment_facade_truth_engineering;
 #[path = "predictive_score_interval_facade_engineering.rs"]
 mod predictive_score_interval_facade_engineering;
 #[path = "preference_decision_class_weighting_engineering.rs"]
@@ -120,3 +108,9 @@ mod preference_decision_compiled_design_engineering;
 mod preference_decision_compiled_evidence_basis;
 #[path = "preference_decision_compiled_joint_law_engineering.rs"]
 mod preference_decision_compiled_joint_law_engineering;
+#[path = "preference_decision_compiled_outcomes.rs"]
+mod preference_decision_compiled_outcomes;
+#[path = "preference_decision_compiled_plan_facts.rs"]
+mod preference_decision_compiled_plan_facts;
+#[path = "preference_decision_compiled_program_identity.rs"]
+mod preference_decision_compiled_program_identity;

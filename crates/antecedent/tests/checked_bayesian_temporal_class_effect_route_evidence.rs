@@ -103,6 +103,8 @@ fn envelope_bounds(result: &antecedent::StudyResult) -> (f64, f64) {
     )
 }
 
+/// Every Bayesian temporal-class effect coordinate: truth inside the completion band, bounds near
+/// the adjusted/unadjusted completions, plan retained.
 #[test]
 fn all_bayesian_temporal_class_effect_coordinates_execute_from_retained_source_proofs() {
     let ctx = ExecutionContext::for_tests(9_771);
