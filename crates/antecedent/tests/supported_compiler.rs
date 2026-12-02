@@ -942,6 +942,11 @@ fn query_for(cell: antecedent::SupportCell) -> CausalQuery {
 fn needs_series(cell: antecedent::SupportCell) -> bool {
     matches!(cell.query.as_str(), "PulseEffect" | "SustainedEffect" | "TemporalMediationEffect")
         || matches!(cell.graph_class.as_str(), "TemporalDag" | "TemporalCpdag" | "TemporalPag")
+        // An attribution on a supplied or accepted TemporalAdmg reads the noise blocks of the
+        // template unrolled over its window; on a table it is the projection's (Admg) unit.
+        || (cell.graph_class.as_str() == "TemporalAdmg"
+            && matches!(cell.structure.as_str(), "explicit" | "accepted")
+            && matches!(cell.query.as_str(), "AnomalyAttribution" | "ChangeAttribution"))
 }
 
 fn point_family_query(cell: antecedent::SupportCell) -> bool {
@@ -993,6 +998,7 @@ fn n_vars(cell: antecedent::SupportCell) -> u32 {
         "ConditionalEffect" | "TemporalConditionalPulse" | "TemporalConditionalSustained" => 3,
         _ if needs_series(cell) && cell.query.as_str() == "TemporalMediationEffect" => 3,
         _ if needs_series(cell) && cell.graph_class.as_str() == "TemporalPag" => 3,
+        _ if needs_series(cell) && cell.graph_class.as_str() == "TemporalAdmg" => 3,
         _ if needs_series(cell) => 2,
         _ => 3,
     }
@@ -4492,7 +4498,7 @@ fn replay_gcm_attribution_bayesian_gcm_parametric_gcm_temporal() {
     );
 }
 
-/// The 32 supported cells of `gcm.parametric` / `gcm.fit` / `GcmClass` run the
+/// The 24 supported cells of `gcm.parametric` / `gcm.fit` / `GcmClass` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_fit_gcm_parametric_gcm_class() {
@@ -4506,7 +4512,7 @@ fn replay_gcm_fit_gcm_parametric_gcm_class() {
     route_replays_to_the_published_number("gcm.parametric", "gcm.fit", "GcmClass");
 }
 
-/// The 24 supported cells of `gcm.parametric` / `gcm.fit.bayesian` / `GcmClass` run the
+/// The 18 supported cells of `gcm.parametric` / `gcm.fit.bayesian` / `GcmClass` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_fit_bayesian_gcm_parametric_gcm_class() {
@@ -4520,7 +4526,7 @@ fn replay_gcm_fit_bayesian_gcm_parametric_gcm_class() {
     route_replays_to_the_published_number("gcm.parametric", "gcm.fit.bayesian", "GcmClass");
 }
 
-/// The 8 supported cells of `gcm.parametric` / `gcm.attribution.bayesian` / `GcmClass` run the
+/// The 6 supported cells of `gcm.parametric` / `gcm.attribution.bayesian` / `GcmClass` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_attribution_bayesian_gcm_parametric_gcm_class() {
@@ -4534,7 +4540,7 @@ fn replay_gcm_attribution_bayesian_gcm_parametric_gcm_class() {
     route_replays_to_the_published_number("gcm.parametric", "gcm.attribution.bayesian", "GcmClass");
 }
 
-/// The 16 supported cells of `gcm.parametric` / `gcm.fit` / `GcmTemporalClass` run the
+/// The 24 supported cells of `gcm.parametric` / `gcm.fit` / `GcmTemporalClass` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_fit_gcm_parametric_gcm_temporal_class() {
@@ -4548,7 +4554,7 @@ fn replay_gcm_fit_gcm_parametric_gcm_temporal_class() {
     route_replays_to_the_published_number("gcm.parametric", "gcm.fit", "GcmTemporalClass");
 }
 
-/// The 12 supported cells of `gcm.parametric` / `gcm.fit.bayesian` / `GcmTemporalClass` run the
+/// The 18 supported cells of `gcm.parametric` / `gcm.fit.bayesian` / `GcmTemporalClass` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_fit_bayesian_gcm_parametric_gcm_temporal_class() {
@@ -4562,7 +4568,7 @@ fn replay_gcm_fit_bayesian_gcm_parametric_gcm_temporal_class() {
     route_replays_to_the_published_number("gcm.parametric", "gcm.fit.bayesian", "GcmTemporalClass");
 }
 
-/// The 4 supported cells of `gcm.parametric` / `gcm.attribution.bayesian` / `GcmTemporalClass` run the
+/// The 6 supported cells of `gcm.parametric` / `gcm.attribution.bayesian` / `GcmTemporalClass` run the
 /// compiler path with real estimators and the route the committed route file records.
 #[test]
 fn compiler_path_gcm_attribution_bayesian_gcm_parametric_gcm_temporal_class() {

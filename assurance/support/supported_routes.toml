@@ -3013,97 +3013,97 @@ lowering = "GcmClass"
 coordinate = "AnomalyAttribution:TemporalAdmg:explicit:Frequentist:none"
 identifier = "gcm.parametric"
 estimator = "gcm.fit"
-lowering = "GcmClass"
+lowering = "GcmTemporalClass"
 
 [[route]]
 coordinate = "ChangeAttribution:TemporalAdmg:explicit:Frequentist:none"
 identifier = "gcm.parametric"
 estimator = "gcm.fit"
-lowering = "GcmClass"
+lowering = "GcmTemporalClass"
 
 [[route]]
 coordinate = "AnomalyAttribution:TemporalAdmg:explicit:Frequentist:cheap"
 identifier = "gcm.parametric"
 estimator = "gcm.fit"
-lowering = "GcmClass"
+lowering = "GcmTemporalClass"
 
 [[route]]
 coordinate = "AnomalyAttribution:TemporalAdmg:explicit:Frequentist:full"
 identifier = "gcm.parametric"
 estimator = "gcm.fit"
-lowering = "GcmClass"
+lowering = "GcmTemporalClass"
 
 [[route]]
 coordinate = "AnomalyAttribution:TemporalAdmg:explicit:Bayesian:none"
 identifier = "gcm.parametric"
 estimator = "gcm.fit.bayesian"
-lowering = "GcmClass"
+lowering = "GcmTemporalClass"
 
 [[route]]
 coordinate = "ChangeAttribution:TemporalAdmg:explicit:Bayesian:none"
 identifier = "gcm.parametric"
 estimator = "gcm.attribution.bayesian"
-lowering = "GcmClass"
+lowering = "GcmTemporalClass"
 
 [[route]]
 coordinate = "AnomalyAttribution:TemporalAdmg:explicit:Bayesian:cheap"
 identifier = "gcm.parametric"
 estimator = "gcm.fit.bayesian"
-lowering = "GcmClass"
+lowering = "GcmTemporalClass"
 
 [[route]]
 coordinate = "AnomalyAttribution:TemporalAdmg:explicit:Bayesian:full"
 identifier = "gcm.parametric"
 estimator = "gcm.fit.bayesian"
-lowering = "GcmClass"
+lowering = "GcmTemporalClass"
 
 [[route]]
 coordinate = "AnomalyAttribution:TemporalAdmg:accepted:Frequentist:none"
 identifier = "gcm.parametric"
 estimator = "gcm.fit"
-lowering = "GcmClass"
+lowering = "GcmTemporalClass"
 
 [[route]]
 coordinate = "ChangeAttribution:TemporalAdmg:accepted:Frequentist:none"
 identifier = "gcm.parametric"
 estimator = "gcm.fit"
-lowering = "GcmClass"
+lowering = "GcmTemporalClass"
 
 [[route]]
 coordinate = "AnomalyAttribution:TemporalAdmg:accepted:Frequentist:cheap"
 identifier = "gcm.parametric"
 estimator = "gcm.fit"
-lowering = "GcmClass"
+lowering = "GcmTemporalClass"
 
 [[route]]
 coordinate = "AnomalyAttribution:TemporalAdmg:accepted:Frequentist:full"
 identifier = "gcm.parametric"
 estimator = "gcm.fit"
-lowering = "GcmClass"
+lowering = "GcmTemporalClass"
 
 [[route]]
 coordinate = "AnomalyAttribution:TemporalAdmg:accepted:Bayesian:none"
 identifier = "gcm.parametric"
 estimator = "gcm.fit.bayesian"
-lowering = "GcmClass"
+lowering = "GcmTemporalClass"
 
 [[route]]
 coordinate = "ChangeAttribution:TemporalAdmg:accepted:Bayesian:none"
 identifier = "gcm.parametric"
 estimator = "gcm.attribution.bayesian"
-lowering = "GcmClass"
+lowering = "GcmTemporalClass"
 
 [[route]]
 coordinate = "AnomalyAttribution:TemporalAdmg:accepted:Bayesian:cheap"
 identifier = "gcm.parametric"
 estimator = "gcm.fit.bayesian"
-lowering = "GcmClass"
+lowering = "GcmTemporalClass"
 
 [[route]]
 coordinate = "AnomalyAttribution:TemporalAdmg:accepted:Bayesian:full"
 identifier = "gcm.parametric"
 estimator = "gcm.fit.bayesian"
-lowering = "GcmClass"
+lowering = "GcmTemporalClass"
 
 [[route]]
 coordinate = "AnomalyAttribution:Cpdag:explicit:Frequentist:none"

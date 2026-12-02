@@ -124,6 +124,14 @@ pub(super) fn classify_analysis_route(
     classify_route(data_modality(data), query)
 }
 
+/// The executor family that answers `query` on `modality`.
+///
+/// This names an executor; it does not decide whether a study has a route. A study on the
+/// support matrix runs the route cell its coordinate's recipe decides (`support::route_for_data`,
+/// through `Study::route_input_classified`), and its executor is reached only after the program
+/// lowered for that cell is in the plan. For a study off the matrix (graphless designs,
+/// structure search, fitted-model attribution and simulation, mechanism and unit change, panel
+/// and multi-environment data) this family, with the structure, is its route.
 #[allow(
     clippy::match_same_arms,
     reason = "one arm per (modality, query kind) pair so the routing table reads pair by pair"
@@ -169,9 +177,10 @@ pub(super) fn classify_route(modality: DataModality, query: &CausalQuery) -> Opt
         (DataModality::TemporalOrEvent, CausalQuery::ChangeAttribution(_)) => {
             AnalysisRoute::ChangeAttribution
         }
-        (DataModality::Tabular | DataModality::TemporalOrEvent, CausalQuery::MechanismChange(_)) => {
-            AnalysisRoute::MechanismChange
-        }
+        (
+            DataModality::Tabular | DataModality::TemporalOrEvent,
+            CausalQuery::MechanismChange(_),
+        ) => AnalysisRoute::MechanismChange,
         (DataModality::Tabular | DataModality::TemporalOrEvent, CausalQuery::UnitChange(_)) => {
             AnalysisRoute::UnitChange
         }
@@ -243,9 +252,7 @@ impl GcmSlot {
         use crate::result::ResultPayload;
         match self {
             Self::Counterfactual(value) => ResultPayload::Counterfactual(value),
-            Self::CounterfactualContrasts(value) => {
-                ResultPayload::CounterfactualContrasts(value)
-            }
+            Self::CounterfactualContrasts(value) => ResultPayload::CounterfactualContrasts(value),
             Self::Anomaly(value) => ResultPayload::Anomaly(value),
             Self::Change(value) => ResultPayload::ChangeAttribution(value),
             Self::Mechanism(value) => ResultPayload::MechanismChange(value),
@@ -261,17 +268,6 @@ pub(super) fn provenance_ids(
     op: impl Into<Arc<str>>,
 ) -> (Arc<str>, Arc<str>) {
     (artifact.into(), op.into())
-}
-
-pub(super) fn is_gcm_route(route: AnalysisRoute) -> bool {
-    matches!(
-        route,
-        AnalysisRoute::Counterfactual
-            | AnalysisRoute::Anomaly
-            | AnalysisRoute::ChangeAttribution
-            | AnalysisRoute::MechanismChange
-            | AnalysisRoute::UnitChange
-    )
 }
 
 /// Diagnostic code recording that a result reused the prepare-time identification.
@@ -447,4 +443,3 @@ impl<'a> IdentifiedExecuteFinish<'a> {
         self
     }
 }
-

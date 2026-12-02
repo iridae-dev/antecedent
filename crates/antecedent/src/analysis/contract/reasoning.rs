@@ -97,7 +97,7 @@ pub(crate) fn matrix_cell(study: &Study) -> Option<crate::support::SupportCell> 
         study.structure_source,
         &study.settings.inference,
         study.settings.refute,
-        matches!(study.data, DataInput::Temporal(_)),
+        matches!(study.data, DataInput::Temporal(_) | DataInput::Event(_)),
     )
 }
 
