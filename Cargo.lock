@@ -309,6 +309,7 @@ dependencies = [
  "antecedent-test-support",
  "blake3",
  "ciborium",
+ "libc",
  "memmap2",
  "serde",
  "serde_json",

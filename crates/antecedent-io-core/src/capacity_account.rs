@@ -1184,18 +1184,16 @@ mod tests {
     #[test]
     fn disk_spill_permissions_are_owner_only() {
         use std::os::unix::fs::PermissionsExt;
-        // Set the umask only in a child process; parallel tests keep their own
-        // process-wide creation policy. No unsafe umask manipulation is needed.
+        // Clear the umask only in a child process that runs this one test; parallel tests
+        // keep their own process-wide creation policy. The child is this test binary itself,
+        // started directly: a shell in between (`/bin/sh` on macOS is protected) would strip
+        // the `DYLD_*` variables the harness may need to load its libraries.
         if std::env::var_os("ANTECEDENT_SPILL_PRIVATE_MODE_CHILD").is_none() {
             let prefix = module_path!()
                 .split_once("::")
                 .map_or(String::new(), |(_, rest)| format!("{rest}::"));
             let test_name = format!("{prefix}disk_spill_permissions_are_owner_only");
-            let output = std::process::Command::new("sh")
-                .arg("-c")
-                .arg("umask 000; exec \"$@\"")
-                .arg("spill-permissions-test")
-                .arg(std::env::current_exe().unwrap())
+            let output = std::process::Command::new(std::env::current_exe().unwrap())
                 .arg("--exact")
                 .arg(&test_name)
                 .arg("--test-threads=1")
@@ -1214,6 +1212,13 @@ mod tests {
                 String::from_utf8_lossy(&output.stderr)
             );
             return;
+        }
+        // The most permissive creation mask: a file is private only if the code makes it so.
+        // SAFETY: `umask` only swaps the process file-mode creation mask; this child process
+        // runs this single test on one thread.
+        #[allow(unsafe_code, reason = "std has no umask; the child runs this one test alone")]
+        unsafe {
+            libc::umask(0);
         }
         let dir = TempDir::new("private-mode");
         std::fs::set_permissions(&dir.0, std::fs::Permissions::from_mode(0o700)).unwrap();
