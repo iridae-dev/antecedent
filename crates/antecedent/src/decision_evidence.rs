@@ -25,8 +25,11 @@ pub use antecedent_design::decision_evidence::*;
 pub use antecedent_estimate::randomized_joint::JointClusterContrast;
 
 use crate::analysis::joint_panel::compiled::Entry;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
-use antecedent_core::reason_details::decision_evidence::PUBLICATION_NOT_SUPPORTED;
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
+// The adaptive evidence module publishes through these.
+pub(crate) use crate::support::unit::{SupportKey, UnitId, begin_publication};
+pub(crate) use antecedent_core::reason_details::decision_evidence::PUBLICATION_NOT_SUPPORTED;
 
 const MARGIN_INTERVAL_UNIT: crate::support::UnitId =
     crate::support::UnitId::new("decision.experimental_margin.interval_candidates");
@@ -293,10 +296,11 @@ pub fn compile_and_evidence_from_joint_excursion(
     exposure: Exposure,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<CompiledExcursionEvidence, EvidenceRefusal> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("decision_evidence.excursion")),
-        PUBLICATION_NOT_SUPPORTED,
+    let (_, publication) = enter_family(
+        ctx,
+        ProgramCell::JointExcursionEvidence,
+        "compile_and_evidence_from_joint_excursion",
+        rendered_question("antecedent.decision_evidence.excursion.v1", &[design, &outcomes, &assigned, &evidence_id, &population_id, &regimes, &components, &exposure, &horizon]),
     )?;
     use crate::analysis::joint_panel::designs::PreparedNativeJointDesign;
     use antecedent_estimate::joint_design::{
@@ -482,10 +486,11 @@ pub fn compile_and_evidence_from_joint_static_regime(
     exposure: Exposure,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<CompiledRegimeEvidence, EvidenceRefusal> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("decision_evidence.static_regime")),
-        PUBLICATION_NOT_SUPPORTED,
+    let (_, publication) = enter_family(
+        ctx,
+        ProgramCell::JointStaticRegimeEvidence,
+        "compile_and_evidence_from_joint_static_regime",
+        rendered_question("antecedent.decision_evidence.static_regime.v1", &[design, &outcomes, &confounders, &evidence_id, &population_id, &regimes, &components, &exposure]),
     )?;
     publication.finish(compile_static_regime_with_inference(
         design,
@@ -519,10 +524,11 @@ pub fn compile_and_evidence_from_joint_static_regime_bootstrap(
     seed: u64,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<CompiledRegimeEvidence, EvidenceRefusal> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("decision_evidence.static_regime_bootstrap")),
-        PUBLICATION_NOT_SUPPORTED,
+    let (_, publication) = enter_family(
+        ctx,
+        ProgramCell::JointStaticRegimeBootstrapEvidence,
+        "compile_and_evidence_from_joint_static_regime_bootstrap",
+        rendered_question("antecedent.decision_evidence.static_regime_bootstrap.v1", &[design, &outcomes, &confounders, &evidence_id, &population_id, &regimes, &components, &exposure, &replicates, &seed]),
     )?;
     publication.finish(compile_static_regime_with_inference(
         design,
@@ -913,10 +919,11 @@ pub fn compile_and_evidence_from_matched_pairs(
     exposure: Exposure,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<CompiledExperimentalEvidence, EvidenceRefusal> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("decision_evidence.matched_pairs")),
-        PUBLICATION_NOT_SUPPORTED,
+    let (_, publication) = enter_family(
+        ctx,
+        ProgramCell::MatchedPairEvidence,
+        "compile_and_evidence_from_matched_pairs",
+        rendered_question("antecedent.decision_evidence.matched_pairs.v1", &[design, &outcomes, &assigned, &evidence_id, &population_id, &regimes, &components, &exposure, &horizon]),
     )?;
     use antecedent_estimate::joint_design::experiment::ExperimentalDesign;
     let n = design.design.cluster_ids.len();
@@ -975,10 +982,11 @@ pub fn compile_and_evidence_from_joint_switchback(
     exposure: Exposure,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<CompiledExperimentalEvidence, EvidenceRefusal> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("decision_evidence.switchback")),
-        PUBLICATION_NOT_SUPPORTED,
+    let (_, publication) = enter_family(
+        ctx,
+        ProgramCell::SwitchbackEvidence,
+        "compile_and_evidence_from_joint_switchback",
+        rendered_question("antecedent.decision_evidence.switchback.v1", &[design, &outcomes, &assigned, &evidence_id, &population_id, &regimes, &components, &exposure, &horizon]),
     )?;
     use antecedent_estimate::joint_design::experiment::ExperimentalDesign;
     let n = design.design.sequence_ids.len();
@@ -1144,10 +1152,11 @@ pub fn compile_and_evidence_from_cluster(
     evidence_id: &str,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<CompiledClusterEvidence, EvidenceRefusal> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("decision_evidence.cluster")),
-        PUBLICATION_NOT_SUPPORTED,
+    let (_, publication) = enter_family(
+        ctx,
+        ProgramCell::ClusterEvidence,
+        "compile_and_evidence_from_cluster",
+        rendered_question("antecedent.decision_evidence.cluster.v1", &[&recipe, &evidence_id]),
     )?;
     use crate::analysis::joint_panel::designs::PreparedNativeJointDesign;
     use antecedent_estimate::joint_design::compiled::{JointDesignInference, JointDesignRecipe};

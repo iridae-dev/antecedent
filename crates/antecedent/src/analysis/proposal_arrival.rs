@@ -32,17 +32,23 @@ use antecedent_io::{IoError, admg_from_wire};
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeSet, sync::Arc};
 
-use crate::support::unit::{SupportKey, UnitId, UnitPublication, begin_publication};
+use crate::analysis::supplied_terminal::{FamilyPublication, enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
 
 fn arrival_publication(
     ctx: &ExecutionContext,
     entry: &'static str,
-) -> Result<UnitPublication, IoError> {
-    begin_publication(Some(ctx), &SupportKey::Unit(UnitId::new("design.proposal_arrival")), entry)
-        .map_err(|refusal| IoError::Refused {
-            code: refusal.code(),
-            message: refusal.message().into(),
-        })
+    request: &ArrivalRequest,
+    limits: ArrivalLimits,
+) -> Result<FamilyPublication, IoError> {
+    enter_family(
+        ctx,
+        ProgramCell::ProposalArrival,
+        entry,
+        rendered_question("antecedent.design.proposal_arrival.v1", &[request, &limits]),
+    )
+    .map(|(_, publication)| publication)
+    .map_err(|refusal| IoError::Refused { code: refusal.code(), message: refusal.message().into() })
 }
 
 /// Maximum self-contained input/result body under [`ArrivalLimits::default`], checked before
@@ -460,8 +466,12 @@ pub fn execute_with_limits(
     ctx: &ExecutionContext,
     limits: ArrivalLimits,
 ) -> Result<ArrivalPoint, IoError> {
-    let publication =
-        arrival_publication(ctx, "antecedent.analysis.proposal_arrival.execute_with_limits")?;
+    let publication = arrival_publication(
+        ctx,
+        "antecedent.analysis.proposal_arrival.execute_with_limits",
+        r,
+        limits,
+    )?;
     publication.finish(evaluate_arrival(r, ctx, limits))
 }
 
@@ -584,6 +594,8 @@ impl ArrivalArtifact {
         let publication = arrival_publication(
             ctx,
             "antecedent.analysis.proposal_arrival.ArrivalArtifact.produce_with_limits",
+            &request,
+            limits,
         )?;
         let result = evaluate_arrival(&request, ctx, limits)?;
         let mut artifact = Self { version: 1, request, result, identity: String::new() };

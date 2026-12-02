@@ -95,10 +95,11 @@ impl NonlinearMediation {
         request: &NonlinearMediationRequestWire,
         ctx: &ExecutionContext,
     ) -> Result<Self, NonlinearMediationArtifactError> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("estimate.nonlinear_mediation")),
+        let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            crate::planner::lowered::ProgramCell::NonlinearMediationEstimate,
             "NonlinearMediation::estimate_with",
+            crate::analysis::supplied_terminal::rendered_question("antecedent.estimate.nonlinear_mediation.v1", &[request]),
         )
         .map_err(|error| {
             NonlinearMediationArtifactError::refused(

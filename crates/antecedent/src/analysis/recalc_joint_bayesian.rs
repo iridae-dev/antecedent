@@ -4,7 +4,6 @@
 use super::recalc_bayesian::{BayesianLaw, PosteriorSummarySpec};
 use super::recalc_common::{Fields, literal};
 use super::recalc_receipt::{DecisionValue, RecalcReceipt, UtilitySpec};
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_core::{TransportQuery, recalc::RecalcPlan};
 use antecedent_estimate::joint_bayesian_transport::{
     DataIdentity, GaussianPrior, JointTransportFit, JointTransportModel, JointTransportOptions,
@@ -380,10 +379,11 @@ pub fn execute_joint_bayesian_with_receipt(
     use antecedent_identify::execution_counts::count_checked_identifications;
     use antecedent_prob::fit_counts::count_bayesian_work;
     use std::sync::Arc;
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("recalculation.joint_bayesian_candidate")),
+    let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
+        crate::planner::lowered::ProgramCell::JointBayesianRecalculation,
         "antecedent.execute_joint_bayesian_with_receipt",
+        crate::analysis::supplied_terminal::rendered_question("antecedent.recalculation.joint_bayesian.v1", &[request]),
     )
     .map_err(crate::CausalError::from)?;
     request.validate(ctx)?;

@@ -776,6 +776,93 @@ macro_rules! program_families {
             RepairBoundDesignRanking => Planning, unit "design.repair_bound_ranking";
             /// The verdict of an arrival checked against a proposal receipt.
             ProposalReceiptArrival => Planning, unit "design.proposal_receipt";
+            // Entries of the facade that publish a result from declared inputs: transport and
+            // scenario evaluation, retained sensitivity ranges, measurement models, smoothed dose
+            // responses and decision evidence.
+            /// The report of every compiled completion of a CPDAG under a transport question.
+            CpdagCompletionEstimate => Structural, unit "transport.cpdag_completion";
+            /// The joint sampling covariance of declared scenario estimates over one shared row table.
+            DeclaredScenarioCovariance => Structural, unit "transport.shared_scenario_covariance";
+            /// The selection differences behind a finite scenario set report.
+            ScenarioInvarianceReport => Structural, unit "transport.scenario_invariance";
+            /// The report of every compiled scenario of a finite scenario set.
+            ScenarioEnvelopeEstimate => Structural, unit "transport.finite_scenario_envelope";
+            /// The history-aware functional of a two-step temporal transport sequence.
+            TwoStepTemporalEstimate => Structural, unit "transport.two_step_temporal";
+            /// A query of a fitted transported mechanism composition, sealed as an artifact.
+            FittedMechanismQuery => Structural, unit "transport.fitted_mechanism_query";
+            /// The transport estimate across the members of a discovered static class.
+            DiscoveredStaticTransportEstimate => DesignBased, unit "transport.discovered_static_estimate";
+            /// The transport envelope across the members of a discovered temporal class.
+            DiscoveredTemporalClassEnvelope => Temporal, unit "transport.cpdag_class_envelope";
+            /// The transport estimate across the members of a discovered temporal class.
+            DiscoveredTemporalTransportEstimate => Temporal, unit "transport.discovered_temporal_estimate";
+            /// The declared-grid quantile effect of a randomized assignment.
+            RandomizedQuantileGrid => DesignBased, unit "estimate.randomized_quantile";
+            /// The discrepancy diagnostic between two declared mechanisms.
+            MechanismDiscrepancyDiagnostic => PropagationChain, unit "sensitivity.mechanism_discrepancy";
+            /// The augmented inverse-probability estimate of a multi-level treatment.
+            GeneralizedPropensityAipw => DesignBased, unit "estimate.generalized_propensity_aipw";
+            /// The nonlinear mediation effects of a declared request.
+            NonlinearMediationEstimate => Structural, unit "estimate.nonlinear_mediation";
+            /// The checked transport formula on delivered proposal arrival counts.
+            ProposalArrival => DesignBased, unit "design.proposal_arrival";
+            /// A staged recalculation of a joint Bayesian candidate.
+            JointBayesianRecalculation => PropagationChain, unit "recalculation.joint_bayesian_candidate";
+            /// The effect estimated on the analysis part of a seeded split.
+            SplitEffectEstimate => DesignBased, unit "discovery.sample_split_effect";
+            /// The frequency table of structures over resampled discoveries.
+            StructureStabilityFrequencies => Discovery, unit "discovery.structure_posterior";
+            /// The estimate corrected for classical continuous measurement error.
+            ClassicalMeasurementError => PropagationChain, unit "measurement.classical_continuous_error";
+            /// The estimate corrected with repeated measurements.
+            RepeatedMeasurementError => PropagationChain, unit "measurement.repeated_measurements";
+            /// The estimate corrected for binary misclassification.
+            BinaryMisclassification => PropagationChain, unit "measurement.binary_misclassification";
+            /// The estimate over a probabilistic categorical measurement.
+            ProbabilisticCategoricalMeasurement => PropagationChain, unit "measurement.probabilistic_categorical";
+            /// The estimate over an externally supplied latent posterior.
+            ExternalLatentPosteriorMeasurement => PropagationChain, unit "measurement.external_latent_posterior";
+            /// The E-value range over the retained coordinates.
+            RetainedEValueRange => PropagationChain, unit "sensitivity.retained_evalue";
+            /// The omitted-variable bias range over the retained coordinates.
+            RetainedOmittedVariableBiasRange => PropagationChain, unit "sensitivity.retained_omitted_variable_bias";
+            /// The mediation correlation range over the retained coordinates.
+            RetainedMediationCorrelationRange => PropagationChain, unit "sensitivity.retained_mediation_correlation";
+            /// The mediation path bias range over the retained coordinates.
+            RetainedMediationPathBiasRange => PropagationChain, unit "sensitivity.retained_mediation_path_ovb";
+            /// The mediation component E-value range over the retained coordinates.
+            RetainedMediationComponentEValueRange => PropagationChain, unit "sensitivity.retained_mediation_component_evalue";
+            /// The mediation component bias range over the retained coordinates.
+            RetainedMediationComponentBiasRange => PropagationChain, unit "sensitivity.retained_mediation_component_ovb";
+            /// The smoothed dose response under serial dependence and sampling weights.
+            SmoothedDoseSerialWeighted => DesignBased, unit "transport.smoothed_dose_response.serial_weighted";
+            /// The smoothed dose response under serial dependence.
+            SmoothedDoseSerial => DesignBased, unit "transport.smoothed_dose_response.serial";
+            /// The smoothed dose response over clusters under sampling weights.
+            SmoothedDoseClusteredWeighted => DesignBased, unit "transport.smoothed_dose_response.clustered_weighted";
+            /// The smoothed dose response over clusters.
+            SmoothedDoseClustered => DesignBased, unit "transport.smoothed_dose_response.clustered";
+            /// The smoothed dose response under sampling weights.
+            SmoothedDoseWeighted => DesignBased, unit "transport.smoothed_dose_response.weighted";
+            /// The smoothed dose response over independent rows.
+            SmoothedDoseResponse => DesignBased, unit "transport.smoothed_dose_response";
+            /// The combination of two z-transport factors with independent components.
+            ZTransportIndependentComponents => Structural, unit "transport.z_transport.independent_components";
+            /// The combination of two z-transport factors that factorize under the intervention.
+            ZTransportFactorizedComponents => Structural, unit "transport.z_transport.intervention_factorized_components";
+            /// The compiled joint excursion design and its decision evidence.
+            JointExcursionEvidence => DesignBased, unit "decision_evidence.excursion";
+            /// The compiled joint static regime design and its decision evidence.
+            JointStaticRegimeEvidence => DesignBased, unit "decision_evidence.static_regime";
+            /// The compiled joint static regime design with bootstrap inference and its decision evidence.
+            JointStaticRegimeBootstrapEvidence => DesignBased, unit "decision_evidence.static_regime_bootstrap";
+            /// The compiled matched-pair design and its decision evidence.
+            MatchedPairEvidence => DesignBased, unit "decision_evidence.matched_pairs";
+            /// The compiled joint switchback design and its decision evidence.
+            SwitchbackEvidence => DesignBased, unit "decision_evidence.switchback";
+            /// The compiled complete-cluster design and its decision evidence.
+            ClusterEvidence => DesignBased, unit "decision_evidence.cluster";
         }
     };
 }

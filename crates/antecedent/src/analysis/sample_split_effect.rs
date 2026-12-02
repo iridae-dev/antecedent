@@ -78,12 +78,14 @@ pub fn estimate_effect_on_split(
     split_seed: u64,
     ctx: &ExecutionContext,
 ) -> Result<SplitEffect, IoError> {
-    let publication = crate::support::unit::begin_publication(
-        Some(ctx),
-        &crate::support::unit::SupportKey::Unit(crate::support::UnitId::new(
-            "discovery.sample_split_effect",
-        )),
+    let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
+        crate::planner::lowered::ProgramCell::SplitEffectEstimate,
         "estimate_effect_on_split",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.discovery.sample_split_effect.v1",
+            &[&data.storage().content_digest(), &treatment, &outcome, &split_seed],
+        ),
     )
     .map_err(|error| super::kernel_programs::io_refusal(&error))?;
     let roles = table_roles(data, treatment, outcome)?;

@@ -277,12 +277,11 @@ impl MultiLevelTreatment {
         request: &MultiLevelTreatmentRequest,
         ctx: &ExecutionContext,
     ) -> Result<MultiLevelReportWire, CausalError> {
-        use crate::support::unit::{SupportKey, UnitId, begin_publication};
-
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("estimate.generalized_propensity_aipw")),
+        let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            crate::planner::lowered::ProgramCell::GeneralizedPropensityAipw,
             "MultiLevelTreatment::evaluate",
+            crate::analysis::supplied_terminal::rendered_question("antecedent.estimate.generalized_propensity_aipw.v1", &[request]),
         )?;
         let report = Self::evaluate_retained(request, ctx)?;
         if report.interval.is_some() {

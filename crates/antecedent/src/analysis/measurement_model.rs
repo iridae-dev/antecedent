@@ -68,7 +68,6 @@
 
 use std::fmt::Write as _;
 
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_contract::measurement::{
     LatentPosteriorTrust, MeasurementOperation, MeasurementRequest, check_latent_posterior,
     check_measurement_request, route_card,
@@ -702,34 +701,33 @@ impl PreparedMeasurementModel {
         entry: &'static str,
     ) -> Result<MeasurementEstimate, MeasurementModelRefusal> {
         let input = &self.input;
-        let publication = match input {
-            MeasurementInput::ClassicalLinear { .. } => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("measurement.classical_continuous_error")),
-                entry,
-            ),
-            MeasurementInput::RepeatedLinear { .. } => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("measurement.repeated_measurements")),
-                entry,
-            ),
+        let cell = match input {
+            MeasurementInput::ClassicalLinear { .. } => {
+                crate::planner::lowered::ProgramCell::ClassicalMeasurementError
+            }
+            MeasurementInput::RepeatedLinear { .. } => {
+                crate::planner::lowered::ProgramCell::RepeatedMeasurementError
+            }
             MeasurementInput::BinaryPrevalence { .. }
-            | MeasurementInput::BinaryRiskDifference { .. } => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("measurement.binary_misclassification")),
-                entry,
+            | MeasurementInput::BinaryRiskDifference { .. } => {
+                crate::planner::lowered::ProgramCell::BinaryMisclassification
+            }
+            MeasurementInput::Categorical { .. } => {
+                crate::planner::lowered::ProgramCell::ProbabilisticCategoricalMeasurement
+            }
+            MeasurementInput::LatentPosterior { .. } => {
+                crate::planner::lowered::ProgramCell::ExternalLatentPosteriorMeasurement
+            }
+        };
+        let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            cell,
+            entry,
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.measurement.model_estimate.v1",
+                &[input],
             ),
-            MeasurementInput::Categorical { .. } => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("measurement.probabilistic_categorical")),
-                entry,
-            ),
-            MeasurementInput::LatentPosterior { .. } => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("measurement.external_latent_posterior")),
-                entry,
-            ),
-        }
+        )
         .map_err(MeasurementModelRefusal::from_support)?;
         publication.finish(self.evaluate_retained(ctx))
     }

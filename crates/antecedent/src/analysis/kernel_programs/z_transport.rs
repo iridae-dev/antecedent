@@ -274,13 +274,18 @@ impl CompiledZTransport {
             EXACT.cell.plan_route().as_str(),
         )
         .map_err(|refusal| io_refusal(&refusal))?;
-        let unit = crate::support::UnitId::new("transport.z_transport.independent_components");
-        let publication = crate::support::unit::begin_publication(
-            Some(ctx),
-            &crate::support::unit::SupportKey::Unit(unit),
+        let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            crate::planner::lowered::ProgramCell::ZTransportIndependentComponents,
             antecedent_core::reason_details::z_transport_composition::INDEPENDENT_COMPONENTS,
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.transport.z_transport_independent_components.v1",
+                &[&left, &right, &max_atoms],
+            ),
         )
         .map_err(|refusal| io_refusal(&refusal))?;
+        let route = crate::planner::lowered::ProgramCell::ZTransportIndependentComponents.plan_route();
+        let unit = crate::support::UnitId::new(route.unit().unwrap_or(route.as_str()));
         publication.finish(
             PreparedZTransport::combine_independent_components(left, right, max_atoms, ctx)
                 .map(|result| result.with_composition_unit(unit)),
@@ -315,14 +320,18 @@ impl CompiledZTransport {
             EXACT.cell.plan_route().as_str(),
         )
         .map_err(|refusal| io_refusal(&refusal))?;
-        let unit =
-            crate::support::UnitId::new("transport.z_transport.intervention_factorized_components");
-        let publication = crate::support::unit::begin_publication(
-            Some(ctx),
-            &crate::support::unit::SupportKey::Unit(unit),
+        let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            crate::planner::lowered::ProgramCell::ZTransportFactorizedComponents,
             antecedent_core::reason_details::z_transport_composition::INTERVENTION_FACTORIZED_COMPONENTS,
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.transport.z_transport_intervention_factorized_components.v1",
+                &[&left, &right, &max_atoms],
+            ),
         )
         .map_err(|refusal| io_refusal(&refusal))?;
+        let route = crate::planner::lowered::ProgramCell::ZTransportFactorizedComponents.plan_route();
+        let unit = crate::support::UnitId::new(route.unit().unwrap_or(route.as_str()));
         publication.finish(
             PreparedZTransport::combine_factorized_components(left, right, max_atoms, ctx)
                 .map(|result| result.with_composition_unit(unit)),

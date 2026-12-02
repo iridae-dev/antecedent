@@ -12,7 +12,8 @@
 //! scenario on the same shared budget and reported in the same envelope.
 use super::StudyBuilder;
 use super::transport_common::{EvidenceSearch, estimate_err};
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
 use antecedent_core::{EvidenceCatalog, ExecutionContext, SearchLimits};
 use antecedent_estimate::StatisticalTransportInput;
 use antecedent_estimate::transport_scenarios::{
@@ -174,10 +175,11 @@ impl StudyBuilder {
         ctx: &ExecutionContext,
     ) -> Result<antecedent_estimate::scenario_invariance_report::ScenarioSetInvarianceReport, IoError>
     {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("transport.scenario_invariance")),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::ScenarioInvarianceReport,
             "StudyBuilder::scenario_invariance",
+            rendered_question("antecedent.transport.scenario_invariance.v1", &[prepared, report]),
         )
         .map_err(antecedent_estimate::EstimationError::from)?;
         publication.finish(prepared.invariance_report(report).map_err(estimate_err))
@@ -190,10 +192,11 @@ impl PreparedTransportScenarios {
     /// # Errors
     /// A numerical failure or cancellation.
     pub fn estimate(&self, ctx: &ExecutionContext) -> Result<ScenarioSetReport, IoError> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("transport.finite_scenario_envelope")),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::ScenarioEnvelopeEstimate,
             "PreparedTransportScenarios::estimate",
+            rendered_question("antecedent.transport.scenario_envelope.v1", &[self]),
         )
         .map_err(antecedent_estimate::EstimationError::from)?;
         publication.finish(self.evaluate_retained(ctx))

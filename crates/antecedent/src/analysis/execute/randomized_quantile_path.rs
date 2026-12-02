@@ -16,7 +16,6 @@ use super::{
     IdentifierId, Instant, OverlapPolicy, PhysicalExecutionPlan, Strategy, Study, StudyResult,
     TabularData, elapsed_ns, require_identified,
 };
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_estimate::EstimationError;
 use antecedent_estimate::randomized_quantile::{
     RandomizedQuantileEffect, randomized_quantile_effect, randomized_quantile_effect_on_grid,
@@ -144,10 +143,14 @@ pub fn published_randomized_quantile_on_grid(
     tau: f64,
     ctx: &ExecutionContext,
 ) -> Result<RandomizedQuantileEffect, CausalError> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("estimate.randomized_quantile")),
+    let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
+        crate::planner::lowered::ProgramCell::RandomizedQuantileGrid,
         "randomized_quantile_effect_on_grid",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.estimate.randomized_quantile.v1",
+            &[&outcome, &treated, &thresholds, &tau],
+        ),
     )
     .map_err(|error| refuse(error.code(), error.detail, &error.to_string()))?;
     publication.finish(

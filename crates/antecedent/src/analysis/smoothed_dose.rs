@@ -15,7 +15,9 @@
 //! for that stated reason.
 use super::StudyBuilder;
 use super::transport_common::{err, estimate_err};
-use crate::support::unit::{SupportKey, UnitId, UnitRef, begin_publication};
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_core::{ExecutionContext, SmoothedDoseTransportQuery};
 use antecedent_estimate::{
     EstimatorMenu, SmoothedDoseEstimate, SmoothedDoseInput, SmoothedDoseOptions,
@@ -322,44 +324,23 @@ impl PreparedSmoothedDose {
             self.input.cluster.is_some(),
             self.input.sampling_weights.is_some(),
         );
-        let publication = match design {
-            (true, _, true) => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("transport.smoothed_dose_response.serial_weighted")),
-                entry,
-            ),
-            (true, _, false) => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("transport.smoothed_dose_response.serial")),
-                entry,
-            ),
-            (false, true, true) => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new(
-                    "transport.smoothed_dose_response.clustered_weighted",
-                )),
-                entry,
-            ),
-            (false, true, false) => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("transport.smoothed_dose_response.clustered")),
-                entry,
-            ),
-            (false, false, true) => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("transport.smoothed_dose_response.weighted")),
-                entry,
-            ),
-            (false, false, false) => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("transport.smoothed_dose_response")),
-                entry,
-            ),
-        }
-        .map_err(antecedent_estimate::EstimationError::from)?;
-        let UnitRef::Capability(unit) = publication.decision().unit else {
-            unreachable!("the smoothed-dose route admits a capability unit");
+        let cell = match design {
+            (true, _, true) => ProgramCell::SmoothedDoseSerialWeighted,
+            (true, _, false) => ProgramCell::SmoothedDoseSerial,
+            (false, true, true) => ProgramCell::SmoothedDoseClusteredWeighted,
+            (false, true, false) => ProgramCell::SmoothedDoseClustered,
+            (false, false, true) => ProgramCell::SmoothedDoseWeighted,
+            (false, false, false) => ProgramCell::SmoothedDoseResponse,
         };
+        let (_, publication) = enter_family(
+            ctx,
+            cell,
+            entry,
+            rendered_question("antecedent.transport.smoothed_dose_response.v1", &[&self.input]),
+        )
+        .map_err(antecedent_estimate::EstimationError::from)?;
+        let route = cell.plan_route();
+        let unit = UnitId::new(route.unit().unwrap_or(route.as_str()));
         let (result, method) = evaluate(unit)?;
         if let Some(method) = method {
             publication.returned_interval(method);

@@ -48,7 +48,8 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
 use antecedent_core::{
     CanonicalWriter, DependenceGroup, DistributionAvailability, Environment, EvidenceCatalog,
     EvidenceKind, EvidenceRegime, ExecutionContext, RegimeBinding, RegimeId, RegimeKind,
@@ -1350,10 +1351,25 @@ pub fn estimate_discovered_transport(
     evidence: &TransportEvidence<'_>,
     ctx: &ExecutionContext,
 ) -> Result<DiscoveredTransportEstimate, DiscoveredTransportError> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("transport.discovered_static_estimate")),
+    let (_, publication) = enter_family(
+        ctx,
+        ProgramCell::DiscoveredStaticTransportEstimate,
         "estimate_discovered_transport",
+        rendered_question(
+            "antecedent.transport.discovered_static_estimate.v1",
+            &[
+                report,
+                query,
+                &evidence.source.storage().content_digest(),
+                &evidence.target.storage().content_digest(),
+                &evidence.target_sampling,
+                &evidence.rows_independent,
+                &evidence.bootstrap_replicates,
+                &evidence.block_length,
+                &evidence.limits,
+                &evidence.sid_limits,
+            ],
+        ),
     )
     .map_err(super::discovered_transport::discovered_support_refusal)?;
     let estimate =
