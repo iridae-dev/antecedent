@@ -6,10 +6,11 @@ use std::collections::HashMap;
 use std::str::FromStr;
 use std::sync::OnceLock;
 
-use antecedent_core::{AssumptionRecord, IdentificationStatus};
+use antecedent_core::{AssumptionRecord, CausalQueryKind, IdentificationStatus};
 use antecedent_expr::{EstimandMethod, IdentifiedEstimand};
 use antecedent_identify::{EstimandSelectionError, IdentificationResult};
 
+use super::InferenceTarget;
 use crate::error::CausalError;
 
 /// Wire names in [`IdentifierId::ALL`] order, derived from [`IdentifierId::as_str`].
@@ -678,7 +679,73 @@ pub(super) struct EstimatorData {
     pub(super) provenance: (&'static str, &'static str),
     /// Identifiers [`validate_static_pair`] accepts with this estimator.
     compatible: &'static [IdentifierId],
+    /// How the estimator composes with a declared missing-data policy.
+    missing: MissingCompatibility,
 }
+
+/// How an estimator composes with a declared missing-data policy.
+///
+/// Every estimator fits the rows its route's selection policy keeps: the route family's
+/// policies (`error`, `complete_case`, inverse-probability weighting, the panel restrictions)
+/// select or weight rows before the fit, whichever estimator runs. Multiple imputation is
+/// different: it runs the estimator on every completed table and pools the fits, which is
+/// defined only for an estimator whose fit is a point and a variance (Rubin's rules) or
+/// posterior draws (stacking) under the inference mode the study runs.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum MissingCompatibility {
+    /// Runs on the rows the route's selection policy keeps; its fits are not pooled across
+    /// imputations.
+    RowSelection,
+    /// Also pooled across the data multiple imputation completes.
+    Pooled(ImputationPooling),
+}
+
+/// Where and how an estimator's fits are pooled under multiple imputation.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct ImputationPooling {
+    /// The completed data the estimator runs on.
+    pub(crate) data: ImputedData,
+    /// The inference modes whose fits are pooled.
+    pub(crate) inference: InferenceTarget,
+    /// Query kinds outside the estimator's declared target on which a route reports this
+    /// estimator's fit, and so pools it.
+    pub(crate) reported_on: &'static [CausalQueryKind],
+}
+
+/// The data multiple imputation completes for an estimator.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum ImputedData {
+    /// Missing cells of a row table, drawn by the tabular imputation model.
+    Rows,
+    /// Missing time points of a single series, drawn by the lagged imputation model.
+    Series,
+}
+
+const ROW_SELECTION: MissingCompatibility = MissingCompatibility::RowSelection;
+
+const fn pooled_rows(inference: InferenceTarget) -> MissingCompatibility {
+    MissingCompatibility::Pooled(ImputationPooling {
+        data: ImputedData::Rows,
+        inference,
+        reported_on: &[],
+    })
+}
+
+const fn pooled_series(inference: InferenceTarget) -> MissingCompatibility {
+    MissingCompatibility::Pooled(ImputationPooling {
+        data: ImputedData::Series,
+        inference,
+        reported_on: &[],
+    })
+}
+
+/// AIPW pools its frequentist fit on the average effect it targets, and on a conditional
+/// effect whose route fits AIPW scores and reports `aipw`.
+const AIPW_POOLING: MissingCompatibility = MissingCompatibility::Pooled(ImputationPooling {
+    data: ImputedData::Rows,
+    inference: InferenceTarget::Frequentist,
+    reported_on: &[CausalQueryKind::ConditionalEffect],
+});
 
 const ADJUSTMENT: &[IdentifierId] = &[
     IdentifierId::BackdoorAdjustment,
@@ -707,6 +774,7 @@ const NONE: &[IdentifierId] = &[];
 pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
     match id {
         EstimatorId::LinearAdjustmentAte => EstimatorData {
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: ADJUSTMENT,
             name: "linear.adjustment.ate",
             parallel_task_dimension: "bootstrap.replicate",
@@ -714,6 +782,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.linear_adjustment", "estimate.linear_adjustment_ate"),
         },
         EstimatorId::PropensityWeighting => EstimatorData {
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: ADJUSTMENT,
             name: "propensity.weighting",
             parallel_task_dimension: "bootstrap.replicate",
@@ -721,6 +790,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.propensity", "estimate.propensity_weighting"),
         },
         EstimatorId::PropensityMatching => EstimatorData {
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: ADJUSTMENT,
             name: "propensity.matching",
             parallel_task_dimension: "bootstrap.replicate",
@@ -728,6 +798,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.propensity", "estimate.propensity_matching"),
         },
         EstimatorId::PropensityStratification => EstimatorData {
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: ADJUSTMENT,
             name: "propensity.stratification",
             parallel_task_dimension: "bootstrap.replicate",
@@ -735,6 +806,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.propensity", "estimate.propensity_stratification"),
         },
         EstimatorId::DistanceMatching => EstimatorData {
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: ADJUSTMENT,
             name: "distance.matching",
             parallel_task_dimension: "bootstrap.replicate",
@@ -742,6 +814,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.matching", "estimate.distance_matching"),
         },
         EstimatorId::Aipw => EstimatorData {
+            missing: AIPW_POOLING,
             compatible: ADJUSTMENT,
             name: "aipw",
             parallel_task_dimension: "bootstrap.replicate",
@@ -749,6 +822,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.aipw"),
         },
         EstimatorId::GlmAdjustment => EstimatorData {
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: ADJUSTMENT,
             name: "glm.adjustment",
             parallel_task_dimension: "bootstrap.replicate",
@@ -756,6 +830,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.glm_adjustment", "estimate.glm_adjustment_ate"),
         },
         EstimatorId::FrontDoorTwoStage => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: FRONTDOOR_AND_AUTO,
             name: "frontdoor.linear_two_stage",
             parallel_task_dimension: "bootstrap.replicate",
@@ -763,6 +838,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.frontdoor", "estimate.frontdoor_two_stage"),
         },
         EstimatorId::FrontDoorFunctional => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: FRONTDOOR_AND_AUTO,
             name: "frontdoor.functional",
             parallel_task_dimension: "bootstrap.replicate",
@@ -770,6 +846,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.frontdoor_functional"),
         },
         EstimatorId::IvWald => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: IV_AND_AUTO,
             name: "iv.wald",
             parallel_task_dimension: "bootstrap.replicate",
@@ -777,6 +854,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.iv", "estimate.wald_iv"),
         },
         EstimatorId::Iv2Sls => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: IV_AND_AUTO,
             name: "iv.2sls",
             parallel_task_dimension: "bootstrap.replicate",
@@ -784,6 +862,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.iv", "estimate.two_stage_least_squares"),
         },
         EstimatorId::BayesianIvJointLinear => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: IV_AND_AUTO,
             name: "iv.bayesian_joint_linear",
             parallel_task_dimension: "analysis",
@@ -791,6 +870,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.bayesian_iv", "estimate.bayesian_iv_joint_fixed_loading"),
         },
         EstimatorId::RdSharp => EstimatorData {
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: RD,
             name: "rd.sharp",
             parallel_task_dimension: "bootstrap.replicate",
@@ -798,6 +878,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.rd", "estimate.rd_sharp"),
         },
         EstimatorId::BayesianRdLocalLinear => EstimatorData {
+            missing: pooled_rows(InferenceTarget::Bayesian),
             compatible: RD_AND_AUTO,
             name: "rd.bayesian_local_linear",
             parallel_task_dimension: "analysis",
@@ -805,6 +886,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.bayesian_rd", "estimate.bayesian_rd_local_linear"),
         },
         EstimatorId::BayesianConditional => EstimatorData {
+            missing: pooled_rows(InferenceTarget::Bayesian),
             compatible: ADJUSTMENT,
             name: "conditional.bayesian",
             parallel_task_dimension: "analysis",
@@ -812,6 +894,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_conditional"),
         },
         EstimatorId::BayesianGcomp => EstimatorData {
+            missing: pooled_rows(InferenceTarget::Bayesian),
             compatible: ADJUSTMENT,
             name: "bayesian.gcomp",
             parallel_task_dimension: "analysis",
@@ -819,6 +902,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_gcomp"),
         },
         EstimatorId::BayesianBasisGcomp => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: ADJUSTMENT,
             name: "bayesian.basis.gcomp",
             parallel_task_dimension: "analysis",
@@ -826,6 +910,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_basis_gcomp"),
         },
         EstimatorId::BayesianRobustAte => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: BACKDOOR_AND_AUTO,
             name: "bayesian.robust_ate",
             parallel_task_dimension: "bootstrap.draw",
@@ -833,6 +918,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_robust_ate"),
         },
         EstimatorId::TemporalSequentialGcomp => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "temporal.sequential.gcomp",
             parallel_task_dimension: "mechanism",
@@ -840,6 +926,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.temporal_sequential"),
         },
         EstimatorId::TemporalLinearAdjustment => EstimatorData {
+            missing: pooled_series(InferenceTarget::Frequentist),
             compatible: NONE,
             name: "temporal.linear.adjustment",
             parallel_task_dimension: "bootstrap.replicate",
@@ -847,6 +934,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.temporal_linear", "estimate.temporal_linear_adjustment"),
         },
         EstimatorId::BayesianTemporalGcomp => EstimatorData {
+            missing: pooled_series(InferenceTarget::Bayesian),
             compatible: NONE,
             name: "bayesian.temporal.gcomp",
             parallel_task_dimension: "analysis",
@@ -854,6 +942,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.bayesian_temporal_gcomp", "estimate.bayesian.temporal.gcomp"),
         },
         EstimatorId::TemporalGlmLinkContrast => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "temporal.glm_link_contrast",
             parallel_task_dimension: "analysis",
@@ -864,6 +953,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::TemporalLaggedInstrument => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "temporal.lagged_instrument",
             parallel_task_dimension: "analysis",
@@ -874,6 +964,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::BayesianTemporalLaggedInstrument => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "bayesian.temporal.lagged_instrument",
             parallel_task_dimension: "analysis",
@@ -884,6 +975,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::BayesianTemporalGlmLinkContrast => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "bayesian.temporal.glm_link_contrast",
             parallel_task_dimension: "analysis",
@@ -894,6 +986,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::BayesianTemporalWhiteInnovation => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "bayesian.temporal.white_innovation_linear",
             parallel_task_dimension: "analysis",
@@ -904,6 +997,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::FunctionalDistribution => EstimatorData {
+            missing: pooled_rows(InferenceTarget::Both),
             compatible: NONE,
             name: "functional.distribution",
             parallel_task_dimension: "bootstrap.replicate",
@@ -911,6 +1005,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.functional_distribution"),
         },
         EstimatorId::StaticMediationLinear => EstimatorData {
+            missing: pooled_rows(InferenceTarget::Both),
             compatible: NONE,
             name: "mediation.linear",
             parallel_task_dimension: "bootstrap.replicate",
@@ -918,6 +1013,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.mediation.linear"),
         },
         EstimatorId::FunctionalEffect => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: GENERAL_ID,
             name: "functional.effect",
             parallel_task_dimension: "bootstrap.replicate",
@@ -925,6 +1021,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.functional_effect"),
         },
         EstimatorId::ConditionalLinearAdjustment => EstimatorData {
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: ADJUSTMENT,
             name: "conditional.linear.adjustment",
             parallel_task_dimension: "bootstrap.replicate",
@@ -932,6 +1029,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: ("estimate.conditional_linear", "estimate.conditional_linear_adjustment"),
         },
         EstimatorId::BayesianTemporalMediation => EstimatorData {
+            missing: pooled_series(InferenceTarget::Bayesian),
             compatible: NONE,
             name: "temporal.mediation.bayesian",
             parallel_task_dimension: "analysis",
@@ -942,6 +1040,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::ResponseBayesian => EstimatorData {
+            missing: pooled_rows(InferenceTarget::Bayesian),
             compatible: NONE,
             name: "response.bayesian",
             parallel_task_dimension: "analysis",
@@ -949,6 +1048,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.response.bayesian"),
         },
         EstimatorId::TemporalResponseBayesian => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "response.temporal.bayesian",
             parallel_task_dimension: "analysis",
@@ -959,6 +1059,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::TemporalMediation => EstimatorData {
+            missing: pooled_series(InferenceTarget::Frequentist),
             compatible: NONE,
             name: "temporal.mediation",
             parallel_task_dimension: "bootstrap.replicate",
@@ -966,6 +1067,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.temporal_mediation"),
         },
         EstimatorId::ResponseKennedyDr => EstimatorData {
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: NONE,
             name: "response.kennedy_dr",
             parallel_task_dimension: "crossfit.fold",
@@ -973,6 +1075,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.response.kennedy_dr"),
         },
         EstimatorId::ResponseRieszAde => EstimatorData {
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: NONE,
             name: "response.riesz_ade",
             parallel_task_dimension: "crossfit.fold",
@@ -980,6 +1083,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.response.riesz_ade"),
         },
         EstimatorId::ResponseGamDerivative => EstimatorData {
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: NONE,
             name: "response.gam_derivative",
             parallel_task_dimension: "outcome",
@@ -987,6 +1091,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.response.gam_derivative"),
         },
         EstimatorId::ResponseInterventionGcomp => EstimatorData {
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: NONE,
             name: "response.intervention_gcomp",
             parallel_task_dimension: "intervention",
@@ -997,6 +1102,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::CellAipw => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "cell.aipw",
             parallel_task_dimension: "cell",
@@ -1004,6 +1110,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.cell.aipw"),
         },
         EstimatorId::TemporalResponseGcomp => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "temporal.response.gcomp",
             parallel_task_dimension: "horizon",
@@ -1011,6 +1118,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.temporal_response.gcomp"),
         },
         EstimatorId::GcmFit => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "gcm.fit",
             parallel_task_dimension: "analysis",
@@ -1018,6 +1126,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.gcm.fit"),
         },
         EstimatorId::GcmFitBayesian => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "gcm.fit.bayesian",
             parallel_task_dimension: "analysis",
@@ -1025,6 +1134,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.gcm.fit.bayesian"),
         },
         EstimatorId::GcmAttributionBayesian => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "gcm.attribution.bayesian",
             parallel_task_dimension: "analysis",
@@ -1032,6 +1142,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.gcm.attribution.bayesian"),
         },
         EstimatorId::TransportTrialIpw => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "transport.trial_ipw",
             parallel_task_dimension: "analysis",
@@ -1039,6 +1150,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.transport.trial_ipw"),
         },
         EstimatorId::TransportTrialBayesianBootstrap => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "transport.trial_bayesian_bootstrap",
             parallel_task_dimension: "analysis",
@@ -1049,6 +1161,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::InterferenceHtHajek => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: INTERFERENCE,
             name: "interference.ht_hajek",
             parallel_task_dimension: "analysis",
@@ -1056,6 +1169,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.interference.ht_hajek"),
         },
         EstimatorId::InterferenceClusterNeyman => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: INTERFERENCE,
             name: "interference.cluster_neyman",
             parallel_task_dimension: "analysis",
@@ -1066,6 +1180,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::InterferenceSaturationExact => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: INTERFERENCE,
             name: "interference.saturation_exact",
             parallel_task_dimension: "analysis",
@@ -1076,6 +1191,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::InterferenceObservationalIpw => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: INTERFERENCE,
             name: "interference.observational_ipw",
             parallel_task_dimension: "analysis",
@@ -1086,6 +1202,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::InterferenceBayesianGaussian => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: INTERFERENCE,
             name: "interference.bayesian_gaussian",
             parallel_task_dimension: "analysis",
@@ -1096,6 +1213,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::InterferenceClusterBayesianBootstrap => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: INTERFERENCE,
             name: "interference.cluster_bayesian_bootstrap",
             parallel_task_dimension: "analysis",
@@ -1106,6 +1224,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::BayesianComplierEffect => EstimatorData {
+            missing: pooled_rows(InferenceTarget::Bayesian),
             compatible: RANDOMIZED,
             name: "bayesian.complier_effect",
             parallel_task_dimension: "analysis",
@@ -1113,6 +1232,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_complier_effect"),
         },
         EstimatorId::RandomizedHt => EstimatorData {
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: RANDOMIZED,
             name: "randomized.ht_itt",
             parallel_task_dimension: "analysis",
@@ -1120,6 +1240,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.randomized.ht_itt"),
         },
         EstimatorId::ContinuousDoseKernel => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: DOSE,
             name: "policy.triangular_kernel_inverse_density",
             parallel_task_dimension: "analysis",
@@ -1127,6 +1248,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.policy.continuous_dose"),
         },
         EstimatorId::RandomizedFixedCupedHt => EstimatorData {
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: RANDOMIZED,
             name: "randomized.fixed_cuped_ht_itt",
             parallel_task_dimension: "analysis",
@@ -1137,6 +1259,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::RandomizedEstimatedCupedHt => EstimatorData {
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: RANDOMIZED,
             name: "randomized.estimated_cuped_ht_itt",
             parallel_task_dimension: "analysis",
@@ -1144,6 +1267,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.randomized.estimated_cuped_ht_itt"),
         },
         EstimatorId::RandomizedClusterFixedCuped => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "randomized.cluster_fixed_cuped_itt",
             parallel_task_dimension: "analysis",
@@ -1151,6 +1275,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.randomized.cluster_fixed_cuped_itt"),
         },
         EstimatorId::RandomizedClusterEstimatedCuped => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "randomized.cluster_estimated_cuped_itt",
             parallel_task_dimension: "analysis",
@@ -1158,6 +1283,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.randomized.cluster_estimated_cuped_itt"),
         },
         EstimatorId::RandomizedAncova => EstimatorData {
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: RANDOMIZED,
             name: "randomized.ancova_itt",
             parallel_task_dimension: "analysis",
@@ -1165,6 +1291,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.randomized.ancova_itt"),
         },
         EstimatorId::RandomizedWaldCace => EstimatorData {
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: RANDOMIZED,
             name: "randomized.wald_cace_late",
             parallel_task_dimension: "analysis",
@@ -1175,6 +1302,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::RandomizedSwitchbackHt => EstimatorData {
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: RANDOMIZED,
             name: "randomized.switchback_ht_itt",
             parallel_task_dimension: "analysis",
@@ -1185,6 +1313,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::RandomizedNeyman => EstimatorData {
+            missing: pooled_rows(InferenceTarget::Frequentist),
             compatible: RANDOMIZED,
             name: "randomized.neyman_itt",
             parallel_task_dimension: "analysis",
@@ -1192,6 +1321,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.randomized.neyman_itt"),
         },
         EstimatorId::RandomizedDrPolicy => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "randomized.dr_policy",
             parallel_task_dimension: "analysis",
@@ -1202,6 +1332,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::RandomizedIpwPolicy => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "randomized.ipw_policy",
             parallel_task_dimension: "analysis",
@@ -1209,6 +1340,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.policy_value.ipw"),
         },
         EstimatorId::RandomizedMultiActionIpwPolicy => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "randomized.multi_action_ipw_policy",
             parallel_task_dimension: "analysis",
@@ -1219,6 +1351,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::RandomizedIpwPolicyNet => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "randomized.ipw_policy_net",
             parallel_task_dimension: "analysis",
@@ -1226,6 +1359,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.policy_value.ipw"),
         },
         EstimatorId::RandomizedMultiActionIpwPolicyNet => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "randomized.multi_action_ipw_policy_net",
             parallel_task_dimension: "analysis",
@@ -1236,6 +1370,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::RandomizedFactorialBernoulliHt => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "randomized.factorial_bernoulli_ht",
             parallel_task_dimension: "analysis",
@@ -1243,6 +1378,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.randomized.factorial_bernoulli"),
         },
         EstimatorId::RandomizedSurvivalProductLimit => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "randomized.survival_product_limit",
             parallel_task_dimension: "analysis",
@@ -1250,6 +1386,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.survival.product_limit"),
         },
         EstimatorId::LongitudinalIpwRegime => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "longitudinal.ipw_regime",
             parallel_task_dimension: "subject",
@@ -1257,6 +1394,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.longitudinal.ipw_regime"),
         },
         EstimatorId::LongitudinalGFormulaRegime => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "longitudinal.g_formula_regime",
             parallel_task_dimension: "subject",
@@ -1267,6 +1405,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::LongitudinalSequentialDrRegime => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "longitudinal.sequential_dr_regime",
             parallel_task_dimension: "subject",
@@ -1277,6 +1416,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::LongitudinalMarginalStructuralModel => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "longitudinal.marginal_structural_model",
             parallel_task_dimension: "subject",
@@ -1287,6 +1427,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             ),
         },
         EstimatorId::Dml => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: ADJUSTMENT,
             name: "dml",
             parallel_task_dimension: "crossfit.fold",
@@ -1294,6 +1435,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.dml"),
         },
         EstimatorId::DrLearner => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: ADJUSTMENT,
             name: "dr.learner",
             parallel_task_dimension: "crossfit.fold",
@@ -1301,6 +1443,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.dr.learner"),
         },
         EstimatorId::CausalForest => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: ADJUSTMENT,
             name: "causal.forest",
             parallel_task_dimension: "forest.tree",
@@ -1308,6 +1451,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.causal.forest"),
         },
         EstimatorId::BayesianPanelDid => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "bayesian.panel_did",
             parallel_task_dimension: "analysis",
@@ -1315,6 +1459,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_panel_did"),
         },
         EstimatorId::BayesianSyntheticControl => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "bayesian.synthetic_control",
             parallel_task_dimension: "analysis",
@@ -1322,6 +1467,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_synthetic_control"),
         },
         EstimatorId::BayesianBinaryPolicyValue => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "bayesian.binary_policy_value",
             parallel_task_dimension: "analysis",
@@ -1329,6 +1475,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_binary_policy_value"),
         },
         EstimatorId::BayesianSequentialRegimeValue => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "bayesian.sequential_regime_value",
             parallel_task_dimension: "analysis",
@@ -1336,6 +1483,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_sequential_regime_value"),
         },
         EstimatorId::BayesianPiecewiseSurvival => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "bayesian.piecewise_survival",
             parallel_task_dimension: "analysis",
@@ -1343,6 +1491,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_piecewise_survival"),
         },
         EstimatorId::RandomizedQuantile => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: BACKDOOR_AND_AUTO,
             name: "randomized.quantile",
             parallel_task_dimension: "analysis",
@@ -1350,6 +1499,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.randomized_quantile"),
         },
         EstimatorId::BayesianRandomizedQuantile => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: BACKDOOR_AND_AUTO,
             name: "bayesian.randomized_quantile",
             parallel_task_dimension: "analysis",
@@ -1357,6 +1507,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_randomized_quantile"),
         },
         EstimatorId::BayesianDosePolicy => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: DOSE,
             name: "bayesian.continuous_dose_policy",
             parallel_task_dimension: "analysis",
@@ -1364,6 +1515,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_continuous_dose_policy"),
         },
         EstimatorId::PeriodHistoryMatching => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "matching.period_history_contrast",
             parallel_task_dimension: "analysis",
@@ -1371,6 +1523,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.period_history_matching"),
         },
         EstimatorId::BayesianPeriodHistoryOutcomeModel => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "bayesian.period_history_outcome_model",
             parallel_task_dimension: "analysis",
@@ -1378,6 +1531,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_period_history_outcome_model"),
         },
         EstimatorId::TemporalDesignExcursion => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "temporal_design.excursion",
             parallel_task_dimension: "analysis",
@@ -1385,6 +1539,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.temporal_design_excursion"),
         },
         EstimatorId::BayesianTemporalDesignExcursion => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "bayesian.temporal_design.excursion",
             parallel_task_dimension: "analysis",
@@ -1392,6 +1547,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_temporal_design_excursion"),
         },
         EstimatorId::TemporalRegimeSurvival => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "temporal_design.regime_survival",
             parallel_task_dimension: "analysis",
@@ -1399,6 +1555,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.temporal_regime_survival"),
         },
         EstimatorId::BayesianTemporalRegimeSurvival => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "bayesian.temporal_design.regime_survival",
             parallel_task_dimension: "analysis",
@@ -1406,6 +1563,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_temporal_regime_survival"),
         },
         EstimatorId::IvBoundsSharp => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "iv_bounds.balke_pearl",
             parallel_task_dimension: "analysis",
@@ -1413,6 +1571,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.iv_bounds_sharp"),
         },
         EstimatorId::BayesianIvBounds => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "bayesian.iv_bounds.endpoint_bootstrap",
             parallel_task_dimension: "analysis",
@@ -1420,6 +1579,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_iv_bounds"),
         },
         EstimatorId::SequentialCrossfitContrastWald => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "sequential.crossfit_contrast.wald",
             parallel_task_dimension: "crossfit.fold",
@@ -1427,6 +1587,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.sequential_crossfit_contrast_wald"),
         },
         EstimatorId::BayesianSequentialCrossfitContrast => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: RANDOMIZED,
             name: "bayesian.sequential_crossfit_contrast",
             parallel_task_dimension: "crossfit.fold",
@@ -1434,6 +1595,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_sequential_crossfit_contrast"),
         },
         EstimatorId::BayesianLocalRatio => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "bayesian.local_ratio",
             parallel_task_dimension: "analysis",
@@ -1441,6 +1603,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_local_ratio"),
         },
         EstimatorId::PanelDid => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "panel_did",
             parallel_task_dimension: "analysis",
@@ -1448,6 +1611,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.panel_did"),
         },
         EstimatorId::SyntheticControl => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "synthetic_control",
             parallel_task_dimension: "analysis",
@@ -1455,6 +1619,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.synthetic_control"),
         },
         EstimatorId::LocalRatio => EstimatorData {
+            missing: ROW_SELECTION,
             compatible: NONE,
             name: "local_ratio",
             parallel_task_dimension: "analysis",
@@ -1462,6 +1627,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.local_ratio"),
         },
         EstimatorId::BayesianRandomizedFinitePopulation => EstimatorData {
+            missing: pooled_rows(InferenceTarget::Bayesian),
             compatible: RANDOMIZED,
             name: "bayesian.randomized_finite_population",
             parallel_task_dimension: "analysis",
@@ -1469,6 +1635,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_randomized_arm_contrast"),
         },
         EstimatorId::BayesianSwitchback => EstimatorData {
+            missing: pooled_rows(InferenceTarget::Bayesian),
             compatible: RANDOMIZED,
             name: "bayesian.switchback_effect",
             parallel_task_dimension: "analysis",
@@ -1476,6 +1643,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             provenance: same_step("estimate.bayesian_switchback_effect"),
         },
         EstimatorId::BayesianRandomizedSuperpopulation => EstimatorData {
+            missing: pooled_rows(InferenceTarget::Bayesian),
             compatible: RANDOMIZED,
             name: "bayesian.randomized_superpopulation",
             parallel_task_dimension: "analysis",
@@ -1502,6 +1670,12 @@ impl EstimatorId {
     #[must_use]
     pub const fn kernel_label(&self) -> &'static str {
         estimator_data(*self).kernel_label
+    }
+
+    /// How the estimator composes with a declared missing-data policy.
+    #[must_use]
+    pub(crate) const fn missing_compatibility(self) -> MissingCompatibility {
+        estimator_data(self).missing
     }
 
     /// Whether the estimator's posterior is a Dirichlet-weighted (Bayesian) bootstrap whatever
