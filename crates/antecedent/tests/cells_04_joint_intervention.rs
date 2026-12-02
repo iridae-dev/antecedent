@@ -243,6 +243,41 @@ fn declare_construction(result: &StudyResult, structure: Structure, validation: 
     antecedent::evidence_unit!("construction", &id);
 }
 
+/// The refutations of a weighted joint cell under `validation`: every report refutes one
+/// contrast, the requested cell minus the control cell under the weights, which is not the
+/// unweighted contrast of the same rows; under full validation the placebo permutation, the
+/// added common cause, the dummy outcome and the row subsets re-estimate it with the weights.
+fn assert_weighted_refutations(result: &StudyResult, validation: &str, what: &str) {
+    let reports = &result.refutations;
+    let ids: Vec<&str> = reports.iter().map(|report| &*report.refuter).collect();
+    assert!(ids.contains(&"sensitivity.evalue"), "{what}: {ids:?}");
+    let refuted = reports
+        .iter()
+        .find(|report| &*report.refuter == "sensitivity.evalue")
+        .map(|report| report.original_ate)
+        .unwrap();
+    assert!(refuted.is_finite(), "{what}: {refuted}");
+    let table = result.estimate().as_effect().unwrap().scores.table.as_ref().unwrap();
+    let (unweighted, _) =
+        antecedent_estimate::cell_minus_control_contrast(table, 0b11).expect("the contrast");
+    assert!((refuted - unweighted.value).abs() > 1e-9, "{what}: the weights move the contrast");
+    if validation == "full" {
+        for refit in
+            ["placebo.treatment.permute", "random.common_cause", "dummy.outcome", "data.subset"]
+        {
+            let report = reports
+                .iter()
+                .find(|report| &*report.refuter == refit)
+                .unwrap_or_else(|| panic!("{what}: {refit} ran, got {ids:?}"));
+            assert_eq!(
+                report.original_ate, refuted,
+                "{what}: {refit} refutes the weighted contrast"
+            );
+            assert!(report.refuted_ate.is_finite(), "{what}: {refit} re-estimated");
+        }
+    }
+}
+
 fn fraction(pair: &serde_json::Value) -> f64 {
     // The exact rational is reduced to the nearest f64 only here, at the comparison.
     let parts = pair.as_array().unwrap();
@@ -358,9 +393,10 @@ fn weighted_reference_body() {
 }
 
 /// The construction on every other cell of its scope: the weighted table, read by the cell AIPW of
-/// an explicit or an accepted DAG with no validation, and by the tier closure of a
+/// an explicit or an accepted DAG with no, cheap or full validation, and by the tier closure of a
 /// co-determined background (whose fold plan is its own). Each is the same exact weighted cross-fit
-/// AIPW mean, sandwich variance and Wald interval of the frozen exact-rational reference.
+/// AIPW mean, sandwich variance and Wald interval of the frozen exact-rational reference, and the
+/// refuters of cheap and full validation refute and re-estimate the weighted contrast.
 #[test]
 fn the_weighted_joint_cell_holds_in_every_structure_and_validation_of_its_scope() {
     on_large_stack(scope_body);
@@ -381,12 +417,16 @@ fn scope_body() {
                 .unwrap_or_else(|e| panic!("{what}: {e}"));
         declare_construction(&result, structure, "none");
         assert_matches_reference(&result, &expected("independent", &folds), &what, true);
-        // The joint cell's refutation suite reads unweighted independent rows, so a weighted
-        // table under cheap or full validation is refused rather than silently unweighted.
-        for suite in [RefuteSuite::Cheap, RefuteSuite::Full] {
-            let error = cell_study(reference_table(&reference, true), structure, suite, None, None)
-                .expect_err("a weighted joint cell refuses a refutation suite");
-            assert!(error.to_string().contains("option_not_applicable"), "{what}: {error}");
+        // Under cheap or full validation the published cell is the same weighted construction,
+        // and the refuters read the weighted contrast and re-estimate it with the weights.
+        for (suite, validation) in [(RefuteSuite::Cheap, "cheap"), (RefuteSuite::Full, "full")] {
+            let what = format!("{}/{validation}", structure.name());
+            let result =
+                cell_study(reference_table(&reference, true), structure, suite, None, None)
+                    .unwrap_or_else(|e| panic!("{what}: {e}"));
+            declare_construction(&result, structure, validation);
+            assert_matches_reference(&result, &expected("independent", &folds), &what, true);
+            assert_weighted_refutations(&result, validation, &what);
         }
     }
     let result = cell_study(
