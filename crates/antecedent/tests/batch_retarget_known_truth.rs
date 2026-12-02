@@ -135,3 +135,74 @@ fn the_max_t_band_covers_the_known_retargeted_truths_family_wise() {
         "family-wise coverage {coverage} above {LEVEL} + {tolerance}: the band is too wide"
     );
 }
+
+/// The family covariance the retarget publishes is the Gram matrix of the weighted influence
+/// values of the plan's own published scores: with `phi_r` the treated minus control score of
+/// row `r` and a claim's weights `w`, the claim's value is `theta = sum w phi / sum w` and its
+/// influence `xi_r = sqrt(n / (n - 1)) (w_r / sum w) (phi_r - theta)`, so entry `(k, l)` is
+/// `sum_r xi_kr xi_lr`. Three tilted claims and one that drops a third of the rows are checked
+/// entry by entry, and the uniform claim's variance equals the library's plug-in variance of the
+/// same scores.
+#[test]
+fn the_family_covariance_is_the_gram_of_the_weighted_influence_of_the_published_scores() {
+    antecedent::evidence_unit!("capability", "estimate.batch_retarget_covariance");
+    let (data, graph, z) = fixture(52_000);
+    let ctx = ExecutionContext::for_tests(7);
+    let query = AverageEffectQuery::binary_ate(VariableId::from_raw(T), VariableId::from_raw(Y));
+    let prepared = BatchStudy::new(data, graph)
+        .estimator(EstimatorId::Aipw)
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .prepare(&[query], &ctx)
+        .unwrap();
+    let scores = prepared.prepared_scores();
+    let rows = scores.common_rows().unwrap().unwrap();
+    let table = scores.table(0).unwrap();
+    let n = table.n_rows;
+    let column = |arm: u32| {
+        table.columns.iter().position(|c| c.arm == arm && c.threshold.is_none()).unwrap()
+    };
+    let (control, active) = (column(0), column(1));
+    let phi: Vec<f64> =
+        (0..n).map(|r| table.scores[active * n + r] - table.scores[control * n + r]).collect();
+    let mut weights: Vec<Vec<f64>> = TILTS
+        .iter()
+        .map(|&s| rows.iter().map(|r| (s * z[usize::try_from(r.get()).unwrap()]).exp()).collect())
+        .collect();
+    weights.push((0..n).map(|r| if r % 3 == 0 { 0.0 } else { 1.0 + (r % 5) as f64 }).collect());
+    let claims = weights
+        .iter()
+        .enumerate()
+        .map(|(k, w)| RetargetClaim {
+            name: format!("c{k}"),
+            query_index: 0,
+            weights: w.clone(),
+            depends_on: vec![VariableId::from_raw(Z)],
+        })
+        .collect();
+    let request = BatchRetargetRequest { claims, contrasts: Vec::new(), expected_snapshot: None };
+    let report = prepared.retarget(&scores, &request, &ctx).unwrap();
+    let covariance = report.complete_family().unwrap();
+    let correction = (n as f64 / (n as f64 - 1.0)).sqrt();
+    let influence: Vec<Vec<f64>> = weights
+        .iter()
+        .zip(&report.claims)
+        .map(|(w, claim)| {
+            let total: f64 = w.iter().sum();
+            let theta = w.iter().zip(&phi).map(|(w, p)| w * p).sum::<f64>() / total;
+            let published = claim.outcome.as_ref().unwrap().value;
+            assert!((published - theta).abs() <= 1e-10 * theta.abs().max(1.0), "{published}");
+            w.iter().zip(&phi).map(|(w, p)| correction * (w / total) * (p - theta)).collect()
+        })
+        .collect();
+    for (k, xk) in influence.iter().enumerate() {
+        for (l, xl) in influence.iter().enumerate() {
+            let hand: f64 = xk.iter().zip(xl).map(|(a, b)| a * b).sum();
+            let got = covariance.get(&format!("c{k}"), &format!("c{l}")).unwrap();
+            assert!((got - hand).abs() <= 1e-10 * hand.abs().max(1e-6), "({k}, {l}): {got}");
+        }
+    }
+    let library = antecedent_estimate::joint_influence_covariance(&[&phi[..]], None).unwrap();
+    let uniform = covariance.get("c0", "c0").unwrap();
+    assert!((uniform - library.get(0, 0)).abs() <= 1e-10 * uniform.abs().max(1e-6));
+}
