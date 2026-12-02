@@ -71,8 +71,8 @@ def _plan(antecedent, data, edges, estimator: str, bootstrap: int, seed: int):
         query=antecedent.AverageEffect(treatment="t", outcome="y"),
         estimator=estimator,
         refute=False,
-        bootstrap=bootstrap,
-        seed=seed,
+        inference=antecedent.Frequentist(bootstrap=bootstrap),
+        execution=antecedent.Execution(seed=seed),
     )
 
 
