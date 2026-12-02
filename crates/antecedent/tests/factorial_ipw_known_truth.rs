@@ -4,11 +4,11 @@
 //! * A hand-worked 2x2 with every cell probability one quarter: the route returns the cell
 //!   means, contrasts and Young bounds computed by hand, exactly (every number is dyadic).
 //! * The full independent-factor assignment law of five units with unequal factor
-//!   probabilities and fixed potential outcomes: over all 1,024 assignments, weighted by their
-//!   probabilities, the Horvitz-Thompson contrasts average to the true contrasts, each mean bound
-//!   dominates its contrast's design variance, and wherever every cell is observed the kernel the
-//!   route calls equals the textbook formula written here; it refuses exactly the assignments
-//!   that leave a cell empty.
+//!   probabilities and fixed potential outcomes, beside 124 units held at one realization so the
+//!   compiled route runs inside its unit's operating range: over all 1,024 assignments, weighted
+//!   by their probabilities, the published contrasts average to their conditional truth, each
+//!   mean Young bound dominates its contrast's design variance, and every published cell mean,
+//!   variance and contrast equals the textbook formula written here.
 //! * The binary and multi-action net-value routes, run on every assignment of a small
 //!   randomized evaluation, average to the true net policy, reference and incremental values.
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -17,8 +17,10 @@
 use std::sync::Arc;
 
 use antecedent::prelude::ExecutionContext;
-use antecedent::{EstimatorId, PolicyValueEstimate, Study};
-use antecedent_core::{CausalQuery, MultiActionPolicyInputs, PolicyValueQuery, VariableId};
+use antecedent::{EstimatorId, PolicyValueEstimate, RandomizedEffectQuery, Study};
+use antecedent_core::{
+    CausalQuery, MultiActionPolicyInputs, PolicyValueQuery, RandomizationDesign, VariableId,
+};
 use antecedent_data::TabularData;
 
 fn labels(prefix: &str, n: usize) -> Vec<Arc<str>> {
@@ -45,9 +47,19 @@ fn close(got: f64, want: f64, what: &str) {
 const WEIGHTS: [[f64; 4]; 3] =
     [[-0.5, -0.5, 0.5, 0.5], [-0.5, 0.5, -0.5, 0.5], [1.0, -1.0, -1.0, 1.0]];
 
+/// The graphless unit of the independent-factor 2x2 Horvitz-Thompson route.
+const FACTORIAL_BERNOULLI: &str = "randomized_effect:factorial_2x2_bernoulli:independent_factor_ht_young_bound_contrasts:three_pointwise_95_normal_intervals";
+
+/// Units of the experiment whose assignments are held at one realization: 31 in every cell, each
+/// cell with probability one quarter, so the route runs inside its unit's operating range (at
+/// least 30 rows per cell).
+const HELD: usize = 124;
+
 #[test]
 fn factorial_contrasts_are_unbiased_over_the_full_independent_factor_law() {
-    // Five units, each with its own factor probabilities and four potential outcomes.
+    antecedent::evidence_unit!("graphless", FACTORIAL_BERNOULLI);
+    // Five free units, each with its own factor probabilities and four potential outcomes; their
+    // whole assignment law (4^5 assignments) is enumerated.
     let pa = [0.5, 0.25, 0.75, 0.5, 0.375];
     let pb = [0.5, 0.5, 0.25, 0.625, 0.75];
     let potential: [[f64; 4]; 5] = [
@@ -57,18 +69,29 @@ fn factorial_contrasts_are_unbiased_over_the_full_independent_factor_law() {
         [1.5, 1.0, 4.0, 3.0],
         [3.0, 4.5, 2.5, 7.0],
     ];
-    let n = pa.len();
+    let free = pa.len();
+    let n = HELD + free;
     let cell_probability = |unit: usize, cell: usize| {
         let qa = if cell / 2 == 1 { pa[unit] } else { 1.0 - pa[unit] };
         let qb = if cell % 2 == 1 { pb[unit] } else { 1.0 - pb[unit] };
         qa * qb
     };
+    let held_cell: Vec<usize> = (0..HELD).map(|i| i % 4).collect();
+    let held_y: Vec<f64> =
+        (0..HELD).map(|i| 1.0 + 0.1 * (i % 7) as f64 + 0.5 * held_cell[i] as f64).collect();
+    // Conditional on the held units, each contrast's expectation over the free units' law is
+    // the held units' Horvitz-Thompson terms plus the free units' true cell sums.
+    let held_sums = (0..4).map(|cell| {
+        (0..HELD).filter(|&i| held_cell[i] == cell).map(|i| held_y[i] / 0.25).sum::<f64>()
+    });
+    let held_sums: Vec<f64> = held_sums.collect();
     let truth: Vec<f64> = WEIGHTS
         .iter()
         .map(|weights| {
             (0..4)
                 .map(|cell| {
-                    weights[cell] * potential.iter().map(|row| row[cell]).sum::<f64>() / n as f64
+                    let free_sum: f64 = potential.iter().map(|row| row[cell]).sum();
+                    weights[cell] * (held_sums[cell] + free_sum) / n as f64
                 })
                 .sum()
         })
@@ -76,43 +99,78 @@ fn factorial_contrasts_are_unbiased_over_the_full_independent_factor_law() {
     let (mut first, mut second, mut mean_bound) = ([0.0; 3], [0.0; 3], [0.0; 3]);
     let mut total_probability = 0.0;
     for code in 0..4_usize.pow(5) {
-        let cells = digits(code, 4, n);
-        let probability: f64 = (0..n).map(|unit| cell_probability(unit, cells[unit])).product();
+        let free_cells = digits(code, 4, free);
+        let probability: f64 =
+            (0..free).map(|unit| cell_probability(unit, free_cells[unit])).product();
         total_probability += probability;
+        let cells: Vec<usize> = held_cell.iter().copied().chain(free_cells.iter().copied()).collect();
+        let y: Vec<f64> = held_y
+            .iter()
+            .copied()
+            .chain((0..free).map(|unit| potential[unit][free_cells[unit]]))
+            .collect();
+        let rows: Vec<Vec<f64>> = (0..n)
+            .map(|i| {
+                if i < HELD {
+                    vec![0.25; 4]
+                } else {
+                    (0..4).map(|cell| cell_probability(i - HELD, cell)).collect()
+                }
+            })
+            .collect();
+        let q: Vec<f64> = (0..n).map(|i| rows[i][cells[i]]).collect();
         // Textbook Horvitz-Thompson cell means and diagonal variance estimates.
         let mut sums = [0.0; 4];
         let mut terms = [0.0; 4];
-        let mut seen = [false; 4];
-        let y: Vec<f64> = (0..n).map(|unit| potential[unit][cells[unit]]).collect();
-        let q: Vec<f64> = (0..n).map(|unit| cell_probability(unit, cells[unit])).collect();
-        for unit in 0..n {
-            let cell = cells[unit];
-            seen[cell] = true;
-            sums[cell] += y[unit] / q[unit];
-            terms[cell] += (1.0 - q[unit]) * (y[unit] / q[unit]).powi(2);
+        for i in 0..n {
+            sums[cells[i]] += y[i] / q[i];
+            terms[cells[i]] += (1.0 - q[i]) * (y[i] / q[i]).powi(2);
         }
         let means = sums.map(|sum| sum / n as f64);
         let variances = terms.map(|term| term / (n * n) as f64);
-        for (k, weights) in WEIGHTS.iter().enumerate() {
-            let estimate: f64 = (0..4).map(|cell| weights[cell] * means[cell]).sum();
-            let bound: f64 =
-                4.0 * (0..4).map(|cell| weights[cell].powi(2) * variances[cell]).sum::<f64>();
+        // The compiled independent-factor route publishes the same means, variances and
+        // contrasts, under its unit.
+        let query = RandomizedEffectQuery::with_design(
+            RandomizationDesign::MultiArm {
+                assignment: Arc::from(cells.clone()),
+                probabilities: rows.into(),
+                arms: ["a0b0", "a0b1", "a1b0", "a1b1"].map(Arc::<str>::from).into(),
+            },
+            VariableId::from_raw(0),
+            cells.iter().map(|cell| *cell != 0).collect::<Vec<_>>(),
+            q.clone(),
+            labels("unit", n),
+            labels("row", n),
+            ("a0b0", "a0b1"),
+        );
+        let data = TabularData::from_f64_columns([("outcome", y.as_slice())]).unwrap();
+        let result = Study::tabular(data)
+            .query(query)
+            .estimator(EstimatorId::RandomizedFactorialBernoulliHt)
+            .build()
+            .unwrap()
+            .run(&ExecutionContext::for_tests(5))
+            .unwrap();
+        assert_eq!(
+            result.unit().map(antecedent::support::UnitRef::record_id).as_deref(),
+            Some(FACTORIAL_BERNOULLI)
+        );
+        let fit = result.randomized_effect().unwrap();
+        for (cell, (_, mean, variance, _)) in fit.multi_arm_values.iter().enumerate() {
+            close(*mean, means[cell], "cell mean");
+            close(*variance, variances[cell], "cell variance");
+        }
+        let published = [
+            (fit.effect, fit.variance_upper_bound),
+            (fit.second_factor_effect.unwrap(), fit.second_factor_variance.unwrap()),
+            (fit.factorial_interaction.unwrap(), fit.factorial_interaction_variance.unwrap()),
+        ];
+        for (k, (estimate, bound)) in published.into_iter().enumerate() {
+            let hand: f64 = (0..4).map(|cell| WEIGHTS[k][cell] * means[cell]).sum();
+            close(estimate, hand, "contrast");
             first[k] += probability * estimate;
             second[k] += probability * estimate * estimate;
             mean_bound[k] += probability * bound;
-        }
-        // The kernel the compiled route calls equals the formula wherever every cell is seen,
-        // and refuses exactly the assignments that leave a cell empty.
-        let kernel =
-            antecedent_estimate::factorial_bernoulli::estimate_factorial_2x2_cells(&y, &cells, &q);
-        if seen.iter().all(|seen| *seen) {
-            let fit = kernel.expect("every cell observed");
-            for cell in 0..4 {
-                close(fit.contrasts.cell_means[cell], means[cell], "cell mean");
-                close(fit.cell_variances[cell], variances[cell], "cell variance");
-            }
-        } else {
-            assert!(kernel.is_err(), "an empty cell is refused");
         }
     }
     close(total_probability, 1.0, "the assignment law sums to one");

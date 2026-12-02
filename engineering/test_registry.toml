@@ -28619,6 +28619,13 @@ path = "scripts/test_producer_closure.py"
 gates = ["inventory"]
 
 [[test]]
+id = "scripts-test-verification-tests"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_verification_tests.py"
+gates = ["inventory"]
+
+[[test]]
 id = "scripts-test-check-retained-artifact-loaders"
 crate = "scripts"
 cargo_target = "script"
@@ -30990,6 +30997,27 @@ id = "antecedent-remaining-capability-calibration"
 crate = "antecedent"
 cargo_target = "remaining_capability_calibration"
 path = "crates/antecedent/tests/remaining_capability_calibration.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-provider-callback-calibration"
+crate = "antecedent"
+cargo_target = "provider_callback_calibration"
+path = "crates/antecedent/tests/provider_callback_calibration.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-association-iv-bounds-calibration"
+crate = "antecedent"
+cargo_target = "association_iv_bounds_calibration"
+path = "crates/antecedent/tests/association_iv_bounds_calibration.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-joint-law-pairing-calibration"
+crate = "antecedent"
+cargo_target = "joint_law_pairing_calibration"
+path = "crates/antecedent/tests/joint_law_pairing_calibration.rs"
 gates = ["inventory"]
 
 [[test]]

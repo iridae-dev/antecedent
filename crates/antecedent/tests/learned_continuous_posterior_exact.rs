@@ -12,12 +12,13 @@
 mod dgp;
 
 use antecedent_core::ExecutionContext;
-use antecedent_estimate::posterior_mean::{PosteriorRequest, learned_continuous_score_posterior};
+use antecedent_estimate::posterior_mean::PosteriorRequest;
 use antecedent_estimate::{LearnedContinuousOptions, LearnerSpec, LinearSpec};
 use dgp::{Design, Scenario, draw, graph};
 
 #[test]
 fn learned_continuous_posterior_mean_equals_the_hand_update_of_the_route_scores() {
+    antecedent::evidence_unit!("capability", "transport.learned_continuous_trial.bayesian");
     let options = LearnedContinuousOptions {
         outcome: LearnerSpec::Linear(LinearSpec::default()),
         folds: 3,
@@ -42,9 +43,10 @@ fn learned_continuous_posterior_mean_equals_the_hand_update_of_the_route_scores(
         for scale in [0.05, 0.5] {
             let precision = n / s2;
             let want = precision / (precision + 1.0 / (scale * scale)) * m;
-            let got = learned_continuous_score_posterior(
+            let got = antecedent::analysis::posterior_point::learned_continuous(
                 &estimate.scores,
                 PosteriorRequest::IndependentNormal { scale },
+                &ExecutionContext::for_tests(11),
             )
             .unwrap();
             assert!((got - want).abs() < 1e-12, "{design:?} scale {scale}: {got} vs {want}");

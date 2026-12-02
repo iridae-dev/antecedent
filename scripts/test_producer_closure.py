@@ -198,6 +198,31 @@ class ScannerMutationTest(unittest.TestCase):
         self.assertEqual([p.test.rpartition("::")[2] for p in found[CAPABILITY]], ["by_constant"])
         self.assertEqual([p.test.rpartition("::")[2] for p in found[MATRIX]], ["by_template_through_a_helper"])
 
+    def test_a_template_resolves_through_loops_lets_and_optional_parameters(self):
+        units = {("construction", f"{q}/Dag/explicit/{i}/none#{k}")
+                 for q in ("A", "B") for i in ("Frequentist", "Bayesian") for k in ("kept", "other")}
+        found, unresolved = self.producers("""
+            fn declare(query: &str, construction: Option<&'static str>, bayes: bool) {
+                let inference = if bayes { "Bayesian" } else { "Frequentist" };
+                if let Some(key) = construction {
+                    let id = format!("{query}/Dag/explicit/{inference}/none#{key}");
+                    antecedent::evidence_unit!("construction", &id);
+                }
+            }
+
+            #[test]
+            fn sweep() {
+                ok().unwrap();
+                for (query, bayes) in [("A", true), ("A", false)] {
+                    declare(query, Some("kept"), bayes);
+                }
+                declare("A", None, false);
+            }
+        """, units)
+        self.assertEqual(unresolved, [])
+        self.assertEqual(sorted(i for _, i in found),
+                         ["A/Dag/explicit/Bayesian/none#kept", "A/Dag/explicit/Frequentist/none#kept"])
+
     def test_a_runtime_id_is_reported_unresolved_not_credited(self):
         found, unresolved = self.producers("""
             #[test]
@@ -350,6 +375,11 @@ class TreeMutationTest(unittest.TestCase):
         mutated.fuzz_targets = base.fuzz_targets - {target}
         opened = categories(mutated) - categories(base)
         self.assertEqual(opened, {("fuzz", sid, "producer_unrunnable") for sid in only})
+
+    def test_every_construction_has_a_construction_check_producer(self):
+        base = real_facts()
+        for key in (k for k in base.units if k[0] == "construction"):
+            self.assertTrue(any(p.via == "construction_check" for p in base.verification.get(key, [])), key)
 
     def test_every_gap_names_a_known_record_kind(self):
         gaps, _ = pc.closure(real_facts())

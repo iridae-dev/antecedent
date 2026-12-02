@@ -200,7 +200,7 @@ fn uncertain_initial_state_matches_the_enumerated_sum() {
 }
 
 #[doc = "antecedent-calibration-group 2230 once"]
-#[doc = "antecedent-calibration-assay capability:temporal.new_period_refresh new_period_refresh.1 cov.new_period_refresh.not_applicable.frequentist.none.l95.new_period_refresh_reevaluates_the_replacement_panel.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-calibration-assay capability:temporal.uncertain_initial_state new_period_refresh.1 cov.new_period_refresh.not_applicable.frequentist.none.l95.new_period_refresh_reevaluates_the_replacement_panel.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn new_period_refresh_reevaluates_the_replacement_panel() {
@@ -233,7 +233,7 @@ fn new_period_refresh_reevaluates_the_replacement_panel() {
     assert!(refreshed.interval_invalidated());
     assert_ne!(got.to_bits(), previous.to_bits());
     score(
-        "temporal.new_period_refresh",
+        "temporal.uncertain_initial_state",
         "new_period_refresh_reevaluates_the_replacement_panel",
         "new_period_refresh.1",
         "NewPeriodRefresh",
@@ -451,7 +451,7 @@ fn structural_policy_picks_the_maximin_action() {
 }
 
 #[doc = "antecedent-calibration-group 2234 once"]
-#[doc = "antecedent-calibration-assay capability:decision.admissibility admissibility_and_support_requirements.1 cov.admissibility_rules.not_applicable.frequentist.none.l95.admissibility_removes_the_declared_action.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-calibration-assay capability:decision.robust_verdicts admissibility_and_support_requirements.1 cov.admissibility_rules.not_applicable.frequentist.none.l95.admissibility_removes_the_declared_action.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn admissibility_removes_the_declared_action() {
@@ -483,7 +483,7 @@ fn admissibility_removes_the_declared_action() {
         })
         .collect();
     score(
-        "decision.admissibility",
+        "decision.robust_verdicts",
         "admissibility_removes_the_declared_action",
         "admissibility_and_support_requirements.1",
         "AdmissibilityRules",

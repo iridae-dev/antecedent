@@ -1134,3 +1134,46 @@ fn the_margin_interval_equals_the_independent_delta_method_truth() {
         );
     }
 }
+
+/// The facade's margin derivation under the experimental-margin interval unit is the first-order
+/// delta method of the arm means: with frequency, value and cost means (2.2, 12, 6) treated and
+/// (2, 11, 6) control, the margin `f * (v - c)` is 13.2 against 10, a contrast of 3.2, and the
+/// gradients (6, 2.2, -2.2) and (5, 2, -2) through the declared arm covariances give the
+/// variance 0.25376 + 0.1675, so the 95% interval is `3.2 -/+ 1.959964 * sqrt(0.42126)`.
+#[test]
+fn the_margin_derivation_is_the_delta_method_of_the_arm_means() {
+    let evidence = JointExperimentEvidence::new(
+        "exp-margin",
+        "active_customers",
+        ("free_shipping", "standard_shipping"),
+        4,
+        components(),
+        (vec![2.2, 12.0, 6.0], vec![2.0, 11.0, 6.0]),
+        Dependence::Joint {
+            treated: vec![0.0004, -0.0001, 0.0, -0.0001, 0.04, 0.0, 0.0, 0.0, 0.01],
+            control: vec![0.0003, 0.0, 0.0, 0.0, 0.03, 0.0, 0.0, 0.0, 0.01],
+        },
+        DesignRecord {
+            assignment_design: "cluster".into(),
+            treated_units: 30,
+            control_units: 30,
+            outcome_rows: 480,
+        },
+        vec![],
+        Exposure::NoBetweenUnitInterference { assumption_id: "a.sutva".into() },
+    )
+    .unwrap();
+    let result =
+        derive(&evidence, &request(), &margin(InputBinding::Measured("cost".into()))).unwrap();
+    assert!((result.treated_value.unwrap() - 13.2).abs() < 1e-12);
+    assert!((result.control_value.unwrap() - 10.0).abs() < 1e-12);
+    assert!((result.contrast.unwrap() - 3.2).abs() < 1e-12);
+    let sampling = result.sampling.unwrap();
+    let se = (0.25376_f64 + 0.1675).sqrt();
+    let z = 1.959_963_984_540_054;
+    assert!((sampling.standard_error - se).abs() < 1e-12, "{}", sampling.standard_error);
+    assert!((sampling.lower - (3.2 - z * se)).abs() < 1e-12);
+    assert!((sampling.upper - (3.2 + z * se)).abs() < 1e-12);
+    assert_eq!(result.standing, Standing::Sampled);
+    antecedent::evidence_unit!("capability", "decision.experimental_margin.interval_candidates");
+}

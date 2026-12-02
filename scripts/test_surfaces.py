@@ -194,8 +194,26 @@ class DerivedTest(unittest.TestCase):
         study = by_id["entry:antecedent::PreparedStudy::estimate"]
         self.assertTrue(any(kind == "matrix" for kind, _ in study.units))
         campaign = load_toml(REPO_ROOT / surfaces.CAMPAIGN)
-        attached = {m for item in self.surfaces if item.kind == "boundary" for m in item.mutations}
+        attached = {m for item in self.surfaces for m in item.mutations}
         self.assertEqual(attached, {m["id"] for m in campaign["mutations"]})
+        on_boundary = {m for item in self.surfaces if item.kind == "boundary" for m in item.mutations}
+        for mutation in campaign["mutations"]:
+            if surfaces.refuses(surfaces.production_text(REPO_ROOT / mutation["file"])):
+                self.assertIn(mutation["id"], on_boundary)
+
+    def test_a_boundary_refuses_and_an_identity_module_is_not_one(self):
+        self.assertTrue(surfaces.refuses("fn f(x: u8) -> Option<u8> { if x == 0 { return None; } Some(x) }"))
+        self.assertTrue(surfaces.refuses("Err(CausalError::Compile { message })"))
+        self.assertFalse(surfaces.refuses("fn digest(w: &mut Writer, v: &[u8]) { w.frame(v); }"))
+        for item in self.surfaces:
+            if item.kind == "boundary":
+                text = "".join(surfaces.production_text(REPO_ROOT / f) for f in item.files)
+                self.assertTrue(surfaces.refuses(text), item.id)
+
+    def test_every_audited_entry_point_reaches_a_unit(self):
+        for item in self.surfaces:
+            if item.kind == "entry":
+                self.assertTrue(item.units, item.id)
 
     def test_every_format_reaches_a_unit_or_states_why_not(self):
         for item in self.surfaces:

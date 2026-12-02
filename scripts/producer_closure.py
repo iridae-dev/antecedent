@@ -100,12 +100,6 @@ _STR_CONST = re.compile(r'\b(?:const|static)\s+([A-Z_][A-Z0-9_]*)\s*:\s*&(?:\'st
 _FEATURES_ARG = re.compile(r"--features(?:[ =]+)[\"']?([A-Za-z0-9_\-/,]+)")
 _REFUSAL_ASSERT = re.compile(r"\.unwrap_err\(\)|\.expect_err\(|\.is_err\(\)|\bErr\s*\(")
 _SUCCESS = re.compile(r"\.unwrap(?:_or(?:_else|_default)?)?\s*\(|\.expect\(|\?\s*[;.)]|\bOk\s*\(|\.is_ok\(\)")
-# A boundary refuses when its own production code constructs an error or a refusal.
-_REFUSES = re.compile(
-    r"\bErr\s*\(|\.ok_or(?:_else)?\s*\(|\b(?:bail|ensure|reason_code|support_reason|refuse)\w*!"
-    r"|\breason_details::|\bRefus\w*::|\bNotSupported\b|\b\w*Error::\w+\s*[({]|\.map_err\s*\(|\bRefused\b"
-)
-
 
 # -- findings ------------------------------------------------------------------------------------
 
@@ -157,6 +151,7 @@ class Facts:
     cases: dict[str, bool] = field(default_factory=dict)  # case id -> its test exists
     boundary_refuses: dict[str, bool] = field(default_factory=dict)
     operations: dict[str, dict] = field(default_factory=dict)
+    unhoused_known_truth: list[dict] = field(default_factory=list)
 
 
 # -- source helpers ------------------------------------------------------------------------------
@@ -247,40 +242,161 @@ def _unit_constants(root: Path) -> dict[str, str]:
     return dict(_UNIT_CONST.findall(path.read_text(encoding="utf-8"))) if path.is_file() else {}
 
 
-def _template(arg: str, body: str) -> str | None:
-    """The `format!` template a declaration's id is built from: the call itself, or the
-    `let <name> = format!(..)` binding of the enclosing function."""
-    arg = arg.strip().lstrip("&").strip()
-    arg = re.sub(r"\.as_str\(\)$", "", arg)
-    if m := re.match(r'format!\(\s*"((?:[^"\\]|\\.)*)"', arg):
-        return m.group(1)
-    if re.fullmatch(r"[a-z_]\w*", arg):
-        bound = re.findall(rf'\blet\s+{arg}\s*(?::\s*String\s*)?=\s*format!\(\s*"((?:[^"\\]|\\.)*)"', body)
-        if bound:
-            return bound[-1]
+_WILD = "[^/#]+"
+_TOKEN = re.compile(r"[\w.|-]+\Z")
+
+
+@dataclass
+class Scope:
+    """Where an expression is read: its file's items and code, and the function it sits in."""
+
+    items: tuple
+    code: str
+    consts: list
+    owner: object
+    at: int  # offset of the expression in `code`
+
+
+def _statement(code: str, start: int) -> str:
+    """The text from `start` to the `;` that ends its statement at bracket depth zero."""
+    depth, i = 0, start
+    while i < len(code):
+        ch = code[i]
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+            if depth < 0:
+                break
+        elif ch == ";" and depth == 0:
+            break
+        elif ch == '"':
+            i += 1
+            while i < len(code) and code[i] != '"':
+                i += 2 if code[i] == "\\" else 1
+        i += 1
+    return code[start:i]
+
+
+def _params(scope: Scope, fn) -> list[str]:
+    signature = scope.code[fn.start:fn.body[0]]
+    open_at = signature.find("(")
+    if open_at < 0:
+        return []
+    params, _ = _split_args(signature, open_at + 1)
+    return [p.split(":")[0].strip().removeprefix("mut ").strip() for p in params]
+
+
+def _call_args(scope: Scope, fn, position: int, inner: int | None, depth: int) -> list[str] | None:
+    """Alternatives (regex pieces) for parameter `position` of `fn` across its same-file
+    calls; `inner` indexes a tuple parameter. None when a call passes something unreadable."""
+    out: list[str] = []
+    for caller in (it for it in scope.items if it.kind == "fn" and it is not fn):
+        body = scope.code[caller.body[0]:caller.body[1]]
+        for call in re.finditer(rf"(?<!\w){re.escape(fn.name)}\s*\(", body):
+            args, _ = _split_args(body, call.end())
+            if position >= len(args):
+                return None
+            arg = args[position].strip()
+            if inner is not None:
+                if not (arg.startswith("(") and arg.endswith(")")):
+                    return None
+                parts, _ = _split_args(arg, 1)
+                if inner >= len(parts):
+                    return None
+                arg = parts[inner]
+            if re.fullmatch(r"None", arg):
+                continue
+            arg = re.sub(r"^Some\((.*)\)$", r"\1", arg.strip(), flags=re.S)
+            sub = Scope(scope.items, scope.code, scope.consts, caller, caller.body[0] + call.start())
+            found = _value(arg, sub, depth + 1)
+            if found is None:
+                return None
+            out.extend(found)
+    return out
+
+
+def _value(expr: str, scope: Scope, depth: int = 0) -> list[str] | None:
+    """Regex alternatives for the string an expression evaluates to, or None when unknown."""
+    if depth > 4:
+        return None
+    expr = re.sub(r"\.(?:as_str|to_owned|to_string|clone)\(\)$", "", expr.strip().lstrip("&").strip())
+    if (value := _literal(expr, scope.consts, scope.at)) is not None:
+        return [re.escape(value)]
+    if m := re.match(r'format!\(\s*"((?:[^"\\]|\\.)*)"', expr):
+        return [_template(m.group(1), scope, depth)]
+    if not re.fullmatch(r"[a-z_]\w*", expr) or scope.owner is None:
+        return None
+    name = expr
+    body = scope.code[scope.owner.body[0]:scope.at]
+    lets = list(re.finditer(rf"\blet\s+(?:mut\s+)?{name}\s*(?::[^=;]+)?=", body))
+    if lets:
+        rhs = _statement(body, lets[-1].end())
+        if m := re.match(r'\s*format!\(\s*"((?:[^"\\]|\\.)*)"', rhs):
+            sub = Scope(scope.items, scope.code, scope.consts, scope.owner, scope.owner.body[0] + lets[-1].start())
+            return [_template(m.group(1), sub, depth)]
+        tokens = [t for t in re.findall(r'"((?:[^"\\]|\\.)*)"', rhs) if _TOKEN.match(t)]
+        return [re.escape(t) for t in tokens] or None
+    if m := list(re.finditer(rf"\bif\s+let\s+Some\(\s*{name}\s*\)\s*=\s*(\w+)", body)):
+        name = m[-1].group(1)
+    loops = list(re.finditer(r"\bfor\s+(\([^)]*\)|\w+)\s+in\s+\[", body))
+    for loop in reversed(loops):
+        pattern = [v.strip() for v in loop.group(1).strip("()").split(",")]
+        if name not in pattern:
+            continue
+        elements, _ = _split_args(body, loop.end())
+        index = pattern.index(name)
+        found = []
+        for element in elements:
+            if loop.group(1).startswith("("):
+                parts, _ = _split_args(element.strip(), 1) if element.strip().startswith("(") else ([], 0)
+                element = parts[index] if index < len(parts) else ""
+            literal = re.fullmatch(r'\s*"([^"\\]*)"\s*', element)
+            if literal is None:
+                return None
+            found.append(re.escape(literal.group(1)))
+        return found
+    params = _params(scope, scope.owner)
+    for position, param in enumerate(params):
+        names = [v.strip() for v in param.strip("()").split(",")] if param.startswith("(") else [param]
+        if name in names:
+            inner = names.index(name) if param.startswith("(") else None
+            return _call_args(scope, scope.owner, position, inner, depth)
     return None
 
 
-def _matching(template: str, idents: list[str]) -> list[str]:
-    """The derived unit ids a `format!` template can produce: each `{..}` stands for one axis
-    value (no `/` or `#`)."""
-    pieces = re.split(r"\{[^{}]*\}", template.replace("{{", "\x00").replace("}}", "\x01"))
-    pattern = "[^/#]+".join(re.escape(p.replace("\x00", "{").replace("\x01", "}")) for p in pieces)
-    rx = re.compile(pattern + r"\Z")
-    return [ident for ident in idents if rx.match(ident)]
+def _template(template: str, scope: Scope, depth: int) -> str:
+    """A regex for the strings a `format!` template produces: a placeholder naming a value
+    the scope resolves is its alternatives, any other placeholder one axis value."""
+    out, last = [], 0
+    for m in re.finditer(r"\{\{|\}\}|\{([^{}:]*)(?::[^{}]*)?\}", template):
+        out.append(re.escape(template[last:m.start()]))
+        last = m.end()
+        if m.group(0) in ("{{", "}}"):
+            out.append(re.escape(m.group(0)[0]))
+            continue
+        name = m.group(1).strip()
+        found = _value(name, scope, depth + 1) if re.fullmatch(r"[a-z_]\w*", name) else None
+        out.append(f"(?:{'|'.join(found)})" if found else _WILD)
+    out.append(re.escape(template[last:]))
+    return "".join(out)
 
 
-def resolve_ids(root: Path, kind: str, arg: str, consts, at: int, body: str,
+def resolve_ids(root: Path, kind: str, arg: str, scope: Scope,
                 by_kind: dict[str, list[str]]) -> list[str]:
-    """The unit ids a declaration's id argument names, derived from source alone."""
-    if (value := _literal(arg, consts, at)) is not None:
+    """The unit ids a declaration's id argument names, derived from source alone: a literal
+    or constant, a generated unit constant, or a `format!` template whose placeholders resolve
+    through the enclosing function's bindings, loops and the arguments its callers pass."""
+    if (value := _literal(arg, scope.consts, scope.at)) is not None:
         return [value]
     if m := re.search(r"units_generated::(\w+)", arg):
         value = _unit_constants(root).get(m.group(1))
         return [value] if value else []
-    if (template := _template(arg, body)) is not None:
-        return _matching(template, by_kind.get(kind, []))
-    return []
+    found = _value(arg, scope)
+    if not found:
+        return []
+    rx = re.compile("(?:" + "|".join(found) + r")\Z")
+    return [ident for ident in by_kind.get(kind, []) if rx.match(ident)]
 
 
 def _is_test(item) -> bool:
@@ -317,36 +433,6 @@ def _refusal_only(code: str, test) -> bool:
     return bool(_REFUSAL_ASSERT.search(body) and not _SUCCESS.search(body))
 
 
-def _through_calls(root: Path, kind: str, arg: str, owner, items, code: str, consts,
-                   by_kind: dict[str, list[str]]) -> list[tuple[str, object]]:
-    """(unit id, test) for a declaration whose id is a parameter of its helper: the argument
-    each same-file call passes, resolved in the caller, credited to the tests reaching it."""
-    name = arg.strip().lstrip("&").strip()
-    if not re.fullmatch(r"[a-z_]\w*", name):
-        return []
-    signature = code[owner.start:owner.body[0]]
-    open_at = signature.find("(")
-    if open_at < 0:
-        return []
-    params, _ = _split_args(signature, open_at + 1)
-    names = [p.split(":")[0].strip().removeprefix("mut ").strip() for p in params]
-    if name not in names:
-        return []
-    position = names.index(name) - (1 if names and names[0] in ("self", "&self", "&mut self") else 0)
-    out = []
-    for caller in (it for it in items if it.kind == "fn" and it is not owner):
-        body = code[caller.body[0]:caller.body[1]]
-        for call in re.finditer(rf"(?<!\w){re.escape(owner.name)}\s*\(", body):
-            call_args, _ = _split_args(body, call.end())
-            if position >= len(call_args):
-                continue
-            at = caller.body[0] + call.start()
-            ids = resolve_ids(root, kind, call_args[position], consts, at, body[:call.start()], by_kind)
-            reach = [caller] if _is_test(caller) else _callers(items, code, caller.name)
-            out += [(ident, test) for ident in ids for test in reach]
-    return out
-
-
 def declarations(root: Path, units: set[tuple[str, str]] | None = None) -> tuple[list[dict], list[dict]]:
     """Every `evidence_unit!` in the Rust sources: (resolved, unresolved). A resolved
     declaration names its unit and the tests that make it (the enclosing test, or the tests of
@@ -374,18 +460,10 @@ def declarations(root: Path, units: set[tuple[str, str]] | None = None) -> tuple
             owner = _enclosing_fn(items, m.start())
             if owner is None:
                 continue  # a macro definition or documentation, not a declaration
-            body = code[owner.body[0]:m.start()]
-            ids = resolve_ids(root, kind, args[1], consts, m.start(), body, by_kind) \
+            scope = Scope(items, code, consts, owner, m.start())
+            ids = resolve_ids(root, kind, args[1], scope, by_kind) \
                 if kind is not None and len(args) > 1 else []
             tests = [owner] if _is_test(owner) else _callers(items, code, owner.name)
-            if kind is not None and not ids and len(args) > 1:
-                # the id is a parameter of the helper: resolve it at each call site of the file
-                for ident, test in _through_calls(root, kind, args[1], owner, items, code, consts, by_kind):
-                    resolved.append({"path": rel, "line": line, "kind": kind, "ids": [ident],
-                                     "tests": [test.name], "args": args[:2],
-                                     "refusal_only": {test.name: _refusal_only(code, test)}})
-                if any(r["line"] == line and r["path"] == rel for r in resolved):
-                    continue
             row = {"path": rel, "line": line, "kind": kind, "ids": ids,
                    "tests": [t.name for t in tests], "args": args[:2]}
             if kind is None or not ids:
@@ -755,6 +833,128 @@ def harness_producers(root: Path, units: set[tuple[str, str]]) -> tuple[
     return dict(out), sorted(set(problems))
 
 
+def construction_check_producers(root: Path, units: set[tuple[str, str]]) -> dict[
+        tuple[str, str], list[Producer]]:
+    """Construction -> the construction checks whose scope holds it (the builder's
+    `CONSTRUCTION_CHECKS` and `TEMPORAL_MODALITY_CHECKS`, read by `scripts/unit_index.py`). A
+    check is a producer when its test loops over that scope and declares the constructions it
+    asserts about with `evidence_unit!("construction", ..)` (in its body or a function of its
+    file it reaches)."""
+    import derived_units as du
+    import unit_index as ui
+    from test_evidence import rust_items
+
+    matrix = du.matrix(root)
+    references: dict[str, list[tuple[str, tuple[str, ...], str]]] = defaultdict(list)
+    for key, (test, axes, method) in ui.construction_checks(root).items():
+        references[key].append((test, axes, method))
+    for key, (_, refs) in ui.temporal_modality_references(root).items():
+        # each exact reference checks the part of the construction's scope it names
+        references[key] = [(test, ref, "*") for test, ref in refs]
+
+    def declares(rel: str, name: str) -> bool:
+        path = root / rel
+        if not path.is_file():
+            return False
+        masked, items = rust_items(path)
+        code = masked.code
+        test = next((it for it in items if it.kind == "fn" and it.name == name), None)
+        if test is None:
+            return False
+        reached = {test.name}
+        pending = [test]
+        while pending:
+            body = code[pending.pop().body[0]:]
+            body = body[:body.find("\n}") + 2] if "\n}" in body else body
+            for it in items:
+                if it.kind == "fn" and it.name not in reached and re.search(rf"(?<!\w){re.escape(it.name)}\b", body):
+                    reached.add(it.name)
+                    pending.append(it)
+        return any(re.search(r'evidence_unit!\s*\(\s*"construction"', code[it.body[0]:it.body[1]])
+                   for it in items if it.kind == "fn" and it.name in reached)
+
+    out: dict[tuple[str, str], list[Producer]] = defaultdict(list)
+    for kind, ident in sorted(units):
+        if kind != "construction":
+            continue
+        cell_id, _, key = ident.partition("#")
+        cell = matrix.get(cell_id)
+        if cell is None:
+            continue
+        for check, axes, method in references.get(key, []):
+            if method != "*" and method not in cell.get("estimators", []):
+                continue
+            if not ui.construction_axes_match(cell, axes):
+                continue
+            rel, _, name = check.rpartition("::")
+            why = unrunnable(root, rel, name)
+            if why is None and not declares(rel, name):
+                why = "the construction check declares no construction it asserts about"
+            out[(kind, ident)].append(Producer(check, "construction_check", why))
+    return dict(out)
+
+
+# A known-truth assertion: a numeric comparison within a stated tolerance, or a helper named for one.
+_TOLERANCE = re.compile(r"\.abs\(\)\s*<=?|\b(?:close|assert_close|assert_near|near|approx_eq|assert_relative_eq|assert_abs_diff_eq)!?\s*\(")
+# A test states it checks a known truth: by its name, its file or its doc comment.
+_TRUTH_WORDS = re.compile(r"known_truth|known truth|truth|reference|oracle|hand|exact|closed.form|unbiased|textbook", re.I)
+_KERNEL_CALL = re.compile(r"\bantecedent_(?!core\b|data\b|graph\b)\w+::(?:\w+::)*[a-z_]\w*\s*\(")
+_REFERENCE_CALL = re.compile(r"::\w*(?:_ppf|_cdf|_pdf|_quantile|_sf)\s*\($")
+_FACADE_RUN = re.compile(r"\.(?:run|estimate|execute|analyze|run_retained)\s*\(|\bStudy::|\bcompile_\w+\s*\(")
+_CALIBRATION_IGNORE = re.compile(r'#\[\s*ignore\s*=\s*"(?:calibration|coverage:|measurement|performance:|probe:|diagnostic:|writes |timing)')
+
+
+def unhoused_known_truth(root: Path, producers: dict[tuple[str, str], list[Producer]]) -> list[dict]:
+    """Facade tests that assert a kernel's numeric result against a stated known truth and back no
+    unit: the test (or a same-file function it reaches) compares within a tolerance, its name,
+    file or doc comment says what truth it checks, it computes the checked value by calling a
+    kernel crate directly and runs no facade route, and it neither declares a unit nor is
+    credited one by the trace. Such a check is scientific evidence that reaches no compiled family: either the
+    code it checks publishes without being lowered, or it belongs to engineering and should say
+    so by not claiming a truth."""
+    from test_evidence import rust_items
+
+    credited = {p.test for ps in producers.values() for p in ps}
+    out = []
+    for path in rust_sources(root):
+        rel = _rel(root, path)
+        if not rel.startswith(f"crates/{FACADE}/"):
+            continue  # units are published by the facade; kernel tests check kernels
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        if "#[test]" not in text:
+            continue
+        masked, items = rust_items(path)
+        code = masked.code
+        fns = [it for it in items if it.kind == "fn"]
+        for test in (it for it in fns if _is_test(it)):
+            key = f"{rel}::{test.name}"
+            if key in credited or any(_CALIBRATION_IGNORE.match(re.sub(r"\s+", " ", a)) for a in test.attrs):
+                continue
+            doc = " ".join(a for a in test.attrs if a.lstrip().startswith("#[doc"))
+            start = text.rfind("\n\n", 0, test.start)
+            comments = " ".join(line.strip() for line in text[max(start, 0):test.start].splitlines()
+                                if line.strip().startswith("///"))
+            if not _TRUTH_WORDS.search(" ".join((test.name, path.stem, doc, comments))):
+                continue
+            body = code[test.body[0]:test.body[1]]
+            reached = [body]
+            for helper in fns:
+                if helper is not test and re.search(rf"(?<!\w){re.escape(helper.name)}\s*\(", body):
+                    reached.append(code[helper.body[0]:helper.body[1]])
+            joined = "\n".join(reached)
+            if not _TOLERANCE.search(joined) or "evidence_unit!" in joined:
+                continue
+            # The checked value is computed by a kernel the test calls directly, not by a facade
+            # route. A reference distribution (a quantile, cdf or density) states the truth side of
+            # an assertion; a test whose only kernel calls are those checks test-support code.
+            computed = [m.group(0) for m in _KERNEL_CALL.finditer(joined)
+                        if not _REFERENCE_CALL.search(m.group(0))]
+            if not computed or _FACADE_RUN.search(joined):
+                continue
+            out.append({"test": key, "crate": rel.split("/")[1]})
+    return out
+
+
 # -- gather ----------------------------------------------------------------------------------------
 
 
@@ -885,7 +1085,8 @@ def gather(root: Path = ROOT) -> Facts:
     declared, unresolved = declared_producers(root, units)
     traced, stale = trace_producers(root, publishes)
     harness, facts.harness_problems = harness_producers(root, units)
-    for source in (declared, harness):
+    checks = construction_check_producers(root, units)
+    for source in (declared, harness, checks):
         for key, producers in source.items():
             facts.verification.setdefault(key, []).extend(producers)
     for key, producers in traced.items():
@@ -893,6 +1094,7 @@ def gather(root: Path = ROOT) -> Facts:
         target = facts.corroboration if key[0] == "matrix" else facts.verification
         target.setdefault(key, []).extend(producers)
     facts.unresolved_declarations = unresolved
+    facts.unhoused_known_truth = unhoused_known_truth(root, facts.verification)
     facts.stale_trace_producers = stale
 
     for group in _source_groups(root).values():
@@ -913,7 +1115,7 @@ def gather(root: Path = ROOT) -> Facts:
     for surface in facts.surfaces:
         if surface["kind"] == "boundary":
             text = "\n".join(sf.production_text(root / f) for f in surface.get("files", []) if (root / f).is_file())
-            facts.boundary_refuses[surface["id"]] = bool(_REFUSES.search(text))
+            facts.boundary_refuses[surface["id"]] = sf.refuses(text)
     facts.operations = _operations(root)
     return facts
 
@@ -966,6 +1168,9 @@ def closure(facts: Facts) -> tuple[list[Gap], dict]:
                             f"{row['selector']} no longer names a test in source"))
     for problem in facts.harness_problems:
         gaps.append(Gap("verification", "matrix", problem.partition(": ")[0], "harness_fixture_problem", problem))
+    for row in facts.unhoused_known_truth:
+        gaps.append(Gap("verification", "test", row["test"], "known_truth_reaches_no_unit",
+                        "asserts a stated known truth within a tolerance and backs no unit"))
     for row in facts.orphan_assays:
         kind = row["owner"].partition(":")[0]
         gaps.append(Gap("measurement", kind, row["owner"].partition(":")[2], "assay_owner_not_a_unit",

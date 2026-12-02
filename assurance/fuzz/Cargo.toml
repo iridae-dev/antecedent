@@ -438,3 +438,10 @@ path = "fuzz_targets/boundaries_modules.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "identification_kernels"
+path = "fuzz_targets/identification_kernels.rs"
+test = false
+doc = false
+bench = false

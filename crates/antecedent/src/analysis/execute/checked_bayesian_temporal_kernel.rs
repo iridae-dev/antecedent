@@ -127,6 +127,8 @@ mod tests {
 
     #[test]
     fn checked_temporal_bayesian_kernel_recovers_independent_lagged_scm_truth() {
+        const UNIT: &str = "PulseEffect/TemporalDag/explicit/Bayesian/none";
+        crate::evidence_unit!("matrix", UNIT);
         let n = 2_400usize;
         let mut rng = antecedent_core::CausalRng::from_seed(332_810);
         let treatment =
@@ -185,5 +187,25 @@ mod tests {
         );
         assert_eq!(fit.posterior.draws.n_draws, 512);
         assert_eq!(fit.prepared.design.nrows, n - 1);
+
+        // The compiled temporal route on the same series, graph and query publishes the same
+        // posterior effect under its unit.
+        let result = crate::Study::series(data)
+            .graph(graph)
+            .temporal_query(query)
+            .inference(InferenceMode::Bayesian(
+                BayesianConfig::conjugate().n_draws(512).prior_scale(100.0),
+            ))
+            .refute(super::super::super::builder::RefuteSuite::None)
+            .build()
+            .unwrap()
+            .run(&context)
+            .unwrap();
+        assert_eq!(
+            result.unit().map(crate::support::UnitRef::record_id).as_deref(),
+            Some(UNIT)
+        );
+        let published = result.estimate().as_effect().unwrap().ate;
+        assert!((published - 2.0).abs() < 0.2, "published posterior effect {published}");
     }
 }

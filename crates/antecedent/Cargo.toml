@@ -1883,6 +1883,18 @@ name = "remaining_capability_calibration"
 path = "tests/remaining_capability_calibration.rs"
 
 [[test]]
+name = "provider_callback_calibration"
+path = "tests/provider_callback_calibration.rs"
+
+[[test]]
+name = "association_iv_bounds_calibration"
+path = "tests/association_iv_bounds_calibration.rs"
+
+[[test]]
+name = "joint_law_pairing_calibration"
+path = "tests/joint_law_pairing_calibration.rs"
+
+[[test]]
 name = "retained_sensitivity_capability_calibration"
 path = "tests/retained_sensitivity_capability_calibration.rs"
 

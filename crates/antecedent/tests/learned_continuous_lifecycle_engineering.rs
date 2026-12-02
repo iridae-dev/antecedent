@@ -1097,9 +1097,8 @@ fn a_learned_continuous_artifact_is_refused_by_other_trial_consumers() {
 
 #[test]
 fn learned_continuous_posterior_mean_stays_at_the_known_truth() {
-    use antecedent_estimate::posterior_mean::{
-        PosteriorRequest, learned_continuous_score_posterior,
-    };
+    use antecedent_estimate::posterior_mean::PosteriorRequest;
+    antecedent::evidence_unit!("capability", "transport.learned_continuous_trial.bayesian");
     let (diagram, query, _) = graph();
     let input = draw(Design::NestedCohort, Scenario::Good, 1000, 600, 11);
     let id = antecedent_identify::TransportIdentifier::new().identify(&diagram, &query).unwrap();
@@ -1112,9 +1111,10 @@ fn learned_continuous_posterior_mean_stays_at_the_known_truth() {
     .unwrap();
     let score_mean = estimate.scores.iter().sum::<f64>() / estimate.scores.len() as f64;
     assert!((score_mean - estimate.estimate).abs() < 1e-9, "{score_mean} vs {}", estimate.estimate);
-    let mean = learned_continuous_score_posterior(
+    let mean = antecedent::analysis::posterior_point::learned_continuous(
         &estimate.scores,
         PosteriorRequest::IndependentNormal { scale: 1.0e6 },
+        &ExecutionContext::for_tests(11),
     )
     .unwrap();
     assert!((mean - estimate.estimate).abs() < 1e-6, "{mean} vs {}", estimate.estimate);

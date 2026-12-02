@@ -19,7 +19,9 @@ A surface element is one way into a unit. Each is computed from code, never list
   carries. A format no route publishes into carries no unit's result; the generated listing
   says so (`no_unit`) and names the files that read it.
 * `boundary:<module>`: an operation boundary an adversarial case probes: a production module a
-  campaign mutation plants a defect in, or one whose items a case calls. Every unit is compiled
+  campaign mutation plants a defect in and whose code refuses inputs at run time (a module
+  that only encodes or orders an identity is an identity site; its mutations reach the
+  surfaces of the cases that catch them, or else the boundaries whose code uses the module). Every unit is compiled
   by the facade crate, whose dependency closure holds every such module, so every unit is
   reachable through a boundary.
 
@@ -401,12 +403,111 @@ _UNIT_CONSTANT = re.compile(r"\bunits_generated::(\w+)")
 _UNIT_CONSTANT_DEF = re.compile(r"const (\w+): UnitId =\s*UnitId::new\(\"([^\"]+)\"\)")
 
 
+_ROUTE_NAME_CONST = re.compile(r"\bconst\s+\w+\s*:\s*&(?:'static\s+)?str\s*=\s*\"(\w+)\"\s*;")
+_FN_NAME = re.compile(r"\bfn\s+(\w+)")
+# How many hops through callers an audited item is followed to the code that names its route.
+CALLER_HOPS = 4
+
+
+def _named_targets(text: str, routes: dict, capabilities: set[str], constants: dict) -> set[str]:
+    """The routes and capability units a source text names: a `PlanRoute`/`ProgramCell`
+    variant, a generated unit constant, or a `&str` constant spelling a route name."""
+    named = {name for name in _FAMILY_REFERENCE.findall(text) if name in routes}
+    named |= {constants[name] for name in _UNIT_CONSTANT.findall(text) if constants.get(name) in capabilities}
+    named |= {name for name in _ROUTE_NAME_CONST.findall(text) if name in routes}
+    return named
+
+
+_CALL = re.compile(r"(?<!\bfn )\b([a-z_]\w*)\s*(?:::\s*<[^>]*>\s*)?\(")
+
+
+@cache
+def _call_index(root: Path) -> tuple[dict[str, list[tuple[Path, int]]], dict[Path, frozenset],
+                                     dict[Path, list[tuple[int, int, str]]]]:
+    """Function name -> (file, index of the enclosing function) of every call in production
+    code; each file's identifiers; each file's functions as (start, end, name), a function
+    ending where the next one starts."""
+    import bisect
+
+    calls: dict[str, list[tuple[Path, int]]] = defaultdict(list)
+    words: dict[Path, frozenset] = {}
+    spans: dict[Path, list[tuple[int, int, str]]] = {}
+    for file in production_files(root):
+        text = production_text(file)
+        words[file] = frozenset(re.findall(r"\w+", text))
+        fns = [(m.start(), m.group(1)) for m in _FN_NAME.finditer(text)]
+        starts = [start for start, _ in fns]
+        spans[file] = [(start, starts[i + 1] if i + 1 < len(starts) else len(text), name)
+                       for i, (start, name) in enumerate(fns)]
+        for m in _CALL.finditer(text):
+            at = bisect.bisect_right(starts, m.start()) - 1
+            if at >= 0:
+                calls[m.group(1)].append((file, at))
+    return dict(calls), words, spans
+
+
+def _caller_targets(root: Path, path: str, source: Path, routes: dict, capabilities: set[str],
+                    constants: dict) -> set[str]:
+    """The routes of the code that runs an item whose own file names none. Each call site
+    (in a file naming the item's owner or module) is read in its enclosing
+    function: the routes and unit constants that function names, the whole study when it
+    returns a StudyResult, or else the callers of that function, up to CALLER_HOPS deep."""
+    calls, words, spans = _call_index(root)
+    defined: dict[str, int] = defaultdict(int)
+    for fns in spans.values():
+        for _, _, fn_name in fns:
+            defined[fn_name] += 1
+    segments = path.split("::")
+    anchors = {segments[-2]} if len(segments) > 2 else set()
+    anchors.add(module_of(root, source).rsplit("::", 1)[-1])
+    frontier = {(segments[-1], source, frozenset(anchors))}
+    seen: set[tuple[str, Path]] = set()
+    found: set[str] = set()
+    for hop in range(CALLER_HOPS):
+        following = set()
+        for name, home, marks in frontier:
+            if (name, home) in seen:
+                continue
+            seen.add((name, home))
+            # A name defined once is a call of the item wherever it appears; a shared name only
+            # where the item's owner or module is named. A function the item is reached
+            # through is followed only when its name is defined once.
+            if hop and defined[name] != 1:
+                continue
+            for file, at in calls.get(name, ()):
+                if file == home and spans[file][at][2] == name:
+                    continue  # recursion
+                if not hop and defined[name] != 1 and not marks & words[file]:
+                    continue
+                begin, stop, enclosing = spans[file][at]
+                body = production_text(file)[begin:stop]
+                signature = body[:body.find("{")] if "{" in body else body
+                named = _named_targets(body, routes, capabilities, constants)
+                if STUDY_RESULT in signature:
+                    found.add(STUDY)
+                elif named:
+                    found |= named
+                elif defined[enclosing] != 1:
+                    # a method whose name others share cannot be followed by name: the
+                    # routes its file names are the ones it can run under
+                    found |= _named_targets(production_text(file), routes, capabilities, constants)
+                else:
+                    following.add((enclosing, file, frozenset({module_of(root, file).rsplit("::", 1)[-1]})))
+        frontier = following
+        if not frontier:
+            break
+    return found
+
+
 def audited_entries(root: Path, manifest: dict, routes: dict, capabilities: set[str]) -> list[Surface]:
     """The computing and forwarding rows of the Rust publication audit (`[[rust_result]]`).
 
     A row on the study path (it returns a StudyResult, or its type has a method that does)
     reaches every unit the study compiler lowers: the matrix cells, their constructions and the
-    graphless rows. Any other row reaches the routes and unit constants its source names."""
+    graphless rows. Any other row reaches the routes and unit constants its source names; when
+    its source names none, the routes of the code that calls it (`_caller_targets`); a forwarded
+    row also reaches the units of the audited rows its witness calls. A row whose function
+    returns no result type (only a refusal or nothing) is not an entry point."""
     import gate_compiled_path
 
     snapshots = gate_compiled_path.Snapshots(root)
@@ -419,30 +520,69 @@ def audited_entries(root: Path, manifest: dict, routes: dict, capabilities: set[
     generated = (root / "crates/antecedent/src/support/units_generated.rs").read_text(encoding="utf-8")
     constants = dict(_UNIT_CONSTANT_DEF.findall(generated))
     found = []
+    witnesses: dict[str, list[str]] = {}
     for row in manifest.get("rust_result", []):
         if row.get("disposition") not in ("computed", "forwarded"):
             continue
         path = row["path"]
+        if path in returns and not returns[path]:
+            continue  # returns no result type: a check or a refusal, not a way into a unit
         segments = path.split("::")
         owner = segments[-2] if len(segments) > 2 else ""
         if owner in study_types or STUDY_RESULT in returns.get(path, set()):
             targets, units = ["study"], set(study_units)
         else:
             text = production_text(root / row["source"])
-            named = {name for name in _FAMILY_REFERENCE.findall(text) if name in routes}
-            named |= {constants[name] for name in _UNIT_CONSTANT.findall(text)
-                      if constants.get(name) in capabilities}
+            named = _named_targets(text, routes, capabilities, constants)
+            if not named and row.get("disposition") != "forwarded":
+                named = _caller_targets(root, path, root / row["source"], routes, capabilities, constants)
             targets = sorted(named)
-            units = set()
+            units = set(study_units) if STUDY in named else set()
             for target in targets:
                 units |= routes.get(target, set())
                 if target in capabilities:
                     units.add(("capability", target))
+        if row.get("disposition") == "forwarded":
+            witnesses[path] = re.findall(r"(\w+)\s*\(", row.get("witness", ""))
         found.append(Surface(
             id=f"entry:{path}", kind="entry", crate=segments[0].replace("_", "-"),
             files=[row["source"]], lowers_to=targets, units=frozenset(units),
             names=frozenset({segments[-1]} | ({owner} if owner else set())),
         ))
+    # A forwarded row reaches what the audited row it forwards to reaches: the same function
+    # name in its crate, preferring its own module.
+    by_name: dict[str, list[Surface]] = defaultdict(list)
+    for surface in found:
+        by_name[surface.id.rsplit("::", 1)[-1]].append(surface)
+    for surface in found:
+        called = witnesses.get(surface.id.removeprefix("entry:"), [])
+        if surface.units or not called:
+            continue
+        crate = surface.id.removeprefix("entry:").split("::", 1)[0]
+        module = surface.id.removeprefix("entry:").rsplit("::", 1)[0]
+        candidates: list[Surface] = []
+        for callee in called:  # the first function of the witness that is an audited row
+            candidates = [other for other in by_name.get(callee, []) if other is not surface
+                          and other.id.removeprefix("entry:").split("::", 1)[0] == crate and other.units]
+            if candidates:
+                break
+        near = [other for other in candidates if other.id.removeprefix("entry:").startswith(module + "::")]
+        for other in near or candidates:
+            surface.units = surface.units | other.units
+            surface.lowers_to = sorted(set(surface.lowers_to) | set(other.lowers_to))
+    # A forwarded row whose witness reaches no audited row reaches what its callers run.
+    sources = {row["path"]: row["source"] for row in manifest.get("rust_result", [])}
+    for surface in found:
+        path = surface.id.removeprefix("entry:")
+        if surface.units or path not in witnesses:
+            continue
+        named = _caller_targets(root, path, root / sources[path], routes, capabilities, constants)
+        surface.lowers_to = sorted(named)
+        surface.units = frozenset(study_units) if STUDY in named else frozenset()
+        for target in named:
+            surface.units = surface.units | routes.get(target, set())
+            if target in capabilities:
+                surface.units = surface.units | {("capability", target)}
     return found
 
 
@@ -702,12 +842,30 @@ def _calls(text: str, surface: Surface) -> bool:
     return bool(patterns) and patterns[0].search(text) is not None
 
 
+# Code that refuses an input at run time: an error or refusal it constructs, a refusal it maps
+# to, or a validation that returns no value.
+_REFUSES = re.compile(
+    r"\bErr\s*\(|\.ok_or(?:_else)?\s*\(|\b(?:bail|ensure|reason_code|support_reason|refuse)\w*!"
+    r"|\breason_details::|\bRefus\w*::|\bNotSupported\b|\b\w*Error::\w+|\.map_err\s*\(|\bRefused\b"
+    r"|\breturn\s+None\b"
+)
+
+
+def refuses(text: str) -> bool:
+    """Whether production code can refuse an input at run time."""
+    return _REFUSES.search(text) is not None
+
+
 def boundaries(root: Path, campaign: dict) -> list[Surface]:
+    """The operation boundaries: production modules a campaign mutation plants a defect in and
+    whose code refuses inputs at run time. A mutated module that refuses nothing (it encodes,
+    frames or orders an identity) is an identity site, not a way into a unit: its mutations
+    reach the surfaces of the cases that catch them, or else the boundaries using the module."""
     index = source_index(root)
     files: set[Path] = set()
     for mutation in campaign.get("mutations", []):
         path = root / mutation["file"]
-        if path in index.texts:
+        if path in index.texts and refuses(production_text(path)):
             files.add(path)
     found = []
     for path in sorted(files):
@@ -889,10 +1047,33 @@ def attach(root: Path, surfaces: list[Surface], campaign: dict) -> None:
                 case_surfaces[case_id].add(surface.id)
     by_id = {surface.id: surface for surface in surfaces}
     _inherit_python_evidence(root, surfaces, by_id, case_surfaces)
+    index = source_index(root)
+    boundaries_by_file = [(root / surface.files[0], surface) for surface in surfaces
+                          if surface.kind == "boundary" and surface.files]
     for mutation in campaign.get("mutations", []):
-        reached = {f"boundary:{module_of(root, root / mutation['file'])}"}
+        path = root / mutation["file"]
+        reached = {f"boundary:{module_of(root, path)}"}
         for case_id in mutation.get("caught_by", []):
             reached |= case_surfaces.get(case_id, set())
+        if not reached & by_id.keys() and path in index.texts:
+            # A defect in an identity site (a module that refuses nothing) reaches the
+            # boundaries whose code uses that module.
+            def site_of(file: Path) -> Surface:
+                return Surface(id=f"identity:{module_of(root, file)}", kind="boundary",
+                               crate=crate_of(root, file),
+                               names=frozenset({module_of(root, file) + "::"} | distinctive(index, file)))
+
+            # The boundaries that use the module, or else those that use a module using it.
+            users = {path}
+            for _ in range(2):
+                sites = [site_of(file) for file in users]
+                found = {surface.id for file, surface in boundaries_by_file if file not in users
+                         and any(_file_names(root, file, site) for site in sites)}
+                if found:
+                    reached |= found
+                    break
+                users = {file for file in index.texts if file not in users
+                         and any(_file_names(root, file, site) for site in sites)}
         for surface_id in reached:
             if surface_id in by_id:
                 by_id[surface_id].mutations.append(mutation["id"])

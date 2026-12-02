@@ -2795,9 +2795,9 @@ id = "antecedent_model::registry::MechanismRegistry::assign_and_fit_with"
 file = "crates/antecedent-model/src/registry/mod.rs"
 item = "impl:MechanismRegistry#0/fn:assign_and_fit_with#0"
 tests = [
-    "unit:crates/antecedent-model/tests/mechanism_selection_engineering.rs::a_tree_ensemble_recovers_a_quadratic_mechanism",
-    "unit:crates/antecedent-model/tests/mechanism_selection_engineering.rs::a_tree_ensemble_recovers_an_interaction_mechanism",
-    "unit:crates/antecedent-model/tests/mechanism_selection_engineering.rs::time_ordered_splits_remove_the_inflation_that_serial_dependence_causes",
+    "unit:crates/antecedent-model/tests/mechanism_selection.rs::a_tree_ensemble_recovers_a_quadratic_mechanism",
+    "unit:crates/antecedent-model/tests/mechanism_selection.rs::a_tree_ensemble_recovers_an_interaction_mechanism",
+    "unit:crates/antecedent-model/tests/mechanism_selection.rs::time_ordered_splits_remove_the_inflation_that_serial_dependence_causes",
 ]
 generated = ["implementation", "justification"]
 inputs = [
@@ -2810,9 +2810,9 @@ output = "Per node, the assigned mechanism family, its candidate scores and the 
 premises = []
 transformation = "Scores the candidate mechanism families of each node by validation folds, assigns the selected family and fits it."
 justification = [
-    { kind = "test", test = "unit:crates/antecedent-model/tests/mechanism_selection_engineering.rs::a_tree_ensemble_recovers_a_quadratic_mechanism" },
-    { kind = "test", test = "unit:crates/antecedent-model/tests/mechanism_selection_engineering.rs::a_tree_ensemble_recovers_an_interaction_mechanism" },
-    { kind = "test", test = "unit:crates/antecedent-model/tests/mechanism_selection_engineering.rs::time_ordered_splits_remove_the_inflation_that_serial_dependence_causes" },
+    { kind = "test", test = "unit:crates/antecedent-model/tests/mechanism_selection.rs::a_tree_ensemble_recovers_a_quadratic_mechanism" },
+    { kind = "test", test = "unit:crates/antecedent-model/tests/mechanism_selection.rs::a_tree_ensemble_recovers_an_interaction_mechanism" },
+    { kind = "test", test = "unit:crates/antecedent-model/tests/mechanism_selection.rs::time_ordered_splits_remove_the_inflation_that_serial_dependence_causes" },
 ]
 implementation = { public_path = "antecedent_model::MechanismRegistry::assign_and_fit_with", compiled_path = ["antecedent_model::MechanismRegistry::assign_and_fit_with: forwarder"], bound_by = [] }
 obligations = []

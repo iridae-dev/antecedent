@@ -176,6 +176,7 @@ fn box_spec(fraction: f64) -> JointDeviationSpec {
 /// zero box.
 #[test]
 fn the_calibration_truths_are_the_extremal_vertex_of_the_true_law() {
+    antecedent::evidence_unit!("capability", "sensitivity.joint_mechanism");
     let ctx = ExecutionContext::for_tests(1);
     let law = ExactDiscreteLaw::try_new(
         "source",
@@ -191,15 +192,18 @@ fn the_calibration_truths_are_the_extremal_vertex_of_the_true_law() {
     )
     .unwrap();
     let exact = ExactTransportData::try_new([law], 64).unwrap();
+    // The compiled joint-mechanism sensitivity route, prepared on the same law and contrast.
+    let prepared = antecedent::StudyBuilder::z_transport(
+        diagram(),
+        functional(),
+        exact,
+        antecedent_expr::Assignment::from_pairs([(X, Value::Bool(true))]),
+        antecedent_expr::ExactEvaluationLimits::default(),
+        &ctx,
+    )
+    .unwrap();
     for fraction in [0.0, 0.05, 0.3] {
-        let result = antecedent_validate::z_transport_joint_mechanism_sensitivity(
-            &diagram(),
-            &functional(),
-            &exact,
-            &box_spec(fraction),
-            &ctx,
-        )
-        .unwrap();
+        let result = prepared.joint_mechanism_sensitivity(&box_spec(fraction), &ctx).unwrap();
         assert!((result.range.maximum - truth(fraction)).abs() <= 1e-12, "fraction {fraction}");
         if fraction > 0.0 {
             assert_eq!(result.range.maximizing_parent_level, Some(1));

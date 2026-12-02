@@ -29,7 +29,6 @@ use antecedent_io::IoError;
 use antecedent_io::counterfactual_transport_artifact::{
     ConsumedCounterfactualTransport, ConsumedCounterfactualTransportOutcome,
     CounterfactualTransportConsumeLimits as Limits, consume_counterfactual_transport_with_limits,
-    identified_counterfactual_transport_artifact,
 };
 use antecedent_io::counterfactual_transport_wire::{
     CounterfactualTransportArtifactError as E, CounterfactualTransportArtifactWire as Wire,
@@ -138,28 +137,12 @@ fn export_case(name: &str, label: &str) -> Exported {
     let case = case_named(name);
     let target = target_labelled(&case, label).clone();
     let opts = options_of(&case);
-    let prepared = prepare(&case, &target, false, &opts, &ctx()).unwrap();
-    let derivation = prepared.identified().unwrap().derivation();
-    let adapted = adapter::catalog(&case);
-    let data = adapter::laws(&case, &adapted);
-    let point = antecedent_estimate::evaluate_counterfactual_transport(
-        derivation,
-        &data,
-        opts.evaluation,
-        &ctx(),
-    )
-    .unwrap();
-    let wire = identified_counterfactual_transport_artifact(
-        derivation,
-        &data,
-        opts.evaluation,
-        &opts.variable_names,
-        &point,
-    )
-    .unwrap();
+    // The compiled general counterfactual-transport route, with the case's laws bound.
+    let prepared = prepare(&case, &target, true, &opts, &ctx()).unwrap();
+    let result = prepared.identified().unwrap().estimate(&ctx()).unwrap();
     Exported {
-        bytes: wire.export().unwrap(),
-        identity: wire.identity(),
+        bytes: result.export_artifact().unwrap(),
+        identity: result.identity().unwrap(),
         truth: target.expected_value.expect("an identified target is defined"),
         case,
     }
@@ -919,6 +902,7 @@ fn edits_that_are_not_resealed_identity_versions_and_limits_are_refused() {
 
 #[test]
 fn a_fresh_process_consumes_only_the_bytes_and_matches_the_oracle() {
+    antecedent::evidence_unit!("capability", "counterfactual.transport_general");
     const PATH: &str = "ANTECEDENT_COUNTERFACTUAL_TRANSPORT_REPLAY_PATH";
     const PREMISES: &str = "ANTECEDENT_COUNTERFACTUAL_TRANSPORT_REPLAY_PREMISES";
     const DATA: &str = "ANTECEDENT_COUNTERFACTUAL_TRANSPORT_REPLAY_DATA";

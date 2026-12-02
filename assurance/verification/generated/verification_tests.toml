@@ -134,6 +134,12 @@ basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
+evidence_test = "crates/antecedent/src/analysis/cyclic_evidence.rs"
+evidence_assertion = "world_branches_share_actual_evidence_and_draw_alignment_but_keep_targets_distinct"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/src/analysis/cyclic_posterior_action_decision.rs"
 evidence_assertion = "joint_cyclic_parameter_and_disturbance_worlds_replay"
 basis = ["declares", "returns"]
@@ -202,6 +208,12 @@ fixtures = []
 why = "A two-node unoriented CPDAG has the members release -> activity and activity -> release; the complete ID algorithm identifies both (the second as zero), so under an identity map the structural reading's envelope is [0, alpha (1 - e^{-1})], with identified weight 1 and no mixture. This source assertion is unearned."
 
 [[test]]
+evidence_test = "crates/antecedent/src/analysis/exact.rs"
+evidence_assertion = "exact_common_lifecycle_atomic_refresh_and_independent_consume"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/src/analysis/exact/sensitivity_tests.rs"
 evidence_assertion = "conditional_mechanism_perturbs_the_nonroot_factor_by_parent_stratum"
 basis = ["declares"]
@@ -222,6 +234,12 @@ fixtures = []
 [[test]]
 evidence_test = "crates/antecedent/src/analysis/exact/sensitivity_tests.rs"
 evidence_assertion = "treatment_level_kernel_keeps_the_control_arm_fixed"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/src/analysis/execute/checked_bayesian_temporal_kernel.rs"
+evidence_assertion = "checked_temporal_bayesian_kernel_recovers_independent_lagged_scm_truth"
 basis = ["declares"]
 fixtures = []
 
@@ -247,6 +265,12 @@ fixtures = []
 why = "Independent check previously cited by the claim of matrix `AverageEffect/Dag/graph_posterior/Frequentist/cheap`, matrix `AverageEffect/Dag/graph_posterior/Frequentist/full`, matrix `AverageEffect/Dag/graph_posterior/Frequentist/none`; kept a scientific row after the per-unit citation fields were removed."
 
 [[test]]
+evidence_test = "crates/antecedent/src/analysis/finite_discrete.rs"
+evidence_assertion = "loaded_law_keeps_every_cell_and_the_hand_expectation"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/src/analysis/flagship_mixed.rs"
 evidence_assertion = "period_update_matches_the_enumerated_effect_and_keeps_the_cost"
 basis = ["declares"]
@@ -261,6 +285,12 @@ fixtures = []
 [[test]]
 evidence_test = "crates/antecedent/src/analysis/flagship_mixed.rs"
 evidence_assertion = "utility_update_matches_the_affine_moments_without_refitting"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/src/analysis/four_way.rs"
+evidence_assertion = "static_and_horizon_one_functionals_match_the_analytic_truth"
 basis = ["declares"]
 fixtures = []
 
@@ -387,6 +417,12 @@ evidence_assertion = "whole_chain_bootstrap_union_replays_at_the_final_coordinat
 basis = ["declares"]
 fixtures = []
 why = "The original and one hundred source-declared whole-chain bootstrap reruns share fixed assumption bounds and the same terminal coordinate; a Bonferroni-split basic-bootstrap candidate is independently replayed. The source assertion is unearned and the interval remains `not_measured`."
+
+[[test]]
+evidence_test = "crates/antecedent/src/analysis/scientific_bridge_distribution_tests.rs"
+evidence_assertion = "an_exact_map_publishes_its_interval_as_an_exact_transform_and_a_line_of_few_trials_does_not"
+basis = ["declares"]
+fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/src/analysis/scientific_bridge_distribution_tests.rs"
@@ -911,6 +947,12 @@ basis = ["declares"]
 fixtures = []
 
 [[test]]
+evidence_test = "crates/antecedent/tests/cells_03_joint_panel.rs"
+evidence_assertion = "cells_03_joint_panel_weighted_masked_and_missing_fits_match_the_dense_covariance_maximum"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/tests/cells_04_joint_intervention.rs"
 evidence_assertion = "the_joint_cell_equals_the_exact_weighted_cross_fit_aipw_and_its_sandwich_variances"
 basis = ["declares"]
@@ -1141,7 +1183,7 @@ why = "On a 600-subject two-period sequentially randomized trial the posterior o
 evidence_test = "crates/antecedent/tests/compiled_robust_decisions.rs"
 evidence_assertion = "joint_dependence_and_maximin_match_independent_finite_enumeration"
 basis = ["declares"]
-fixtures = []
+fixtures = ["assurance/verification/cyclic/recovered-asymptotic-normal/request.json"]
 why = "Independent finite enumeration; deliberately owed and excluded from engineering."
 
 [[test]]
@@ -1505,7 +1547,7 @@ why = "`ConditionalEffect` x `Admg` and `TemporalAdmg` x `graph_posterior` x Fre
 evidence_test = "crates/antecedent/tests/conditional_study_ranking_exact.rs"
 evidence_assertion = "the_selected_action_and_candidate_order_follow_the_hand_derived_utilities"
 basis = ["declares", "returns"]
-fixtures = ["assurance/verification/conformance/estimate/path_specific_edge_gformula", "assurance/verification/conformance/response/temporal_soft_mean_mechanisms", "crates/antecedent/tests/oracle_data/temporal_response_observation_adjusted_streams.json"]
+fixtures = ["assurance/verification/conformance/estimate/path_specific_edge_gformula", "assurance/verification/conformance/response/temporal_soft_mean_mechanisms", "assurance/verification/cyclic/recovered-asymptotic-normal/request.json", "crates/antecedent/tests/oracle_data/temporal_response_observation_adjusted_streams.json"]
 
 [[test]]
 evidence_test = "crates/antecedent/tests/continuous_chain_transport_calibration.rs"
@@ -1614,6 +1656,12 @@ why = "A time-ordered path intervention is identified under the declared selecti
 
 [[test]]
 evidence_test = "crates/antecedent/tests/counterfactual_transport_lifecycle_engineering.rs"
+evidence_assertion = "a_fresh_process_consumes_only_the_bytes_and_matches_the_oracle"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/counterfactual_transport_lifecycle_engineering.rs"
 evidence_assertion = "identified_oracle_cases_export_and_replay_to_the_enumerated_truth"
 basis = ["declares"]
 fixtures = []
@@ -1701,6 +1749,34 @@ evidence_assertion = "nested_dag_validation_refutes_the_structural_direct_effect
 basis = ["returns"]
 fixtures = ["assurance/verification/conformance/estimate/cross_world_dag_validation"]
 why = "Independent check previously cited by the claim of matrix `NestedCounterfactualEffect/Dag/accepted/Bayesian/cheap`, matrix `NestedCounterfactualEffect/Dag/accepted/Bayesian/full`, matrix `NestedCounterfactualEffect/Dag/accepted/Bayesian/none`, matrix `NestedCounterfactualEffect/Dag/accepted/Frequentist/cheap`, matrix `NestedCounterfactualEffect/Dag/accepted/Frequentist/full`, matrix `NestedCounterfactualEffect/Dag/accepted/Frequentist/none` and 4 more; kept a scientific row after the per-unit citation fields were removed."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/cross_world_edge_contrast.rs"
+evidence_assertion = "edge_answer_differs_from_the_node_level_intervention"
+basis = ["declares"]
+fixtures = []
+why = "The edge-level answer is compared with the node-level counterfactual total `E[Y | do(X = active)] - E[Y | do(X = control)]`. Where the edge set is every edge the two coincide; where it omits a path the gap is exactly that path's effect; and under an interaction the natural effects do not add to the total."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/cross_world_edge_contrast.rs"
+evidence_assertion = "per_unit_effects_use_one_shared_exogenous_term_across_worlds"
+basis = ["declares"]
+fixtures = []
+why = "The point is a mean of per-unit contrasts, and a mean is invariant to any permutation of units inside a term, so the point alone cannot tell one shared exogenous term per unit from independent draws per world. The per-unit contrasts can: unit `i`'s effect must be the structural contrast computed from unit `i`'s own abduced mediator disturbance in both worlds. Under the natural indirect edge set the intervened world reads its own mediator and the baseline reads its own, so mismatched (unshared) disturbances would show here."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/cross_world_edge_contrast.rs"
+evidence_assertion = "per_unit_shared_abduction_is_observable_under_a_non_separable_mechanism"
+basis = ["declares"]
+fixtures = []
+why = "Under a non-separable outcome the per-unit shared abduction is observable: the answer reads each unit's abduced disturbance, matching the per-unit truth of the structural model and differing decisively from the disturbance-free (conditional-mean) plug-in that separable mechanisms could not tell apart."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/cross_world_edge_contrast.rs"
+evidence_assertion = "the_outcome_noise_is_shared_per_unit_under_the_non_separable_mechanism"
+basis = ["declares"]
+fixtures = []
+why = "Same claim under the non-separable basis with a noisy outcome, read through the per-unit contrasts: they follow the unit's own mediator disturbance, and the unit's outcome disturbance cancels because both worlds carry it. An outcome disturbance not shared per unit leaves `U_Y(i) - U_Y(j)` in the contrast."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/cross_world_execution_facade_truth.rs"
@@ -1866,6 +1942,13 @@ basis = ["declares"]
 fixtures = []
 
 [[test]]
+evidence_test = "crates/antecedent/tests/decision_evidence_workflow.rs"
+evidence_assertion = "the_margin_derivation_is_the_delta_method_of_the_arm_means"
+basis = ["declares"]
+fixtures = []
+why = "The facade's margin derivation under the experimental-margin interval unit is the first-order delta method of the arm means: with frequency, value and cost means (2.2, 12, 6) treated and (2, 11, 6) control, the margin `f * (v - c)` is 13.2 against 10, a contrast of 3.2, and the gradients (6, 2.2, -2.2) and (5, 2, -2) through the declared arm covariances give the variance 0.25376 + 0.1675, so the 95% interval is `3.2 -/+ 1.959964 * sqrt(0.42126)`."
+
+[[test]]
 evidence_test = "crates/antecedent/tests/decision_facade_truth.rs"
 evidence_assertion = "compiled_contract_on_joint_rows_chooses_b_with_the_hand_utilities_regrets_and_evpi"
 basis = ["declares"]
@@ -1947,7 +2030,7 @@ fixtures = []
 evidence_test = "crates/antecedent/tests/decision_facade_truth_engineering.rs"
 evidence_assertion = "compiled_supplied_claims_with_opposite_leaders_are_graph_dependent_and_list_each_leader"
 basis = ["declares"]
-fixtures = []
+fixtures = ["assurance/verification/cyclic/recovered-asymptotic-normal/request.json"]
 
 [[test]]
 evidence_test = "crates/antecedent/tests/decision_reliability_facade_truth.rs"
@@ -2738,6 +2821,12 @@ why = "The same closed forms through the compiled programs (`Study::compile_exte
 
 [[test]]
 evidence_test = "crates/antecedent/tests/factorial_ipw_known_truth.rs"
+evidence_assertion = "factorial_contrasts_are_unbiased_over_the_full_independent_factor_law"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/factorial_ipw_known_truth.rs"
 evidence_assertion = "multi_action_net_value_route_is_unbiased_over_every_assignment"
 basis = ["declares"]
 fixtures = []
@@ -2918,6 +3007,13 @@ evidence_assertion = "the_period_interval_at_the_rows_size_matches_the_hand_comp
 basis = ["declares"]
 fixtures = []
 why = "The period interval at the row's size: eight periods of thirty matched pairs, every unit carrying the same history so that each treated unit meets a control of its own period, and every control of a period carrying one outcome, so the matched difference of a pair is its treated outcome less that period's control level whichever control the tie picks. The hand arithmetic is the three-period case's: the contrast is the mean pair difference, a period's residual is the sum of its pairs' differences less the contrast, the Bartlett lag is `floor(4 (T / 100)^(2/9))`, the meat is `sum r_t^2 + 2 sum_l (1 - l / (lag + 1)) sum_t r_t r_{t-l}`, the variance is `meat T / (T - 1) / n^2` and the critical value is the Kiefer-Vogelsang one at `b = (lag + 1) / T`, rescaled to the exact normal quantile."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/horizon_composition.rs"
+evidence_assertion = "a_linear_composition_interval_equals_the_hand_construction"
+basis = ["declares"]
+fixtures = []
+why = "Hand construction of the composed interval. The contrast `h2 - h1` has point value `3 - 1 = 2` and raw composed deviations `u2 - u1 = (2, 2, -3, -1)`: mean 0, sum of squares 18, sample variance `18 / 3 = 6`. A six-row influence is below the eight rows a kernel-bias fit needs, so the composed factor is exactly 1.  Bootstrap replicates: `2 -/+ z sqrt(6)`, `z = 1.959963984540054`. Block-weight draws over 5 effective blocks with a fixed-b scale of 1.25 carried by the draws: the reference is `t_4(0.975) / z * sqrt(6 / 4) / 1.25` with `t_4(0.975) = 2.7764451051977934` (standard table value), so the standard error is `sqrt(6) * 2.7764451051977934 / 1.959963984540054 * sqrt(1.5) / 1.25`."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/identify_facade_truth.rs"
@@ -3190,6 +3286,13 @@ basis = ["declares"]
 fixtures = []
 
 [[test]]
+evidence_test = "crates/antecedent/tests/joint_sensitivity_calibration_engineering.rs"
+evidence_assertion = "the_calibration_truths_are_the_extremal_vertex_of_the_true_law"
+basis = ["declares"]
+fixtures = []
+why = "The coverage truths are the extremal vertex of the exact range on the true law: the upper end `U` the joint evaluator computes, and the baseline at the zero box."
+
+[[test]]
 evidence_test = "crates/antecedent/tests/joint_sensitivity_lifecycle.rs"
 evidence_assertion = "interval_artifact_matches_frozen_independent_vertex_reference"
 basis = ["declares"]
@@ -3269,6 +3372,18 @@ evidence_assertion = "live_learned_trial_point_recovers_the_planted_contrast"
 basis = ["declares"]
 fixtures = []
 why = "trial outcomes exactly 0.5+2t: estimate 2, no interval"
+
+[[test]]
+evidence_test = "crates/antecedent/tests/learned_continuous_lifecycle_engineering.rs"
+evidence_assertion = "learned_continuous_posterior_mean_stays_at_the_known_truth"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/learned_continuous_posterior_exact.rs"
+evidence_assertion = "learned_continuous_posterior_mean_equals_the_hand_update_of_the_route_scores"
+basis = ["declares"]
+fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/local_design_support_routes.rs"
@@ -4155,6 +4270,12 @@ why = "Bidirected front-door ADMG: `InterventionResponse` / `ResponseCurve` mean
 
 [[test]]
 evidence_test = "crates/antecedent/tests/pag_direct_identification.rs"
+evidence_assertion = "published_beyond_adjustment_formula_replays_and_executes"
+basis = ["declares"]
+fixtures = ["assurance/verification/conformance/pag_direct_reference.json"]
+
+[[test]]
+evidence_test = "crates/antecedent/tests/pag_direct_identification.rs"
 evidence_assertion = "visible_nonnull_effect_matches_the_completion_route_and_shared_oracle"
 basis = ["returns"]
 fixtures = ["assurance/verification/conformance/pag_direct_reference.json"]
@@ -4733,6 +4854,12 @@ fixtures = ["crates/antecedent-validate/tests/oracle_data/predictive_assessment_
 why = "The published `PreparedPredictiveAssessment::expected_score_interval` under iid, serial (a shuffled time index) and cluster dependence equals the 60-digit reference: mean, standard error, degrees of freedom and both end points of the mean CRPS and of the CRPS difference, at two levels. The tolerances are those of the kernel reference test: the mean and standard error are sums of 60-digit values (relative 1e-10 and 1e-9), the end points carry a Student-t quantile evaluated to about 1e-8 (relative 1e-7)."
 
 [[test]]
+evidence_test = "crates/antecedent/tests/preference_decision_class_weighting.rs"
+evidence_assertion = "clopper_pearson_bounds_match_their_closed_forms"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/tests/preference_decision_compiled_design.rs"
 evidence_assertion = "a_cluster_randomized_design_answers_by_its_arm_means"
 basis = ["declares"]
@@ -4747,6 +4874,18 @@ fixtures = []
 why = "A matched-pair experiment whose arms differ by exactly 0.7 in benefit and 1.4 in harm switches at a harm rate of exactly one half on its arm means, which equal the experiment's own law."
 
 [[test]]
+evidence_test = "crates/antecedent/tests/preference_decision_end_to_end.rs"
+evidence_assertion = "a_choice_estimate_feeds_the_measure_weighted_policy"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/preference_decision_end_to_end.rs"
+evidence_assertion = "recorded_choices_read_from_an_analysis_settle_a_price_dependent_decision"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/tests/preference_decision_facade_truth.rs"
 evidence_assertion = "the_compiled_certified_decision_encloses_the_hand_margins_under_every_policy"
 basis = ["declares"]
@@ -4758,6 +4897,12 @@ evidence_assertion = "the_compiled_exact_decision_publishes_the_hand_margin_swit
 basis = ["declares"]
 fixtures = []
 why = "Against the exact enumerated law of `affine_law`: `E[A] = (10, 4)` and `E[B] = (6, 1)`, so `v_A - v_B = 4 - 3 w`. On `w in [0, 1]` the margin is at least 1 and A is necessarily best; on `w in [0, 2]` it ranges over `[-2, 4]`, changes sign at `w = 4/3` and the choice depends on the preference. Across two structures whose A-gain draws are scaled by 1 and 0.95 the margins are `4 - 3 w` and `3.5 - 3 w`, both positive on `[0, 1]`, so A is best in the combination."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/preference_decision_several_outcomes.rs"
+evidence_assertion = "separately_fitted_outcomes_meet_through_a_declared_dependence"
+basis = ["declares"]
+fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/preference_learning_facade_truth.rs"
@@ -4880,6 +5025,18 @@ evidence_assertion = "an_exported_callback_result_resumes_by_reuse_with_the_comp
 basis = ["declares"]
 fixtures = []
 why = "A result exported from one session and resumed in a fresh one with a compatible provider is answered from the portable payload (the hand value 2, no invocation); a provider that is not the declared object is refused, never substituted."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/quasi_rollout_routes.rs"
+evidence_assertion = "a_discontinuity_in_time_uses_a_block_bootstrap_and_respects_the_sampling_design"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/quasi_rollout_routes.rs"
+evidence_assertion = "fuzzy_rd_with_a_selected_bandwidth_and_diagnostics_recovers_the_effect"
+basis = ["declares"]
+fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/randomized_effect_graphless_facade_truth.rs"
@@ -5259,6 +5416,13 @@ fixtures = ["assurance/verification/conformance/bayesian/response_surfaces", "as
 why = "Independent check previously cited by the claim of matrix `InterventionResponse/Dag/accepted/Bayesian/none`, matrix `InterventionResponse/Dag/explicit/Bayesian/none`, matrix `ResponseCurve/Dag/accepted/Bayesian/none`, matrix `ResponseCurve/Dag/accepted/Frequentist/none`, matrix `ResponseCurve/Dag/explicit/Bayesian/none`, matrix `ResponseCurve/Dag/explicit/Frequentist/none`; kept a scientific row after the per-unit citation fields were removed."
 
 [[test]]
+evidence_test = "crates/antecedent/tests/retained_score_precision_engineering.rs"
+evidence_assertion = "retained_scores_have_exact_moments_and_portable_plumbing"
+basis = ["declares"]
+fixtures = ["assurance/verification/conformance/response/temporal_soft_mean_mechanisms", "crates/antecedent/tests/oracle_data/temporal_response_observation_adjusted_streams.json"]
+why = "Exact score moments and portable plumbing, no calibration repetitions: one actual snapshot per family, and four fixed cell datasets that previously stalled in the multinomial final Newton step."
+
+[[test]]
 evidence_test = "crates/antecedent/tests/rollout_artifact.rs"
 evidence_assertion = "rollout_finite_source_and_ranking_replay_match_independent_bet_truth"
 basis = ["declares"]
@@ -5365,6 +5529,13 @@ basis = ["declares"]
 fixtures = []
 
 [[test]]
+evidence_test = "crates/antecedent/tests/sensitivity_capability_calibration_engineering.rs"
+evidence_assertion = "the_public_range_maximum_is_the_extremal_vertex"
+basis = ["declares"]
+fixtures = []
+why = "The public range maximum is the closed-form maximizing vertex, including the baseline `0.37` at the zero box."
+
+[[test]]
 evidence_test = "crates/antecedent/tests/sensitivity_facade_truth.rs"
 evidence_assertion = "published_discrepancy_of_a_slope_shift_matches_the_df1_closed_form"
 basis = ["declares"]
@@ -5421,6 +5592,25 @@ evidence_assertion = "bootstrap_endpoints_equal_the_percentiles_of_the_facade_re
 basis = ["declares"]
 fixtures = []
 why = "The prepared Rust interval's two pointwise endpoints equal independently calculated type-7 quantiles from the 199 retained whole-fit replicates, and its point equals the separately published fit."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/smoothed_dose_lifecycle_engineering.rs"
+evidence_assertion = "misspecified_nuisance_cases_match_only_the_claimed_robustness"
+basis = ["declares"]
+fixtures = []
+why = "What this shows: model double robustness, one nuisance wrong at a time, at off-centre grid doses where both the covariate shift and the dose-density tilt matter, with a tolerance of four influence-function standard errors.  * Outcome wrong, membership right (`Robust`: the truth has a `z a^2` term, the fit is linear in the dose with interactions, so the fit's error `(1 + z) r(t)` varies with `z`). The composed estimator is within tolerance; the plug-in is not. On the same fitted nuisances, a constant odds weight (membership ignored) leaves the tolerance at three or more doses and a constant dose density in the residual weight at one or more (asserted), so this case sees both. * Membership wrong, outcome right (`RobustVarianceShift`: a linear logistic against log odds quadratic in `z`). The composed estimator is within tolerance while the weighting-only estimator that uses the same fitted odds is visibly wrong, so the odds really are wrong.  Both wrong at once is outside the claim and is not asserted."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/smoothed_dose_lifecycle_engineering.rs"
+evidence_assertion = "smoothed_dose_posterior_mean_stays_at_the_known_truth"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/smoothed_dose_posterior_exact.rs"
+evidence_assertion = "smoothed_dose_posterior_means_equal_the_hand_update_of_the_route_scores"
+basis = ["declares"]
+fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/smoothed_dose_posterior_facade.rs"
@@ -7511,6 +7701,12 @@ fixtures = []
 why = "facade test runs the unit through Study on its kernel-check fixture and asserts the published values against exact enumeration, closed form, hand computation or a frozen reference (`facade_two_arm_scalar_intervals_are_the_exact_bootstrap_quantiles`)"
 
 [[test]]
+evidence_test = "crates/antecedent/tests/survival_route.rs"
+evidence_assertion = "fitted_conditional_survival_identifies_the_pre_entry_population"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/tests/synthetic_control_graphless_facade_truth.rs"
 evidence_assertion = "conformal_sets_match_the_two_donor_closed_form_through_the_facade"
 basis = ["declares"]
@@ -8776,6 +8972,12 @@ evidence_assertion = "the_compiled_route_publishes_the_enumerated_target_law_fro
 basis = ["declares"]
 fixtures = []
 why = "`Study::compile_z_transport` on the SCM fixture: 0.4 and 0.3 by hand"
+
+[[test]]
+evidence_test = "crates/antecedent/tests/z_transport_known_truth_engineering.rs"
+evidence_assertion = "a_posterior_interval_on_an_empirical_table_at_the_law_keeps_the_enumerated_point"
+basis = ["declares"]
+fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/z_transport_repair.rs"

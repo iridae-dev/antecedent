@@ -309,9 +309,10 @@ fn mutant_estimates(
 #[test]
 #[allow(clippy::too_many_lines, reason = "two robustness cases under two designs")]
 fn misspecified_nuisance_cases_match_only_the_claimed_robustness() {
+    const UNIT: &str = "transport.smoothed_dose_response";
+    antecedent::evidence_unit!("capability", UNIT);
     let grid = [0.75, 1.5, 2.5, 3.25];
     let q = query(&grid, H);
-    let id = identify(&q);
     for design in DESIGNS {
         // Outcome family wrong, membership right.
         let scenario = Scenario::Robust;
@@ -322,9 +323,12 @@ fn misspecified_nuisance_cases_match_only_the_claimed_robustness() {
         };
         let input = draw(design, scenario, 60_000, 45_000, 41);
         let ctx = ExecutionContext::for_tests(41);
-        let result =
-            antecedent_estimate::estimate_smoothed_dose(&id, &q, &input, &wrong_outcome, &ctx)
-                .unwrap();
+        let run = prepare(q.clone(), input.clone(), wrong_outcome.clone(), 41)
+            .unwrap()
+            .estimate(&ctx)
+            .unwrap();
+        assert_eq!(run.unit().map(|unit| unit.as_str()), Some(UNIT));
+        let result = run.estimate();
         let fitted = evaluate_smoothed_dose_models(
             &q,
             &input,
@@ -383,8 +387,9 @@ fn misspecified_nuisance_cases_match_only_the_claimed_robustness() {
         let scenario = Scenario::RobustVarianceShift;
         let input = draw(design, scenario, 20_000, 15_000, 42);
         let ctx = ExecutionContext::for_tests(42);
-        let result =
-            antecedent_estimate::estimate_smoothed_dose(&id, &q, &input, &options(), &ctx).unwrap();
+        let run = prepare(q.clone(), input.clone(), options(), 42).unwrap().estimate(&ctx).unwrap();
+        assert_eq!(run.unit().map(|unit| unit.as_str()), Some(UNIT));
+        let result = run.estimate();
         let fitted = evaluate_smoothed_dose_models(
             &q,
             &input,
@@ -2018,7 +2023,8 @@ fn the_free_dose_menu_follows_its_options_without_the_builder() {
 
 #[test]
 fn smoothed_dose_posterior_mean_stays_at_the_known_truth() {
-    use antecedent_estimate::posterior_mean::{PosteriorRequest, smoothed_dose_score_posterior};
+    use antecedent_estimate::posterior_mean::PosteriorRequest;
+    antecedent::evidence_unit!("capability", "transport.smoothed_dose_response.bayesian");
     let estimate =
         estimate(Design::NestedCohort, Scenario::Good, &GRID, H, (4000, 3000), &options(), 11)
             .unwrap();
@@ -2027,9 +2033,12 @@ fn smoothed_dose_posterior_mean_stays_at_the_known_truth() {
         let score_mean = point.row_scores.iter().sum::<f64>() / point.row_scores.len() as f64;
         assert!((score_mean - point.estimate).abs() < 1e-8, "{score_mean} vs {}", point.estimate);
     }
-    let means =
-        smoothed_dose_score_posterior(&grids, PosteriorRequest::IndependentNormal { scale: 1.0e6 })
-            .unwrap();
+    let means = antecedent::analysis::posterior_point::smoothed_dose(
+        &grids,
+        PosteriorRequest::IndependentNormal { scale: 1.0e6 },
+        &ExecutionContext::for_tests(11),
+    )
+    .unwrap();
     for (point, mean) in estimate.grid.iter().zip(&means) {
         assert!((mean - point.estimate).abs() < 1e-6, "{mean} vs {}", point.estimate);
         let truth = Scenario::Good.truth(point.dose, H);

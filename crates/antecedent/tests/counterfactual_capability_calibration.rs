@@ -146,7 +146,7 @@ fn linear_mediation(n: usize) -> TabularData {
 }
 
 #[doc = "antecedent-calibration-group 2307 once"]
-#[doc = "antecedent-calibration-assay capability:counterfactual.path_specific_edge counterfactual.path_specific_edge.point cov.cross_world.dag.frequentist.none.l95.edge_contrasts_match_the_linear_scm.v2_validation_not_applicable.linear_scm"]
+#[doc = "antecedent-calibration-assay capability:counterfactual.dag_edge_effect counterfactual.path_specific_edge.point cov.cross_world.dag.frequentist.none.l95.edge_contrasts_match_the_linear_scm.v2_validation_not_applicable.linear_scm"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn edge_contrasts_match_the_linear_scm() {
@@ -186,7 +186,7 @@ fn edge_contrasts_match_the_linear_scm() {
     }
     assert!(passed, "{test}: {values:?}");
     exact(
-        "counterfactual.path_specific_edge",
+        "counterfactual.dag_edge_effect",
         "counterfactual.path_specific_edge.point",
         test,
         "linear_scm",
