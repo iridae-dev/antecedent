@@ -65,7 +65,7 @@ class AcceptanceReplicateCounts(unittest.TestCase):
 
     def test_first_pass_counts_by_group_and_options(self) -> None:
         ranking = [
-            f"decision_reliability_interval_calibration: {test}"
+            f"decision_reliability_calibration: {test}"
             for test in (
                 "selection_corrected_three_candidates_l95",
                 "selection_corrected_five_candidates_l95",
@@ -96,7 +96,7 @@ class AcceptanceReplicateCounts(unittest.TestCase):
             ),
             (
                 "ranking case without a configured budget keeps ordinary counts",
-                "decision_reliability_interval_calibration: selection_corrected_four_candidates_l95",
+                "decision_reliability_calibration: selection_corrected_four_candidates_l95",
                 {},
                 [400, 2000, 400],
             ),
