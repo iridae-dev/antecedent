@@ -27,7 +27,7 @@ kind = "wrapper"
 rationale = "The coverage measurement harness: simulation cells that run an estimator's interval on seeded data-generating processes and count how often the truth is covered, reported as a rate with its Monte Carlo band."
 no_independent_algorithm = "calibration_coverage.rs generates seeded data, calls each covered estimator and tallies coverage, interval length, mean standard error and the Monte Carlo SD of the point estimates; it estimates nothing itself. The tests are #[ignore] (run by the calibration gate), so this mapping carries no routinely executing assertion and states no coverage result."
 covered_by = ["estimate.linear_adjustment", "estimate.propensity_weighting", "estimate.aipw", "estimate.iv_2sls", "estimate.rd", "estimate.distance_matching"]
-record_sha256 = "e6004b0da34c749bd62799d9944d68ca4ba68aab13ece3a863a64cbdefea27f7"
+record_sha256 = "5321fe6c83c94e1655fa5fef63f9ca16352d9518a4cf4164deb0d39929622b98"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

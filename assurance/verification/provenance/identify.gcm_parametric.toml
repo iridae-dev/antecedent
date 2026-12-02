@@ -20,7 +20,7 @@ kind = "contract"
 rationale = "Builds the inspectable identification result for a counterfactual on a Dag with fitted structural mechanisms: an expectation functional naming the intervened variables and outcomes, an empty adjustment set, the single parametric-restriction assumption, and the status IdentifiedUnderParametricRestrictions."
 no_independent_algorithm = "parametric_scm_identification interns an expression node and an assumption record and assembles an IdentificationResult; dispatch validates that the query is a counterfactual with hard Set interventions and in-range variables and otherwise refuses. The mapped helper module contains no square root, logarithm, exponential, power or solve (the only substring matches are 'resolve'); the structural fit and the counterfactual evaluation are other records' code."
 covered_by = ["counterfactual.aap"]
-record_sha256 = "d3b74bf5d6e841bd4ddb1fb5556ce8858bc0f30877f9df56320f73ac82e83b11"
+record_sha256 = "940526517798fa8c15161d70a1433f3d2c92552dc8dff17000f1a960b772dd41"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

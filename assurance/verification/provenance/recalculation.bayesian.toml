@@ -18,7 +18,7 @@ limitations = "Eight draw sets (2 to 1001 draws, ties, a threshold equal to a dr
 assumptions = ["The draws are the aligned rows issued by the native checked execution; this review treats them as given data.", "Quantile probabilities are strictly inside (0,1) with lower below upper; threshold comparisons are strict.", "The mean uses compensated summation in the kernel and the quantile arithmetic is binary64 on the order statistics, so agreement is to a few ulps of the draw scale."]
 sources = ["https://doi.org/10.1080/00031305.1996.10473566", "https://docs.python.org/3/library/fractions.html"]
 findings_resolved = ["The posterior mean, standard deviation, both type-7 quantiles and the strict proportion below equal the exact rational reference on all eight draw sets, including ties, a threshold that equals a draw (counted as not below), the top order statistic and a set offset by 1e9 where cancellation would show.", "Fewer than two draws, a non-finite draw and every invalid probability pair (zero, one, reversed, equal, NaN) are refused.", "No product defect was found in this record."]
-record_sha256 = "3e0b8f1009b7c7651e72e337498c1d6430798006a5153a30a4c88672fa128c40"
+record_sha256 = "0e97a3930bc4acad9b652b0450641495f184451ab2dbb8b0f2001e43b90cc711"
 
 [[method_review.artifacts]]
 role = "implementation"

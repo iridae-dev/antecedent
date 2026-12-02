@@ -28,7 +28,7 @@ status = "justified_non_algorithm"
 kind = "contract"
 rationale = "Semantic coordinates, axis-identity alignment and the portable aligned-draw container of a joint distribution. This record's slice: joint alignment. The optional method snapshot is descriptive. Its binding uses the same metadata and draw bytes, and a missing or stale snapshot does not change law meaning, alignment, or producer authority."
 no_independent_algorithm = "Identity, shape and alignment checks and a draw-major container layout; the draws are supplied and nothing is estimated."
-record_sha256 = "c613fc3be80fa4b648ca4455685671a2678698d7b70c9fac1c4e4b325887b8eb"
+record_sha256 = "2929682fd7c706f1fc5865c85b92283852d264db01c8ed030ccea6c135bbba1b"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

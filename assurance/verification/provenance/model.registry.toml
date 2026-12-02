@@ -96,7 +96,7 @@ findings_resolved = [
  "No numerical defect found in the other paths: weighted least squares, multinomial and binary logit, BVAR, hierarchical-linear (with and without units), interaction and spline bases (fresh and weighted), the filter, smoother, predictive density and EM fit, the Gaussian-process grid selection, the tree-map evaluation and class probabilities, the provider wiring and the candidate scores and ranking agree with the exact references at the stated tolerances.",
  "Recorded as behaviour, not changed: a Gaussian-process point is scored with the fitted noise standard deviation and no posterior variance; the complement 1 - q of a clipped tree-class score carries the rounding of q (relative 3e-8 near 1e-9); boosted and forest class scores are clipped at 1e-9 so the 2^-52 floor is reached only by a hand-built map.",
 ]
-record_sha256 = "30ece2957918d26cbc258b2769f5ac2be7898865c82d7e3458280e8bf8a35191"
+record_sha256 = "e0bf6ade4ac9926f12be84ae705fa6c376b124b9fe0dcffd84b2feadc9a466e2"
 
 [[method_review.artifacts]]
 role = "implementation"

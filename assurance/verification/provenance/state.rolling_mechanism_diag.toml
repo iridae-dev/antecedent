@@ -28,7 +28,7 @@ kind = "wrapper"
 rationale = "Rolling linear-Gaussian mechanism diagnostics under CausalState: composes the ring-buffered OLS summary update and the max-|CUSUM| statistic under a bounded retention window."
 no_independent_algorithm = "The module composes suff_stats.rs and the divergence statistic; the solve calls reuse the state's Gram solver. No new algorithm beyond bounded retention."
 covered_by = ["state.incremental_ols", "stats.divergence"]
-record_sha256 = "6544286660ccf6c797b4db9b8ab6a15e67b6f90e34b4706b22e169c368e6e7e3"
+record_sha256 = "88ed3d36eb4666980afbbdef8adf499acc3269e648939e3f09f4d0f3b3120909"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

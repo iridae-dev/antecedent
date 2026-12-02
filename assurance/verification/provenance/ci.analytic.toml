@@ -30,7 +30,7 @@ redistribution = "Primary work is cited, not redistributed. The reference script
 limitations = "A grid of nine correlations (1e-8 to 1 - 1e-11, both signs), eight degrees of freedom (1 to 1e6) and five levels (0.5 to 0.999999); the interval is asserted to 1e-12 absolute and the p-value to 1e-10 relative down to values near 1e-300. Whether the Fisher interval attains its nominal coverage is not tested. The Fisher (1921) paper listed in the record has no registered identifier and was not retrieved. The reference script declares its inline script metadata but is not run in a locked, isolated environment and is not wired into any gate; its output is frozen in the JSON file and compared by the test."
 sources = ["https://mpmath.org/doc/current/functions/expintegrals.html", "https://mpmath.org/doc/current/functions/orthogonal.html", "https://docs.python.org/3/library/math.html"]
 findings_resolved = ["Defect repaired: the t statistic used 1 - r*r, which cancels as |r| approaches 1; at r = 0.999999 and df = 100 the p-value had a relative error of 5.5e-10, and the error grows with df. It now uses (1 - r)(1 + r).", "Defect repaired: the normal critical value was taken as ppf(1 - alpha/2), which rounds 1 - alpha/2 to 1.1e-16 absolute; at level 0.999999 that moved the interval endpoint by about 1e-12. It is now -ppf(alpha/2), exact in the tail.", "After both repairs the interval and p-value match the multiprecision definitions on the whole grid, and the df <= 1 and df <= 0 branches are as the unit tests state."]
-record_sha256 = "e1d1a32df9a59463b46191ce2ed37c26de3c465f2f4ba3c0a64e2ed783ab82a7"
+record_sha256 = "5ee2ed9fce9d2d74229ca6106b3eee63d57fe3564bb0238bdebe01a730c654c8"
 
 [[method_review.artifacts]]
 role = "implementation"

@@ -33,7 +33,7 @@ redistribution = "Primary work is cited, not redistributed. The reference script
 limitations = "Three designs of three sequences with six unit-periods each (lengths 2,2,2 and 1,3,2, and equal lengths with an outcome offset of 1e8), all 64 assignments of each enumerated; effects and variances are asserted to 1e-9 relative (the offset costs the centred scores about 1e-8 absolute) and the one-arm schedules to be refused. The reference script asserts that the expected effect equals the potential-outcome average and that the expected variance equals the exact variance of the sequence totals plus the nonnegative term S/(S-1) sum_s (mu_s - mubar)^2 / n^2 of unequal sequence means, so the variance is conservative and is exact only when the sequence effect totals coincide; it also holds for unequal lengths. The 30-sequence interval gate and its coverage are not exercised (the existing calibration test measures coverage separately); three-sequence designs are asserted point-only."
 sources = ["https://doi.org/10.1080/01621459.1952.10483446"]
 findings_resolved = ["No defect found: the point estimate and the sequence variance reproduce the exact rational value on all 192 enumerated assignments, with equal and unequal sequence lengths and a 1e8 outcome offset, and the schedules that never observe an arm are refused. The exact enumeration shows what the variance estimates: the sequence variance of the totals plus a nonnegative between-sequence term, so it is conservative, never anti-conservative, under heterogeneous sequence effects."]
-record_sha256 = "0474f097e14ceace2fae5e17c94a89285fe6fd59ecfd690afebdc1acb89df1fe"
+record_sha256 = "d276e8d5f3cc9550b16ec49db96663b6a02ffb8b0fca484f297287d8468a7cfd"
 
 [[method_review.artifacts]]
 role = "implementation"

@@ -26,7 +26,7 @@ rationale = "Result-aggregation structure: weighted per-graph identification cas
 no_independent_algorithm = "Aggregation of results of generalized adjustment; no identification theory."
 covered_by = ["identify.generalized_adjustment"]
 inline_tests = true
-record_sha256 = "c5729eef2eecfcbd7b9b9f2afa50722420d00598f414b8afa4c31d3ff75e24e8"
+record_sha256 = "0eb850f3345ac13760d211cc505b1a40c3c673945f731603fd979fe3be99eb87"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

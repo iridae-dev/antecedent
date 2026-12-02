@@ -35,7 +35,7 @@ redistribution = "The references are repository-authored under MIT OR Apache-2.0
 limitations = "The primary papers were not re-read in this review (no downloads were made and no copy was read from this environment); the witness definition and the selection wording are the standard statements and a mistake in how they are stated would not be detected here. The sweep is over DAGs of up to five nodes with the treatment before the outcome in the node order; larger graphs use the same reachability code. Only the identified or refused status is compared, not the functional. Calibration remains deferred."
 sources = ["https://doi.org/10.1017/CBO9780511803161"]
 findings_resolved = ["Over every DAG on three to five nodes, every ordered treatment/outcome pair with a directed path, and every node subset as path restriction or mediator set (186,000 queries: 104,634 identified, 81,407 refused), the product's identified or refused verdict equals the enumerated definition with no disagreement, including the case where a shared first hop makes a recanting witness and the case where two different children reach a common descendant (no witness).", "Record correction: the deviations still said the district formula and recanting district were not implemented and that a bidirected edge on an outcome ancestor was refused; the module implements both and checks them against enumerated latent models. The deviation text now states what the code does. No product code changed."]
-record_sha256 = "0ea9eeec36e625be614db3b3ba54c593e4070590911efaccb8d9ee64d7c0f3b5"
+record_sha256 = "d0c885ffe4367265b56b4df3f74dae51e67cdddb55488a584f20d9a3d42d1c7e"
 
 [[method_review.artifacts]]
 role = "implementation"

@@ -2451,7 +2451,7 @@
    ],
    "digest": "a574e54bd3e94e55d67644bdc9418c0ec10d375f599b933902db4c0e9b6bef3c",
    "id": "adaptive_inference.participant_family",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the estimated-correlation posterior (its integrand is not a polynomial), the whole-procedure simulation, the replay of a retained history or the confidence-sequence readings, which keep their independent oracles in adaptive_participant_family"
    ],
@@ -2807,7 +2807,7 @@
    ],
    "digest": "1d390c224cc1c18672f8e96ed04d75762398df756df7387b1146cf5311c60104",
    "id": "attribution.mechanism_change_detection",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the block-permutation variant, the posterior (mechanism_change_posterior and its conjugate Bayes factor), the classifier proxy, the parent-covariate-shift guard threshold, non-Gaussian or non-linear mechanisms, or discrete targets"
    ],
@@ -2840,7 +2840,7 @@
    ],
    "digest": "56c1d7f9ce223d509df35045138a0ddf4c831b8d4370cf56d8a451007f7198aa",
    "id": "attribution.unit_change",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: a review of abduction for non-additive noise, of the generic Shapley estimator (see attribution"
    ],
@@ -3406,7 +3406,7 @@
    ],
    "digest": "232e3400d89cfb367a10448071c9cf14953e8d926e9705dbe25bc4809335f61a",
    "id": "counterfactual.aap",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: a review of the categorical posterior-noise path (a single rank-preserving draw, disclosed in the record), of LGSSM and discrete mechanisms, of ZeroFill prior imputation of absent columns, of nested counterfactuals beyond their existing unit tests, or of the temporal rollout"
    ],
@@ -3787,7 +3787,7 @@
    ],
    "digest": "918ad0e991dac6c8cb281086188e3838a0b66bd2b569e492f45e23c1dd8e574c",
    "id": "cyclic.external_mechanisms",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: a substantive review of the optimizer of external_cyclic_fit"
    ],
@@ -3815,7 +3815,7 @@
    ],
    "digest": "7ebe034e91d9a358619990dddf6a0966b9b42ba724c84c0252c2f8b05a704f39",
    "id": "cyclic.general_systems",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [],
    "sources": [
     {
@@ -4433,7 +4433,7 @@
    ],
    "digest": "daea6da0edcf1a3ab5020fc5eb9af95dd39a5a1715c8756f7747781da9f2fa94",
    "id": "decision_reliability.ranking_probability_interval",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the coverage table that supports publication, which this record's deviations describe and which is covered by the existing calibration tests"
    ],
@@ -4665,7 +4665,7 @@
    ],
    "digest": "ff5e5a236efdfa4164a359fedfef3cf0877c8409fc1d9831d13fe365449be9e9",
    "id": "design.eig",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: a likelihood-based expected information gain for any experiment (the channel is a declared heuristic), the Monte Carlo per-draw path, or the other ranking objectives"
    ],
@@ -5021,7 +5021,7 @@
    ],
    "digest": "5ae6796f99d5b703a84263ee2e8277a2dcd4f45b24c5be7d43b20cf56a6a8ef9",
    "id": "discovery.ci_screened_posterior",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [],
    "sources": [
     {
@@ -5273,7 +5273,7 @@
    ],
    "digest": "b5e716cb18cf74a1e82318d01b44069709faa010717ac2c61e18496400f8cfa3",
    "id": "discovery.fci",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [],
    "sources": [
     {
@@ -5312,7 +5312,7 @@
    ],
    "digest": "f2ffc8bb6267dc5e0ea6efdd520ce733d281621fe9dac66633ba3bb156bbea8b",
    "id": "discovery.ges",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: a review of the Gaussian BIC local score itself (checked elsewhere against a closed form), of PC screening, of the other score families, or of finite-sample behavior"
    ],
@@ -5391,7 +5391,7 @@
    ],
    "digest": "2875af831840471be351d579265a1088e877b27168ca7bc168ec1d8b4a746e7e",
    "id": "discovery.order_mcmc",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the diagnostics gate (disabled here), the temperature ladder design, tiers, lagged links, or graphs above five nodes"
    ],
@@ -5487,7 +5487,7 @@
    ],
    "digest": "12f1b063f3311cfd3fcf11887cff2e6dbf2f06a94b8803909178321fcb4e5c29",
    "id": "discovery.pcmci",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: a review of any CI test's validity, of the FDR family beyond switching it off, of the panel variant, or of the vector-variable extensions"
    ],
@@ -5544,7 +5544,7 @@
    ],
    "digest": "7125b3b9ac3e77022e833a13c5e40a866cd166e8626d4df1e7f30485a855fd51",
    "id": "discovery.rfci",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: a review of the default conditioning bound, of five or more nodes, where RFCI may keep extra adjacencies that FCI removes, of the Lemma 3.2 check beyond the exercised graphs, of the discriminating-path budget, or of finite-sample CI errors"
    ],
@@ -5666,7 +5666,7 @@
    ],
    "digest": "54d479d5627b79c89383202bd252aafbc27e2c75763389caddc86feecafd7ff5",
    "id": "discovery.sample_split_effect",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [],
    "sources": [
     {
@@ -5708,7 +5708,7 @@
    ],
    "digest": "a60129b8b6122eed46ca1201cc820f12612368c9890cf364741b5c6bc37e5343",
    "id": "discovery.sample_split_parent_set_effect",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [],
    "sources": [
     {
@@ -5788,7 +5788,7 @@
    ],
    "digest": "65dd832ea8201e18d51b50ea853710094ae1b183770d0658653e6001dfc52f64",
    "id": "discovery.structure_mcmc",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the diagnostics gate (disabled here), the temperature ladder design, tiers, lagged links, or graphs above five nodes"
    ],
@@ -5902,7 +5902,7 @@
    ],
    "digest": "e9c973832f6590a0271d6c9c0f6d11f81f9edc9e621c2439522d6ae600dd172a",
    "id": "estimate.aipw",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the optional outcome-nuisance prior branch (outcome_prior set: the prior-regularized per-arm outcome regression of the cross-fitted ATE, delegated to the DML prior route), whose configuration guard and dispatch are read here only to establish that with the prior unset the reviewed routes run unchanged and that every other route refuses a set prior",
     "not covered by the method review: the bootstrap, penalised propensities, cluster-DML, sampling weights, custom targets, or the cluster, multiway and HAC kinds"
@@ -6126,7 +6126,7 @@
    ],
    "digest": "cd7a05de018bef0596a21676b2febb41e15cbc30a9b0cf6ea55d70bce5efa73a",
    "id": "estimate.bayesian_basis_gcomp",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the refusal paths for unsupported populations and non-binary treatment (pinned by the crate's existing tests), the known-variance basis regression in bayesian_basis_regression"
    ],
@@ -6198,7 +6198,7 @@
    ],
    "digest": "063feaf188bfe6af741604b674114e6e9e9328c5e5c722f74ffa82b5b7463e92",
    "id": "estimate.bayesian_conditional",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the conditional-effect curve, nonlinear links, or any calibration"
    ],
@@ -6219,7 +6219,7 @@
    ],
    "digest": "390584fb94357123016d630e937954013e116bd6d4c254ee851e0128b39903cd",
    "id": "estimate.bayesian_gcomp",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the Laplace and HMC backends for non-Gaussian likelihoods (the Laplace Bernoulli and Poisson contrasts are compared with Beta and Gamma closed forms in bayesian_glm_gcomp_posterior"
    ],
@@ -6254,7 +6254,7 @@
    ],
    "digest": "d49008a99aa92d738da9e4c9ec6d2c6ac8368c0d6e702776763039d83551ac16",
    "id": "estimate.bayesian_iv",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the free-loading control-function candidate (fit_bayesian_iv, fit_bayesian_iv_fixed_variances), the staged route's scope refusals, or calibration of the interval"
    ],
@@ -6413,7 +6413,7 @@
    ],
    "digest": "4f0562f95472cb3c309c5afc208993fee20808a4c9f0c993cff67686470599c6",
    "id": "estimate.bayesian_rd",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the choice of bandwidth, fuzzy designs, kernel weighting, bias correction or coverage of the interval"
    ],
@@ -6459,7 +6459,7 @@
    ],
    "digest": "7f179537a257ee1348aeb9cd5cae9cc125cd3d96ab1048a3122e6cd5ab382892",
    "id": "estimate.bayesian_robust_ate",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the choice of a flexible learner, the facade that prepares rows, populations other than all observed, or coverage"
    ],
@@ -6596,7 +6596,7 @@
    ],
    "digest": "ee358801de59dcbce56146105916c2fac771bd535b4e098b6958735498a1bf88",
    "id": "estimate.bayesian_temporal_gcomp",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: TemporalLinearAdjustment::prepare (the lag alignment and its sample), BayesianTemporalGcomp::from_prepared_estimation (the conversion of a frequentist lag-aligned design), or the long-run-variance tempering of serially dependent rows, which are not exercised"
    ],
@@ -6763,7 +6763,7 @@
    ],
    "digest": "0df9a6317e4037f890abdbcd8eb21a14a9f277e50f9e7ef4ed6d47152e4e8abb",
    "id": "estimate.cell.aipw",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the continuous-cell route (refused), exceedance grids and quantile functionals beyond the shared score formula, simultaneous bands, the multinomial-logit solver under continuous covariates or the calibration of the intervals"
    ],
@@ -6862,7 +6862,7 @@
    ],
    "digest": "66db77b211850b34e5393e4f7245dec91aa6e8694280173f3fe0006fb30ceff1",
    "id": "estimate.conditional",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the cross-fitted AIPW arm scores used for a 0/1 treatment, robust or clustered covariance, the Bayesian conditional estimator, or repeated-sampling coverage"
    ],
@@ -6902,7 +6902,7 @@
    ],
    "digest": "55500849ca4cd8aa35a2d2285bf6ad283d3d6aee94ecfc73997ceb47a194d745",
    "id": "estimate.distance_matching",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the diagnostic propensity fit beyond its use as a refusal, k-nearest matching, trimming, sampling weights or the population-variance option"
    ],
@@ -7130,7 +7130,7 @@
    ],
    "digest": "e4a7cec7c9c11df81d8e7929f27ff1ac8311fe448bb738c4ce32cd5ddff961e4",
    "id": "estimate.frontdoor_functional",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the bootstrap standard error, the automatic outcome-model choice, the checked-preparation path, or the identification of the front-door criterion (identify"
    ],
@@ -7165,7 +7165,7 @@
    ],
    "digest": "12fa4156eb08c3c72c316423380b8193684cad87ce558e6af2b467837ca83e8b",
    "id": "estimate.frontdoor_two_stage",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the bootstrap, the identification of the front-door criterion, or the functional estimator"
    ],
@@ -7206,7 +7206,7 @@
    ],
    "digest": "588cea8dece781f3786f25f8c690ce1e37c98d443b712edaa90f5f94569d3f37",
    "id": "estimate.functional_distribution",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the ID or IDC algorithms (the papers listed are lineage of the evaluated expression), the bootstrap and Bayesian-bootstrap paths, or the atom intervals"
    ],
@@ -7241,7 +7241,7 @@
    ],
    "digest": "aba574580c8d3279be0642051d44355f16263af94c2579efd6af3b47f6be72d5",
    "id": "estimate.functional_effect",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the ID algorithm or path-specific identification (the papers listed are lineage of the evaluated expression), the row bootstrap, the Bayesian-bootstrap path or the shared replicate draws"
    ],
@@ -7277,7 +7277,7 @@
    ],
    "digest": "15c50174ea0313f5780b9306466324ab923e27b8e2a60d1185fcedeefd11fc44",
    "id": "estimate.gcm.attribution.bayesian",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the Shapley sampler itself or the coalition value estimator (attribution"
    ],
@@ -7319,7 +7319,7 @@
    ],
    "digest": "e51abe6dd8c94d1c90e531c9c5ce4bca3bdb40fd8444fdc6e62704f48dbc4923",
    "id": "estimate.gcm.fit",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the mechanism-family selection, non-additive or nonlinear mechanisms, categorical disturbances, the anomaly, change and mediation attributions, or the numerics of the abduction and sampling kernels (counterfactual"
    ],
@@ -7349,7 +7349,7 @@
    ],
    "digest": "c57c6e060b7619cf49893e433c77f4cd630e3786eee24356f4f2923a9efaaa44",
    "id": "estimate.gcm.fit.bayesian",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the anomaly route (the per-draw mean anomaly score), the intrinsic-influence and root-cause fitted-model routes, the per-unit intervals, the categorical-noise posterior, or the mechanism-family selection"
    ],
@@ -7462,7 +7462,7 @@
    ],
    "digest": "8bcf04a085bc107eee37a44d883a759121adc9a28fab67ed24c3cac9aa7f49d6",
    "id": "estimate.glm",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the separation ridge, negative-binomial dispersion, sampling-weighted fits, treated or untreated target populations, sandwich and cluster covariances, or the bootstrap"
    ],
@@ -7677,7 +7677,7 @@
    ],
    "digest": "4ca07c93ad2c0aa39630d306f40692772c08932a68a59dcfaa535e51e724d31b",
    "id": "estimate.interference.bayesian_gaussian",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the design-based cells of the same file (Horvitz-Thompson, cluster totals, saturation), the support and rank refusals beyond what the existing in-module tests pin, or any coverage claim"
    ],
@@ -7848,7 +7848,7 @@
    ],
    "digest": "90d6b09e3c89ef6f143958936d61fe0fb35bf6d409512598ef00f6898e30094b",
    "id": "estimate.iv_2sls",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the moment-accumulating streamed variant beyond the shared classifier, the bootstrap (not published), the local-average-effect interpretation, checked-lowering plumbing, or Bayesian IV"
    ],
@@ -8082,7 +8082,7 @@
    ],
    "digest": "8199403459296fcd48f49aff9635c6eded34b93eaf2c7e194eb122044e23a3d5",
    "id": "estimate.linear_adjustment",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the lasso fit, the Huber sandwich variants and cluster, multiway or Newey-West covariances, sampling weights, treated or untreated target populations, categorical contrasts, the bootstrap, or the preparation of the design from a table"
    ],
@@ -8398,7 +8398,7 @@
    ],
    "digest": "a1d0589d1306a6b96e26e53580c03041b81c2d5bfd4086dee686e22e45b08362",
    "id": "estimate.mediation.linear",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the Bayesian variant, the bootstrap standard error beyond its existing tests, the identification certificate, nonlinear or interacting mechanisms, or temporal mediation"
    ],
@@ -8930,7 +8930,7 @@
    ],
    "digest": "54b79e2e49717ad198a984b7624e5ec9c8645db34b6dac75ef91ccc4ff7add4f",
    "id": "estimate.propensity_matching",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the population-variance option, sampling weights, trimming, or the unsupported cluster, multiway and HAC kinds"
    ],
@@ -8969,7 +8969,7 @@
    ],
    "digest": "33c907a87174aa88c8a5160b7e45127a27ddcc5926873657fa56e8b24edb87d5",
    "id": "estimate.propensity_stratification",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the regression-adjusted construction that is the default (regression_stratified_ate and identified_covariates), the joining of strata with a single row of an arm (merge_sparse_strata, covered by a unit test and not by the reference), clusters, or the bootstrap"
    ],
@@ -8999,7 +8999,7 @@
    ],
    "digest": "d914846c6fec61d044306624c6313f20470ec267a774bd3838406cd510b0cb61",
    "id": "estimate.propensity_weighting",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the bootstrap, the covariate-balanced calibration, the score-inverted intervals, sampling weights, clusters, or the efficiency claim for a growing series propensity"
    ],
@@ -9342,7 +9342,7 @@
    ],
    "digest": "9b7573557bb7eba24fcb24420e34f7bf1a342ddcc9e7e9f38d97f053eed41544",
    "id": "estimate.randomized.small_arm_interval",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the interval's coverage, the 100-row route floor, or the Student quantile function beyond the values it returns here"
    ],
@@ -9532,7 +9532,7 @@
    ],
    "digest": "b0fdf12f9ad375bee68f68ef651e7e48a245546897ce40985923ab2df7dcc9cf",
    "id": "estimate.rd",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the bootstrap, the sharpness check, the query and population refusals, the checked-lowering plumbing, or the Bayesian RD estimator"
    ],
@@ -9585,7 +9585,7 @@
    ],
    "digest": "637e26ad81ff0e68c71025eee7bc7f66b8f0d3b8f6b04338d4019e56a3576bc5",
    "id": "estimate.response.bayesian",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the Bayesian derivative functionals (estimate_bayesian_derivative), the non-Gaussian likelihood branch, or the Laplace backend"
    ],
@@ -9687,7 +9687,7 @@
    ],
    "digest": "a613f2d536ddd67e2c2552d58a59eceb69726fe3f0566ee78e464876082d8b48",
    "id": "estimate.response.kennedy_dr",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the Silverman default bandwidth, the Student critical values, the simultaneous band (estimate"
    ],
@@ -9720,7 +9720,7 @@
    ],
    "digest": "2f5dfc530bf20a16dd7a7cb965951dede9845c084801d14a99e47ebc0901e7c9",
    "id": "estimate.response.riesz_ade",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the Bayesian row-weighted draw path (weighted_cross_fitted_ade), the outcome tail diagnostic, or the other derivative routes"
    ],
@@ -10165,7 +10165,7 @@
    ],
    "digest": "40b7b92ad8863900718a7bfc8cc234f0bf575e863570c5be749d63b5497cffeb",
    "id": "estimate.temporal_linear_adjustment",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the block bootstrap, the dependence-honest intervals, the panel stacking, the conditional marginal effect, sampling-weighted windows or the multi-step schedules (refused by the module)"
    ],
@@ -10208,7 +10208,7 @@
    ],
    "digest": "3c03f7de4126423f36861a117bf2b19e442be99281c8b6ee4d5f5ef2be306612",
    "id": "estimate.temporal_mediation",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the block bootstrap, the shared multi-horizon bootstrap, the influence-score block-length rule, the effect surface, or the Bayesian and sensitivity routes"
    ],
@@ -10269,7 +10269,7 @@
    ],
    "digest": "60dc4e173a1f8a8a4e48b76f89eabf7f5a66211a09a90fb193084f7638028dc6",
    "id": "estimate.temporal_response.gcomp",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the bands, the Bayesian surface, gapped series, observation corrections or Sequence overlays"
    ],
@@ -10358,7 +10358,7 @@
    ],
    "digest": "8b5b3ebb9cb98119eef6666f085d88ce399d67beaa4bf532e18665a04bc9694a",
    "id": "estimate.transport.trial_bayesian_bootstrap",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the selection and treatment probability models (supplied), the identification certificate check beyond its refusal, the frequentist inverse-odds contrast, the doubly robust estimator, or coverage"
    ],
@@ -11211,7 +11211,7 @@
    ],
    "digest": "450be776e4c145fa61774e74658149afed448be66a14e5501f46a64bbd51ef46",
    "id": "graph.completion",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: a review of the cap and budget behavior beyond the exercised sizes, of PAGs larger than four nodes, or of the PAG orientation-rule algorithm, which the record states is not implemented"
    ],
@@ -11298,7 +11298,7 @@
    "deviations": [],
    "digest": "09b0489fa6b1037d111affd072e5469df815cca3e19548666fabc3fb124a172f",
    "id": "identify.auto",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -11310,7 +11310,7 @@
    ],
    "digest": "58090e60839e18e89f9246ec4585a3b34070f503d740bc81047cfc078b2bc9ff",
    "id": "identify.backdoor",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: a review of the temporal-lag and measurement-cost orderings, of the work-budget accounting, of the joint-adjustment checker check_joint_adjustment, or of estimators"
    ],
@@ -11341,7 +11341,7 @@
    ],
    "digest": "6bceab83cfe31712518e520524bdbd902bdcf6a1d74ebe70dee324b39ac0d58a",
    "id": "identify.binary_nested_markov",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: a review of the identification check the pilot runs before fitting (the general ID checker, covered by its own record), of the receipt / artifact / measured-inference layers in antecedent-io, of the Python bindings, of the Bayesian or Fisher producers (their own records), or of any statement that the model is the correct nested Markov model (the head/tail construction is taken as stated in the module; no theorem of either paper was re-read)"
    ],
@@ -11391,7 +11391,7 @@
    ],
    "digest": "43a3278aad9023e340649a6e95bbe8039473e306808b83d5aeec8986cda6abdb",
    "id": "identify.efficient_backdoor",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: a review of the minimum-cardinality fallback beyond one forbidden-member example, of graphs with unmeasured nodes, of estimators, or of finite-sample variance"
    ],
@@ -11459,7 +11459,7 @@
    ],
    "digest": "59541bfcafff396cf2c50cdfba40128f2a587f9a43a44dc98e9190faf0838f4d",
    "id": "identify.generalized_adjustment",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: a review of the PAG and MAG paths (which keep their recorded clean-room enumeration fixture), of the joint multi-treatment route, of the temporal ADMG window, or of the paper's direct complete generalized-adjustment algorithm, which the record states is not implemented"
    ],
@@ -11513,7 +11513,7 @@
    ],
    "digest": "4772b460a8d84a6074e6fb1b67eecc6f2b693248d62ccd67eaab29bca8a75e21",
    "id": "identify.idc",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: a review of ID itself (covered by its hedge enumeration), of the emitted functional's numerical value beyond the existing three-node finite-SCM sweep, of baked-level evaluation, or of soft or non-Set interventions, which are refused"
    ],
@@ -11641,7 +11641,7 @@
    ],
    "digest": "d0c885ffe4367265b56b4df3f74dae51e67cdddb55488a584f20d9a3d42d1c7e",
    "id": "identify.path_specific",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: a review of the numerical value of the emitted edge g-formula, of the district formula under latent confounding (exercised by the existing enumerated latent-variable model test but not re-reviewed here), of the path-count and length caps, or of PAG and temporal variants"
    ],
@@ -11734,7 +11734,7 @@
    ],
    "digest": "6e9d50297dad777dce4e934fcc4b15d8f0817a9135c375b1c19af1b1c789fa4b",
    "id": "identify.rd_design",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: a review of the local-polynomial estimator, bandwidth selection, density/manipulation testing or inference in antecedent-estimate/rd"
    ],
@@ -11795,7 +11795,7 @@
    ],
    "digest": "ef6c493ecb23ed15f7668f358e1cd3738c42cd9ce2c47ffda646c04290aad4b6",
    "id": "identify.temporal_backdoor",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: a review of estimation, of general ID itself, or of the temporal IV unfolding that reuses the same window helper"
    ],
@@ -12966,7 +12966,7 @@
    ],
    "digest": "d98c448d9cd574a87653af3cba1246c1660930e264a0759eb499ab584afb99a5",
    "id": "observation_query.calibrated_probability",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the coverage records, the calibration basis or draw-class machinery, the facade that binds the interval to a measured coverage record, or the claim that the interval covers the true conditional probability (a measured property of the whole route)"
    ],
@@ -13029,7 +13029,7 @@
    ],
    "digest": "895b436aa0fc87b278c0d308db59fc73701fa8cb2d4b85b04267202cfbe5a165",
    "id": "observation_query.finite_law_conditioning",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: reviewed: the Gaussian conditioning route (condition_gaussian), the finite Bayes model and Beta-Bernoulli updates and the evidence-requirement solves (reviewed under observation_query"
    ],
@@ -13323,7 +13323,7 @@
    ],
    "digest": "da0f90c4cd2864c76f15af0e0c6c58c4a8599c625637fd0d20f4914bbeb98fce",
    "id": "predictive_assessment.score_interval",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: a review of the coverage-record resolution that annotates the interval's calibration (expected_score_interval), of the score computations (separately checked), or of the Student-t quantile routine beyond its use here"
    ],
@@ -14117,7 +14117,7 @@
    ],
    "digest": "0e97a3930bc4acad9b652b0450641495f184451ab2dbb8b0f2001e43b90cc711",
    "id": "recalculation.bayesian",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: a review of the posterior engine that issues the draws (its own records), of the retention, planning and receipt machinery, of the source-transfer capsule, or of the decision net benefit beyond the single multiply-add it uses"
    ],
@@ -14383,7 +14383,7 @@
    ],
    "digest": "fc80a35ccf451e4c134daf26d76fe361eeced7ccb3aea8831366a697c487637a",
    "id": "recovery.sampled_observation",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the seeded resampling stream and the selection digests (checked by golden vectors in recovery_sampled"
    ],
@@ -14444,7 +14444,7 @@
    ],
    "digest": "7fbe97a2f58a1d66c9080ca20fe9a83484933e0cd0b8aa8f8841ec609d34c158",
    "id": "response.joint_panel",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: a review of the other roughly 6000 lines of the module: the feature programs, carryover and saturation transforms, the limited-memory optimizer, numerical derivatives and the cluster sandwich, the model-based bootstrap, the Metropolis sampler, the spatially correlated Woodbury marginal (spatial_marginal), time-varying attempts, decomposition and Shapley averaging, population standardization and the artifacts"
    ],
@@ -14497,7 +14497,7 @@
    ],
    "digest": "d80c690b49b9499713949bdff580056d60f2c6607ec9ecaf2e4e115483175d5d",
    "id": "scientific_bridge.interval",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the coverage-record support (calibration_slot), which annotates the interval's calibration and is a table lookup of measured coverage, and not the coverage of any interval"
    ],
@@ -14668,7 +14668,7 @@
    ],
    "digest": "43887675aae07ecc8e96a6d0b06816d383b96337bf3c70cab6095c90944961a8",
    "id": "sensitivity.joint_uncertainty",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the range evaluator's frontier and tipping outputs, the artifact wire or the facade lifecycle"
    ],
@@ -15235,7 +15235,7 @@
    ],
    "digest": "63d29eaf0249abce7e942d68a0c7b44112df97306d244efbaef9b0e13fa866ae",
    "id": "support.native_response_coordinates",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -15250,7 +15250,7 @@
    ],
    "digest": "d447108f18d211feb67315d0e513a17d6e93dcdb2526c5d4ea384dda2de340a3",
    "id": "temporal.dependent_interval",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the keyed replicate and selection identity words (checked by golden vectors in the module), the percentile, basic and bias-corrected paths of checked_paired_effect_interval, the checked facade estimators and the replay artifact, the measured-envelope authority, or any coverage of the interval"
    ],
@@ -15278,7 +15278,7 @@
    ],
    "digest": "652aaaaac1a91e93fb48c9d57dd925f454d6e4584c505b6b77101078ea4b2d02",
    "id": "temporal.effect_constancy",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: a review of the null's Type I error or power (not_measured), of non-normal or small-sample behaviour, of the estimand-identity and support refusals beyond their existing tests, or of how the input estimates are produced"
    ],
@@ -15806,7 +15806,7 @@
    ],
    "digest": "1639e8b499962465af9bd52e840e94618eaadcea4ea94f1953edce6aa8683f57",
    "id": "transport.joint_bayesian",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the overlap support check, the conflict diagnostic, the calibration basis, artifacts or the public interval route, which is reported with its calibration annotation"
    ],

@@ -25,7 +25,7 @@ rationale = "AutoIdentifier: dispatch and enumeration over the shipped identifie
 no_independent_algorithm = "Dispatch over identifiers that each have their own record."
 covered_by = ["identify.backdoor", "identify.frontdoor", "identify.id", "identify.idc", "identify.iv"]
 inline_tests = true
-record_sha256 = "37b9a666d6c1c0a4bb958c616ff66e17611f6d0d59dcf568ed193b4d4f96de91"
+record_sha256 = "09b0489fa6b1037d111affd072e5469df815cca3e19548666fabc3fb124a172f"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

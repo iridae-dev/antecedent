@@ -26,7 +26,7 @@ redistribution = "Primary works are cited, not redistributed. The reference scri
 limitations = "One design of 64 rows with 50 rows tied in time (a quarter-unit grid), a continuous and a binary covariate: Breslow coefficients, centre, 36 baseline jumps and left and right baseline limits agree to a relative 1e-7; censoring coefficients, survival before each time and weights agree to 1e-6 (the stopping rule of cox_ipcw is an absolute score tolerance of 1e-9, so its coefficients are not converged to machine precision). Not exercised: negative times (sign reversal), more than two covariates, separation (refused) and any coverage. The cited publication was not retrieved."
 sources = ["https://doi.org/10.1111/j.2517-6161.1972.tb00899.x", "https://mpmath.org/doc/1.3.0/"]
 findings_resolved = ["No numerical defect was found: the Breslow partial likelihood, its standardised-covariate solution mapped back to raw units, the baseline at the covariate means and its one-sided limits, and the inverse conditional censoring weights agree with the multiprecision reference on a heavily tied design.", "The floor refusal fires for a floor just above the smallest observed-row survival and does not clip."]
-record_sha256 = "ee14d5247c16eb922203a29de49e9d8d5cb36accbeabe0d5f3b965cc2cf7339b"
+record_sha256 = "86baf3ed65653f9b53d1815c7a34826c28d6a1c7c63f5323f5fda0688b63fc47"
 
 [[method_review.artifacts]]
 role = "implementation"

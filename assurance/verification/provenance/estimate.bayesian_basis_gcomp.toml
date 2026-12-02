@@ -52,7 +52,7 @@ redistribution = "Primary works are cited, not redistributed. The reference scri
 limitations = "Two 48-row, two-covariate designs (prior sd 2 and 8; eight basis columns), 80,000 draws: the ATE, and the row effect and control outcome at seven rows, have mean within five Monte Carlo standard errors and sd within 8/sqrt(draws) relative error of the exact values. One and three covariates, a misspecified basis and treatment-heterogeneous noise are not compared with a reference, and the repeated-sampling coverage check in the crate's existing test is separate evidence not part of this review."
 sources = ["https://doi.org/10.1201/b16018", "https://mpmath.org/doc/1.3.0/"]
 findings_resolved = ["The basis layout and prior scale are right: ATE mean and sd (1.7407 and 0.0696 at prior sd 2) and every tested row's effect and control-outcome moments equal the exact posterior functionals.", "The ATE draws average the row effects over the observed rows, and the reported ATE mean equals the mean of the ATE draws.", "No product defect was found in this record."]
-record_sha256 = "45eeb5b53bf2f72a122c0a9f1ffa3e5b72b1461f4804775b7232b5a0d8047ec6"
+record_sha256 = "cd7a05de018bef0596a21676b2febb41e15cbc30a9b0cf6ea55d70bce5efa73a"
 
 [[method_review.artifacts]]
 role = "implementation"

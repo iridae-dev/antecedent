@@ -34,7 +34,7 @@ redistribution = "The unrolled-graph active-trail d-separation oracle and the ra
 limitations = "With a population d-separation oracle on 80 random stationary vector autoregressions of three to five observed processes (self lag-one edge, random lag-one and lag-two edges, ten unrolled steps, max lag two) the retained links equal the generating lagged edges exactly. It establishes the population correctness of PC1 plus MCI with causal sufficiency and no contemporaneous edges; it does not test finite-sample error control, latent confounding, contemporaneous effects (PCMCI+ covers them) or the 32-column conditioning limit. The cited papers were not retrieved or re-read by this review (no downloads), so source correspondence is judged against the standard definitions and the executing references, not against the papers' text."
 sources = ["https://doi.org/10.1126/sciadv.aau4996"]
 findings_resolved = ["Added a population oracle: every conditional-independence query is answered by active-trail reachability in the generating graph unrolled over ten steps, so any disagreement is the algorithm's. The reference is the generating lagged edge set, not a Tigramite output.", "All 80 random processes returned exactly the generating lagged links, with both present (more than 300) and absent (more than 300) candidate links exercised; no defect found."]
-record_sha256 = "d216d14c321157f2ab4c211b96c2b388eed1778d4d99336fc315abf30d867291"
+record_sha256 = "12f1b063f3311cfd3fcf11887cff2e6dbf2f06a94b8803909178321fcb4e5c29"
 
 [[method_review.artifacts]]
 role = "implementation"

@@ -49,7 +49,7 @@ findings_resolved = [
   "Retained bytes are admitted before manifest, section and source parsing. The continued lease covers restored inputs and their compiler encoding, and the numerical result's readout has a separate quote. Standalone and bundle replay preserve resource and cancellation stops.",
   "The extracted source and row helpers retain the coordinate, domain, ordering, weighting, and cancellation checks. Independent and shared trial construction retain separate source laws and their original bootstrap streams. Boxed replay payloads leave the serialized fields and their numerical identities intact. The whole-refit assay names its measured interval unit explicitly.",
 ]
-record_sha256 = "3a79ce6d21d0ff32435579aa5e24f45a0d3a9f894974bc3ca29a5dbd2edab661"
+record_sha256 = "dba1e8dd7ca67ec8e9f1ed5cf91cec8c4b7edb379fa0b5ae4794000a650791d0"
 
 [[method_review.artifacts]]
 role = "implementation"

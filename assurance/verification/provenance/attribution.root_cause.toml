@@ -37,7 +37,7 @@ redistribution = "The references are repository-authored under MIT OR Apache-2.0
 limitations = "The cited paper's Shapley outlier attribution is not implemented by this routine and was not re-read (no downloads were made and no copy was read from this environment); the review therefore covers only the ranking arithmetic and argument handling the record's deviation states. Draw columns are paired with contributions by position, not by component id, which the caller must respect; the identification flags of the graph samples are not consulted, so a non-identified graph keeps its weight. Calibration remains deferred."
 sources = ["https://doi.org/10.48550/arXiv.1912.02724"]
 findings_resolved = ["Defect fixed: supplying only one of graph_samples and contribution_draws silently fell through to the plain unweighted ranking, so a caller who passed a graph ensemble got point scores with no graph uncertainty and no error. The pair is now required together.", "The weighted ranking equals the hand computation (weights 1:3 on contributions -2 and -6 give score 5 and spread sqrt(3)); the existing tests cover weight-scale invariance, negative or zero weights and misaligned draw counts."]
-record_sha256 = "5ef456b822a2150c255e2eebebd0430e220d0e59026413127a2fdc25d027bfff"
+record_sha256 = "9b9ccc9413175976350558b7a076c5c8a089452547c3005165801244bb1bc763"
 
 [[method_review.artifacts]]
 role = "implementation"

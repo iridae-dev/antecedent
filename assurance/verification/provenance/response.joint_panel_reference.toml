@@ -26,7 +26,7 @@ rationale = "An independent standard-library generator of the truth for the fini
 no_independent_algorithm = "reference.py evaluates the declared structural equations (lag-weighted exposure, Michaelis-Menten saturation, AR(1) recursion) and averages the contrast over the retained groups and histories; it imports no production estimator and estimates nothing from data."
 covered_by = ["response.joint_panel"]
 derivation = "Carryover exposure E_t = sum_k w_k x_{t-k} over the declared lag weights, saturation s(E) = E / (E + K) with K = 2, mean outcome 2 + group + season + 0.7 z + 3 s(A) + 2 s(B) + beta_AB s(A) s(B) with AR(1) errors; after the lag window a sustained dose of 4 saturates both channels at 4/6, so the interaction contrast is beta_AB (4/6)^2 = 2/3 for beta_AB = 1.5, and the additive variant has contrast 0. scripts/test_joint_panel_reference.py asserts the closed form and the finite-history transient averages to 13 places."
-record_sha256 = "c8729dd743a2155b7361b2cb917247e8195d1339af672404b1a08e7000bc3486"
+record_sha256 = "974711dc1d66a8b77d105aa6486f6c9796fcb3963752068d42404a0e8baf017c"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

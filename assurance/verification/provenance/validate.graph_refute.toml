@@ -31,7 +31,7 @@ redistribution = "The reference script, frozen output and Rust test are reposito
 limitations = "The comparison covers five synthetic designs: three covariates with mixed effects, a strongly confounded treatment, a full-fit effect that is exactly zero (so the floor 1e-3 SD(Y)/SD(T) alone sets the denominator), four rows missing in the last adjustment covariate (the refits must keep the full-set rows), and a single covariate, each at two or three thresholds so both verdicts occur, at 1e-7 relative. It does not exercise a temporal problem, a composed refitter, sampling weights or a non-default estimator, does not show that a small or large change says anything about the causal claim (the record already states it does not), and does not examine ties between two drops beyond the later-covariate rule, which cannot change the reported effect because tied drops give the same estimate. No paper was retrieved or consulted; none is cited."
 sources = ["https://mpmath.org/doc/1.3.0/"]
 findings_resolved = ["The leave-one-out refits, the denominator floor, the fixed estimation rows when a late covariate has missing values, the worst-drop selection, the verdict rule and the empty-set short cut agree with the exact-rational reference on every design and threshold; no defect found."]
-record_sha256 = "c2363bb3e9b1d14a951f1f4c19923ebf252cd132eca73b2d621560741ec069f9"
+record_sha256 = "680901ffd36f7e649a992050ab053bac48ae598d1a6844925bc425d3ab5715a2"
 
 [[method_review.artifacts]]
 role = "implementation"

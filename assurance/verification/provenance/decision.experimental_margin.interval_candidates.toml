@@ -33,7 +33,7 @@ redistribution = "Primary work is cited, not redistributed. The reference genera
 limitations = "Four hand cases (a product margin with separate arm covariances, the same margin with a fixed cost input, a matched-pair and a switchback margin with a joint-arm covariance) agree with exact rational gradients and quadratic forms at a relative 1e-10, with the normal quantile and the Student quantile with 29 degrees of freedom. The interval is a first-order sampling interval: its coverage is a separate measured question, reported through the calibration slot, and is not established here. Expressions with a minimum or maximum have no interval."
 sources = ["https://docs.python.org/3/library/fractions.html", "https://docs.python.org/3/library/statistics.html"]
 findings_resolved = ["No defect found: contrast, standard error, interval ends and critical values agree with the closed-form reference on all four cases."]
-record_sha256 = "3f4e73cc52e6085678b84395d1091ed8bfe113798ef27d2ad6a851c7d629f31e"
+record_sha256 = "99881396669d50e7e225a4aaeb06ec0581d43326a3139d96eb29dc06c44af3ea"
 
 [[method_review.artifacts]]
 role = "implementation"

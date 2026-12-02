@@ -32,7 +32,7 @@ redistribution = "The references are repository-authored under MIT OR Apache-2.0
 limitations = "The primary source was not re-read in this review (no downloads were made and no copy was read from this environment). Only three- and four-node graphs (11 and 248 classes) are swept; RFCI is designed to differ from FCI on larger graphs, and that difference (adjacencies kept because a Lemma 3.1 or 3.2 test is not run) is not exercised. The default conditioning bound of three is a documented deviation and is lifted in this test. Calibration remains deferred. Scoped 2026-11-07 source re-review compared the orientation-round extraction with 73e7c5c6b: the same rules, round cap, discriminating-path retrials, sepset updates and aggregate CI count are retained. Three focused RFCI unit tests passed; no independent reference was regenerated."
 sources = ["https://doi.org/10.1214/11-AOS940"]
 findings_resolved = ["Under the oracle, RFCI returns the class-invariant PAG for every class on three and four nodes: no extra or missing adjacency, no unsound mark and no missed orientation.", "Defect found and fixed: RFCI applied the stricter primed R9 and R10 of the time-series algorithm (the same defect as static FCI, documented in discovery.orientation_rules) and left circles at tails every member of a four-node class shares. It now uses Zhang's R9 and R10."]
-record_sha256 = "a4f1f23aef5d2846c2babc09891d0729ec06269dc4fe31527bea020dcf395f65"
+record_sha256 = "7125b3b9ac3e77022e833a13c5e40a866cd166e8626d4df1e7f30485a855fd51"
 
 [[method_review.artifacts]]
 role = "implementation"

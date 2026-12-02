@@ -54,7 +54,7 @@ kind = "wrapper"
 rationale = "Parent-set (structural change) attribution by a dual-graph coalition game: hybrid DAGs swap whole parent-edge sets between the baseline and comparison graphs, mechanisms are refit under each hybrid, and the outcome-marginal change is Shapley-attributed to the nodes whose parent sets differ."
 no_independent_algorithm = "structure_change.rs builds the hybrid graphs (refusing a cyclic hybrid), calls the mechanism fitter and estimate_shapley, and reports total, observed and unexplained change as differences of the returned values; it contains no sqrt, ln, exp, solve or loop over data of its own."
 covered_by = ["attribution.shapley", "attribution.distribution_change"]
-record_sha256 = "5409365556c03a5a66fb776a54508733c296668ba2f228671f343238a8e84c6c"
+record_sha256 = "fe8769bab138ae97cf0cc1b40207b5f17338f783734eccee720136c5f0675eda"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

@@ -36,7 +36,7 @@ redistribution = "Primary works are cited, not redistributed. The reference scri
 limitations = "Four designs of 8 to 34 rows (distinct times, tied times on a half-unit grid, delayed entry with ties, an administrative-censoring tail): weights agree to 1e-13 and the tail restriction exactly. For distinct times with no entry the weighted observed mass reproduces one minus the outcome Kaplan-Meier at all 20 event times to 1e-12 (Satten and Datta). With ties the identity is not exact under the stated convention and is not asserted. Not exercised: very large samples, floors at the boundary of the open interval, and entry equal to the first time. The cited publications were not retrieved."
 sources = ["https://doi.org/10.1080/01621459.1958.10501452", "https://doi.org/10.1198/000313001317098185", "https://doi.org/10.1093/biomet/74.4.883", "https://docs.python.org/3/library/fractions.html"]
 findings_resolved = ["No numerical defect was found: weights, left limits at entry, the tail restriction and the floor refusal agree with the rational reference, and the Satten-Datta identity holds to rounding for distinct times.", "With tied times the weighted observed mass does not equal one minus the Kaplan-Meier survival exactly, because a tied observed row is in the censoring risk set; the weights are the stated product-limit under that convention. The tie convention is recorded in this review's assumptions and limitations, not in the function documentation."]
-record_sha256 = "9ea6113956c955ce04709a7e7a32164092b2d312cd7d79150d867b9df65db9b9"
+record_sha256 = "c79ff7b5affc730fb4013ff4db7f9db58d5c18412c49a5ba4a6392e7ac0dd25c"
 
 [[method_review.artifacts]]
 role = "implementation"

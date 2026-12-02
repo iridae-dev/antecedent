@@ -40,7 +40,7 @@ status = "justified_non_algorithm"
 kind = "contract"
 rationale = "Scientific coordinates and support labels of a native response read from the response itself."
 no_independent_algorithm = "Derivation of coordinate skeletons and consistency of labels; no sample size, range or support statistic is computed."
-record_sha256 = "3dcc5ac204620cda2723ba6dd07a93f82b6f76f25826bf365db620dc032b8708"
+record_sha256 = "63d29eaf0249abce7e942d68a0c7b44112df97306d244efbaef9b0e13fa866ae"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

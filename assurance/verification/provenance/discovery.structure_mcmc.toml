@@ -36,7 +36,7 @@ redistribution = "Primary work is cited, not redistributed. The reference script
 limitations = "Four four-node data sets (uniform prior; Bernoulli(0.2) prior with a parent cap of two; forbidden and required edges; a near-collinear pair of nodes) enumerated over all 543 DAGs with 60-digit scores. The tolerance of 0.03 plus five standard errors would not detect a bias of a few hundredths in a marginal. Graphs above four nodes, long mixing times, tiers and lagged links are not covered by this reference; the wide-graph tests cover five to eighteen variables. The reference script is not run in a locked, isolated environment and is not wired into any gate."
 sources = ["https://www.jmlr.org/papers/volume5/koivisto04a/koivisto04a.pdf", "https://mpmath.org/"]
 findings_resolved = ["All 48 marginals (16 cells on each of the four data sets, minus the zero diagonal) agree with the multiprecision enumeration within the band for both samplers, under the Bernoulli prior, the parent cap, and the forbidden and required edges. No defect found."]
-record_sha256 = "9f5e6009f6de2737998c27d039aaad72537ece3542417372d4bd18e878ffb018"
+record_sha256 = "65dd832ea8201e18d51b50ea853710094ae1b183770d0658653e6001dfc52f64"
 
 [[method_review.artifacts]]
 role = "implementation"

@@ -37,7 +37,7 @@ kind = "wrapper"
 rationale = "Typed adapter from a native response to the claim a decision or inverse flow consumes: one scientific quantity per grid point derived from the response's own estimand and checked against the program binding."
 no_independent_algorithm = "The module reads values the response estimator already computed and attaches coordinates, support labels, trust and program identity; it computes no estimate."
 covered_by = ["composition.program_binding", "support.native_response_coordinates"]
-record_sha256 = "2851b103a0024e1005ec0441a21171e39b915f8f8e75d618a21850af5cfee45c"
+record_sha256 = "a1cd43c7c0b99083ba9c48aeea7647b2eed251ba301df6590170cbb1432e03e0"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

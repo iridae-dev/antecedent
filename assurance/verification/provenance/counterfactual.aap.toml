@@ -35,7 +35,7 @@ redistribution = "The references are repository-authored under MIT OR Apache-2.0
 limitations = "Chapter 7 of the cited book was not re-read in this review (no downloads were made and no copy was read from this environment); the three-step procedure is the standard statement and a mistake in how it is stated would not be detected here. Only linear-Gaussian mechanisms with known coefficients were used; nonlinear additive-noise families share the inversion code path but were not compared with closed forms, and every non-invertible family keeps the single-draw limitation the record states. The ZeroFill branch (absent columns filled with prior noise) was not exercised, so its documented deviation is unreviewed. Calibration remains deferred."
 sources = ["https://doi.org/10.1017/CBO9780511803161"]
 findings_resolved = ["On a five-world design (no intervention; do(x); do(m); do(x, m); do(w, x)) over 40 units and all four nodes, the engine equals the hand recursion to 1e-12, including that setting the mediator severs its cause and that an intervened root also moves its descendants.", "The empty world reproduces the observed rows; a row subset reports NaN off the subset in original row coordinates; and the per-unit treatment effect equals the closed-form total effect (direct plus indirect) for every unit under additive noise. No defect was found and no product code changed."]
-record_sha256 = "2ceddfc0f0a4907126ff61b8c1260bc41916d748be8a4161dc7fc29c09eaffed"
+record_sha256 = "232e3400d89cfb367a10448071c9cf14953e8d926e9705dbe25bc4809335f61a"
 
 [[method_review.artifacts]]
 role = "implementation"

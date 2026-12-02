@@ -30,7 +30,7 @@ redistribution = "Primary work is cited, not redistributed. The reference script
 limitations = "Five cases: a chain, a diamond with exactly cancelling branches, a five-node collider whose edges are inserted out of node order, a random eight-node graph with 23 paths, and a source with no path (which produces no component). Coefficients are quarter-integers, so products are exact in binary64; rounding for general coefficients, and the accuracy of fitted coefficients, are not exercised. This is the unstandardized directed-path decomposition, a total-effect identity; it is not Wright's full decomposition of correlations into direct, indirect and spurious parts, as the record's deviation already states. Wright's paper was not retrieved. The reference script declares its inline script metadata but is not run in a locked, isolated environment and is not wired into any gate; its output is frozen in the JSON file and compared by the test."
 sources = ["https://doi.org/10.1214/aoms/1177732676", "https://docs.python.org/3/library/fractions.html"]
 findings_resolved = ["Every per-path product and the signed total agree with exact rational path enumeration, and the total agrees with the corresponding entry of the exactly inverted matrix (I - B)^-1 for each case; branches that cancel give a total of exactly zero while both path shares are retained.", "Coefficients are matched to the correct parent when a child's edges are inserted in an order different from node order.", "No product defect was found in this record."]
-record_sha256 = "c3c4bb2245d55fe453b139af8b738933b1e5a0b5810b9093af58658de478126c"
+record_sha256 = "86453eca2882cd2fe1a00078d054bf5add1716e44f27ea1a71355e4e1ded822a"
 
 [[method_review.artifacts]]
 role = "implementation"

@@ -33,7 +33,7 @@ redistribution = "Primary work is cited, not redistributed. The assertions are r
 limitations = "Two fixtures, both with known mechanism coefficients supplied directly: an additive linear mechanism with two parents (12 units, exact and seven-permutation modes), and a three-parent basis mechanism with two product terms (9 units, exact mode) whose reference is an enumeration of all six orders. The interaction fixture is evaluated by the test's own copy of the mean function, so it checks allocation and abduction, not the basis expansion itself. Fitted mechanisms, discrete outcomes and non-additive noise are not exercised. Budhathoki, Michailidis and Janzing was not retrieved. "
 sources = ["https://doi.org/10.48550/arXiv.2206.12986"]
 findings_resolved = ["For a linear mechanism with an intercept and a nonzero abducted noise the per-unit value of each parent equals its slope times the unit's deviation from the parent mean on every unit, in exact mode and for a seven-permutation sample (whose standard error is then zero), so the intercept and noise cancel in the allocation as they must.", "For a mechanism with two product terms the per-unit values equal the average marginal contribution over all six orders of the parents, they sum to the factual-minus-reference outcome change, and the fixture is verified to be non-additive (a parent's solo effect differs from its Shapley value).", "No product defect was found in this record."]
-record_sha256 = "c534e7a31eed31cde6cd9bcca57b27cab9671604d55d3b619152298f76a95719"
+record_sha256 = "56c1d7f9ce223d509df35045138a0ddf4c831b8d4370cf56d8a451007f7198aa"
 
 [[method_review.artifacts]]
 role = "implementation"

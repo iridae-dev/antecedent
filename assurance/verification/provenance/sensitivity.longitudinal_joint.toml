@@ -42,7 +42,7 @@ findings_resolved = [
   "The standalone consumer, generic Python carrier and standard composition verifier replay from the same retained plan, seed and raw trajectories. Published sampling bounds and their current calibration reading are computed live.",
   "The compiled route credits a returned artifact after its canonical assembly succeeds. The retained-input admission lease is released before the independent replay, and the checked draw indexing uses the same in-range remainder and seeded resamples.",
 ]
-record_sha256 = "24cd1c6390307bbf778b1bf607134797ae674b1cb1a7427799082f82d1f0a99f"
+record_sha256 = "29a8187e3b8850c6f3076f9a78ea5c8266af1bec310aa36d99eebde065ae60c4"
 
 [[method_review.artifacts]]
 role = "implementation"

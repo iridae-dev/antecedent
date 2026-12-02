@@ -34,7 +34,7 @@ redistribution = "Primary work is cited, not redistributed. The reference script
 limitations = "Complete for DAGs of two to five nodes under the fixed topological order (all 1,024 five-node edge subsets, 10 pairs in both orders, 8 conditioning sets each, plus smaller sizes), plus 700 six-node and 120 seven-node subsets scattered through the edge-subset space. Larger graphs, overlays and the bidirected branch are untested here. The oracle shares no code with the product, but both implement the same definition, so a misreading of the definition would be shared."
 sources = ["https://doi.org/10.1002/net.3230200503"]
 findings_resolved = ["The Bayes-ball boolean answer and the moral-graph witness answer agree with the path-definition oracle on every query of the exhaustive sweep (more than 80,000 queries across sizes two to five, in both argument orders, for both entry points).", "The record described the boolean result as the moral-graph criterion; the boolean path is Bayes-ball and only the witness uses the moral graph. The deviation text was corrected, together with the differing endpoint-in-Z behaviour of the two entry points.", "No defect was found; the existing property test sampled 40 four-node and 24 five-node DAGs, and this sweep supersedes that coverage for DAGs up to five nodes."]
-record_sha256 = "feaab601a802187f6409faff4a74576f4710ab0d635675ccac2af893c56c7937"
+record_sha256 = "d4d936cd7786b48f369ef8abf90bc226333c03dbd7290a912f801cd02c27e52b"
 
 [[method_review.artifacts]]
 role = "implementation"

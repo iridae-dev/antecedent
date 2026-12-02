@@ -73,7 +73,7 @@ redistribution = "Primary works are cited, not redistributed. The reference scri
 limitations = "Two ensembles (three identified components of 64 draws with 12.5% unidentified mass; five atoms over three keys including repeated keys, a zero-weight atom and pooled weights, 40 draws each), moments to 1e-12 (mean) and 1e-9 relative (sd). The published draws are an affine moment-matched correction of the Monte Carlo sample, so their quantiles are a reproducible approximation and are not compared to exact quantiles. A draw count of one per component, extreme weight ratios and a very large offset (the centring that guards against cancellation) are not exercised here."
 sources = ["https://docs.python.org/3/library/fractions.html"]
 findings_resolved = ["The published mean and sd equal the exact rational mixture moments, including the between-graph variance and the pooling of repeated keys; zero-weight atoms contribute nothing and the unidentified mass fraction (0.125) and status follow the retained mass.", "Reversing the atom order leaves the draws and summaries identical, and renormalize_identified_only is refused when positive unidentified mass exists.", "No product defect was found in this record."]
-record_sha256 = "a46aee4107e9fb42007cb2b4319f0ea7c1594fc12a2cc277adadc0921c1ad23a"
+record_sha256 = "3847b6ebad18f2b2b8da9c1a53198784336a91c843065d8216a004d22e96bcaa"
 
 [[method_review.artifacts]]
 role = "implementation"

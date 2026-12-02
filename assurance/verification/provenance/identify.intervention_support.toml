@@ -26,7 +26,7 @@ rationale = "Normalizes Soft(constant), degenerate Stochastic and Sequence inter
 no_independent_algorithm = "Syntactic normalization of interventions so identifiers written for the do-operator can consume them."
 covered_by = ["identify.backdoor", "identify.frontdoor", "identify.iv"]
 inline_tests = true
-record_sha256 = "bcc245d4aa9e506ffd8a5770ecf4771783d4f0da4c08976a0464e0497b65616f"
+record_sha256 = "48aebc154555c9805164e98ab82761bd8452544610ee3c3b3e0414d1e8f76bbb"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

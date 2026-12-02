@@ -36,7 +36,7 @@ redistribution = "The references are repository-authored under MIT OR Apache-2.0
 limitations = "The primary sources were not re-read in this review (no downloads were made and no copy was read from this environment); the model is the standard one and a mistake in how it is stated would not be detected here, though the reference does not use the recursions. Six cases of 8 to 12 rows are compared, so long-series error growth (thousands of rows) and degenerate parameters (a variance that underflows to zero, an infinite coefficient) are not exercised beyond the existing unit-scale tests. The smoother is checked against the exact conditional moments, not against the EM objective or the fitted parameters. Calibration remains deferred."
 sources = ["https://doi.org/10.1115/1.3662552", "https://doi.org/10.2514/3.3166"]
 findings_resolved = ["Against the joint Gaussian law built from the closed-form state covariance and conditioned in 80-digit arithmetic (no recursion), the filter, smoother and per-row log density agree to 1e-9 relative on every value in all six cases: a stable, a unit-root with observation noise 10^7 times the process noise, an explosive (a = 1.5), a negative coefficient with observation noise 10^-7 times the process noise, a near-unit root at scale 1e-8 and a scale of 1e8.", "No defect was found and no product code changed; the cancellation-free filtered variance and the scale-before-squaring density behave as documented across these ratios and scales."]
-record_sha256 = "b0fa451f2ffcaa97ca03169c18cd9bbf9399c1d1fff2829bcd86542982b85250"
+record_sha256 = "034eb52d98a5a864dc10eeaa737d63afc9c0f87028ef842b5c184b051e4e8f96"
 
 [[method_review.artifacts]]
 role = "implementation"
