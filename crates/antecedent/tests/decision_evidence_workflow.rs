@@ -429,9 +429,10 @@ fn joint_excursion_matches_independent_rational_oracle() {
                 .unwrap_or_default()
                 .lines()
                 .filter_map(|line| {
-                    let fields: Vec<_> = line.split('\t').take(5).collect();
+                    // A compiled route publishes `route <binary> <test> <route> <kind> <unit> ...`.
+                    let fields: Vec<_> = line.split('\t').take(6).collect();
                     match fields.as_slice() {
-                        ["unit-return", _, test, "capability", owner] if *test == name => {
+                        ["route", _, test, _, "capability", owner] if *test == name => {
                             Some((*owner).to_owned())
                         }
                         _ => None,
