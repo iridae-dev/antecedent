@@ -84,10 +84,7 @@ fn cells_01_a_pulse_on_every_static_graph_class_is_not_applicable() {
             .expect_err(&format!("{class}: a pulse needs a time index"))
             .to_string();
         assert!(error.contains("not_applicable"), "{class}: {error}");
-        assert!(
-            error.contains("a static graph class has no time index"),
-            "{class}: {error}"
-        );
+        assert!(error.contains("a static graph class has no time index"), "{class}: {error}");
     }
     // The same series and query on a temporal graph run, so the refusal is the graph class's.
     let ctx = ExecutionContext::for_tests(5);
