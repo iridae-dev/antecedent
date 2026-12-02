@@ -71,13 +71,13 @@ class RenderAndMerge(unittest.TestCase):
 
     def test_stage_rows_merge_and_may_not_restate(self):
         data, _ = rb.derive([record()], DETAILS, emitted("ns.a", "ns.b"), LOWERED)
-        stages = {"routes": [{"route": "p.run", "notes": "n"}, {"route": "other", "stage": "identify", "status": "supported"}]}
+        stages = {"routes": [{"route": "p.run", "notes": "n"}, {"route": "other", "stage": "identify"}]}
         rows, problems = rb.stage_routes(Path("."), stages, data)
         self.assertEqual(problems, [])
         by = {r["route"]: r for r in rows}
         self.assertEqual((by["p.run"]["stage"], by["p.run"]["notes"]), ("evaluate", "n"))
         self.assertIn("p.refuse", by)
-        self.assertEqual(by["other"]["stage"], "identify")
+        self.assertEqual((by["other"]["stage"], by["other"]["status"]), ("identify", "supported"))
         stages["routes"][0]["status"] = "closed"
         self.assertTrue(rb.stage_routes(Path("."), stages, data)[1])
 

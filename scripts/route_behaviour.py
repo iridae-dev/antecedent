@@ -32,6 +32,12 @@ HEADER = (
 )
 
 
+def route_status(route: dict) -> str:
+    """A route's status, read off the route: `closed` when it carries the typed reason code it
+    refuses under, `supported` otherwise. No row states a verdict of its own."""
+    return "closed" if route.get("reason_code") else "supported"
+
+
 def load_details(path: Path) -> dict[str, list[str]]:
     """Detail id -> the reason codes it is refused under."""
     rows = _repo.load_toml(path).get("detail", [])
@@ -83,7 +89,7 @@ def derive(records: list[dict], details: dict[str, list[str]], emitted: dict[str
             entry["refusals"] = pairs
         entry["routes"] = [
             {k: v for k, v in (("route", r.get("name")), ("stage", r.get("stage")),
-                               ("status", r.get("status")), ("reason_code", r.get("reason_code")),
+                               ("status", route_status(r)), ("reason_code", r.get("reason_code")),
                                ("claim", r.get("claim") or rec.get("inference_claim")))
              if v is not None}
             for r in owned_routes(rec)
@@ -168,10 +174,12 @@ def stage_routes(root: Path, stages: dict, generated: dict | None) -> tuple[list
         name = row.get("route")
         seen.add(name)
         gen = owned.get(name)
+        if "status" in row:
+            problems.append(f"{name}: stage row states a status; it is derived from its reason code")
         if gen is None:
-            rows.append(row)
+            rows.append({**row, "status": route_status(row)} if "stage" in row else row)
             continue
-        restated = [f for f in DERIVED_ROW_FIELDS if f in row]
+        restated = [f for f in DERIVED_ROW_FIELDS if f in row and f != "status"]
         if restated:
             problems.append(f"{name}: stage row states {', '.join(restated)}; generated from its record")
         rows.append({**gen, **{k: v for k, v in row.items() if k not in DERIVED_ROW_FIELDS}})

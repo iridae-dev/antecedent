@@ -10,7 +10,7 @@ import sys
 
 from _repo import REPO_ROOT as ROOT
 from _repo import load_toml
-from route_behaviour import load_stage_routes
+from route_behaviour import load_stage_routes, route_status
 
 LEDGER = ROOT / "assurance/verification/evidence_ledger.toml"
 RECORDS = ROOT / "assurance/support/capability_records.toml"
@@ -63,8 +63,8 @@ def problems(cells: list[dict], records: list[dict], stages: list[dict],
         matches = stage_by_route.get(route["name"], [])
         if not any(
             stage.get("stage") == route["stage"]
-            and stage.get("status") == route["status"]
-            and (route["status"] != "closed" or stage.get("reason_code") == route["reason_code"])
+            and stage.get("status") == route_status(route)
+            and (route_status(route) != "closed" or stage.get("reason_code") == route["reason_code"])
             for stage in matches
         ):
             errors.append(f"{prefix}: no matching stage status and reason code")

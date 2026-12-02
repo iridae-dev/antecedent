@@ -224,7 +224,7 @@ Classical sID completeness applies only to the paper experimental-information fa
 Supported by `assurance/support/transport_stages.toml`.
 
 ```text
-Stage transport routes are supported in `transport_stages.toml`; the analyze Cartesian cell remains trial-IPW `TransportQuery` on an explicit `Admg`.
+Stage transport routes state their contracts in `transport_stages.toml`; the analyze Cartesian cell remains trial-IPW `TransportQuery` on an explicit `Admg`.
 ```
 
 ### `calibrated_slot_means_a_current_matching_record`

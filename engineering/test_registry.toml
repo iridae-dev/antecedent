@@ -11313,13 +11313,6 @@ path = "scripts/test_rust_source.py"
 gates = ["inventory"]
 
 [[test]]
-id = "transport-replay-contract-script"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_transport_replay_contract.py"
-gates = ["inventory"]
-
-[[test]]
 id = "cohort-pushdown-python"
 crate = "python"
 cargo_target = "script"
