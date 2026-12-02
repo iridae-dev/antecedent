@@ -40,7 +40,9 @@ pub use antecedent_io::latent_class_artifact::{
 
 use antecedent_core::ExecutionContext;
 
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
 use crate::error::CausalError;
+use crate::planner::lowered::ProgramCell;
 use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// A sealed or consumed latent-class answer.
@@ -83,10 +85,11 @@ impl LatentClassEffects {
         request: &LatentClassRequestWire,
         ctx: &ExecutionContext,
     ) -> Result<Self, LatentClassArtifactError> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("estimate.latent_class_effects")),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::LatentClassEffects,
             "LatentClassEffects::fit_with",
+            rendered_question("antecedent.estimate.latent_class_effects.v1", &[request]),
         )
         .map_err(|error| {
             LatentClassArtifactError::refused(

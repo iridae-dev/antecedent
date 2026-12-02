@@ -43,8 +43,9 @@ use super::design_ranking::{
 };
 use super::execute::Study;
 use super::prepared::PreparedStudy;
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
 use crate::error::CausalError;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use crate::planner::lowered::ProgramCell;
 
 pub use antecedent_design::{
     EvidencePlan, EvidencePlanArtifact, EvidencePlanArtifactError, PlanOption, PlanOutcome,
@@ -377,10 +378,14 @@ pub fn plan_over_routes(
     if routes.routes.is_empty() {
         return Err(EvidencePlanFacadeError::NoRoute);
     }
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("design.evidence_plan")),
+    let (_, publication) = enter_family(
+        ctx,
+        ProgramCell::EvidencePlanOverRoutes,
         "plan_over_routes",
+        rendered_question(
+            "antecedent.design.evidence_plan.v1",
+            &[&routes.obligations(), &names, request],
+        ),
     )
     .map_err(EvidencePlanFacadeError::Support)?;
     let generation = generate_candidates(&routes.obligations());

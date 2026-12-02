@@ -51,12 +51,11 @@ use super::evidence_plan::{
     EvidencePlanRequest, EvidencePlanResult, STUDY_POPULATION, plan_over_routes, variable_names,
 };
 use super::execute::Study;
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
 use crate::error::CausalError;
 use crate::inference::InferenceMode;
+use crate::planner::lowered::ProgramCell;
 use crate::result::StudyResult;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
-
-const EVIDENCE_NEEDS_UNIT: UnitId = UnitId::new("design.fallback_evidence_needs");
 
 /// What the descriptive part of a fallback is, in one sentence a report repeats.
 pub const NONCAUSAL_NOTICE: &str = "The associational result describes the observed law of the \
@@ -679,13 +678,17 @@ impl Study {
             Err(unavailable) => return Ok(Err(unavailable)),
         };
         stopped(ctx)?;
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(EVIDENCE_NEEDS_UNIT),
-            antecedent_core::reason_details::fallback::EVIDENCE_NEEDS_OWED,
+        let publication = enter_family(
+            ctx,
+            ProgramCell::FallbackEvidenceNeeds,
+            "AnalysisWithFallback::evidence_needs",
+            rendered_question(
+                "antecedent.design.fallback_evidence_needs.v1",
+                &[&treatment, &outcome, &names, &graph, &request.evidence],
+            ),
         );
         let publication = match publication {
-            Ok(publication) => publication,
+            Ok((_, publication)) => publication,
             Err(error) => {
                 return Ok(Err(FallbackUnavailable::new(
                     FallbackPart::Evidence,
@@ -754,8 +757,7 @@ impl Study {
             candidate_templates,
             ranking,
         };
-        crate::support::trace_interval(&publication.decision().unit, "none");
-        publication.returned();
+        publication.returned_interval("none");
         Ok(Ok(result))
     }
 }

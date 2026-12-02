@@ -19,7 +19,8 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
 use antecedent_contract::measurement::MeasurementOperation;
 use antecedent_core::ExecutionContext;
 use antecedent_core::measurement_model::{
@@ -130,23 +131,22 @@ impl PreparedMeasurementModel {
         }
         self.check_operation(MeasurementOperation::LinearAdjustedEffect)?;
         let correction = (&input.spec.location, &input.spec.method);
-        let publication = match correction {
-            (ErrorLocation::Outcome, _) => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("measurement.continuous_outcome_error")),
-                "PreparedMeasurementModel::estimate_continuous",
+        let cell = match correction {
+            (ErrorLocation::Outcome, _) => ProgramCell::ContinuousOutcomeError,
+            (_, CorrectionMethod::RegressionCalibration) => {
+                ProgramCell::ContinuousRegressionCalibration
+            }
+            (_, CorrectionMethod::Simex { .. }) => ProgramCell::ContinuousSimex,
+        };
+        let (_, publication) = enter_family(
+            ctx,
+            cell,
+            "PreparedMeasurementModel::estimate_continuous",
+            rendered_question(
+                "antecedent.measurement.continuous_correction.v1",
+                &[self.model(), self.binding(), &input],
             ),
-            (_, CorrectionMethod::RegressionCalibration) => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("measurement.continuous_regression_calibration")),
-                "PreparedMeasurementModel::estimate_continuous",
-            ),
-            (_, CorrectionMethod::Simex { .. }) => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("measurement.continuous_simex")),
-                "PreparedMeasurementModel::estimate_continuous",
-            ),
-        }
+        )
         .map_err(MeasurementModelRefusal::from_support)?;
         let binding = self.binding();
         // The data are in the model's coordinates, as for `estimate`.

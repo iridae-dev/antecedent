@@ -166,12 +166,14 @@ pub fn tier_diagnostics(
     result: &StudyResult,
     ctx: &ExecutionContext,
 ) -> Result<TierDiagnostics, TierDiagnosticsError> {
-    let publication = crate::support::unit::begin_publication(
-        Some(ctx),
-        &crate::support::unit::SupportKey::Unit(crate::support::UnitId::new(
-            "estimate.tier_diagnostics",
-        )),
+    let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
+        crate::planner::lowered::ProgramCell::TierDiagnosticsReading,
         "antecedent.tier_diagnostics",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.estimate.tier_diagnostics.v1",
+            &[&result.estimand, &result.estimate],
+        ),
     )
     .map_err(|refusal| TierDiagnosticsError {
         code: refusal.code(),

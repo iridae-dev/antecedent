@@ -690,6 +690,92 @@ macro_rules! program_families {
             PosteriorIntervalMeaning => PropagationChain, unit "distribution.meanings";
             /// The forward source of a mechanism composition's declared actions.
             ComposedForwardSource => PropagationChain, unit "inverse.composed_forward_source";
+            // The facade entries of the design, choice-inference, measurement, validation,
+            // transport and discovery modules that run as the program of their family.
+            /// The pooled posterior of a declared choice-inference procedure.
+            ChoicePooledPosterior => PropagationChain, unit "choice_inference.pooled_posterior";
+            /// The pooled stopping statement of a declared choice-inference procedure.
+            ChoicePooledStopping => PropagationChain, unit "choice_inference.pooled_stopping";
+            /// The hierarchical posterior of a declared choice-inference procedure.
+            ChoiceHierarchicalPosterior => PropagationChain, unit "choice_inference.hierarchical_posterior";
+            /// The hierarchical stopping statement of a declared choice-inference procedure.
+            ChoiceHierarchicalStopping => PropagationChain, unit "choice_inference.hierarchical_stopping";
+            /// The exact law of a declared choice-inference procedure under a kernel.
+            ChoiceOperatingCharacteristics => PropagationChain, unit "choice_inference.operating_characteristics";
+            /// The expected value of sample information of candidate studies under a pooled posterior.
+            ChoicePooledStudyRanking => PropagationChain, unit "choice_inference.pooled_study_ranking";
+            /// The expected value of sample information of candidate studies under a hierarchical posterior.
+            ChoiceHierarchicalStudyRanking => PropagationChain, unit "choice_inference.hierarchical_study_ranking";
+            /// The conditional transport of a prepared ADMG functional over its retained laws.
+            AdmgConditionalTransport => Structural, unit "transport.admg_conditional";
+            /// The point law of a prepared mixed-source transport functional.
+            MixedSourcePoint => Structural, unit "transport.mixed_source_point";
+            /// The posterior row of a prepared dose-grid study.
+            DoseGridPosteriorRow => DesignBased, unit "estimate.dose_grid_posterior";
+            /// The cohort-mean contrast source of a fitted effect model under a declared population shift.
+            CohortDeclaredShift => Structural, unit "cohort_decision.declared_shift";
+            /// The cohort-mean contrast source of a fitted effect model.
+            CohortMeanContrast => Structural, unit "cohort_decision.mean_contrast";
+            /// The effect corrected for continuous error in the outcome.
+            ContinuousOutcomeError => DesignBased, unit "measurement.continuous_outcome_error";
+            /// The effect corrected for continuous regressor error by regression calibration.
+            ContinuousRegressionCalibration => DesignBased, unit "measurement.continuous_regression_calibration";
+            /// The effect corrected for continuous regressor error by simulation extrapolation.
+            ContinuousSimex => DesignBased, unit "measurement.continuous_simex";
+            /// The cross-world execution of a finite Markovian structural model resumed under a changed request.
+            CrossWorldFiniteScmResume => Temporal, unit "cross_world_execution.finite_markovian_scm";
+            /// The whole-path spread of an executed cross-world row.
+            CrossWorldWholePathSpread => Temporal, unit "cross_world_execution.whole_path_spread";
+            /// A linear-Gaussian structural model discretized under a declared plan.
+            DiscretizedLinearGaussianScm => Structural, unit "model.discretized_linear_gaussian_scm";
+            /// The one-factor outcome-kernel sensitivity of a prepared exact study on its checked graph.
+            FixedGraphOutcomeKernelSensitivity => DesignBased, unit "sensitivity.fixed_graph.outcome_kernel";
+            /// The outcome-kernel sensitivity of a prepared exact study restricted to one treatment level.
+            FixedGraphTreatmentLevelKernelSensitivity => DesignBased, unit "sensitivity.fixed_graph.treatment_level_kernel";
+            /// The bounded contamination of an isolated root mechanism of a prepared exact study.
+            FixedGraphRootMechanismSensitivity => DesignBased, unit "sensitivity.fixed_graph.root_mechanism";
+            /// The bounded contamination of a categorical conditional mechanism of a prepared exact study.
+            FixedGraphConditionalMechanismSensitivity => DesignBased, unit "sensitivity.fixed_graph.conditional_mechanism";
+            /// The exact law of a prepared transport over its retained laws.
+            ExactLawTransport => Structural, unit "transport.exact_law";
+            /// The evidence plan over the routes of a read failure.
+            EvidencePlanOverRoutes => Planning, unit "design.evidence_plan";
+            /// The obligations, next actions and ranked plan owed for a refused identification.
+            FallbackEvidenceNeeds => Planning, unit "design.fallback_evidence_needs";
+            /// The latent-class effects of a declared request under a computation budget.
+            LatentClassEffects => DesignBased, unit "estimate.latent_class_effects";
+            /// Draws of an exposure measured with declared misclassification.
+            ExposureMisclassificationDraws => DesignBased, unit "measurement.exposure_misclassification";
+            /// Draws of an exposure measured by a declared soft score.
+            SoftExposureDraws => DesignBased, unit "measurement.soft_exposure";
+            /// Draws of an exposure whose detection depends on a declared mechanism.
+            DetectionDependentPrevalenceDraws => DesignBased, unit "measurement.detection_dependent_prevalence";
+            /// Draws of an exposure from repeated codings under a latent class.
+            RepeatCodedExposureDraws => DesignBased, unit "measurement.repeat_codings_latent_class";
+            /// The effect pooled over the completed tables of a measured exposure.
+            MeasuredExposureEffect => DesignBased, unit "measurement.measured_exposure_effect";
+            /// The effect pooled over the structure posterior of the completed tables of a measured exposure.
+            MeasuredExposureStructureEffect => DesignBased, unit "measurement.measured_exposure_structure_effect";
+            /// Percentile subject-bootstrap intervals of the weighted product-limit survival contrast.
+            TrajectorySurvivalBootstrap => DesignBased, unit "estimate.trajectory_survival";
+            /// The sealed report of a declared predictive assessment.
+            PredictiveAssessmentSealedReport => DesignBased, unit "predictive_assessment.sealed_report";
+            /// The jointly evaluated worlds and contrasts of a prepared linear joint response.
+            JointLinearResponseWorlds => StaticResponse, unit "response.joint_linear_worlds";
+            /// The tier diagnostics a tiered average-effect result carries.
+            TierDiagnosticsReading => StaticEffect, unit "estimate.tier_diagnostics";
+            /// The refutation of a supplied result's target on the data its handle was computed on.
+            TargetRefutation => DesignBased, unit "validate.target_refutation";
+            /// The refutation of a supplied result's target on the retained observations of its handle.
+            TargetRefutationRetained => DesignBased, unit "validate.target_refutation_retained";
+            /// The ranking of root causes from a change-attribution result.
+            RootCauseRanking => Structural, unit "gcm.root_cause_ranking";
+            /// The ranking of candidate designs through a prepared contract.
+            ContractBoundDesignRanking => Planning, unit "design.contract_bound_ranking";
+            /// The ranking of candidate studies through a repair family's unlocked identification.
+            RepairBoundDesignRanking => Planning, unit "design.repair_bound_ranking";
+            /// The verdict of an arrival checked against a proposal receipt.
+            ProposalReceiptArrival => Planning, unit "design.proposal_receipt";
         }
     };
 }

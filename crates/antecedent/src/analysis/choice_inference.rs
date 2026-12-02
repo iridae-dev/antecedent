@@ -33,7 +33,8 @@ pub use antecedent_contract::adaptive_design::{
 use antecedent_core::ExecutionContext;
 use antecedent_core::support_gate::NotSupported;
 
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use crate::analysis::supplied_terminal::{FamilyPublication, enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
 use antecedent_design::choice_evsi::rank_hierarchical_studies;
 use antecedent_design::choice_evsi::rank_studies_with_context;
 pub use antecedent_estimate::choice_inference::{
@@ -303,6 +304,28 @@ impl ChoiceInferenceSession {
         })
     }
 
+    /// Run the entry as the compiled program of its family `cell` over the contract and the
+    /// declared `inputs`.
+    fn enter_result(
+        &self,
+        ctx: &ExecutionContext,
+        cell: ProgramCell,
+        evaluator: &'static str,
+        inputs: &dyn std::fmt::Debug,
+    ) -> Result<FamilyPublication, ChoiceInferenceRefusal> {
+        enter_family(
+            ctx,
+            cell,
+            evaluator,
+            rendered_question(
+                "antecedent.choice_inference.result.v1",
+                &[&self.contract_identity(), &cell.as_str(), inputs],
+            ),
+        )
+        .map(|(_, publication)| publication)
+        .map_err(result_support_refusal)
+    }
+
     /// Admit and report the exact result requested by a live producer.
     fn publish_result<T>(
         &self,
@@ -320,39 +343,39 @@ impl ChoiceInferenceSession {
         }
         match request {
             ChoiceRequest::Posterior { .. } => {
-                let publication = begin_publication(
-                    Some(ctx),
-                    &SupportKey::Unit(UnitId::new("choice_inference.pooled_posterior")),
-                    antecedent_core::reason_details::choice_inference::RESULT_EVIDENCE_OWED,
-                )
-                .map_err(result_support_refusal)?;
+                let publication = self.enter_result(
+                    ctx,
+                    ProgramCell::ChoicePooledPosterior,
+                    "ChoiceInferenceSession::analyse",
+                    request,
+                )?;
                 publication.finish(run())
             }
             ChoiceRequest::Stopping { .. } => {
-                let publication = begin_publication(
-                    Some(ctx),
-                    &SupportKey::Unit(UnitId::new("choice_inference.pooled_stopping")),
-                    antecedent_core::reason_details::choice_inference::RESULT_EVIDENCE_OWED,
-                )
-                .map_err(result_support_refusal)?;
+                let publication = self.enter_result(
+                    ctx,
+                    ProgramCell::ChoicePooledStopping,
+                    "ChoiceInferenceSession::analyse",
+                    request,
+                )?;
                 publication.finish(run())
             }
             ChoiceRequest::Hierarchical { .. } => {
-                let publication = begin_publication(
-                    Some(ctx),
-                    &SupportKey::Unit(UnitId::new("choice_inference.hierarchical_posterior")),
-                    antecedent_core::reason_details::choice_inference::RESULT_EVIDENCE_OWED,
-                )
-                .map_err(result_support_refusal)?;
+                let publication = self.enter_result(
+                    ctx,
+                    ProgramCell::ChoiceHierarchicalPosterior,
+                    "ChoiceInferenceSession::analyse",
+                    request,
+                )?;
                 publication.finish(run())
             }
             ChoiceRequest::HierarchicalStopping { .. } => {
-                let publication = begin_publication(
-                    Some(ctx),
-                    &SupportKey::Unit(UnitId::new("choice_inference.hierarchical_stopping")),
-                    antecedent_core::reason_details::choice_inference::RESULT_EVIDENCE_OWED,
-                )
-                .map_err(result_support_refusal)?;
+                let publication = self.enter_result(
+                    ctx,
+                    ProgramCell::ChoiceHierarchicalStopping,
+                    "ChoiceInferenceSession::analyse",
+                    request,
+                )?;
                 publication.finish(run())
             }
             // A result with no registered publication owner is refused by the support gate. A
@@ -397,12 +420,12 @@ impl ChoiceInferenceSession {
             });
         }
         let spec = contract_procedure_spec(&self.contract).map_err(from_estimator)?;
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("choice_inference.operating_characteristics")),
-            antecedent_core::reason_details::choice_inference::RESULT_EVIDENCE_OWED,
-        )
-        .map_err(result_support_refusal)?;
+        let publication = self.enter_result(
+            ctx,
+            ProgramCell::ChoiceOperatingCharacteristics,
+            "ChoiceInferenceSession::operating_characteristics",
+            kernel,
+        )?;
         publication
             .finish(choice_operating_characteristics(&spec, kernel, ctx).map_err(from_estimator))
     }
@@ -437,12 +460,12 @@ impl ChoiceInferenceSession {
                         .into(),
             });
         }
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("choice_inference.pooled_study_ranking")),
-            antecedent_core::reason_details::choice_inference::RESULT_EVIDENCE_OWED,
-        )
-        .map_err(result_support_refusal)?;
+        let publication = self.enter_result(
+            ctx,
+            ProgramCell::ChoicePooledStudyRanking,
+            "ChoiceInferenceSession::rank_studies",
+            &(look, values, candidates, seed),
+        )?;
         let posterior = contract_posterior(&self.contract, look, ctx).map_err(from_estimator)?;
         let mut rankings =
             rank_studies_with_context(&posterior.alpha, values, candidates, seed, ctx).map_err(
@@ -505,12 +528,12 @@ impl ChoiceInferenceSession {
             .admit_paradigm(InferenceParadigm::BayesianPosterior)
             .map_err(|r| from_external(&r))?;
         let rows = self.contract.respondents_at(*look as usize).map_err(|r| from_external(&r))?;
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("choice_inference.hierarchical_study_ranking")),
-            antecedent_core::reason_details::choice_inference::RESULT_EVIDENCE_OWED,
-        )
-        .map_err(result_support_refusal)?;
+        let publication = self.enter_result(
+            ctx,
+            ProgramCell::ChoiceHierarchicalStudyRanking,
+            "ChoiceInferenceSession::rank_hierarchical_studies",
+            &(request, values, candidates),
+        )?;
         let quote = rows
             .len()
             .checked_mul(

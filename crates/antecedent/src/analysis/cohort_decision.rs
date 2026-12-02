@@ -43,7 +43,8 @@ pub use antecedent_io::cohort_decision::{
 };
 
 use super::compact_export::CompactExport;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
 
 /// A verified retained effect model.
 ///
@@ -133,19 +134,20 @@ impl FittedEffectModel {
         ctx: &ExecutionContext,
     ) -> Result<CohortDecisionSource, CohortRefusal> {
         let entry = "antecedent.analysis.cohort_decision.FittedEffectModel.decision_source";
-        let publication = if options.shift.is_some() {
-            begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("cohort_decision.declared_shift")),
-                entry,
-            )
+        let cell = if options.shift.is_some() {
+            ProgramCell::CohortDeclaredShift
         } else {
-            begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("cohort_decision.mean_contrast")),
-                entry,
-            )
-        }
+            ProgramCell::CohortMeanContrast
+        };
+        let (_, publication) = enter_family(
+            ctx,
+            cell,
+            entry,
+            rendered_question(
+                "antecedent.cohort_decision.source.v1",
+                &[&self.retained, cohort, &outcome_units, options],
+            ),
+        )
         .map_err(|refusal| CohortRefusal {
             code: refusal.code(),
             detail: antecedent_core::reason_details::evidence_ledger::SUPPORT_NOT_EARNED,

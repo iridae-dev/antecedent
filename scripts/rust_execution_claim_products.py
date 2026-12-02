@@ -93,9 +93,9 @@ _ENTRIES = {
     ),
     "antecedent::analysis::cohort_decision::FittedEffectModel::decision_source": (
         _COHORT,
-        "8de9f832cb6bcf8ffc9e31bf6de689626e8d6ff9e391502937b864a3653dd01f",
+        "1150cef576be64f8e8b2860148c068c02694cc89cb87c9d1af9b1ad931224905",
         (
-            *_PUBLICATION,
+            *_FAMILY_PUBLICATION,
             (_COHORT_BUILD, "CohortDecisionSource", "build",
              "a8db3c2969e1e990a343a16d963af6ea3267ad68d756cb683075d1d3d5d74f96"),
             (_COHORT_BUILD, "CohortDecisionSource", "build_within",

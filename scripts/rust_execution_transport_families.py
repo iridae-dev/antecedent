@@ -40,17 +40,17 @@ def classify_transport_family(root, fn, definition, body):
 # Source fingerprints preserve full Rust literals, including the scientific unit returned.
 _ENTRIES = {
     ('admg_conditional_transport.rs', 'antecedent::PreparedAdmgConditionalTransport', 'estimate'): (
-        '267f5f92db492498b89e184d898b0787aff8318443847c0de2a2523ca0e8cfc6', (
-            ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
-            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
+        '5500c4784518321f178cc5d4083d072196fab2e40011cb21a414fcc8fb8f3885', (
+            ('crates/antecedent/src/analysis/supplied_terminal.rs', None, 'enter_family', '3c432efce733a27a08609bb3139e54f8de7c8a8f35726692047a851cbf9b1b20'),
+            ('crates/antecedent/src/analysis/supplied_terminal.rs', 'FamilyPublication', 'finish', '072cc1f4b83421a5fa07277dc65d232c66de3ce19e3906d5bf7dae4c2d095ea7'),
             ('transport_common.rs', None, 'evaluate_plans', '325a6ac200afdd1bb5cedc1d2e322954c0c9a70e9fe71ebd65cff2b46ddf83e0'),
         ), (), 'computed',
         'Admits ADMG conditional transport and publishes only once all requested exact plans succeed.',
     ),
     ('mixed_source.rs', 'antecedent::PreparedMixedSource', 'estimate'): (
-        'c9083fba3fd406e1bf606aaed1e2ac0d96db912c4ee4916820aea79df3e8ebe3', (
-            ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
-            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
+        'ebe572475f35ff5efd7bdb96b848499541f5f7fa11e5e8f9baa658b5c6334dad', (
+            ('crates/antecedent/src/analysis/supplied_terminal.rs', None, 'enter_family', '3c432efce733a27a08609bb3139e54f8de7c8a8f35726692047a851cbf9b1b20'),
+            ('crates/antecedent/src/analysis/supplied_terminal.rs', 'FamilyPublication', 'finish', '072cc1f4b83421a5fa07277dc65d232c66de3ce19e3906d5bf7dae4c2d095ea7'),
             ('transport_common.rs', None, 'evaluate_plans', '325a6ac200afdd1bb5cedc1d2e322954c0c9a70e9fe71ebd65cff2b46ddf83e0'),
         ), (), 'computed',
         'Evaluates the checked mixed-source plans under their own exact numerical unit.',
@@ -106,7 +106,7 @@ _ENTRIES = {
         'Rechecks validation and admits the exact retained correction before estimating on the new model.',
     ),
     ('continuous_measurement.rs', 'antecedent::PreparedMeasurementModel', 'estimate_continuous'): (
-        '8ef44771d756301acf16ce48db00293407f766b664c502d0dd3ba24ac690abe0', (
+        '6009824a26031aacf2f4d4f6f53af07d9652d372d7dbb5a1c7fb720739bccce6', (
             ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
             ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
             ('crates/antecedent-estimate/src/measurement/continuous.rs', None, 'correct_continuous_error', '0bb2f43e62061a76782007230c346f1511137bc47204b489205ef64deafeba8c'),
@@ -212,7 +212,7 @@ _ENTRIES = {
         'Rechecks the parent transport admission and requires the extrapolative decision source to preserve the held weighted mean.',
     ),
     ('measured_exposure.rs', 'antecedent::StudyBuilder', 'measured_exposure'): (
-        '83278a455f5b23ff504db8fd104ccfd1a24091cdc031e48130c651f5af61a316', (
+        '550d7ebacaf273d23af75a3e01e6c30799534003d22bd6dffb4dfbbda76819b0', (
             ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
             ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
             ('crates/antecedent-estimate/src/measurement/measured_exposure.rs', None, 'impute_exposure', 'bfb3bcf06c4550c27941c3da24b0bb3201bb0c509c846982860faa3489ef572c'),
@@ -220,7 +220,7 @@ _ENTRIES = {
         'Admits the declared exposure mechanism before publishing the generated completed-table draws.',
     ),
     ('measured_exposure.rs', 'antecedent::analysis::measured_exposure::PreparedMeasuredExposure', 'estimate'): (
-        '4c7b7269e4799a78744a5c18760d246b5772e90301116f7556b8f11d8d36f8e5', (
+        '385a4e9606507385fdb72ecbd0663352f9b0edd4981da82ace69682c5cb646e7', (
             ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
             ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
             ('measured_exposure.rs', 'PreparedMeasuredExposure', 'pool', '7799dc2a58b8df6bbc587881165fceb347ae9399fad9fb39dfca09e47d9172ac'),
@@ -238,7 +238,7 @@ _ENTRIES = {
         'Passes the completed tables to the primary pooled discovery publisher and returns its accepted posterior unchanged.',
     ),
     ('measured_exposure.rs', 'antecedent::analysis::measured_exposure::PreparedMeasuredExposure', 'estimate_over_structures'): (
-        'b1c38f60ed693b0922647da915bce5071865a841e869c4a35b96ce7670ce7fb9', (
+        '814b69e1694cebf891158465f38147e7d3adef2db627ce776e902913a585e15a', (
             ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
             ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
             ('measured_exposure.rs', 'PreparedMeasuredExposure', 'completed_tables', '17562fa7342f01313ab928e7fe34dc76d856553ab8819fb2b7eaa02b39d95eda'),

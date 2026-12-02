@@ -34,13 +34,13 @@ class ArtifactFamilyTests(unittest.TestCase):
             ),
             (
                 ("bayesian_posterior_row.rs", "PreparedStudy<PosteriorRowPreparedState>", "estimate"),
-                '"estimate.dose_grid_posterior"',
-                '"estimate.dose_grid_functional.bayesian"',
+                "ProgramCell::DoseGridPosteriorRow,\n            \"PreparedStudy<PosteriorRowPreparedState>::estimate\"",
+                "ProgramCell::DoseGridFunctionalBayesian,\n            \"PreparedStudy<PosteriorRowPreparedState>::estimate\"",
             ),
             (
                 ("bayesian_posterior_row.rs", "PreparedStudy<PosteriorRowPreparedState>", "estimate"),
-                'returned_interval("posterior_quantile")',
-                'returned_interval("analytic_se")',
+                '"posterior_quantile"',
+                '"analytic_se"',
             ),
         ):
             with self.subTest(key=key, old=old):
