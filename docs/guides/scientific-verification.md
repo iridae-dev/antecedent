@@ -49,7 +49,7 @@ A calibration measurement runs its replicates on the uninstrumented build and a 
 
 The build's Nix recipes, the flake lock and the policy code are inputs by what they say (`scripts/evidence_recipes.py`): a Nix expression by its tokens, the lock by the locked entries the recipes read, Python by its syntax tree without docstrings. A comment or a layout change in one owes nothing. The contents of a string, a builder script included, count exactly.
 
-`scripts/evidence_manifests.py` checks manifests. It hashes each input once per invocation and uses no compiler, Cargo metadata or network. The policy that writes manifests is named in the manifest (`compiler-items-v2`). Changing the policy renames it, which owes every record of a policy the checker no longer lists. `compiler-items-v1` bound a superset of what the current policy binds and stays listed. `scripts/narrow_evidence_binding.py` rebinds a current record of it to the narrower selection without measuring again. Run it directly to see each record's reasons and which inputs each record depends on.
+`scripts/evidence_manifests.py` checks manifests. It hashes each input once per invocation and uses no compiler, Cargo metadata or network. The policy that writes manifests is named in the manifest (`compiler-items-v2`). Changing the policy renames it, which owes every record of a policy the checker no longer lists.
 
 Derived status is not evidence. The status and `missing_evidence` fields of the embedded support data, the attesting record ids, and each ledger's own fingerprint, manifest, commit and time columns are removed before hashing, so re-deriving support from the ledgers never invalidates them.
 

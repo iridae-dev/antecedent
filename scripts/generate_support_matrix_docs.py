@@ -33,7 +33,6 @@ import sys
 from copy import deepcopy
 from pathlib import Path
 
-import calibration_key_aliases
 import external_evidence
 import gate_support
 from render_matrix_admission import render_matrix_admission
@@ -718,20 +717,13 @@ def coverage_snapshot(attesting_ids: list[str] | None = None, owners: dict | Non
 
     `assurance/measurement/records.toml` stays the registry. Floats are decimal
     strings so the loader's `f64::from_str` matches the old Rust literals.
-    Attesting ids and identity aliases are not in that TOML; they are stamped
-    here the same way the old literal module carried them.
+    Attesting ids are not in that TOML; they are stamped here. No record is carried under a
+    former identity, so the identity alias table is empty.
     """
     records = load("assurance/measurement/records.toml").get("record") or []
-    aliases = calibration_key_aliases.validated_aliases(ROOT)
-    alias_keys = (
-        "record_id",
-        "measurement_sha",
-        "original_functional",
-        "canonical_functional",
-    )
     return {
         "records": [_coverage_record(row) for row in records],
-        "functional_identity_aliases": [{key: row[key] for key in alias_keys} for row in aliases],
+        "functional_identity_aliases": [],
         "attesting_record_ids": attesting_record_ids() if attesting_ids is None else attesting_ids,
         "publication_owners": owners or {},
         "interval_method_reasons": _interval_method_reasons(records),

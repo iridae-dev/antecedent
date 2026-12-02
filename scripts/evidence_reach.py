@@ -30,7 +30,7 @@ entered is a dependency by its signature only.
 
 The roots are the items the instrumented slice executed (earning) or, for a record
 whose executed regions are gone, every bound function no bound item names and the
-record's test (`narrow_evidence_binding`). Code the inventory cannot see enters
+record's test. Code the inventory cannot see enters
 impls of traits the workspace does not define (`From`, `Display`, `Drop`, operators,
 iterators): every such method of the crates' sources is a root too, bound or not,
 entered when its parameters exist. So is every such method a macro invocation
