@@ -1108,6 +1108,18 @@ impl EquilibriumModel {
         rows: &[RegimeRow],
         ctx: &ExecutionContext,
     ) -> Result<f64, EquilibriumError> {
+        self.log_likelihood_over(rows.iter(), ctx)
+    }
+
+    #[allow(
+        clippy::float_cmp,
+        reason = "observed hard clamps must equal the declared structural value exactly"
+    )]
+    fn log_likelihood_over<'a>(
+        &self,
+        rows: impl Iterator<Item = &'a RegimeRow>,
+        ctx: &ExecutionContext,
+    ) -> Result<f64, EquilibriumError> {
         self.validate()?;
         let n = self.order();
         let reads = self.read_sets()?;
@@ -1251,7 +1263,37 @@ impl EquilibriumModel {
         rows: &[RegimeRow],
         ctx: &ExecutionContext,
     ) -> Result<(f64, Vec<MechanismLikelihoodScore>), EquilibriumError> {
-        let likelihood = self.log_likelihood(rows, ctx)?;
+        self.likelihood_score_over(rows.iter(), ctx)
+    }
+
+    /// [`Self::likelihood_score`] over `rows[i]` for each `i` of `indices`, in that order,
+    /// without copying the selected rows.
+    ///
+    /// # Errors
+    ///
+    /// An index outside `rows` is invalid; otherwise the errors of [`Self::likelihood_score`].
+    pub fn likelihood_score_selected(
+        &self,
+        rows: &[RegimeRow],
+        indices: &[usize],
+        ctx: &ExecutionContext,
+    ) -> Result<(f64, Vec<MechanismLikelihoodScore>), EquilibriumError> {
+        if indices.iter().any(|&i| i >= rows.len()) {
+            return Err(invalid("selected row index"));
+        }
+        self.likelihood_score_over(indices.iter().map(|&i| &rows[i]), ctx)
+    }
+
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one score pass keeps free-system noise and Jacobian derivatives together"
+    )]
+    fn likelihood_score_over<'a>(
+        &self,
+        rows: impl Iterator<Item = &'a RegimeRow> + Clone,
+        ctx: &ExecutionContext,
+    ) -> Result<(f64, Vec<MechanismLikelihoodScore>), EquilibriumError> {
+        let likelihood = self.log_likelihood_over(rows.clone(), ctx)?;
         let n = self.order();
         let reads = self.read_sets()?;
         let mut scores: Vec<_> = self
