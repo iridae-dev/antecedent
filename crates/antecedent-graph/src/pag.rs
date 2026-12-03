@@ -47,6 +47,7 @@ pub(crate) struct MarksUndo {
 }
 
 /// Scratch and answers for [`Pag::possible_descendant_in`] across one query's paths.
+#[cfg(test)]
 #[derive(Debug, Default)]
 pub(crate) struct DescendantMemo {
     answer: Vec<Option<bool>>,
@@ -614,6 +615,7 @@ impl Pag {
     /// possible collider is open when it, or a node it may be an ancestor of, is
     /// in `z`. Every path that is m-connecting in a member passes this test, so
     /// the absence of such a path certifies separation in every member.
+    #[cfg(test)]
     pub(crate) fn path_possibly_active_given(
         &self,
         path: &[DenseNodeId],
@@ -640,6 +642,7 @@ impl Pag {
     /// forbids reading as `a -> b` (no arrowhead at `a`, no tail at `b`).
     ///
     /// `memo` must be used with one fixed `z`.
+    #[cfg(test)]
     fn possible_descendant_in(
         &self,
         v: DenseNodeId,
@@ -774,10 +777,11 @@ mod tests {
         let paths = graph.definite_status_paths(x, y, 1, 9).unwrap();
         assert!(paths.paths.is_empty());
         assert!(paths.truncated);
-        assert!(matches!(
-            graph.m_separation_status(x, y, &[], 1, 9),
-            Err(GraphError::SearchBudgetExhausted { .. })
-        ));
+        // The class-wide query no longer enumerates paths: `y` is unreachable.
+        assert_eq!(
+            graph.m_separation_status(x, y, &[], 1, 9).unwrap(),
+            crate::msep::PagSeparation::Separated
+        );
 
         let mut chain = Pag::with_variables(3);
         chain.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
