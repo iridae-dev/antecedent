@@ -17,12 +17,12 @@ copied_tests = false
 # path-specific route (counterfactual.transported_path_specific) is a closed gate and is not
 # this route. papers = [] is an explicit judgment: path-specific effects and selection-diagram
 # transportability (Pearl 2001; Avin, Shpitser and Pearl 2005; Bareinboim and Pearl 2014) motivate
-# the question, the identification itself is the engine of counterfactual.transport_general, and
+# the question, the identification itself is the engine of design_based.counterfactual_transport_identification and design_based.counterfactual_transport_evaluation, and
 # no publication was retrieved in this review.
 papers = []
 
 implementation_deviations = [
-  "The exact and sampled routes subtract two probabilities that the finite identifier derived for the active and baseline edge-intervention worlds on the same regime laws; the contrast is exact for the supplied finite laws and the identification result is that of counterfactual.transport_general, so no theorem is inherited from a path-specific identification paper for graphs beyond what the identifier proves.",
+  "The exact and sampled routes subtract two probabilities that the finite identifier derived for the active and baseline edge-intervention worlds on the same regime laws; the contrast is exact for the supplied finite laws and the identification result is that of design_based.counterfactual_transport_identification and design_based.counterfactual_transport_evaluation, so no theorem is inherited from a path-specific identification paper for graphs beyond what the identifier proves.",
   "Time order is a declared property of every directed edge (a parent strictly precedes its child), checked structurally; an arrow that does not advance time refuses.",
   "The sampled route is the plug-in contrast on count tables with a paired delta-method standard error that is withheld when a perturbation is undefined; the standard error is an uncalibrated spread and no coverage is measured.",
   "The continuous chain is limited to an observed DAG with independent structural errors, linear conditional means fitted by ordinary least squares on randomized source units, no unmeasured mediator or outcome confounding, invariant source-to-target mechanisms and positivity in both worlds; none of these is checked beyond edge membership and topological order, and its interval is a paired arm-stratified bootstrap reported as not_measured.",

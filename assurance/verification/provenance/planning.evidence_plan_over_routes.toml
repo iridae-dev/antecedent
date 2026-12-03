@@ -12,7 +12,7 @@ copied_tests = false
 # the caller declares. The checkers it relies on (back-door, front-door, instrument and
 # hedge identification, d-separation) and the value of sample information (Raiffa and
 # Schlaifer, Applied Statistical Decision Theory, 1961, ch. 4) carry their own provenance
-# records (design.identification_repair, design.evsi); nothing here re-derives or extends
+# records (planning.identification_repair and planning.z_transport_evidence_planning, propagation_chain.finite_action_decision and planning.choice_study_ranking and propagation_chain.evsi_attached_decision); nothing here re-derives or extends
 # their theorems, so papers is explicitly empty.
 papers = []
 
@@ -42,7 +42,7 @@ status = "justified_non_algorithm"
 kind = "wrapper"
 rationale = "Restating the evidence a failed identification owes as study candidates, ordering the repair options by the identification gate and then by declared value, and valuing one study with the existing preposterior expected value of sample information."
 no_independent_algorithm = "evidence_plan.rs, candidate_generation.rs, structure_identification.rs and confounder_value.rs order options, list obligations and build the decision problem on the grid coordinates; the value is computed by the covered EVSI and the identification verdicts by the covered repair search."
-covered_by = ["design.evsi", "design.identification_repair"]
+covered_by = ["propagation_chain.finite_action_decision", "planning.choice_study_ranking", "propagation_chain.evsi_attached_decision", "planning.identification_repair", "planning.z_transport_evidence_planning"]
 record_sha256 = "69d750df8408177ae9dd9cc20cf7278bb65c5e771c23e9c64dfcbf9c3c20ec2d"
 
 [[non_algorithm_review.artifacts]]

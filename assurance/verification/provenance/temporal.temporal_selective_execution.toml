@@ -12,7 +12,7 @@ papers = []
 
 implementation_deviations = [
   "The staged executors (TemporalExecutor for the two-slice route, GeneralTemporalExecutor for any horizon) call the one-shot evaluators' own abduction and replay functions and differ only in retaining each factual set's abduction under a digest of the snapshot, graph, fit and factual histories; a changed action history reuses it, a changed snapshot, coefficient or factual value is a different key. The retention key and the stage receipts are engineering additions with no counterpart in the cited work.",
-  "The staged result is required to be bit-identical to the one-shot result; the arithmetic itself (residual abduction, forward replay, sample means) is reviewed under counterfactual.temporal_fixed_population, which also covers the general-horizon route.",
+  "The staged result is required to be bit-identical to the one-shot result; the arithmetic itself (residual abduction, forward replay, sample means) is reviewed under temporal.general_temporal_counterfactual and temporal.temporal_fixed_population, which also covers the general-horizon route.",
 ]
 
 upstream_implementations_observed = []
@@ -30,7 +30,7 @@ status = "justified_non_algorithm"
 kind = "wrapper"
 rationale = "Selective (staged) execution of the fixed-population temporal row: the same abduction and replay as the one-shot evaluator, run as separate stages with the abduction retained under a canonical digest."
 no_independent_algorithm = "staged.rs imports abduce_unit, replay, the graph and fit checks and the digests from temporal_cross_world (and the general-horizon equivalents from general.rs) and adds only retention, reuse counters and stage receipts; it contains no square root, logarithm, exponential, solve or sampling, and its only arithmetic (the sample means) is asserted bit-identical to the one-shot evaluator on every reference case."
-covered_by = ["counterfactual.temporal_fixed_population"]
+covered_by = ["temporal.general_temporal_counterfactual", "temporal.temporal_fixed_population"]
 record_sha256 = "4bc2e0416297508d01e6ec530d9294efb2fa91d05eb584dff4db9328108f6501"
 
 [[non_algorithm_review.artifacts]]

@@ -3984,3 +3984,119 @@ crate::support::statement! {
         verified producing program. Diagnostic statements under the declared perturbations, \
         target and exact producing data.",
 }
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::AdmgConditionalTransportIdentification,
+    states: "Conditional transport over a latent-confounded selection ADMG. Nothing beyond the \
+        estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ChainRecoveryIdentification,
+    states: "Recovery of an ordered response chain. Nothing beyond the estimand and scope is \
+        claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::CounterfactualTransportIdentification,
+    states: "General finite counterfactual transport identification. Nothing beyond the estimand \
+        and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DetectionDependentPrevalenceDraws,
+    states: "Draws of an exposure whose detection depends on a declared mechanism. The latent \
+        exposure is imputed draw by draw from the declared measurement and the outcome and \
+        covariates, with models refitted on a row bootstrap and redrawn measurement \
+        parameters, so the draws carry both uncertainties. The imputation outcome model must \
+        contain the relations the analysis relies on; the draws are proper only when it holds. \
+        An unidentified declaration refuses before any draw. Calibration is not measured. \
+        Nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ExposureMisclassificationDraws,
+    states: "Draws of an exposure measured with declared misclassification. The latent exposure is \
+        imputed draw by draw from the declared measurement and the outcome and covariates, \
+        with models refitted on a row bootstrap and redrawn measurement parameters, so the \
+        draws carry both uncertainties. The imputation outcome model must contain the \
+        relations the analysis relies on; the draws are proper only when it holds. An \
+        unidentified declaration refuses before any draw. Calibration is not measured. Nothing \
+        beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ObservationRecoveryIdentification,
+    states: "Recovery of a law from one partially observed pattern law. Nothing beyond the estimand \
+        and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RepeatCodedExposureDraws,
+    states: "Draws of a latent exposure recorded by several repeat codings of one binary or \
+        ordinal facet, for the caller's analysis to run on every completed table. Each draw \
+        refits the latent-class model of the codings (codings conditionally independent given \
+        the latent level, identified up to class order by the declared coding count, \
+        exchangeability or a declared lowest-level law) on a row bootstrap and forms each \
+        unit's posterior from that fit, the outcome and the covariates, so the draws carry the \
+        uncertainty of the coding laws and of the outcome model. The imputation outcome model \
+        must contain the relations the analysis relies on; the draws are proper only when it \
+        holds. An unidentified declaration or a model that cannot be refitted refuses before \
+        any draw. Calibration is not measured; nothing beyond the estimand and scope is \
+        claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RetainedSensitivityEValue,
+    states: "The E-value range of a retained result. Computed on the retained result's own table \
+        and fit; an assumption range over the declared sensitivity parameter, not a sampling \
+        interval, and no coverage is claimed. Nothing beyond the estimand and scope is \
+        claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RetainedSensitivityMediationCorrelation,
+    states: "The mediation-correlation range of a retained result. Computed on the retained \
+        result's own table and fit; an assumption range over the declared sensitivity \
+        parameter, not a sampling interval, and no coverage is claimed. Nothing beyond the \
+        estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RetainedSensitivityMediationPathOvb,
+    states: "The mediation-path omitted-variable-bias range of a retained result. Computed on the \
+        retained result's own table and fit; an assumption range over the declared sensitivity \
+        parameter, not a sampling interval, and no coverage is claimed. Nothing beyond the \
+        estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RetainedSensitivityOmittedVariableBias,
+    states: "The omitted-variable-bias range of a retained result. Computed on the retained \
+        result's own table and fit; an assumption range over the declared sensitivity \
+        parameter, not a sampling interval, and no coverage is claimed. Nothing beyond the \
+        estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SequentialPolicyReliability,
+    states: "Sequential policy evaluation with a reliability diagnostic. Nothing beyond the \
+        estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SoftExposureDraws,
+    states: "Draws of an exposure measured by a declared soft score. The latent exposure is imputed \
+        draw by draw from the declared measurement and the outcome and covariates, with models \
+        refitted on a row bootstrap and redrawn measurement parameters, so the draws carry \
+        both uncertainties. The imputation outcome model must contain the relations the \
+        analysis relies on; the draws are proper only when it holds. An unidentified \
+        declaration refuses before any draw. Calibration is not measured. Nothing beyond the \
+        estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SplitEffectEstimate,
+    states: "The effect estimated on the analysis part of a seeded split. Nothing beyond the \
+        estimand and scope is claimed.",
+}

@@ -695,7 +695,7 @@ route = "PreferenceCompatibleSet"
 [[row]]
 path = "antecedent::analysis::published_stability_frequencies"
 disposition = "owner"
-unit = "discovery.structure_posterior"
+unit = "discovery.structure_stability_frequencies"
 [[row]]
 path = "antecedent::analysis::recovery_chain::RecoveryChain::recover"
 disposition = "forwarder"

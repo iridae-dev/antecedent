@@ -39,7 +39,7 @@ status = "justified_non_algorithm"
 kind = "wrapper"
 rationale = "Consumes an assumption-sensitivity surface in a durable decision: the surface's quantities become decision sources over a declared assumption coordinate."
 no_independent_algorithm = "Adapter from a sensitivity artifact to decision inputs and a call to the evaluator; the sensitivity surface itself is produced elsewhere."
-covered_by = ["decision.contract", "propagation_chain.decision_functional_value"]
+covered_by = ["propagation_chain.contract_law_decision", "propagation_chain.contract_attached_decision", "propagation_chain.decision_functional_value"]
 record_sha256 = "7e6762ff0fdc2bb61e503cad3641a2187eb5bed2895deb0028dcc7d0c61ec2ba"
 
 [[non_algorithm_review.artifacts]]

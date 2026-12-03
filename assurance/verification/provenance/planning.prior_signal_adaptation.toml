@@ -44,7 +44,7 @@ status = "justified_non_algorithm"
 kind = "wrapper"
 rationale = "Checked adapter from posterior sources of a prior catalog to a future candidate-signal likelihood; it pairs compatible sources and refuses otherwise."
 no_independent_algorithm = "One adapter whose single square root converts a supplied variance to a standard deviation; the value-of-information computation is design.evsi."
-covered_by = ["design.evsi", "planning.design_external_signal"]
+covered_by = ["propagation_chain.finite_action_decision", "planning.choice_study_ranking", "propagation_chain.evsi_attached_decision", "planning.design_external_signal"]
 record_sha256 = "49d70b200e4ec5048b46c427709ddf490417cacd9798b90095e21934799cfee7"
 
 [[non_algorithm_review.artifacts]]

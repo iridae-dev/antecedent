@@ -2463,6 +2463,118 @@ crate::support::statement! {
         scope is claimed.",
 }
 
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::CompactModelRefit,
+    states: "Refit a retained compact effect under its original training and learner. Nothing \
+        beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DependentMeasuredObservation,
+    states: "Dependent-error measurement of one finite construct. Nothing beyond the estimand and \
+        scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DiscoveredTransportEnvelope,
+    states: "The transport envelope of a discovered equivalence class. Nothing beyond the estimand \
+        and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DiscretizedLinearGaussianScm,
+    states: "A linear-Gaussian structural model discretized under a declared plan. Nothing beyond \
+        the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::FittedDependentMeasuredObservation,
+    states: "Fitted dependent-error measurement with posterior draws. Nothing beyond the estimand \
+        and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::GcmAttributeDag,
+    states: "Attribution of a change, an anomaly or a path effect to the mechanisms of a declared \
+        DAG, after refitting each mechanism on the study's table. Conditional on the declared \
+        graph and the fitted mechanism family; an interval, when requested, comes from the \
+        declared row or block resampling or row-weight posterior of the refit.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::GcmSimulateDag,
+    states: "Simulation from the refitted mechanisms of a declared DAG: interventional draws, \
+        policy values and rollouts. Conditional on the declared graph and the fitted mechanism \
+        family; an interval, when requested, comes from the declared resampling or row-weight \
+        posterior of the refit.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::JointMeasuredObservation,
+    states: "Joint measured-signal observation of a composed finite model. Nothing beyond the \
+        estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::JointTransportPredictiveDecision,
+    states: "Joint source-target predictive transport and a decision. Nothing beyond the estimand \
+        and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::MeasurementModelTransportEstimate,
+    states: "The transport of a measurement-error model's estimate. Nothing beyond the estimand and \
+        scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::NativeCohortFit,
+    states: "Native conditional-effect OLS/HC3 over ordered training columns. Nothing beyond the \
+        estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::NestedMarkovPosterior,
+    states: "A binary nested-Markov posterior over declared regime counts. Nothing beyond the \
+        estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SampledObservationRecovery,
+    states: "Sampled observation recovery with its whole-row bootstrap. Nothing beyond the estimand \
+        and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SharedScenarioCovariance,
+    states: "The shared-row covariance of declared scenario estimates. Nothing beyond the estimand \
+        and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::TransportScenarioSet,
+    states: "Finite graph/selection transport scenario set. Nothing beyond the estimand and scope \
+        is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::TransportedCohortEffect,
+    states: "Retained fitted effect transported to a cohort of another population. Nothing beyond \
+        the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::TrialIpwTransportDecision,
+    states: "Trial inverse-probability-weighted transport and a decision. Nothing beyond the \
+        estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ZTransportMechanismSensitivity,
+    states: "The outcome-kernel contamination range of a checked z-transport formula. Nothing \
+        beyond the estimand and scope is claimed.",
+}
+
 #[cfg(test)]
 #[path = "structural_tests.rs"]
 mod tests;

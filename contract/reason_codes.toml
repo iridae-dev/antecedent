@@ -8,7 +8,7 @@ id = "no_interval_reported"
 applies_to = ["measurement"]
 meaning = "The cell reports no interval; nothing to calibrate."
 # 166 supported point-only cells, plus 19 capability records that publish no
-# interval: sensitivity.joint_mechanism, cohort_decision.mean_contrast,
+# interval: structural.z_transport_mechanism_sensitivity and structural.joint_z_transport_mechanism_sensitivity, structural.native_cohort_fit and structural.cohort_mean_contrast,
 # planning.fallback_evidence_needs, discovery.graph_selection_per_imputation,
 # structural.exact_law_transport, the four choice_inference pooled and hierarchical rows,
 # the four sensitivity.fixed_graph rows, the four composition.flagship rows,
@@ -153,7 +153,7 @@ id = "mechanism_fit_not_converged"
 applies_to = ["runtime_refusal"]
 meaning = "A parent-conditional categorical mechanism did not converge even on standardized parent columns; the remaining causes are near-separation or collinear parents, which the caller resolves by dropping or coarsening them."
 
-# Registered external cyclic mechanisms (provenance record: cyclic.external_mechanisms).
+# Registered external cyclic mechanisms (provenance record: cyclic.external_feedback_equilibrium and cyclic.external_feedback_fit).
 [[code]]
 id = "mechanism_declaration_invalid"
 applies_to = ["runtime_refusal"]

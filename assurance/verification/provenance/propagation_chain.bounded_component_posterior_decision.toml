@@ -1,0 +1,42 @@
+feature_id = "propagation_chain.bounded_component_posterior_decision"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+# Feedback declared between components with explicit coupling coefficients, lowered to one
+# specified cyclic system, fitted jointly from common training rows and decided between hard-clamp
+# action worlds, with an optional logistic bounded transform of the fitted draws. papers = [] is an
+# explicit judgment: the routes compose the component checks, the posterior action-world decision
+# of cyclic.cyclic_action_world_decision and cyclic.cyclic_posterior_action_decision and cyclic.cyclic_target_feedback_decision and the decision evaluator, and add no estimator of their own.
+papers = []
+
+implementation_deviations = [
+ "A cycle among components is accepted only when the coupling coefficients are declared and the lowered system satisfies the global contraction condition; interface_contract.cyclic_composition keeps refusing every other component cycle.",
+ "Component interfaces are checked port by port before lowering, but a checked interface does not make the lowered fit identified: the fitted couplings are conditional on the declared equations and fixed disturbance covariance.",
+ "The bounded route applies the logistic transform to each real-valued fitted predictive draw after fitting; it does not change the structural ports or the Gaussian disturbances, which stay real-valued, and it is not a bounded-outcome model.",
+ "The result reports the unit's current reliability evidence. Its measurement scope depends on the design and is shared across training replicates.",
+]
+
+upstream_implementations_observed = []
+
+test_sources = [
+ "crates/antecedent/src/analysis/cyclic_component_composition.rs (inline tests with a closed-form coupling effect and a logistic check per draw)",
+ "python/tests/test_cyclic_decisions.py",
+]
+
+[non_algorithm_review]
+status = "justified_non_algorithm"
+kind = "wrapper"
+rationale = "Component wrapper over the posterior action-world decision of cyclic.cyclic_action_world_decision and cyclic.cyclic_posterior_action_decision and cyclic.cyclic_target_feedback_decision: it checks declared ports and coefficients, lowers the connected components to one cyclic system, supplies the common training schedule and output coordinates, and for the bounded route transforms the fitted draws before the decision. The scoped review compared the shared compiled-plan accessor and the split bounded-component fixture. The forward check still matches each bounded draw to the logistic transform of the same joint fitted draw. A separate assertion reopens the artifact and exercises altered evidence. The fixture split and inspection delegation do not change fitting, solving or evaluation."
+no_independent_algorithm = "The only numerics added are the assembly of the dense coefficient rows and covariance from declared coefficients and the elementwise logistic 1 / (1 + exp(-x)) of each fitted draw; the fit, the equilibrium solve and the decision are those of the covered records."
+covered_by = ["cyclic.local_cyclic_callback", "cyclic.cyclic_family", "cyclic.cyclic_action_world_decision", "cyclic.cyclic_posterior_action_decision", "cyclic.cyclic_target_feedback_decision", "prob.mcmc_diagnostics", "propagation_chain.contract_law_decision", "propagation_chain.contract_attached_decision"]
+inline_tests = true
+record_sha256 = "c92578dada35bfbb79d55d10984318b5138c764266a4a3adda16957d7d26fb0d"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
+items = ["module"]
+sha256 = "64435f6cc225591c1b80f228fc74d8ed02358a731bc0b018aa13138eff6d856a"

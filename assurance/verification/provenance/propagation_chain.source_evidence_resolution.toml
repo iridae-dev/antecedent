@@ -14,7 +14,7 @@ status = "justified_non_algorithm"
 kind = "wrapper"
 rationale = "Independently consumed original source diagnostics and semantic contributor maps; it preserves an existing scientific claim and never promotes trust or calibration."
 no_independent_algorithm = "Retention and re-consumption of existing results; no estimator in the module."
-covered_by = ["composition.provenance", "decision.contract"]
+covered_by = ["composition.provenance", "propagation_chain.contract_law_decision", "propagation_chain.contract_attached_decision"]
 record_sha256 = "60400d5ed35c7331b98f19282a33b8e548dfc5f99ba79e356f3c61fcc084969d"
 
 [[non_algorithm_review.artifacts]]

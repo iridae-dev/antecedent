@@ -23,7 +23,7 @@ status = "justified_non_algorithm"
 kind = "derivation"
 rationale = "Normal-normal shrinkage of each shared scenario covariance entry toward zero using the entry's estimator sampling variance."
 no_independent_algorithm = "covariance_entry_posterior shrinks each entry by tau^2 / (tau^2 + v); v is kappa * correction^2 / n_rows with kappa the weighted variance of the centred replicate products (entry_sampling_variances in scenario_covariance.rs, a plug-in fourth-moment variance of a covariance); the replicate covariance itself is the covered record. Borrowing the exact count-vector admission receipt preserves its stop classification and fallback without changing the entry variance or conjugate update."
-covered_by = ["estimate.posterior_mean_kernel", "transport.shared_scenario_covariance"]
+covered_by = ["estimate.posterior_mean_kernel", "structural.shared_scenario_covariance", "structural.declared_scenario_covariance"]
 derivation = "The sample covariance of centred products c_r has sampling variance Var(c)/n, estimated by kappa/n_rows with kappa = sum_r w_r (c_r - m)^2 and m = sum_r w_r c_r; the entry is then updated by the known-variance normal-normal rule point * tau^2 / (tau^2 + v). The scenario test recomputes kappa/n_rows by hand to 1e-12 and the kernel reference checks the update in exact rationals."
 record_sha256 = "b57c10847e91053ccf3788bd76041d024646ba4262bff6a937413c045fd0b054"
 

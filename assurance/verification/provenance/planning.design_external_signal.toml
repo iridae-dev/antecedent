@@ -40,7 +40,7 @@ status = "justified_non_algorithm"
 kind = "wrapper"
 rationale = "Typed candidate-signal provider contract: requests, receipts and validation of a supplied likelihood table and posterior update."
 no_independent_algorithm = "Validation of supplied tables. The only logarithm is the log of a supplied probability in the likelihood adapter and sampling is an inverse-CDF walk over a supplied table; the expected-information routines are other records."
-covered_by = ["design.evsi", "design.eig"]
+covered_by = ["propagation_chain.finite_action_decision", "planning.choice_study_ranking", "propagation_chain.evsi_attached_decision", "design.eig"]
 record_sha256 = "d210bff0d8364c4d46f2f3bc46061f8db5c5dfb69bba36c2ef7737196a0f681b"
 
 [[non_algorithm_review.artifacts]]

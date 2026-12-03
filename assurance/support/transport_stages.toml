@@ -1357,7 +1357,7 @@ route = "antecedent.cross_world.query_outside_contract"
 notes = "A query shape outside the two-world contract (another number of worlds, a mixed-outcome contrast, a baseline that reads another world) refuses with detail cross_world.query_outside_contract. Not a nonidentification claim: nothing is decided about the shape."
 
 # ADMG conditional transport (assurance/support/capability_records.toml,
-# transport.admg_conditional). Point routes are supported point_only / none
+# design_based.admg_conditional_transport_identification and structural.admg_conditional_transport). Point routes are supported point_only / none
 # (sound_incomplete: no completeness theorem is used; an obstruction is proven only
 # by an exactly verified two-model witness); counted laws are not supported as
 # not_supported.
@@ -1610,7 +1610,7 @@ reference = "https://proceedings.mlr.press/v162/akbari22a.html"
 limits = "At most 16 candidates, 8 regimes each, subsets of at most 3; one SearchBudget of at most 200000 operations, depth 24 (16 on Mixed) and 512 MiB across the base decision and every subset decision; a decision above its route's public cap is inconclusive. none_certified is never an impossibility claim; minimality only when every strictly cheaper subset was decided."
 
 # Exact binary observation recovery (assurance/support/capability_records.toml,
-# recovery.binary_observation). Graph-supported recovery, not MAR/IPCW; point-only.
+# design_based.observation_recovery_identification and design_based.observation_recovery_estimate). Graph-supported recovery, not MAR/IPCW; point-only.
 [[routes]]
 route = "antecedent_identify.decide_observation_recovery"
 graph = "binary_dag_m_graph_with_response_indicators_and_proxies"
@@ -1900,7 +1900,7 @@ notes = "Python surface of the interval route: the pointwise joint outer bootstr
 route = "antecedent.transport.smoothed_dose.uncertainty_joint_outer_bootstrap"
 notes = "The pointwise joint outer bootstrap interval is annotated by calibration, never withheld by it. Coverage is measured in crates/antecedent/tests/smoothed_dose_measurement.rs; the estimator is antecedent_estimate::smoothed_dose_interval_internal."
 
-# Joint mechanism deviations (record sensitivity.joint_mechanism: the exact
+# Joint mechanism deviations (record structural.z_transport_mechanism_sensitivity and structural.joint_z_transport_mechanism_sensitivity: the exact
 # assumption range only). The separate, promoted interval routes belong to record
 # structural.joint_z_transport_sensitivity_interval; their coverage measurements are historical and do
 # not attest the current branch. The version-3 range artifact still withholds endpoints.
@@ -2778,7 +2778,7 @@ limits = "Named mean0/mean1/contrast95 only; full11D native nested-Markov poster
 notes = "Normal measured producer and independent retained-identity consumer resolve actual method-specific evidence. Historical source candidate bytes/reports remain not_measured; caller metadata or serialized calibrated flags cannot grant authority."
 
 execution_contract = "source_bound_replay"
-capability_record = "identify.binary_nested_markov"
+capability_record = "structural.nested_markov_posterior"
 [[routes]]
 route = "antecedent.transport.temporal_dependent_interval"
 graph = "selected_two_step_binary_temporal_ADMG"
@@ -2819,7 +2819,7 @@ notes = "Two-step fixed-population counterfactual with one shared abduced histor
 
 [[routes]]
 route = "antecedent.cross_world.transported_path_specific"
-notes = "Transported path-specific counterfactual in the temporal, continuous and non-finite scope is not supported: the joint cross-world transport theorem is not derived and the prerequisite gates (transport support, fixed-population cross-world support, cross-population assumptions) are not met. The route evaluates nothing and reports the exact missing gates (route_frozen, offending = first missing gate), factor_missing only when all gates pass; its refusal remedy names antecedent.transport.advanced.identify_counterfactual, the supported route for the finite discrete, static, acyclic semi-Markovian scope (counterfactual.transport_general), and never delegates to it. Evidence: python/tests/test_temporal_counterfactual.py::test_transported_route_is_not_supported_with_every_missing_gate."
+notes = "Transported path-specific counterfactual in the temporal, continuous and non-finite scope is not supported: the joint cross-world transport theorem is not derived and the prerequisite gates (transport support, fixed-population cross-world support, cross-population assumptions) are not met. The route evaluates nothing and reports the exact missing gates (route_frozen, offending = first missing gate), factor_missing only when all gates pass; its refusal remedy names antecedent.transport.advanced.identify_counterfactual, the supported route for the finite discrete, static, acyclic semi-Markovian scope (design_based.counterfactual_transport_identification and design_based.counterfactual_transport_evaluation), and never delegates to it. Evidence: python/tests/test_temporal_counterfactual.py::test_transported_route_is_not_supported_with_every_missing_gate."
 
 [[routes]]
 route = "antecedent.transport.sampled_observation_recovery"
@@ -2831,7 +2831,7 @@ limits = "BCa recovered_effect95 only; n500..2000,2000 whole-row resamples, full
 notes = "Normal measured producer and independent retained-identity consumer resolve actual method-specific evidence. Historical source candidate bytes/reports remain not_measured; caller metadata or serialized calibrated flags cannot grant authority."
 
 execution_contract = "source_bound_replay"
-capability_record = "recovery.sampled_observation"
+capability_record = "structural.measured_sampled_observation_recovery"
 [[routes]]
 route = "antecedent.joint_distribution.DistributionIdentity"
 graph = "previously_identified_claim_graph_and_proof_checked_outside_this_cell"
@@ -4485,7 +4485,7 @@ notes = "Implemented and tested in the owning crates; no facade, Python or lifec
 route = "antecedent_estimate.measurement.external_latent_posterior.other_population"
 notes = "The route refuses a population other than the model's with route_not_supported."
 
-# General finite counterfactual transport (record counterfactual.transport_general).
+# General finite counterfactual transport (record design_based.counterfactual_transport_identification and design_based.counterfactual_transport_evaluation).
 # A counterfactual stage API with no Study query, so it uses this registry.
 [[routes]]
 route = "antecedent_identify.identify_counterfactual_transport"
@@ -4630,7 +4630,7 @@ guarantee = "delta_wald_interval_measured_named_queries_independent_units_refuse
 notes = "Delta-method Wald interval reported only as a measured scalar bound to a currently attesting coverage record (independent units, refused unseen cells, 250 to 4000 units per table, level 0.95); every other request refuses not_supported (detail measured_interval.protocol_not_measured)."
 
 # Python surface of general and sampled counterfactual transport (records
-# counterfactual.transport_general and structural.sampled_counterfactual_transport).
+# design_based.counterfactual_transport_identification and design_based.counterfactual_transport_evaluation and structural.sampled_counterfactual_transport).
 
 [[routes]]
 route = "antecedent.transport.advanced.identify_counterfactual"
@@ -6389,7 +6389,7 @@ notes = "Moments or marginals of inputs do not determine the law of a composed q
 route = "antecedent_counterfactual.selective.finite_scm_executor.execute"
 graph = "finite_markovian_scm_or_two_slice_temporal"
 evidence = "declared_mechanisms_and_factual_evidence"
-functional = "cross_world_execution.finite_markovian_scm"
+functional = "structural.cross_world_finite_execution"
 guarantee = "exact_enumeration_point_only_conditional_on_declared_model"
 notes = "Point-only from exact enumeration; no interval, no transported guarantee."
 
@@ -6397,7 +6397,7 @@ notes = "Point-only from exact enumeration; no interval, no transported guarante
 route = "antecedent_io_core.cross_world_execution_artifact.seal"
 graph = "finite_markovian_scm_or_two_slice_temporal"
 evidence = "declared_mechanisms_and_factual_evidence"
-functional = "cross_world_execution.finite_markovian_scm"
+functional = "structural.cross_world_finite_execution"
 guarantee = "exact_enumeration_point_only_conditional_on_declared_model"
 notes = "Point-only from exact enumeration; no interval, no transported guarantee."
 
@@ -6405,7 +6405,7 @@ notes = "Point-only from exact enumeration; no interval, no transported guarante
 route = "antecedent_io_core.cross_world_execution_artifact.consume"
 graph = "finite_markovian_scm_or_two_slice_temporal"
 evidence = "declared_mechanisms_and_factual_evidence"
-functional = "cross_world_execution.finite_markovian_scm"
+functional = "structural.cross_world_finite_execution"
 guarantee = "exact_enumeration_point_only_conditional_on_declared_model"
 notes = "Point-only from exact enumeration; no interval, no transported guarantee."
 
@@ -6413,7 +6413,7 @@ notes = "Point-only from exact enumeration; no interval, no transported guarante
 route = "antecedent.cross_world_execution.seal"
 graph = "finite_markovian_scm_or_two_slice_temporal"
 evidence = "declared_mechanisms_and_factual_evidence"
-functional = "cross_world_execution.finite_markovian_scm"
+functional = "structural.cross_world_finite_execution"
 guarantee = "exact_enumeration_point_only_conditional_on_declared_model"
 notes = "Point-only from exact enumeration; no interval, no transported guarantee."
 
@@ -6537,14 +6537,14 @@ notes = "Rust route; point values or draws of an external provider, no interval,
 route = "antecedent.cyclic.consume_family_artifact"
 graph = "specified_cyclic_system_and_recorded_model_contract"
 evidence = "retained_cyclic_family_artifact_and_expected_identity"
-functional = "cyclic.general_systems"
+functional = "cyclic.cyclic_family"
 guarantee = "model_conditional_independent_checked_replay_no_calibrated_uncertainty"
 notes = "Replays the existing model-conditional family contract; no external mechanism or calibrated interval authority is implied."
 [[routes]]
 route = "antecedent.cyclic_decision.execute_action_world"
 graph = "specified_cyclic_system_with_paired_hard_clamp_worlds"
 evidence = "shared_disturbance_rows_and_decision_contract"
-functional = "cyclic.action_world_decisions"
+functional = "cyclic.cyclic_action_world_decision"
 guarantee = "hand_solved_clamped_equilibria_paired_decision_replay"
 notes = "Specified model only; no posterior and no calibrated reliability."
 
@@ -6552,7 +6552,7 @@ notes = "Specified model only; no posterior and no calibrated reliability."
 route = "antecedent.cyclic_decision.execute_posterior_action"
 graph = "specified_cyclic_system_with_fitted_feedback_weights"
 evidence = "intervention_labelled_training_rows_and_decision_contract"
-functional = "cyclic.action_world_decisions"
+functional = "cyclic.cyclic_posterior_action_decision"
 guarantee = "jointly_fitted_paired_worlds_with_passing_diagnostics_and_unmeasured_reliability"
 notes = "Conditional on the declared equations, covariance, prior and sampler schedule."
 
@@ -6560,7 +6560,7 @@ notes = "Conditional on the declared equations, covariance, prior and sampler sc
 route = "antecedent.cyclic_decision.execute_target_feedback"
 graph = "specified_cyclic_system_with_fitted_feedback_weights_and_target_frame"
 evidence = "training_rows_target_baseline_rows_and_decision_contract"
-functional = "cyclic.action_world_decisions"
+functional = "cyclic.cyclic_target_feedback_decision"
 guarantee = "target_frame_standardized_paired_worlds_inside_training_support"
 notes = "Target rows outside the training support are refused; no transport beyond the frame."
 
@@ -6568,7 +6568,7 @@ notes = "Target rows outside the training support are refused; no transport beyo
 route = "antecedent.cyclic_decision.consume_artifact"
 graph = "retained_cyclic_decision_artifact_and_expected_program_identity"
 evidence = "combined_model_and_decision_artifact"
-functional = "cyclic.action_world_decisions"
+functional = "cyclic.cyclic_action_world_decision"
 guarantee = "independent_model_and_decision_replay_under_a_held_program_identity"
 notes = "Replays the model solve and the derived decision from the artifact."
 
@@ -6576,7 +6576,7 @@ notes = "Replays the model solve and the derived decision from the artifact."
 route = "antecedent.cyclic_component.execute_joint_decision"
 graph = "connected_feedback_components_lowered_to_one_cyclic_system"
 evidence = "common_training_rows_and_decision_contract"
-functional = "cyclic.component_posterior_decisions"
+functional = "propagation_chain.joint_component_posterior_decision"
 guarantee = "jointly_fitted_component_worlds_with_unmeasured_reliability"
 notes = "Scalar and vector components; coefficients declared, couplings fitted."
 
@@ -6584,7 +6584,7 @@ notes = "Scalar and vector components; coefficients declared, couplings fitted."
 route = "antecedent.cyclic_component.execute_bounded_decision"
 graph = "connected_feedback_components_with_logistic_bounded_outputs"
 evidence = "common_training_rows_and_bounded_decision_contract"
-functional = "cyclic.component_posterior_decisions"
+functional = "propagation_chain.bounded_component_posterior_decision"
 guarantee = "logistic_transform_of_each_real_valued_fitted_draw_unmeasured_reliability"
 notes = "Transform applied after fitting; the structural ports and disturbances stay real-valued."
 
@@ -6592,7 +6592,7 @@ notes = "Transform applied after fitting; the structural ports and disturbances 
 route = "antecedent.cyclic_component.consume_artifact"
 graph = "retained_component_decision_artifact_and_expected_program_identity"
 evidence = "combined_component_fit_and_decision_artifact"
-functional = "cyclic.component_posterior_decisions"
+functional = "propagation_chain.joint_component_posterior_decision"
 guarantee = "independent_component_fit_and_decision_replay_under_a_held_program_identity"
 notes = "A changed transform, posterior, component order or port is refused."
 
@@ -6600,7 +6600,7 @@ notes = "A changed transform, posterior, component order or port is refused."
 route = "antecedent.external_mechanism.export_artifact"
 graph = "not_applicable_specified_feedback_graph"
 evidence = "external_cyclic_equilibrium_recorded_mechanism_identities"
-functional = "cyclic.external_mechanisms"
+functional = "cyclic.external_feedback_equilibrium"
 guarantee = "mechanism_identity_recorded_never_code"
 notes = "Registered external mechanisms are recorded by identity and content digest, never code; verified_external, never native; model-conditional, no interval."
 
@@ -6608,7 +6608,7 @@ notes = "Registered external mechanisms are recorded by identity and content dig
 route = "antecedent.external_mechanism.consume_artifact"
 graph = "not_applicable_specified_feedback_graph"
 evidence = "external_cyclic_equilibrium_recorded_mechanism_identities"
-functional = "cyclic.external_mechanisms"
+functional = "cyclic.external_feedback_equilibrium"
 guarantee = "replay_only_with_trusted_resolver_verified_against_record"
 notes = "Registered external mechanisms are recorded by identity and content digest, never code; verified_external, never native; model-conditional, no interval."
 
@@ -6616,7 +6616,7 @@ notes = "Registered external mechanisms are recorded by identity and content dig
 route = "antecedent.python.external_mechanisms.consume_artifact"
 graph = "not_applicable_specified_feedback_graph"
 evidence = "external_cyclic_equilibrium_recorded_mechanism_identities"
-functional = "cyclic.external_mechanisms"
+functional = "cyclic.external_feedback_equilibrium"
 guarantee = "replay_only_with_trusted_resolver_verified_against_record"
 notes = "Registered external mechanisms are recorded by identity and content digest, never code; verified_external, never native; model-conditional, no interval."
 
@@ -6760,7 +6760,7 @@ notes = "Python consumer of selective_discovery_v1: identities recomputed, retai
 route = "antecedent.python.cross_world_execution.CrossWorldExecutor.execute"
 graph = "finite_markovian_scm_or_two_slice_temporal"
 evidence = "declared_mechanisms_and_factual_evidence"
-functional = "cross_world_execution.finite_markovian_scm"
+functional = "structural.cross_world_finite_execution"
 guarantee = "exact_enumeration_point_only_conditional_on_declared_model"
 notes = "Python route; point-only from exact enumeration, no interval."
 
@@ -6768,7 +6768,7 @@ notes = "Python route; point-only from exact enumeration, no interval."
 route = "antecedent.python.cross_world_execution.seal"
 graph = "finite_markovian_scm_or_two_slice_temporal"
 evidence = "declared_mechanisms_and_factual_evidence"
-functional = "cross_world_execution.finite_markovian_scm"
+functional = "structural.cross_world_finite_execution"
 guarantee = "exact_enumeration_point_only_conditional_on_declared_model"
 notes = "Python route; point-only from exact enumeration, no interval."
 
@@ -6776,7 +6776,7 @@ notes = "Python route; point-only from exact enumeration, no interval."
 route = "antecedent.python.cross_world_execution.consume_cross_world_execution_artifact"
 graph = "finite_markovian_scm_or_two_slice_temporal"
 evidence = "declared_mechanisms_and_factual_evidence"
-functional = "cross_world_execution.finite_markovian_scm"
+functional = "structural.cross_world_finite_execution"
 guarantee = "exact_enumeration_point_only_conditional_on_declared_model"
 notes = "Python route; point-only from exact enumeration, no interval."
 
@@ -6784,7 +6784,7 @@ notes = "Python route; point-only from exact enumeration, no interval."
 route = "antecedent._native.cross_world_seal"
 graph = "finite_markovian_scm_or_two_slice_temporal"
 evidence = "declared_mechanisms_and_factual_evidence"
-functional = "cross_world_execution.finite_markovian_scm"
+functional = "structural.cross_world_finite_execution"
 guarantee = "exact_enumeration_point_only_conditional_on_declared_model"
 notes = "Python route; point-only from exact enumeration, no interval."
 

@@ -9,7 +9,7 @@ interval has its own [replayable artifact](joint-sensitivity-interval-artifact.m
 
 Two records in `assurance/support/capability_records.toml` cover this page:
 
-- `sensitivity.joint_mechanism` (supported): the exact assumption range
+- `structural.joint_z_transport_mechanism_sensitivity` (supported): the exact assumption range
   only. It offers no sampling uncertainty.
 - `structural.joint_z_transport_sensitivity_interval` (supported): the conservative endpoint
   bootstrap returned by the Rust and Python interval APIs, plus two coverage

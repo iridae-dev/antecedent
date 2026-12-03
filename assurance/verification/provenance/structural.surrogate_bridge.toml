@@ -32,7 +32,7 @@ status = "justified_non_algorithm"
 kind = "contract"
 rationale = "A declaration and binding check: it turns a declared selection diagram into the transportability premise of a surrogate bridge contract, or refuses naming the premise."
 no_independent_algorithm = "The module compares populations and variable names, hashes the sorted selection targets into the premise evidence and delegates the mapping value and range check to derive_bridged_claim; the test asserts the contract-derived value 0.796 for surrogate effect 0.8, a number the module does not compute."
-covered_by = ["scientific_bridge.typed_bridges"]
+covered_by = ["propagation_chain.identified_set_bridge", "propagation_chain.scientific_bridge_claim"]
 record_sha256 = "c966aaef4b8ebb0e8a1057a4c418e821279e79ba9c90461129b674fdd89562c9"
 
 [[non_algorithm_review.artifacts]]

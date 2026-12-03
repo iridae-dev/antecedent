@@ -205,7 +205,7 @@ from antecedent.citations import bibliography, capability_provenance
 
 references = bibliography(
     [pilot_outcome, time_outcome, correct_outcome, follow_outcome],
-    capability_provenance("design.evsi"),  # the ranking that chose the follow-up
+    capability_provenance("planning.choice_study_ranking"),  # the ranking that chose the follow-up
 )
 for citation in references:
     print(citation.reference)
@@ -217,7 +217,7 @@ The four randomized analyses share one estimator source, so it is listed once wi
 
 Each citation comes with the caveats its records document, and they belong in the paper. For this study three matter: the interval uses the conservative Neyman variance bound, which omits the unobservable variance of individual effects; the pointwise normal interval needs at least 30 assigned participants per arm, which both studies meet; and the value of the follow-up is an exact closed-form point value under the declared design prior, with no interval. A methods paragraph built from that record reads:
 
-> Effects of interface assignment were estimated as differences in participant-level means under complete randomization, with the conservative Neyman variance bound (Splawa-Neyman, Dabrowska and Speed, 1990), as implemented in Antecedent (provenance record `estimate.randomized.neyman_itt`). The factorial follow-up used the fixed-cell 2×2 contrasts of the same estimator. Its size was chosen by the expected value of sample information under a declared Gaussian design prior (Raiffa and Schlaifer, 1961; Berger, 1985; record `design.evsi`).
+> Effects of interface assignment were estimated as differences in participant-level means under complete randomization, with the conservative Neyman variance bound (Splawa-Neyman, Dabrowska and Speed, 1990), as implemented in Antecedent (provenance record `estimate.randomized.neyman_itt`). The factorial follow-up used the fixed-cell 2×2 contrasts of the same estimator. Its size was chosen by the expected value of sample information under a declared Gaussian design prior (Raiffa and Schlaifer, 1961; Berger, 1985; record `planning.choice_study_ranking`).
 
 Report each record's digest beside its id; the script prints both. The digest changes when a record's sources or deviations change, so a reader can tell which version of the method record the paper relied on.
 

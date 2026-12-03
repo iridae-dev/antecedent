@@ -461,3 +461,9 @@ crate::support::statement! {
         Supersets of a sufficient subset are skipped for ranking only and listed dominated; no \
         monotonicity is claimed.",
 }
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ZTransportEvidencePlanning,
+    states: "A frozen z-transport failure and the declared evidence that would repair it. Nothing \
+        beyond the estimand and scope is claimed.",
+}

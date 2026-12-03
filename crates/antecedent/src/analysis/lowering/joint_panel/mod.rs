@@ -56,3 +56,52 @@ crate::support::statement! {
         parity/calibration_routes.toml. Bayesian readings are posterior statements under the \
         declared model. Publishes an interval; nothing beyond the estimand and scope is claimed.",
 }
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::JointPanelExperiment,
+    states: "An independent experiment conditioning a joint panel or design law, and the decision \
+        and next-study value read from the conditioned law. Conditional on the declared joint \
+        panel model, its program worlds and its channels; readings are model-conditional and \
+        intervals carry the calibration of their own measured scope only. Nothing beyond the \
+        estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::JointPanelImputation,
+    states: "A joint panel response pooled over multiply imputed completed panels. Conditional on \
+        the declared joint panel model, its program worlds and its channels; readings are \
+        model-conditional and intervals carry the calibration of their own measured scope \
+        only. Nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::JointPanelProgramSearch,
+    states: "A search for the best program over a fitted joint panel response. Conditional on the \
+        declared joint panel model, its program worlds and its channels; readings are model- \
+        conditional and intervals carry the calibration of their own measured scope only. \
+        Nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::JointPanelProgramSelection,
+    states: "Held-out selection of a program from randomized or instrumented candidates. \
+        Conditional on the declared joint panel model, its program worlds and its channels; \
+        readings are model-conditional and intervals carry the calibration of their own \
+        measured scope only. Nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::JointPanelResponse,
+    states: "A fitted joint multi-channel panel response over its declared program worlds. \
+        Conditional on the declared joint panel model, its program worlds and its channels; \
+        readings are model-conditional and intervals carry the calibration of their own \
+        measured scope only. Nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::JointPanelTimeVarying,
+    states: "A fitted joint panel response under a piecewise or smooth time-varying mechanism. \
+        Conditional on the declared joint panel model, its program worlds and its channels; \
+        readings are model-conditional and intervals carry the calibration of their own \
+        measured scope only. Nothing beyond the estimand and scope is claimed.",
+}

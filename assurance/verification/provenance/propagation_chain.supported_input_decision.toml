@@ -41,7 +41,7 @@ status = "justified_non_algorithm"
 kind = "wrapper"
 rationale = "Decision-input wrapper: a DecisionInput carries provider kind, trust, calibration, capabilities and a per-coordinate support map, and the module decides from declared evidence relations which inputs may be combined. The evaluation it triggers is the decision evaluator. Scoped re-review compared every bound item across both paths; dependence and atom checks are unchanged."
 no_independent_algorithm = "The module body contains no square root, logarithm, exponential, power or linear solve. Support, trust and shared-evidence checks read declared identities and supplied numbers; the numerics of a decision are those of the decision functionals."
-covered_by = ["propagation_chain.decision_functional_value", "decision.contract"]
+covered_by = ["propagation_chain.decision_functional_value", "propagation_chain.contract_law_decision", "propagation_chain.contract_attached_decision"]
 record_sha256 = "d07574a5a30c9102f2926c8fb43d6a4cf7cc2ebe97505b3d29ab9eff97225020"
 
 [[non_algorithm_review.artifacts]]

@@ -320,7 +320,7 @@ crate::support::statement! {
 }
 
 crate::support::statement! {
-    operation: crate::planner::PlanRoute::RepeatCodedExposureDraws,
+    operation: crate::planner::PlanRoute::RepeatCodingsLatentClass,
     states: "With repeat codings of a binary or ordinal facet, what are the latent-level \
         prevalences and each coding's error law, treating the codings as replicates? Estimand: \
         Latent-level prevalences and per-coding response laws. Graph: Not applicable to the \
@@ -565,4 +565,16 @@ crate::support::statement! {
         table, compares the new table under the declared policy and derives the recommendation \
         and affected dependencies. Diagnostic quantities and recommendations are conditional on \
         the supplied data and declared policy.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ExternalPriorTransport,
+    states: "Declared external prior sources moved toward a target population. Nothing beyond the \
+        estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::PowerPriorGammaSelection,
+    states: "Power-prior discount of a Gamma-Poisson source chosen from the target counts. Nothing \
+        beyond the estimand and scope is claimed.",
 }

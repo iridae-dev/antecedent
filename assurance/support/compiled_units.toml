@@ -14,15 +14,15 @@ schema = 1
 # disposition for every compiled unit.
 [[method_provenance]]
 unit = "propagation_chain.panel_block_sampling_assumption_union"
-records = ["composition.sampling_assumption_union"]
+records = ["propagation_chain.sampling_assumption_union", "propagation_chain.iid_sampling_assumption_union", "propagation_chain.cluster_sampling_assumption_union", "propagation_chain.moving_block_sampling_assumption_union"]
 
 [[method_provenance]]
 unit = "propagation_chain.stratified_cluster_sampling_assumption_union"
-records = ["composition.sampling_assumption_union"]
+records = ["propagation_chain.sampling_assumption_union", "propagation_chain.iid_sampling_assumption_union", "propagation_chain.cluster_sampling_assumption_union", "propagation_chain.moving_block_sampling_assumption_union"]
 
 [[method_provenance]]
 unit = "propagation_chain.stratified_moving_block_sampling_assumption_union"
-records = ["composition.sampling_assumption_union"]
+records = ["propagation_chain.sampling_assumption_union", "propagation_chain.iid_sampling_assumption_union", "propagation_chain.cluster_sampling_assumption_union", "propagation_chain.moving_block_sampling_assumption_union"]
 
 [[method_provenance]]
 unit = "design_based.cluster_evidence"
@@ -66,11 +66,11 @@ records = ["joint_law.composed_spread_and_exceedance"]
 
 [[method_provenance]]
 unit = "design_based.discovered_trial_compatible_estimate"
-records = ["transport.cpdag_class_envelope"]
+records = ["design_based.discovered_class_transport", "structural.discovered_transport_envelope", "temporal.discovered_temporal_class_envelope"]
 
 [[method_provenance]]
 unit = "design_based.discovered_trial_confidence_set"
-records = ["transport.cpdag_class_envelope"]
+records = ["design_based.discovered_class_transport", "structural.discovered_transport_envelope", "temporal.discovered_temporal_class_envelope"]
 
 [[method_provenance]]
 unit = "structural.exact_law_transport"
@@ -149,23 +149,63 @@ unit = "design_based.mixed_source_identification"
 unavailable = "The proof-search capability cites do-search in its support record, but there is no retained method record for the bounded search and independent checker."
 
 [[method_provenance]]
-unit = "joint_response.interval_readings"
+unit = "joint_panel.joint_panel_response"
 records = ["response.joint_panel"]
 
 [[method_provenance]]
-unit = "recovery.binary_observation"
+unit = "joint_panel.joint_panel_time_varying"
+records = ["response.joint_panel"]
+
+[[method_provenance]]
+unit = "joint_panel.joint_panel_imputation"
+records = ["response.joint_panel"]
+
+[[method_provenance]]
+unit = "joint_panel.joint_panel_program_search"
+records = ["response.joint_panel"]
+
+[[method_provenance]]
+unit = "joint_panel.joint_panel_program_selection"
+records = ["response.joint_panel"]
+
+[[method_provenance]]
+unit = "joint_panel.joint_panel_experiment"
+records = ["response.joint_panel"]
+
+[[method_provenance]]
+unit = "joint_panel.joint_design"
+records = ["response.joint_panel"]
+
+[[method_provenance]]
+unit = "design_based.observation_recovery_identification"
 unavailable = "The binary recovery identification and witness have no retained method record. The Bayesian and response-chain records describe other operations."
 
 [[method_provenance]]
-unit = "sensitivity.joint_mechanism"
+unit = "design_based.observation_recovery_estimate"
+unavailable = "The binary recovery identification and witness have no retained method record. The Bayesian and response-chain records describe other operations."
+
+[[method_provenance]]
+unit = "structural.z_transport_mechanism_sensitivity"
 unavailable = "The exact range has an in-repo derivation and no retained method record. The joint uncertainty record describes the separate sampling construction."
 
 [[method_provenance]]
-unit = "transport.admg_conditional"
+unit = "structural.joint_z_transport_mechanism_sensitivity"
+unavailable = "The exact range has an in-repo derivation and no retained method record. The joint uncertainty record describes the separate sampling construction."
+
+[[method_provenance]]
+unit = "design_based.admg_conditional_transport_identification"
 unavailable = "The conditional reduction and exact witness search have no retained method record. The Bayesian record describes updating the supplied laws."
 
 [[method_provenance]]
-unit = "transport.finite_scenario_envelope"
+unit = "structural.admg_conditional_transport"
+unavailable = "The conditional reduction and exact witness search have no retained method record. The Bayesian record describes updating the supplied laws."
+
+[[method_provenance]]
+unit = "structural.transport_scenario_set"
+unavailable = "The envelope dispatches conditional or unconditional transport by scenario. There is no retained method record covering that dispatch."
+
+[[method_provenance]]
+unit = "structural.scenario_envelope_estimate"
 unavailable = "The envelope dispatches conditional or unconditional transport by scenario. There is no retained method record covering that dispatch."
 
 [[method_provenance]]
@@ -173,7 +213,15 @@ unit = "design_based.mz_transport_identification"
 unavailable = "The mz identification capability documents the paper and implementation deviations, but those are not retained as a method record."
 
 [[method_provenance]]
-unit = "discovery.structure_posterior"
+unit = "discovery.structure_stability_frequencies"
+records = ["discovery.meek_rules", "discovery.pc", "discovery.class_posterior", "discovery.dbn_posterior", "discovery.graph_mcmc", "discovery.pcmci"]
+
+[[method_provenance]]
+unit = "discovery.discover_static"
+records = ["discovery.meek_rules", "discovery.pc", "discovery.class_posterior", "discovery.dbn_posterior", "discovery.graph_mcmc", "discovery.pcmci"]
+
+[[method_provenance]]
+unit = "discovery.discover_temporal"
 records = ["discovery.meek_rules", "discovery.pc", "discovery.class_posterior", "discovery.dbn_posterior", "discovery.graph_mcmc", "discovery.pcmci"]
 
 [[method_provenance]]
@@ -202,7 +250,7 @@ records = ["adaptive_inference.hierarchical_choice", "adaptive_inference.choice_
 
 [[method_provenance]]
 unit = "planning.fallback_evidence_needs"
-records = ["design.identification_repair", "planning.evidence_obligations", "planning.evidence_plan_over_routes"]
+records = ["planning.identification_repair", "planning.z_transport_evidence_planning", "planning.evidence_obligations", "planning.evidence_plan_over_routes"]
 
 [[method_provenance]]
 unit = "design_based.factorized_joint_cells"

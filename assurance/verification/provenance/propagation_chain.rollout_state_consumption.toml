@@ -14,7 +14,7 @@ status = "justified_non_algorithm"
 kind = "wrapper"
 rationale = "Finite source-law to terminal-decision and study-ranking binding: consumption replays the original source and ranking consumers and checks the exact decision table."
 no_independent_algorithm = "Binds and replays decisions and rankings computed by other records; the module itself holds no numerical routine."
-covered_by = ["decision.contract", "design.evsi"]
+covered_by = ["propagation_chain.contract_law_decision", "propagation_chain.contract_attached_decision", "propagation_chain.finite_action_decision", "planning.choice_study_ranking", "propagation_chain.evsi_attached_decision"]
 record_sha256 = "6d6ba1e9ab1701e26f057f8f5822c0f4c7cec4033e129dc9f8e9b530f63f4a7d"
 
 [[non_algorithm_review.artifacts]]

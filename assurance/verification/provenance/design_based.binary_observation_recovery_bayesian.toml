@@ -23,7 +23,7 @@ status = "justified_non_algorithm"
 kind = "derivation"
 rationale = "Dirichlet posterior mean of the supplied finite law (BinaryRecovery namespace), then the exact binary-observation recovery formula over the updated pattern table with structural zeros held at zero."
 no_independent_algorithm = "dirichlet_posterior_mean / dirichlet_supported_mean return (w_i + c)/(sum w + k c) and the downstream evaluation is the covered route's existing finite computation. posterior_mean.rs also holds the normal and ridge routes and the Gaussian-kernel local-quadratic route, which belong to other records."
-covered_by = ["estimate.posterior_mean_kernel", "recovery.chain_observation"]
+covered_by = ["estimate.posterior_mean_kernel", "design_based.chain_recovery_identification", "structural.chain_observation_recovery"]
 derivation = "Dirichlet(c,...,c) prior and weights w on k atoms give posterior mean (w_i + c) / (sum w + k c); structural zeros are held at zero and updated as a (k-1)-atom law; checked against exact rationals in posterior_mean_reference.rs and in the route's own test."
 record_sha256 = "473e1f67fcedab98243c1874598dd98fc308d8762d035f87d9a2046eeb34fc17"
 
