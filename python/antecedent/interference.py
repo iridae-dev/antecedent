@@ -313,6 +313,11 @@ class InterferenceQuery:
     and ``realized_assignment``, the binary assignment in unit-row order. Both
     freeze at prepare; the unit table is the data, so a refresh executes on
     new outcomes under the same network and assignment.
+
+    Exposure probabilities are exact: each unit's comes from the assignments of its own
+    neighbourhood. ``probability_draws`` sizes the Monte Carlo estimate used only where that
+    law is out of reach (a ``WeightedNeighborExposure`` neighbour total with more than 2**20
+    distinct values, or a network so dense that the exact law costs more than the draws).
     """
 
     assignment: object
@@ -529,8 +534,9 @@ def estimate(
     the input shapes, the design and the work limit. ``antecedent.analyze`` runs the same
     estimator through the compiler for Bernoulli and complete randomization under every
     built-in exposure mapping, and those designs are deprecated here; the one difference is
-    the seed of Monte Carlo exposure probabilities, which the compiled route derives from its
-    execution context instead of taking ``execution.seed``. Cluster randomization keeps this
+    the seed of Monte Carlo exposure probabilities (used only where the exact exposure law is out
+    of reach), which the compiled route derives from its execution context instead of taking
+    ``execution.seed``. Cluster randomization keeps this
     path: the compiled cluster route runs the cluster-level Neyman estimator of the total
     effect, a different variance from the Young bound computed here.
     ``execution`` supplies that seed and the cancellation and memory policy.

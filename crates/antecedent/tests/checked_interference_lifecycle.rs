@@ -430,9 +430,9 @@ fn full_study_admits_initial_and_refutation_probability_work_as_one_procedure() 
             .unwrap()
     };
     let base = ExecutionContext::for_tests(7);
-    // 21 units, ceil(log2(21+1))=5, no edges, 100 Monte Carlo draws,
-    // two levels for the initial estimate and for each of two redraws.
-    let aggregate = 21 * (5 + 4) * 100 * 6;
+    // 21 units, ceil(log2(21+1))=5, no edges, 100 Monte Carlo draws, two levels for the
+    // initial estimate and for each of the 199 re-randomizations the refutation may need.
+    let aggregate = 21 * (5 + 4) * 100 * 2 * (199 + 1);
     let low = base.with_exposure_probability_work_limit(aggregate - 1);
     let exact = base.with_exposure_probability_work_limit(aggregate);
     let assignment = (0..21).map(|i| i % 2 == 0).collect();
@@ -441,20 +441,17 @@ fn full_study_admits_initial_and_refutation_probability_work_as_one_procedure() 
     assert!(matches!(prepared.estimate(&data, &low), Err(CausalError::Resource { .. })));
     let result = prepared.estimate(&data, &exact).unwrap();
     let estimate = result.interference().unwrap();
-    assert!(matches!(
-        estimate.from_probability_method,
-        ExposureProbabilityMethod::MonteCarlo { draws: 100, .. }
-    ));
-    assert!(matches!(
-        estimate.to_probability_method,
-        ExposureProbabilityMethod::MonteCarlo { draws: 100, .. }
-    ));
-    let redraw = result
+    // The exposure law of every unit is exact; the admitted draws bound its cost.
+    assert_eq!(estimate.from_probability_method, ExposureProbabilityMethod::Exact);
+    assert_eq!(estimate.to_probability_method, ExposureProbabilityMethod::Exact);
+    // With exact probabilities the re-randomization mean is computed, not re-drawn.
+    let unbiased = result
         .refutations
         .iter()
         .find(|r| r.refuter.as_ref() == "interference.randomization_unbiasedness")
         .unwrap();
-    assert_eq!(redraw.replicates, 2);
+    assert_eq!(unbiased.replicates, 1);
+    assert!(unbiased.passed && unbiased.original_ate.abs() < 1e-12, "{unbiased:?}");
 
     // With no treated unit the point estimator cannot evaluate the active
     // exposure. A low ceiling must refuse first; the admitted run reaches
