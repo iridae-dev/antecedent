@@ -161,6 +161,33 @@ def test_derivative_stability_takes_its_own_replicate_count() -> None:
         stability(stability_replicates=1)
 
 
+def test_interference_rerandomization_takes_its_own_replicate_count() -> None:
+    from antecedent import interference
+
+    # A four-unit ring under Bernoulli(1/2): the exposure law is exact, so the unbiasedness
+    # check computes its mean and draws nothing, whatever the count.
+    data = {"y": np.array([1.0, 3.0, 2.0, 4.0])}
+    query = interference.InterferenceQuery(
+        interference.BernoulliAssignment(0.5),
+        interference.NeighborCount(),
+        interference.ExposureContrast(
+            "y", interference.ExposureLevel(1.0, 0.0), interference.ExposureLevel(0.0, 2.0)
+        ),
+        network=[(0, 1), (1, 0), (1, 2), (2, 1), (2, 3), (3, 2), (3, 0), (0, 3)],
+        realized_assignment=[False, True, False, True],
+    )
+
+    def unbiasedness(**options: Any) -> Any:
+        result = require_success(ant.analyze(data, graph=[], query=query, refute="full", **options))
+        return next(
+            c for c in result.validation.checks if c.id == "interference.randomization_unbiasedness"
+        )
+
+    assert unbiasedness(rerandomization_replicates=7) == unbiasedness()
+    with pytest.raises(Exception, match="rerandomization_replicates"):
+        unbiasedness(rerandomization_replicates=1)
+
+
 def test_intervention_response_identifier_reaches_the_plan() -> None:
     rng = np.random.default_rng(9)
     n = 600

@@ -626,6 +626,7 @@ def prepare(
     estimator_config: Mapping[str, Any] | None = None,
     refute: Any = None,
     stability_replicates: int | None = None,
+    rerandomization_replicates: int | None = None,
     class_prior: Any = None,
     max_completions: int | None = None,
     participant: str | None = None,
@@ -716,6 +717,11 @@ def prepare(
       stability check of a derivative, elasticity or Jacobian (``derivative.bootstrap_stability``).
       Each resample runs the procedure's point fit once. Default ``None`` runs 49; fewer than 2
       is refused. It is apart from the inference's ``bootstrap``, which sizes the interval.
+    * ``rerandomization_replicates`` -- assignments the ``"full"`` suite's sharp-null
+      unbiasedness check of a design-based exposure contrast re-draws
+      (``interference.randomization_unbiasedness``), only where the design's exposure law is
+      not exact; otherwise the check is exact. Default ``None`` runs 199; fewer than 2 is
+      refused. It is apart from the inference's ``bootstrap``.
     * ``validators`` -- custom validator callbacks, as a sequence or a mapping of name to
       callable. Use :func:`antecedent.validation.validator` to declare names in a sequence.
       The names are retained (:attr:`PreparedAnalysis.validator_names`).
@@ -850,6 +856,7 @@ def prepare(
                 "estimator_config": estimator_config,
                 "refute": refute,
                 "stability_replicates": stability_replicates,
+                "rerandomization_replicates": rerandomization_replicates,
                 "class_prior": class_prior,
                 "max_completions": max_completions,
                 "participant": participant,
@@ -902,6 +909,7 @@ def prepare(
                 estimator_config=estimator_config,
                 refute=refute,
                 stability_replicates=stability_replicates,
+                rerandomization_replicates=rerandomization_replicates,
                 class_prior=class_prior,
                 max_completions=max_completions,
                 participant=participant,
@@ -993,6 +1001,7 @@ def prepare(
             "estimator_config": estimator_config,
             "refute": refute,
             "stability_replicates": stability_replicates,
+            "rerandomization_replicates": rerandomization_replicates,
             "class_prior": class_prior,
             "max_completions": max_completions,
             "participant": participant,
@@ -1945,6 +1954,7 @@ def analyze(
     estimator_config: Mapping[str, Any] | None = None,
     refute: Any = None,
     stability_replicates: int | None = None,
+    rerandomization_replicates: int | None = None,
     class_prior: Any = None,
     max_completions: int | None = None,
     participant: str | None = None,
@@ -2014,6 +2024,7 @@ def analyze(
             estimator_config=estimator_config,
             refute=refute,
             stability_replicates=stability_replicates,
+            rerandomization_replicates=rerandomization_replicates,
             class_prior=class_prior,
             max_completions=max_completions,
             participant=participant,

@@ -425,14 +425,14 @@ fn full_study_admits_initial_and_refutation_probability_work_as_one_procedure() 
             .query(CausalQuery::Interference(query.clone()))
             .interference(InterferenceSpec { network, assignment: Arc::from(assignment) })
             .refute(RefuteSuite::Full)
-            .bootstrap_replicates(2)
+            .rerandomization_replicates(2)
             .build()
             .unwrap()
     };
     let base = ExecutionContext::for_tests(7);
     // 21 units, ceil(log2(21+1))=5, no edges, 100 Monte Carlo draws, two levels for the
-    // initial estimate and for each of the 199 re-randomizations the refutation may need.
-    let aggregate = 21 * (5 + 4) * 100 * 2 * (199 + 1);
+    // initial estimate and for each of the two re-randomizations the refutation may need.
+    let aggregate = 21 * (5 + 4) * 100 * 6;
     let low = base.with_exposure_probability_work_limit(aggregate - 1);
     let exact = base.with_exposure_probability_work_limit(aggregate);
     let assignment = (0..21).map(|i| i % 2 == 0).collect();
@@ -461,4 +461,19 @@ fn full_study_admits_initial_and_refutation_probability_work_as_one_procedure() 
     assert!(matches!(absent.estimate(&data, &low), Err(CausalError::Resource { .. })));
     let point_error = absent.estimate(&data, &exact).unwrap_err();
     assert!(point_error.to_string().contains("requested exposure is absent"), "{point_error}");
+
+    // The re-randomization count is the check's own, and a mean test needs two.
+    let network = NetworkData::try_new(data.clone(), []).unwrap();
+    let refused = Study::tabular(data.clone())
+        .graph(Dag::with_variables(1))
+        .query(CausalQuery::Interference(query.clone()))
+        .interference(InterferenceSpec {
+            network,
+            assignment: Arc::from((0..21).map(|i| i % 2 == 0).collect::<Vec<_>>()),
+        })
+        .refute(RefuteSuite::Full)
+        .rerandomization_replicates(1)
+        .build()
+        .unwrap_err();
+    assert!(refused.to_string().contains("rerandomization_replicates"), "{refused}");
 }

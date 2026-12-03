@@ -375,7 +375,7 @@ impl super::Study {
             !bayesian_model,
             !bayesian_model,
             self.settings.refute,
-            super::interference_refutation::DEFAULT_RERANDOMIZATIONS,
+            self.settings.rerandomization_replicates,
             ctx,
         )?;
         // The exposure probabilities are computed once: the estimate weights by them and the
@@ -441,7 +441,7 @@ impl super::Study {
                     .as_ref()
                     .map(super::interference_refutation::PublishedEstimator::HorvitzThompson),
                 suite: self.settings.refute,
-                rerandomizations: super::interference_refutation::DEFAULT_RERANDOMIZATIONS,
+                rerandomizations: self.settings.rerandomization_replicates,
             },
             ctx,
         )?;

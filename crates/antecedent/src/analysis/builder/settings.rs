@@ -118,6 +118,9 @@ pub(super) struct InferenceSettings {
     /// Replicates of the whole-procedure stability check of the full suite, apart from the
     /// interval's [`Self::bootstrap_replicates`].
     pub(super) stability_replicates: u32,
+    /// Re-randomizations of the full suite's interference unbiasedness check, apart from the
+    /// interval's [`Self::bootstrap_replicates`].
+    pub(super) rerandomization_replicates: u32,
 }
 
 impl InferenceSettings {
@@ -133,6 +136,7 @@ impl InferenceSettings {
             bootstrap_explicit: false,
             retain_joint_horizons: false,
             stability_replicates: crate::analysis::execute::DEFAULT_STABILITY_REPLICATES,
+            rerandomization_replicates: crate::analysis::execute::DEFAULT_RERANDOMIZATIONS,
         }
     }
 }

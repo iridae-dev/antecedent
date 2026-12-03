@@ -176,7 +176,7 @@ impl CheckedInterferenceOperation {
             physical: physical.clone(),
             result_context: IdentifiedResultContext::from_study(study),
             refute: study.settings.refute,
-            rerandomizations: super::interference_refutation::DEFAULT_RERANDOMIZATIONS,
+            rerandomizations: study.settings.rerandomization_replicates,
         })
     }
 
