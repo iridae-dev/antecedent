@@ -1065,6 +1065,13 @@ impl EquilibriumModel {
         }
     }
 
+    /// One-off residual: tapes are compiled for this call alone. A loop of residual probes
+    /// builds them once through [`Self::structural_tapes`] and calls `residual_with`.
+    pub(crate) fn residual(&self, state: &[f64], noise: &[f64], free: &[usize]) -> Vec<f64> {
+        let mut tapes = self.structural_tapes();
+        self.residual_with(&mut tapes, state, noise, free)
+    }
+
     fn residual_with(
         &self,
         tapes: &mut StructuralTapes,

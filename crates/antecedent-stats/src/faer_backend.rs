@@ -270,7 +270,8 @@ fn solve_row_scaled(
     let mut qr = MatMut::from_column_major_slice_mut(buffer, nrows, ncols);
     for column in 0..ncols {
         for row in 0..nrows {
-            qr[(row, column)] = (x_colmajor[column * nrows + row] * row_scale[row]) / scales[column];
+            qr[(row, column)] =
+                (x_colmajor[column * nrows + row] * row_scale[row]) / scales[column];
         }
     }
     record_traffic(|traffic| {
@@ -621,26 +622,26 @@ impl ScopedQr {
 
 /// [`ScopedQr::rank_and_rcond`] of a leading triangle held anywhere.
 fn rank_and_rcond_of(r_factor: MatRef<'_, f64>, nrows: usize) -> (usize, Option<f64>) {
-        let size = r_factor.nrows().min(r_factor.ncols());
-        let mut max_diag = 0.0_f64;
-        let mut min_diag = f64::INFINITY;
-        for index in 0..size {
-            let diagonal = r_factor[(index, index)].abs();
-            max_diag = max_diag.max(diagonal);
-            if diagonal > 0.0 {
-                min_diag = min_diag.min(diagonal);
-            }
+    let size = r_factor.nrows().min(r_factor.ncols());
+    let mut max_diag = 0.0_f64;
+    let mut min_diag = f64::INFINITY;
+    for index in 0..size {
+        let diagonal = r_factor[(index, index)].abs();
+        max_diag = max_diag.max(diagonal);
+        if diagonal > 0.0 {
+            min_diag = min_diag.min(diagonal);
         }
-        let tolerance = (nrows as f64).sqrt() * f64::EPSILON * max_diag;
-        let mut rank = 0usize;
-        for index in 0..size {
-            if r_factor[(index, index)].abs() > tolerance {
-                rank += 1;
-            }
+    }
+    let tolerance = (nrows as f64).sqrt() * f64::EPSILON * max_diag;
+    let mut rank = 0usize;
+    for index in 0..size {
+        if r_factor[(index, index)].abs() > tolerance {
+            rank += 1;
         }
-        let rcond =
-            if max_diag > 0.0 && min_diag.is_finite() { Some(min_diag / max_diag) } else { None };
-        (rank, rcond)
+    }
+    let rcond =
+        if max_diag > 0.0 && min_diag.is_finite() { Some(min_diag / max_diag) } else { None };
+    (rank, rcond)
 }
 
 /// One scratch buffer reused across QR, the triangular solve, and a fallback SVD.
@@ -757,7 +758,7 @@ pub(crate) fn factor_equilibrated(
     scope: FaerScope,
     scratch: &mut FactorScratch,
 ) -> Result<ScopedQr, StatsError> {
-    factor_equilibrated_rows(design, nrows, ncols, None, scales, scope, scratch, None)
+    factor_equilibrated_rows(design, nrows, ncols, None, scales, scope, scratch)
 }
 
 /// [`factor_equilibrated`] with an optional per-row scale folded into the one gather.
