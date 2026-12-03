@@ -385,6 +385,7 @@ impl FunctionalEffect {
         ate: f64,
         boot: Option<crate::util::BootstrapSeResult>,
     ) -> crate::adjustment::EffectEstimate {
+        let boot_present = boot.is_some();
         let estimate = crate::adjustment::EffectEstimate::new(
             ate,
             // Multinomial delta-method analytic SE is out of scope for the discrete plug-in.
@@ -396,7 +397,7 @@ impl FunctionalEffect {
         // Blocks of one series' consecutive rows: the SE is a row-block bootstrap SE.
         match self.row_resampling {
             RowResampling::SeriesBlocks | RowResampling::WindowBlocks { .. }
-                if replicates > 0 =>
+                if boot_present =>
             {
                 estimate.with_block_family(crate::temporal_block::CircularBlockFamily::RowBlock)
             }
