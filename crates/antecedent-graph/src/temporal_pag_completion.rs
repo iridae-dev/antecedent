@@ -216,7 +216,7 @@ impl TemporalPagCompletionSampler {
                     Ok(window) => {
                         let (graph, lease) = window.into_parts();
                         projection_leases.borrow_mut().push(lease);
-                        Some(graph)
+                        Some(std::borrow::Cow::Owned(graph))
                     }
                     Err(error @ GraphError::TemporalMaterialization(_)) => {
                         *projection_error.borrow_mut() = Some(error);

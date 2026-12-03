@@ -16,6 +16,8 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use std::borrow::Cow;
+
 use antecedent_core::{ExecutionContext, SearchBudget, SearchLimits, SearchReceipt, SearchStop};
 
 use crate::admg::Admg;
@@ -134,7 +136,8 @@ impl CompletionSampler {
         limits: SearchLimits,
         ctx: &ExecutionContext,
     ) -> Result<Self, GraphError> {
-        Self::with_projection(pag, max_completions, limits, ctx, |g| Some(g.clone()))
+        // The static graph is audited as it is: borrowed, not copied for every candidate.
+        Self::with_projection(pag, max_completions, limits, ctx, |g| Some(Cow::Borrowed(g)))
     }
 
     pub(crate) fn with_projection(
@@ -142,7 +145,7 @@ impl CompletionSampler {
         max_completions: usize,
         limits: SearchLimits,
         ctx: &ExecutionContext,
-        project: impl Fn(&Pag) -> Option<Pag>,
+        project: impl Fn(&Pag) -> Option<Cow<'_, Pag>>,
     ) -> Result<Self, GraphError> {
         let audit_source = project(pag)
             .ok_or(GraphError::InvalidEndpoints { message: "PAG validation projection failed" })?;
@@ -330,7 +333,7 @@ fn signature_fits_budget(n: usize, operations: usize, memory_limit_bytes: u64) -
 }
 
 /// The depth-first walk over endpoint assignments and the state it classifies them with.
-struct Walk<'a, F: Fn(&Pag) -> Option<Pag>> {
+struct Walk<'a, F: Fn(&Pag) -> Option<Cow<'_, Pag>>> {
     pag: &'a Pag,
     sites: &'a [CircleSite],
     project: &'a F,
@@ -355,7 +358,7 @@ fn subtree_assignments(remaining: usize) -> u64 {
     u32::try_from(remaining).ok().and_then(|r| 1u64.checked_shl(r)).unwrap_or(u64::MAX)
 }
 
-impl<F: Fn(&Pag) -> Option<Pag>> Walk<'_, F> {
+impl<F: Fn(&Pag) -> Option<Cow<'_, Pag>>> Walk<'_, F> {
     /// Live bytes charged with each operation: the working graph, the retained completions
     /// and, when auditing, the reference and candidate signatures.
     fn live_bytes(&self) -> u64 {
