@@ -94,8 +94,8 @@ use antecedent_core::{
     SearchBudget, SearchLimits, SearchReceipt, SearchStop, Value, VariableId,
 };
 use antecedent_expr::{
-    Assignment, CausalExprArena, DomainRef, EmpiricalTableProvider, EvalContext, ExactDiscreteLaw,
-    ExprId, ExprNode, FactorSpec,
+    Assignment, CausalExprArena, DomainRef, EvalContext, ExactDiscreteLaw, ExprId, ExprNode,
+    FactorSpec,
 };
 use antecedent_graph::algo::{components_by, implicit_closure};
 use antecedent_graph::{Admg, BitSet, DenseNodeId, GraphWorkspace};

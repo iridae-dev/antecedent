@@ -45,7 +45,8 @@ pub use program::{
     ProgramMapping, ProgramSchema, ProgramVariable,
 };
 pub use provider::{
-    Assignment, DistributionProvider, EmpiricalTableProvider, EvalContext, EvalError, FactorSpec,
+    Assignment, DenseTableProvider, DistributionProvider, EmpiricalTableProvider, EvalContext,
+    EvalError, FactorSpec,
 };
 pub use simplify::SimplifyError;
 
