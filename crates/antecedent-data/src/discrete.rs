@@ -186,4 +186,18 @@ mod tests {
         assert_eq!(col.levels, levels);
         assert_eq!(col.codes, codes);
     }
+
+    #[test]
+    fn codes_are_first_appearance_past_the_scanned_level_count() {
+        // Levels arrive in descending order and repeat, crossing from the scanned list to the
+        // index: every row's code is its value's first-appearance rank either way.
+        let levels = 2 * SCANNED_LEVELS + 3;
+        let values: Vec<f64> = (0..3 * levels).map(|i| -((i % levels) as f64)).collect();
+        let data = TabularData::from_f64_columns([("x", values.as_slice())]).unwrap();
+        let col = data.discrete_column(VariableId::from_raw(0)).unwrap();
+        let expected: Vec<u32> =
+            (0..3 * levels).map(|i| u32::try_from(i % levels).unwrap()).collect();
+        assert_eq!(col.codes, expected);
+        assert_eq!(col.levels.len(), levels);
+    }
 }

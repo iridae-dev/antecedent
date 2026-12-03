@@ -493,6 +493,7 @@ fn accumulate_row_pairs(entries: &[(usize, f64)], ncols: usize, gram: &mut [f64]
 
 /// `XᵀX` of the reduced design `x` (column-major: the intercept, then each smooth's basis
 /// without its last column), row by row over the nonzero entries.
+#[cfg(test)]
 fn reduced_design_gram(
     specs: &[SmoothSpec],
     support: &RowSupport,
@@ -521,7 +522,53 @@ fn reduced_design_gram(
     mirror_upper(p, gram);
 }
 
+/// The reduced design Gram together with every smooth's marginal Gram, in one pass over the
+/// rows. A smooth's entries are the reduced design's own values (the basis times the row's root
+/// weight), plus its last basis column, which the reduced design drops, formed the same way, so
+/// each sum adds the same products in the same row order as the separate passes.
+fn reduced_design_and_smooth_grams(
+    specs: &[SmoothSpec],
+    support: &RowSupport,
+    (bases, roots): (&[Arc<[f64]>], &[f64]),
+    x: &[f64],
+    n: usize,
+    gram: &mut [f64],
+) -> Vec<Vec<f64>> {
+    let p = 1 + specs.iter().map(|s| s.n_basis - 1).sum::<usize>();
+    let mut smooth_grams: Vec<Vec<f64>> =
+        specs.iter().map(|spec| vec![0.0; spec.n_basis * spec.n_basis]).collect();
+    let mut entries = Vec::with_capacity(1 + CUBIC_ORDER * specs.len());
+    let mut local = Vec::with_capacity(CUBIC_ORDER);
+    for row in 0..n {
+        entries.clear();
+        entries.push((0, x[row]));
+        let mut off = 1;
+        for (j, spec) in specs.iter().enumerate() {
+            local.clear();
+            for &b in support.row(j, row) {
+                let b = b as usize;
+                if b < spec.n_basis - 1 {
+                    let value = x[(off + b) * n + row];
+                    entries.push((off + b, value));
+                    local.push((b, value));
+                } else {
+                    local.push((b, bases[j][b * n + row] * roots[row]));
+                }
+            }
+            accumulate_row_pairs(&local, spec.n_basis, &mut smooth_grams[j]);
+            off += spec.n_basis - 1;
+        }
+        accumulate_row_pairs(&entries, p, gram);
+    }
+    mirror_upper(p, gram);
+    for (spec, smooth) in specs.iter().zip(&mut smooth_grams) {
+        mirror_upper(spec.n_basis, smooth);
+    }
+    smooth_grams
+}
+
 /// `B'B` of smooth `smooth`'s (weighted, column-major) basis, row by row over its nonzeros.
+#[cfg(test)]
 fn smooth_gram(
     support: &RowSupport,
     smooth: usize,
@@ -684,11 +731,25 @@ pub fn fit_gam_fixed_weighted_design(
     let mut gram = vec![0.0; p * p];
     let support = reference_gram(n, p)
         .then(|| design.support.get_or_init(|| RowSupport::of(n, specs, &design.bases)));
-    if let Some(support) = support {
-        reduced_design_gram(specs, support, &x, n, &mut gram);
-    } else {
-        form_xtx(&x, n, p, &mut gram);
-    }
+    // Every smooth is no wider than the reduced design, so a design on the sparse reference loop
+    // forms its smooths' marginal Grams in the same pass.
+    let mut smooth_grams = match support {
+        Some(support) => reduced_design_and_smooth_grams(
+            specs,
+            support,
+            (&design.bases, &roots),
+            &x,
+            n,
+            &mut gram,
+        )
+        .into_iter()
+        .map(Some)
+        .collect(),
+        None => {
+            form_xtx(&x, n, p, &mut gram);
+            vec![None; specs.len()]
+        }
+    };
     let mut off = 1;
     for (spec, penalty) in specs.iter().zip(&penalties) {
         for i in 0..spec.n_basis - 1 {
@@ -752,17 +813,15 @@ pub fn fit_gam_fixed_weighted_design(
             mean += weights[row] * value;
         }
         centers.push(mean / n as f64);
-        let weighted: Vec<_> = basis
-            .chunks_exact(n)
-            .flat_map(|col| col.iter().zip(&roots).map(|(v, root)| v * root))
-            .collect();
-        let smoother = match support.filter(|_| reference_gram(n, spec.n_basis)) {
-            Some(support) => PenalizedSmoother::with_gram(
-                smooth_gram(support, j, &weighted, n, spec.n_basis),
-                spec.n_basis,
-                penalties[j].clone(),
-            ),
+        let smoother = match smooth_grams[j].take() {
+            Some(smooth) => {
+                PenalizedSmoother::with_gram(smooth, spec.n_basis, penalties[j].clone())
+            }
             None => {
+                let weighted: Vec<_> = basis
+                    .chunks_exact(n)
+                    .flat_map(|col| col.iter().zip(&roots).map(|(v, root)| v * root))
+                    .collect();
                 PenalizedSmoother::with_penalty(&weighted, n, spec.n_basis, penalties[j].clone())
             }
         };
@@ -2771,6 +2830,27 @@ mod tests {
             let mut dense = vec![0.0; spec.n_basis * spec.n_basis];
             form_xtx(&weighted, n, spec.n_basis, &mut dense);
             assert_eq!(bits(&dense), bits(&smooth_gram(&support, j, &weighted, n, spec.n_basis)));
+        }
+        // One pass forms the reduced design's Gram and every smooth's marginal Gram, bit for bit.
+        let mut fused = vec![0.0; p * p];
+        let smooths = reduced_design_and_smooth_grams(
+            &design.specs,
+            &support,
+            (&design.bases, &roots),
+            &reduced,
+            n,
+            &mut fused,
+        );
+        assert_eq!(bits(&sparse), bits(&fused));
+        for (j, (spec, basis)) in design.specs.iter().zip(&design.bases).enumerate() {
+            let weighted: Vec<f64> = basis
+                .chunks_exact(n)
+                .flat_map(|col| col.iter().zip(&roots).map(|(v, root)| v * root))
+                .collect();
+            assert_eq!(
+                bits(&smooths[j]),
+                bits(&smooth_gram(&support, j, &weighted, n, spec.n_basis))
+            );
         }
     }
 

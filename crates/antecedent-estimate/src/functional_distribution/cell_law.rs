@@ -30,6 +30,8 @@ struct CellTable {
     counts: Vec<u64>,
     /// Source rows.
     n: u64,
+    /// The cell of each source row, in source order.
+    row_cells: Vec<usize>,
     /// `Some((rests, slots))` when cells are rest-major with `slots` cells of the split
     /// column per distinct tuple of the other columns.
     split: Option<(usize, usize)>,
@@ -63,6 +65,7 @@ impl CellTable {
         let mut rest_index: HashMap<Vec<u32>, usize> = HashMap::new();
         let mut rest_rows: Vec<Vec<u32>> = Vec::new();
         let mut counts: Vec<u64> = Vec::new();
+        let mut row_cells: Vec<usize> = Vec::with_capacity(n);
         for row in 0..n {
             let key: Vec<u32> = others.iter().map(|&j| cols[j].codes[row]).collect();
             let rest = *rest_index.entry(key).or_insert_with_key(|key| {
@@ -72,6 +75,7 @@ impl CellTable {
             });
             let slot = split_at.map_or(0, |s| slot_of[&cols[s].codes[row]]);
             counts[rest * slots + slot] += 1;
+            row_cells.push(rest * slots + slot);
         }
         let rests = rest_rows.len();
         if rests.checked_mul(slots).is_none_or(|cells| cells > n) {
@@ -98,6 +102,7 @@ impl CellTable {
             cells: EncodedColumns::from_columns(rests * slots, table),
             counts,
             n: n as u64,
+            row_cells,
             split: split_at.map(|_| (rests, slots)),
         })
     }
@@ -250,6 +255,23 @@ impl<'a> FunctionalCellLaw<'a> {
         CellCounts(self.table.thin(&counts.0, keep, rng))
     }
 
+    /// The counts of the source rows `kept` selects, one flag per source row in source order:
+    /// each kept row adds one to its cell. A row subset the caller drew row by row (a Bernoulli
+    /// mask from its own stream) is the table of these counts. `None` unless `kept` has exactly
+    /// one flag per source row.
+    #[must_use]
+    pub fn kept_rows(&self, kept: impl IntoIterator<Item = bool>) -> Option<CellCounts> {
+        let mut counts = vec![0_u64; self.table.counts.len()];
+        let mut cells = self.table.row_cells.iter();
+        for keep in kept {
+            let &cell = cells.next()?;
+            if keep {
+                counts[cell] += 1;
+            }
+        }
+        cells.next().is_none().then_some(CellCounts(counts))
+    }
+
     /// Permute the split column among the rows of `counts` uniformly at random: every
     /// remaining-columns tuple keeps its row count, the split column keeps its margin, and the
     /// table between them is multivariate hypergeometric. `None` without a split column.
@@ -304,8 +326,8 @@ impl<'a> FunctionalCellLaw<'a> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use super::super::Value;
+    use super::*;
     use antecedent_core::CausalRng;
 
     fn ids() -> [VariableId; 3] {
@@ -318,7 +340,9 @@ mod tests {
         let mut rows = Vec::new();
         let mut state = 7_u64;
         let mut next = move || {
-            state = state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
             (state >> 33) as u32
         };
         for _ in 0..90 {
@@ -425,6 +449,23 @@ mod tests {
     }
 
     #[test]
+    fn every_source_row_is_recorded_in_the_cell_of_its_values() {
+        let rows = table_rows();
+        let columns = columns(&rows);
+        for split in [None, Some(ids()[0])] {
+            let table = CellTable::collapse(&columns, split).unwrap();
+            assert_eq!(table.row_cells.len(), rows.len());
+            // Counting any subset of rows through their cells gives that subset's table.
+            let kept: Vec<[u32; 3]> = rows.iter().step_by(3).copied().collect();
+            let mut counts = vec![0_u64; table.counts.len()];
+            for &cell in table.row_cells.iter().step_by(3) {
+                counts[cell] += 1;
+            }
+            assert_eq!(table_by_value(&table, &counts), by_value(&kept), "{split:?}");
+        }
+    }
+
+    #[test]
     fn a_table_with_a_missing_value_has_no_cells() {
         let [t, x, y] = ids();
         let one = |v: Option<f64>| vec![Some(Value::Float64(0.0)), v.map(Value::Float64)];
@@ -445,7 +486,12 @@ mod tests {
         let mut by_cell: Vec<HashMap<[u32; 3], u64>> = Vec::new();
         let mut out = Vec::new();
         for _ in 0..reps {
-            sample_multinomial(&mut cell_rng, table.n, &table.counts.iter().map(|&c| c as f64).collect::<Vec<_>>(), &mut out);
+            sample_multinomial(
+                &mut cell_rng,
+                table.n,
+                &table.counts.iter().map(|&c| c as f64).collect::<Vec<_>>(),
+                &mut out,
+            );
             assert_eq!(out.iter().sum::<u64>(), 90);
             by_cell.push(table_by_value(&table, &out));
         }
@@ -459,7 +505,10 @@ mod tests {
         // A pair of cells jointly: their sum.
         let keys: Vec<_> = by_value(&rows).into_keys().take(2).collect();
         let pair = |draws: &[HashMap<[u32; 3], u64>]| -> Vec<u64> {
-            draws.iter().map(|d| keys.iter().map(|k| d.get(k).copied().unwrap_or(0)).sum()).collect()
+            draws
+                .iter()
+                .map(|d| keys.iter().map(|k| d.get(k).copied().unwrap_or(0)).sum())
+                .collect()
         };
         assert_same_law(&pair(&by_cell), &pair(&by_row), "two cells together");
     }
@@ -468,7 +517,8 @@ mod tests {
     fn thinned_cell_counts_follow_the_law_of_bernoulli_row_subsets() {
         let rows = table_rows();
         let table = CellTable::collapse(&columns(&rows), None).unwrap();
-        let (mut cell_rng, mut row_rng) = (CausalRng::from_seed(3_101), CausalRng::from_seed(97_003));
+        let (mut cell_rng, mut row_rng) =
+            (CausalRng::from_seed(3_101), CausalRng::from_seed(97_003));
         let reps = 20_000;
         let by_cell: Vec<_> = (0..reps)
             .map(|_| table_by_value(&table, &table.thin(&table.counts, 0.8, &mut cell_rng)))
