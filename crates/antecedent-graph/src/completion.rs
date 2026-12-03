@@ -379,6 +379,14 @@ impl<F: Fn(&Pag) -> Option<Cow<'_, Pag>>> Walk<'_, F> {
             }
             return Ok(self.classify(&graph, budget).err());
         }
+        // A state below the first level differs from its parent, which passed, by one assigned
+        // endpoint, so only what that endpoint decides is checked (see
+        // `ancestral_after_assignment`); a leaf also refuses the conflict edges that open
+        // states skip. The first level has the unchecked source graph as parent and is checked
+        // in full.
+        let conflict_edges = has_conflict_edge(self.pag);
+        let mut reach = GraphWorkspace::default();
+        let mut scratch = AssignmentScratch::default();
         // Frame `(depth, next_choice)`: `depth` sites of the suffix are assigned.
         let mut frames: Vec<(usize, u8)> = vec![(0, 0)];
         while let Some(frame) = frames.last_mut() {
@@ -397,9 +405,14 @@ impl<F: Fn(&Pag) -> Option<Cow<'_, Pag>>> Walk<'_, F> {
             let remaining = total - 1 - depth;
             // A graph with open endpoints is only checked on its decided edges; a violation
             // there holds for every assignment of the open ones, so the subtree is pruned.
-            if !set_endpoint(&mut graph, site, endpoint)
-                || !ancestral_up_to_open_marks(&graph, remaining > 0)
-            {
+            let admitted = set_endpoint(&mut graph, site, endpoint)
+                && if depth == 0 {
+                    ancestral_up_to_open_marks(&graph, remaining > 0)
+                } else {
+                    ancestral_after_assignment(&graph, site, &mut reach, &mut scratch)
+                        && (remaining > 0 || !conflict_edges)
+                };
+            if !admitted {
                 let pruned = subtree_assignments(remaining);
                 self.report.rejected_non_ancestral =
                     self.report.rejected_non_ancestral.saturating_add(pruned);
@@ -531,6 +544,106 @@ fn ancestral_up_to_open_marks(g: &Pag, allow_open: bool) -> bool {
                     return false;
                 }
             }
+        }
+    }
+    true
+}
+
+/// Whether any edge carries a conflict mark. Open states skip such an edge; a fully assigned
+/// graph is refused for it.
+fn has_conflict_edge(g: &Pag) -> bool {
+    (0..g.node_count()).any(|i| {
+        g.neighbors(DenseNodeId::from_index(i)).any(|(_, at_a, at_b)| {
+            matches!(at_a, Endpoint::Conflict) || matches!(at_b, Endpoint::Conflict)
+        })
+    })
+}
+
+/// Node marks and the stack of the ancestry sweeps in [`ancestral_after_assignment`], reused
+/// across the walk's states.
+#[derive(Default)]
+struct AssignmentScratch {
+    upstream: Vec<bool>,
+    downstream: Vec<bool>,
+    stack: Vec<DenseNodeId>,
+}
+
+/// Mark every node with a definite directed path to `from` (`downward = false`: its
+/// ancestors) or from it (`downward = true`: its descendants), `from` included.
+fn directed_closure(
+    g: &Pag,
+    from: DenseNodeId,
+    downward: bool,
+    seen: &mut Vec<bool>,
+    stack: &mut Vec<DenseNodeId>,
+) {
+    seen.clear();
+    seen.resize(g.node_count(), false);
+    seen[from.as_usize()] = true;
+    stack.clear();
+    stack.push(from);
+    while let Some(u) = stack.pop() {
+        for (w, at_u, at_w) in g.neighbors(u) {
+            let step = if downward {
+                matches!((at_u, at_w), (Endpoint::Tail, Endpoint::Arrow))
+            } else {
+                matches!((at_u, at_w), (Endpoint::Arrow, Endpoint::Tail))
+            };
+            if step && !seen[w.as_usize()] {
+                seen[w.as_usize()] = true;
+                stack.push(w);
+            }
+        }
+    }
+}
+
+/// [`ancestral_up_to_open_marks`] with open marks allowed, for a graph whose parent state (the
+/// same graph before one endpoint of `site` was assigned) passed it.
+///
+/// Every other edge is as it was, and the edge at `site` was open in the parent, so the parent
+/// check skipped it. If the edge is still open, the decided edges and the directed paths are
+/// the parent's and the graph passes. If it is now decided, it is refused as `—`; as `↔` it is
+/// refused when a directed path joins its ends (the directed paths are the parent's); as
+/// `a → b` it adds the directed paths `u ⇝ a → b ⇝ w`, so it is refused when some `↔` edge
+/// joins an ancestor-or-self `u` of `a` and a descendant-or-self `w` of `b`. Every directed
+/// path that existed before was already compatible with every `↔` edge. `O(n + e)` where the
+/// full check is `O(b · (n + e))` for `b` bidirected edges.
+fn ancestral_after_assignment(
+    g: &Pag,
+    (a, b, _): CircleSite,
+    reach: &mut GraphWorkspace,
+    scratch: &mut AssignmentScratch,
+) -> bool {
+    let Some(edge) = g.edge_between(a, b) else {
+        return false;
+    };
+    let (at_a, at_b) = (edge.at_a, edge.at_b);
+    let open = |mark| matches!(mark, Endpoint::Circle | Endpoint::Conflict);
+    if open(at_a) || open(at_b) {
+        return true;
+    }
+    let (tail, head) = match (at_a, at_b) {
+        (Endpoint::Tail, Endpoint::Tail) => return false,
+        (Endpoint::Arrow, Endpoint::Arrow) => {
+            return !g.reaches_directed_with(reach, a, b) && !g.reaches_directed_with(reach, b, a);
+        }
+        (Endpoint::Tail, _) => (a, b),
+        _ => (b, a),
+    };
+    let AssignmentScratch { upstream, downstream, stack } = scratch;
+    directed_closure(g, tail, false, upstream, stack);
+    directed_closure(g, head, true, downstream, stack);
+    for u in 0..g.node_count() {
+        if !upstream[u] {
+            continue;
+        }
+        let bidirected_into_descendant =
+            g.neighbors(DenseNodeId::from_index(u)).any(|(w, at_u, at_w)| {
+                matches!((at_u, at_w), (Endpoint::Arrow, Endpoint::Arrow))
+                    && downstream[w.as_usize()]
+            });
+        if bidirected_into_descendant {
+            return false;
         }
     }
     true
@@ -1555,6 +1668,104 @@ mod tests {
             nonempty += usize::from(!walked.is_empty());
         }
         assert!(nonempty > 20, "only {nonempty} graphs had completions");
+    }
+
+    /// The circle sites of `pag` in the order the sampler builds them.
+    fn circle_sites_of(pag: &Pag) -> Vec<CircleSite> {
+        let mut sites = Vec::new();
+        for i in 0..pag.node_count() {
+            let a = DenseNodeId::from_index(i);
+            for (b, at_a, at_b) in pag.neighbors(a) {
+                if b.raw() < a.raw() {
+                    continue;
+                }
+                if matches!(at_a, Endpoint::Circle) {
+                    sites.push((a, b, true));
+                }
+                if matches!(at_b, Endpoint::Circle) {
+                    sites.push((a, b, false));
+                }
+            }
+        }
+        sites
+    }
+
+    /// Below `graph`'s state, assign the sites `0..depth` (last first, as the walk does) and
+    /// compare the one-endpoint check with the full check at every state whose parent passed.
+    fn compare_assignment_checks(graph: &mut Pag, sites: &[CircleSite], depth: usize) -> usize {
+        let mut states = 0;
+        let site = sites[depth - 1];
+        for endpoint in [Endpoint::Tail, Endpoint::Arrow] {
+            if !set_endpoint(graph, site, endpoint) {
+                continue;
+            }
+            states += 1;
+            let remaining = depth - 1;
+            let full = ancestral_up_to_open_marks(graph, remaining > 0);
+            let one = ancestral_after_assignment(
+                graph,
+                site,
+                &mut GraphWorkspace::default(),
+                &mut AssignmentScratch::default(),
+            ) && (remaining > 0 || !has_conflict_edge(graph));
+            if depth < sites.len() {
+                assert_eq!(one, full, "{graph:?}");
+            }
+            if full && remaining > 0 {
+                states += compare_assignment_checks(graph, sites, remaining);
+            }
+        }
+        restore_circle(graph, site).unwrap();
+        states
+    }
+
+    /// The check of the one endpoint a state assigns agrees with the full ancestral check at
+    /// every state below the first level, on every PAG over three nodes (each pair absent or
+    /// one of `→`, `←`, `o→`, `←o`, `o-o`, `↔`) and on random PAGs over four and five nodes.
+    #[test]
+    fn the_one_endpoint_ancestral_check_matches_the_full_check() {
+        use antecedent_core::CausalRng;
+
+        let node = DenseNodeId::from_raw;
+        let mut graphs = Vec::new();
+        let pairs = [(0, 1), (0, 2), (1, 2)];
+        for code in 0..7usize.pow(3) {
+            let mut pag = Pag::with_variables(3);
+            let mut rest = code;
+            let mut ok = true;
+            for &(a, b) in &pairs {
+                let inserted = match rest % 7 {
+                    0 => Ok(()),
+                    1 => pag.insert_directed(node(a), node(b)),
+                    2 => pag.insert_directed(node(b), node(a)),
+                    3 => pag.insert_circle_arrow(node(a), node(b)),
+                    4 => pag.insert_circle_arrow(node(b), node(a)),
+                    5 => pag.insert_circle_circle(node(a), node(b)),
+                    _ => pag.insert_bidirected(node(a), node(b)),
+                };
+                ok &= inserted.is_ok();
+                rest /= 7;
+            }
+            if ok {
+                graphs.push(pag);
+            }
+        }
+        let mut rng = CausalRng::from_seed(211);
+        for _ in 0..300 {
+            let n = 4 + u32::try_from(rng.next_u64() % 2).unwrap_or(0);
+            graphs.push(random_pag_with_circles(&mut rng, n));
+        }
+        let mut checked = 0;
+        for pag in graphs {
+            let sites = circle_sites_of(&pag);
+            if sites.is_empty() || sites.len() > 12 {
+                continue;
+            }
+            let mut graph = pag.clone();
+            checked += compare_assignment_checks(&mut graph, &sites, sites.len());
+            assert_eq!(graph, pag, "every assignment is undone");
+        }
+        assert!(checked > 1_000, "only {checked} states compared");
     }
 
     fn random_pag_with_circles(rng: &mut antecedent_core::CausalRng, n: u32) -> Pag {
