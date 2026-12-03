@@ -1008,7 +1008,7 @@ fn score_study(
         .flat_map(|cell_tallies| cell_tallies.iter().zip(criteria))
         .filter_map(|(tally, criterion)| {
             std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                tally.assert_exact_fixture(study_rule(criterion));
+                tally.assert_study_rule(study_rule(criterion));
             }))
             .err()
             .map(|panic| {
@@ -2903,7 +2903,8 @@ fn measure_quadratic_dose(
                 from: bounds.map(|(from, _)| from),
                 to: bounds.map(|(_, to)| to),
             },
-            grid: vec![DOSE_EVALUATION],
+            // A contrast names its two doses and takes no grid.
+            grid: if bounds.is_some() { Vec::new() } else { vec![DOSE_EVALUATION] },
             bandwidth: QUADRATIC_BANDWIDTH,
             bandwidth_range: (0.1, 1.0),
             minimum_local_ess: 30.0,

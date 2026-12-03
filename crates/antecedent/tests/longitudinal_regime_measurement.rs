@@ -531,7 +531,9 @@ fn msm_coefficients(test: &'static str) {
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graphless_regime_known_values() {
     score_sequential("graphless_regime_known_values", "four_period", 4, TRUTH, grid_n(4_800), true);
-    score_sequential("graphless_regime_known_values", "three_period", 3, 5.0, grid_n(800), false);
+    // The three-period interval is published from 800 subjects (600 observed), so the base
+    // puts the smallest grid point at that floor.
+    score_sequential("graphless_regime_known_values", "three_period", 3, 5.0, grid_n(1_600), false);
     g_formula_five("graphless_regime_known_values");
     msm_coefficients("graphless_regime_known_values");
     fitted_q_coverage("graphless_regime_known_values", None, Some("fitted_internal"));

@@ -1931,6 +1931,29 @@ impl CoverageTally {
         self.emit_record(false, "exact_fixture");
     }
 
+    /// Emit one frozen rule of a repeated-sampling study, scored as one comparison.
+    ///
+    /// Outside a [`smoke`] run this is [`Self::assert_exact_fixture`]. A smoke run repeats the
+    /// study only [`n_sim`] times, which measures nothing about a rule frozen over its full
+    /// repetition floor, so its comparison is emitted as a smoke line and not gated.
+    pub fn assert_study_rule(&self, criterion: &str) {
+        if !smoke() {
+            self.assert_exact_fixture(criterion);
+            return;
+        }
+        assert!(
+            self.record.as_ref().is_some_and(|record| record.key.interval == "none"),
+            "{}: a study rule is a non-interval score",
+            self.name,
+        );
+        assert_eq!(self.attempts(), 1, "{}: a study rule is one comparison", self.name);
+        self.finish();
+        if sharding() {
+            return;
+        }
+        self.emit_smoke(false, "exact_fixture");
+    }
+
     /// Score a point estimate, decision or other non-interval product against synthetic truth.
     ///
     /// `output` is the scored observation that the probe must reproduce. A failed product

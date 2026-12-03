@@ -17,10 +17,9 @@
 //!   floor at the level with no upper band or ceiling, so the interval's
 //!   designed over-coverage passes.
 //!
-//! Both are registered in `assurance/measurement/measurement_groups.toml` (measured over
-//! the sample-size grid); coverage is `not_measured`, so the interval route stays
-//! closed (`not_supported`). The estimator is
-//! compiled only under `measurement-internal`.
+//! Both are source-declared measurement groups over the sample-size grid. Each
+//! replicate scores the interval the public producer
+//! `PreparedZTransport::joint_mechanism_sensitivity_interval` publishes.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -28,27 +27,31 @@ mod common;
 
 use std::sync::Arc;
 
+use antecedent::StudyBuilder;
 use antecedent_core::{
     DependenceGroup, DistributionAvailability, Environment, EvidenceCatalog, EvidenceKind,
     EvidenceRegime, ExecutionContext, InterventionAssignment, RegimeBinding, RegimeId, RegimeKind,
     SamplingDesign, Value, VariableCoordinate, VariableDomain, VariableId,
 };
-use antecedent_expr::{DiscreteAxis, ExactDiscreteLaw, ExactTransportData, LawTolerance};
+use antecedent_expr::{
+    Assignment, DiscreteAxis, ExactDiscreteLaw, ExactEvaluationLimits, ExactTransportData,
+    LawTolerance,
+};
 use antecedent_graph::{Admg, DenseNodeId, SelectionDiagram};
 use antecedent_identify::{
     BoundZTransportFunctional, SidLimits, ZTransportQuery, ZTransportResult,
     bind_z_transport_catalog, identify_z_transport,
 };
-use antecedent_validate::{
-    JointDeviationSpec, JointFactor, JointFactorBound,
-    joint_sensitivity_bootstrap_interval_internal,
-};
+use antecedent_validate::{JointDeviationSpec, JointFactor, JointFactorBound};
 use common::measurement::{
     Construction, CoverageSide, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n,
     map_replicates, n_sim, stream_seed, unit_uniform,
 };
 
 const INTERVAL: &str = "percentile_bootstrap";
+/// The capability that publishes the scored interval, and the product it publishes.
+const UNIT: &str = "sensitivity.joint_uncertainty";
+const PRODUCT: &str = "joint_sensitivity_endpoint_interval.1";
 const REPLICATES: u32 = 199;
 /// The positive-box record's one-sided target.
 const UPPER_TARGET: &str = "true upper extremal bound U (psi at the maximizing vertex of the true \
@@ -218,7 +221,7 @@ fn construction() -> Construction {
         functional: "target_interventional_mean".into(),
         identification: "point".into(),
         reported_level: REPORTED_LEVEL,
-        unit: None,
+        unit: Some(format!("capability\t{UNIT}")),
     }
 }
 
@@ -236,18 +239,20 @@ fn measure(tally: &mut CoverageTally, fraction: f64, n: usize) {
     let rows = map_replicates(n_sim(), |rep| {
         let data = z_joint_surrogate_counts(n, rep.wrapping_mul(1_000_037));
         let ctx = ExecutionContext::for_tests(rep);
-        joint_sensitivity_bootstrap_interval_internal(
-            &diagram,
-            &functional,
-            &data,
-            &spec,
-            REPLICATES,
-            REPORTED_LEVEL,
-            &ctx,
+        // The interval `PreparedZTransport::joint_mechanism_sensitivity_interval` publishes.
+        let prepared = StudyBuilder::z_transport(
+            diagram.clone(),
+            functional.clone(),
+            data,
+            Assignment::from_pairs([(X, Value::Bool(true))]),
+            ExactEvaluationLimits::default(),
+            &ExecutionContext::for_tests(1),
         )
-        .ok()
-        .and_then(Result::ok)
-        .map(|interval| (interval.replicates_ok, (interval.lower, interval.upper)))
+        .ok()?;
+        prepared
+            .joint_mechanism_sensitivity_interval(&spec, REPLICATES, REPORTED_LEVEL, &ctx)
+            .ok()
+            .map(|interval| (interval.replicates_ok, (interval.lower, interval.upper)))
     });
     for row in rows {
         match row {
@@ -269,6 +274,8 @@ fn measure(tally: &mut CoverageTally, fraction: f64, n: usize) {
     }
 }
 
+#[doc = "antecedent-measurement-group 710 grid"]
+#[doc = "antecedent-measurement-assay capability:sensitivity.joint_uncertainty joint_sensitivity_endpoint_interval.1 cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.z_joint_sensitivity_zero_box.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn z_joint_sensitivity_zero_box() {
@@ -281,11 +288,14 @@ fn z_joint_sensitivity_zero_box() {
         },
         REPORTED_LEVEL,
     )
-    .measures("capability", "sensitivity.joint_uncertainty");
+    .measures("capability", UNIT)
+    .for_product(PRODUCT);
     measure(&mut tally, 0.0, n);
     tally.assert();
 }
 
+#[doc = "antecedent-measurement-group 711 grid"]
+#[doc = "antecedent-measurement-assay capability:sensitivity.joint_uncertainty joint_sensitivity_endpoint_interval.1 cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.z_joint_sensitivity_positive_box.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn z_joint_sensitivity_positive_box() {
@@ -298,7 +308,8 @@ fn z_joint_sensitivity_positive_box() {
         },
         REPORTED_LEVEL,
     )
-    .measures("capability", "sensitivity.joint_uncertainty");
+    .measures("capability", UNIT)
+    .for_product(PRODUCT);
     measure(&mut tally, 0.05, n);
     tally.assert_one_sided(CoverageSide::Upper, UPPER_TARGET);
 }

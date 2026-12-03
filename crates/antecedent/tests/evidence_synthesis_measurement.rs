@@ -283,7 +283,12 @@ fn measure(
         },
         LEVEL,
     )
-    .measures("capability", "evidence_ledger.pooled_interval");
+    .measures("capability", "evidence_ledger.pooled_interval")
+    .for_product(if design.fixed_effect {
+        "evidence_ledger.pooled_interval.measured_mean"
+    } else {
+        "evidence_ledger.pooled_interval.equal_study_gaussian"
+    });
     let replicates = map_replicates(n_sim(), |r| replicate(design, studies, n, seed, r));
     let mut ratios = Vec::with_capacity(replicates.len());
     for outcome in replicates {
@@ -304,7 +309,7 @@ fn measure(
                     functional: basis.functional.to_string(),
                     identification: basis.identification.to_string(),
                     reported_level: candidate.level,
-                    unit: None,
+                    unit: Some("capability\tevidence_ledger.pooled_interval".into()),
                 };
                 tally.bind_validation(
                     &construction,
@@ -340,6 +345,8 @@ fn measure(
 
 // Claim: the 95% Wald `z` interval of the fixed-effect pooled mean covers the
 // common effect of homogeneous studies of estimated variance.
+#[doc = "antecedent-measurement-group 643 grid"]
+#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.measured_mean cov.pooled_effect.no_graph.frequentist.wald_z.l95.pooled_fixed_effect_five_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_fixed_effect_five_studies() {
@@ -353,6 +360,8 @@ fn pooled_fixed_effect_five_studies() {
     );
 }
 
+#[doc = "antecedent-measurement-group 644 grid"]
+#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.measured_mean cov.pooled_effect.no_graph.frequentist.wald_z.l95.pooled_fixed_effect_ten_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_fixed_effect_ten_studies() {
@@ -366,6 +375,8 @@ fn pooled_fixed_effect_ten_studies() {
     );
 }
 
+#[doc = "antecedent-measurement-group 645 grid"]
+#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.measured_mean cov.pooled_effect.no_graph.frequentist.wald_z.l95.pooled_fixed_effect_fifteen_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_fixed_effect_fifteen_studies() {
@@ -379,6 +390,8 @@ fn pooled_fixed_effect_fifteen_studies() {
     );
 }
 
+#[doc = "antecedent-measurement-group 646 grid"]
+#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.measured_mean cov.pooled_effect.no_graph.frequentist.wald_z.l95.pooled_fixed_effect_twenty_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_fixed_effect_twenty_studies() {
@@ -392,6 +405,8 @@ fn pooled_fixed_effect_twenty_studies() {
     );
 }
 
+#[doc = "antecedent-measurement-group 647 grid"]
+#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.measured_mean cov.pooled_effect.no_graph.frequentist.wald_z.l95.pooled_fixed_effect_twenty_five_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_fixed_effect_twenty_five_studies() {
@@ -405,6 +420,8 @@ fn pooled_fixed_effect_twenty_five_studies() {
     );
 }
 
+#[doc = "antecedent-measurement-group 648 grid"]
+#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.measured_mean cov.pooled_effect.no_graph.frequentist.wald_z.l95.pooled_fixed_effect_thirty_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_fixed_effect_thirty_studies() {
@@ -420,6 +437,8 @@ fn pooled_fixed_effect_thirty_studies() {
 
 // Claim: the 95% Hartung-Knapp-Sidik-Jonkman interval of the random-effects
 // pooled mean covers the mean of the study effects under declared heterogeneity.
+#[doc = "antecedent-measurement-group 649 grid"]
+#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_five_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_random_effects_five_studies() {
@@ -433,6 +452,8 @@ fn pooled_random_effects_five_studies() {
     );
 }
 
+#[doc = "antecedent-measurement-group 650 grid"]
+#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_ten_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_random_effects_ten_studies() {
@@ -446,6 +467,8 @@ fn pooled_random_effects_ten_studies() {
     );
 }
 
+#[doc = "antecedent-measurement-group 651 grid"]
+#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_fifteen_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_random_effects_fifteen_studies() {
@@ -459,6 +482,8 @@ fn pooled_random_effects_fifteen_studies() {
     );
 }
 
+#[doc = "antecedent-measurement-group 652 grid"]
+#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_twenty_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_random_effects_twenty_studies() {
@@ -472,6 +497,8 @@ fn pooled_random_effects_twenty_studies() {
     );
 }
 
+#[doc = "antecedent-measurement-group 653 grid"]
+#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_twenty_five_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_random_effects_twenty_five_studies() {
@@ -485,6 +512,8 @@ fn pooled_random_effects_twenty_five_studies() {
     );
 }
 
+#[doc = "antecedent-measurement-group 654 grid"]
+#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_thirty_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_random_effects_thirty_studies() {
@@ -499,6 +528,8 @@ fn pooled_random_effects_thirty_studies() {
 }
 
 // Strong heterogeneity and a four-fold spread of noise scales: coverage only.
+#[doc = "antecedent-measurement-group 655 grid"]
+#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_strong_heterogeneity_five_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_random_effects_strong_heterogeneity_five_studies() {
@@ -512,6 +543,8 @@ fn pooled_random_effects_strong_heterogeneity_five_studies() {
     );
 }
 
+#[doc = "antecedent-measurement-group 656 grid"]
+#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_strong_heterogeneity_fifteen_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_random_effects_strong_heterogeneity_fifteen_studies() {
@@ -525,6 +558,8 @@ fn pooled_random_effects_strong_heterogeneity_fifteen_studies() {
     );
 }
 
+#[doc = "antecedent-measurement-group 657 grid"]
+#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_strong_heterogeneity_thirty_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_random_effects_strong_heterogeneity_thirty_studies() {
@@ -539,6 +574,8 @@ fn pooled_random_effects_strong_heterogeneity_thirty_studies() {
 }
 
 // No heterogeneity under the random-effects construction: the interval stays valid.
+#[doc = "antecedent-measurement-group 658 grid"]
+#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_homogeneous_five_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_random_effects_homogeneous_five_studies() {
@@ -552,6 +589,8 @@ fn pooled_random_effects_homogeneous_five_studies() {
     );
 }
 
+#[doc = "antecedent-measurement-group 659 grid"]
+#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_homogeneous_fifteen_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_random_effects_homogeneous_fifteen_studies() {
@@ -565,6 +604,8 @@ fn pooled_random_effects_homogeneous_fifteen_studies() {
     );
 }
 
+#[doc = "antecedent-measurement-group 660 grid"]
+#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_homogeneous_thirty_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_random_effects_homogeneous_thirty_studies() {

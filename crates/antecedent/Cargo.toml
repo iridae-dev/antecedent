@@ -126,6 +126,34 @@ name = "mnar_interval_measurement"
 required-features = ["measurement-internal"]
 
 [[test]]
+name = "choice_interval_measurement"
+required-features = ["measurement-internal"]
+
+[[test]]
+name = "nested_markov_fisher_measurement"
+required-features = ["measurement-internal"]
+
+[[test]]
+name = "nested_markov_bayesian_measurement"
+required-features = ["measurement-internal"]
+
+[[test]]
+name = "learned_joint_measurement"
+required-features = ["measurement-internal"]
+
+[[test]]
+name = "temporal_unit_measurement"
+required-features = ["measurement-internal"]
+
+[[test]]
+name = "recovery_whole_method_measurement"
+required-features = ["measurement-internal"]
+
+[[test]]
+name = "joint_bayesian_transport_measurement"
+required-features = ["measurement-internal"]
+
+[[test]]
 name = "graph_imputation_interval_measurement"
 required-features = ["measurement-internal"]
 
