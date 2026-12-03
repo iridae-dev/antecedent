@@ -320,6 +320,7 @@ pub(crate) use checked_bayesian_dag_conditional::{
     CheckedBayesianConditionalOperation, CheckedBayesianConditionalOperationPremises,
 };
 mod bayesian_level_refutation;
+pub(crate) use bayesian_level_refutation::prior_sensitivity_not_applicable;
 mod bayesian_path;
 mod bayesian_quantile_path;
 mod bayesian_robust_ate_path;
@@ -595,3 +596,24 @@ pub use compile_preference::{
     compile_preference_decision_with_shared_evidence,
 };
 pub use compile_preference::{RowProvenance, UnitKey};
+
+/// Whether the Bayesian posterior the study's route fits reads a prior, from the procedure that
+/// fits it: a counterfactual's Dirichlet row-weight posterior ([`CounterfactualProcedure`]) and
+/// a static response derivative's Rubin Bayesian bootstrap
+/// ([`antecedent_estimate::ContinuousResponseEstimator::bayesian_reads_prior`]) read none. Prior
+/// sensitivity of a posterior that reads no prior is not applicable: every alternative prior
+/// draws the same posterior.
+pub(crate) fn bayesian_posterior_reads_prior(study: &Study) -> bool {
+    match &study.query {
+        CausalQuery::Counterfactual(_) => {
+            !CounterfactualProcedure::for_inference(&study.settings.inference)
+                .is_ok_and(|procedure| !procedure.reads_prior())
+        }
+        CausalQuery::Response(query) if query.temporal.is_none() => {
+            antecedent_estimate::ContinuousResponseEstimator::bayesian_reads_prior(
+                &query.functional,
+            )
+        }
+        _ => true,
+    }
+}

@@ -25,18 +25,12 @@ impl PreparedRefit<'_> {
                 "prepare the study with Bayesian inference",
             ));
         };
-        // The static response derivative posterior is a Rubin row-weight
-        // bootstrap. Its disclosure is attached by the estimator itself; it
-        // has no coefficient prior whose scale can be perturbed. A successful
-        // rerun at another unused scale is not prior-sensitivity evidence.
-        if self.result.response().is_some_and(|response| {
-            response.assumptions.entries.iter().any(|record| {
-                matches!(&record.source, antecedent_core::AssumptionSource::AlgorithmDefault { algorithm }
-                    if algorithm.as_ref() == "response.bayesian.derivative")
-            })
-        }) {
+        // A posterior that reads no prior (a Rubin or Dirichlet row-weight bootstrap) draws the
+        // same posterior under every alternative prior: a rerun is no prior-sensitivity
+        // evidence, and validation reports the check as not applicable.
+        if !crate::analysis::execute::bayesian_posterior_reads_prior(self.study()) {
             return Err(unsupported(
-                "the Rubin Bayesian-bootstrap derivative does not use a coefficient prior",
+                "the estimator's posterior reads no prior, so there is no prior to perturb",
                 "use a posterior route with an actually varied coefficient prior",
             ));
         }
