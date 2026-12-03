@@ -1,5 +1,6 @@
 use super::evaluation::{
-    DenseJoint, NullExtension, TermEvaluator, factor_provider, keyed_factor_provider,
+    DenseJoint, NullExtension, TermEvaluator, domain_provider, factor_provider,
+    keyed_factor_provider,
 };
 use super::*;
 
@@ -169,9 +170,15 @@ fn a_summed_three_level_conditional_on_a_zero_mass_event_is_caught() {
     let assignment = Assignment::from_pairs([(x, Value::f64(1.0)), (y, Value::f64(1.0))]);
     let compiled = term.arena.compile(term.expression).unwrap();
     let under = |fill| {
-        let (provider, touched_null) =
-            factor_provider(&joint, &term.arena, term.expression, fill, &mut HashMap::new());
-        assert!(touched_null);
+        let (provider, touched_null) = factor_provider(
+            &joint,
+            &domain_provider(&joint),
+            &term.arena,
+            term.expression,
+            fill,
+            &mut HashMap::new(),
+        );
+        assert!(touched_null.is_some());
         compiled
             .evaluate_with(&term.arena, &provider, &EvalContext::default(), &assignment)
             .unwrap()
@@ -179,6 +186,30 @@ fn a_summed_three_level_conditional_on_a_zero_mass_event_is_caught() {
     assert!((under(NullExtension::Uniform) - 0.5).abs() < 1e-12);
     assert!((under(NullExtension::Level(0)) - 0.5).abs() < 1e-12);
     assert!((under(NullExtension::Level(1)) - 0.25).abs() < 1e-12);
+    // The zero-mass table conditions the three-level M: every extension at or past level
+    // two gives the tables of level two, so the evaluator reads levels 0..3 only.
+    let tables_under = |fill| {
+        let mut tables = HashMap::new();
+        let (_, cardinality) = factor_provider(
+            &joint,
+            &domain_provider(&joint),
+            &term.arena,
+            term.expression,
+            fill,
+            &mut tables,
+        );
+        let cells: std::collections::BTreeMap<_, _> = tables
+            .into_iter()
+            .map(|((vars, cond, _), (cells, _))| ((vars, cond), cells.to_vec()))
+            .collect();
+        (cardinality, cells)
+    };
+    let last = tables_under(NullExtension::Level(2));
+    assert_eq!(last.0, Some(3));
+    for past in [3, 4, 9] {
+        assert_eq!(tables_under(NullExtension::Level(past)), last, "level {past}");
+    }
+    assert_ne!(tables_under(NullExtension::Level(1)).1, last.1);
     let ctx = ExecutionContext::for_tests(1);
     let refusal = TermEvaluator::new(&joint).term(&term, &HashMap::new(), &ctx).unwrap_err();
     assert_eq!(
@@ -314,12 +345,18 @@ fn dense_factor_tables_answer_exactly_as_the_keyed_tables() {
         vars.dedup();
         for fill in NullExtension::all(3) {
             let mut tables = HashMap::new();
-            let (dense, dense_touched) =
-                factor_provider(&joint, &term.arena, term.expression, fill, &mut tables);
+            let (dense, dense_touched) = factor_provider(
+                &joint,
+                &domain_provider(&joint),
+                &term.arena,
+                term.expression,
+                fill,
+                &mut tables,
+            );
             let (keyed, keyed_touched) =
                 keyed_factor_provider(&joint, &term.arena, term.expression, fill);
-            assert_eq!(dense_touched, keyed_touched);
-            touched |= dense_touched;
+            assert_eq!(dense_touched.is_some(), keyed_touched);
+            touched |= keyed_touched;
             let cards: Vec<usize> =
                 vars.iter().map(|v| joint.levels[v.raw() as usize].len()).collect();
             let mut index = vec![0usize; vars.len()];
@@ -356,4 +393,26 @@ fn dense_factor_tables_answer_exactly_as_the_keyed_tables() {
     }
     assert!(touched, "the law must reach a zero-mass conditioning cell");
     assert!(compared > 0);
+}
+
+#[test]
+fn per_level_masses_from_one_pass_are_the_masses_bit_for_bit() {
+    // Irregular masses over (3, 4, 2) levels, so a different addition order would round
+    // differently.
+    let probabilities: Vec<f64> = (0..24).map(|i| f64::from(i * 7 % 11 + 1) / 137.0).collect();
+    let joint = DenseJoint {
+        levels: vec![vec![0.0, 1.0, 2.0], vec![0.0, 1.0, 2.0, 3.0], vec![0.0, 1.0]],
+        probabilities,
+    };
+    for fixed in [vec![], vec![(0, 2)], vec![(0, 1), (2, 0)], vec![(1, 3)]] {
+        for variable in 0..3 {
+            let masses = joint.masses_by_level(&fixed, variable);
+            assert_eq!(masses.len(), joint.levels[variable].len());
+            for (level, mass) in masses.iter().enumerate() {
+                let mut with = fixed.clone();
+                with.push((variable, level));
+                assert_eq!(mass.to_bits(), joint.mass(&with).to_bits(), "{fixed:?} {variable}");
+            }
+        }
+    }
 }
