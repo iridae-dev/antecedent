@@ -427,7 +427,10 @@ impl PeriodMechanisms {
         let global = values.get(..p)?;
         let selected = coordinates(data, spec).ok()?;
         let delta = values.get(p..p + offsets(spec, choice))?;
-        let mut coordinates_of: Vec<Vec<f64>> = Vec::new();
+        // Equal coordinate bits are looked up in a hash of the earlier periods, so a path whose
+        // periods are all distinct (a smooth one) costs one lookup per period, not a scan of
+        // every earlier distinct mechanism.
+        let mut seen: std::collections::HashMap<Vec<u64>, usize> = std::collections::HashMap::new();
         let mut distinct = Vec::new();
         let mut of_period = Vec::with_capacity(periods);
         let mut current = global.to_vec();
@@ -437,9 +440,7 @@ impl PeriodMechanisms {
                 current[index] += path_value(spec, choice, delta, coordinate, time);
             }
             let same = if share_equal {
-                coordinates_of.iter().position(|earlier| {
-                    earlier.iter().zip(&current).all(|(a, b)| a.to_bits() == b.to_bits())
-                })
+                seen.get(&current.iter().map(|v| v.to_bits()).collect::<Vec<_>>()).copied()
             } else {
                 None
             };
@@ -447,7 +448,9 @@ impl PeriodMechanisms {
                 index
             } else {
                 distinct.push(likelihood::decode(data, &current)?);
-                coordinates_of.push(current.clone());
+                if share_equal {
+                    seen.insert(current.iter().map(|v| v.to_bits()).collect(), distinct.len() - 1);
+                }
                 distinct.len() - 1
             };
             of_period.push(index);
