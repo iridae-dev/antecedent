@@ -18857,6 +18857,9 @@ pub fn <antecedent_estimate::HydrateSource<'a>>::fn with_coefficient_covariance(
 pub fn <antecedent_estimate::HydrateSource<'a>>::fn with_source_contrast(self, contrast: core::option::Option<f64>) -> Self
 pub fn <antecedent_estimate::IndependenceUnit>::const fn as_str(self) -> &'static str
 pub fn <antecedent_estimate::InferenceSpec>::const fn new(bootstrap_replicates: u32) -> Self
+pub fn <antecedent_estimate::InterferenceExposureProbabilities>::const fn active(&self) -> &antecedent_stats::interference::ExposureProbabilities
+pub fn <antecedent_estimate::InterferenceExposureProbabilities>::const fn baseline(&self) -> &antecedent_stats::interference::ExposureProbabilities
+pub fn <antecedent_estimate::InterferenceExposureProbabilities>::fn is_exact(&self) -> bool
 pub fn <antecedent_estimate::IntervalRequest>::fn rule(&self, replicates: u32) -> antecedent_estimate::adaptive_resample_waves::WaveStoppingRule
 pub fn <antecedent_estimate::IpwTarget>::fn from_population(pop: &antecedent_core::query::target::TargetPopulation) -> core::result::Result<Self, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::IpwTarget>::fn weight(self, t: f64, e: f64) -> f64
