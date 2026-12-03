@@ -10,10 +10,10 @@ mod common;
 
 use std::sync::Arc;
 
+use antecedent::Study;
 use antecedent::analysis::cross_world_execution::{
-    CrossWorldExecution, ExogenousInference, ExogenousVariable, FactualUnit,
-    FiniteExecutionRequest, FiniteQuantity, FiniteScm, FiniteVariable, FiniteWorld, NoiseCoupling,
-    UnitSampling, WorldAtom,
+    ExogenousInference, ExogenousVariable, FactualUnit, FiniteExecutionRequest, FiniteQuantity,
+    FiniteScm, FiniteVariable, FiniteWorld, NoiseCoupling, UnitSampling, WorldAtom,
 };
 use antecedent::analysis::joint_transport_effect_decision::{
     JointTransportEffectDecisionRequest, compile_joint_transport_effect_decision,
@@ -192,7 +192,6 @@ fn finite_scm() -> FiniteScm {
 #[doc = "antecedent-measurement-assay capability:cross_world_execution.whole_path_spread cross_world_execution.whole_path_spread.point.1 cov.exact_point.not_applicable.frequentist.none.l95.path_spread_matches_the_enumerated_mean.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
-#[allow(deprecated, reason = "the direct seal is the execution the spread is derived from")]
 fn path_spread_matches_the_enumerated_mean() {
     score(
         "cross_world_execution.whole_path_spread",
@@ -224,7 +223,10 @@ fn path_spread_matches_the_enumerated_mean() {
                 reading: RequestedReading::Point,
             };
             let ctx = ExecutionContext::for_tests(11);
-            let sealed = CrossWorldExecution::seal(&request, &ctx).unwrap();
+            let sealed = Study::compile_cross_world_execution((&request).into(), &ctx)
+                .unwrap()
+                .seal(&ctx)
+                .unwrap();
             let account =
                 sealed.whole_path_uncertainty(UnitSampling::IndependentSample, &ctx).unwrap();
             let spread = account.uncertainty();

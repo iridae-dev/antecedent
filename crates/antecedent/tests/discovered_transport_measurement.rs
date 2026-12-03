@@ -12,24 +12,26 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(deprecated, reason = "exercises the deprecated direct facade path")]
-
 mod common;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use antecedent::analysis::discovered_transport::{
-    DiscoveredTransportError, discover_and_transport,
+use antecedent::analysis::compiled_discovered_transport::{
+    DiscoveredClassEvidence, DiscoveredClassStage, DiscoveredClassStageResult,
+    DiscoveredClassTransportRequest, DiscoveredClassTransportRun,
 };
+use antecedent::analysis::discovered_transport::DiscoveredTransportError;
 use antecedent::analysis::discovered_transport_estimate::{AnswerKind, TransportEvidence};
 use antecedent::analysis::discovered_transport_temporal::{
     TemporalHorizon, estimate_discovered_temporal_transport,
-    transport_discovered_temporal_structure,
+    transport_discovered_temporal_structure_with_context,
 };
 use antecedent::analysis::discovered_transport_trial::{
-    TrialCompatibilityOptions, TrialRandomization,
+    TransportOutcomeSupport, TrialCompatibilityOptions, TrialCompatibleTransportConfidenceSet,
+    TrialRandomization,
 };
+use antecedent::{CompiledExecution, DiscoveredStructure, DiscoverySpec, Study};
 use antecedent_core::{
     ContinuousDomain, ExecutionContext, GridSpec, Lag, ResponseFunctional, ResponseQuery,
     TransportQuery, VariableId,
@@ -37,7 +39,7 @@ use antecedent_core::{
 use antecedent_data::{TabularData, TimeSeriesData};
 use antecedent_discovery::selective::{
     CiTestSpec, StaticAlgorithm, StaticDiscoveryContract, TemporalAlgorithm,
-    TemporalDiscoveryContract, TemporalSelectiveDiscovery,
+    TemporalDiscoveryContract,
 };
 use antecedent_stats::ci::GSquared;
 use antecedent_stats::{FdrAdjustment, MultipleTestingMethod, SparseDiscreteCi};
@@ -77,6 +79,43 @@ fn refusal_label(error: &DiscoveredTransportError) -> String {
 /// Why a discovery run failed, as a short label.
 fn discovery_label(error: &impl std::fmt::Debug) -> String {
     format!("discovery: {error:?}").chars().take(96).collect()
+}
+
+/// The compiled transport program over the class a static search of `data` returns, with
+/// `stage` asked of it: the route `Study::compile_discovered_class_transport` compiles.
+fn class_run(
+    contract: &StaticDiscoveryContract,
+    data: &TabularData,
+    selection_targets: &[VariableId],
+    member_bound: usize,
+    stage: DiscoveredClassStage,
+    ctx: &ExecutionContext,
+) -> Result<DiscoveredClassTransportRun, String> {
+    let request = DiscoveredClassTransportRequest::new(
+        contract.clone(),
+        data.clone(),
+        selection_targets.to_vec(),
+        query(),
+        stage,
+    )
+    .with_member_bound(member_bound);
+    Study::compile_discovered_class_transport(request, ctx)
+        .map_err(|error| discovery_label(&error))?
+        .execute(ctx)
+        .map_err(|error| discovery_label(&error))
+}
+
+/// The bounded-outcome confidence set a compiled run's stage returned, or why it returned none.
+fn confidence_set(
+    run: DiscoveredClassTransportRun,
+) -> Result<TrialCompatibleTransportConfidenceSet, String> {
+    run.transport.map_err(|error| refusal_label(&error))?;
+    match run.stage {
+        Some(Ok(DiscoveredClassStageResult::TrialConfidenceSet(set))) => Ok(*set),
+        Some(Ok(_)) => Err("stage: another result".to_owned()),
+        Some(Err(error)) => Err(refusal_label(&error)),
+        None => Err("stage: none".to_owned()),
+    }
 }
 
 /// Counts of the reasons replicates reported nothing, printed so a coverage shortfall that comes
@@ -240,36 +279,41 @@ struct PagConfidenceInterval {
     bounds: (f64, f64),
     identified_point: bool,
     logical_reason: Option<String>,
+    unit: &'static str,
 }
 
-/// The whole static procedure on one replicate, including scientifically unresolved points.
+/// The unit the trial confidence set is published under, and the product this test scores.
+const PAG_UNIT: &str = "transport.discovered_trial_confidence_set";
+const PAG_PRODUCT: &str =
+    "transport.discovered_trial_confidence_set.trial_bounded_outcome_confidence_set";
+
+/// The whole static procedure on one replicate, including scientifically unresolved points,
+/// through the compiled `DiscoveredClassTransport` program with the confidence-set stage.
 fn pag_interval(
     contract: &StaticDiscoveryContract,
     source: &TabularData,
     target: &TabularData,
     ctx: &ExecutionContext,
 ) -> Result<PagConfidenceInterval, String> {
-    let run = discover_and_transport(contract, source, &[v(2)], &query(), 256, ctx)
-        .map_err(|error| discovery_label(&error))?;
-    let report = run.transport.map_err(|error| refusal_label(&error))?;
-    let mut evidence = TransportEvidence::new(source, target);
+    let mut evidence = DiscoveredClassEvidence::new(source.clone(), target.clone());
     evidence.bootstrap_replicates = REPLICATES;
     evidence.limits.operations = 2_000_000_000;
-    let set = antecedent::analysis::discovered_transport_trial::estimate_trial_compatible_transport_confidence_set(
-        &report,
-        &query(),
-        &evidence,
-        TrialCompatibilityOptions {
-            alpha: 0.01,
-            randomization: TrialRandomization::CompletelyRandomized,
-        },
-        antecedent::analysis::discovered_transport_trial::TransportOutcomeSupport {
-            lower: 0.0,
-            upper: 1.0,
+    let run = class_run(
+        contract,
+        source,
+        &[v(2)],
+        256,
+        DiscoveredClassStage::TrialConfidenceSet {
+            evidence,
+            options: TrialCompatibilityOptions {
+                alpha: 0.01,
+                randomization: TrialRandomization::CompletelyRandomized,
+            },
+            support: TransportOutcomeSupport { lower: 0.0, upper: 1.0 },
         },
         ctx,
-    )
-    .map_err(|error| refusal_label(&error))?;
+    )?;
+    let set = confidence_set(run)?;
     if let Some(estimate) = set
         .retained_estimate()
         .filter(|_| std::env::var_os("ANTECEDENT_TRANSPORT_TRACE_TRIAL").is_some())
@@ -289,9 +333,12 @@ fn pag_interval(
         identified_point: set.kind()
             == antecedent::analysis::discovered_transport_trial::TrialConfidenceSetKind::IdentifiedSamplingInterval,
         logical_reason: set.logical_reason().map(|reason| format!("{reason:?}")),
+        unit: set.publication_unit().ok_or_else(|| "no_publication_unit".to_owned())?,
     })
 }
 
+#[doc = "antecedent-measurement-group 697 grid"]
+#[doc = "antecedent-measurement-assay capability:transport.discovered_trial_confidence_set transport.discovered_trial_confidence_set.trial_bounded_outcome_confidence_set cov.discovered_transport.pag.frequentist.percentile_bootstrap_or_logical_support.l95.discovered_pag_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.fci_cutoff_0_05_sparse_1023_trial_compatibility_fisher_exact_alpha_0_01_declared_selection_joint_pretreatment_standardization_bounded_outcome_confidence_set"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn discovered_pag_transport_contrast_complete_procedure_coverage() {
@@ -311,7 +358,8 @@ fn discovered_pag_transport_contrast_complete_procedure_coverage() {
     .labelled(
         "fci_cutoff_0_05_sparse_1023_trial_compatibility_fisher_exact_alpha_0_01_declared_selection_joint_pretreatment_standardization_bounded_outcome_confidence_set",
     )
-    .measures("capability", "transport.cpdag_class_envelope");
+    .measures("capability", PAG_UNIT)
+    .for_product(PAG_PRODUCT);
     for (rep, outcome) in map_replicates(n_sim(), |rep| {
         let seed = rep.wrapping_mul(1_000_003);
         let source = study(n, false, seed);
@@ -333,6 +381,7 @@ fn discovered_pag_transport_contrast_complete_procedure_coverage() {
         (rep, interval)
     }) {
         let _ = rep;
+        let unit = outcome.as_ref().ok().map(|set| set.unit);
         let outcome = outcome.map(|set| {
             if set.identified_point {
                 identified_points += 1;
@@ -342,16 +391,19 @@ fn discovered_pag_transport_contrast_complete_procedure_coverage() {
             set.bounds
         });
         let outcome = non_reports.interval(outcome);
-        tally.bind_validation(
-            &construction(),
-            ScopeFacts {
-                row_count: n as u64,
-                replicates_ok: Some(REPLICATES),
-                posterior_draws: None,
-                unidentified_mass: 0.0,
-            },
-            "not_applicable",
-        );
+        // A replicate whose procedure refused before the stage published nothing to bind.
+        if let Some(unit) = unit {
+            tally.bind_validation(
+                &Construction { unit: Some(format!("capability\t{unit}")), ..construction() },
+                ScopeFacts {
+                    row_count: n as u64,
+                    replicates_ok: Some(REPLICATES),
+                    posterior_draws: None,
+                    unidentified_mass: 0.0,
+                },
+                "not_applicable",
+            );
+        }
         tally.record(outcome, effect);
     }
     // Logical support bounds are confidence sets, never identified-point reports.
@@ -399,9 +451,20 @@ fn series(steps: usize, target: bool, seed: u64) -> (TimeSeriesData, TabularData
     )
 }
 
-/// The whole temporal procedure on one replicate: the class PCMCI+ returns on the source series,
-/// the temporal class at `horizon`, identification in every member, the windowed estimate and
-/// its block-bootstrap interval; or why the replicate reported none.
+/// The unit whose program reads the temporal class every replicate's estimate is made across.
+const TEMPORAL_UNIT: &str = "transport.cpdag_class_envelope";
+
+/// What one replicate of the whole temporal procedure returned: the interval or why it reported
+/// none, and whether the class envelope was published (the replicate then names its unit).
+struct TemporalReplicate {
+    outcome: Result<(f64, f64), String>,
+    published: bool,
+}
+
+/// The whole temporal procedure on one replicate: the class the compiled PCMCI+ search returns
+/// on the source series, the temporal class at `horizon` read under the caller's context
+/// (which publishes the class envelope), identification in every member, the windowed estimate
+/// and its block-bootstrap interval; or why the replicate reported none.
 fn temporal_interval(
     contract: &TemporalDiscoveryContract,
     source: &TimeSeriesData,
@@ -409,18 +472,40 @@ fn temporal_interval(
     target_table: &TabularData,
     horizon: TemporalHorizon,
     ctx: &ExecutionContext,
-) -> Result<(f64, f64), String> {
-    let mut adapter = TemporalSelectiveDiscovery::new();
-    adapter.run(contract, source, ctx).map_err(|error| discovery_label(&error))?;
-    let outcome = adapter.outcome().ok_or_else(|| "discovery: no outcome".to_owned())?;
-    let report = transport_discovered_temporal_structure(outcome, horizon, &[v(2)], &query(), 256)
-        .map_err(|error| refusal_label(&error))?;
+) -> TemporalReplicate {
+    let unpublished = |reason: String| TemporalReplicate { outcome: Err(reason), published: false };
+    let search = DiscoverySpec::selective_temporal(contract.clone())
+        .and_then(|spec| {
+            Study::series(source.clone()).discovery(spec, contract.variables.clone()).build()
+        })
+        .and_then(|study| CompiledExecution::run(&study, ctx));
+    let execution = match search {
+        Ok(execution) => execution,
+        Err(error) => return unpublished(discovery_label(&error)),
+    };
+    let Some(DiscoveredStructure::Selective(found)) =
+        execution.result().discovery().map(|payload| payload.structure.clone())
+    else {
+        return unpublished("discovery: no outcome".to_owned());
+    };
+    let report = match transport_discovered_temporal_structure_with_context(
+        &found.outcome,
+        horizon,
+        &[v(2)],
+        &query(),
+        256,
+        ctx,
+    ) {
+        Ok(report) => report,
+        Err(error) => return unpublished(refusal_label(&error)),
+    };
     let mut evidence = TransportEvidence::new(source_table, target_table);
     evidence.bootstrap_replicates = REPLICATES;
     evidence.limits.operations = 2_000_000_000;
-    let estimate = estimate_discovered_temporal_transport(&report, &query(), &evidence, ctx)
-        .map_err(|error| refusal_label(&error))?;
-    point_interval(&estimate)
+    match estimate_discovered_temporal_transport(&report, &query(), &evidence, ctx) {
+        Ok(estimate) => TemporalReplicate { outcome: point_interval(&estimate), published: true },
+        Err(error) => TemporalReplicate { outcome: Err(refusal_label(&error)), published: true },
+    }
 }
 
 fn temporal_construction() -> Construction {
@@ -430,6 +515,7 @@ fn temporal_construction() -> Construction {
         interval_method: "block_percentile_bootstrap".into(),
         se_kind: "percentile".into(),
         functional: "target_interventional_contrast.pcmci_plus_full_allowed_edge_holm_including_contemporaneous.v1".into(),
+        unit: Some(format!("capability\t{TEMPORAL_UNIT}")),
         ..construction()
     }
 }
@@ -437,6 +523,8 @@ fn temporal_construction() -> Construction {
 /// Complete-procedure coverage of the temporal contrast interval: PCMCI+ on the source series,
 /// the temporal class at horizon one, identification in every member, the estimate over the
 /// windowed tables and the circular block bootstrap interval, in every replicate.
+#[doc = "antecedent-measurement-group 698 grid"]
+#[doc = "antecedent-measurement-assay capability:transport.cpdag_class_envelope transport.cpdag_class_envelope.temporal_three_variable_complete_procedure cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn discovered_temporal_transport_contrast_complete_procedure_coverage() {
@@ -454,8 +542,9 @@ fn discovered_temporal_transport_contrast_complete_procedure_coverage() {
         REPORTED_LEVEL,
     )
     .labelled("full_allowed_edge_holm_including_contemporaneous_v1")
-    .measures("capability", "transport.cpdag_class_envelope");
-    for outcome in map_replicates(n_sim(), |rep| {
+    .measures("capability", TEMPORAL_UNIT)
+    .for_product("transport.cpdag_class_envelope.temporal_three_variable_complete_procedure");
+    for replicate in map_replicates(n_sim(), |rep| {
         let seed = rep.wrapping_mul(1_000_003);
         let (source, source_table) = series(steps, false, seed);
         let (_, target_table) = series(steps, true, seed ^ 0x5eed);
@@ -480,17 +569,19 @@ fn discovered_temporal_transport_contrast_complete_procedure_coverage() {
             &ctx,
         )
     }) {
-        let outcome = non_reports.interval(outcome);
-        tally.bind_validation(
-            &temporal_construction(),
-            ScopeFacts {
-                row_count: steps as u64,
-                replicates_ok: Some(REPLICATES),
-                posterior_draws: None,
-                unidentified_mass: 0.0,
-            },
-            "not_applicable",
-        );
+        let outcome = non_reports.interval(replicate.outcome);
+        if replicate.published {
+            tally.bind_validation(
+                &temporal_construction(),
+                ScopeFacts {
+                    row_count: steps as u64,
+                    replicates_ok: Some(REPLICATES),
+                    posterior_draws: None,
+                    unidentified_mass: 0.0,
+                },
+                "not_applicable",
+            );
+        }
         tally.record(outcome, effect);
     }
     non_reports.print(
@@ -536,6 +627,8 @@ fn series_two_lags(steps: usize, target: bool, seed: u64) -> (TimeSeriesData, Ta
 /// lags: PCMCI+ (maximum lag two) on the source series, the temporal class at horizon two,
 /// identification in every member, the estimate over the windowed tables and the circular block
 /// bootstrap interval, in every replicate.
+#[doc = "antecedent-measurement-group 699 grid"]
+#[doc = "antecedent-measurement-assay capability:transport.cpdag_class_envelope transport.cpdag_class_envelope.temporal_six_variable_complete_procedure cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage() {
@@ -553,8 +646,9 @@ fn discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverag
         REPORTED_LEVEL,
     )
     .labelled("full_allowed_edge_holm_including_contemporaneous_v1")
-    .measures("capability", "transport.cpdag_class_envelope");
-    for outcome in map_replicates(n_sim(), |rep| {
+    .measures("capability", TEMPORAL_UNIT)
+    .for_product("transport.cpdag_class_envelope.temporal_six_variable_complete_procedure");
+    for replicate in map_replicates(n_sim(), |rep| {
         let seed = rep.wrapping_mul(1_000_003);
         let (source, source_table) = series_two_lags(steps, false, seed);
         let (_, target_table) = series_two_lags(steps, true, seed ^ 0x5eed);
@@ -580,17 +674,19 @@ fn discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverag
             &ctx,
         )
     }) {
-        let outcome = non_reports.interval(outcome);
-        tally.bind_validation(
-            &temporal_construction(),
-            ScopeFacts {
-                row_count: steps as u64,
-                replicates_ok: Some(REPLICATES),
-                posterior_draws: None,
-                unidentified_mass: 0.0,
-            },
-            "not_applicable",
-        );
+        let outcome = non_reports.interval(replicate.outcome);
+        if replicate.published {
+            tally.bind_validation(
+                &temporal_construction(),
+                ScopeFacts {
+                    row_count: steps as u64,
+                    replicates_ok: Some(REPLICATES),
+                    posterior_draws: None,
+                    unidentified_mass: 0.0,
+                },
+                "not_applicable",
+            );
+        }
         tally.record(outcome, effect);
     }
     non_reports.print(
@@ -604,12 +700,14 @@ fn discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverag
 const TRIAL_ACCURACY_ROWS: usize = 200;
 const TRIAL_ACCURACY_LEVEL: f64 = 0.99;
 
+/// The contract, the table it searches and the trial rows of one exact fixture. The searched
+/// table is the trial itself, or an independent-arm table whose search rejects every member.
 fn exact_trial_fixture(
     shift: usize,
     outcome_ones: [usize; 2],
     discover_null: bool,
     ctx: &ExecutionContext,
-) -> (antecedent::analysis::discovered_transport::DiscoveredTransportReport, TabularData) {
+) -> (StaticDiscoveryContract, TabularData, TabularData) {
     let indices = (0..TRIAL_ACCURACY_ROWS).map(|row| (37 * row + shift) % TRIAL_ACCURACY_ROWS);
     let (mut treatment, mut outcome, mut null) = (Vec::new(), Vec::new(), Vec::new());
     for index in indices {
@@ -627,18 +725,59 @@ fn exact_trial_fixture(
         CiTestSpec::declared("gsquared_analytic", Arc::new(GSquared::new())),
         ctx.rng.master_seed(),
     );
-    let report = discover_and_transport(
-        &contract,
-        if discover_null { &null } else { &trial },
+    (contract, if discover_null { null } else { trial.clone() }, trial)
+}
+
+fn trial_options() -> TrialCompatibilityOptions {
+    TrialCompatibilityOptions {
+        alpha: 0.01,
+        randomization: TrialRandomization::CompletelyRandomized,
+    }
+}
+
+/// The trial-refined estimate the compiled program returns over the class of `searched`.
+fn trial_estimate(
+    fixture: &(StaticDiscoveryContract, TabularData, TabularData),
+    ctx: &ExecutionContext,
+) -> antecedent::analysis::discovered_transport_trial::TrialCompatibleTransportEstimate {
+    let (contract, searched, trial) = fixture;
+    let run = class_run(
+        contract,
+        searched,
         &[],
-        &query(),
         32,
+        DiscoveredClassStage::TrialCompatibleEstimate {
+            evidence: DiscoveredClassEvidence::new(trial.clone(), trial.clone()),
+            options: trial_options(),
+        },
         ctx,
     )
-    .unwrap()
-    .transport
     .unwrap();
-    (report, trial)
+    match run.stage {
+        Some(Ok(DiscoveredClassStageResult::TrialCompatibleEstimate(estimate))) => *estimate,
+        other => panic!("the trial-compatible stage returned {other:?}"),
+    }
+}
+
+/// The confidence set the compiled program returns over the class of `searched`.
+fn trial_set(
+    fixture: &(StaticDiscoveryContract, TabularData, TabularData),
+    support: TransportOutcomeSupport,
+    ctx: &ExecutionContext,
+) -> TrialCompatibleTransportConfidenceSet {
+    let (contract, searched, trial) = fixture;
+    let mut evidence = DiscoveredClassEvidence::new(trial.clone(), trial.clone());
+    evidence.bootstrap_replicates = 64;
+    let run = class_run(
+        contract,
+        searched,
+        &[],
+        32,
+        DiscoveredClassStage::TrialConfidenceSet { evidence, options: trial_options(), support },
+        ctx,
+    )
+    .unwrap();
+    confidence_set(run).unwrap()
 }
 
 fn exact_trial_accuracy_construction(product: &str, unit: &str) -> Construction {
@@ -674,8 +813,6 @@ fn exact_trial_scope() -> ScopeFacts {
 #[test]
 #[ignore = "performance: measure with assurance/measurement.sh"]
 fn discovered_trial_compatible_exact_arm_accuracy() {
-    use antecedent::analysis::discovered_transport_trial::estimate_trial_compatible_discovered_transport;
-
     const PRODUCT: &str = "trial_refined_arm_means_and_contrast";
     const TEST: &str = "discovered_trial_compatible_exact_arm_accuracy";
     let mut tally = CoverageTally::for_record(
@@ -689,18 +826,8 @@ fn discovered_trial_compatible_exact_arm_accuracy() {
         if replicate % 2 == 0 {
             counts.swap(0, 1);
         }
-        let (report, trial) = exact_trial_fixture((seed % 200) as usize, counts, false, &ctx);
-        let result = estimate_trial_compatible_discovered_transport(
-            &report,
-            &query(),
-            &TransportEvidence::new(&trial, &trial),
-            TrialCompatibilityOptions {
-                alpha: 0.01,
-                randomization: TrialRandomization::CompletelyRandomized,
-            },
-            &ctx,
-        )
-        .unwrap();
+        let fixture = exact_trial_fixture((seed % 200) as usize, counts, false, &ctx);
+        let result = trial_estimate(&fixture, &ctx);
         let unit = result.publication_unit().unwrap();
         assert_eq!(unit, "transport.discovered_trial_compatible_estimate");
         let answer = result.answer();
@@ -738,8 +865,7 @@ fn discovered_trial_compatible_exact_arm_accuracy() {
 #[ignore = "performance: measure with assurance/measurement.sh"]
 fn discovered_trial_confidence_set_exact_branch_accuracy() {
     use antecedent::analysis::discovered_transport_trial::{
-        TransportOutcomeSupport, TrialConfidenceSetKind, TrialLogicalBoundReason,
-        estimate_trial_compatible_transport_confidence_set,
+        TrialConfidenceSetKind, TrialLogicalBoundReason,
     };
 
     const PRODUCT: &str = "trial_confidence_set_exact_branch_and_bounds";
@@ -758,26 +884,12 @@ fn discovered_trial_confidence_set_exact_branch_accuracy() {
         let discover_null = replicate % 2 == 0;
         let effect = if replicate % 4 < 2 { 1.0 } else { -1.0 };
         let counts = if effect > 0.0 { [0, 100] } else { [100, 0] };
-        let (report, trial) =
-            exact_trial_fixture((seed % 200) as usize, counts, discover_null, &ctx);
-        let mut evidence = TransportEvidence::new(&trial, &trial);
-        evidence.bootstrap_replicates = 64;
+        let fixture = exact_trial_fixture((seed % 200) as usize, counts, discover_null, &ctx);
         let support = TransportOutcomeSupport {
             lower: -unit_uniform(stream_seed(seed, 4)),
             upper: 1.0 + unit_uniform(stream_seed(seed, 9)),
         };
-        let set = estimate_trial_compatible_transport_confidence_set(
-            &report,
-            &query(),
-            &evidence,
-            TrialCompatibilityOptions {
-                alpha: 0.01,
-                randomization: TrialRandomization::CompletelyRandomized,
-            },
-            support,
-            &ctx,
-        )
-        .unwrap();
+        let set = trial_set(&fixture, support, &ctx);
         let unit = set.publication_unit().unwrap();
         assert_eq!(unit, "transport.discovered_trial_confidence_set");
         let identified = set.kind() == TrialConfidenceSetKind::IdentifiedSamplingInterval;
@@ -814,25 +926,13 @@ fn discovered_trial_confidence_set_exact_branch_accuracy() {
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn a_trial_refined_class_publishes_the_exact_arm_means_and_contrast() {
-    use antecedent::analysis::discovered_transport_trial::estimate_trial_compatible_discovered_transport;
-
     antecedent::evidence_unit!("capability", "transport.discovered_trial_compatible_estimate");
     // The trial arms hold exactly 15 and 80 events in 100 rows each: the arm means and the
     // contrast are those counts over 100, with no sampling interval.
     for counts in [[15_usize, 80], [80, 15]] {
         let ctx = ExecutionContext::for_tests(7);
-        let (report, trial) = exact_trial_fixture(7, counts, false, &ctx);
-        let result = estimate_trial_compatible_discovered_transport(
-            &report,
-            &query(),
-            &TransportEvidence::new(&trial, &trial),
-            TrialCompatibilityOptions {
-                alpha: 0.01,
-                randomization: TrialRandomization::CompletelyRandomized,
-            },
-            &ctx,
-        )
-        .unwrap();
+        let fixture = exact_trial_fixture(7, counts, false, &ctx);
+        let result = trial_estimate(&fixture, &ctx);
         let answer = result.answer();
         assert_eq!(answer.kind, AnswerKind::Point);
         assert_eq!(answer.levels.len(), 2);
@@ -860,8 +960,7 @@ fn a_trial_refined_class_publishes_the_exact_arm_means_and_contrast() {
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn a_trial_confidence_set_is_the_exact_effect_or_the_declared_support_difference() {
     use antecedent::analysis::discovered_transport_trial::{
-        TransportOutcomeSupport, TrialConfidenceSetKind, TrialLogicalBoundReason,
-        estimate_trial_compatible_transport_confidence_set,
+        TrialConfidenceSetKind, TrialLogicalBoundReason,
     };
 
     antecedent::evidence_unit!("capability", "transport.discovered_trial_confidence_set");
@@ -869,21 +968,8 @@ fn a_trial_confidence_set_is_the_exact_effect_or_the_declared_support_difference
     for (discover_null, effect) in [(false, 1.0), (false, -1.0), (true, 1.0)] {
         let ctx = ExecutionContext::for_tests(11);
         let counts = if effect > 0.0 { [0, 100] } else { [100, 0] };
-        let (report, trial) = exact_trial_fixture(11, counts, discover_null, &ctx);
-        let mut evidence = TransportEvidence::new(&trial, &trial);
-        evidence.bootstrap_replicates = 64;
-        let set = estimate_trial_compatible_transport_confidence_set(
-            &report,
-            &query(),
-            &evidence,
-            TrialCompatibilityOptions {
-                alpha: 0.01,
-                randomization: TrialRandomization::CompletelyRandomized,
-            },
-            support,
-            &ctx,
-        )
-        .unwrap();
+        let fixture = exact_trial_fixture(11, counts, discover_null, &ctx);
+        let set = trial_set(&fixture, support, &ctx);
         let identified = set.kind() == TrialConfidenceSetKind::IdentifiedSamplingInterval;
         let (low, high) = set.bounds();
         // Deterministic arms identify the effect; a trial that rejects every member leaves the

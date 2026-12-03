@@ -11819,9 +11819,7 @@
     "capability:recalculation.temporal": {
       "cov.temporal_paired_effect.selection_admg.frequentist.bootstrap_basic.l95.paired_effect_basic_interval_covers_the_dynamic_effect.v2_validation_not_applicable": "owed",
       "cov.temporal_studentized_effect.selection_admg.frequentist.bootstrap_studentized.l95.studentized_effect_interval_covers_the_dynamic_effect.v2_validation_not_applicable": "owed",
-      "cov.temporal_transport.selection_admg.frequentist.bootstrap_basic.l95.temporal_checked_effect_basic_l95.v2_validation_not_applicable": "owed",
       "cov.temporal_transport.selection_admg.frequentist.bootstrap_percentile.l95.temporal_checked_effect_percentile_l95.v2_validation_not_applicable": "owed",
-      "cov.temporal_transport.selection_admg.frequentist.bootstrap_studentized.l95.temporal_checked_effect_studentized_l95.v2_validation_not_applicable": "owed",
       "cov.temporal_transport.selection_admg.frequentist.bootstrap_studentized.l95.temporal_checked_response_studentized_l95.v2_validation_not_applicable": "owed"
     },
     "capability:recovery.binary_observation": {
@@ -12018,7 +12016,6 @@
     },
     "capability:transport.cpdag_class_envelope": {
       "cov.discovered_transport.cpdag.frequentist.percentile_bootstrap.l95.compelled_class_contrast_interval_covers_the_target.v2_validation_not_applicable": "owed",
-      "cov.discovered_transport.pag.frequentist.percentile_bootstrap_or_logical_support.l95.discovered_pag_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.fci_cutoff_0_05_sparse_1023_trial_compatibility_fisher_exact_alpha_0_01_declared_selection_joint_pretreatment_standardization_bounded_outcome_confidence_set": "owed",
       "cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1": "owed",
       "cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1": "owed"
     },
@@ -12035,7 +12032,8 @@
       "cov.discovered_transport.pag.frequentist.none.l99.discovered_trial_compatible_exact_arm_accuracy.v2_validation_not_applicable": "owed"
     },
     "capability:transport.discovered_trial_confidence_set": {
-      "cov.discovered_transport.pag.frequentist.none.l99.discovered_trial_confidence_set_exact_branch_accuracy.v2_validation_not_applicable": "owed"
+      "cov.discovered_transport.pag.frequentist.none.l99.discovered_trial_confidence_set_exact_branch_accuracy.v2_validation_not_applicable": "owed",
+      "cov.discovered_transport.pag.frequentist.percentile_bootstrap_or_logical_support.l95.discovered_pag_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.fci_cutoff_0_05_sparse_1023_trial_compatibility_fisher_exact_alpha_0_01_declared_selection_joint_pretreatment_standardization_bounded_outcome_confidence_set": "owed"
     },
     "capability:transport.exact_law": {
       "cov.exact_transport.dag.exact.none.l99.exact_transport_binary_law_accuracy.v2_validation_none": "owed"

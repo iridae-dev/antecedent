@@ -13,7 +13,7 @@
 #           recheck is one whole run at the recheck count rather than an extension
 
 # Keep published group positions and the family-wise risk budget fixed.
-reserved_group_indices = [42, 43, 44, 45, 46, 47, 48, 52, 53, 72, 73, 74, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 1741, 1742, 1743, 1747, 1748, 1749, 1750, 1751, 2200]
+reserved_group_indices = [3, 5, 42, 43, 44, 45, 46, 47, 48, 52, 53, 72, 73, 74, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 1741, 1742, 1743, 1747, 1748, 1749, 1750, 1751, 2200]
 
 [[group]]
 label = "effect_constancy_measurement: known_gaussian_null_power_and_holm"
@@ -22,42 +22,6 @@ target = "effect_constancy_measurement"
 tests = ["known_gaussian_null_power_and_holm_grid"]
 ignored = false
 grid = false
-
-[[group]]
-label = "temporal_recalc_measurement: temporal_checked_response_studentized_l95"
-package = "antecedent"
-target = "temporal_recalc_measurement"
-features = ["measurement-internal"]
-tests = ["temporal_checked_response_studentized_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "temporal_recalc_measurement: temporal_checked_effect_studentized_l95"
-package = "antecedent"
-target = "temporal_recalc_measurement"
-features = ["measurement-internal"]
-tests = ["temporal_checked_effect_studentized_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "temporal_recalc_measurement: temporal_checked_effect_percentile_l95"
-package = "antecedent"
-target = "temporal_recalc_measurement"
-features = ["measurement-internal"]
-tests = ["temporal_checked_effect_percentile_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "temporal_recalc_measurement: temporal_checked_effect_basic_l95"
-package = "antecedent"
-target = "temporal_recalc_measurement"
-features = ["measurement-internal"]
-tests = ["temporal_checked_effect_basic_l95"]
-ignored = true
-grid = true
 
 [[group]]
 label = "bayesian_recalc_measurement: gaussian_adapter_posterior_summary_precision"
@@ -1638,30 +1602,6 @@ label = "transport_statistical_measurement: weak_overlap_near_empty_conditioner_
 package = "antecedent"
 target = "transport_statistical_measurement"
 tests = ["weak_overlap_near_empty_conditioner_boundary"]
-ignored = true
-grid = true
-
-[[group]]
-label = "discovered_transport_measurement: discovered_pag_transport_contrast_complete_procedure_coverage"
-package = "antecedent"
-target = "discovered_transport_measurement"
-tests = ["discovered_pag_transport_contrast_complete_procedure_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "discovered_transport_measurement: discovered_temporal_transport_contrast_complete_procedure_coverage"
-package = "antecedent"
-target = "discovered_transport_measurement"
-tests = ["discovered_temporal_transport_contrast_complete_procedure_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "discovered_transport_measurement: discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage"
-package = "antecedent"
-target = "discovered_transport_measurement"
-tests = ["discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage"]
 ignored = true
 grid = true
 

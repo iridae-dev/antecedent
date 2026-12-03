@@ -3,8 +3,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(deprecated, reason = "exercises the deprecated direct facade path")]
-
 use antecedent::analysis::transported_measurement::{
     DETAIL_TRANSPORT_RECEIPT_MISMATCH, ErrorParameter, InvarianceDeclaration,
     PopulationErrorStructure, TransportBasis, transport_measurement,
@@ -301,9 +299,9 @@ fn two_population_pool(first: (f64, f64), second: (f64, f64)) -> (f64, f64, f64)
 /// of the retained draws on each side.
 #[test]
 fn pooled_differential_rates_equal_the_two_population_paule_mandel_closed_form() {
-    use antecedent::analysis::transported_measurement::{
-        PooledDifferentialRequest, PopulationValidation, transport_pooled_differential_prevalence,
-    };
+    use antecedent::Study;
+    use antecedent::analysis::compiled_measurement_transport::PooledDifferentialTransportRequest;
+    use antecedent::analysis::transported_measurement::PopulationValidation;
     let validation = |population: &str, counts: [u64; 4]| PopulationValidation {
         population: population.into(),
         true_positive: counts[0],
@@ -314,18 +312,14 @@ fn pooled_differential_rates_equal_the_two_population_paule_mandel_closed_form()
     let sources =
         [validation("north", [180, 20, 170, 30]), validation("south", [164, 36, 172, 28])];
     let target = validation("east", [172, 28, 171, 29]);
-    let out = transport_pooled_differential_prevalence(
-        PooledDifferentialRequest {
-            sources: &sources,
-            target_validation: Some(&target),
-            target_population: "east",
-            observed_positive: 400,
-            observed_total: 1000,
-            draws: 4000,
-        },
-        &ctx(),
-    )
-    .unwrap();
+    let request =
+        PooledDifferentialTransportRequest::new(sources.to_vec(), "east", 400, 1000, 4000)
+            .with_target_validation(target);
+    let out = Study::compile_pooled_differential_transport(request)
+        .unwrap()
+        .execute(&ctx())
+        .unwrap()
+        .correction;
 
     let sensitivity = two_population_pool(haldane_logit(180.0, 20.0), haldane_logit(164.0, 36.0));
     assert!(sensitivity.2 > 0.1, "the sensitivities are heterogeneous: {}", sensitivity.2);

@@ -24,7 +24,6 @@
     clippy::cast_precision_loss,
     reason = "the bits are compared exactly; fixture counts and indices are small"
 )]
-#![allow(deprecated, reason = "exercises the deprecated direct facade path")]
 
 #[path = "../../antecedent-estimate/tests/support/recovery_scm.rs"]
 mod recovery_scm;
@@ -364,6 +363,10 @@ fn compiled_chain_recovery_equals_the_direct_evaluation_on_every_reference_case(
 }
 
 #[test]
+#[allow(
+    deprecated,
+    reason = "the test compares the deprecated direct recover with its compiled route"
+)]
 fn recovery_chain_recover_with_context_equals_recover_on_every_reference_case() {
     let v = VariableId::from_raw;
     let query = ChainRecoveryQuery {

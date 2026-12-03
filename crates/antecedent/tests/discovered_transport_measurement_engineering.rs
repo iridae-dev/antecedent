@@ -3,8 +3,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(deprecated, reason = "exercises the deprecated direct facade path")]
-
 mod common;
 
 use antecedent_core::ExecutionContext;
