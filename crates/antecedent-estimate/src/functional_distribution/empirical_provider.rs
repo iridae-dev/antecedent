@@ -121,6 +121,38 @@ impl EncodedColumns {
         Self { n, row_ids: (0..n).collect(), columns, row_keys: RowKeys::default() }
     }
 
+    /// Every column of `parts` as one sample, or `None` unless the parts hold the same source
+    /// rows and agree on each column they share (codes and levels).
+    pub(super) fn union(parts: &[&Self]) -> Option<Self> {
+        let first = parts.first()?;
+        let mut columns: HashMap<VariableId, EncodedColumn> = HashMap::new();
+        for part in parts {
+            if part.n != first.n || part.row_ids != first.row_ids {
+                return None;
+            }
+            for (&id, column) in &part.columns {
+                match columns.get(&id) {
+                    Some(kept) if kept.codes != column.codes || kept.levels != column.levels => {
+                        return None;
+                    }
+                    Some(_) => {}
+                    None => {
+                        columns.insert(
+                            id,
+                            EncodedColumn::new(column.codes.clone(), Arc::clone(&column.levels)),
+                        );
+                    }
+                }
+            }
+        }
+        Some(Self {
+            n: first.n,
+            row_ids: first.row_ids.clone(),
+            columns,
+            row_keys: RowKeys::default(),
+        })
+    }
+
     pub(super) fn column(&self, id: VariableId) -> Result<&EncodedColumn, EstimationError> {
         self.columns.get(&id).ok_or_else(|| EstimationError::data_msg("missing column"))
     }

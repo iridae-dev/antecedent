@@ -501,6 +501,49 @@ pub(crate) fn run_functional_sharing_base(
     )
 }
 
+/// [`antecedent_validate::functional::refute_path`] of `original` on `table`, served from a
+/// prepared handle's base fits when that handle already refuted the same inputs, computed
+/// otherwise. The key names every input the refuter reads: the rows, the query, the estimand
+/// and the arena and assumptions it prepares from, the original value, the suite and the
+/// numerical settings of `ctx`.
+#[allow(clippy::too_many_arguments, reason = "the key names every input the refuter is handed")]
+pub(crate) fn refute_path_sharing_base(
+    table: &antecedent_data::TabularData,
+    query: &antecedent_core::PathSpecificEffectQuery,
+    identification: &IdentificationResult,
+    estimand: &IdentifiedEstimand,
+    original: f64,
+    full: bool,
+    ctx: &ExecutionContext,
+) -> Result<Vec<antecedent_validate::RefutationReport>, CausalError> {
+    crate::analysis::prepared::base_reuse::reuse(
+        "refute_path",
+        |key| {
+            key.debug("schema", table.schema())
+                .bytes("rows", &table.storage().content_digest())
+                .debug("query", query)
+                .debug("estimand", estimand)
+                .arena("arena", &identification.arena)
+                .debug("assumptions", &identification.required_assumptions)
+                .bytes("original", &original.to_bits().to_le_bytes())
+                .debug("full", &full)
+                .context(ctx);
+        },
+        || {
+            antecedent_validate::functional::refute_path(
+                table,
+                query,
+                identification,
+                estimand,
+                original,
+                full,
+                ctx,
+            )
+            .map_err(CausalError::from)
+        },
+    )
+}
+
 /// Tail shared by the checked functional, path, distribution, and ADMG-response executes.
 ///
 /// [`CheckedResultFinish::new`] takes the fields every execute supplies and defaults the rest

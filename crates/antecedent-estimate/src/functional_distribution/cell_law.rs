@@ -1,17 +1,23 @@
 //! Resampled laws of a discrete table as cell counts.
 //!
 //! A discrete empirical functional reads its rows only through the counts of rows in each joint
-//! cell, so the three resamples of the row law each have an exact law over the counts:
+//! cell, so the resamples of the row law each have an exact law over the counts:
 //!
 //! - the iid bootstrap of `n` rows puts `Multinomial(n, p̂)` rows in the cells;
 //! - the permutation of one column among the rows gives a contingency table with the column's
 //!   and the remaining columns' margins fixed, drawn as sequential hypergeometric counts;
-//! - a Bernoulli subset keeps `Binomial(c, p)` of the `c` rows of each cell.
+//! - a Bernoulli subset keeps `Binomial(c, p)` of the `c` rows of each cell;
+//! - a subset of exactly `k` rows drawn without replacement keeps multivariate hypergeometric
+//!   counts;
+//! - the Bayesian bootstrap's Dirichlet row weights, summed by cell, are one `Gamma(c, 1)` mass
+//!   per cell.
 //!
 //! Each is drawn at a cost in the number of cells, not rows, and evaluated on a weighted table
 //! of the cells that hold rows.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
+
+use std::borrow::Cow;
 
 use super::empirical_provider::EncodedColumn;
 use super::{
@@ -125,6 +131,22 @@ impl CellTable {
         counts.iter().map(|&c| sample_binomial(rng, c, keep)).collect()
     }
 
+    /// Keep `kept` of the rows of `counts` without replacement (see
+    /// [`FunctionalCellLaw::subset`]).
+    fn subset(counts: &[u64], kept: u64, rng: &mut CausalRng) -> Vec<u64> {
+        let mut population: u64 = counts.iter().sum();
+        let mut draws = kept.min(population);
+        counts
+            .iter()
+            .map(|&count| {
+                let taken = sample_hypergeometric(rng, population, count, draws);
+                population -= count;
+                draws -= taken;
+                taken
+            })
+            .collect()
+    }
+
     /// Permute the split column among the rows of `counts` uniformly at random.
     fn permute(&self, counts: &[u64], rng: &mut CausalRng) -> Option<Vec<u64>> {
         let (rests, slots) = self.split?;
@@ -157,10 +179,10 @@ impl CellTable {
     /// of `c` rows (Dirichlet aggregation); normalized they are `Dirichlet(counts)`, the law the
     /// row weights put on the cells. An empty cell keeps no mass.
     #[allow(clippy::cast_precision_loss, reason = "cell counts are far below 2^53")]
-    fn bayesian_mass(&self, rng: &mut CausalRng, out: &mut Vec<f64>) {
+    fn bayesian_mass(counts: &[u64], rng: &mut CausalRng, out: &mut Vec<f64>) {
         out.clear();
         out.extend(
-            self.counts
+            counts
                 .iter()
                 .map(|&count| if count == 0 { 0.0 } else { sample_gamma(count as f64, 1.0, rng) }),
         );
@@ -200,11 +222,25 @@ impl CellCounts {
 /// evaluated on one drawn table.
 #[derive(Debug)]
 pub struct FunctionalCellLaw<'a> {
-    prepared: Vec<&'a PreparedFunctionalEffect>,
+    prepared: Vec<Cow<'a, PreparedFunctionalEffect>>,
     table: CellTable,
     base_weights: Vec<f64>,
     factors: Vec<FactorKey>,
     signatures: Vec<FactorSignature>,
+}
+
+impl FunctionalCellLaw<'static> {
+    /// [`Self::over_union`] owning its functionals, so the law outlives the caller's borrow (a
+    /// refuter keeps it across its replicates).
+    #[must_use]
+    pub fn over_union_owned(
+        prepared: Vec<PreparedFunctionalEffect>,
+        permuted: Option<VariableId>,
+    ) -> Option<Self> {
+        let parts: Vec<&EncodedColumns> = prepared.iter().map(|p| &p.bootstrap_columns).collect();
+        let table = CellTable::collapse(&EncodedColumns::union(&parts)?, permuted)?;
+        Some(Self::over_table(prepared.into_iter().map(Cow::Owned).collect(), table))
+    }
 }
 
 impl<'a> FunctionalCellLaw<'a> {
@@ -223,9 +259,28 @@ impl<'a> FunctionalCellLaw<'a> {
                 return None;
             }
         }
+        Some(Self::over_table(prepared.iter().map(|&p| Cow::Borrowed(p)).collect(), table))
+    }
+
+    /// The cell law of `prepared` over the union of the columns they read: functionals that read
+    /// different columns of the same rows (the completions of a graph class) are drawn on one
+    /// table, each evaluated on its margin. `None` unless they read the same complete rows and
+    /// agree on every column they share; `permuted` is as in [`Self::new`].
+    #[must_use]
+    pub fn over_union(
+        prepared: &[&'a PreparedFunctionalEffect],
+        permuted: Option<VariableId>,
+    ) -> Option<Self> {
+        let parts: Vec<&EncodedColumns> = prepared.iter().map(|p| &p.bootstrap_columns).collect();
+        let table = CellTable::collapse(&EncodedColumns::union(&parts)?, permuted)?;
+        Some(Self::over_table(prepared.iter().map(|&p| Cow::Borrowed(p)).collect(), table))
+    }
+
+    #[allow(clippy::cast_precision_loss, reason = "cell counts are far below 2^53")]
+    fn over_table(prepared: Vec<Cow<'a, PreparedFunctionalEffect>>, table: CellTable) -> Self {
         let mut factors: Vec<FactorKey> = Vec::new();
         let mut signatures: Vec<FactorSignature> = Vec::new();
-        for p in prepared {
+        for p in &prepared {
             for factor in &p.bootstrap_factors {
                 if !factors.contains(factor) {
                     factors.push(factor.clone());
@@ -238,7 +293,7 @@ impl<'a> FunctionalCellLaw<'a> {
             }
         }
         let base_weights = table.counts.iter().map(|&c| c as f64).collect();
-        Some(Self { prepared: prepared.to_vec(), table, base_weights, factors, signatures })
+        Self { prepared, table, base_weights, factors, signatures }
     }
 
     /// Functionals evaluated on each drawn table.
@@ -314,10 +369,72 @@ impl<'a> FunctionalCellLaw<'a> {
         self.evaluate_counts(&counts.0)
     }
 
+    /// Every functional evaluated on the table of `counts`, each with its own evaluation
+    /// outcome (the error a row refit on that table reports, where one fails).
+    ///
+    /// # Errors
+    ///
+    /// A factor the table cannot build.
+    #[allow(clippy::cast_precision_loss, reason = "cell counts are far below 2^53")]
+    pub fn evaluate_each(
+        &self,
+        counts: &CellCounts,
+    ) -> Result<Vec<Result<f64, antecedent_expr::EvalError>>, EstimationError> {
+        let mass: Vec<f64> = counts.0.iter().map(|&count| count as f64).collect();
+        self.evaluate_mass(&mass)
+    }
+
     /// One Bayesian-bootstrap draw of the source rows as the masses of the cells into `out`:
     /// see [`CellTable::bayesian_mass`].
     pub(super) fn draw_bayesian(&self, rng: &mut CausalRng, out: &mut Vec<f64>) {
-        self.table.bayesian_mass(rng, out);
+        CellTable::bayesian_mass(&self.table.counts, rng, out);
+    }
+
+    /// Keep `kept` of the rows of `counts`, drawn without replacement: every subset of that size
+    /// is equally likely, so the kept counts are multivariate hypergeometric, drawn cell by cell
+    /// as hypergeometric counts of the rows not yet passed.
+    #[must_use]
+    pub fn subset(&self, counts: &CellCounts, kept: u64, rng: &mut CausalRng) -> CellCounts {
+        CellCounts(CellTable::subset(&counts.0, kept, rng))
+    }
+
+    /// The posterior mean of every functional under the Bayesian bootstrap of the rows of
+    /// `counts`: `n_draws` draws of one `Gamma(c, 1)` mass per cell of `c` rows (the row
+    /// Dirichlet weights summed by cell), each functional evaluated on every draw.
+    ///
+    /// # Errors
+    ///
+    /// No rows, an invalid draw count, a factor the table cannot build, or a draw on which a
+    /// functional fails or is non-finite (as the row posterior refuses it).
+    pub fn bayesian_means(
+        &self,
+        counts: &CellCounts,
+        n_draws: usize,
+        rng: &mut CausalRng,
+    ) -> Result<Vec<f64>, EstimationError> {
+        if counts.rows() == 0 {
+            return Err(EstimationError::data_msg(
+                "functional Bayesian requires complete discrete rows",
+            ));
+        }
+        let draws = crate::require_bayesian_n_draws(n_draws)?;
+        let mut sums = vec![0.0; self.prepared.len()];
+        let mut mass = Vec::new();
+        for _ in 0..draws {
+            CellTable::bayesian_mass(&counts.0, rng, &mut mass);
+            for (sum, value) in sums.iter_mut().zip(self.evaluate_mass(&mass)?) {
+                let value = value.map_err(super::eval_err)?;
+                if !value.is_finite() {
+                    return Err(EstimationError::stats_msg(
+                        "functional Bayesian draw was non-finite",
+                    ));
+                }
+                *sum += value;
+            }
+        }
+        #[allow(clippy::cast_precision_loss, reason = "draw counts are far below 2^53")]
+        let scale = draws as f64;
+        Ok(sums.into_iter().map(|sum| sum / scale).collect())
     }
 
     /// Every functional evaluated on the table whose cells carry `mass`, each with its own
@@ -614,7 +731,7 @@ mod tests {
         let mut mass = Vec::new();
         let by_cells: Vec<Vec<f64>> = (0..DRAWS)
             .map(|_| {
-                table.bayesian_mass(&mut cell_rng, &mut mass);
+                CellTable::bayesian_mass(&table.counts, &mut cell_rng, &mut mass);
                 share(&mass)
             })
             .collect();
@@ -687,6 +804,73 @@ mod tests {
             draws.iter().map(|d| d.values().sum()).collect()
         };
         assert_same_law(&total(&by_cell), &total(&by_row), "kept rows");
+    }
+
+    #[test]
+    fn exact_size_cell_subsets_follow_the_law_of_row_subsets_without_replacement() {
+        let rows = table_rows();
+        let table = CellTable::collapse(&columns(&rows), None).unwrap();
+        let (mut cell_rng, mut row_rng) = (CausalRng::from_seed(5_303), CausalRng::from_seed(77));
+        let (reps, kept) = (20_000, 72_u64);
+        let by_cell: Vec<_> = (0..reps)
+            .map(|_| {
+                let counts = CellTable::subset(&table.counts, kept, &mut cell_rng);
+                assert_eq!(counts.iter().sum::<u64>(), kept);
+                assert!(counts.iter().zip(&table.counts).all(|(k, c)| k <= c));
+                table_by_value(&table, &counts)
+            })
+            .collect();
+        let by_row: Vec<_> = (0..reps)
+            .map(|_| {
+                let mut order: Vec<usize> = (0..rows.len()).collect();
+                antecedent_kernels::shuffle(&mut row_rng, &mut order);
+                let picked: Vec<[u32; 3]> =
+                    order[..usize::try_from(kept).unwrap()].iter().map(|&i| rows[i]).collect();
+                by_value(&picked)
+            })
+            .collect();
+        for (key, _) in by_value(&rows) {
+            let pick = |draws: &[HashMap<[u32; 3], u64>]| -> Vec<u64> {
+                draws.iter().map(|d| d.get(&key).copied().unwrap_or(0)).collect()
+            };
+            assert_same_law(&pick(&by_cell), &pick(&by_row), &format!("cell {key:?}"));
+        }
+    }
+
+    #[test]
+    fn the_union_of_column_subsets_has_the_cells_of_the_whole_table() {
+        let rows = table_rows();
+        let whole = columns(&rows);
+        let [t, x, y] = ids();
+        let part = |keep: &[VariableId]| {
+            let table = keep
+                .iter()
+                .map(|&id| {
+                    let column = whole.column(id).unwrap();
+                    (id, EncodedColumn::new(column.codes.clone(), Arc::clone(&column.levels)))
+                })
+                .collect();
+            EncodedColumns::from_columns(whole.n(), table)
+        };
+        let (left, right) = (part(&[t, x]), part(&[x, y]));
+        let union = EncodedColumns::union(&[&left, &right]).unwrap();
+        for split in [None, Some(t), Some(y)] {
+            let a = CellTable::collapse(&union, split).unwrap();
+            let b = CellTable::collapse(&whole, split).unwrap();
+            assert!(a.same_cells(&b), "split {split:?}");
+            assert_eq!(a.row_cells, b.row_cells);
+        }
+        // Parts that disagree on a shared column, or hold other rows, have no union.
+        let column = whole.column(x).unwrap();
+        let mut codes = column.codes.clone();
+        let other = (1..codes.len()).find(|&j| codes[j] != codes[0]).unwrap();
+        codes.swap(0, other);
+        let moved = EncodedColumns::from_columns(
+            whole.n(),
+            std::iter::once((x, EncodedColumn::new(codes, Arc::clone(&column.levels)))).collect(),
+        );
+        assert!(EncodedColumns::union(&[&left, &moved]).is_none());
+        assert!(EncodedColumns::union(&[&left, &left.gather(&[0, 1, 2])]).is_none());
     }
 
     #[test]

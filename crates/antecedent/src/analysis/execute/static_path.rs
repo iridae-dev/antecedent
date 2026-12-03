@@ -1092,7 +1092,7 @@ impl super::Study {
         let refutations = if self.settings.refute == RefuteSuite::None {
             Vec::new()
         } else {
-            antecedent_validate::functional::refute_path(
+            super::refute_path_sharing_base(
                 data,
                 query,
                 &identification,
@@ -1100,8 +1100,7 @@ impl super::Study {
                 estimate.ate,
                 self.settings.refute == RefuteSuite::Full,
                 ctx,
-            )
-            .map_err(CausalError::from)?
+            )?
         };
 
         Ok(self.finish_identified_execute(
