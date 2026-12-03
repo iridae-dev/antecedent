@@ -201,7 +201,9 @@ pub(crate) fn reconfigure_retained(
     attach(study, input, plan, &CompileGoal::Estimate, None, ctx)
 }
 
-/// Lower a graph-posterior study for `goal` and attach the program to `plan`.
+/// Lower a graph-posterior study for `goal` and attach the program to `plan`. The program
+/// carries the graphless routes of the route its atoms run, so an atom's design-based output
+/// is admitted and stated against the same route as on an explicit structure.
 ///
 /// # Errors
 ///
@@ -226,6 +228,10 @@ pub(crate) fn attach_graph_posterior(
         swapped: None,
         ctx,
     })?;
+    let lowered = match study.one_shot_route_input() {
+        Some(input) => lowered.with_graphless_routes(graphless_routes::select(study, input)),
+        None => lowered,
+    };
     install(study, plan, lowered, ctx)
 }
 
