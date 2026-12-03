@@ -77,7 +77,7 @@ fn replicate(seed: u64, n: usize) -> Option<((f64, f64), f64, CalibrationBasis)>
 }
 
 #[doc = "antecedent-measurement-group 1794 grid whole"]
-#[doc = "antecedent-measurement-assay capability:composition.sampling_assumption_union joint_set_endpoints:template=5d4b6e6063d0edef2bcfa7dec2f2e5cc5a515a87230d2e002dd9510326cd4178:replicates=200 cov.identified_set.none.frequentist.bonferroni_basic_bootstrap.l95.iid_sampling_assumption_union_joint_endpoints_l95.v2_validation_none"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.iid_sampling_assumption_union joint_set_endpoints:template=5d4b6e6063d0edef2bcfa7dec2f2e5cc5a515a87230d2e002dd9510326cd4178:replicates=200 cov.identified_set.none.frequentist.bonferroni_basic_bootstrap.l95.iid_sampling_assumption_union_joint_endpoints_l95.v2_validation_none"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn iid_sampling_assumption_union_joint_endpoints_l95() {
@@ -102,7 +102,7 @@ fn iid_sampling_assumption_union_joint_endpoints_l95() {
                 functional: basis.functional.to_string(),
                 identification: basis.identification.to_string(),
                 reported_level: basis.level,
-                unit: Some("capability\tcomposition.sampling_assumption_union".into()),
+                unit: Some("capability\tpropagation_chain.sampling_assumption_union".into()),
             };
             tally.bind_validation(
                 &construction,

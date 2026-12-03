@@ -372,7 +372,7 @@ fn bound(basis: &CalibrationBasis, functional: &str) -> (Construction, ScopeFact
             functional: functional.to_owned(),
             identification: basis.identification.to_string(),
             reported_level: basis.level,
-            unit: Some("capability\tdiscovery.sample_split_effect".into()),
+            unit: Some("capability\tstructural.sample_split_effect".into()),
         },
         ScopeFacts {
             row_count: basis.row_count,
@@ -517,7 +517,7 @@ fn score(
     gated: bool,
 ) -> (CoverageTally, CoverageTally, CoverageTally) {
     let mut tally = CoverageTally::for_record(key, LEVEL)
-        .measures("capability", "discovery.sample_split_effect");
+        .measures("capability", "structural.sample_split_effect");
     if let Some(product) = published_product(key.test) {
         tally = tally.for_product(product);
     }
@@ -586,7 +586,7 @@ fn named_boundary(test: &'static str, dgp: &'static str, runs: &[Option<Scored>]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 605 grid"]
-#[doc = "antecedent-measurement-assay capability:discovery.sample_split_effect sample_split_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_discovered_effect_nominal_95_coverage.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.sample_split_effect sample_split_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_discovered_effect_nominal_95_coverage.v2_validation_not_applicable"]
 fn sample_split_discovered_effect_nominal_95_coverage() {
     const TEST: &str = "sample_split_discovered_effect_nominal_95_coverage";
     let runs = map_replicates(n_sim(), |rep| split_replicate(supported_family_data, None, rep));
@@ -598,7 +598,7 @@ fn sample_split_discovered_effect_nominal_95_coverage() {
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 2497 grid"]
-#[doc = "antecedent-measurement-assay capability:discovery.sample_split_effect sample_split_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_measured_source_nominal_95_coverage.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.sample_split_effect sample_split_effect.1 cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_measured_source_nominal_95_coverage.v2_validation_not_applicable"]
 fn sample_split_measured_source_nominal_95_coverage() {
     const TEST: &str = "sample_split_measured_source_nominal_95_coverage";
     let runs = map_replicates(n_sim(), measured_source_replicate);
@@ -610,7 +610,7 @@ fn sample_split_measured_source_nominal_95_coverage() {
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 606 grid"]
-#[doc = "antecedent-measurement-assay capability:discovery.sample_split_effect sample_split_effect.2 cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_weak_edges_boundary_95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.sample_split_effect sample_split_effect.2 cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_weak_edges_boundary_95.v2_validation_not_applicable"]
 fn sample_split_weak_edges_boundary_95() {
     let runs = map_replicates(n_sim(), |rep| {
         split_replicate(weak_edge_family_data, Some("weak_edges"), rep)
@@ -634,7 +634,7 @@ fn sample_split_cancelling_edge_boundary_95() {
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 608 grid"]
-#[doc = "antecedent-measurement-assay capability:discovery.sample_split_effect sample_split_effect.2 cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_misspecified_test_boundary_95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.sample_split_effect sample_split_effect.2 cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_misspecified_test_boundary_95.v2_validation_not_applicable"]
 fn sample_split_misspecified_test_boundary_95() {
     let runs = map_replicates(n_sim(), |rep| {
         split_replicate(misspecified_test_family_data, Some("misspecified_test"), rep)
@@ -649,7 +649,7 @@ fn sample_split_misspecified_test_boundary_95() {
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 609 grid"]
-#[doc = "antecedent-measurement-assay capability:discovery.sample_split_effect sample_split_effect.2 cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_full_row_reuse_boundary_95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.sample_split_effect sample_split_effect.2 cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_full_row_reuse_boundary_95.v2_validation_not_applicable"]
 fn sample_split_full_row_reuse_boundary_95() {
     let runs = map_replicates(n_sim(), reuse_replicate);
     named_boundary("sample_split_full_row_reuse_boundary_95", "supported_family_data", &runs);

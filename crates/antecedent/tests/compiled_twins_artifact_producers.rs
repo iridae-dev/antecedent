@@ -209,7 +209,7 @@ fn nested_posterior_candidate_equals_the_compiled_family() {
         &ctx,
     )
     .unwrap();
-    assert_bound(&compiled.plan_view(), "NestedMarkovPosterior", "identify.binary_nested_markov");
+    assert_bound(&compiled.plan_view(), "NestedMarkovPosterior", "structural.nested_markov_posterior");
     let direct = NestedPosteriorArtifact::build(
         &input,
         &FitOptions::default(),
@@ -561,7 +561,7 @@ fn scenario_covariance_equals_the_compiled_family_under_both_methods() {
         assert_bound(
             &compiled.plan_view(),
             "SharedScenarioCovariance",
-            "transport.shared_scenario_covariance",
+            "structural.shared_scenario_covariance",
         );
         assert_same_covariance(&spec.compute(&ctx).unwrap(), &compiled.covariance(&ctx).unwrap());
         let limits = ScenarioCovarianceConsumeLimits::default();
@@ -683,7 +683,7 @@ fn external_feedback_report_equals_the_compiled_family() {
     assert_bound(
         &compiled.plan_view(),
         "ExternalFeedbackEquilibrium",
-        "cyclic.external_mechanisms",
+        "cyclic.external_feedback_equilibrium",
     );
     let direct = request.execute(resolver, &ctx).unwrap();
     let twin = compiled.evaluate(resolver, &ctx).unwrap();

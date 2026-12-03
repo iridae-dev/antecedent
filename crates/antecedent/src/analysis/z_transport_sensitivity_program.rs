@@ -5,7 +5,7 @@
 //! selection diagram, the catalog-bound functional and the exact transport data a prepared
 //! z-transport stage holds, the contamination bound and the decision threshold. It is a program of
 //! the `ZTransportMechanismSensitivity` family on the supplied-terminal lowering, with a route,
-//! the support unit `sensitivity.joint_mechanism` read from `assurance/support/compiled_units.toml`, a program
+//! the support unit `structural.z_transport_mechanism_sensitivity` read from `assurance/support/compiled_units.toml`, a program
 //! identity over every declared input and the support gate at execution. Execution calls
 //! `z_transport_mechanism_sensitivity`, the kernel the direct path calls, on the same inputs, so
 //! every number is the direct path's; a kernel refusal is returned unchanged as

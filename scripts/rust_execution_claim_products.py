@@ -52,7 +52,7 @@ _ENTRIES = {
             (_PROGRAMS, None, "publish_component",
              "5bb7227faef2ec11aa1970bf2ea6ac6abed8922eca1c3658ba8e05974d02045c"),
         ),
-        ((_FAMILIES, 'DecisionReliabilityDerivation => PropagationChain, unit "propagation_chain.decision_reliability_derivation";'),),
+        ((_FAMILIES, 'DecisionReliabilityDerivation => PropagationChain;'),),
         "forwarded",
         "Checks the retained draws and claim, then returns their new compiled uncertainty derivation, "
         "which publishes each derived component under its own unit",

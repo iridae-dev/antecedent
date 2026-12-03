@@ -466,12 +466,12 @@ fn multi_source_matches_the_two_row_law() {
 }
 
 #[doc = "antecedent-measurement-group 2206 once"]
-#[doc = "antecedent-measurement-assay capability:composition.bundle composition_bundle.1 cov.composition_bundle.not_applicable.frequentist.none.l95.bundle_reports_the_enumerated_decision.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.bundle_recomputation composition_bundle.1 cov.composition_bundle.not_applicable.frequentist.none.l95.bundle_reports_the_enumerated_decision.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bundle_reports_the_enumerated_decision() {
     score(
-        "composition.bundle",
+        "propagation_chain.bundle_recomputation",
         "composition_bundle.1",
         "bundle_reports_the_enumerated_decision",
         "CompositionBundle",
@@ -1098,12 +1098,12 @@ fn weighted_joint_values() -> Vec<f64> {
 }
 
 #[doc = "antecedent-measurement-group 2286 once"]
-#[doc = "antecedent-measurement-assay capability:distribution.aligned_joint_draws aligned_joint_draws.1 cov.aligned_joint_draws.not_applicable.frequentist.none.l95.weighted_joint_draws_report_the_enumerated_moments.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.aligned_draw_moments aligned_joint_draws.1 cov.aligned_joint_draws.not_applicable.frequentist.none.l95.weighted_joint_draws_report_the_enumerated_moments.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_joint_draws_report_the_enumerated_moments() {
     score(
-        "distribution.aligned_joint_draws",
+        "propagation_chain.aligned_draw_moments",
         "aligned_joint_draws.1",
         "weighted_joint_draws_report_the_enumerated_moments",
         "AlignedJointDraws",
@@ -1114,14 +1114,14 @@ fn weighted_joint_draws_report_the_enumerated_moments() {
 }
 
 #[doc = "antecedent-measurement-group 2287 once"]
-#[doc = "antecedent-measurement-assay capability:distribution.aligned_joint_draws aligned_joint_draws.2 cov.aligned_joint_draws_interval.not_applicable.frequentist.none.l95.functional_posterior_draw_interval_tracks_the_gaussian_quantiles.v2_validation_not_applicable.gaussian_posterior"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.aligned_draw_moments aligned_joint_draws.2 cov.aligned_joint_draws_interval.not_applicable.frequentist.none.l95.functional_posterior_draw_interval_tracks_the_gaussian_quantiles.v2_validation_not_applicable.gaussian_posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn functional_posterior_draw_interval_tracks_the_gaussian_quantiles() {
     let (values, passed) =
         gaussian_tail_errors(DistributionMeaningWire::CausalFunctionalPosterior, 0x3305_0000);
     fixture(
-        "distribution.aligned_joint_draws",
+        "propagation_chain.aligned_draw_moments",
         "aligned_joint_draws.2",
         "functional_posterior_draw_interval_tracks_the_gaussian_quantiles",
         "AlignedJointDrawsInterval",
@@ -1255,12 +1255,12 @@ fn interventional_meaning_values() -> Vec<f64> {
 }
 
 #[doc = "antecedent-measurement-group 2289 once"]
-#[doc = "antecedent-measurement-assay capability:distribution.meanings distribution_meanings.1 cov.distribution_meanings.not_applicable.frequentist.none.l95.interventional_law_answers_its_own_thresholds.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.interventional_probability_above distribution_meanings.1 cov.distribution_meanings.not_applicable.frequentist.none.l95.interventional_law_answers_its_own_thresholds.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn interventional_law_answers_its_own_thresholds() {
     score(
-        "distribution.meanings",
+        "propagation_chain.interventional_probability_above",
         "distribution_meanings.1",
         "interventional_law_answers_its_own_thresholds",
         "DistributionMeanings",
@@ -1271,14 +1271,14 @@ fn interventional_law_answers_its_own_thresholds() {
 }
 
 #[doc = "antecedent-measurement-group 2290 once"]
-#[doc = "antecedent-measurement-assay capability:distribution.meanings distribution_meanings.2 cov.distribution_meanings_interval.not_applicable.frequentist.none.l95.parameter_posterior_draw_interval_tracks_the_gaussian_quantiles.v2_validation_not_applicable.gaussian_posterior"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.interventional_probability_above distribution_meanings.2 cov.distribution_meanings_interval.not_applicable.frequentist.none.l95.parameter_posterior_draw_interval_tracks_the_gaussian_quantiles.v2_validation_not_applicable.gaussian_posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn parameter_posterior_draw_interval_tracks_the_gaussian_quantiles() {
     let (values, passed) =
         gaussian_tail_errors(DistributionMeaningWire::ParameterPosterior, 0x3308_0000);
     fixture(
-        "distribution.meanings",
+        "propagation_chain.interventional_probability_above",
         "distribution_meanings.2",
         "parameter_posterior_draw_interval_tracks_the_gaussian_quantiles",
         "DistributionMeaningsInterval",

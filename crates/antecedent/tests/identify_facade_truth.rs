@@ -109,7 +109,7 @@ fn the_nested_markov_posterior_receipt_reaches_the_reference_maximum() {
         }
     }
     assert!(fitted >= 4, "{fitted} reference tables fitted");
-    antecedent::evidence_unit!("capability", "identify.binary_nested_markov");
+    antecedent::evidence_unit!("capability", "structural.nested_markov_posterior");
 }
 
 /// The independent generating law at `n` (every cell `n/4 P(m|x2) P(y|m)`, an integer at 16 000

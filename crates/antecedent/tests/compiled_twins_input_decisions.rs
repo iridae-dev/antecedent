@@ -642,7 +642,7 @@ fn compiled_evidence_obligations_equal_identification_failure_obligations() {
     );
 }
 
-// ---- a finite decision problem (design.evsi) ----------------------------------------------
+// ---- a finite decision problem (propagation_chain.finite_action_decision) ----------------------------------------------
 
 /// `U(a, theta) = a * theta`.
 struct Linear;
@@ -667,7 +667,7 @@ fn compiled_finite_action_decision_equals_evaluate_decision() {
     let ctx = ctx();
     let direct = evaluate_decision(&problem(), &[-1.0, 3.0]).unwrap();
     let program = compile_finite_action_decision(problem(), vec![-1.0, 3.0], &ctx).unwrap();
-    routed("FiniteActionDecision", "design.evsi", program.lowered().route(), &program.plan_view());
+    routed("FiniteActionDecision", "propagation_chain.finite_action_decision", program.lowered().route(), &program.plan_view());
     let compiled = program.execute(&ctx).unwrap();
     assert_eq!(compiled, direct);
     same(&compiled, &direct);

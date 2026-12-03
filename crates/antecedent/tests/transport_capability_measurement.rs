@@ -477,7 +477,7 @@ fn row_estimator(
 }
 
 #[doc = "antecedent-measurement-group 2183 once"]
-#[doc = "antecedent-measurement-assay capability:transport.shared_scenario_covariance shared_scenario_covariance.1 cov.shared_scenario_covariance.not_applicable.frequentist.none.l95.shared_scenario_covariance_matches_the_multinomial.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.shared_scenario_covariance shared_scenario_covariance.1 cov.shared_scenario_covariance.not_applicable.frequentist.none.l95.shared_scenario_covariance_matches_the_multinomial.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn shared_scenario_covariance_matches_the_multinomial() {
@@ -508,7 +508,7 @@ fn shared_scenario_covariance_matches_the_multinomial() {
         (0.0, 0.0),
     ];
     score_exact(
-        "transport.shared_scenario_covariance",
+        "structural.shared_scenario_covariance",
         "shared_scenario_covariance.1",
         "shared_scenario_covariance_matches_the_multinomial",
         "shared_scenario_covariance",
@@ -581,7 +581,7 @@ fn score_published_covariance(test: &'static str, record: &str, out: &ScenarioCo
         (TABLE.into_iter().map(score_b).sum::<f64>() / TABLE.len() as f64, 1e-12),
     ];
     score_exact(
-        "transport.shared_scenario_covariance",
+        "structural.shared_scenario_covariance",
         "shared_scenario_covariance.1",
         test,
         "shared_scenario_covariance",
@@ -594,7 +594,7 @@ fn score_published_covariance(test: &'static str, record: &str, out: &ScenarioCo
 }
 
 #[doc = "antecedent-measurement-group 2495 once"]
-#[doc = "antecedent-measurement-assay capability:transport.shared_scenario_covariance shared_scenario_covariance.1 cov.shared_scenario_covariance.not_applicable.frequentist.none.l95.compiled_scenario_covariance_matches_the_multinomial.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.shared_scenario_covariance shared_scenario_covariance.1 cov.shared_scenario_covariance.not_applicable.frequentist.none.l95.compiled_scenario_covariance_matches_the_multinomial.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn compiled_scenario_covariance_matches_the_multinomial() {
@@ -610,7 +610,7 @@ fn compiled_scenario_covariance_matches_the_multinomial() {
 }
 
 #[doc = "antecedent-measurement-group 2496 once"]
-#[doc = "antecedent-measurement-assay capability:transport.shared_scenario_covariance shared_scenario_covariance.1 cov.shared_scenario_covariance.not_applicable.frequentist.none.l95.declared_scenario_covariance_matches_the_multinomial.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.shared_scenario_covariance shared_scenario_covariance.1 cov.shared_scenario_covariance.not_applicable.frequentist.none.l95.declared_scenario_covariance_matches_the_multinomial.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn declared_scenario_covariance_matches_the_multinomial() {
@@ -1796,11 +1796,11 @@ fn class_interval(rep: u64) -> Option<Covered> {
 }
 
 #[doc = "antecedent-measurement-group 2278 once"]
-#[doc = "antecedent-measurement-assay capability:transport.cpdag_class_envelope transport.cpdag_class_envelope.candidate_contrast_interval cov.discovered_transport.cpdag.frequentist.percentile_bootstrap.l95.compelled_class_contrast_interval_covers_the_target.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.discovered_static_transport_estimate transport.discovered_static_estimate.contrast_interval cov.discovered_transport.cpdag.frequentist.percentile_bootstrap.l95.compelled_class_contrast_interval_covers_the_target.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn compelled_class_contrast_interval_covers_the_target() {
-    let unit = "transport.cpdag_class_envelope";
+    let unit = "design_based.discovered_static_transport_estimate";
     let construction = Construction {
         query: "DiscoveredTransport".into(),
         graph_class: "Cpdag".into(),
@@ -1820,7 +1820,7 @@ fn compelled_class_contrast_interval_covers_the_target() {
     let runs = map_replicates(n_sim(), class_interval);
     score_coverage(
         unit,
-        "transport.cpdag_class_envelope.candidate_contrast_interval",
+        "transport.discovered_static_estimate.contrast_interval",
         "compelled_class_contrast_interval_covers_the_target",
         "compelled_collider_class_selection_on_z",
         PERCENTILE,

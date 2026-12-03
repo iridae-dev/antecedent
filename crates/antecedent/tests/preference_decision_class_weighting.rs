@@ -250,7 +250,7 @@ fn path_members(compiled: &CompiledPreferenceDecision) -> Vec<&pd::CompiledStruc
 
 #[test]
 fn a_uniform_prior_reads_class_members_as_probabilities() {
-    antecedent::evidence_unit!("capability", "preference_decision.exact");
+    antecedent::evidence_unit!("capability", "propagation_chain.preference_attached_decision");
     on_large_stack(uniform_body);
 }
 
@@ -314,7 +314,7 @@ fn uniform_body() {
 
 #[test]
 fn keyed_masses_are_read_by_member_fingerprint() {
-    antecedent::evidence_unit!("capability", "preference_decision.exact");
+    antecedent::evidence_unit!("capability", "propagation_chain.preference_attached_decision");
     on_large_stack(keyed_body);
 }
 
@@ -390,7 +390,7 @@ fn keyed_body() {
 
 #[test]
 fn a_pag_class_keeps_its_unidentified_member_mass() {
-    antecedent::evidence_unit!("capability", "preference_decision.exact");
+    antecedent::evidence_unit!("capability", "propagation_chain.preference_attached_decision");
     on_large_stack(pag_body);
 }
 
@@ -486,7 +486,7 @@ fn sampled_mass_bounds_body() {
 
 #[test]
 fn clopper_pearson_bounds_match_their_closed_forms() {
-    antecedent::evidence_unit!("capability", "preference_decision.exact");
+    antecedent::evidence_unit!("capability", "propagation_chain.preference_attached_decision");
     on_large_stack(sampled_mass_bounds_body);
     for n in [1_u64, 7, 40, 500] {
         let nf = n as f64;

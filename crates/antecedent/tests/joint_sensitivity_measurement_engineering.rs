@@ -176,7 +176,7 @@ fn box_spec(fraction: f64) -> JointDeviationSpec {
 /// zero box.
 #[test]
 fn the_calibration_truths_are_the_extremal_vertex_of_the_true_law() {
-    antecedent::evidence_unit!("capability", "sensitivity.joint_mechanism");
+    antecedent::evidence_unit!("capability", "structural.joint_z_transport_mechanism_sensitivity");
     let ctx = ExecutionContext::for_tests(1);
     let law = ExactDiscreteLaw::try_new(
         "source",

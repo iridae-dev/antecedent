@@ -407,12 +407,12 @@ fn outcome(levels: &[(String, f64)]) -> f64 {
 }
 
 #[doc = "antecedent-measurement-group 2040 once"]
-#[doc = "antecedent-measurement-assay capability:observation_query.finite_law_conditioning observation_query.finite_law_conditioning.exact.1 cov.observation_conditioning.not_applicable.frequentist.none.l95.confounded_pair_matches_the_hand_enumeration.v2_validation_not_applicable.hand_enumeration"]
+#[doc = "antecedent-measurement-assay capability:structural.declared_observation observation_query.finite_law_conditioning.exact.1 cov.observation_conditioning.not_applicable.frequentist.none.l95.confounded_pair_matches_the_hand_enumeration.v2_validation_not_applicable.hand_enumeration"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn confounded_pair_matches_the_hand_enumeration() {
     score(
-        "observation_query.finite_law_conditioning",
+        "structural.declared_observation",
         "observation_query.finite_law_conditioning.exact.1",
         "ObservationConditioning",
         "confounded_pair_matches_the_hand_enumeration",

@@ -29,7 +29,7 @@ use common::measurement::{Construction, CoverageTally, RecordKey, ScopeFacts, ma
 const LEVEL: f64 = 0.95;
 
 #[doc = "antecedent-measurement-group 2023 once"]
-#[doc = "antecedent-measurement-assay capability:counterfactual.transport_general counterfactual.transport_general.point.1 cov.counterfactual_transport.not_applicable.frequentist.none.l95.front_door_district_matches_the_fixture.v2_validation_not_applicable.enumerated"]
+#[doc = "antecedent-measurement-assay capability:design_based.counterfactual_transport_evaluation counterfactual.transport_general.point.1 cov.counterfactual_transport.not_applicable.frequentist.none.l95.front_door_district_matches_the_fixture.v2_validation_not_applicable.enumerated"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn front_door_district_matches_the_fixture() {
@@ -61,7 +61,7 @@ fn front_door_district_matches_the_fixture() {
         }
     };
     let test = "front_door_district_matches_the_fixture";
-    let unit = "counterfactual.transport_general";
+    let unit = "design_based.counterfactual_transport_evaluation";
     let mut tally = CoverageTally::for_record(
         RecordKey { test, dgp: "front_door_latent_district", interval: "none" },
         LEVEL,

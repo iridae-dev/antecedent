@@ -21,10 +21,11 @@
 //!
 //! # Release support
 //!
-//! Every route gates on the unit its program cell is bound to in `assurance/support/compiled_units.toml`,
-//! the capability record that owns the joint-panel module and its earned evidence,
-//! `joint_response.interval_readings` in `assurance/support/capability_records.toml`; its unit id in
-//! `antecedent-io-core/data/unit_support_status.json` is the same string. The record output
+//! Every route gates on its own unit, `joint_panel.<route>` (for example
+//! `joint_panel.joint_panel_response`), derived from the route and its family and bound to the
+//! route in `assurance/support/compiled_units.toml`; the unit's record in
+//! `assurance/support/capability_records.toml` and its status in
+//! `antecedent-io-core/data/unit_support_status.json` carry the same id. The record output
 //! that covers each route:
 //!
 //! - `JointPanelResponse`, `JointPanelTimeVarying`, `JointPanelImputation`:

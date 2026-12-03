@@ -352,7 +352,7 @@ pub fn selected_value_calibration(
 ) -> CalibrationSlotWire {
     selected_value_basis(coordinate, level).map_or_else(
         || CalibrationSlotWire::not_measured(BASIS_MISSING),
-        |basis| capability_interval_slot("joint_response.interval_readings", &basis),
+        |basis| capability_interval_slot("joint_panel.joint_panel_program_selection", &basis),
     )
 }
 

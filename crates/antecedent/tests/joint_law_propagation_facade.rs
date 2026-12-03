@@ -231,7 +231,7 @@ fn single_coordinate(meaning: DistributionMeaningWire, draws: &[f64]) -> Distrib
 /// `E[X] = 1/2`, `E[Y] = 1`, `Cov(X, Y) = 1/2`, `E[XY] = 1` and `P(Y > 1) = 1/2`.
 #[test]
 fn published_aligned_draw_moments_equal_the_enumerated_law() {
-    antecedent::evidence_unit!("capability", "distribution.aligned_joint_draws");
+    antecedent::evidence_unit!("capability", "propagation_chain.aligned_draw_moments");
     let law = artifact("enumerated", DrawAlignment::Joint, &[0.0, 1.0], &[0.0, 2.0]);
     let moments = antecedent::analysis::joint_law_propagation::published_aligned_draw_moments(
         &law,
@@ -248,7 +248,7 @@ fn published_aligned_draw_moments_equal_the_enumerated_law() {
 /// tails 1/4 and 3/4 of the sorted draws `0..4`, which sit at positions 1 and 3: `[1, 3]`.
 #[test]
 fn published_causal_functional_posterior_interval_is_the_hand_type_7_quantiles() {
-    antecedent::evidence_unit!("capability", "distribution.aligned_joint_draws");
+    antecedent::evidence_unit!("capability", "propagation_chain.aligned_draw_moments");
     let posterior = single_coordinate(
         DistributionMeaningWire::CausalFunctionalPosterior,
         &[3.0, 1.0, 4.0, 0.0, 2.0],
@@ -271,7 +271,7 @@ fn published_meanings_answer_their_hand_thresholds_and_intervals() {
     use antecedent::analysis::joint_law_propagation::{
         published_interventional_probability_above, published_posterior_interval,
     };
-    antecedent::evidence_unit!("capability", "distribution.meanings");
+    antecedent::evidence_unit!("capability", "propagation_chain.interventional_probability_above");
     let law = artifact("enumerated", DrawAlignment::Joint, &[0.0, 1.0], &[0.0, 2.0]);
     for (column, threshold, want) in [(1, 1.0, 0.5), (0, 0.5, 0.5), (0, 1.0, 0.0), (0, -1.0, 1.0)] {
         let got =

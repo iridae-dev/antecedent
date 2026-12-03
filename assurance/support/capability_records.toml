@@ -24649,7 +24649,7 @@ id = "design_based.discovered_static_transport_estimate"
 capability = "design_based.discovered_static_transport_estimate"
 evidence_family = "Checked Rust request and independent reference construction."
 provider = "antecedent.analysis.discovered_transport_estimate.estimate_discovered_transport"
-inference_claim = "point_only"
+inference_claim = "interval"
 owners = ["antecedent"]
 identity_inputs = ["retained Rust request, inputs and exact product"]
 wire_changes = ["The live publication gate preserves the numeric and wire contract."]
@@ -24681,6 +24681,23 @@ nominal_level = "not_applicable"
 boundary = "Point answer of a class identified in every member; the class is given by a d-separation oracle, not discovered from the rows."
 acceptance_threshold = "Each level within 0.01 and the contrast within 0.012 of the enumerated truth, five standard errors at 200000 rows per population."
 truth_grid_allocation = "One dataset per population at one size."
+
+[[record.inference_outputs]]
+id = "transport.discovered_static_estimate.contrast_interval"
+fields = ["TransportAnswer.interval", "ContrastInterval.low", "ContrastInterval.high"]
+method = "Shared iid source/target row percentile bootstrap of the empirical-table plug-in contrast; the structural derivation cache is rebound to every resampled empirical law."
+owner = "antecedent"
+operation_or_object = "estimate_discovered_transport"
+public_producers = ["antecedent.analysis.discovered_transport_estimate.estimate_discovered_transport"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent/src/analysis/discovered_transport_estimate.rs"
+truth_design = "Conditional on the class: x -> y <- z <- {c, d}, every edge compelled, recovered by PC under a d-separation oracle; selection on z; 4000 rows per population and 200 shared-row bootstrap draws; truth is the target contrast enumerated from the target structural model."
+truth_fixtures = ["crates/antecedent/tests/transport_capability_measurement.rs::compelled_class_contrast_interval_covers_the_target"]
+nominal_level = "0.95"
+boundary = "Complete enumerated class, every retained member identified and estimable, unanimous point; the interval is conditional on the discovered class."
+acceptance_threshold = "Conditional on the oracle-recovered class, the harness coverage band around nominal 0.95; a refusal, a non-point answer or a withheld interval counts as a miss."
+truth_grid_allocation = "One grid point: 4000 rows per population, 200 bootstrap draws."
 
 [[record]]
 id = "temporal.discovered_temporal_transport_estimate"

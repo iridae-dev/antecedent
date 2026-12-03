@@ -189,10 +189,10 @@ fn rates(se: f64, sp: f64, se_var: f64, sp_var: f64) -> BinaryErrorRates {
 #[doc = "antecedent-measurement-group 1988 grid"]
 #[doc = "antecedent-measurement-assay capability:propagation_chain.binary_misclassification measurement.binary_misclassification.point.1 cov.binary_prevalence.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.binary"]
 #[doc = "antecedent-measurement-assay capability:propagation_chain.probabilistic_categorical_measurement measurement.probabilistic_categorical.point.1 cov.categorical_proportion.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.categorical"]
-#[doc = "antecedent-measurement-assay capability:measurement.exposure_misclassification measurement.exposure_misclassification.point.1 cov.exposure_log_odds.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.exposure"]
-#[doc = "antecedent-measurement-assay capability:measurement.soft_exposure measurement.soft_exposure.point.1 cov.soft_exposure.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.soft"]
-#[doc = "antecedent-measurement-assay capability:measurement.detection_dependent_prevalence measurement.detection_dependent_prevalence.point.1 cov.detection_prevalence.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.detection"]
-#[doc = "antecedent-measurement-assay capability:measurement.repeat_codings_latent_class measurement.repeat_codings_latent_class.point.1 cov.latent_coding.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.latent_class"]
+#[doc = "antecedent-measurement-assay capability:associational.exposure_misclassification_correction measurement.exposure_misclassification.point.1 cov.exposure_log_odds.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.exposure"]
+#[doc = "antecedent-measurement-assay capability:associational.soft_exposure_correction measurement.soft_exposure.point.1 cov.soft_exposure.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.soft"]
+#[doc = "antecedent-measurement-assay capability:associational.detection_dependent_prevalence_correction measurement.detection_dependent_prevalence.point.1 cov.detection_prevalence.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.detection"]
+#[doc = "antecedent-measurement-assay capability:associational.repeat_codings_latent_class measurement.repeat_codings_latent_class.point.1 cov.latent_coding.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.latent_class"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_point_matches_the_fixture() {
@@ -313,7 +313,7 @@ fn measurement_point_matches_the_fixture() {
     }
     score_components(
         "exposure",
-        "measurement.exposure_misclassification",
+        "associational.exposure_misclassification_correction",
         "measurement.exposure_misclassification.point.1",
         "exposure_oracle_cases",
         "ExposureLogOdds",
@@ -384,7 +384,7 @@ fn measurement_point_matches_the_fixture() {
     truth.push((hc0, abs_tol(hc0, 1e-9)));
     score_components(
         "soft",
-        "measurement.soft_exposure",
+        "associational.soft_exposure_correction",
         "measurement.soft_exposure.point.1",
         "soft_exposure_oracle",
         "SoftExposure",
@@ -436,7 +436,7 @@ fn measurement_point_matches_the_fixture() {
     };
     score_components(
         "detection",
-        "measurement.detection_dependent_prevalence",
+        "associational.detection_dependent_prevalence_correction",
         "measurement.detection_dependent_prevalence.point.1",
         "logistic_detection_oracle",
         "DetectionPrevalence",
@@ -472,7 +472,7 @@ fn measurement_point_matches_the_fixture() {
     }
     score_components(
         "latent_class",
-        "measurement.repeat_codings_latent_class",
+        "associational.repeat_codings_latent_class",
         "measurement.repeat_codings_latent_class.point.1",
         "latent_class_oracle",
         "LatentCoding",

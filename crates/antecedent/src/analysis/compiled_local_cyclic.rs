@@ -3,7 +3,7 @@
 //! [`compile_local_cyclic`] binds each mechanism's declared [`BatchCallback`] (it must provide
 //! [`BatchCallback::value_and_derivatives`]) into a `LocalCyclicModel` through
 //! `CallbackCyclicMechanism`, lowers the run to a program of its own (program family
-//! `LocalCyclicCallback`, support unit `cyclic.general_systems`) under
+//! `LocalCyclicCallback`, support unit `cyclic.local_cyclic_callback`) under
 //! [`ProgramIdentityScope::RuntimeCallbackDeclarationOnly`](crate::planner::lowered::ProgramIdentityScope):
 //! the identity commits to every callback's declaration (name, input labels, output, pinned
 //! dependencies, implementation identity), never to its code. The run is gated on the unit and

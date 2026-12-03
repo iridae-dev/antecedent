@@ -45,11 +45,11 @@ fn p_one(point: &antecedent_expr::ExactDistribution) -> f64 {
 }
 
 #[doc = "antecedent-measurement-group 2107 once"]
-#[doc = "antecedent-measurement-assay capability:recovery.binary_observation recovery.binary_observation.values.1 cov.observation_recovery.not_applicable.frequentist.none.l95.recovery_matches_the_enumerated_law.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.observation_recovery_estimate recovery.binary_observation.values.1 cov.observation_recovery.not_applicable.frequentist.none.l95.recovery_matches_the_enumerated_law.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn recovery_matches_the_enumerated_law() {
-    let unit = "recovery.binary_observation";
+    let unit = "design_based.observation_recovery_estimate";
     let mut tally = CoverageTally::for_record(
         RecordKey {
             test: "recovery_matches_the_enumerated_law",

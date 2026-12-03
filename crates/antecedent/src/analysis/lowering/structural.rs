@@ -630,13 +630,13 @@ crate::support::statement! {
         as a plug-in estimate with its standard error; or, for an unseen-mass envelope request, a \
         structural range over a finite family of fillings. Graph: Static finite-discrete acyclic \
         semi-Markovian ADMG over at most 8 observed variables with at most 4 declared levels \
-        each; the selection diagram and bounds of counterfactual.transport_general. Continuous, \
+        each; the selection diagram and bounds of design_based.counterfactual_transport_identification. Continuous, \
         cyclic, temporal and selected-sample designs are separate rows. Scope: One target \
-        population and up to 4 source populations as in counterfactual.transport_general; sampled \
+        population and up to 4 source populations as in design_based.counterfactual_transport_identification; sampled \
         evidence per population and regime. Tables are independent samples unless the declaration \
         says they share units; shared units are modelled only for tables that are the same \
         observations. An undeclared relation is refused. Plug-in estimation of an identified \
-        functional. The stored identification of counterfactual.transport_general expresses the \
+        functional. The stored identification of design_based.counterfactual_transport_identification expresses the \
         target probability as a continuous function (sums of products and ratios of conditional \
         probabilities read from the regime laws) of the finite regime laws wherever every \
         conditioning event it divides by has positive mass. This route evaluates that stored \
@@ -1127,7 +1127,7 @@ crate::support::statement! {
         in blocks of consecutive times. A simulation draws from the fitted mechanisms under an \
         intervention program (a hard set, a shift, an assignment or a transform compiled as an \
         overlay) and reports the fitted model's value. Its uncertainty over the mechanisms is \
-        read from refits exactly as for the attribution record gcm.attribute.mechanism_refit: a \
+        read from refits exactly as for the attribution record structural.fitted_model_attribution: a \
         row bootstrap (standard error of the paired mean difference, the quantity the point is) \
         or Exp(1) row or block weights whose draws are referred to the Student-t reference of a \
         mean of the weighted units. Every refit simulates on the query's own seed, so the Monte \
@@ -1509,11 +1509,11 @@ crate::support::statement! {
         Estimand: psi(delta0), the target active-minus-control mean outcome contrast at any fixed \
         true deviation delta0 inside the declared box; the interval [q_{a/2}(L*), q_{1-a/2}(U*)] \
         with a one-sided (at least nominal) coverage target. Graph: As record \
-        sensitivity.joint_mechanism: single-source selection ADMG whose bounded z-transport \
+        structural.joint_z_transport_mechanism_sensitivity: single-source selection ADMG whose bounded z-transport \
         derivation is the registered surrogate formula (one outcome, one binary treatment, one \
         shared parent W, one cited source regime). Scope: As the range record, plus iid row \
         sampling of the cited source do(z) count table; the true deviation delta0 is fixed inside \
-        the declared box. One conservative composition over record sensitivity.joint_mechanism: \
+        the declared box. One conservative composition over record structural.joint_z_transport_mechanism_sensitivity: \
         [q_{a/2}(L*_b), q_{1-a/2}(U*_b)] over iid row-bootstrap replicates of the cited count \
         table, each evaluated by the exact joint range. For any fixed true deviation delta0 in \
         the box L*_b <= psi*_b(delta0) <= U*_b, so the interval contains the pointwise percentile \
@@ -1604,7 +1604,7 @@ crate::support::statement! {
     operation: crate::planner::PlanRoute::AdmgConditionalBayesian,
     states: "Can a Dirichlet posterior mean of the supplied finite laws be pushed through the \
         conditional ADMG identifier? Estimand: conditional transport of the Dirichlet posterior \
-        means. Graph: The selection diagram of transport.admg_conditional. No TemporalAdmg. \
+        means. Graph: The selection diagram of design_based.admg_conditional_transport_identification. No TemporalAdmg. \
         Scope: The source experiments and target observational joint that record already binds. \
         Dirichlet posterior means of the supplied finite laws on the existing selection diagram, \
         pushed through the conditional transport identifier. A tiny concentration stays at the \
@@ -1806,7 +1806,7 @@ crate::support::statement! {
         latent-SCM oracle) narrows its conformance coverage, not what the path admits; no random \
         ADMG in the scenario tests reached not_certified, which is a defensive status for this \
         route. A set may instead ask the conditional question P*(y | do(x), w) of the ADMG \
-        conditional transport row (transport.admg_conditional), promoted into the envelope after \
+        conditional transport row (structural.admg_conditional_transport), promoted into the envelope after \
         that standalone row passed: every scenario is then decided by the bounded ADMG \
         conditional route with that route's scope inherited unchanged (at most 6 observed \
         variables, 0-3 treatments, 1-3 conditioned variables, refused for the whole set as \

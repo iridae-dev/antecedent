@@ -236,7 +236,7 @@ fn compiled_ranking_of_two_gaussian_candidates_matches_the_exact_probability() {
 
 #[test]
 fn sampled_decision_route_recovers_the_autocorrelation_time_of_an_ar1_stream() {
-    antecedent::evidence_unit!("capability", "decision_reliability.sampled_decision");
+    antecedent::evidence_unit!("capability", "propagation_chain.decision_reliability_assessment");
     // AR(1), phi = 0.9: ESS = n (1 - phi) / (1 + phi) = n / 19; the variance of the mean is
     // sigma^2 (1 + phi) / ((1 - phi) n) with sigma^2 = 1 / (1 - phi^2).
     let (phi, n) = (0.9_f64, 200_000);

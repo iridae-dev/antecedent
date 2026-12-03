@@ -471,7 +471,7 @@ fn cheapest_joint_study_addresses_the_obligation() {
 }
 
 #[doc = "antecedent-measurement-group 2209 once"]
-#[doc = "antecedent-measurement-assay capability:design.identification_repair identification_repair.1 cov.identification_repair.not_applicable.frequentist.none.l95.joint_confounder_study_ranks_first.v2_validation_not_applicable.cost"]
+#[doc = "antecedent-measurement-assay capability:planning.identification_repair identification_repair.1 cov.identification_repair.not_applicable.frequentist.none.l95.joint_confounder_study_ranks_first.v2_validation_not_applicable.cost"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn joint_confounder_study_ranks_first() {
@@ -481,7 +481,7 @@ fn joint_confounder_study_ranks_first() {
     score(
         "joint_confounder_study_ranks_first",
         "cost",
-        "design.identification_repair",
+        "planning.identification_repair",
         "identification_repair.1",
         "two_confounders",
         "IdentificationRepair",
@@ -707,7 +707,7 @@ fn evsi_belief_study() -> Study {
 }
 
 #[doc = "antecedent-measurement-group 2212 once"]
-#[doc = "antecedent-measurement-assay capability:design.evsi evsi.1 cov.evsi.not_applicable.frequentist.none.l95.gaussian_evsi_matches_the_linear_loss.v2_validation_not_applicable.closed_form"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.evsi_attached_decision evsi.1 cov.evsi.not_applicable.frequentist.none.l95.gaussian_evsi_matches_the_linear_loss.v2_validation_not_applicable.closed_form"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn gaussian_evsi_matches_the_linear_loss() {
@@ -717,7 +717,7 @@ fn gaussian_evsi_matches_the_linear_loss() {
     //
     // The request runs through the unit's compiled route: `Study::compile_evsi_program` over a
     // Bayesian study (the state belief it compiles against) and the program's `execute`, which
-    // gates `design.evsi` before the engine scores the declared prior.
+    // gates `propagation_chain.evsi_attached_decision` before the engine scores the declared prior.
     let truth = [
         (EVSI_GAUSSIAN, 1e-7),
         (EVPI_GAUSSIAN, 1e-7),
@@ -728,7 +728,7 @@ fn gaussian_evsi_matches_the_linear_loss() {
     score(
         "gaussian_evsi_matches_the_linear_loss",
         "closed_form",
-        "design.evsi",
+        "propagation_chain.evsi_attached_decision",
         "evsi.1",
         "normal_linear_loss",
         "Evsi",
@@ -1273,7 +1273,7 @@ impl antecedent_design::Utility<f64, f64> for ProportionalUtility {
 }
 
 #[doc = "antecedent-measurement-group 2499 once"]
-#[doc = "antecedent-measurement-assay capability:design.evsi finite_action_decision.1 cov.finite_action_decision.not_applicable.frequentist.none.l95.finite_action_decision_matches_the_hand_expected_utilities.v2_validation_not_applicable.closed_form"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.finite_action_decision finite_action_decision.1 cov.finite_action_decision.not_applicable.frequentist.none.l95.finite_action_decision_matches_the_hand_expected_utilities.v2_validation_not_applicable.closed_form"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn finite_action_decision_matches_the_hand_expected_utilities() {
@@ -1283,7 +1283,7 @@ fn finite_action_decision_matches_the_hand_expected_utilities() {
     score(
         "finite_action_decision_matches_the_hand_expected_utilities",
         "closed_form",
-        "design.evsi",
+        "propagation_chain.finite_action_decision",
         "finite_action_decision.1",
         "two_state_draws_linear_utility",
         "FiniteActionDecision",

@@ -5,9 +5,9 @@
 //! program's label and the operation's canonical encoding, so two operations, or one operation
 //! on two studies, have different identities while the study's own program is unchanged. Edge
 //! strengths and the do-contrast lower to the attribution family (`FittedModelAttribution`,
-//! unit `gcm.attribute.mechanism_refit`); the do-samplers, the evaluation and the nested
+//! unit `structural.fitted_model_attribution`); the do-samplers, the evaluation and the nested
 //! counterfactual to the simulation family (`FittedModelSimulation`, unit
-//! `gcm.simulate.mechanism_refit`).
+//! `structural.fitted_model_simulation`).
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 

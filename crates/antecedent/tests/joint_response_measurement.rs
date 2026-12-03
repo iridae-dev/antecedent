@@ -122,7 +122,7 @@ fn bind_basis(tally: &mut CoverageTally, basis: &CalibrationBasis) {
             functional: basis.functional.to_string(),
             identification: basis.identification.to_string(),
             reported_level: basis.level,
-            unit: Some("capability\tjoint_response.interval_readings".into()),
+            unit: Some("capability\tjoint_panel.joint_design".into()),
         },
         ScopeFacts {
             row_count: basis.row_count,
@@ -379,8 +379,8 @@ fn switchback_data(recipe: &mut JointDesignRecipe, rng: &mut CausalRng) -> Optio
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 1388 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_switchback_contrast_l95.v2_validation_not_applicable"]
-#[doc = "antecedent-measurement-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.frequentist.normal_approximation.l95.joint_response_switchback_contrast_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_switchback_contrast_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.frequentist.normal_approximation.l95.joint_response_switchback_contrast_l95.v2_validation_not_applicable"]
 fn joint_response_switchback_contrast_l95() {
     native_cell(
         "joint_response_switchback_contrast_l95",
@@ -460,8 +460,8 @@ fn structural_iv_data(recipe: &mut JointDesignRecipe, rng: &mut CausalRng) -> Op
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 1389 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_structural_iv_contrast_l95.v2_validation_not_applicable"]
-#[doc = "antecedent-measurement-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.frequentist.normal_approximation.l95.joint_response_structural_iv_contrast_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_structural_iv_contrast_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.frequentist.normal_approximation.l95.joint_response_structural_iv_contrast_l95.v2_validation_not_applicable"]
 fn joint_response_structural_iv_contrast_l95() {
     native_cell(
         "joint_response_structural_iv_contrast_l95",
@@ -540,8 +540,8 @@ fn cohort_did_data(recipe: &mut JointDesignRecipe, rng: &mut CausalRng) -> Optio
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 1390 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_cohort_did_contrast_l95.v2_validation_not_applicable"]
-#[doc = "antecedent-measurement-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.frequentist.normal_approximation.l95.joint_response_cohort_did_contrast_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_cohort_did_contrast_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.frequentist.normal_approximation.l95.joint_response_cohort_did_contrast_l95.v2_validation_not_applicable"]
 fn joint_response_cohort_did_contrast_l95() {
     native_cell(
         "joint_response_cohort_did_contrast_l95",
@@ -636,8 +636,8 @@ fn synthetic_rollout_data(recipe: &mut JointDesignRecipe, rng: &mut CausalRng) -
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 1391 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_synthetic_rollout_contrast_l95.v2_validation_not_applicable"]
-#[doc = "antecedent-measurement-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.frequentist.conformal_projection.l95.joint_response_synthetic_rollout_contrast_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_synthetic_rollout_contrast_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.frequentist.conformal_projection.l95.joint_response_synthetic_rollout_contrast_l95.v2_validation_not_applicable"]
 fn joint_response_synthetic_rollout_contrast_l95() {
     native_cell(
         "joint_response_synthetic_rollout_contrast_l95",
@@ -760,8 +760,8 @@ fn continuous_longitudinal_data(
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 1392 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_continuous_longitudinal_contrast_l95.v2_validation_not_applicable"]
-#[doc = "antecedent-measurement-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.frequentist.bootstrap_covariance_normal.l95.joint_response_continuous_longitudinal_contrast_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_continuous_longitudinal_contrast_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.frequentist.bootstrap_covariance_normal.l95.joint_response_continuous_longitudinal_contrast_l95.v2_validation_not_applicable"]
 fn joint_response_continuous_longitudinal_contrast_l95() {
     native_cell(
         "joint_response_continuous_longitudinal_contrast_l95",
@@ -842,8 +842,8 @@ fn weighted_geo_data(recipe: &mut JointDesignRecipe, rng: &mut CausalRng) -> Opt
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 1393 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_weighted_geo_contrast_l95.v2_validation_not_applicable"]
-#[doc = "antecedent-measurement-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.frequentist.satterthwaite_t.l95.joint_response_weighted_geo_contrast_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_weighted_geo_contrast_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.frequentist.satterthwaite_t.l95.joint_response_weighted_geo_contrast_l95.v2_validation_not_applicable"]
 fn joint_response_weighted_geo_contrast_l95() {
     native_cell(
         "joint_response_weighted_geo_contrast_l95",
@@ -907,8 +907,8 @@ fn factorial_data(recipe: &mut JointDesignRecipe, rng: &mut CausalRng) -> Option
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 1394 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_factorial_contrast_l95.v2_validation_not_applicable"]
-#[doc = "antecedent-measurement-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.frequentist.satterthwaite_t.l95.joint_response_factorial_contrast_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_factorial_contrast_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.frequentist.satterthwaite_t.l95.joint_response_factorial_contrast_l95.v2_validation_not_applicable"]
 fn joint_response_factorial_contrast_l95() {
     native_cell(
         "joint_response_factorial_contrast_l95",
@@ -983,8 +983,8 @@ fn finite_longitudinal_data(recipe: &mut JointDesignRecipe, rng: &mut CausalRng)
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 1395 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_finite_longitudinal_contrast_l95.v2_validation_not_applicable"]
-#[doc = "antecedent-measurement-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.frequentist.normal_approximation.l95.joint_response_finite_longitudinal_contrast_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_finite_longitudinal_contrast_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.frequentist.normal_approximation.l95.joint_response_finite_longitudinal_contrast_l95.v2_validation_not_applicable"]
 fn joint_response_finite_longitudinal_contrast_l95() {
     native_cell(
         "joint_response_finite_longitudinal_contrast_l95",
@@ -1044,8 +1044,8 @@ fn local_complier_data(recipe: &mut JointDesignRecipe, rng: &mut CausalRng) -> O
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 1396 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_local_complier_effect_l95.v2_validation_not_applicable"]
-#[doc = "antecedent-measurement-assay capability:joint_response.interval_readings joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.frequentist.wald_ratio.l95.joint_response_local_complier_effect_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.bayesian.equal_tailed_posterior.l95.joint_response_local_complier_effect_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.native_contrast cov.joint_response.not_applicable.frequentist.wald_ratio.l95.joint_response_local_complier_effect_l95.v2_validation_not_applicable"]
 fn joint_response_local_complier_effect_l95() {
     native_cell(
         "joint_response_local_complier_effect_l95",
@@ -1165,7 +1165,7 @@ fn randomized_selection_cell(test: &'static str, signal: f64) {
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 1397 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_response.interval_readings joint_response.interval_readings.selected_value cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_exact_ties_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.selected_value cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_exact_ties_l95.v2_validation_not_applicable"]
 fn joint_response_randomized_selection_exact_ties_l95() {
     randomized_selection_cell("joint_response_randomized_selection_exact_ties_l95", 0.0);
 }
@@ -1174,7 +1174,7 @@ fn joint_response_randomized_selection_exact_ties_l95() {
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 1398 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_response.interval_readings joint_response.interval_readings.selected_value cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_near_ties_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.selected_value cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_near_ties_l95.v2_validation_not_applicable"]
 fn joint_response_randomized_selection_near_ties_l95() {
     randomized_selection_cell("joint_response_randomized_selection_near_ties_l95", 0.02);
 }
@@ -1183,7 +1183,7 @@ fn joint_response_randomized_selection_near_ties_l95() {
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 1399 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_response.interval_readings joint_response.interval_readings.selected_value cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_separated_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.selected_value cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_randomized_selection_separated_l95.v2_validation_not_applicable"]
 fn joint_response_randomized_selection_separated_l95() {
     randomized_selection_cell("joint_response_randomized_selection_separated_l95", 0.2);
 }
@@ -1249,7 +1249,7 @@ fn structural_selection_data(seed: u64, n: usize) -> InstrumentedSelectionReques
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 1400 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_response.interval_readings joint_response.interval_readings.selected_value cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_structural_selection_weak_separation_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.selected_value cov.joint_response.not_applicable.frequentist.heldout_normal_approximation.l95.joint_response_structural_selection_weak_separation_l95.v2_validation_not_applicable"]
 fn joint_response_structural_selection_weak_separation_l95() {
     let test = "joint_response_structural_selection_weak_separation_l95";
     let n = 64 * scale();
@@ -1553,8 +1553,8 @@ fn reference_decomposition_cell(test: &'static str, temporal: bool) {
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 1401 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_response.interval_readings joint_response.interval_readings.reference_region cov.joint_response.not_applicable.bayesian.bonferroni_equal_tailed_posterior.l95.joint_response_reference_decomposition_static_l95.v2_validation_not_applicable"]
-#[doc = "antecedent-measurement-assay capability:joint_response.interval_readings joint_response.interval_readings.reference_region cov.joint_response.not_applicable.frequentist.bonferroni_normal_approximation.l95.joint_response_reference_decomposition_static_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.reference_region cov.joint_response.not_applicable.bayesian.bonferroni_equal_tailed_posterior.l95.joint_response_reference_decomposition_static_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.reference_region cov.joint_response.not_applicable.frequentist.bonferroni_normal_approximation.l95.joint_response_reference_decomposition_static_l95.v2_validation_not_applicable"]
 fn joint_response_reference_decomposition_static_l95() {
     reference_decomposition_cell("joint_response_reference_decomposition_static_l95", false);
 }
@@ -1564,8 +1564,8 @@ fn joint_response_reference_decomposition_static_l95() {
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 1402 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_response.interval_readings joint_response.interval_readings.reference_region cov.joint_response.not_applicable.bayesian.bonferroni_equal_tailed_posterior.l95.joint_response_reference_decomposition_temporal_l95.v2_validation_not_applicable"]
-#[doc = "antecedent-measurement-assay capability:joint_response.interval_readings joint_response.interval_readings.reference_region cov.joint_response.not_applicable.frequentist.bonferroni_normal_approximation.l95.joint_response_reference_decomposition_temporal_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.reference_region cov.joint_response.not_applicable.bayesian.bonferroni_equal_tailed_posterior.l95.joint_response_reference_decomposition_temporal_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.reference_region cov.joint_response.not_applicable.frequentist.bonferroni_normal_approximation.l95.joint_response_reference_decomposition_temporal_l95.v2_validation_not_applicable"]
 fn joint_response_reference_decomposition_temporal_l95() {
     reference_decomposition_cell("joint_response_reference_decomposition_temporal_l95", true);
 }
@@ -1833,7 +1833,7 @@ fn experiment_update_reading(chain: &Chain) -> (Reading, bool) {
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 1403 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_response.interval_readings joint_response.interval_readings.updated_contrast cov.joint_response.not_applicable.bayesian.weighted_equal_tailed_posterior.l95.joint_response_experiment_update_contrast_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:joint_panel.joint_design joint_response.interval_readings.updated_contrast cov.joint_response.not_applicable.bayesian.weighted_equal_tailed_posterior.l95.joint_response_experiment_update_contrast_l95.v2_validation_not_applicable"]
 fn joint_response_experiment_update_contrast_l95() {
     let test = "joint_response_experiment_update_contrast_l95";
     let units = 64 * scale();
@@ -1914,7 +1914,7 @@ fn switchback_history_result(
 /// 3 -/+ t(0.975, 7) sqrt(328 / 56) with t(0.975, 7) = 2.364624.
 #[test]
 fn native_contrast_reading_is_the_hand_computed_interval_and_is_keyed_by_its_support() {
-    antecedent::evidence_unit!("capability", "joint_response.interval_readings");
+    antecedent::evidence_unit!("capability", "joint_panel.joint_design");
     let ctx = ExecutionContext::for_tests(901);
     let (result, contrast) = eight_unit_geo_result(&ctx);
     let reading = result.contrast_interval_reading(&contrast, LEVEL).unwrap();
@@ -1946,7 +1946,7 @@ fn native_contrast_reading_is_the_hand_computed_interval_and_is_keyed_by_its_sup
 /// keyed by the smaller of the two samples, and replay.
 #[test]
 fn selected_value_readings_are_the_heldout_normal_interval() {
-    antecedent::evidence_unit!("capability", "joint_response.interval_readings");
+    antecedent::evidence_unit!("capability", "joint_panel.joint_design");
     use antecedent::analysis::joint_panel::selection::instrumented::replay_instrumented_selection;
     let ctx = ExecutionContext::for_tests(903);
     let prepared = randomized_selection(7, 240, 0.2);
@@ -1987,7 +1987,7 @@ fn selected_value_readings_are_the_heldout_normal_interval() {
 /// tail of each contribution.
 #[test]
 fn population_reference_region_is_the_bonferroni_region_of_each_mode() {
-    antecedent::evidence_unit!("capability", "joint_response.interval_readings");
+    antecedent::evidence_unit!("capability", "joint_panel.joint_design");
     let ctx = ExecutionContext::for_tests(904);
     let (posterior, bindings) = reference_decomposition_design(false, 0x0028_F100, 512);
     let (population, diagram) = population_change(&bindings);
@@ -2036,7 +2036,7 @@ fn population_reference_region_is_the_bonferroni_region_of_each_mode() {
 /// draws of the updated law, recomputed here from the law.
 #[test]
 fn updated_contrast_reading_is_the_weighted_equal_tailed_interval() {
-    antecedent::evidence_unit!("capability", "joint_response.interval_readings");
+    antecedent::evidence_unit!("capability", "joint_panel.joint_design");
     let chain = experiment_update_replicate(3, 64);
     let reading = chain
         .fit

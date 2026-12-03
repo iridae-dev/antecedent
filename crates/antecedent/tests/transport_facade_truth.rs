@@ -900,7 +900,7 @@ fn conditional_published(
     )
     .unwrap();
     Some(
-        published("transport.admg_conditional", prepared.estimate(&ctx()))
+        published("structural.admg_conditional_transport", prepared.estimate(&ctx()))
             .map(|result| result.distributions().to_vec()),
     )
 }
@@ -908,7 +908,7 @@ fn conditional_published(
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn a_seeded_four_node_sample_is_published_at_the_enumerated_conditional_truth() {
-    antecedent::evidence_unit!("capability", "transport.admg_conditional");
+    antecedent::evidence_unit!("capability", "structural.admg_conditional_transport");
     let pairs: Vec<(usize, usize)> = (0..4).flat_map(|a| (a + 1..4).map(move |b| (a, b))).collect();
     let mut rng = Rng(0x2A2B_B1C0);
     let mut identified = 0usize;
@@ -1571,7 +1571,7 @@ fn invariance_scenario(name: &str, selections: &[u32]) -> TransportScenario {
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_published_invariance_factors_rebuild_the_target_interventional_truth() {
-    antecedent::evidence_unit!("capability", "transport.finite_scenario_envelope");
+    antecedent::evidence_unit!("capability", "structural.transport_scenario_set");
     const UNIT: &str = "structural.scenario_invariance_report";
     antecedent::evidence_unit!("capability", UNIT);
     let catalog = EvidenceCatalog::try_new(
@@ -1604,7 +1604,7 @@ fn the_published_invariance_factors_rebuild_the_target_interventional_truth() {
         )
         .unwrap();
         let Some(report) =
-            published("transport.finite_scenario_envelope", prepared.estimate(&ctx()))
+            published("structural.transport_scenario_set", prepared.estimate(&ctx()))
         else {
             return;
         };
@@ -1731,8 +1731,8 @@ fn linear_scenario(id: &str, snapshot: &str, terms: Vec<ScoreTermWire>) -> Covar
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_published_shared_row_covariance_is_the_closed_form() {
-    antecedent::evidence_unit!("capability", "transport.shared_scenario_covariance");
-    const UNIT: &str = "transport.shared_scenario_covariance";
+    antecedent::evidence_unit!("capability", "structural.shared_scenario_covariance");
+    const UNIT: &str = "structural.shared_scenario_covariance";
     let spec = CovarianceSpec {
         table: RowTableWire {
             columns: vec!["z".into(), "x".into(), "y".into()],
@@ -1802,7 +1802,7 @@ fn the_published_covariance_posterior_is_the_hand_value_of_the_two_row_enumerati
         },
     };
     let compiled = Study::compile_scenario_covariance(spec, &ctx()).unwrap();
-    let Some(out) = published("transport.shared_scenario_covariance", compiled.covariance(&ctx()))
+    let Some(out) = published("structural.shared_scenario_covariance", compiled.covariance(&ctx()))
     else {
         return;
     };
@@ -2431,7 +2431,7 @@ fn the_published_transport_reports_overlap_mass_and_ranges_by_hand() {
     use antecedent::analysis::transported_cohort::{
         SelectionShiftDeclaration, transport_cohort_effect_from_result,
     };
-    const UNIT: &str = "transport.covariate_shift_cohort_effect";
+    const UNIT: &str = "design_based.cohort_transport_from_result";
     antecedent::evidence_unit!("capability", UNIT);
     let bytes = dr_learner_fit();
     let cohort = |z: &[f64], w: &[f64]| {

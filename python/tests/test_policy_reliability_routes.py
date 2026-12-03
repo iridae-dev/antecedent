@@ -205,7 +205,7 @@ def _rollouts() -> dr.SequentialPolicyReliability:
 def test_rollout_reliability_compiles_and_replays_the_raw_declaration() -> None:
     result = _rollouts()
     assert result.route == "SequentialPolicyReliability"
-    assert result.unit_support()["unit"] == "decision_reliability.sampled_decision"
+    assert result.unit_support()["unit"] == "design_based.sequential_policy_reliability"
     assert len(result.draws.candidate_ids) == 2
     assert result.report.decided_id in result.draws.candidate_ids
 
@@ -292,7 +292,7 @@ def test_the_producer_draws_and_diagnostic_recompute_as_one_bundle() -> None:
         cb.compile_sequential_reliability_node_bundle(bundle, execution=execution)
     )
     assert receipt.route == "SequentialPolicyReliabilityNodeBundleRecomputation"
-    assert receipt.unit_support()["unit"] == "composition.bundle"
+    assert receipt.unit_support()["unit"] == "propagation_chain.sequential_policy_reliability_node_bundle_recomputation"
     assert receipt.bundle_identity == bundle.identity
     assert receipt.producer_program_identity == reliability.program_identity
     assert receipt.draws_digest == reliability.draws.digests()[0]

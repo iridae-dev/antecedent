@@ -459,8 +459,8 @@ fn publication_owner(route: &str) -> Option<&'static str> {
         "joint_bayesian" => "structural.joint_bayesian_transport",
         "learned_joint" => "structural.learned_joint_transport",
         "nested_fisher" => "structural.nested_markov_fisher_interval",
-        "nested_bayesian" => "identify.binary_nested_markov",
-        "sampled_recovery" => "recovery.sampled_observation",
+        "nested_bayesian" => "structural.nested_markov_posterior",
+        "sampled_recovery" => "structural.sampled_observation_recovery",
         "temporal_interval" => "temporal.temporal_dependent_interval",
         "cohort_interval" => "structural.cohort_mean_interval",
         "count_fitted_interval" => "structural.count_fitted_interval",
@@ -473,7 +473,7 @@ fn publication_owner(route: &str) -> Option<&'static str> {
         "sampled_counterfactual_transport" => {
             "structural.sampled_counterfactual_transport_interval"
         }
-        "split_effect" => "discovery.sample_split_effect",
+        "split_effect" => "structural.sample_split_effect",
         "split_parent_set_effect" => "structural.sample_split_parent_set_effect",
         _ => return None,
     })

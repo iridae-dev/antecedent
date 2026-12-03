@@ -36,11 +36,11 @@ fn model() -> Scm {
 }
 
 #[doc = "antecedent-measurement-group 2105 once"]
-#[doc = "antecedent-measurement-assay capability:transport.admg_conditional transport.admg_conditional.values.1 cov.admg_conditional.not_applicable.frequentist.none.l95.admg_conditional_matches_the_enumerated_law.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.admg_conditional_transport transport.admg_conditional.values.1 cov.admg_conditional.not_applicable.frequentist.none.l95.admg_conditional_matches_the_enumerated_law.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn admg_conditional_matches_the_enumerated_law() {
-    let unit = "transport.admg_conditional";
+    let unit = "structural.admg_conditional_transport";
     let mut tally = CoverageTally::for_record(
         RecordKey {
             test: "admg_conditional_matches_the_enumerated_law",

@@ -373,12 +373,12 @@ fn transported_moments_match_the_supplied_covariance() {
 }
 
 #[doc = "antecedent-measurement-group 2074 once"]
-#[doc = "antecedent-measurement-assay capability:joint_law.composed_spread_aligned_functional joint_law.composed_spread_aligned_functional.values.1 cov.uncalibrated_spread.not_applicable.frequentist.none.l95.product_spread_matches_the_enumerated_rows.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.joint_law_functional_spread joint_law.composed_spread_aligned_functional.values.1 cov.uncalibrated_spread.not_applicable.frequentist.none.l95.product_spread_matches_the_enumerated_rows.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn product_spread_matches_the_enumerated_rows() {
     score(
-        "joint_law.composed_spread_aligned_functional",
+        "propagation_chain.joint_law_functional_spread",
         "joint_law.composed_spread_aligned_functional.values.1",
         "product_spread_matches_the_enumerated_rows",
         "UncalibratedSpread",

@@ -44,7 +44,7 @@ class CompositionFamilyExecutionTests(unittest.TestCase):
             "rank_studies",
         )
         self.assertEqual(self.witnesses(key, change=lambda text: text.replace(
-            "propagation_chain.choice_pooled_study_ranking", "design.evsi",
+            "propagation_chain.choice_pooled_study_ranking", "planning.choice_study_ranking",
         )), [])
 
     def test_losing_the_chain_prerequisite_invalidates_both_decision_witnesses(self):

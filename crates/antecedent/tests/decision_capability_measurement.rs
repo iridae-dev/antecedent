@@ -836,7 +836,7 @@ fn static_regime_bootstrap_keeps_the_exact_outcome_identity() {
 // ================================================================ graph-imputation decision
 
 #[doc = "antecedent-measurement-group 2315 once"]
-#[doc = "antecedent-measurement-assay capability:graph_imputation.compiled_decision graph_imputation.compiled_decision.expected_utility cov.graph_imputation_decision.not_applicable.bayesian.none.l95.imputation_effect_decision_reads_the_generating_effect.v2_validation_not_applicable.source_effect"]
+#[doc = "antecedent-measurement-assay capability:graph_imputation.graph_imputation_effect_decision graph_imputation.compiled_decision.expected_utility cov.graph_imputation_decision.not_applicable.bayesian.none.l95.imputation_effect_decision_reads_the_generating_effect.v2_validation_not_applicable.source_effect"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn imputation_effect_decision_reads_the_generating_effect() {
@@ -950,7 +950,7 @@ fn imputation_effect_decision_reads_the_generating_effect() {
         values.extend([result.producer.mean, utility("treat"), utility("hold")]);
     }
     exact(
-        "graph_imputation.compiled_decision",
+        "graph_imputation.graph_imputation_effect_decision",
         "graph_imputation.compiled_decision.expected_utility",
         test,
         "source_effect",

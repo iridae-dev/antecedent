@@ -178,7 +178,7 @@ fn near(got: f64, want: f64, tolerance: f64) {
 #[test]
 fn a_derived_bridge_of_draws_is_a_chain_stage_whose_utility_is_the_mean_utility_of_the_joint_draws()
 {
-    antecedent::evidence_unit!("capability", "scientific_bridge.distribution_bridges");
+    antecedent::evidence_unit!("capability", "propagation_chain.sampling_distribution_bridge");
     let source = normal_grid(4_001, 1.0, 0.3);
     let result = PreparedScientificBridgeDistribution::prepare(uncertain_affine(0.02))
         .expect("an uncertain affine bridge of posterior draws is prepared")
@@ -255,7 +255,7 @@ fn a_derived_bridge_of_draws_matches_the_closed_form_law_of_the_affine_map() {
             .expect("prepared")
             .derive(&posterior_table(&source), None, 21)
             .expect("bridge");
-        antecedent::evidence_unit!("capability", "scientific_bridge.distribution_bridges");
+        antecedent::evidence_unit!("capability", "propagation_chain.sampling_distribution_bridge");
         result
     };
 

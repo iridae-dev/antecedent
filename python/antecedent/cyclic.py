@@ -2482,7 +2482,7 @@ class LocalCyclicModel:
         Rust checks residuals, derivative shapes, cancellation and call budgets.
 
         Each mechanism runs as a declared runtime callback through the compiled
-        ``LocalCyclicCallback`` program, gated on the ``cyclic.general_systems``
+        ``LocalCyclicCallback`` program, gated on the ``cyclic.local_cyclic_callback``
         support unit; the program commits to the callbacks' declarations, never
         their code.
         """

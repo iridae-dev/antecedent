@@ -110,7 +110,7 @@ fn contract_of(
     }
 }
 
-// ----------------------------------------------------------------------- decision.contract
+// ----------------------------------------------------------------------- propagation_chain.contract_law_decision
 
 // -------------------------------------------------------------------- propagation_chain.decision_functional_value
 
@@ -118,7 +118,7 @@ fn contract_of(
 
 // --------------------------------------------------------- propagation_chain.sensitivity_decision
 
-// ---------------------------------------------------------- decision.structural_robustness
+// ---------------------------------------------------------- propagation_chain.supplied_claim_decision
 
 fn ab_contract(
     criterion: DecisionCriterion,
@@ -185,7 +185,7 @@ fn decide_claims(
     let program = compile_supplied_claim_decision(contract, claims, &ctx).unwrap();
     routed(
         "SuppliedClaimDecision",
-        "decision.structural_robustness",
+        "propagation_chain.supplied_claim_decision",
         program.lowered().route(),
         &program.plan_view(),
     );

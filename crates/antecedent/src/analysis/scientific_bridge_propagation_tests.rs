@@ -256,7 +256,7 @@ fn derive(
 
 #[test]
 fn an_affine_map_publishes_the_hand_delta_variance_beside_the_plug_in_value() {
-    crate::evidence_unit!("capability", "scientific_bridge.typed_bridges");
+    crate::evidence_unit!("capability", "propagation_chain.scientific_bridge_claim");
     // a = 0.1, b = 0.6, x = 0.5, se = 0.05; Va = 0.0004, Vb = 0.01, Cov(a, b) = -0.0015.
     let result = derive(&affine_contract(Some(independent())), 0.5, Some(0.05), None).unwrap();
     let (x, b, v) = (0.5_f64, 0.6_f64, 0.05_f64 * 0.05);

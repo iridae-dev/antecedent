@@ -39,7 +39,7 @@ def test_prepared_system_and_compiled_decision_report_their_unit_decision() -> N
     prepared = system()
     reading = prepared.unit_support()
     assert reading is not None
-    assert reading["unit"] == "cyclic.general_systems"
+    assert reading["unit"] == "cyclic.cyclic_family"
     assert reading["supported"] is True
     assert reading["status"] == "supported"
     assert reading["missing_evidence"] == []

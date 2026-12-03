@@ -184,7 +184,7 @@ fn a_declared_prior_is_the_query_the_engine_and_the_hand_reweighting() {
 
 #[test]
 fn a_pooled_posterior_is_the_hand_mixture_of_the_per_imputation_exact_posteriors() {
-    antecedent::evidence_unit!("capability", "discovery.structure_posterior");
+    antecedent::evidence_unit!("capability", "discovery.discover_static");
     on_large_stack(|| {
         let params = BayesianDiscoverParams::default();
         let posteriors: Vec<GraphPosterior> = [11_u64, 12, 13]
@@ -242,7 +242,7 @@ fn a_pooled_posterior_is_the_hand_mixture_of_the_per_imputation_exact_posteriors
 
 #[test]
 fn pooled_exact_marginals_are_the_means_of_the_per_imputation_marginals() {
-    antecedent::evidence_unit!("capability", "discovery.structure_posterior");
+    antecedent::evidence_unit!("capability", "discovery.discover_static");
     on_large_stack(|| {
         let params = BayesianDiscoverParams::default();
         let tables: Vec<TabularData> =
@@ -288,7 +288,7 @@ fn pooled_exact_marginals_are_the_means_of_the_per_imputation_marginals() {
 /// draw sets, graph by graph, and the per-imputation diagnostics are kept.
 #[test]
 fn pooled_sampled_posteriors_are_the_mixture_of_the_per_imputation_draw_sets() {
-    antecedent::evidence_unit!("capability", "discovery.structure_posterior");
+    antecedent::evidence_unit!("capability", "discovery.discover_static");
     on_large_stack(|| {
         let params = BayesianDiscoverParams::default();
         let schedule = antecedent::discovery::GraphMcmcSchedule {
@@ -365,7 +365,7 @@ fn lag1_series(n: usize, seed: u64) -> TimeSeriesData {
 /// windows (or a template beside a static posterior) are refused.
 #[test]
 fn a_pooled_dbn_posterior_is_the_hand_mixture_keyed_by_atom_and_lag_mask() {
-    antecedent::evidence_unit!("capability", "discovery.structure_posterior");
+    antecedent::evidence_unit!("capability", "discovery.discover_temporal");
     on_large_stack(|| {
         let params = BayesianDiscoverParams::default();
         let schedule = antecedent::discovery::GraphMcmcSchedule::default();

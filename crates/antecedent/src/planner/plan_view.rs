@@ -2342,7 +2342,7 @@ mod tests {
     fn a_bound_route_reads_its_unit_support_and_an_unbound_route_reads_none() {
         for (route, unit) in [
             (PlanRoute::GraphImputation, "graph_imputation.graph_imputation"),
-            (PlanRoute::CyclicFamily("system"), "cyclic.general_systems"),
+            (PlanRoute::CyclicFamily("system"), "cyclic.cyclic_family"),
             (PlanRoute::ObservationalPolicy, "design_based.observational_policy"),
         ] {
             let view = UnitSupportView::of_route(route).expect("the route is bound to a unit");

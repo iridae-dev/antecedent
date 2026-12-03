@@ -15,7 +15,7 @@
 //!   product, an additive smooth and a linear truth, same seeds and sizes) through
 //!   `antecedent::gcm::fit_gcm_with` with the heterogeneity registry; each selects the family that
 //!   suits its truth, and a nonlinear truth beats the linear family by 0.1 held-out score.
-//! * `gcm.simulate.mechanism_refit`: the five confounded regimes of
+//! * `structural.fitted_model_simulation`: the five confounded regimes of
 //!   `antecedent-model/tests/oracle_data/gcm_sampling_reference.json` (50-digit Silverman
 //!   bandwidth, capped kernel/density weights, Kish ESS and weighted mean) through
 //!   `PreparedStudy::model_operation` with the weighting do-sampler, the treatment mechanism set to
@@ -583,7 +583,7 @@ fn published_weighting_do_sample_matches_the_definition_reference() {
                 )
                 .unwrap();
             assert_eq!(compiled.lowered().route(), "FittedModelSimulation", "{name}");
-            antecedent::evidence_unit!("capability", "gcm.simulate.mechanism_refit");
+            antecedent::evidence_unit!("capability", "structural.fitted_model_simulation");
             let ModelOperationAnswer::DoSample(got) = compiled.into_answer() else {
                 panic!("{name}: a do-sampler operation returns its sample");
             };
@@ -614,13 +614,13 @@ fn published_weighting_do_sample_matches_the_definition_reference() {
 // Fitted-model attribution along paths
 // ---------------------------------------------------------------------------
 
-/// `gcm.attribute.mechanism_refit`: the path decomposition of a declared linear model through a
+/// `structural.gcm_attribute_dag`: the path decomposition of a declared linear model through a
 /// `Study` with an `AttributeTarget::Paths` target. With `x1 = 2 x0 + e`, `x2 = 0.5 x0 + 3 x1 +
 /// e` the paths from `x0` to `x2` are the direct edge (product 0.5) and the chain through `x1`
 /// (product 2 * 3 = 6), summing to the total effect 6.5; the one path from `x1` is 3.
 #[test]
 fn published_path_decomposition_is_the_product_of_the_declared_edge_coefficients() {
-    antecedent::evidence_unit!("capability", "gcm.attribute.mechanism_refit");
+    antecedent::evidence_unit!("capability", "structural.gcm_attribute_dag");
     on_large_stack(|| {
         let graph = dag(3, &[(0, 1), (1, 2), (0, 2)]);
         let base = CompiledCausalModel::compile(graph.clone()).unwrap();

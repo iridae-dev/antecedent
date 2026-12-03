@@ -689,7 +689,7 @@ class ExternalSurfaceOwnershipTests(unittest.TestCase):
         (self.root / self.fixture).mkdir(parents=True)
         self.entry = {"registry": "assurance/verification/cyclic/acceptance.toml", "owner": "integrated_families",
                       "source": self.source, "symbols": sorted(_RECOVERY_EXTERNAL_SYMBOLS)}
-        self.record = {"id": "recovery.binary_observation", "surface_rust": [self.source],
+        self.record = {"id": "design_based.observation_recovery_estimate", "surface_rust": [self.source],
                        "surface_external_owners": [self.entry]}
         self.checked = []
         for name in sorted(_RECOVERY_EXTERNAL_SYMBOLS):

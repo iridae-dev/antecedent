@@ -246,10 +246,14 @@ fn assert_support_is_reported_and_consulted(
     refused: &[antecedent_core::support_gate::WouldRefuse],
 ) {
     let view = plan_view.unit_support().expect("the route is bound to its capability record");
-    assert_eq!(view.unit(), "transport.joint_transport_decision");
+    let unit = match plan_view.route().as_str() {
+        "JointTransportEffectDecision" => "structural.joint_transport_effect_decision",
+        _ => "structural.joint_transport_predictive_decision",
+    };
+    assert_eq!(view.unit(), unit);
     assert_eq!(view.supported(), view.status().as_str() == "supported");
     assert_eq!(view.supported(), view.missing_evidence().is_empty());
-    if view.supported() && release_supports("transport.joint_transport_decision") {
+    if view.supported() && release_supports(unit) {
         assert!(refused.is_empty(), "{refused:?}");
     }
     assert!(refused.iter().all(|entry| entry.code == "not_supported"), "{refused:?}");

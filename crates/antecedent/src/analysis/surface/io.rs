@@ -800,7 +800,7 @@ pub mod sampled_counterfactual_transport_artifact {
         antecedent_io::sampled_counterfactual_transport_artifact::sampled_counterfactual_transport_artifact(derivation, request, variable_names, ctx)
     }
 }
-/// Independent artifact of sampled observation recovery (`recovery.sampled_observation`).
+/// Independent artifact of sampled observation recovery (`structural.sampled_observation_recovery`).
 pub mod sampled_recovery_artifact {
     pub use antecedent_io::sampled_recovery_artifact::{
         SampledRecoveryArtifactInput, SampledRecoveryArtifactWire, SampledRecoveryConsumeLimits,

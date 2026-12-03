@@ -801,7 +801,7 @@ pub(crate) mod tests {
 
     #[test]
     fn paired_target_worlds_refit_and_replay() {
-        crate::evidence_unit!("capability", "cyclic.action_world_decisions");
+        crate::evidence_unit!("capability", "cyclic.cyclic_target_feedback_decision");
         let ctx = ExecutionContext::for_tests(47);
         let (request, contract) = fixture();
         let plan = compile_cyclic_target_feedback_decision(request, contract, &ctx).unwrap();

@@ -1528,7 +1528,7 @@ fn scenario_invariance_envelope() -> (f64, f64) {
 
 #[cfg(feature = "development")]
 #[doc = "antecedent-measurement-group 1977 once"]
-#[doc = "antecedent-measurement-assay capability:transport.finite_scenario_envelope ~ cov.transport.admg.frequentist.none.l95.structural_envelope_contains_the_fixture_truth.v2_validation_not_applicable.finite_scenario"]
+#[doc = "antecedent-measurement-assay capability:structural.transport_scenario_set ~ cov.transport.admg.frequentist.none.l95.structural_envelope_contains_the_fixture_truth.v2_validation_not_applicable.finite_scenario"]
 #[doc = "antecedent-measurement-assay capability:structural.cpdag_completion_estimate cpdag_completion_scenarios.1 cov.transport.admg.frequentist.none.l95.structural_envelope_contains_the_fixture_truth.v2_validation_not_applicable.cpdag_completion"]
 #[doc = "antecedent-measurement-assay capability:structural.scenario_invariance_report scenario_invariance_report.1 cov.transport.admg.frequentist.none.l95.structural_envelope_contains_the_fixture_truth.v2_validation_not_applicable.scenario_invariance"]
 #[test]
@@ -1537,7 +1537,7 @@ fn structural_envelope_contains_the_fixture_truth() {
     let (_, truth) = finite_scenario_envelope();
     score_structural_envelope(
         "finite_scenario",
-        "transport.finite_scenario_envelope",
+        "structural.transport_scenario_set",
         None,
         "conditional_chain_scenario_envelope",
         || finite_scenario_envelope().0,
@@ -1566,7 +1566,7 @@ fn structural_envelope_contains_the_fixture_truth() {
 
 #[cfg(feature = "development")]
 #[doc = "antecedent-measurement-group 2494 once"]
-#[doc = "antecedent-measurement-assay capability:transport.finite_scenario_envelope ~ cov.transport.admg.frequentist.none.l95.compiled_scenario_envelope_contains_the_fixture_truth.v2_validation_not_applicable.finite_scenario"]
+#[doc = "antecedent-measurement-assay capability:structural.transport_scenario_set ~ cov.transport.admg.frequentist.none.l95.compiled_scenario_envelope_contains_the_fixture_truth.v2_validation_not_applicable.finite_scenario"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn compiled_scenario_envelope_contains_the_fixture_truth() {
@@ -1574,7 +1574,7 @@ fn compiled_scenario_envelope_contains_the_fixture_truth() {
     score_structural_envelope_in(
         "compiled_scenario_envelope_contains_the_fixture_truth",
         "finite_scenario",
-        "transport.finite_scenario_envelope",
+        "structural.transport_scenario_set",
         None,
         "conditional_chain_scenario_envelope",
         || finite_scenario_envelope_through(true).0,

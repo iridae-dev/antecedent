@@ -485,7 +485,7 @@ fn rates(se: f64, sp: f64) -> BinaryErrorRates {
 
 #[test]
 fn published_outcome_specific_rates_recover_the_planted_exposure_odds_ratio() {
-    antecedent::evidence_unit!("capability", "measurement.exposure_misclassification");
+    antecedent::evidence_unit!("capability", "associational.exposure_misclassification_correction");
     // Cases Se 0.9 / Sp 0.8, controls Se 0.7 / Sp 0.95; true exposure shares 0.4 and 0.2, so
     // the recorded shares are exactly 0.48 and 0.18.
     let counts = ExposureOutcomeCounts {
@@ -498,7 +498,7 @@ fn published_outcome_specific_rates_recover_the_planted_exposure_odds_ratio() {
         ExposureErrorStructure::ByOutcome { controls: rates(0.7, 0.95), cases: rates(0.9, 0.8) };
     let compiled =
         Study::compile_exposure_misclassification(counts, structure, 0.1, &ctx()).unwrap();
-    assert_plan_unit(&compiled.plan_view(), "measurement.exposure_misclassification");
+    assert_plan_unit(&compiled.plan_view(), "associational.exposure_misclassification_correction");
     let out = compiled.correct(&ctx()).unwrap();
     let fit = &out.association;
     assert!(close(fit.prevalence_cases, 0.4, 1e-12));
@@ -536,7 +536,7 @@ fn normal_from(next: &mut impl FnMut() -> f64) -> f64 {
 
 #[test]
 fn published_soft_exposure_substitution_recovers_the_coefficient_where_a_draw_does_not() {
-    antecedent::evidence_unit!("capability", "measurement.soft_exposure");
+    antecedent::evidence_unit!("capability", "associational.soft_exposure_correction");
     // q ~ U(0.05, 0.95), X ~ Bernoulli(q), Y = 1 + 2 X + 0.5 Z + N(0, 1): Berkson structure, so
     // the slope on the calibrated probability q is the slope on the exposure.
     let mut next = uniform_stream(17);
@@ -561,7 +561,7 @@ fn published_soft_exposure_substitution_recovers_the_coefficient_where_a_draw_do
             &ctx(),
         )
         .unwrap();
-        assert_plan_unit(&compiled.plan_view(), "measurement.soft_exposure");
+        assert_plan_unit(&compiled.plan_view(), "associational.soft_exposure_correction");
         compiled.correct(&ctx()).unwrap()
     };
     let fit = run(q.clone());
@@ -578,7 +578,7 @@ fn published_soft_exposure_substitution_recovers_the_coefficient_where_a_draw_do
 
 #[test]
 fn published_declared_detection_function_recovers_the_planted_prevalence() {
-    antecedent::evidence_unit!("capability", "measurement.detection_dependent_prevalence");
+    antecedent::evidence_unit!("capability", "associational.detection_dependent_prevalence_correction");
     // d(c) = 0.4, 0.6, 0.8, 1.0 at c = 0..=3; prevalence 0.3 gives 120, 180, 240, 300
     // detections of 1000 at each covariate value.
     let (mut detected, mut covariate) = (Vec::new(), Vec::new());
@@ -599,7 +599,7 @@ fn published_declared_detection_function_recovers_the_planted_prevalence() {
         &ctx(),
     )
     .unwrap();
-    assert_plan_unit(&compiled.plan_view(), "measurement.detection_dependent_prevalence");
+    assert_plan_unit(&compiled.plan_view(), "associational.detection_dependent_prevalence_correction");
     let out = compiled.correct(&ctx()).unwrap();
     let DetectionAdjusted::Point(point) = &out.adjusted else {
         panic!("a fully declared function gives a point");
@@ -621,7 +621,7 @@ fn published_declared_detection_function_recovers_the_planted_prevalence() {
 
 #[test]
 fn published_three_binary_codings_recover_the_planted_latent_class_model() {
-    antecedent::evidence_unit!("capability", "measurement.repeat_codings_latent_class");
+    antecedent::evidence_unit!("capability", "associational.repeat_codings_latent_class");
     let pi = [0.7, 0.3];
     let (se, sp) = ([0.9, 0.8, 0.85], [0.95, 0.9, 0.85]);
     // Expected pattern counts of 60 000 units under the planted model, rounded.
@@ -657,7 +657,7 @@ fn published_three_binary_codings_recover_the_planted_latent_class_model() {
         &ctx(),
     )
     .unwrap();
-    assert_plan_unit(&compiled.plan_view(), "measurement.repeat_codings_latent_class");
+    assert_plan_unit(&compiled.plan_view(), "associational.repeat_codings_latent_class");
     let fit = compiled.fit(&ctx()).unwrap();
     assert!(fit.identification.kruskal);
     assert!(close(fit.prevalence[1], 0.3, 2e-3), "{:?}", fit.prevalence);

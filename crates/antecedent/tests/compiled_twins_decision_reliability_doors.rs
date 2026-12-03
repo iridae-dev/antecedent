@@ -184,7 +184,7 @@ fn compiled_decision_reliability_assessment_equals_assess_and_seal_recomputes() 
             .unwrap();
     routed(
         "DecisionReliabilityAssessment",
-        "decision_reliability.sampled_decision",
+        "propagation_chain.decision_reliability_assessment",
         program.lowered().route(),
         &program.plan_view(),
     );
@@ -215,7 +215,7 @@ fn compiled_producer_carrier_assessment_equals_assess() {
     let program = compile_producer_carrier_assessment(carrier, None, request, &ctx).unwrap();
     routed(
         "DecisionReliabilityAssessment",
-        "decision_reliability.sampled_decision",
+        "propagation_chain.decision_reliability_assessment",
         program.lowered().route(),
         &program.plan_view(),
     );

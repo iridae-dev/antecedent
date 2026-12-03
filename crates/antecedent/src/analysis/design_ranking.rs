@@ -20,7 +20,7 @@
 //! for the request through [`Study::compile_evsi_program`] first, which refuses a study whose
 //! statistical program publishes no parameter posterior and a Monte Carlo store the
 //! admission pool cannot hold, and the evaluation carries that program's identity. The
-//! request's own program passes its support gate (`design.evsi`) before the engine runs.
+//! request's own program passes its support gate (`propagation_chain.evsi_attached_decision`) before the engine runs.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 

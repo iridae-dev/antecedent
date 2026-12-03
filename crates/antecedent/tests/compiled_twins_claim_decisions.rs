@@ -184,7 +184,7 @@ fn compiled_supplied_claims_equal_the_direct_adapters_and_evaluation() {
     .unwrap();
     assert_runs_under(program.lowered(), "SuppliedClaimDecision");
     let unit = program.plan_view().unit_support().expect("the family is bound to a unit");
-    assert_eq!(unit.unit(), "decision.structural_robustness");
+    assert_eq!(unit.unit(), "propagation_chain.supplied_claim_decision");
     let compiled = program.execute(&ctx).unwrap();
     let adapted = adapt_graph_dependent_claims(graphs(), policy).unwrap();
     let direct = evaluate_adapted(&contract, &adapted).unwrap();
@@ -289,7 +289,7 @@ fn compiled_identified_sets_equal_evaluate_identified_sets() {
         .unwrap();
         assert_runs_under(program.lowered(), "IdentifiedSetDecision");
         let unit = program.plan_view().unit_support().expect("the family is bound to a unit");
-        assert_eq!(unit.unit(), "decision.structural_robustness");
+        assert_eq!(unit.unit(), "propagation_chain.identified_set_decision");
         let compiled = program.execute(&ctx).unwrap();
         assert_same(&compiled, &evaluate_identified_sets(&contract, &sets()).unwrap());
     }
@@ -457,12 +457,12 @@ fn compiled_contract_on_a_law_equals_evaluate_contract() {
         compile_contract_decision(xyk_contract(), ContractSource::Law(xyk_law()), &ctx).unwrap();
     assert_runs_under(program.lowered(), "ContractLawDecision");
     let unit = program.plan_view().unit_support().expect("the family is bound to a unit");
-    assert_eq!(unit.unit(), "decision.contract");
+    assert_eq!(unit.unit(), "propagation_chain.contract_law_decision");
     let compiled = program.execute(&ctx).unwrap();
     assert_same_cited(
         &compiled,
         &evaluate_contract(&xyk_contract(), &xyk_law()).unwrap(),
-        "decision.contract",
+        "propagation_chain.contract_law_decision",
     );
 
     // A pays x*y = 0 on both rows; B the constant 1; X pays x, 0 or 2, so 1 in expectation and
@@ -507,7 +507,7 @@ fn compiled_contract_on_means_equals_evaluate_contract_on_means() {
     assert_same_cited(
         &compiled,
         &evaluate_contract_on_means(&contract, &means).unwrap(),
-        "decision.contract",
+        "propagation_chain.contract_law_decision",
     );
     // 2 * 1 - 1 = 1 and 2 * 5 - 1 = 9.
     assert_eq!(compiled.actions[0].expected_utility, 1.0);

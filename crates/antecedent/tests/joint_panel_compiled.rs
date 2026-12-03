@@ -51,24 +51,42 @@ fn context() -> ExecutionContext {
     ctx
 }
 
-fn joint_panel_admitted() -> bool {
+fn joint_panel_admitted(unit_id: &str) -> bool {
     let snapshot: serde_json::Value =
         serde_json::from_str(antecedent_io_core::graphless_support::UNIT_STATUS).unwrap();
     let unit = snapshot["capabilities"]
         .as_array()
         .unwrap()
         .iter()
-        .find(|unit| unit["id"] == "joint_response.interval_readings")
-        .expect("the exact joint-panel capability");
+        .find(|unit| unit["id"] == unit_id)
+        .expect("the joint-panel route's capability");
     antecedent_io_core::graphless_support::admits_snapshot_row(
         unit["status"].as_str().unwrap(),
         unit["candidate"].as_bool(),
     )
 }
 
+/// The unit a joint-panel route runs under: `joint_panel.<route in snake_case>`.
+#[cfg(feature = "evidence-trace")]
+fn joint_panel_unit(route: &str) -> String {
+    let mut unit = String::from("joint_panel.");
+    for (index, ch) in route.char_indices() {
+        if ch.is_ascii_uppercase() {
+            if index > 0 {
+                unit.push('_');
+            }
+            unit.push(ch.to_ascii_lowercase());
+        } else {
+            unit.push(ch);
+        }
+    }
+    unit
+}
+
 #[cfg(feature = "evidence-trace")]
 fn route_publications(route: &str) -> Option<usize> {
     let path = std::env::var_os(antecedent::support::TRACE_ENV)?;
+    let unit = joint_panel_unit(route);
     let test = std::thread::current();
     let name = test.name().unwrap();
     let text = std::fs::read_to_string(path).unwrap_or_default();
@@ -77,10 +95,7 @@ fn route_publications(route: &str) -> Option<usize> {
             .filter(|line| {
                 let fields: Vec<_> = line.split('\t').collect();
                 fields.first() == Some(&"route")
-                    && fields.get(2..6)
-                        == Some(
-                            &[name, route, "capability", "joint_response.interval_readings"][..],
-                        )
+                    && fields.get(2..6) == Some(&[name, route, "capability", unit.as_str()][..])
             })
             .count(),
     )
@@ -127,8 +142,8 @@ fn response_route_names_its_plan_and_matches_the_engines_bit_for_bit() {
     let prepared = prepare(PanelInference::Frequentist { draws: 8 }, &ctx);
     assert_eq!(prepared.plan_view().route(), PlanRoute::JointPanelResponse);
     let unit = prepared.plan_view().unit_support().expect("the route is bound to a unit");
-    assert_eq!(unit.unit(), "joint_response.interval_readings");
-    assert_eq!(unit.supported(), joint_panel_admitted());
+    assert_eq!(unit.unit(), "joint_panel.joint_panel_response");
+    assert_eq!(unit.supported(), joint_panel_admitted(unit.unit()));
     assert_eq!(prepared.lowered().identity(), prepared.program_identity());
     assert_eq!(prepared.fits_performed(), 0, "reading the plan fits nothing");
 
@@ -163,8 +178,8 @@ fn time_varying_declaration_names_its_own_route() {
     let invariant = prepare(PanelInference::Frequentist { draws: 8 }, &ctx);
     assert_eq!(varying.plan_view().route(), PlanRoute::JointPanelTimeVarying);
     let unit = varying.plan_view().unit_support().expect("the route is bound to a unit");
-    assert_eq!(unit.unit(), "joint_response.interval_readings");
-    assert_eq!(unit.supported(), joint_panel_admitted());
+    assert_eq!(unit.unit(), "joint_panel.joint_panel_time_varying");
+    assert_eq!(unit.supported(), joint_panel_admitted(unit.unit()));
     assert_eq!(varying.lowered().identity(), varying.program_identity());
     assert_ne!(varying.program_identity(), invariant.program_identity());
 }
@@ -190,8 +205,8 @@ fn retarget_changes_the_program_identity_and_keeps_the_fit() {
     let next = prepared.retarget(worlds, target, &ctx).unwrap();
     assert_eq!(next.plan_view().route(), PlanRoute::JointPanelResponse);
     let unit = next.plan_view().unit_support().expect("the route is bound to a unit");
-    assert_eq!(unit.unit(), "joint_response.interval_readings");
-    assert_eq!(unit.supported(), joint_panel_admitted());
+    assert_eq!(unit.unit(), "joint_panel.joint_panel_response");
+    assert_eq!(unit.supported(), joint_panel_admitted(unit.unit()));
     assert_ne!(next.program_identity(), prepared.program_identity());
 
     let second = next.estimate(&ctx).unwrap();
@@ -272,8 +287,8 @@ fn imputation_runs_its_children_inside_its_own_dispatch() {
     .unwrap_or_else(|error| panic!("{error}"));
     assert_eq!(prepared.plan_view().route(), PlanRoute::JointPanelImputation);
     let unit = prepared.plan_view().unit_support().expect("the route is bound to a unit");
-    assert_eq!(unit.unit(), "joint_response.interval_readings");
-    assert_eq!(unit.supported(), joint_panel_admitted());
+    assert_eq!(unit.unit(), "joint_panel.joint_panel_imputation");
+    assert_eq!(unit.supported(), joint_panel_admitted(unit.unit()));
     assert_eq!(prepared.lowered().identity(), prepared.program_identity());
     let response = prepare(PanelInference::Frequentist { draws: 8 }, &ctx);
     assert_ne!(prepared.program_identity(), response.program_identity());
@@ -341,8 +356,8 @@ fn finite_search_names_its_route_and_matches_the_search_engine() {
     let search = result.compile_search(&request, &ctx).unwrap();
     assert_eq!(search.plan_view().route(), PlanRoute::JointPanelProgramSearch);
     let unit = search.plan_view().unit_support().expect("the route is bound to a unit");
-    assert_eq!(unit.unit(), "joint_response.interval_readings");
-    assert_eq!(unit.supported(), joint_panel_admitted());
+    assert_eq!(unit.unit(), "joint_panel.joint_panel_program_search");
+    assert_eq!(unit.supported(), joint_panel_admitted(unit.unit()));
     assert_eq!(search.lowered().identity(), search.program_identity());
     assert_ne!(search.program_identity(), prepared.program_identity());
 
@@ -406,8 +421,8 @@ fn randomized_selection_names_its_route_and_is_reproducible() {
     let (first, second) = (compile(), compile());
     assert_eq!(first.plan_view().route(), PlanRoute::JointPanelProgramSelection);
     let unit = first.plan_view().unit_support().expect("the route is bound to a unit");
-    assert_eq!(unit.unit(), "joint_response.interval_readings");
-    assert_eq!(unit.supported(), joint_panel_admitted());
+    assert_eq!(unit.unit(), "joint_panel.joint_panel_program_selection");
+    assert_eq!(unit.supported(), joint_panel_admitted(unit.unit()));
     assert_eq!(first.lowered().identity(), first.program_identity());
     assert_eq!(first.program_identity(), second.program_identity());
 
@@ -532,8 +547,8 @@ fn experiment_names_its_route_over_the_panel_program() {
     let program = bayesian.with_experiment(update, &ledger).unwrap();
     assert_eq!(program.plan_view().route(), PlanRoute::JointPanelExperiment);
     let unit = program.plan_view().unit_support().expect("the route is bound to a unit");
-    assert_eq!(unit.unit(), "joint_response.interval_readings");
-    assert_eq!(unit.supported(), joint_panel_admitted());
+    assert_eq!(unit.unit(), "joint_panel.joint_panel_experiment");
+    assert_eq!(unit.supported(), joint_panel_admitted(unit.unit()));
     assert_eq!(program.lowered().identity(), program.program_identity());
     assert_ne!(program.program_identity(), bayesian.program_identity());
     assert_eq!(bayesian.fits_performed(), 0, "compiling an experiment fits nothing");
@@ -574,8 +589,8 @@ fn native_design_names_its_route_and_matches_the_design_engine() {
     let prepared = PreparedNativeJointDesign::compile(recipe(), &ctx).unwrap();
     assert_eq!(prepared.plan_view().route(), PlanRoute::JointDesign);
     let unit = prepared.plan_view().unit_support().expect("the route is bound to a unit");
-    assert_eq!(unit.unit(), "joint_response.interval_readings");
-    assert_eq!(unit.supported(), joint_panel_admitted());
+    assert_eq!(unit.unit(), "joint_panel.joint_design");
+    assert_eq!(unit.supported(), joint_panel_admitted(unit.unit()));
     assert_eq!(prepared.lowered().identity(), prepared.program_identity());
     let again = PreparedNativeJointDesign::compile(recipe(), &ctx).unwrap();
     assert_eq!(prepared.program_identity(), again.program_identity());

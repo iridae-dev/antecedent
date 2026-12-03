@@ -291,7 +291,7 @@ fn tail(mass: f64) -> f64 {
 #[doc = "antecedent-measurement-group 1992 grid"]
 #[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_optimality_confidence_set decision_reliability.optimality_confidence_set.values.1 cov.optimality_set.not_applicable.frequentist.none.l95.decision_interval_matches_the_fixture.v2_validation_not_applicable.set"]
 #[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_selection_corrected_interval decision_reliability.selection_corrected_interval.values.1 cov.selection_corrected.not_applicable.frequentist.none.l95.decision_interval_matches_the_fixture.v2_validation_not_applicable.corrected"]
-#[doc = "antecedent-measurement-assay capability:decision_reliability.sampled_decision decision_reliability.monte_carlo_error.1 cov.monte_carlo_error.not_applicable.frequentist.none.l95.decision_interval_matches_the_fixture.v2_validation_not_applicable.monte_carlo"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_reliability_assessment decision_reliability.monte_carlo_error.1 cov.monte_carlo_error.not_applicable.frequentist.none.l95.decision_interval_matches_the_fixture.v2_validation_not_applicable.monte_carlo"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn decision_interval_matches_the_fixture() {
@@ -376,7 +376,7 @@ fn decision_interval_matches_the_fixture() {
     score_components(
         "decision_interval_matches_the_fixture",
         "monte_carlo",
-        "decision_reliability.sampled_decision",
+        "propagation_chain.decision_reliability_assessment",
         "decision_reliability.monte_carlo_error.1",
         "ar1_phi_0_9",
         "MonteCarloError",

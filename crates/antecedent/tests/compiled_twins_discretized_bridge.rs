@@ -49,7 +49,7 @@ fn near(left: f64, right: f64) {
 
 fn assert_unit(view: &PlanView) {
     let support = view.unit_support().expect("the route is bound to its capability record");
-    assert_eq!(support.unit(), "model.discretized_linear_gaussian_scm");
+    assert_eq!(support.unit(), "structural.discretized_linear_gaussian_scm");
     assert!(support.supported());
     assert!(support.missing_evidence().is_empty());
 }

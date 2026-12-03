@@ -41,7 +41,7 @@ fn static_node(v: u32) -> StructureNode {
 }
 
 #[doc = "antecedent-measurement-group 2151 once"]
-#[doc = "antecedent-measurement-assay capability:discovery.structure_posterior discovery.structure_posterior.stability_frequencies cov.stability_frequencies.not_applicable.frequentist.none.l95.frequencies_match_the_hand_counts.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:discovery.structure_stability_frequencies discovery.structure_posterior.stability_frequencies cov.stability_frequencies.not_applicable.frequentist.none.l95.frequencies_match_the_hand_counts.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn frequencies_match_the_hand_counts() {
@@ -87,7 +87,7 @@ fn frequencies_match_the_hand_counts() {
         LEVEL,
     )
     .labelled("hand_value")
-    .measures("capability", "discovery.structure_posterior")
+    .measures("capability", "discovery.structure_stability_frequencies")
     .for_product("discovery.structure_posterior.stability_frequencies");
     tally.bind_validation(
         &Construction {
@@ -104,7 +104,7 @@ fn frequencies_match_the_hand_counts() {
             functional: String::new(),
             identification: "point".into(),
             reported_level: LEVEL,
-            unit: Some("capability\tdiscovery.structure_posterior".into()),
+            unit: Some("capability\tdiscovery.structure_stability_frequencies".into()),
         },
         ScopeFacts {
             row_count: got.len() as u64,

@@ -75,7 +75,7 @@ fn ids(prefix: &str, n: usize) -> Vec<String> {
 
 #[test]
 fn the_union_is_the_basic_bootstrap_endpoint_formula_over_the_replicate_endpoints() {
-    antecedent::evidence_unit!("capability", "composition.sampling_assumption_union");
+    antecedent::evidence_unit!("capability", "propagation_chain.sampling_assumption_union");
     // Replicate i shifts the sampling draws {1, 2, 3} by s_i = (i - 50) / 100, so its
     // envelope endpoint means are 2 + s_i and 3 + s_i; the original's are 2 and 3.
     let shifts: Vec<f64> = (0..100).map(|i| (f64::from(i) - 50.0) / 100.0).collect();
@@ -124,7 +124,7 @@ fn bernoulli_half(n: usize, group: usize) -> Vec<f64> {
 /// 0.5 and 1.5 exact. This source assertion is unearned and the interval remains `not_measured`.
 #[test]
 fn iid_resampling_reproduces_the_standard_error_of_a_mean() {
-    antecedent::evidence_unit!("capability", "composition.sampling_assumption_union");
+    antecedent::evidence_unit!("capability", "propagation_chain.iid_sampling_assumption_union");
     // n = 400 values of mean 1/2 and variance 1/4: se = 0.025, half-width 1.96 se = 0.049.
     let ctx = ExecutionContext::for_tests(31);
     let request = IidSamplingAssumptionUnionRequest {
@@ -152,7 +152,7 @@ fn iid_resampling_reproduces_the_standard_error_of_a_mean() {
 /// source assertion is unearned and the interval remains `not_measured`.
 #[test]
 fn cluster_resampling_widens_the_interval_for_dependent_row_pairs() {
-    antecedent::evidence_unit!("capability", "composition.sampling_assumption_union");
+    antecedent::evidence_unit!("capability", "propagation_chain.cluster_sampling_assumption_union");
     // 200 complete two-row clusters, each constant at 0 or 1: the mean has 200 effective
     // units, so se = 0.5 / sqrt(200) = 0.0354 and the half-width is about 0.069.
     let ctx = ExecutionContext::for_tests(37);
@@ -180,7 +180,7 @@ fn cluster_resampling_widens_the_interval_for_dependent_row_pairs() {
 /// same marginal. This source assertion is unearned and the interval remains `not_measured`.
 #[test]
 fn moving_blocks_carry_the_serial_dependence_that_independent_units_would_miss() {
-    antecedent::evidence_unit!("capability", "composition.sampling_assumption_union");
+    antecedent::evidence_unit!("capability", "propagation_chain.moving_block_sampling_assumption_union");
     // A slow square wave (runs of 40) has far larger sampling error than 400 independent
     // units of the same marginal (half-width 0.049); blocks of the run length recover it
     // (about 0.18 for ten effectively independent blocks).

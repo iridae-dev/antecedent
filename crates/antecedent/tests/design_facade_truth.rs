@@ -209,7 +209,7 @@ fn compiled_obligations_name_the_minimal_backdoor_set_and_not_the_irrelevant_nod
 /// so a study measuring (T, M, Y) jointly repairs it and one measuring (T, Y) does not.
 #[test]
 fn compiled_repair_owes_the_front_door_mediator_as_a_joint_law_and_verifies_the_mediator_study() {
-    antecedent::evidence_unit!("capability", "design.identification_repair");
+    antecedent::evidence_unit!("capability", "planning.identification_repair");
     let graph = Admg::from_dag(&dag(4, &[(0, 1), (1, 2), (3, 0), (3, 2)])).unwrap();
     let routes = failure_routes(&failed(0, 2), &graph, &[v(0), v(2)], "pop", None).unwrap();
     let front = routes
@@ -228,7 +228,7 @@ fn compiled_repair_owes_the_front_door_mediator_as_a_joint_law_and_verifies_the_
         &ctx,
     )
     .unwrap();
-    assert_eq!(routed_unit(&program.plan_view()), "design.identification_repair");
+    assert_eq!(routed_unit(&program.plan_view()), "planning.identification_repair");
 
     let owed = unresolved_obligations(program.contract().family());
     let steps: Vec<_> = owed
@@ -363,7 +363,7 @@ fn evsi_belief_study() -> Study {
 /// `EVSI = (1/2) G(1)` and `EVPI = G(1/2)`, integrated exactly.
 #[test]
 fn compiled_evsi_program_matches_the_closed_form_normal_linear_loss_value() {
-    antecedent::evidence_unit!("capability", "design.evsi");
+    antecedent::evidence_unit!("capability", "propagation_chain.evsi_attached_decision");
     let utility = AffineUtility::new(vec![0.0, 0.0], vec![0.0, 1.0]).unwrap();
     let problem = DecisionProblem::new(vec![0_usize, 1], Arc::new(utility), vec![]);
     let prior = DecisionPrior::Normal { mean: 0.5, variance: 1.0 };
@@ -410,7 +410,7 @@ fn compiled_evsi_program_matches_the_closed_form_normal_linear_loss_value() {
     };
     let ctx = ctx();
     let program = evsi_belief_study().compile_evsi_program(&problem, &request, &ctx).unwrap();
-    assert_eq!(routed_unit(&program.plan_view()), "design.evsi");
+    assert_eq!(routed_unit(&program.plan_view()), "propagation_chain.evsi_attached_decision");
     let evaluated = program.execute(&problem, &prior, &ctx).unwrap();
     let report = evaluated.report();
     let row = &report.candidates[0];

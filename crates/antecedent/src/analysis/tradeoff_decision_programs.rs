@@ -13,7 +13,7 @@
 //! | [`compile_tradeoff_structural_decision`] | `TradeoffStructuralDecision` or `TradeoffCertifiedStructuralDecision` | the supplied claims' adapter, then `decide_preferences_structural_with_context` |
 //!
 //! A family binds one support unit, so the exact and the certified route are separate
-//! families (`preference_decision.exact`, `preference_decision.certified`). Which one a
+//! families, each under the unit of its own route. Which one a
 //! contract compiles to is read from the contract alone: the route rule
 //! of [`preference_route`] and the exact-route refusals that send a contract to the certified
 //! route (a part of the value that is not affine in its quantities, the worst case of expected
@@ -254,10 +254,10 @@ compiled_terminal! {
 /// the route that answers it.
 #[derive(Clone, Debug)]
 pub enum CompiledTradeoffDecision {
-    /// The exact route (`TradeoffLawDecision`, unit `preference_decision.exact`).
+    /// The exact route (`TradeoffLawDecision`, unit `propagation_chain.tradeoff_law_decision`).
     Exact(CompiledTradeoffLawDecision),
     /// The certified route (`TradeoffCertifiedLawDecision`, unit
-    /// `preference_decision.certified`).
+    /// `propagation_chain.tradeoff_certified_law_decision`).
     Certified(CompiledTradeoffCertifiedLawDecision),
 }
 
@@ -633,10 +633,10 @@ compiled_terminal! {
 /// route that answers it.
 #[derive(Clone, Debug)]
 pub enum CompiledTradeoffStructures {
-    /// The exact route (`TradeoffStructuralDecision`, unit `preference_decision.exact`).
+    /// The exact route (`TradeoffStructuralDecision`, unit `propagation_chain.tradeoff_structural_decision`).
     Exact(CompiledTradeoffStructuralDecision),
     /// The certified route (`TradeoffCertifiedStructuralDecision`, unit
-    /// `preference_decision.certified`).
+    /// `propagation_chain.tradeoff_certified_structural_decision`).
     Certified(CompiledTradeoffCertifiedStructuralDecision),
 }
 

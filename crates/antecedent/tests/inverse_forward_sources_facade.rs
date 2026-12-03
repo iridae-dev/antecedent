@@ -259,7 +259,7 @@ fn gaussian_outcome_actions() -> Vec<ComposedActionQuery> {
 /// against an independently expanded structural chain; no parameter interval is claimed.
 #[test]
 fn composed_gaussian_outcome_law_matches_independent_chain_reference() {
-    antecedent::evidence_unit!("capability", "inverse.composed_forward_source");
+    antecedent::evidence_unit!("capability", "propagation_chain.composed_forward_source");
     use antecedent::analysis::inverse_query::Tail;
     let prepared =
         StudyBuilder::mechanism_composition(request_of(gaussian_chain()), &ctx()).unwrap();

@@ -829,7 +829,7 @@ fn mechanism_posterior_covers_the_noise_shares() {
 }
 
 #[doc = "antecedent-measurement-group 2220 once"]
-#[doc = "antecedent-measurement-assay capability:gcm.attribute.mechanism_refit gcm.attribute.mechanism_refit.point cov.attribute.dag.frequentist.none.l95.path_product_matches_the_fitted_chain.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.gcm_attribute_dag gcm.attribute.mechanism_refit.point cov.attribute.dag.frequentist.none.l95.path_product_matches_the_fitted_chain.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn path_product_matches_the_fitted_chain() {
@@ -867,7 +867,7 @@ fn path_product_matches_the_fitted_chain() {
         (values[0] - 6.0).abs() < 1e-6 && (values[1] - 6.0).abs() < 1e-6 && mechanisms == 3;
     assert!(passed, "{test}: {values:?}");
     exact(
-        "gcm.attribute.mechanism_refit",
+        "structural.gcm_attribute_dag",
         "gcm.attribute.mechanism_refit.point",
         test,
         "Attribute",
@@ -879,8 +879,8 @@ fn path_product_matches_the_fitted_chain() {
 }
 
 #[doc = "antecedent-measurement-group 2221 grid"]
-#[doc = "antecedent-measurement-assay capability:gcm.attribute.mechanism_refit gcm.attribute.mechanism_refit.row_bootstrap_interval cov.attribute.dag.frequentist.bootstrap_se.l95.row_bootstrap_covers_the_intercept_shift.v2_validation_not_applicable.distribution_change"]
-#[doc = "antecedent-measurement-assay capability:gcm.attribute.mechanism_refit gcm.attribute.mechanism_refit.row_bootstrap_interval cov.attribute.dag.frequentist.bootstrap_se.l95.row_bootstrap_covers_the_intercept_shift.v2_validation_not_applicable.root_cause"]
+#[doc = "antecedent-measurement-assay capability:structural.gcm_attribute_dag gcm.attribute.mechanism_refit.row_bootstrap_interval cov.attribute.dag.frequentist.bootstrap_se.l95.row_bootstrap_covers_the_intercept_shift.v2_validation_not_applicable.distribution_change"]
+#[doc = "antecedent-measurement-assay capability:structural.gcm_attribute_dag gcm.attribute.mechanism_refit.row_bootstrap_interval cov.attribute.dag.frequentist.bootstrap_se.l95.row_bootstrap_covers_the_intercept_shift.v2_validation_not_applicable.root_cause"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn row_bootstrap_covers_the_intercept_shift() {
@@ -901,7 +901,7 @@ fn row_bootstrap_covers_the_intercept_shift() {
         "pair_rows",
         "bootstrap_se",
         "gcm.attribute.mechanism_refit.row_bootstrap_interval",
-        "gcm.attribute.mechanism_refit",
+        "structural.gcm_attribute_dag",
         &construction(
             "Attribute",
             "Dag",
@@ -909,7 +909,7 @@ fn row_bootstrap_covers_the_intercept_shift() {
             "Frequentist",
             "gcm.fit",
             "bootstrap_se",
-            "gcm.attribute.mechanism_refit",
+            "structural.gcm_attribute_dag",
         ),
         &["distribution_change", "root_cause"],
         &runs,
@@ -919,14 +919,14 @@ fn row_bootstrap_covers_the_intercept_shift() {
 }
 
 #[doc = "antecedent-measurement-group 2222 grid"]
-#[doc = "antecedent-measurement-assay capability:gcm.attribute.mechanism_refit gcm.attribute.mechanism_refit.row_weight_posterior cov.attribute.dag.bayesian.posterior_quantile.l95.row_weight_posterior_covers_the_declared_targets.v2_validation_not_applicable.change_total"]
-#[doc = "antecedent-measurement-assay capability:gcm.attribute.mechanism_refit gcm.attribute.mechanism_refit.row_weight_posterior cov.attribute.dag.bayesian.posterior_quantile.l95.row_weight_posterior_covers_the_declared_targets.v2_validation_not_applicable.change_mechanism_x"]
-#[doc = "antecedent-measurement-assay capability:gcm.attribute.mechanism_refit gcm.attribute.mechanism_refit.row_weight_posterior cov.attribute.dag.bayesian.posterior_quantile.l95.row_weight_posterior_covers_the_declared_targets.v2_validation_not_applicable.change_mechanism_y"]
-#[doc = "antecedent-measurement-assay capability:gcm.attribute.mechanism_refit gcm.attribute.mechanism_refit.row_weight_posterior cov.attribute.dag.bayesian.posterior_quantile.l95.row_weight_posterior_covers_the_declared_targets.v2_validation_not_applicable.path_total"]
-#[doc = "antecedent-measurement-assay capability:gcm.attribute.mechanism_refit gcm.attribute.mechanism_refit.row_weight_posterior cov.attribute.dag.bayesian.posterior_quantile.l95.row_weight_posterior_covers_the_declared_targets.v2_validation_not_applicable.path_source"]
-#[doc = "antecedent-measurement-assay capability:gcm.attribute.mechanism_refit gcm.attribute.mechanism_refit.row_weight_posterior cov.attribute.dag.bayesian.posterior_quantile.l95.row_weight_posterior_covers_the_declared_targets.v2_validation_not_applicable.path_product"]
-#[doc = "antecedent-measurement-assay capability:gcm.attribute.mechanism_refit gcm.attribute.mechanism_refit.row_weight_posterior cov.attribute.dag.bayesian.posterior_quantile.l95.row_weight_posterior_covers_the_declared_targets.v2_validation_not_applicable.feature_x"]
-#[doc = "antecedent-measurement-assay capability:gcm.attribute.mechanism_refit gcm.attribute.mechanism_refit.row_weight_posterior cov.attribute.dag.bayesian.posterior_quantile.l95.row_weight_posterior_covers_the_declared_targets.v2_validation_not_applicable.mean_anomaly"]
+#[doc = "antecedent-measurement-assay capability:structural.gcm_attribute_dag gcm.attribute.mechanism_refit.row_weight_posterior cov.attribute.dag.bayesian.posterior_quantile.l95.row_weight_posterior_covers_the_declared_targets.v2_validation_not_applicable.change_total"]
+#[doc = "antecedent-measurement-assay capability:structural.gcm_attribute_dag gcm.attribute.mechanism_refit.row_weight_posterior cov.attribute.dag.bayesian.posterior_quantile.l95.row_weight_posterior_covers_the_declared_targets.v2_validation_not_applicable.change_mechanism_x"]
+#[doc = "antecedent-measurement-assay capability:structural.gcm_attribute_dag gcm.attribute.mechanism_refit.row_weight_posterior cov.attribute.dag.bayesian.posterior_quantile.l95.row_weight_posterior_covers_the_declared_targets.v2_validation_not_applicable.change_mechanism_y"]
+#[doc = "antecedent-measurement-assay capability:structural.gcm_attribute_dag gcm.attribute.mechanism_refit.row_weight_posterior cov.attribute.dag.bayesian.posterior_quantile.l95.row_weight_posterior_covers_the_declared_targets.v2_validation_not_applicable.path_total"]
+#[doc = "antecedent-measurement-assay capability:structural.gcm_attribute_dag gcm.attribute.mechanism_refit.row_weight_posterior cov.attribute.dag.bayesian.posterior_quantile.l95.row_weight_posterior_covers_the_declared_targets.v2_validation_not_applicable.path_source"]
+#[doc = "antecedent-measurement-assay capability:structural.gcm_attribute_dag gcm.attribute.mechanism_refit.row_weight_posterior cov.attribute.dag.bayesian.posterior_quantile.l95.row_weight_posterior_covers_the_declared_targets.v2_validation_not_applicable.path_product"]
+#[doc = "antecedent-measurement-assay capability:structural.gcm_attribute_dag gcm.attribute.mechanism_refit.row_weight_posterior cov.attribute.dag.bayesian.posterior_quantile.l95.row_weight_posterior_covers_the_declared_targets.v2_validation_not_applicable.feature_x"]
+#[doc = "antecedent-measurement-assay capability:structural.gcm_attribute_dag gcm.attribute.mechanism_refit.row_weight_posterior cov.attribute.dag.bayesian.posterior_quantile.l95.row_weight_posterior_covers_the_declared_targets.v2_validation_not_applicable.mean_anomaly"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn row_weight_posterior_covers_the_declared_targets() {
@@ -935,7 +935,7 @@ fn row_weight_posterior_covers_the_declared_targets() {
     let rows = grid_n(ROWS);
     let pop = grid_n(POPULATION);
     let product = "gcm.attribute.mechanism_refit.row_weight_posterior";
-    let unit = "gcm.attribute.mechanism_refit";
+    let unit = "structural.gcm_attribute_dag";
     let built = construction(
         "Attribute",
         "Dag",
@@ -1020,7 +1020,7 @@ fn row_weight_posterior_covers_the_declared_targets() {
 }
 
 #[doc = "antecedent-measurement-group 2223 grid"]
-#[doc = "antecedent-measurement-assay capability:gcm.attribute.mechanism_refit gcm.attribute.mechanism_refit.temporal_block_bootstrap_interval cov.attribute.temporal_dag.frequentist.circular_block_se.l95.temporal_block_bootstrap_covers_the_intercept_shift.v2_validation_not_applicable.total_change"]
+#[doc = "antecedent-measurement-assay capability:structural.gcm_attribute_dag gcm.attribute.mechanism_refit.temporal_block_bootstrap_interval cov.attribute.temporal_dag.frequentist.circular_block_se.l95.temporal_block_bootstrap_covers_the_intercept_shift.v2_validation_not_applicable.total_change"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_block_bootstrap_covers_the_intercept_shift() {
@@ -1048,7 +1048,7 @@ fn temporal_block_bootstrap_covers_the_intercept_shift() {
         "lag_chain_rows",
         "circular_block_se",
         "gcm.attribute.mechanism_refit.temporal_block_bootstrap_interval",
-        "gcm.attribute.mechanism_refit",
+        "structural.gcm_attribute_dag",
         &construction(
             "Attribute",
             "TemporalDag",
@@ -1056,7 +1056,7 @@ fn temporal_block_bootstrap_covers_the_intercept_shift() {
             "Frequentist",
             "gcm.fit",
             "circular_block_se",
-            "gcm.attribute.mechanism_refit",
+            "structural.gcm_attribute_dag",
         ),
         &["total_change"],
         &runs,
@@ -1066,7 +1066,7 @@ fn temporal_block_bootstrap_covers_the_intercept_shift() {
 }
 
 #[doc = "antecedent-measurement-group 2224 grid"]
-#[doc = "antecedent-measurement-assay capability:gcm.attribute.mechanism_refit gcm.attribute.mechanism_refit.temporal_block_weight_posterior cov.attribute.temporal_dag.bayesian.posterior_quantile.l95.temporal_block_posterior_covers_the_intercept_shift.v2_validation_not_applicable.total_change"]
+#[doc = "antecedent-measurement-assay capability:structural.gcm_attribute_dag gcm.attribute.mechanism_refit.temporal_block_weight_posterior cov.attribute.temporal_dag.bayesian.posterior_quantile.l95.temporal_block_posterior_covers_the_intercept_shift.v2_validation_not_applicable.total_change"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_block_posterior_covers_the_intercept_shift() {
@@ -1094,7 +1094,7 @@ fn temporal_block_posterior_covers_the_intercept_shift() {
         "lag_chain_rows",
         "posterior_quantile",
         "gcm.attribute.mechanism_refit.temporal_block_weight_posterior",
-        "gcm.attribute.mechanism_refit",
+        "structural.gcm_attribute_dag",
         &construction(
             "Attribute",
             "TemporalDag",
@@ -1102,7 +1102,7 @@ fn temporal_block_posterior_covers_the_intercept_shift() {
             "Bayesian",
             "gcm.fit.bayesian",
             "posterior_quantile",
-            "gcm.attribute.mechanism_refit",
+            "structural.gcm_attribute_dag",
         ),
         &["total_change"],
         &runs,
@@ -1112,7 +1112,7 @@ fn temporal_block_posterior_covers_the_intercept_shift() {
 }
 
 #[doc = "antecedent-measurement-group 2225 once"]
-#[doc = "antecedent-measurement-assay capability:gcm.simulate.mechanism_refit gcm.simulate.mechanism_refit.draws cov.simulate.dag.frequentist.none.l95.hard_set_draws_match_the_closed_form.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.gcm_simulate_dag gcm.simulate.mechanism_refit.draws cov.simulate.dag.frequentist.none.l95.hard_set_draws_match_the_closed_form.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn hard_set_draws_match_the_closed_form() {
@@ -1171,7 +1171,7 @@ fn hard_set_draws_match_the_closed_form() {
         && mechanisms == 2;
     assert!(passed, "{test}: {values:?}");
     exact(
-        "gcm.simulate.mechanism_refit",
+        "structural.gcm_simulate_dag",
         "gcm.simulate.mechanism_refit.draws",
         test,
         "Simulate",
@@ -1183,8 +1183,8 @@ fn hard_set_draws_match_the_closed_form() {
 }
 
 #[doc = "antecedent-measurement-group 2226 grid"]
-#[doc = "antecedent-measurement-assay capability:gcm.simulate.mechanism_refit gcm.simulate.mechanism_refit.policy_value_row_bootstrap_interval cov.simulate.dag.frequentist.bootstrap_se.l95.policy_bootstrap_covers_the_closed_form_shift.v2_validation_not_applicable.do_difference"]
-#[doc = "antecedent-measurement-assay capability:gcm.simulate.mechanism_refit gcm.simulate.mechanism_refit.policy_value_row_bootstrap_interval cov.simulate.dag.frequentist.bootstrap_se.l95.policy_bootstrap_covers_the_closed_form_shift.v2_validation_not_applicable.shift_difference"]
+#[doc = "antecedent-measurement-assay capability:structural.gcm_simulate_dag gcm.simulate.mechanism_refit.policy_value_row_bootstrap_interval cov.simulate.dag.frequentist.bootstrap_se.l95.policy_bootstrap_covers_the_closed_form_shift.v2_validation_not_applicable.do_difference"]
+#[doc = "antecedent-measurement-assay capability:structural.gcm_simulate_dag gcm.simulate.mechanism_refit.policy_value_row_bootstrap_interval cov.simulate.dag.frequentist.bootstrap_se.l95.policy_bootstrap_covers_the_closed_form_shift.v2_validation_not_applicable.shift_difference"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn policy_bootstrap_covers_the_closed_form_shift() {
@@ -1212,7 +1212,7 @@ fn policy_bootstrap_covers_the_closed_form_shift() {
         "chain_rows",
         "bootstrap_se",
         "gcm.simulate.mechanism_refit.policy_value_row_bootstrap_interval",
-        "gcm.simulate.mechanism_refit",
+        "structural.gcm_simulate_dag",
         &construction(
             "Simulate",
             "Dag",
@@ -1220,7 +1220,7 @@ fn policy_bootstrap_covers_the_closed_form_shift() {
             "Frequentist",
             "gcm.fit",
             "bootstrap_se",
-            "gcm.simulate.mechanism_refit",
+            "structural.gcm_simulate_dag",
         ),
         &["do_difference", "shift_difference"],
         &runs,
@@ -1230,12 +1230,12 @@ fn policy_bootstrap_covers_the_closed_form_shift() {
 }
 
 #[doc = "antecedent-measurement-group 2227 grid"]
-#[doc = "antecedent-measurement-assay capability:gcm.simulate.mechanism_refit gcm.simulate.mechanism_refit.policy_value_row_weight_posterior cov.simulate.dag.bayesian.posterior_quantile.l95.policy_posterior_covers_the_closed_form_means.v2_validation_not_applicable.do_policy_mean"]
-#[doc = "antecedent-measurement-assay capability:gcm.simulate.mechanism_refit gcm.simulate.mechanism_refit.policy_value_row_weight_posterior cov.simulate.dag.bayesian.posterior_quantile.l95.policy_posterior_covers_the_closed_form_means.v2_validation_not_applicable.do_baseline_mean"]
-#[doc = "antecedent-measurement-assay capability:gcm.simulate.mechanism_refit gcm.simulate.mechanism_refit.policy_value_row_weight_posterior cov.simulate.dag.bayesian.posterior_quantile.l95.policy_posterior_covers_the_closed_form_means.v2_validation_not_applicable.do_difference"]
-#[doc = "antecedent-measurement-assay capability:gcm.simulate.mechanism_refit gcm.simulate.mechanism_refit.policy_value_row_weight_posterior cov.simulate.dag.bayesian.posterior_quantile.l95.policy_posterior_covers_the_closed_form_means.v2_validation_not_applicable.shift_policy_mean"]
-#[doc = "antecedent-measurement-assay capability:gcm.simulate.mechanism_refit gcm.simulate.mechanism_refit.policy_value_row_weight_posterior cov.simulate.dag.bayesian.posterior_quantile.l95.policy_posterior_covers_the_closed_form_means.v2_validation_not_applicable.shift_baseline_mean"]
-#[doc = "antecedent-measurement-assay capability:gcm.simulate.mechanism_refit gcm.simulate.mechanism_refit.policy_value_row_weight_posterior cov.simulate.dag.bayesian.posterior_quantile.l95.policy_posterior_covers_the_closed_form_means.v2_validation_not_applicable.shift_difference"]
+#[doc = "antecedent-measurement-assay capability:structural.gcm_simulate_dag gcm.simulate.mechanism_refit.policy_value_row_weight_posterior cov.simulate.dag.bayesian.posterior_quantile.l95.policy_posterior_covers_the_closed_form_means.v2_validation_not_applicable.do_policy_mean"]
+#[doc = "antecedent-measurement-assay capability:structural.gcm_simulate_dag gcm.simulate.mechanism_refit.policy_value_row_weight_posterior cov.simulate.dag.bayesian.posterior_quantile.l95.policy_posterior_covers_the_closed_form_means.v2_validation_not_applicable.do_baseline_mean"]
+#[doc = "antecedent-measurement-assay capability:structural.gcm_simulate_dag gcm.simulate.mechanism_refit.policy_value_row_weight_posterior cov.simulate.dag.bayesian.posterior_quantile.l95.policy_posterior_covers_the_closed_form_means.v2_validation_not_applicable.do_difference"]
+#[doc = "antecedent-measurement-assay capability:structural.gcm_simulate_dag gcm.simulate.mechanism_refit.policy_value_row_weight_posterior cov.simulate.dag.bayesian.posterior_quantile.l95.policy_posterior_covers_the_closed_form_means.v2_validation_not_applicable.shift_policy_mean"]
+#[doc = "antecedent-measurement-assay capability:structural.gcm_simulate_dag gcm.simulate.mechanism_refit.policy_value_row_weight_posterior cov.simulate.dag.bayesian.posterior_quantile.l95.policy_posterior_covers_the_closed_form_means.v2_validation_not_applicable.shift_baseline_mean"]
+#[doc = "antecedent-measurement-assay capability:structural.gcm_simulate_dag gcm.simulate.mechanism_refit.policy_value_row_weight_posterior cov.simulate.dag.bayesian.posterior_quantile.l95.policy_posterior_covers_the_closed_form_means.v2_validation_not_applicable.shift_difference"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn policy_posterior_covers_the_closed_form_means() {
@@ -1269,7 +1269,7 @@ fn policy_posterior_covers_the_closed_form_means() {
         "chain_rows",
         "posterior_quantile",
         "gcm.simulate.mechanism_refit.policy_value_row_weight_posterior",
-        "gcm.simulate.mechanism_refit",
+        "structural.gcm_simulate_dag",
         &construction(
             "Simulate",
             "Dag",
@@ -1277,7 +1277,7 @@ fn policy_posterior_covers_the_closed_form_means() {
             "Bayesian",
             "gcm.fit.bayesian",
             "posterior_quantile",
-            "gcm.simulate.mechanism_refit",
+            "structural.gcm_simulate_dag",
         ),
         &[
             "do_policy_mean",
@@ -1294,9 +1294,9 @@ fn policy_posterior_covers_the_closed_form_means() {
 }
 
 #[doc = "antecedent-measurement-group 2228 grid"]
-#[doc = "antecedent-measurement-assay capability:gcm.simulate.mechanism_refit gcm.simulate.mechanism_refit.temporal_rollout_block_weight_posterior cov.simulate.temporal_dag.bayesian.posterior_quantile.l95.rollout_posterior_covers_the_held_mean.v2_validation_not_applicable.step1_y"]
-#[doc = "antecedent-measurement-assay capability:gcm.simulate.mechanism_refit gcm.simulate.mechanism_refit.temporal_rollout_block_weight_posterior cov.simulate.temporal_dag.bayesian.posterior_quantile.l95.rollout_posterior_covers_the_held_mean.v2_validation_not_applicable.step2_y"]
-#[doc = "antecedent-measurement-assay capability:gcm.simulate.mechanism_refit gcm.simulate.mechanism_refit.temporal_rollout_block_weight_posterior cov.simulate.temporal_dag.bayesian.posterior_quantile.l95.rollout_posterior_covers_the_held_mean.v2_validation_not_applicable.step3_y"]
+#[doc = "antecedent-measurement-assay capability:structural.gcm_simulate_dag gcm.simulate.mechanism_refit.temporal_rollout_block_weight_posterior cov.simulate.temporal_dag.bayesian.posterior_quantile.l95.rollout_posterior_covers_the_held_mean.v2_validation_not_applicable.step1_y"]
+#[doc = "antecedent-measurement-assay capability:structural.gcm_simulate_dag gcm.simulate.mechanism_refit.temporal_rollout_block_weight_posterior cov.simulate.temporal_dag.bayesian.posterior_quantile.l95.rollout_posterior_covers_the_held_mean.v2_validation_not_applicable.step2_y"]
+#[doc = "antecedent-measurement-assay capability:structural.gcm_simulate_dag gcm.simulate.mechanism_refit.temporal_rollout_block_weight_posterior cov.simulate.temporal_dag.bayesian.posterior_quantile.l95.rollout_posterior_covers_the_held_mean.v2_validation_not_applicable.step3_y"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn rollout_posterior_covers_the_held_mean() {
@@ -1342,7 +1342,7 @@ fn rollout_posterior_covers_the_held_mean() {
         "lag_chain_rows",
         "posterior_quantile",
         "gcm.simulate.mechanism_refit.temporal_rollout_block_weight_posterior",
-        "gcm.simulate.mechanism_refit",
+        "structural.gcm_simulate_dag",
         &construction(
             "Simulate",
             "TemporalDag",
@@ -1350,7 +1350,7 @@ fn rollout_posterior_covers_the_held_mean() {
             "Bayesian",
             "gcm.fit.bayesian",
             "posterior_quantile",
-            "gcm.simulate.mechanism_refit",
+            "structural.gcm_simulate_dag",
         ),
         &["step1_y", "step2_y", "step3_y"],
         &runs,

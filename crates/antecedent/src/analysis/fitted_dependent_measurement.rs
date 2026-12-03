@@ -448,7 +448,7 @@ impl CompiledFittedDependentMeasurement {
         }
         let mut interval = report.nominal_interval(outcome_level, level)?;
         let basis = self.calibration_basis(outcome_level, level)?;
-        let slot = capability_interval_slot("observation_query.finite_law_conditioning", &basis);
+        let slot = capability_interval_slot("structural.fitted_dependent_measured_observation", &basis);
         interval.calibration = slot.status.as_str().into();
         Ok((interval, slot))
     }

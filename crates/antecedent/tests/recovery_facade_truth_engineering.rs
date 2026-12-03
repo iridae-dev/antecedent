@@ -50,7 +50,7 @@ fn prepared(model: &MModel) -> antecedent::PreparedObservationRecovery {
     .expect("a recoverable m-graph")
 }
 
-// -- recovery.binary_observation ----------------------------------------------------------------
+// -- design_based.observation_recovery_estimate ----------------------------------------------------------------
 
 // -- design_based.binary_observation_recovery_bayesian -------------------------------------------------------
 
@@ -125,7 +125,7 @@ fn the_published_binary_posterior_mean_recovers_the_enumerated_truth() {
     assert!(ran > 0, "at least one seeded model is recoverable");
 }
 
-// -- recovery.chain_observation -----------------------------------------------------------------
+// -- structural.chain_observation_recovery -----------------------------------------------------------------
 
 const IDS: [u32; 6] = [0, 1, 2, 3, 4, 5];
 
@@ -261,4 +261,4 @@ fn the_published_chain_posterior_mean_recovers_the_enumerated_truth() {
     }
 }
 
-// -- recovery.sampled_observation ---------------------------------------------------------------
+// -- structural.sampled_observation_recovery ---------------------------------------------------------------

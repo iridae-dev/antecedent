@@ -285,7 +285,7 @@ fn compiled_after_fitting(
 
 #[test]
 fn the_bound_table_draws_the_law_the_chain_compiled_after_fitting_draws() {
-    antecedent::evidence_unit!("capability", "preference_decision.exact");
+    antecedent::evidence_unit!("capability", "propagation_chain.preference_attached_decision");
     let ctx = ExecutionContext::for_tests(61);
     let [benefit, harm] = separate_studies();
     let compiled = compile_preference_decision_across_studies(

@@ -187,7 +187,7 @@ fn source<'a>(claim: &'a ClaimEnvelope, contract: &'a BridgeContract) -> BridgeS
 
 #[test]
 fn the_correction_agrees_with_the_independent_corrected_prevalence_routine() {
-    antecedent::evidence_unit!("capability", "scientific_bridge.typed_bridges");
+    antecedent::evidence_unit!("capability", "propagation_chain.scientific_bridge_claim");
     let contract = correction_contract();
     let prepared = PreparedScientificBridge::prepare(contract.clone()).expect("supported");
     let source_claim = claim(2, 0.31, "probability");

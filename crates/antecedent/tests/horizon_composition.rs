@@ -141,7 +141,7 @@ fn a_linear_composition_interval_equals_the_hand_construction() {
     assert!((bootstrap.upper - (2.0 + z * 6.0_f64.sqrt())).abs() < 1e-9);
     assert_eq!((bootstrap.rows, bootstrap.replicates, bootstrap.effective_blocks), (6, 4, None));
     assert!(bootstrap.composed.coordinate.id().ends_with("|horizons=1,2"));
-    antecedent::evidence_unit!("capability", "joint_law.composed_spread_aligned_functional");
+    antecedent::evidence_unit!("capability", "propagation_chain.horizon_composition_functional");
 
     let weights = horizon_composition_interval(
         &interval_response(true, &short, 6),

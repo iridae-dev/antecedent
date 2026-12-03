@@ -36,7 +36,7 @@ use antecedent_prob::{
     kernel_bandwidth_sensitivity,
 };
 
-const UNIT: &str = "prior.external_composition";
+const UNIT: &str = "associational.external_prior_composition";
 
 fn ctx() -> ExecutionContext {
     ExecutionContext::for_tests(23)

@@ -1289,7 +1289,7 @@ impl CompiledPreferenceDecision {
     /// The plan view of the decision's own program: a parent program composed over the child
     /// programs of [`Self::plan_views`] (and the chain of [`Self::chain_plan_view`]), whose
     /// [`PlanView::unit_support`] is the support decision of the decision's unit
-    /// (`preference_decision.exact` or `.certified` across a preference set, `decision.contract`
+    /// (`propagation_chain.preference_attached_decision` or `.certified` across a preference set, `propagation_chain.contract_attached_decision`
     /// for an ordinary contract). Each child program keeps its own unit.
     #[must_use]
     pub fn plan_view(&self) -> PlanView {

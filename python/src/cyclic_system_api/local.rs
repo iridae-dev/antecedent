@@ -3,7 +3,7 @@
 //! Each Python mechanism is a declared batch callback that provides its derivatives; the system
 //! runs through the compiled `LocalCyclicCallback` program
 //! (`antecedent::analysis::compiled_local_cyclic::compile_local_cyclic`), which binds the
-//! declarations, gates the run on the `cyclic.general_systems` unit and executes the
+//! declarations, gates the run on the `cyclic.local_cyclic_callback` unit and executes the
 //! `LocalCyclicModel` Newton solve and abduction unchanged.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 

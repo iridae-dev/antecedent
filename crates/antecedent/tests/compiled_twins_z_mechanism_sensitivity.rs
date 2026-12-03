@@ -171,7 +171,7 @@ fn functional() -> BoundZTransportFunctional {
 
 #[test]
 fn the_compiled_one_factor_range_is_the_joint_route_with_only_the_kernel_factor() {
-    antecedent::evidence_unit!("capability", "sensitivity.joint_mechanism");
+    antecedent::evidence_unit!("capability", "structural.z_transport_mechanism_sensitivity");
     let program = compile_z_transport_mechanism_sensitivity(
         diagram(),
         functional(),
@@ -414,7 +414,7 @@ struct AssumptionRow {
     run: fn() -> (f64, f64),
 }
 
-/// The compiled one-factor program, the published route of `sensitivity.joint_mechanism`.
+/// The compiled one-factor program, the published route of `structural.z_transport_mechanism_sensitivity`.
 #[cfg(feature = "measurement-internal")]
 fn joint_mechanism_range() -> (f64, f64) {
     let compiled = compile_z_transport_mechanism_sensitivity(
@@ -521,7 +521,7 @@ fn score_assumption_range(row: &AssumptionRow) {
 
 #[cfg(feature = "measurement-internal")]
 #[doc = "antecedent-measurement-group 1966 grid"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.joint_mechanism ~ cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.joint_mechanism"]
+#[doc = "antecedent-measurement-assay capability:structural.z_transport_mechanism_sensitivity ~ cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.joint_mechanism"]
 #[doc = "antecedent-measurement-assay capability:design_based.fixed_graph_outcome_kernel_sensitivity sensitivity.fixed_graph.outcome_kernel.assumption_range cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.outcome_kernel"]
 #[doc = "antecedent-measurement-assay capability:design_based.fixed_graph_treatment_level_kernel_sensitivity sensitivity.fixed_graph.treatment_level_kernel.assumption_range cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.treatment_level_kernel"]
 #[doc = "antecedent-measurement-assay capability:design_based.fixed_graph_root_mechanism_sensitivity sensitivity.fixed_graph.root_mechanism.assumption_range cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.root_mechanism"]
@@ -533,7 +533,7 @@ fn assumption_range_table() {
         // psi = 0.65 (0.5 - 0.2) + 0.35 (0.8 - 0.3) = 0.37; (1 - eps) psi -/+ eps.
         AssumptionRow {
             label: "joint_mechanism",
-            unit: "sensitivity.joint_mechanism",
+            unit: "structural.z_transport_mechanism_sensitivity",
             product: None,
             truth: 0.37,
             extrema: (0.096, 0.496),

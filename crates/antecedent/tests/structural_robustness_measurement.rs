@@ -67,7 +67,7 @@ fn interval(id: &str, lower: f64, upper: f64) -> IdentifiedUtility {
 }
 
 #[doc = "antecedent-measurement-group 2136 once"]
-#[doc = "antecedent-measurement-assay capability:decision.structural_robustness structural_robustness_and_adapters.1 cov.identified_set.not_applicable.frequentist.none.l95.identified_set_matches_the_interval_arithmetic.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.identified_set_decision structural_robustness_and_adapters.1 cov.identified_set.not_applicable.frequentist.none.l95.identified_set_matches_the_interval_arithmetic.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn identified_set_matches_the_interval_arithmetic() {
@@ -131,7 +131,7 @@ fn identified_set_matches_the_interval_arithmetic() {
         LEVEL,
     )
     .labelled("hand_value")
-    .measures("capability", "decision.structural_robustness")
+    .measures("capability", "propagation_chain.identified_set_decision")
     .for_product("structural_robustness_and_adapters.1");
     tally.bind_validation(
         &Construction {
@@ -148,7 +148,7 @@ fn identified_set_matches_the_interval_arithmetic() {
             functional: String::new(),
             identification: "point".into(),
             reported_level: LEVEL,
-            unit: Some("capability\tdecision.structural_robustness".into()),
+            unit: Some("capability\tpropagation_chain.identified_set_decision".into()),
         },
         ScopeFacts {
             row_count: got.len() as u64,

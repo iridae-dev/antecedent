@@ -375,7 +375,7 @@ mod temporal {
     #[test]
     #[ignore = "verification assertion"]
     fn paired_counterfactuals_replay_the_same_exogenous_noise() {
-        antecedent::evidence_unit!("capability", "counterfactual.temporal_fixed_population");
+        antecedent::evidence_unit!("capability", "temporal.temporal_fixed_population");
         let output =
             TemporalCounterfactual::evaluate(&request(), &ExecutionContext::for_tests(7)).unwrap();
         let report = output.report();

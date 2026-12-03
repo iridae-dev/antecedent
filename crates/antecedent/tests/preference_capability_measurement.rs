@@ -210,7 +210,7 @@ fn affine_contract(policy: PreferencePolicy) -> PreferenceContract {
                 vec![],
             ),
             // `w` enters squared: a shape parameter, so the contract compiles to the certified
-            // family (`preference_decision.certified`) under every policy.
+            // family (`propagation_chain.tradeoff_certified_law_decision`) under every policy.
             value: P::difference(
                 P::Attribute(0),
                 P::product(P::product(P::Parameter(0), P::Parameter(0)), P::Attribute(1)),
@@ -237,7 +237,7 @@ fn bounds_of(result: &CertifiedPreferenceResult, id: &str) -> Option<(f64, f64)>
 }
 
 #[doc = "antecedent-measurement-group 2321 once"]
-#[doc = "antecedent-measurement-assay capability:preference_decision.certified preference_decision.certified.enclosure cov.preference_certified.not_applicable.frequentist.none.l95.certified_enclosure_matches_the_hand_margins.v2_validation_not_applicable.known_truth"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.tradeoff_certified_law_decision preference_decision.certified.enclosure cov.preference_certified.not_applicable.frequentist.none.l95.certified_enclosure_matches_the_hand_margins.v2_validation_not_applicable.known_truth"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn certified_enclosure_matches_the_hand_margins() {
@@ -293,7 +293,7 @@ fn certified_enclosure_matches_the_hand_margins() {
     ];
     assert!(passed, "{test}: {values:?}");
     score(
-        "preference_decision.certified",
+        "propagation_chain.tradeoff_certified_law_decision",
         "preference_decision.certified.enclosure",
         test,
         "PreferenceCertified",
@@ -604,7 +604,7 @@ fn reference_normal_inverse(p: f64) -> f64 {
 }
 
 #[doc = "antecedent-measurement-group 2323 once"]
-#[doc = "antecedent-measurement-assay capability:recovery.sampled_observation sampled_observation_recovery.bca cov.sampled_observation_recovery.not_applicable.frequentist.none.l95.bca_interval_matches_the_every_row_reference.v2_validation_not_applicable.known_truth"]
+#[doc = "antecedent-measurement-assay capability:structural.sampled_observation_recovery sampled_observation_recovery.bca cov.sampled_observation_recovery.not_applicable.frequentist.none.l95.bca_interval_matches_the_every_row_reference.v2_validation_not_applicable.known_truth"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 #[allow(
@@ -686,7 +686,7 @@ fn bca_interval_matches_the_every_row_reference() {
     ];
     assert!(passed, "{test}: {values:?}");
     score(
-        "recovery.sampled_observation",
+        "structural.sampled_observation_recovery",
         "sampled_observation_recovery.bca",
         test,
         "SampledObservationRecovery",

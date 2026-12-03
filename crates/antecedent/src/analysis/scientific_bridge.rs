@@ -785,7 +785,7 @@ impl PreparedScientificBridgeDistribution {
     /// `seed` selects the random stream of the mapping's coefficients, so the
     /// result is a function of the contract, the table and the seed.
     ///
-    /// Published as `scientific_bridge.distribution_bridges`.
+    /// Published as `propagation_chain.sampling_distribution_bridge`.
     ///
     /// # Errors
     /// `not_supported` with `scientific_bridge.publication_not_supported` when the unit is

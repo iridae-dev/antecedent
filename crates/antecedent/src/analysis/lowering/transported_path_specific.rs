@@ -26,7 +26,7 @@ use crate::planner::lowered::{
 use crate::planner::statistical::{Realization, StatisticalProgram};
 
 /// Plan id and evaluator of the route.
-const PLAN_ID: &str = "structural.transported_path_specific";
+const PLAN_ID: &str = "counterfactual.transported_additive";
 /// Domain tag of a digest of one identity component.
 const COMPONENT_TAG: &str = "antecedent.transported_path_specific.component";
 

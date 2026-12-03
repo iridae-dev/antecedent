@@ -5,8 +5,8 @@
 //! that graph and table and runs one [`ModelOperation`] on the fitted mechanisms (edge strengths,
 //! a population do-contrast, a named do-sampler, the falsification evaluation or a nested
 //! counterfactual) through a lowered program of its own: the attribution operations under program
-//! family `FittedModelAttribution` (unit `gcm.attribute.mechanism_refit`), the others under
-//! `FittedModelSimulation` (unit `gcm.simulate.mechanism_refit`). The run is gated on the unit
+//! family `FittedModelAttribution` (unit `structural.fitted_model_attribution`), the others under
+//! `FittedModelSimulation` (unit `structural.fitted_model_simulation`). The run is gated on the unit
 //! and executes inside the program's lowered dispatch. Each operation calls the kernel the direct
 //! `antecedent::gcm` entry calls, with the inputs the operation declares.
 //!

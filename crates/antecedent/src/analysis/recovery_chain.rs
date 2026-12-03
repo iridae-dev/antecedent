@@ -172,7 +172,7 @@ impl RecoveryChain {
     /// `recovery_chain.positivity` when a required cell or denominator has no mass.
     #[deprecated(
         since = "3.1.0",
-        note = "use RecoveryChain::recover_with_context, which compiles the evaluation as the ChainObservationRecovery program and makes the same evaluation after the recovery.chain_observation unit's support gate"
+        note = "use RecoveryChain::recover_with_context, which compiles the evaluation as the ChainObservationRecovery program and makes the same evaluation after the structural.chain_observation_recovery unit's support gate"
     )]
     pub fn recover(mut self, observed: ChainPatternLaw) -> Result<Self, ChainRecoveryError> {
         let ChainRecoveryDecision::Recovered(plan) = &self.decision else {
@@ -190,7 +190,7 @@ impl RecoveryChain {
     /// [`Self::recover`] through the compiled `ChainObservationRecovery` program: the checked
     /// plan and the observed law are compiled with
     /// [`Study::compile_chain_observation_recovery`](crate::analysis::Study::compile_chain_observation_recovery),
-    /// which passes the support gate of the `recovery.chain_observation` unit and then makes
+    /// which passes the support gate of the `structural.chain_observation_recovery` unit and then makes
     /// the very evaluation [`Self::recover`] makes, so the recovered law is the same bit for bit.
     ///
     /// # Errors

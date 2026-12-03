@@ -109,7 +109,7 @@ fn sealed_value(quantity: FiniteQuantity, ctx: &ExecutionContext) -> f64 {
 
 #[test]
 fn compiled_natural_effects_are_the_enumerated_coupled_world_contrasts() {
-    antecedent::evidence_unit!("capability", "cross_world_execution.finite_markovian_scm");
+    antecedent::evidence_unit!("capability", "structural.cross_world_finite_execution");
     let ctx = ExecutionContext::for_tests(11);
     let contrast = |plus, minus| FiniteQuantity::MeanContrast { plus, minus };
     let nde = sealed_value(contrast((3, 2), (2, 2)), &ctx);
@@ -230,7 +230,7 @@ mod temporal_selective {
     #[test]
     fn the_selective_executor_replays_each_units_noise_in_both_histories() {
         antecedent::evidence_unit!("capability", "temporal.temporal_selective_execution");
-        antecedent::evidence_unit!("capability", "counterfactual.temporal_fixed_population");
+        antecedent::evidence_unit!("capability", "temporal.temporal_fixed_population");
         let ctx = ExecutionContext::for_tests(7);
         let mut executor = TemporalExecutor::new();
         let first = execute_selective(&mut executor, &request(), &ctx).expect("first execution");

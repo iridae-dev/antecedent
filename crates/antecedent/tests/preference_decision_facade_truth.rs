@@ -163,7 +163,7 @@ fn certified(contract: PreferenceContract) -> CertifiedPreferenceResult {
     assert!(matches!(compiled, CompiledTradeoffDecision::Certified(_)));
     assert_eq!(compiled.route(), PreferenceRoute::Certified);
     let support = compiled.plan_view().unit_support().expect("bound to its capability record");
-    assert_eq!(support.unit(), "preference_decision.certified");
+    assert_eq!(support.unit(), "propagation_chain.tradeoff_certified_law_decision");
     match compiled.execute(&ctx()).expect("the decision is published") {
         PreferenceEvaluation::Certified(result) => *result,
         PreferenceEvaluation::Exact(_) => panic!("the exact route answered"),
@@ -181,7 +181,7 @@ fn bounds(result: &CertifiedPreferenceResult, id: &str) -> Option<(f64, f64)> {
 
 #[test]
 fn the_compiled_certified_decision_encloses_the_hand_margins_under_every_policy() {
-    antecedent::evidence_unit!("capability", "preference_decision.certified");
+    antecedent::evidence_unit!("capability", "propagation_chain.tradeoff_certified_law_decision");
     let squared = || {
         P::difference(
             P::Attribute(0),
@@ -236,7 +236,8 @@ fn linear_contract(upper: f64) -> PreferenceContract {
 /// are `4 - 3 w` and `3.5 - 3 w`, both positive on `[0, 1]`, so A is best in the combination.
 #[test]
 fn the_compiled_exact_decision_publishes_the_hand_margin_switch_and_verdict() {
-    antecedent::evidence_unit!("capability", "preference_decision.exact");
+    antecedent::evidence_unit!("capability", "propagation_chain.tradeoff_law_decision");
+    antecedent::evidence_unit!("capability", "propagation_chain.tradeoff_structural_decision");
     let options = PreferenceEvaluationOptions::default;
     let invariant = compile_tradeoff_decision(
         linear_contract(1.0),
@@ -249,7 +250,7 @@ fn the_compiled_exact_decision_publishes_the_hand_margin_switch_and_verdict() {
     assert_eq!(invariant.route(), PreferenceRoute::Exact);
     assert_eq!(invariant.lowered().route(), "TradeoffLawDecision");
     let support = invariant.plan_view().unit_support().expect("bound to its capability record");
-    assert_eq!(support.unit(), "preference_decision.exact");
+    assert_eq!(support.unit(), "propagation_chain.tradeoff_law_decision");
     let evaluation = invariant.execute(&ctx()).expect("the decision is published");
     let exact = evaluation.exact().expect("the exact route answered");
     assert_eq!(exact.verdict, PreferenceVerdict::NecessarilyBest("A".into()));

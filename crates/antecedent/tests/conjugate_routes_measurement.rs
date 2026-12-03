@@ -1,7 +1,8 @@
 //! Record-emitting coverage of the conjugate count routes and of the select-then-estimate power
 //! priors, each measured through the public facade entry the capability route names.
 //!
-//! * `association.conjugate_count_posterior`: the exceedance probability and the Poisson rate of a
+//! * `associational.power_prior_beta_selection` and `associational.power_prior_gamma_selection`,
+//!   the units of the Beta-binomial and Gamma-Poisson count routes: the exceedance probability and the Poisson rate of a
 //!   Bayesian association with a stated Beta or Gamma prior (`AssociationEstimator::count_prior`,
 //!   `Association.exceedance`), and the same association under a Beta prior built from the counts
 //!   of a source (`Bayesian.prior_from_count`). The truth is drawn from the stated prior, so the
@@ -83,8 +84,16 @@ fn draw_poisson(rate: f64, rng: &mut CausalRng) -> u64 {
 
 // ------------------------------------------------------- the association through the study
 
-/// The capability every association record of this file measures.
-const ASSOCIATION_UNIT: &str = "association.conjugate_count_posterior";
+/// The unit of the Beta-binomial count route (`PowerPriorBetaSelection`).
+const BETA_UNIT: &str = "associational.power_prior_beta_selection";
+/// The unit of the Gamma-Poisson count route (`PowerPriorGammaSelection`).
+const GAMMA_UNIT: &str = "associational.power_prior_gamma_selection";
+
+/// The count route whose conjugate posterior a scored functional reads: the Poisson rate is the
+/// Gamma-Poisson posterior, every other functional the Beta-binomial one.
+fn count_unit(functional: &str) -> &'static str {
+    if functional == "poisson_rate" { GAMMA_UNIT } else { BETA_UNIT }
+}
 
 /// The one posterior interval an association study publishes for its single cell, with the
 /// construction the runtime keys it under (interval and functional set to what is scored).
@@ -113,7 +122,7 @@ fn cell_interval(
         functional: functional.into(),
         reported_level: REPORTED_LEVEL,
         // The record's owner: the capability this association route publishes for.
-        unit: Some(format!("capability\t{ASSOCIATION_UNIT}")),
+        unit: Some(format!("capability\t{}", count_unit(functional))),
         ..base
     };
     let scope = ScopeFacts { replicates_ok: None, posterior_draws: None, ..scope };
@@ -161,13 +170,14 @@ fn rate_interval(
 fn measure_study(
     test: &'static str,
     dgp: &'static str,
+    unit: &'static str,
     runs: impl Fn(u64) -> Option<(([f64; 2], Reported), f64)> + Sync,
 ) {
     let mut tally = CoverageTally::for_record(
         RecordKey { test, dgp, interval: POSTERIOR_INTERVAL },
         REPORTED_LEVEL,
     )
-    .measures("capability", ASSOCIATION_UNIT);
+    .measures("capability", unit);
     for run in map_replicates(n_sim(), runs) {
         let Some(((band, reported), truth)) = run else {
             tally.skip();
@@ -193,7 +203,7 @@ const SEED_SOURCE_COUNTS: u64 = 0x5C01_1201;
 /// The exceedance probability of a cell under the Beta prior it was drawn from
 /// (`AssociationEstimator::count_prior`, `Association.exceedance`).
 #[doc = "antecedent-measurement-group 1776 grid"]
-#[doc = "antecedent-measurement-assay capability:association.conjugate_count_posterior exceedance_probability cov.association.randomized_trial.bayesian.posterior_equal_tailed.l95.association_exceedance_beta_stated_prior_posterior_equal_tailed_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:associational.power_prior_beta_selection exceedance_probability cov.association.randomized_trial.bayesian.posterior_equal_tailed.l95.association_exceedance_beta_stated_prior_posterior_equal_tailed_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn association_exceedance_beta_stated_prior_posterior_equal_tailed_l95() {
@@ -201,13 +211,14 @@ fn association_exceedance_beta_stated_prior_posterior_equal_tailed_l95() {
     measure_study(
         "association_exceedance_beta_stated_prior_posterior_equal_tailed_l95",
         EXCEEDANCE_DGP,
+        BETA_UNIT,
         |rep| exceedance_interval(n, BETA_TRUE, BETA_TRUE, SEED_EXCEEDANCE + rep),
     );
 }
 
 /// The Poisson rate of a count cell under the Gamma prior it was drawn from.
 #[doc = "antecedent-measurement-group 1777 grid"]
-#[doc = "antecedent-measurement-assay capability:association.conjugate_count_posterior poisson_rate cov.association.randomized_trial.bayesian.posterior_equal_tailed.l95.association_count_rate_gamma_stated_prior_posterior_equal_tailed_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:associational.power_prior_gamma_selection poisson_rate cov.association.randomized_trial.bayesian.posterior_equal_tailed.l95.association_count_rate_gamma_stated_prior_posterior_equal_tailed_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn association_count_rate_gamma_stated_prior_posterior_equal_tailed_l95() {
@@ -215,6 +226,7 @@ fn association_count_rate_gamma_stated_prior_posterior_equal_tailed_l95() {
     measure_study(
         "association_count_rate_gamma_stated_prior_posterior_equal_tailed_l95",
         RATE_DGP,
+        GAMMA_UNIT,
         |rep| rate_interval(n, GAMMA_TRUE, SEED_RATE + rep),
     );
 }
@@ -223,7 +235,7 @@ fn association_count_rate_gamma_stated_prior_posterior_equal_tailed_l95() {
 /// (`Bayesian.prior_from_count`): 12 successes of 40 source trials at full discount on a
 /// `Beta(1, 1)` base, `Beta(13, 29)`, which the truth is drawn from.
 #[doc = "antecedent-measurement-group 1778 grid"]
-#[doc = "antecedent-measurement-assay capability:association.conjugate_count_posterior exceedance_probability cov.association.randomized_trial.bayesian.posterior_equal_tailed.l95.association_exceedance_prior_from_source_counts_posterior_equal_tailed_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:associational.power_prior_beta_selection exceedance_probability cov.association.randomized_trial.bayesian.posterior_equal_tailed.l95.association_exceedance_prior_from_source_counts_posterior_equal_tailed_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn association_exceedance_prior_from_source_counts_posterior_equal_tailed_l95() {
@@ -237,6 +249,7 @@ fn association_exceedance_prior_from_source_counts_posterior_equal_tailed_l95() 
     measure_study(
         "association_exceedance_prior_from_source_counts_posterior_equal_tailed_l95",
         SOURCE_COUNT_DGP,
+        BETA_UNIT,
         |rep| exceedance_interval(n, prior, prior, SEED_SOURCE_COUNTS + rep),
     );
 }
@@ -281,10 +294,10 @@ fn measure_selection(
     target: &str,
     interval: impl Fn(u64) -> Option<(f64, f64)> + Sync,
 ) {
-    let capability = if construction.1.estimator == "select_linear_power_prior" {
-        "associational.power_prior_linear_selection"
-    } else {
-        ASSOCIATION_UNIT
+    let capability = match construction.1.estimator.as_str() {
+        "select_linear_power_prior" => "associational.power_prior_linear_selection",
+        "select_gamma_power_prior" => GAMMA_UNIT,
+        _ => BETA_UNIT,
     };
     // The record's owner: the capability the selection lowering is compiled to.
     let owned =
@@ -350,7 +363,7 @@ fn beta_selected(trials: usize, theta: f64, bound: Option<f64>, seed: u64) -> Op
 /// With no declared bound the reported interval is the uniform interval, which covers at the
 /// nominal level at a truth far from the source proportion.
 #[doc = "antecedent-measurement-group 1779 grid"]
-#[doc = "antecedent-measurement-assay capability:association.conjugate_count_posterior binomial_proportion cov.power_prior_selection.none.bayesian.alpha_selected_uniform.l95.select_alpha_prior_beta_binomial_uniform_interval_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:associational.power_prior_beta_selection binomial_proportion cov.power_prior_selection.none.bayesian.alpha_selected_uniform.l95.select_alpha_prior_beta_binomial_uniform_interval_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn select_alpha_prior_beta_binomial_uniform_interval_l95() {
@@ -375,7 +388,7 @@ fn select_alpha_prior_beta_binomial_uniform_interval_l95() {
 
 /// With a declared bound of 0.05 the bias-aware interval covers at a truth inside it.
 #[doc = "antecedent-measurement-group 1780 grid"]
-#[doc = "antecedent-measurement-assay capability:association.conjugate_count_posterior binomial_proportion cov.power_prior_selection.none.bayesian.alpha_selected_bias_aware.l95.select_alpha_prior_beta_binomial_bias_aware_interval_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:associational.power_prior_beta_selection binomial_proportion cov.power_prior_selection.none.bayesian.alpha_selected_bias_aware.l95.select_alpha_prior_beta_binomial_bias_aware_interval_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn select_alpha_prior_beta_binomial_bias_aware_interval_l95() {
@@ -426,7 +439,7 @@ fn gamma_selected(rows: usize, lambda: f64, bound: Option<f64>, seed: u64) -> Op
 /// With no declared bound the reported interval is the uniform interval, which covers at the
 /// nominal level at a rate far from the source rate.
 #[doc = "antecedent-measurement-group 1781 grid"]
-#[doc = "antecedent-measurement-assay capability:association.conjugate_count_posterior poisson_rate cov.power_prior_selection.none.bayesian.alpha_selected_uniform.l95.select_alpha_prior_gamma_poisson_uniform_interval_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:associational.power_prior_gamma_selection poisson_rate cov.power_prior_selection.none.bayesian.alpha_selected_uniform.l95.select_alpha_prior_gamma_poisson_uniform_interval_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn select_alpha_prior_gamma_poisson_uniform_interval_l95() {
@@ -451,7 +464,7 @@ fn select_alpha_prior_gamma_poisson_uniform_interval_l95() {
 
 /// With a declared bound of 0.2 the bias-aware interval covers at a rate inside it.
 #[doc = "antecedent-measurement-group 1782 grid"]
-#[doc = "antecedent-measurement-assay capability:association.conjugate_count_posterior poisson_rate cov.power_prior_selection.none.bayesian.alpha_selected_bias_aware.l95.select_alpha_prior_gamma_poisson_bias_aware_interval_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:associational.power_prior_gamma_selection poisson_rate cov.power_prior_selection.none.bayesian.alpha_selected_bias_aware.l95.select_alpha_prior_gamma_poisson_bias_aware_interval_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn select_alpha_prior_gamma_poisson_bias_aware_interval_l95() {

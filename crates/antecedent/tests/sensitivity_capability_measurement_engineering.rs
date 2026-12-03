@@ -185,7 +185,7 @@ fn box_spec(fraction: f64) -> JointDeviationSpec {
 /// baseline `0.37` at the zero box.
 #[test]
 fn the_public_range_maximum_is_the_extremal_vertex() {
-    antecedent::evidence_unit!("capability", "sensitivity.joint_mechanism");
+    antecedent::evidence_unit!("capability", "structural.joint_z_transport_mechanism_sensitivity");
     let ctx = ExecutionContext::for_tests(1);
     let prepared = stage(law(probabilities(), None));
     assert!((truth(0.0) - 0.37).abs() <= 1e-12);

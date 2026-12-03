@@ -114,7 +114,7 @@ fn independent_changing_graphs_recover_labels_and_replay() {
 
 #[test]
 fn weak_coefficient_break_prefers_one_regime_and_refuses_short_counts() {
-    antecedent::evidence_unit!("capability", "discovery.structure_posterior");
+    antecedent::evidence_unit!("capability", "discovery.discover_temporal");
     const ROWS: usize = 172;
     const CHANGE: usize = 111;
     let mut rng = CausalRng::from_seed(8092);

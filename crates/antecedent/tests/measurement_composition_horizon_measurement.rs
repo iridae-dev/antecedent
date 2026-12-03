@@ -169,7 +169,7 @@ fn replicate(
 
 /// The capability unit the `HorizonCompositionFunctional` route runs under, and the product
 /// this file scores.
-const UNIT: &str = "joint_law.composed_spread_aligned_functional";
+const UNIT: &str = "propagation_chain.horizon_composition_functional";
 const PRODUCT: &str = "joint_law.composed_spread_aligned_functional.horizon_interval";
 
 fn bind_basis(tally: &mut CoverageTally, basis: &CalibrationBasis) {
@@ -238,7 +238,7 @@ fn measure(
 }
 
 #[doc = "antecedent-measurement-group 1356 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_law.composed_spread_aligned_functional joint_law.composed_spread_aligned_functional.horizon_interval cov.composed_quantity.not_applicable.frequentist.horizon_block_bootstrap_fixed_b.l95.horizon_cumulative_effect_block_bootstrap_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.horizon_composition_functional joint_law.composed_spread_aligned_functional.horizon_interval cov.composed_quantity.not_applicable.frequentist.horizon_block_bootstrap_fixed_b.l95.horizon_cumulative_effect_block_bootstrap_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn horizon_cumulative_effect_block_bootstrap_l95() {
@@ -254,7 +254,7 @@ fn horizon_cumulative_effect_block_bootstrap_l95() {
 }
 
 #[doc = "antecedent-measurement-group 1357 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_law.composed_spread_aligned_functional joint_law.composed_spread_aligned_functional.horizon_interval cov.composed_quantity.not_applicable.frequentist.horizon_block_bootstrap_fixed_b.l95.horizon_contrast_block_bootstrap_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.horizon_composition_functional joint_law.composed_spread_aligned_functional.horizon_interval cov.composed_quantity.not_applicable.frequentist.horizon_block_bootstrap_fixed_b.l95.horizon_contrast_block_bootstrap_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn horizon_contrast_block_bootstrap_l95() {
@@ -270,7 +270,7 @@ fn horizon_contrast_block_bootstrap_l95() {
 }
 
 #[doc = "antecedent-measurement-group 1358 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_law.composed_spread_aligned_functional joint_law.composed_spread_aligned_functional.horizon_interval cov.composed_quantity.not_applicable.frequentist.horizon_block_weight_student_t.l95.horizon_cumulative_effect_block_weight_posterior_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.horizon_composition_functional joint_law.composed_spread_aligned_functional.horizon_interval cov.composed_quantity.not_applicable.frequentist.horizon_block_weight_student_t.l95.horizon_cumulative_effect_block_weight_posterior_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn horizon_cumulative_effect_block_weight_posterior_l95() {
@@ -286,7 +286,7 @@ fn horizon_cumulative_effect_block_weight_posterior_l95() {
 }
 
 #[doc = "antecedent-measurement-group 1359 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_law.composed_spread_aligned_functional joint_law.composed_spread_aligned_functional.horizon_interval cov.composed_quantity.not_applicable.frequentist.horizon_block_weight_student_t.l95.horizon_contrast_block_weight_posterior_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.horizon_composition_functional joint_law.composed_spread_aligned_functional.horizon_interval cov.composed_quantity.not_applicable.frequentist.horizon_block_weight_student_t.l95.horizon_contrast_block_weight_posterior_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn horizon_contrast_block_weight_posterior_l95() {

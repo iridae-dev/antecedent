@@ -457,10 +457,10 @@ crate::support::statement! {
         the outcome is undetermined, and accepting it is refused. A learned set is a range over \
         the stated assumption that choices were optimal within the tolerance under the declared \
         model and recorded expectations; it is not a probability statement and has no interval or \
-        calibration status. The learned set can be passed to preference_decision.exact or \
-        preference_decision.certified like a declared one. Under shape parameters the ranges are \
+        calibration status. The learned set can be passed to the exact or \
+        the certified preference decision like a declared one. Under shape parameters the ranges are \
         outer enclosures, exact only up to the box width, and a learned set keeps the records as \
-        value relations, which preference_decision.certified decides.",
+        value relations, which the certified preference decision decides.",
 }
 
 crate::support::statement! {

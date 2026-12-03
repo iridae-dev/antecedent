@@ -289,12 +289,12 @@ fn cohort_values(population: &str, shift: bool) -> Option<Vec<f64>> {
 }
 
 #[doc = "antecedent-measurement-group 2090 once"]
-#[doc = "antecedent-measurement-assay capability:cohort_decision.mean_contrast cohort_decision.mean_contrast.values.1 cov.cohort_mean.not_applicable.frequentist.none.l95.cohort_mean_matches_the_weighted_rows.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.cohort_mean_contrast cohort_decision.mean_contrast.values.1 cov.cohort_mean.not_applicable.frequentist.none.l95.cohort_mean_matches_the_weighted_rows.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn cohort_mean_matches_the_weighted_rows() {
     score(
-        "cohort_decision.mean_contrast",
+        "structural.cohort_mean_contrast",
         "cohort_decision.mean_contrast.values.1",
         "cohort_mean_matches_the_weighted_rows",
         "CohortMean",

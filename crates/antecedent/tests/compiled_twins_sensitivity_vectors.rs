@@ -286,8 +286,8 @@ impl TwoMediatedOutcomes {
 
 #[test]
 fn compiled_vector_evalue_and_ovb_equal_the_direct_vector_ranges() {
-    antecedent::evidence_unit!("capability", "sensitivity.retained_evalue");
-    antecedent::evidence_unit!("capability", "sensitivity.retained_omitted_variable_bias");
+    antecedent::evidence_unit!("capability", "propagation_chain.retained_e_value_range");
+    antecedent::evidence_unit!("capability", "propagation_chain.retained_omitted_variable_bias_range");
     on_large_stack(|| {
         let fixture = TwoOutcomes::new(400, 41);
         let (s1, r1) = fixture.study(1, InferenceMode::Frequentist);
@@ -366,8 +366,8 @@ fn compiled_vector_mediation_ranges_equal_the_direct_component_ranges() {
         "capability",
         "propagation_chain.retained_mediation_component_bias_range"
     );
-    antecedent::evidence_unit!("capability", "sensitivity.retained_mediation_correlation");
-    antecedent::evidence_unit!("capability", "sensitivity.retained_mediation_path_ovb");
+    antecedent::evidence_unit!("capability", "propagation_chain.retained_mediation_correlation_range");
+    antecedent::evidence_unit!("capability", "propagation_chain.retained_mediation_path_bias_range");
     on_large_stack(|| {
         let fixture = TwoMediatedOutcomes::new(500, 42);
         let (s1, r1) = fixture.study(2);

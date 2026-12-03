@@ -5,14 +5,14 @@
 //!
 //! - `correct_exposure_misclassification`: case-control counts of a misclassified binary
 //!   exposure, corrected by declared or validated error rates
-//!   (`ExposureMisclassificationCorrection`, unit `measurement.exposure_misclassification`);
+//!   (`ExposureMisclassificationCorrection`, unit `associational.exposure_misclassification_correction`);
 //! - `correct_soft_exposure_effect`: a linear outcome model on per-unit exposure probabilities
-//!   (`SoftExposureCorrection`, unit `measurement.soft_exposure`);
+//!   (`SoftExposureCorrection`, unit `associational.soft_exposure_correction`);
 //! - `correct_detection_dependent_prevalence`: a prevalence detected with a probability that
 //!   depends on a covariate (`DetectionDependentPrevalenceCorrection`, unit
-//!   `measurement.detection_dependent_prevalence`);
+//!   `associational.detection_dependent_prevalence_correction`);
 //! - `fit_repeat_codings`: repeat codings of one latent facet as a latent-class model
-//!   (`RepeatCodingsLatentClass`, unit `measurement.repeat_codings_latent_class`).
+//!   (`RepeatCodingsLatentClass`, unit `associational.repeat_codings_latent_class`).
 //!
 //! The kernels read borrowed slices; the owned inputs here ([`SoftExposureColumns`],
 //! [`SoftExposureMethod`], [`DetectionColumns`], [`RepeatCodings`]) hold the same values and

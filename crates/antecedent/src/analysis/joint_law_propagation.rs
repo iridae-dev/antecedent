@@ -226,7 +226,7 @@ fn distribution_publication_refusal(
 }
 
 /// Means, covariance, `E[XY]` and `P(column > threshold)` of a weighted aligned joint
-/// artifact, published as `distribution.aligned_joint_draws`.
+/// artifact, published under `propagation_chain.aligned_draw_moments`.
 ///
 /// `exceedance` names the column and the threshold of the last value. The artifact's
 /// weights, when it has them, enter every moment.
@@ -348,7 +348,7 @@ pub fn consume_joint_distribution_expecting(
 }
 
 /// The probability that `column` of an interventional predictive law exceeds `threshold`,
-/// published as `distribution.meanings`.
+/// published under `propagation_chain.interventional_probability_above`.
 ///
 /// # Errors
 /// The support refusal of that unit, or an artifact whose meaning is not an interventional
@@ -374,8 +374,8 @@ pub fn published_interventional_probability_above(
 
 /// The equal-tailed interval of mass `mass` of one posterior-draw coordinate.
 ///
-/// A causal-functional posterior publishes `distribution.aligned_joint_draws`; every other
-/// meaning publishes `distribution.meanings`. The interval is a diagnostic of the draws, not
+/// A causal-functional posterior publishes `propagation_chain.posterior_interval_aligned_draws`; every other
+/// meaning publishes `propagation_chain.interventional_probability_above`. The interval is a diagnostic of the draws, not
 /// an interval claim of the unit.
 ///
 /// # Errors

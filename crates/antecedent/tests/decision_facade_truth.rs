@@ -1,7 +1,7 @@
 //! Decision capabilities through their compiled facade programs, against the hand-enumerated
 //! truths their kernel checks use, on the same declarations.
 //!
-//! * `decision.contract` (`ContractLawDecision`): actions A (utility `x * y`) and B (the constant
+//! * `propagation_chain.contract_law_decision` (`ContractLawDecision`): actions A (utility `x * y`) and B (the constant
 //!   1) on the joint rows `(x, y) = (0, 2), (2, 0)`: E[U_A] = 0, E[U_B] = 1, EVPI 0, regrets 1
 //!   and 0, B uniquely optimal (independent marginals would wrongly give E[x]E[y] = 1).
 //! * `propagation_chain.decision_functional_value` (`DecisionFunctionalValue`): the finite law P(Y = 0) = 1/4,
@@ -10,7 +10,7 @@
 //!   four aligned rows; the target mean 1/2 is first reached by a1.
 //! * `propagation_chain.sensitivity_decision` (`SensitivityDecision`): A = 2 - gamma against B = 1 on
 //!   the grid {0, 0.5, 1.5, 2}: the switch from A to B lies between 0.5 and 1.5, at gamma* = 1.
-//! * `decision.structural_robustness` (`IdentifiedSetDecision`): A in [2, 8], B in [4, 6]:
+//! * `propagation_chain.identified_set_decision` (`IdentifiedSetDecision`): A in [2, 8], B in [4, 6]:
 //!   conflicting leaders, maximin B, tied minimax regret 4 and 4, and A once B widens to [3, 6].
 //!
 //! * `propagation_chain.decision_structural_policy` and `propagation_chain.decision_robust_verdicts` (`SuppliedClaimDecision`):
@@ -148,11 +148,11 @@ fn contract_of(
     }
 }
 
-// ----------------------------------------------------------------------- decision.contract
+// ----------------------------------------------------------------------- propagation_chain.contract_law_decision
 
 #[test]
 fn compiled_contract_on_joint_rows_chooses_b_with_the_hand_utilities_regrets_and_evpi() {
-    antecedent::evidence_unit!("capability", "decision.contract");
+    antecedent::evidence_unit!("capability", "propagation_chain.contract_law_decision");
     let columns = [
         quantity("x", "do(a=A)", "outcome"),
         quantity("y", "do(a=A)", "outcome"),
@@ -183,13 +183,13 @@ fn compiled_contract_on_joint_rows_chooses_b_with_the_hand_utilities_regrets_and
     let program = compile_contract_decision(contract, ContractSource::Law(source), &ctx).unwrap();
     routed(
         "ContractLawDecision",
-        "decision.contract",
+        "propagation_chain.contract_law_decision",
         program.lowered().route(),
         &program.plan_view(),
     );
     let result = program.execute(&ctx).unwrap();
     let provenance = result.method_provenance().expect("the compiled run cites its unit");
-    assert!(provenance.records.iter().any(|record| record.id == "decision.contract"));
+    assert!(provenance.records.iter().any(|record| record.id == "propagation_chain.contract_law_decision"));
 
     // A: x*y = 0*2 = 0 and 2*0 = 0, so E[U_A] = 0. B: the constant 1.
     assert!(near(result.actions[0].expected_utility, 0.0));
@@ -415,7 +415,7 @@ fn compiled_sensitivity_decision_tips_at_the_closed_form_crossing() {
     assert_eq!(tipping_artifact().decision_outcome(None).unwrap(), result.outcome);
 }
 
-// ---------------------------------------------------------- decision.structural_robustness
+// ---------------------------------------------------------- propagation_chain.identified_set_decision
 
 fn ab_contract(
     criterion: DecisionCriterion,
@@ -445,7 +445,7 @@ fn interval(id: &str, lower: f64, upper: f64) -> IdentifiedUtility {
 
 #[test]
 fn compiled_identified_sets_give_conflicting_leaders_and_the_hand_regrets() {
-    antecedent::evidence_unit!("capability", "decision.structural_robustness");
+    antecedent::evidence_unit!("capability", "propagation_chain.identified_set_decision");
     let ctx = ctx();
     let decide = |criterion, policy, sets: Vec<IdentifiedUtility>| {
         let program = compile_identified_set_decision(
@@ -456,7 +456,7 @@ fn compiled_identified_sets_give_conflicting_leaders_and_the_hand_regrets() {
         .unwrap();
         routed(
             "IdentifiedSetDecision",
-            "decision.structural_robustness",
+            "propagation_chain.identified_set_decision",
             program.lowered().route(),
             &program.plan_view(),
         );
@@ -549,7 +549,7 @@ fn decide_claims(
     let program = compile_supplied_claim_decision(contract, claims, &ctx).unwrap();
     routed(
         "SuppliedClaimDecision",
-        "decision.structural_robustness",
+        "propagation_chain.supplied_claim_decision",
         program.lowered().route(),
         &program.plan_view(),
     );

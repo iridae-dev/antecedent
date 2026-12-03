@@ -70,7 +70,7 @@ fn truth_mean(x2: usize) -> f64 {
 }
 
 #[doc = "antecedent-measurement-group 2152 once"]
-#[doc = "antecedent-measurement-assay capability:identify.binary_nested_markov binary_nested_markov_pilot.1 cov.nested_markov_pilot.not_applicable.frequentist.none.l95.fitted_law_matches_the_latent_sum.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:discovery.binary_nested_markov_pilot binary_nested_markov_pilot.1 cov.nested_markov_pilot.not_applicable.frequentist.none.l95.fitted_law_matches_the_latent_sum.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn fitted_law_matches_the_latent_sum() {
@@ -107,7 +107,7 @@ fn fitted_law_matches_the_latent_sum() {
         LEVEL,
     )
     .labelled("hand_value")
-    .measures("capability", "identify.binary_nested_markov")
+    .measures("capability", "discovery.binary_nested_markov_pilot")
     .for_product("binary_nested_markov_pilot.1");
     tally.bind_validation(
         &Construction {
@@ -124,7 +124,7 @@ fn fitted_law_matches_the_latent_sum() {
             functional: String::new(),
             identification: "point".into(),
             reported_level: LEVEL,
-            unit: Some("capability\tidentify.binary_nested_markov".into()),
+            unit: Some("capability\tdiscovery.binary_nested_markov_pilot".into()),
         },
         ScopeFacts {
             row_count: got.len() as u64,
@@ -182,7 +182,7 @@ fn score_exact(
 }
 
 #[doc = "antecedent-measurement-group 2305 once"]
-#[doc = "antecedent-measurement-assay capability:identify.binary_nested_markov binary_nested_markov_pilot.posterior cov.nested_markov_posterior.not_applicable.bayesian.none.l95.posterior_means_match_the_independent_quadrature.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.nested_markov_posterior binary_nested_markov_pilot.posterior cov.nested_markov_posterior.not_applicable.bayesian.none.l95.posterior_means_match_the_independent_quadrature.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn posterior_means_match_the_independent_quadrature() {
@@ -237,7 +237,7 @@ fn posterior_means_match_the_independent_quadrature() {
             .all(|(k, (got, want))| (got - want).abs() < if k < 3 { 0.012 } else { 0.015 });
     assert!(passed, "{test}: {got:?} vs {reference:?}");
     score_exact(
-        "identify.binary_nested_markov",
+        "structural.nested_markov_posterior",
         "binary_nested_markov_pilot.posterior",
         test,
         "NestedMarkovPosterior",

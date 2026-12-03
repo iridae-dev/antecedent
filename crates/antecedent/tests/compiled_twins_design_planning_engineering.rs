@@ -128,7 +128,7 @@ fn compiled_identification_repair_equals_the_direct_search_and_needs_the_joint_s
         &ctx,
     )
     .unwrap();
-    assert_route!(plan, "IdentificationRepair", "design.identification_repair");
+    assert_route!(plan, "IdentificationRepair", "planning.identification_repair");
     let compiled = plan.execute(&ctx).unwrap();
     assert_eq!(compiled, direct);
     assert_eq!(format!("{compiled:?}"), format!("{direct:?}"));
@@ -339,7 +339,7 @@ fn compiled_z_transport_snapshot_and_plan_equal_the_direct_planner_and_measure_t
         &ctx,
     )
     .unwrap();
-    assert_route!(snapshot_plan, "ZTransportEvidencePlanning", "design.identification_repair");
+    assert_route!(snapshot_plan, "ZTransportEvidencePlanning", "planning.z_transport_evidence_planning");
     let snapshot = snapshot_plan.execute(&ctx).unwrap();
     // The wire form is the snapshot in canonical order; the in-memory arena keys a hash map.
     assert_eq!(snapshot.to_wire().unwrap(), direct_snapshot.to_wire().unwrap());
@@ -355,7 +355,7 @@ fn compiled_z_transport_snapshot_and_plan_equal_the_direct_planner_and_measure_t
     let snapshot = Arc::new(snapshot);
     let direct = plan_z_transport_evidence(&snapshot, &spec, &ctx).unwrap();
     let plan = compile_z_transport_evidence_plan(Arc::clone(&snapshot), spec, &ctx).unwrap();
-    assert_route!(plan, "ZTransportEvidencePlanning", "design.identification_repair");
+    assert_route!(plan, "ZTransportEvidencePlanning", "planning.z_transport_evidence_planning");
     let compiled = plan.execute(&ctx).unwrap();
     assert_eq!(format!("{compiled:?}"), format!("{direct:?}"));
     // The recursive formula cites the target's observational joint: measuring the target
@@ -395,7 +395,7 @@ fn compiled_choice_study_ranking_equals_the_pooled_ranker_and_the_binomial_evsi(
         &ctx,
     )
     .unwrap();
-    assert_route!(plan, "ChoiceStudyRanking", "design.evsi");
+    assert_route!(plan, "ChoiceStudyRanking", "planning.choice_study_ranking");
     let compiled = plan.execute(&ctx).unwrap();
     assert_eq!(compiled, direct);
     assert_eq!(format!("{compiled:?}"), format!("{direct:?}"));
@@ -437,7 +437,7 @@ fn compiled_choice_study_ranking_equals_the_hierarchical_ranker_and_its_referenc
         &ctx,
     )
     .unwrap();
-    assert_route!(plan, "ChoiceStudyRanking", "design.evsi");
+    assert_route!(plan, "ChoiceStudyRanking", "planning.choice_study_ranking");
     let compiled = plan.execute(&ctx).unwrap();
     assert_eq!(compiled, direct);
     assert_eq!(format!("{compiled:?}"), format!("{direct:?}"));

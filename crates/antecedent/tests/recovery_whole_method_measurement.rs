@@ -1,5 +1,5 @@
 //! Frozen binary missingness-SCM design, scored on the scalar the compiled
-//! `MeasuredSampledObservationRecovery` route publishes (owned by `recovery.sampled_observation`).
+//! `MeasuredSampledObservationRecovery` route publishes (owned by `structural.measured_sampled_observation_recovery`).
 //! The truth .36 is obtained directly from the complete-data structural mechanisms, not the
 //! recovered sample. Every replicate reidentifies/reconstructs the empirical observation law,
 //! jointly recovers it through the compiled `SampledObservationRecovery` route, bootstraps whole
@@ -34,7 +34,7 @@ use measurement::{CoverageTally, RecordKey, grid_n, grid_seed, map_replicates, n
 use recovery_scm::{MModel, SNAPSHOT, v};
 use std::sync::Arc;
 
-const UNIT: &str = "recovery.sampled_observation";
+const UNIT: &str = "structural.measured_sampled_observation_recovery";
 const PRODUCT: &str = "sampled_observation_recovery.bca.measured_scalar";
 const EDGES: [(u32, u32); 3] = [(0, 1), (2, 0), (2, 1)];
 fn model() -> MModel {
@@ -153,7 +153,7 @@ fn measure(test: &'static str, expected_id: &str) {
 }
 
 #[doc = "antecedent-measurement-group 26 grid"]
-#[doc = "antecedent-measurement-assay capability:recovery.sampled_observation sampled_observation_recovery.bca.measured_scalar cov.recovered_effect.m_graph.frequentist.bootstrap_bca.l95.binary_missingness_whole_row_recovery_bca_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.sampled_observation_recovery sampled_observation_recovery.bca.measured_scalar cov.recovered_effect.m_graph.frequentist.bootstrap_bca.l95.binary_missingness_whole_row_recovery_bca_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn binary_missingness_whole_row_recovery_bca_l95() {

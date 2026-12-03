@@ -148,7 +148,7 @@ fn every_structural_route_reports_the_unit_it_runs_under() {
     cases.push((
         "fitted dependent table",
         plan.plan_view(),
-        "observation_query.finite_law_conditioning",
+        "structural.fitted_dependent_measured_observation",
     ));
 
     let bits = [0.7_f64, 0.1, 0.1, 0.1, 0.05, 0.05, 0.05, 0.85].map(f64::to_bits).to_vec();
@@ -167,7 +167,7 @@ fn every_structural_route_reports_the_unit_it_runs_under() {
         .expect("level 1")
         .1;
     assert!((level_one - (0.1 * (1.0 - posterior) + 0.7 * posterior)).abs() < 1e-12);
-    cases.push(("dependent observation", view, "observation_query.finite_law_conditioning"));
+    cases.push(("dependent observation", view, "structural.dependent_measured_observation"));
 
     let mut rng = CausalRng::from_seed(0x4c53_5550_5052);
     let mut rows = |shift: f64| -> Vec<Vec<f64>> {

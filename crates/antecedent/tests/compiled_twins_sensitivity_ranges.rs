@@ -379,8 +379,8 @@ fn coordinate(result: &StudyResult, label: &str) -> RefutationTarget {
 
 #[test]
 fn compiled_mediation_components_and_paths_equal_the_direct_vector_ranges() {
-    antecedent::evidence_unit!("capability", "sensitivity.retained_mediation_correlation");
-    antecedent::evidence_unit!("capability", "sensitivity.retained_mediation_path_ovb");
+    antecedent::evidence_unit!("capability", "design_based.retained_sensitivity_mediation_correlation");
+    antecedent::evidence_unit!("capability", "design_based.retained_sensitivity_mediation_path_ovb");
     on_large_stack(|| {
         let fixture = Mediated::new(500, 14);
         let (study, result) = fixture.study();
@@ -547,7 +547,7 @@ fn compiled_prior_sensitivity_equals_the_direct_check_on_the_refit_posteriors() 
 /// aligned outcome.
 #[test]
 fn omitted_variable_bias_of_the_dropped_confounder_is_the_short_long_gap() {
-    antecedent::evidence_unit!("capability", "sensitivity.retained_omitted_variable_bias");
+    antecedent::evidence_unit!("capability", "design_based.retained_sensitivity_omitted_variable_bias");
     on_large_stack(|| {
         let fixture = Confounded::new(400, 21);
         let (study, result) = fixture.short();
@@ -588,7 +588,7 @@ fn omitted_variable_bias_of_the_dropped_confounder_is_the_short_long_gap() {
 /// standardized effects.
 #[test]
 fn evalue_is_the_closed_form_of_the_standardized_effect() {
-    antecedent::evidence_unit!("capability", "sensitivity.retained_evalue");
+    antecedent::evidence_unit!("capability", "design_based.retained_sensitivity_e_value");
     on_large_stack(|| {
         let fixture = Confounded::new(400, 22);
         let (study, result) = fixture.full();
@@ -626,7 +626,7 @@ fn evalue_is_the_closed_form_of_the_standardized_effect() {
 /// their reference fits.
 #[test]
 fn indirect_effect_at_zero_correlation_is_the_product_of_coefficients() {
-    antecedent::evidence_unit!("capability", "sensitivity.retained_mediation_correlation");
+    antecedent::evidence_unit!("capability", "design_based.retained_sensitivity_mediation_correlation");
     on_large_stack(|| {
         let fixture = Mediated::new(500, 23);
         let (study, result) = fixture.study();
@@ -698,7 +698,7 @@ fn coefficient(columns: &[&[f64]], y: &[f64], k: usize) -> (f64, f64, f64) {
 /// at rho=0 equal hand OLS regressions
 #[test]
 fn mediation_paths_and_components_are_the_hand_regressions() {
-    antecedent::evidence_unit!("capability", "sensitivity.retained_mediation_path_ovb");
+    antecedent::evidence_unit!("capability", "design_based.retained_sensitivity_mediation_path_ovb");
     on_large_stack(|| {
         let fixture = Mediated::new(500, 31);
         let (study, result) = fixture.study();

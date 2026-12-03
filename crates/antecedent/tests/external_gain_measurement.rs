@@ -91,7 +91,7 @@ fn gain(system: &ExternalFeedbackSystem) -> f64 {
 }
 
 #[doc = "antecedent-measurement-group 2127 once"]
-#[doc = "antecedent-measurement-assay capability:cyclic.external_mechanisms cyclic.external_mechanisms.point.1 cov.external_gain.not_applicable.frequentist.none.l95.external_gain_matches_the_least_squares.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:cyclic.external_feedback_fit cyclic.external_mechanisms.point.1 cov.external_gain.not_applicable.frequentist.none.l95.external_gain_matches_the_least_squares.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn external_gain_matches_the_least_squares() {
@@ -147,7 +147,7 @@ fn external_gain_matches_the_least_squares() {
         LEVEL,
     )
     .labelled("hand_value")
-    .measures("capability", "cyclic.external_mechanisms")
+    .measures("capability", "cyclic.external_feedback_fit")
     .for_product("cyclic.external_mechanisms.point.1");
     tally.bind_validation(
         &Construction {
@@ -164,7 +164,7 @@ fn external_gain_matches_the_least_squares() {
             functional: String::new(),
             identification: "point".into(),
             reported_level: LEVEL,
-            unit: Some("capability\tcyclic.external_mechanisms".into()),
+            unit: Some("capability\tcyclic.external_feedback_fit".into()),
         },
         ScopeFacts {
             row_count: 1,

@@ -445,7 +445,7 @@ mod external_feedback {
 
     #[test]
     fn the_compiled_external_fit_recovers_the_least_squares_gain() {
-        antecedent::evidence_unit!("capability", "cyclic.external_mechanisms");
+        antecedent::evidence_unit!("capability", "cyclic.external_feedback_fit");
         // With x1 hard-clamped in every row the joint likelihood's data term is the Gaussian
         // regression of x0 on tanh(x1), so the maximum-likelihood gain is the closed-form
         // least-squares slope.

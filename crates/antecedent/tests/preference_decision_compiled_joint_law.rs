@@ -196,7 +196,7 @@ fn covariance(x: &[f64], y: &[f64]) -> f64 {
 #[test]
 #[allow(clippy::too_many_lines, reason = "one study pair walks every shared-evidence case")]
 fn studies_that_share_observations_need_a_declared_cross_study_covariance() {
-    antecedent::evidence_unit!("capability", "preference_decision.exact");
+    antecedent::evidence_unit!("capability", "propagation_chain.preference_attached_decision");
     let ctx = ExecutionContext::for_tests(61);
     let table = shared_table();
     let benefit = dose_study(&table, 3, 1, bayes());

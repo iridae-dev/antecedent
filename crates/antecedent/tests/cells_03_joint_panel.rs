@@ -1132,7 +1132,7 @@ fn cells_03_joint_panel_weighted_masked_and_missing_fits_match_the_dense_covaria
             }
         }
     }
-    antecedent::evidence_unit!("capability", "joint_response.interval_readings");
+    antecedent::evidence_unit!("capability", "joint_panel.joint_panel_response");
 }
 
 #[test]

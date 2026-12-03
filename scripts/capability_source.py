@@ -1116,7 +1116,7 @@ def external_surface_ownership(root: Path, record: dict, checked: list[tuple[str
         return set(), ["surface_external_owners must be a list"]
     if not entries:
         return set(), []
-    expected = ("recovery.binary_observation", "assurance/verification/cyclic/acceptance.toml",
+    expected = ("design_based.observation_recovery_estimate", "assurance/verification/cyclic/acceptance.toml",
                 "integrated_families", "crates/antecedent-estimate/src/recovery.rs")
     if len(entries) != 1 or not isinstance(entries[0], dict):
         return set(), ["external ownership requires one reviewed declaration"]

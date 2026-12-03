@@ -171,7 +171,7 @@ fn identified(case: &Case, target: &Target) -> PreparedCounterfactualTransport {
 
 fn live_counterfactual_supported() -> bool {
     cfg!(feature = "development")
-        || antecedent_io_core::unit_support::capability_status("counterfactual.transport_general")
+        || antecedent_io_core::unit_support::capability_status("design_based.counterfactual_transport_evaluation")
             .is_some_and(|(admitted, _)| admitted)
 }
 
@@ -252,7 +252,7 @@ fn joint_case() -> Exported {
     reason = "the fixture has finite dyadic masses; multiplying maps them to whole counts"
 )]
 fn counterfactual_bundle_replays_exact_and_sampled_affine_decisions() {
-    antecedent::evidence_unit!("capability", "composition.bundle");
+    antecedent::evidence_unit!("capability", "propagation_chain.counterfactual_transport_decision_bundle_recomputation");
     use antecedent::analysis::composition::{
         BundleBuilder, BundleStage, NodeKind, SuppliedSources, consume, describe_artifact,
         export_bundle, mean_decision_bytes,
@@ -473,7 +473,7 @@ fn shifted_mediation() -> Case {
 
 #[test]
 fn prepare_once_then_refresh_rebuilds_the_numbers_and_a_refused_refresh_keeps_state() {
-    antecedent::evidence_unit!("capability", "counterfactual.transport_general");
+    antecedent::evidence_unit!("capability", "design_based.counterfactual_transport_evaluation");
     if !live_counterfactual_supported() {
         // A traced evidence run that skipped here would record a pass with no assertion.
         if cfg!(feature = "evidence-trace") {
