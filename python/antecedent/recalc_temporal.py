@@ -345,11 +345,14 @@ class CheckedTemporalIntervalConfig:
 
     Studentization requires the original checked balanced binary histories. No method
     borrows coverage from a plain panel or a different source/functional.
+
+    ``replicates=None`` takes the method's default, the count its measured protocol fixes:
+    2000 for percentile, 500 for basic and studentized. The stored value is always that count.
     """
 
     method: Literal["percentile", "basic", "studentized"]
     level: float = 0.95
-    replicates: int = 500
+    replicates: int | None = None
     bootstrap_seed: int = 0
     min_units: int = 20
     max_failed_fraction: float = 0.05
@@ -357,7 +360,11 @@ class CheckedTemporalIntervalConfig:
     def __post_init__(self) -> None:
         if self.method not in ("percentile", "basic", "studentized"):
             raise CausalValueError("method must be percentile, basic or studentized")
-        _interval_integer("replicates", self.replicates, 20, 2000)
+        replicates = self.replicates
+        if replicates is None:
+            replicates = _native.checked_temporal_interval_default_replicates(self.method)
+            object.__setattr__(self, "replicates", replicates)
+        _interval_integer("replicates", replicates, 20, 2000)
         _interval_integer("bootstrap_seed", self.bootstrap_seed, 0, 2**64 - 1)
         _interval_integer("min_units", self.min_units, 2, 4096)
         for name, value in (

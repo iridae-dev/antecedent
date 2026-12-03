@@ -98,7 +98,7 @@ fn preflight(
     let measured = (measured_effect
         || (measured_response && config.method == IntervalMethod::Studentized))
         && config.level.to_bits() == 0.95f64.to_bits()
-        && config.replicates == 500
+        && config.replicates == config.method.default_replicates()
         && config.min_units == 20
         && config.max_failed_fraction.to_bits() == 0.05f64.to_bits()
         && request.initial_state.map(f64::to_bits) == [0.3f64.to_bits(), 0.7f64.to_bits()]
@@ -429,6 +429,29 @@ mod tests {
         let scalar = &measured.report().scalars[0];
         assert_eq!(scalar.name, "effect");
         assert!(scalar.lower <= scalar.point && scalar.point <= scalar.upper);
+    }
+
+    fn estimator(config: &DependentIntervalConfig) -> String {
+        let measured = CheckedMeasuredTemporal::produce(
+            &session(),
+            config,
+            &ExecutionContext::for_tests(99_991),
+        )
+        .expect("the interval is reported with its calibration annotation");
+        let basis = measured.report().scalars[0].calibration.basis.clone().expect("a basis");
+        basis.key.estimator.to_string()
+    }
+
+    #[test]
+    fn a_percentile_effect_runs_inside_the_protocol_only_at_its_replicate_count() {
+        let inside = DependentIntervalConfig {
+            seed: 901,
+            ..DependentIntervalConfig::for_method(IntervalMethod::Percentile)
+        };
+        assert_eq!(inside.replicates, 2000);
+        assert!(!estimator(&inside).ends_with("+outside_measured_protocol"));
+        let outside = DependentIntervalConfig { replicates: 500, ..inside };
+        assert!(estimator(&outside).ends_with("+outside_measured_protocol"));
     }
 
     #[test]
