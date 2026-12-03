@@ -1,13 +1,14 @@
 use super::{
-    Arc, Assignment, AssumptionSet, CausalExprArena, CausalSchema, CompiledEvaluator, DomainRef,
-    EmpiricalDistributionFactorSnapshot, EmpiricalProviderProvenance, EmpiricalTableProvider,
-    EncodedColumns, EstimandMethod, EstimationError, EvalContext, EvalError, ExecutionContext,
-    FactorKey, FactorRequirement, FactorSignature, FunctionalDistributionWorkspace,
-    FunctionalProgram, HashSet, IdentifiedEstimand, OverlapPolicy, ProgramEvaluator, RowResampling,
-    StreamDomain, TableView, TabularData, VariableId, average_over_free_variables,
-    build_empirical_provider, collect_factor_signatures, collect_observational_factors, eval_err,
-    functional_free_variables, functional_posterior, functional_program,
-    provider_from_bayesian_bootstrap, provider_from_columns, require_method, resample_rows,
+    Arc, Assignment, AssumptionSet, CausalExprArena, CausalSchema, CompiledEvaluator,
+    DistributionProvider, DomainRef, EmpiricalDistributionFactorSnapshot,
+    EmpiricalProviderProvenance, EmpiricalTableProvider, EncodedColumns, EstimandMethod,
+    EstimationError, EvalContext, EvalError, ExecutionContext, FactorKey, FactorRequirement,
+    FactorSignature, FunctionalDistributionWorkspace, FunctionalProgram, HashSet,
+    IdentifiedEstimand, OverlapPolicy, ProgramEvaluator, RowResampling, StreamDomain, TableView,
+    TabularData, VariableId, average_over_free_variables, bayesian_bootstrap_row_weights,
+    build_empirical_provider, collect_factor_signatures, collect_observational_factors,
+    dense_provider_from_columns, eval_err, functional_free_variables, functional_posterior,
+    functional_program, provider_from_columns, require_method, resample_rows,
 };
 
 /// Prepared scalar functional (ATE / path-specific NE contrast).
@@ -121,6 +122,14 @@ impl PreparedFunctionalEffect {
     ///
     /// Evaluation failure; a cell error when no value of the free variables is supported.
     pub fn evaluate(&self, provider: &EmpiricalTableProvider) -> Result<f64, EvalError> {
+        self.evaluate_on(provider)
+    }
+
+    /// [`Self::evaluate`] on any provider of the row law.
+    pub(super) fn evaluate_on(
+        &self,
+        provider: &dyn DistributionProvider,
+    ) -> Result<f64, EvalError> {
         let ctx = EvalContext::default();
         average_over_free_variables(provider, &self.free_variables, &Assignment::new(), |env| {
             self.program_evaluator.evaluate_with(provider, &ctx, env).map(|v| vec![v])
@@ -401,14 +410,28 @@ impl FunctionalEffect {
             if ctx.cancellation.is_cancelled() {
                 return Err(EstimationError::unsupported("functional Bayesian cancelled"));
             }
-            let provider = provider_from_bayesian_bootstrap(
+            let weights =
+                bayesian_bootstrap_row_weights(n, self.row_resampling.block_length(n), &mut rng);
+            let (columns, factors, signatures) = (
                 &prepared.bootstrap_columns,
-                n,
                 &prepared.bootstrap_factors,
                 &prepared.bootstrap_signatures,
-                (self.row_resampling.block_length(n), &mut rng),
-            )?;
-            let value = prepared.evaluate(&provider).map_err(eval_err)?;
+            );
+            // The draw's law as dense tables: the same cells as the keyed provider, built in
+            // one pass per factor.
+            let value =
+                match dense_provider_from_columns(columns, n, factors, signatures, Some(&weights))?
+                {
+                    Some(provider) => prepared.evaluate_on(&provider),
+                    None => prepared.evaluate(&provider_from_columns(
+                        columns,
+                        n,
+                        factors,
+                        signatures,
+                        Some(&weights),
+                    )?),
+                }
+                .map_err(eval_err)?;
             if !value.is_finite() {
                 return Err(EstimationError::stats_msg("functional Bayesian draw was non-finite"));
             }

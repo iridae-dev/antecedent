@@ -1,8 +1,8 @@
 use super::{
-    Arc, Assignment, CausalRng, DataError, DiscreteColumn, DomainRef, EmpiricalTableProvider,
-    EstimationError, ExecutionContext, FactorKey, FactorSignature, FactorSpec, HashMap, HashSet,
-    InterventionAssignment, MAX_DISCRETE_LEVELS, Mutex, RetainedFactorFit, RowResampling,
-    TableView, TabularData, Value, VariableId, eval_err,
+    Arc, Assignment, CausalRng, DataError, DenseTableProvider, DiscreteColumn, DomainRef,
+    EmpiricalTableProvider, EstimationError, ExecutionContext, FactorKey, FactorSignature,
+    FactorSpec, HashMap, HashSet, InterventionAssignment, MAX_DISCRETE_LEVELS, Mutex,
+    RetainedFactorFit, RowResampling, TableView, TabularData, Value, VariableId, eval_err,
 };
 
 /// Discrete columns pre-encoded to `u32` level codes.
@@ -262,6 +262,98 @@ pub(super) fn provider_from_columns(
     Ok(provider)
 }
 
+/// [`provider_from_columns`] as dense tables: every factor (and each of its interventional
+/// aliases) gets the same cells, the same absent cells and the same refusals, but a table is
+/// one array over the declared domains instead of one keyed insert per cell. `None` while a
+/// retained-fit cache scope is active, whose fits only the keyed construction records.
+pub(super) fn dense_provider_from_columns(
+    columns: &EncodedColumns,
+    n: usize,
+    factors: &[FactorKey],
+    signatures: &[FactorSignature],
+    weights: Option<&[f64]>,
+) -> Result<Option<DenseTableProvider>, EstimationError> {
+    if ACTIVE_FACTOR_CACHE.with(|active| active.borrow().is_some()) {
+        return Ok(None);
+    }
+    let mut provider = DenseTableProvider::new();
+    let mut declared: HashMap<VariableId, Vec<u32>> = HashMap::with_capacity(columns.columns.len());
+    for (&id, col) in &columns.columns {
+        let observed = col.observed_codes();
+        // Two codes that are one provider level (`-0.0` and `0.0`) share keyed cells; only
+        // the keyed construction resolves them.
+        let canonical: Vec<Value> = observed
+            .iter()
+            .map(|&c| match &col.levels[c as usize] {
+                Value::Float64(x) if *x == 0.0 => Value::Float64(0.0),
+                other => other.clone(),
+            })
+            .collect();
+        if canonical.iter().enumerate().any(|(i, level)| canonical[..i].contains(level)) {
+            return Ok(None);
+        }
+        provider.set_domain(id, canonical);
+        declared.insert(id, observed);
+    }
+    let empty_spec = FactorSpec {
+        variables: &[],
+        conditioned_on: &[],
+        intervention: &[],
+        domain: DomainRef::Observational,
+        population: "",
+        regime: None,
+    };
+    provider.insert_table(&empty_spec, vec![1.0]).map_err(eval_err)?;
+    for (vars, cond) in factors {
+        if vars.is_empty() && cond.is_empty() {
+            continue;
+        }
+        let cells: Arc<[f64]> = antecedent_core::execution_attempt::run_operation(
+            antecedent_core::execution_attempt::Operation::FactorConstruction,
+            || dense_cpt_cells(columns, n, vars, cond, weights, &declared),
+        )?;
+        let mut insert = |intervention: &[InterventionAssignment], domain: DomainRef| {
+            let spec = FactorSpec {
+                variables: vars,
+                conditioned_on: cond,
+                intervention,
+                domain,
+                population: "",
+                regime: None,
+            };
+            provider.insert_table(&spec, Arc::clone(&cells)).map_err(eval_err)
+        };
+        insert(&[], DomainRef::Observational)?;
+        for (s_vars, s_cond, interv, domain) in signatures {
+            if s_vars.as_ref() != vars.as_ref() || s_cond.as_ref() != cond.as_ref() {
+                continue;
+            }
+            if *domain == DomainRef::Observational && interv.is_empty() {
+                continue;
+            }
+            insert(interv.as_ref(), *domain)?;
+        }
+    }
+    Ok(Some(provider))
+}
+
+/// One `Exp(1)` weight per row, or per contiguous block of rows of one dependent series.
+pub(super) fn bayesian_bootstrap_row_weights(
+    n: usize,
+    block: Option<usize>,
+    rng: &mut CausalRng,
+) -> Vec<f64> {
+    match block {
+        None => antecedent_kernels::bayesian_bootstrap_weights(rng, n, false),
+        Some(block) => {
+            let block = block.clamp(1, n.max(1));
+            let draws =
+                antecedent_kernels::bayesian_bootstrap_weights(rng, n.div_ceil(block), false);
+            (0..n).map(|row| draws[row / block]).collect()
+        }
+    }
+}
+
 // One random observational law per draw. All marginal/conditional factors and
 // interventional aliases are derived from the same row masses, preserving
 // probability identities even when the compiled expression reuses a kernel.
@@ -275,15 +367,7 @@ pub(super) fn provider_from_bayesian_bootstrap(
     signatures: &[FactorSignature],
     (block, rng): (Option<usize>, &mut CausalRng),
 ) -> Result<EmpiricalTableProvider, EstimationError> {
-    let weights = match block {
-        None => antecedent_kernels::bayesian_bootstrap_weights(rng, n, false),
-        Some(block) => {
-            let block = block.clamp(1, n.max(1));
-            let draws =
-                antecedent_kernels::bayesian_bootstrap_weights(rng, n.div_ceil(block), false);
-            (0..n).map(|row| draws[row / block]).collect()
-        }
-    };
+    let weights = bayesian_bootstrap_row_weights(n, block, rng);
     provider_from_columns(columns, n, factors, signatures, Some(&weights))
 }
 
@@ -523,13 +607,27 @@ pub(super) fn cpt_entries_uncached(
     )
 }
 
-fn construct_cpt_entries(
-    columns: &EncodedColumns,
+/// Weighted counts of one factor among complete cases, keyed by the rows' mixed-radix codes.
+struct CptCounts<'c> {
+    var_cols: Vec<&'c EncodedColumn>,
+    cond_cols: Vec<&'c EncodedColumn>,
+    var_radices: Vec<u64>,
+    cond_radices: Vec<u64>,
+    joint_radices: Vec<u64>,
+    /// `(vars, cond)` counts at `var_key * cond_cells + cond_key`.
+    joint: Vec<f64>,
+    /// `cond` counts.
+    marg: Vec<f64>,
+    total: f64,
+}
+
+fn cpt_counts<'c>(
+    columns: &'c EncodedColumns,
     n: usize,
     vars: &[VariableId],
     cond: &[VariableId],
     weights: Option<&[f64]>,
-) -> Result<Vec<(Assignment, f64)>, EstimationError> {
+) -> Result<CptCounts<'c>, EstimationError> {
     let var_cols: Vec<&EncodedColumn> =
         vars.iter().map(|&v| columns.column(v)).collect::<Result<_, _>>()?;
     let cond_cols: Vec<&EncodedColumn> =
@@ -575,6 +673,115 @@ fn construct_cpt_entries(
         *joint.get_mut(var_key * cond_cells + cond_key).ok_or_else(too_many)? += weight;
         total += weight;
     }
+    Ok(CptCounts {
+        var_cols,
+        cond_cols,
+        var_radices,
+        cond_radices,
+        joint_radices,
+        joint,
+        marg,
+        total,
+    })
+}
+
+/// The cells of `P(vars | cond)` in row-major order over the declared (observed-code) domains
+/// of `vars` then `cond`, last fastest: [`construct_cpt_entries`]'s probabilities, with an
+/// unobserved conditioning cell absent (`NaN`).
+fn dense_cpt_cells(
+    columns: &EncodedColumns,
+    n: usize,
+    vars: &[VariableId],
+    cond: &[VariableId],
+    weights: Option<&[f64]>,
+    declared: &HashMap<VariableId, Vec<u32>>,
+) -> Result<Arc<[f64]>, EstimationError> {
+    let counts = cpt_counts(columns, n, vars, cond, weights)?;
+    let too_many = || EstimationError::data_msg("too many joint cells to key a CPT");
+    let domains: Vec<&[u32]> = vars
+        .iter()
+        .chain(cond)
+        .map(|id| {
+            declared
+                .get(id)
+                .map(Vec::as_slice)
+                .ok_or_else(|| EstimationError::data_msg("missing column"))
+        })
+        .collect::<Result<_, _>>()?;
+    if domains.iter().any(|domain| domain.is_empty()) {
+        return Err(EstimationError::data_msg("empty domain in CPT insert"));
+    }
+    if cond.is_empty() && counts.total <= 0.0 {
+        return Err(EstimationError::data_msg("no complete cases for CPT"));
+    }
+    let count_at = |table: &[f64], key: u64| -> f64 {
+        usize::try_from(key).ok().and_then(|key| table.get(key)).copied().unwrap_or(0.0)
+    };
+    let size: usize = domains.iter().map(|domain| domain.len()).product();
+    let mut cells = Vec::with_capacity(size);
+    let mut index = vec![0usize; domains.len()];
+    let split = vars.len();
+    for _ in 0..size {
+        let codes = || index.iter().zip(&domains).map(|(&at, domain)| domain[at]);
+        let value = if cond.is_empty() {
+            let key = pack_codes(&counts.var_radices, codes()).ok_or_else(too_many)?;
+            count_at(&counts.joint, key) / counts.total
+        } else {
+            let cond_key =
+                pack_codes(&counts.cond_radices, codes().skip(split)).ok_or_else(too_many)?;
+            let cond_count = count_at(&counts.marg, cond_key);
+            if cond_count <= 0.0 {
+                f64::NAN
+            } else {
+                let joint_key = pack_codes(&counts.joint_radices, codes()).ok_or_else(too_many)?;
+                let p = count_at(&counts.joint, joint_key) / cond_count;
+                // The keyed construction refuses such a cell at insert.
+                if !p.is_finite() || !(0.0..=1.0).contains(&p) {
+                    return Err(eval_err(antecedent_expr::EvalError::InvalidParameter(
+                        "probability must be finite and in [0, 1]",
+                    )));
+                }
+                p
+            }
+        };
+        if cond.is_empty() && (!value.is_finite() || !(0.0..=1.0).contains(&value)) {
+            return Err(eval_err(antecedent_expr::EvalError::InvalidParameter(
+                "probability must be finite and in [0, 1]",
+            )));
+        }
+        cells.push(value);
+        for k in (0..index.len()).rev() {
+            index[k] += 1;
+            if index[k] < domains[k].len() {
+                break;
+            }
+            index[k] = 0;
+        }
+    }
+    antecedent_expr::execution_counts::note_static_work(
+        antecedent_expr::execution_counts::StaticWork::FactorBuild,
+    );
+    Ok(Arc::from(cells))
+}
+
+fn construct_cpt_entries(
+    columns: &EncodedColumns,
+    n: usize,
+    vars: &[VariableId],
+    cond: &[VariableId],
+    weights: Option<&[f64]>,
+) -> Result<Vec<(Assignment, f64)>, EstimationError> {
+    let CptCounts {
+        var_cols,
+        cond_cols,
+        var_radices,
+        cond_radices,
+        joint_radices,
+        joint,
+        marg,
+        total,
+    } = cpt_counts(columns, n, vars, cond, weights)?;
+    let too_many = || EstimationError::data_msg("too many joint cells to key a CPT");
     let count_at = |counts: &[f64], key: u64| -> f64 {
         usize::try_from(key).ok().and_then(|key| counts.get(key)).copied().unwrap_or(0.0)
     };
