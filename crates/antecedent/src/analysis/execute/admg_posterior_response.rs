@@ -7,9 +7,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use super::response_path::{
-    estimate_general_id_response, graph_posterior_response_supported, mix_response_values,
-    mix_support_reports, response_envelope_from_weighted, response_identified_value,
-    response_primary_pair, response_scalar_summary,
+    estimate_general_id_response, estimate_general_id_responses,
+    graph_posterior_response_supported, mix_response_values, mix_support_reports,
+    response_envelope_from_weighted, response_identified_value, response_primary_pair,
+    response_scalar_summary,
 };
 use super::{
     Arc, AverageEffectQuery, CausalError, CausalQuery, CausalResponse, Diagnostic, DiagnosticKind,
@@ -690,24 +691,44 @@ fn estimate_admg_mean_curve(
     let mut first_posterior = None;
     let mut support = None;
     let replicates = if bayesian { 0 } else { study.settings.bootstrap_replicates };
-    for level in levels {
+    // The identification reads the graph, and the levels differ only in the value the functional
+    // bakes in: the first level is the identification already in hand, one more level is
+    // identified, and every other level is that one at its value.
+    let mut level_queries = Vec::with_capacity(levels.len());
+    let mut identified: Vec<(IdentificationResult, IdentifiedEstimand)> =
+        Vec::with_capacity(levels.len());
+    for (position, &level) in levels.iter().enumerate() {
         let level_query = admg_response_at_level(query, tx.variable, *outcome, level);
-        let (level_id, level_est) = if means.is_empty() {
+        let (level_id, level_est) = if position == 0 {
             (identification.clone(), estimand.clone())
         } else {
-            let level_id = identify_admg_query(
-                IdentifierId::GeneralId,
-                &admg,
-                &CausalQuery::Response(level_query.clone()),
-            )?;
+            let level_id = if position == 1 {
+                identify_admg_query(
+                    IdentifierId::GeneralId,
+                    &admg,
+                    &CausalQuery::Response(level_query.clone()),
+                )?
+            } else {
+                crate::strategy_table::identify_admg_level_from(
+                    IdentifierId::GeneralId,
+                    &admg,
+                    &identified[1].0,
+                    &level_query,
+                )?
+            };
             let level_est = select_estimand(&level_id, EstimatorId::FunctionalEffect)?;
             (level_id, level_est)
         };
-        let mean = if bayesian {
+        level_queries.push(level_query);
+        identified.push((level_id, level_est));
+        grid.push(level);
+    }
+    if bayesian {
+        for (level_id, level_est) in &identified {
             let (estimate, posterior) = study.estimate_functional_effect(
                 data,
-                &level_est,
-                &level_id,
+                level_est,
+                level_id,
                 &[tx.variable, *outcome],
                 ctx,
             )?;
@@ -719,16 +740,23 @@ fn estimate_admg_mean_curve(
             if first_posterior.is_none() {
                 first_posterior = posterior;
             }
-            estimate.ate
-        } else {
-            let (response, _) = estimate_general_id_response(
-                data,
-                &level_query,
-                &level_id,
-                &level_est,
-                study.functional_bootstrap(replicates)?,
-                ctx,
-            )?;
+            means.push(estimate.ate);
+        }
+    } else {
+        // The levels share one set of bootstrap replicate tables: a replicate does not depend
+        // on the level, and the levels' own bootstraps draw the same replicate rows.
+        let level_refs: Vec<_> = level_queries
+            .iter()
+            .zip(&identified)
+            .map(|(query, (id, est))| (query, id, est))
+            .collect();
+        let responses = estimate_general_id_responses(
+            data,
+            &level_refs,
+            study.functional_bootstrap(replicates)?,
+            ctx,
+        )?;
+        for response in responses {
             if let ResponseUncertainty::Scalar { lower, upper, .. } = &response.uncertainty {
                 freq_curve_bounds.push((*lower, *upper));
             }
@@ -736,10 +764,8 @@ fn estimate_admg_mean_curve(
             if support.is_none() {
                 support = Some(response.support);
             }
-            scalar
-        };
-        grid.push(level);
-        means.push(mean);
+            means.push(scalar);
+        }
     }
     let mut response_support = support.unwrap_or_else(|| {
         support_from_functional_eval(None).expect("empty functional eval publishes support")

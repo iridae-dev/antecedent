@@ -539,6 +539,7 @@ impl super::Study {
             physical,
             ctx,
         };
+        let identified = self.identify_admg_response_levels(&run, level_queries)?;
         let AdmgLevelsResponse {
             response,
             identification,
@@ -547,7 +548,9 @@ impl super::Study {
             extra_diagnostics,
             n_draws,
             posterior: extras_posterior,
-        } = self.fit_admg_response_levels(&run, level_queries)?.into_response(query, curve);
+        } = self
+            .fit_admg_response_levels(&run, level_queries, &identified)?
+            .into_response(query, curve);
         let (scalar, standard_error) = super::response_path::response_scalar_summary(&response);
         let estimate = EffectEstimate::new(
             scalar,
@@ -571,7 +574,7 @@ impl super::Study {
             self.refute_admg_response_level(&run, &estimand, &estimate, scalar, &mut diagnostics)?;
         diagnostics.extend(refute_diags);
         if curve && !matches!(self.settings.refute, RefuteSuite::None) {
-            let (reports, notes) = self.refute_admg_curve(&run, query, &response)?;
+            let (reports, notes) = self.refute_admg_curve(&run, query, &response, &identified)?;
             refutations.extend(reports);
             diagnostics.extend(notes);
         }
@@ -602,27 +605,18 @@ impl super::Study {
         ))
     }
 
-    /// Identifies and estimates every intervention level of an ADMG response.
-    fn fit_admg_response_levels(
+    /// Identifies every intervention level of an ADMG response.
+    ///
+    /// General ID reads the level only as a value baked into the identified functional, so the
+    /// recursion runs for the first level and every other level is that identification at its
+    /// value.
+    fn identify_admg_response_levels(
         &self,
         run: &AdmgLevelRun<'_>,
         level_queries: &[ResponseQuery],
-    ) -> Result<AdmgLevelFits, CausalError> {
-        let mut fits = AdmgLevelFits {
-            means: Vec::with_capacity(level_queries.len()),
-            grid: Vec::with_capacity(level_queries.len()),
-            identification: None,
-            estimand: None,
-            identify_cached: false,
-            extras_posterior: None,
-            n_draws: None,
-            curve_bounds: Vec::new(),
-            freq_curve_bounds: Vec::new(),
-            freq_scalar: None,
-            support: None,
-            extra_diagnostics: Vec::new(),
-        };
-        let mut identified = Vec::with_capacity(level_queries.len());
+    ) -> Result<Vec<(IdentificationResult, IdentifiedEstimand, bool)>, CausalError> {
+        let mut identified: Vec<(IdentificationResult, IdentifiedEstimand, bool)> =
+            Vec::with_capacity(level_queries.len());
         for (i, level_query) in level_queries.iter().enumerate() {
             identified.push(if i == 0 {
                 let reused = self.reuse_static_identification_if(run.physical, |_| {
@@ -642,25 +636,51 @@ impl super::Study {
                     Ok((identification, estimand))
                 })?
             } else {
-                let identification = identify_admg_query(
+                let identification = crate::strategy_table::identify_admg_level_from(
                     run.identifier_id,
                     run.admg,
-                    &CausalQuery::Response(level_query.clone()),
+                    &identified[0].0,
+                    level_query,
                 )?;
                 let estimand = select_estimand(&identification, run.estimator_id)?;
                 (identification, estimand, false)
             });
         }
-        let mut shared = self.estimate_admg_levels_together(run, level_queries, &identified)?;
+        Ok(identified)
+    }
+
+    /// Estimates every intervention level of an ADMG response against its identification.
+    fn fit_admg_response_levels(
+        &self,
+        run: &AdmgLevelRun<'_>,
+        level_queries: &[ResponseQuery],
+        identified: &[(IdentificationResult, IdentifiedEstimand, bool)],
+    ) -> Result<AdmgLevelFits, CausalError> {
+        let mut fits = AdmgLevelFits {
+            means: Vec::with_capacity(level_queries.len()),
+            grid: Vec::with_capacity(level_queries.len()),
+            identification: None,
+            estimand: None,
+            identify_cached: false,
+            extras_posterior: None,
+            n_draws: None,
+            curve_bounds: Vec::new(),
+            freq_curve_bounds: Vec::new(),
+            freq_scalar: None,
+            support: None,
+            extra_diagnostics: Vec::new(),
+        };
+        let mut shared = self.estimate_admg_levels_together(run, level_queries, identified)?;
         for (i, (level_query, (level_id, level_est, cached))) in
             level_queries.iter().zip(identified).enumerate()
         {
+            let cached = *cached;
             if i == 0 {
                 fits.identify_cached = cached;
             }
             let (mean, posterior, level_support) = self.fit_admg_response_level(
                 run,
-                (level_query, &level_id, &level_est),
+                (level_query, level_id, level_est),
                 shared.as_mut().and_then(|responses| responses[i].take()),
                 &mut fits,
             )?;
@@ -687,8 +707,8 @@ impl super::Study {
                 fits.support = Some(level_support);
             }
             if fits.identification.is_none() {
-                fits.identification = Some(level_id);
-                fits.estimand = Some(level_est);
+                fits.identification = Some(level_id.clone());
+                fits.estimand = Some(level_est.clone());
             }
         }
         Ok(fits)
@@ -727,7 +747,11 @@ impl super::Study {
     fn fit_admg_response_level(
         &self,
         run: &AdmgLevelRun<'_>,
-        (level_query, level_id, level_est): (&ResponseQuery, &IdentificationResult, &IdentifiedEstimand),
+        (level_query, level_id, level_est): (
+            &ResponseQuery,
+            &IdentificationResult,
+            &IdentifiedEstimand,
+        ),
         together: Option<CausalResponse>,
         fits: &mut AdmgLevelFits,
     ) -> Result<
@@ -788,6 +812,7 @@ impl super::Study {
         run: &AdmgLevelRun<'_>,
         query: &ResponseQuery,
         response: &CausalResponse,
+        identified: &[(IdentificationResult, IdentifiedEstimand, bool)],
     ) -> Result<(Vec<antecedent_validate::RefutationReport>, Vec<Diagnostic>), CausalError> {
         let Some((grid, _)) = super::curve_refutation::published_curve(response) else {
             return Ok((Vec::new(), Vec::new()));
@@ -800,8 +825,18 @@ impl super::Study {
         let published = super::curve_refutation::published_curve(response)
             .map(|(_, mean)| mean)
             .unwrap_or_default();
+        // The identification reads the graph, not the rows, so every perturbed refit below
+        // reuses the identification of the run itself. The levels of the grid are those of the
+        // run; a grid that is not (it cannot be) is identified afresh.
+        let fresh;
+        let identified = if identified.len() == level_queries.len() {
+            identified
+        } else {
+            fresh = self.identify_admg_response_levels(run, &level_queries)?;
+            &fresh[..]
+        };
         if let Some(output) =
-            self.refute_admg_curve_by_cells(run, query, response, &level_queries, &published)?
+            self.refute_admg_curve_by_cells(run, query, response, identified, &published)?
         {
             return Ok(output);
         }
@@ -827,7 +862,7 @@ impl super::Study {
                 physical: run.physical,
                 ctx: rctx,
             };
-            let fits = self.fit_admg_response_levels(&refit, &level_queries).ok()?;
+            let fits = self.fit_admg_response_levels(&refit, &level_queries, identified).ok()?;
             let refit_response = fits.into_response(query, true).response;
             let (refit_grid, curve) = super::curve_refutation::published_curve(&refit_response)?;
             let same = refit_grid.len() == width
@@ -874,7 +909,7 @@ impl super::Study {
         run: &AdmgLevelRun<'_>,
         query: &ResponseQuery,
         response: &CausalResponse,
-        level_queries: &[ResponseQuery],
+        identified: &[(IdentificationResult, IdentifiedEstimand, bool)],
         published: &[f64],
     ) -> Result<Option<(Vec<antecedent_validate::RefutationReport>, Vec<Diagnostic>)>, CausalError>
     {
@@ -893,21 +928,11 @@ impl super::Study {
             return Ok(None);
         };
         let effect = antecedent_estimate::FunctionalEffect::new();
-        let mut prepared = Vec::with_capacity(level_queries.len());
-        for level_query in level_queries {
-            let Ok(identification) = identify_admg_query(
-                run.identifier_id,
-                run.admg,
-                &CausalQuery::Response(level_query.clone()),
-            ) else {
-                return Ok(None);
-            };
-            let Ok(estimand) = select_estimand(&identification, run.estimator_id) else {
-                return Ok(None);
-            };
+        let mut prepared = Vec::with_capacity(identified.len());
+        for (identification, estimand, _) in identified {
             let Ok(level) = effect.prepare(
                 &data,
-                &estimand,
+                estimand,
                 &identification.arena,
                 identification.required_assumptions.clone(),
                 &[run.treatment, run.outcome],
@@ -925,7 +950,8 @@ impl super::Study {
         if usize::try_from(base.rows()).ok() != Some(run.data.row_count()) {
             return Ok(None);
         }
-        let stream = |seed: u64| run.ctx.rng.stream_for(antecedent_core::StreamDomain::Resample, seed);
+        let stream =
+            |seed: u64| run.ctx.rng.stream_for(antecedent_core::StreamDomain::Resample, seed);
         let fit = |counts: &antecedent_estimate::CellCounts,
                    extra: &[VariableId],
                    _rctx: &ExecutionContext|
