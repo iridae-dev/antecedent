@@ -7062,7 +7062,7 @@
    ],
    "digest": "1ded5e0e12ea7f92063171c1e61bbd57effd05867e75e3f3336633156567640a",
    "id": "discovery.dbn_posterior",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": [
     {
@@ -7279,7 +7279,7 @@
    ],
    "digest": "2a9c73af8710c39aaa823fc7146c66a0f7e4c815feaaa9ca35da56ee057b2234",
    "id": "discovery.exact_pag_posterior",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: reviewed: pag_posterior_mcmc (the sampler used above four variables, its class completion cap and its convergence flag), selection variables, and the packing of the result into a GraphPosterior beyond the atoms and marks compared here"
    ],
@@ -7323,7 +7323,7 @@
    ],
    "digest": "b5e716cb18cf74a1e82318d01b44069709faa010717ac2c61e18496400f8cfa3",
    "id": "discovery.fci",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": [
     {
@@ -7362,7 +7362,7 @@
    ],
    "digest": "f2ffc8bb6267dc5e0ea6efdd520ce733d281621fe9dac66633ba3bb156bbea8b",
    "id": "discovery.ges",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the Gaussian BIC local score itself (checked elsewhere against a closed form), of PC screening, of the other score families, or of finite-sample behavior"
    ],
@@ -7452,7 +7452,7 @@
    ],
    "digest": "2875af831840471be351d579265a1088e877b27168ca7bc168ec1d8b4a746e7e",
    "id": "discovery.order_mcmc",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the diagnostics gate (disabled here), the temperature ladder design, tiers, lagged links, or graphs above five nodes"
    ],
@@ -7508,7 +7508,7 @@
    ],
    "digest": "d6292531361a0bec89ddc2e1bbdb54f0229771e20b94fc352299263dbc24a5be",
    "id": "discovery.pc",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of any concrete CI test's validity (partial correlation, kernel or Bayesian tests), of the parent-limit and background-knowledge features beyond the points listed, or of FCI/RFCI, which share the skeleton"
    ],
@@ -7712,7 +7712,7 @@
    ],
    "digest": "65dd832ea8201e18d51b50ea853710094ae1b183770d0658653e6001dfc52f64",
    "id": "discovery.structure_mcmc",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the diagnostics gate (disabled here), the temperature ladder design, tiers, lagged links, or graphs above five nodes"
    ],
@@ -7852,7 +7852,7 @@
    ],
    "digest": "7ecdb7515fb360fcac186023dc86d794b9a301104b3d10a3f5b6318a0df470f3",
    "id": "estimate.association",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the proper-score formulas that consume the held-out cases (design_based"
    ],
@@ -8044,7 +8044,7 @@
    ],
    "digest": "063feaf188bfe6af741604b674114e6e9e9328c5e5c722f74ffa82b5b7463e92",
    "id": "estimate.bayesian_conditional",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the conditional-effect curve, nonlinear links, or any calibration"
    ],
@@ -8065,7 +8065,7 @@
    ],
    "digest": "390584fb94357123016d630e937954013e116bd6d4c254ee851e0128b39903cd",
    "id": "estimate.bayesian_gcomp",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the Laplace and HMC backends for non-Gaussian likelihoods (the Laplace Bernoulli and Poisson contrasts are compared with Beta and Gamma closed forms in bayesian_glm_gcomp_posterior"
    ],
@@ -8442,7 +8442,7 @@
    ],
    "digest": "ee358801de59dcbce56146105916c2fac771bd535b4e098b6958735498a1bf88",
    "id": "estimate.bayesian_temporal_gcomp",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: TemporalLinearAdjustment::prepare (the lag alignment and its sample), BayesianTemporalGcomp::from_prepared_estimation (the conversion of a frequentist lag-aligned design), or the long-run-variance tempering of serially dependent rows, which are not exercised"
    ],
@@ -8563,7 +8563,7 @@
    ],
    "digest": "0df9a6317e4037f890abdbcd8eb21a14a9f277e50f9e7ef4ed6d47152e4e8abb",
    "id": "estimate.cell.aipw",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the continuous-cell route (refused), exceedance grids and quantile functionals beyond the shared score formula, simultaneous bands, the multinomial-logit solver under continuous covariates or the calibration of the intervals"
    ],
@@ -10865,7 +10865,7 @@
    ],
    "digest": "cf147c161b36efab079b4dc9a3af04fcec1dfe937582901e043671e5b1e9602e",
    "id": "estimate.survival.product_limit",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": [
     {
@@ -11434,7 +11434,7 @@
    ],
    "digest": "450be776e4c145fa61774e74658149afed448be66a14e5501f46a64bbd51ef46",
    "id": "graph.completion",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the cap and budget behavior beyond the exercised sizes, of PAGs larger than four nodes, or of the PAG orientation-rule algorithm, which the record states is not implemented"
    ],
@@ -11848,7 +11848,7 @@
    ],
    "digest": "4772b460a8d84a6074e6fb1b67eecc6f2b693248d62ccd67eaab29bca8a75e21",
    "id": "identify.idc",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of ID itself (covered by its hedge enumeration), of the emitted functional's numerical value beyond the existing three-node finite-SCM sweep, of baked-level evaluation, or of soft or non-Set interventions, which are refused"
    ],
