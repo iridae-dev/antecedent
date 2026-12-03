@@ -25,6 +25,9 @@ use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_data::TabularData;
 use antecedent_prob::kish_ess;
 
+use antecedent_graph::completion::mags_markov_equivalent;
+use antecedent_graph::{DenseNodeId, Pag};
+
 use crate::adjacency_mask::{AdjacencyMask, set_edge};
 use crate::error::DiscoveryError;
 use crate::graph_posterior::{
@@ -196,7 +199,9 @@ impl Mixed {
     /// The set of m-separation statements, as a 128-bit commutative hash of the statements.
     ///
     /// Two graphs have the same signature exactly when they have the same statements, up to a
-    /// hash collision of probability about 2^-128 per pair of graphs.
+    /// hash collision of probability about 2^-128 per pair of graphs. The test-only oracle of
+    /// [`Self::markov_equivalent`].
+    #[cfg(test)]
     fn signature(&self, reach: &[bool]) -> u128 {
         let p = self.p;
         let (mut high, mut low) = (0u64, 0u64);
@@ -215,6 +220,49 @@ impl Mixed {
             }
         }
         (u128::from(high) << 64) | u128::from(low)
+    }
+
+    /// The graph as a [`Pag`] of directed and bidirected edges.
+    fn to_pag(&self) -> Pag {
+        let node = |index: usize| DenseNodeId::from_index(index);
+        let mut pag = Pag::with_variables(u32::try_from(self.p).unwrap_or(u32::MAX));
+        for a in 0..self.p {
+            for b in a + 1..self.p {
+                let inserted = match self.link(a, b) {
+                    Link::None => Ok(()),
+                    Link::Forward => pag.insert_directed(node(a), node(b)),
+                    Link::Backward => pag.insert_directed(node(b), node(a)),
+                    Link::Both => pag.insert_bidirected(node(a), node(b)),
+                };
+                debug_assert!(inserted.is_ok(), "a MAG has no directed cycle");
+            }
+        }
+        pag
+    }
+
+    /// The adjacencies and the unshielded colliders, one code per pair and per unshielded
+    /// triple. Markov equivalent MAGs share it (ADR 0039), so it buckets the candidates a class
+    /// can hold.
+    fn skeleton_and_colliders(&self) -> Vec<u8> {
+        let p = self.p;
+        let mut key: Vec<u8> =
+            self.links.iter().map(|&link| u8::from(link != Link::None)).collect();
+        for middle in 0..p {
+            for left in 0..p {
+                for right in left + 1..p {
+                    if left == middle
+                        || right == middle
+                        || !self.adjacent(left, middle)
+                        || !self.adjacent(right, middle)
+                        || self.adjacent(left, right)
+                    {
+                        continue;
+                    }
+                    key.push(u8::from(self.arrow_at(left, middle) && self.arrow_at(right, middle)));
+                }
+            }
+        }
+        key
     }
 
     /// The links as one code per pair, a key for caches.
@@ -507,33 +555,39 @@ pub fn exact_pag_posterior(
     }
     let (s, n) = covariance_of(data, variables)?;
     let mags = enumerate_mags(p);
-    let mut kept: Vec<(Mixed, u128, f64)> = Vec::new();
+    let mut kept: Vec<(Mixed, f64)> = Vec::new();
     let mut rejected = 0u64;
     for graph in mags {
         if ctx.cancellation.is_cancelled() {
             return Err(DiscoveryError::Cancelled);
         }
         match mag_bic(&graph, &s, n) {
-            Some(score) => {
-                let signature = graph.signature(&graph.reach());
-                kept.push((graph, signature, score));
-            }
+            Some(score) => kept.push((graph, score)),
             None => rejected += 1,
         }
     }
     if kept.is_empty() {
         return Err(DiscoveryError::unsupported("no maximal ancestral graph has a finite BIC"));
     }
-    let log_w: Vec<f64> = kept.iter().map(|(_, _, score)| *score).collect();
+    let log_w: Vec<f64> = kept.iter().map(|(_, score)| *score).collect();
     let mag_weights = normalize_log_weights(&log_w)?;
-    // Merge Markov-equivalent MAGs into classes, in first-seen order.
-    let mut slot: HashMap<u128, usize> = HashMap::new();
+    // Merge Markov-equivalent MAGs into classes, in first-seen order. Equivalent MAGs share
+    // their adjacencies and unshielded colliders, so a graph is compared, by the graphical
+    // criterion (ADR 0039), only with the first member of each class in its bucket.
+    let pags: Vec<Pag> = kept.iter().map(|(graph, _)| graph.to_pag()).collect();
+    let mut buckets: HashMap<Vec<u8>, Vec<usize>> = HashMap::new();
     let mut members: Vec<Vec<usize>> = Vec::new();
     let mut mass: Vec<f64> = Vec::new();
-    for (index, (_, signature, _)) in kept.iter().enumerate() {
-        let at = *slot.entry(*signature).or_insert_with(|| {
+    for (index, (graph, _)) in kept.iter().enumerate() {
+        let classes = buckets.entry(graph.skeleton_and_colliders()).or_default();
+        let found = classes
+            .iter()
+            .copied()
+            .find(|&class| mags_markov_equivalent(&pags[members[class][0]], &pags[index]));
+        let at = found.unwrap_or_else(|| {
             members.push(Vec::new());
             mass.push(0.0);
+            classes.push(members.len() - 1);
             members.len() - 1
         });
         members[at].push(index);
@@ -772,13 +826,16 @@ fn completion_signature(
     Ok((u128::from(high) << 64) | u128::from(low))
 }
 
-/// Every maximal ancestral graph reachable from `seed` by single-pair moves through graphs of
-/// signature `signature`; `complete` is false when the exploration hit the cap.
+/// Every maximal ancestral graph reachable from `seed` by single-pair moves through graphs
+/// Markov equivalent to it; `complete` is false when the exploration hit the cap.
+///
+/// Equivalence is decided by the graphical criterion (ADR 0039), one charged `p^4` per
+/// candidate, where the m-separation signature it replaced charged every query and path step.
 fn complete_class(
     seed: &Mixed,
-    signature: u128,
     budget: &mut CompletionBudget<'_>,
 ) -> Result<(Vec<Mixed>, bool), DiscoveryError> {
+    let seed_pag = seed.to_pag();
     let mut seen: std::collections::HashSet<Vec<u8>> = std::collections::HashSet::new();
     seen.insert(seed.code());
     let mut members = vec![seed.clone()];
@@ -806,9 +863,11 @@ fn complete_class(
                     continue;
                 }
                 let reach = candidate.reach();
-                if !completion_maximal(&candidate, &reach, budget)?
-                    || completion_signature(&candidate, &reach, budget)? != signature
-                {
+                if !completion_maximal(&candidate, &reach, budget)? {
+                    continue;
+                }
+                budget.charge((candidate.p as u128).pow(4))?;
+                if !mags_markov_equivalent(&seed_pag, &candidate.to_pag()) {
                     continue;
                 }
                 seen.insert(candidate.code());
@@ -984,8 +1043,7 @@ pub fn pag_posterior_mcmc(
     let mut circles = Vec::with_capacity(signatures.len());
     let mut incomplete = 0usize;
     for signature in &signatures {
-        let (members, complete) =
-            complete_class(&representative[signature], *signature, &mut budget)?;
+        let (members, complete) = complete_class(&representative[signature], &mut budget)?;
         if !complete {
             incomplete += 1;
         }
@@ -1120,17 +1178,67 @@ mod tests {
         assert_eq!(completion_signature(&graph, &reach, &mut budget).unwrap(), signature);
         assert_eq!(completion_maximal(&graph, &reach, &mut budget).unwrap(), graph.maximal(&reach));
         let mut exhausted = CompletionBudget { remaining: 0, ctx: &ctx };
-        assert!(matches!(
-            complete_class(&graph, signature, &mut exhausted),
-            Err(DiscoveryError::Resource(_))
-        ));
+        assert!(matches!(complete_class(&graph, &mut exhausted), Err(DiscoveryError::Resource(_))));
         let cancelled = ExecutionContext::for_tests(1);
         cancelled.cancellation.cancel();
         let mut budget = CompletionBudget { remaining: 100_000, ctx: &cancelled };
-        assert!(matches!(
-            complete_class(&graph, signature, &mut budget),
-            Err(DiscoveryError::Cancelled)
-        ));
+        assert!(matches!(complete_class(&graph, &mut budget), Err(DiscoveryError::Cancelled)));
+    }
+
+    /// The graphical criterion and the bucket by adjacencies and unshielded colliders split
+    /// the MAGs on two to four nodes into the same classes as the m-separation signature, and
+    /// completing a class from each three-node seed finds the graphs the signature found.
+    #[test]
+    fn the_markov_equivalence_criterion_partitions_mags_as_the_signature_does() {
+        for p in 2..=4 {
+            let mags = enumerate_mags(p);
+            let pags: Vec<Pag> = mags.iter().map(Mixed::to_pag).collect();
+            let signatures: Vec<u128> = mags.iter().map(|m| m.signature(&m.reach())).collect();
+            for i in 0..mags.len() {
+                for j in 0..mags.len() {
+                    let same = signatures[i] == signatures[j];
+                    assert_eq!(mags_markov_equivalent(&pags[i], &pags[j]), same, "p = {p}");
+                    if same {
+                        assert_eq!(
+                            mags[i].skeleton_and_colliders(),
+                            mags[j].skeleton_and_colliders()
+                        );
+                    }
+                }
+            }
+        }
+        let ctx = ExecutionContext::for_tests(1);
+        let mags = enumerate_mags(3);
+        for seed in &mags {
+            let signature = seed.signature(&seed.reach());
+            let mut budget = CompletionBudget { remaining: u128::MAX, ctx: &ctx };
+            let (members, complete) = complete_class(seed, &mut budget).unwrap();
+            assert!(complete);
+            let mut got: Vec<Vec<u8>> = members.iter().map(Mixed::code).collect();
+            // The exploration as it was: the same moves, a candidate kept when its signature
+            // is the seed's.
+            let mut want = vec![seed.code()];
+            let mut frontier = vec![seed.clone()];
+            while let Some(current) = frontier.pop() {
+                for pair in 0..current.links.len() {
+                    for &link in &LINKS {
+                        let mut candidate = current.clone();
+                        candidate.links[pair] = link;
+                        if want.contains(&candidate.code()) || !candidate.ancestral() {
+                            continue;
+                        }
+                        let reach = candidate.reach();
+                        if candidate.maximal(&reach) && candidate.signature(&reach) == signature {
+                            want.push(candidate.code());
+                            frontier.push(candidate);
+                        }
+                    }
+                }
+            }
+            got.sort();
+            want.sort();
+            assert_eq!(got, want);
+        }
     }
 
     #[test]

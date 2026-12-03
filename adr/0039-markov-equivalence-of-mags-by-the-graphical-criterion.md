@@ -46,8 +46,16 @@ sampler refused outright.
   A walk inside that set shortens to a simple path with the same ends, so reachability is
   enough. The test is `O(n⁴)` on the two mark tables (`mags_markov_equivalent` in
   `antecedent-graph`).
-- **Every Markov-equivalence decision between MAGs uses it.** This covers the completion
-  sampler's class audit, `audit_finite_mag_equivalence*` and `sample_pag_members`.
+- **Every Markov-equivalence decision between MAGs uses it.** This covers:
+  - the completion sampler's class audit;
+  - `audit_finite_mag_equivalence*`;
+  - `sample_pag_members`;
+  - the class merge of the exact PAG posterior, which buckets its MAGs by adjacencies and
+    unshielded colliders and compares each with the first member of each class in its
+    bucket;
+  - the PAG sampler's class completion, which compares each candidate with the seed. The
+    sampler still keys visited classes by their m-separation signature, because that key
+    orders the classes it reports.
   - Each comparison charges one search operation.
   - The audit stores one reference graph, not a signature.
   - It is never skipped for cost. `equivalence_audit_skipped` and
@@ -57,7 +65,9 @@ sampler refused outright.
   m-separation signature:
   - on every pair of MAGs over every skeleton on three and four nodes;
   - on every MAG over two five-node skeletons that carry discriminating paths with one and
-    with two colliders.
+    with two colliders;
+  - on every pair of the exact PAG posterior's enumerated MAGs over two to four nodes, and
+    on the classes its completion finds from every three-node seed.
 
   The two must decide identically.
 
