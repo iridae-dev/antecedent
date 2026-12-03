@@ -25,7 +25,7 @@ use common::measurement::{Construction, CoverageTally, RecordKey, ScopeFacts, ma
 const LEVEL: f64 = 0.95;
 
 #[doc = "antecedent-measurement-group 2022 once"]
-#[doc = "antecedent-measurement-assay capability:recovery.binary_observation.bayesian recovery.binary_observation.bayesian.point.1 cov.binary_recovery.not_applicable.frequentist.none.l95.binary_recovery_posterior_matches_the_fixture.v2_validation_not_applicable.enumerated"]
+#[doc = "antecedent-measurement-assay capability:design_based.binary_observation_recovery_bayesian recovery.binary_observation.bayesian.point.1 cov.binary_recovery.not_applicable.frequentist.none.l95.binary_recovery_posterior_matches_the_fixture.v2_validation_not_applicable.enumerated"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn binary_recovery_posterior_matches_the_fixture() {
@@ -51,7 +51,7 @@ fn binary_recovery_posterior_matches_the_fixture() {
         assert!((got - want).abs() <= 1e-10, "enumerated recovery {got} vs {want}");
     }
     let test = "binary_recovery_posterior_matches_the_fixture";
-    let unit = "recovery.binary_observation.bayesian";
+    let unit = "design_based.binary_observation_recovery_bayesian";
     let mut tally = CoverageTally::for_record(
         RecordKey { test, dgp: "seeded_m_graph", interval: "none" },
         LEVEL,

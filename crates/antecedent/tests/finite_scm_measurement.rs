@@ -126,11 +126,11 @@ fn finite_construction(unit: &str) -> Construction {
 }
 
 #[doc = "antecedent-measurement-group 2100 once"]
-#[doc = "antecedent-measurement-assay capability:cross_world_execution.finite_markovian_scm cross_world_execution.finite_markovian_scm.values.1 cov.finite_scm.not_applicable.frequentist.none.l95.finite_scm_matches_the_mechanism_table.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.cross_world_finite_execution cross_world_execution.finite_markovian_scm.values.1 cov.finite_scm.not_applicable.frequentist.none.l95.finite_scm_matches_the_mechanism_table.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn finite_scm_matches_the_mechanism_table() {
-    let unit = "cross_world_execution.finite_markovian_scm";
+    let unit = "structural.cross_world_finite_execution";
     let mut tally = CoverageTally::for_record(
         RecordKey {
             test: "finite_scm_matches_the_mechanism_table",
@@ -192,11 +192,11 @@ fn finite_scm_matches_the_mechanism_table() {
 }
 
 #[doc = "antecedent-measurement-group 2498 once"]
-#[doc = "antecedent-measurement-assay capability:cross_world_execution.finite_markovian_scm cross_world_execution.finite_markovian_scm.values.1 cov.finite_scm.not_applicable.frequentist.none.l95.finite_scm_resume_matches_the_mechanism_table.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:temporal.cross_world_finite_scm_resume cross_world_execution.finite_markovian_scm.values.1 cov.finite_scm.not_applicable.frequentist.none.l95.finite_scm_resume_matches_the_mechanism_table.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn finite_scm_resume_matches_the_mechanism_table() {
-    let unit = "cross_world_execution.finite_markovian_scm";
+    let unit = "temporal.cross_world_finite_scm_resume";
     let mut tally = CoverageTally::for_record(
         RecordKey {
             test: "finite_scm_resume_matches_the_mechanism_table",

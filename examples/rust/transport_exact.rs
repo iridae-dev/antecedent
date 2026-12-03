@@ -172,7 +172,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         &ctx,
     )?;
     assert_eq!(replay.identities(), result.identities());
-    assert_eq!(result.publication_unit(), Some("transport.exact_law"));
+    assert_eq!(result.publication_unit(), Some("structural.exact_law_transport"));
     assert_eq!(replay.publication_unit(), None);
     assert_eq!(replay.distribution().probabilities, result.distribution().probabilities);
     Ok(())

@@ -1717,7 +1717,7 @@ mod workflow_truth {
             assert!((after.joint.value("mean").unwrap() - expected_mean).abs() < 1.0e-12);
             assert!((after.joint.value("variance").unwrap() - expected_variance).abs() < 1.0e-12);
             assert_eq!(workflow.cluster_trials(), 1);
-            crate::evidence_unit!("capability", "composition.flagship_utility_update");
+            crate::evidence_unit!("capability", "propagation_chain.flagship_utility_update");
             Ok(())
         })
         .unwrap();
@@ -1747,7 +1747,7 @@ mod workflow_truth {
             let expected_mean =
                 before.joint.value("mean").unwrap() + old_cost_mean - fresh.law.mean;
             assert!((after.joint.value("mean").unwrap() - expected_mean).abs() < 1.0e-12);
-            crate::evidence_unit!("capability", "composition.flagship_prior_update");
+            crate::evidence_unit!("capability", "propagation_chain.flagship_prior_update");
             Ok(())
         })
         .unwrap();
@@ -1774,8 +1774,8 @@ mod workflow_truth {
             assert!((workflow.temporal_effect() - expected_effect).abs() < 1.0e-12);
             let expected_mean = before.margin.mean + expected_effect - cost_mean;
             assert!((after.joint.value("mean").unwrap() - expected_mean).abs() < 1.0e-12);
-            crate::evidence_unit!("capability", "composition.flagship_period_update");
-            crate::evidence_unit!("capability", "composition.flagship_mixed");
+            crate::evidence_unit!("capability", "propagation_chain.flagship_period_update");
+            crate::evidence_unit!("capability", "propagation_chain.flagship_mixed");
             Ok(())
         })
         .unwrap();

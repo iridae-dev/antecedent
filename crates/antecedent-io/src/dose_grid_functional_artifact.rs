@@ -66,7 +66,7 @@ pub const DOSE_GRID_QUADRATIC_FEATURE: &str = "dose_grid_quadratic_mean_v1";
 /// The calibration state of the dose-grid functional unit, for every interval of its row.
 #[must_use]
 pub fn dose_grid_calibration() -> &'static str {
-    antecedent_io_core::unit_calibration::capability("estimate.dose_grid_functional")
+    antecedent_io_core::unit_calibration::capability("design_based.dose_grid_functional_estimate")
 }
 /// State of the simultaneous band of this row.
 pub const DOSE_GRID_BAND_CLOSED: &str = "closed";

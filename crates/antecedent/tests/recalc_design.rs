@@ -120,7 +120,7 @@ fn same(a: &RecalcOutcome, b: &RecalcOutcome) {
 
 #[test]
 fn design_first_fits_match_iv_rd_frontdoor_structural_and_covariance_truth() {
-    antecedent::evidence_unit!("capability", "recalculation.design_specific");
+    antecedent::evidence_unit!("capability", "propagation_chain.recalculation_design_specific");
     for (r, truth, solves) in
         [(iv(1.), 2., None), (rd(), 2.5, Some(1)), (frontdoor(), 1.5, Some(2))]
     {

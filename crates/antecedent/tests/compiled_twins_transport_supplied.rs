@@ -247,7 +247,7 @@ fn grid_request() -> TransportResponseGridRequest {
 
 #[test]
 fn the_compiled_response_grid_equals_the_hand_worked_augmented_means() {
-    antecedent::evidence_unit!("capability", "transport.augmented_response_grid");
+    antecedent::evidence_unit!("capability", "structural.transport_response_grid");
     // Selection odds (1 - s) / s are 1 and 3 on the trial rows; residuals y - m are 0.5 and 1.
     // Point 0: (1 + 2 + 1 * 1 * 0.5 + 3 * 0.5 * 1) / 2 = 2.5.
     // Point 1: (3 + 5 + 1 * 0.25 * 0.5 + 3 * 2 * 1) / 2 = 7.0625.

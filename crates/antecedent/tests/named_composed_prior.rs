@@ -120,7 +120,7 @@ fn effect_mean(
 
 #[test]
 fn a_named_prior_maps_by_name_onto_the_design_and_equals_the_positional_prior() {
-    antecedent::evidence_unit!("capability", "prior.composed_named_coordinates");
+    antecedent::evidence_unit!("capability", "associational.power_prior_linear_selection");
     // Design order: intercept, coef_t, coef_z.
     let positional = effect_mean(
         vec![
@@ -215,7 +215,7 @@ mod conflict {
     /// design by name first gives exactly the result of the positional sources in design order.
     #[test]
     fn the_conflict_shrink_of_a_reindexed_prior_equals_the_positional_result() {
-        antecedent::evidence_unit!("capability", "prior.composed_named_coordinates");
+        antecedent::evidence_unit!("capability", "associational.power_prior_linear_selection");
         let policy = ConflictPolicy::try_new(0.05, 1.0).unwrap();
         let spec = named_spec(Some(policy));
         let design = names(&["intercept", "coef_t", "coef_z"]);

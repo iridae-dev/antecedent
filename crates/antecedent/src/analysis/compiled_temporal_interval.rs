@@ -15,7 +15,7 @@
 //! both, so the context changes cancellation and admission, never a number.
 //!
 //! The coverage of this interval is measured for the route `temporal_interval` (the coverage
-//! records cited by the `temporal.dependent_interval` capability record);
+//! records cited by the `temporal.temporal_dependent_interval` capability record);
 //! [`MeasuredIntervalRun::calibration_route`] names it.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0

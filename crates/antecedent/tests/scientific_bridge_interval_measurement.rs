@@ -23,10 +23,10 @@
 //! small is outside the measured scope and refused, so is not a coverage cell.
 //!
 //! The trial-level, correction and affine cells score the interval
-//! `ScientificBridgeResult::bridged_interval` publishes, owned by `scientific_bridge.interval`,
+//! `ScientificBridgeResult::bridged_interval` publishes, owned by `propagation_chain.scientific_bridge_interval`,
 //! each replicate bound under the key `construct_bridged_claim_interval` builds for the same
 //! derived claim; the trial-refit percentile cells score the compiled route that
-//! `scientific_bridge.distribution_bridges` publishes.
+//! `propagation_chain.trial_bridge_percentile_interval` publishes.
 //!
 //! Ignored tests run via `assurance/measurement.sh` (release build).
 //!
@@ -260,7 +260,7 @@ struct Scored {
 /// The claim is derived through `PreparedScientificBridge` and the scored endpoints are the
 /// published ones; the construction key is the basis the same derived claim builds, and the
 /// published endpoints must equal that construction's, so the key names what was published.
-/// The attempt is owned by `scientific_bridge.interval`, the unit that publishes it.
+/// The attempt is owned by `propagation_chain.scientific_bridge_interval`, the unit that publishes it.
 fn score_published_contract(
     contract: &BridgeContract,
     source_value: f64,
@@ -298,7 +298,7 @@ fn score_published_contract(
             functional: format!("{}{functional_suffix}", key.functional),
             identification: key.identification,
             reported_level: key.level,
-            unit: Some("capability\tscientific_bridge.interval".to_owned()),
+            unit: Some("capability\tpropagation_chain.scientific_bridge_interval".to_owned()),
         },
         scope: ScopeFacts {
             row_count: built.basis.scope.row_count,
@@ -378,7 +378,7 @@ fn run(
 ) {
     let mut tally =
         CoverageTally::for_record(RecordKey { test, dgp, interval: interval_method }, LEVEL)
-            .measures("capability", "scientific_bridge.interval");
+            .measures("capability", "propagation_chain.scientific_bridge_interval");
     if let Some(product) = product {
         tally = tally.for_product(product);
     }
@@ -400,7 +400,7 @@ fn run(
 }
 
 #[doc = "antecedent-measurement-group 689 grid"]
-#[doc = "antecedent-measurement-assay capability:scientific_bridge.interval scientific_bridge.interval.trial_level_prediction cov.bridged_claim_interval.not_applicable.frequentist.student_t_prediction_interval.l95.surrogate_trial_level_prediction_interval_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.scientific_bridge_interval scientific_bridge.interval.trial_level_prediction cov.bridged_claim_interval.not_applicable.frequentist.student_t_prediction_interval.l95.surrogate_trial_level_prediction_interval_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn surrogate_trial_level_prediction_interval_l95() {
@@ -417,7 +417,7 @@ fn surrogate_trial_level_prediction_interval_l95() {
 }
 
 #[doc = "antecedent-measurement-group 690 grid"]
-#[doc = "antecedent-measurement-assay capability:scientific_bridge.interval scientific_bridge.interval.measurement_correction cov.bridged_claim_interval.not_applicable.frequentist.normal_delta_method_clipped.l95.latent_measured_correction_prevalence_0_2_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.scientific_bridge_interval scientific_bridge.interval.measurement_correction cov.bridged_claim_interval.not_applicable.frequentist.normal_delta_method_clipped.l95.latent_measured_correction_prevalence_0_2_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn latent_measured_correction_prevalence_0_2_l95() {
@@ -434,7 +434,7 @@ fn latent_measured_correction_prevalence_0_2_l95() {
 }
 
 #[doc = "antecedent-measurement-group 691 grid"]
-#[doc = "antecedent-measurement-assay capability:scientific_bridge.interval scientific_bridge.interval.measurement_correction cov.bridged_claim_interval.not_applicable.frequentist.normal_delta_method_clipped.l95.latent_measured_correction_prevalence_0_5_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.scientific_bridge_interval scientific_bridge.interval.measurement_correction cov.bridged_claim_interval.not_applicable.frequentist.normal_delta_method_clipped.l95.latent_measured_correction_prevalence_0_5_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn latent_measured_correction_prevalence_0_5_l95() {
@@ -451,7 +451,7 @@ fn latent_measured_correction_prevalence_0_5_l95() {
 }
 
 #[doc = "antecedent-measurement-group 692 grid"]
-#[doc = "antecedent-measurement-assay capability:scientific_bridge.interval scientific_bridge.interval.named_boundaries cov.bridged_claim_interval.not_applicable.frequentist.normal_delta_method_clipped.l95.latent_measured_correction_low_prevalence_boundary_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.scientific_bridge_interval scientific_bridge.interval.named_boundaries cov.bridged_claim_interval.not_applicable.frequentist.normal_delta_method_clipped.l95.latent_measured_correction_low_prevalence_boundary_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn latent_measured_correction_low_prevalence_boundary_l95() {
@@ -468,12 +468,12 @@ fn latent_measured_correction_low_prevalence_boundary_l95() {
 }
 
 #[doc = "antecedent-measurement-group 1834 grid"]
-#[doc = "antecedent-measurement-assay capability:scientific_bridge.distribution_bridges scientific_bridge.distribution_bridges.trial_refit_interval cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.shared_evidence_trial_bridge_percentile_interval_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.trial_bridge_percentile_interval scientific_bridge.distribution_bridges.trial_refit_interval cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.shared_evidence_trial_bridge_percentile_interval_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn shared_evidence_trial_bridge_percentile_interval_l95() {
     // The trial-refit percentile interval is published by the compiled
-    // `trial_bridge_confidence_interval` route of `scientific_bridge.distribution_bridges`,
+    // `trial_bridge_confidence_interval` route of `propagation_chain.trial_bridge_percentile_interval`,
     // so this assay scores that route and credits that unit.
     let n = grid_n(80);
     run_distribution_bridge(
@@ -523,7 +523,7 @@ fn affine_contract() -> BridgeContract {
 }
 
 #[doc = "antecedent-measurement-group 1979 grid"]
-#[doc = "antecedent-measurement-assay capability:scientific_bridge.interval scientific_bridge.interval.exact_transform cov.bridged_claim_interval.not_applicable.frequentist.normal_exact_transform.l95.affine_bridge_interval_contains_the_fixture_value.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.scientific_bridge_interval scientific_bridge.interval.exact_transform cov.bridged_claim_interval.not_applicable.frequentist.normal_exact_transform.l95.affine_bridge_interval_contains_the_fixture_value.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn affine_bridge_interval_contains_the_fixture_value() {
@@ -548,12 +548,12 @@ fn affine_bridge_interval_contains_the_fixture_value() {
 }
 
 #[doc = "antecedent-measurement-group 1835 grid"]
-#[doc = "antecedent-measurement-assay capability:scientific_bridge.distribution_bridges scientific_bridge.distribution_bridges.trial_refit_interval cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.independent_studies_trial_bridge_percentile_interval_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.trial_bridge_percentile_interval scientific_bridge.distribution_bridges.trial_refit_interval cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.independent_studies_trial_bridge_percentile_interval_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn independent_studies_trial_bridge_percentile_interval_l95() {
     // The trial-refit percentile interval is published by the compiled
-    // `trial_bridge_confidence_interval` route of `scientific_bridge.distribution_bridges`,
+    // `trial_bridge_confidence_interval` route of `propagation_chain.trial_bridge_percentile_interval`,
     // so this assay scores that route and credits that unit.
     let n = grid_n(80);
     run_distribution_bridge(
@@ -567,7 +567,7 @@ fn independent_studies_trial_bridge_percentile_interval_l95() {
 
 /// The same whole-trial experiment as [`score_trial_bootstrap`], reached through
 /// the compiled `trial_bridge_confidence_interval` route that
-/// `scientific_bridge.distribution_bridges` publishes.
+/// `propagation_chain.trial_bridge_percentile_interval` publishes.
 fn score_compiled_trial_bridge(shared: bool, n: usize, seed: u64) -> Option<Scored> {
     use antecedent::analysis::kernel_programs::bridge_images::{
         BridgeImageRequest, BridgeImageResult, TrialBridgeExperiment, TrialBridgeReleaseDesign,
@@ -628,7 +628,7 @@ fn score_compiled_trial_bridge(shared: bool, n: usize, seed: u64) -> Option<Scor
     let ctx = antecedent_core::ExecutionContext::for_tests(seed);
     let request = BridgeImageRequest::TrialConfidence(Box::new(experiment));
     let program = antecedent::Study::compile_bridge_image(request, &ctx).ok()?;
-    // `execute` publishes `scientific_bridge.distribution_bridges` and annotates the interval
+    // `execute` publishes `propagation_chain.trial_bridge_percentile_interval` and annotates the interval
     // with the coverage record of its design; calibration never withholds it.
     let result = program.execute(&ctx).ok()?;
     let BridgeImageResult::TrialConfidence(result) = result else {
@@ -651,7 +651,7 @@ fn score_compiled_trial_bridge(shared: bool, n: usize, seed: u64) -> Option<Scor
             functional: key.functional,
             identification: key.identification,
             reported_level: key.level,
-            unit: Some("capability\tscientific_bridge.distribution_bridges".to_owned()),
+            unit: Some("capability\tpropagation_chain.trial_bridge_percentile_interval".to_owned()),
         },
         scope: ScopeFacts {
             row_count: built.basis.scope.row_count,
@@ -675,7 +675,7 @@ fn run_distribution_bridge(
         RecordKey { test, dgp, interval: "trial_pairs_percentile_type7" },
         LEVEL,
     )
-    .measures("capability", "scientific_bridge.distribution_bridges")
+    .measures("capability", "propagation_chain.trial_bridge_percentile_interval")
     .for_product("scientific_bridge.distribution_bridges.trial_refit_interval");
     let scored = map_replicates(n_sim(), |r| replicate(stream_seed(grid_seed(base), r)));
     for outcome in scored {
@@ -694,7 +694,7 @@ fn run_distribution_bridge(
 }
 
 #[doc = "antecedent-measurement-group 2296 grid"]
-#[doc = "antecedent-measurement-assay capability:scientific_bridge.distribution_bridges scientific_bridge.distribution_bridges.trial_refit_interval cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.shared_evidence_compiled_trial_bridge_interval_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.trial_bridge_percentile_interval scientific_bridge.distribution_bridges.trial_refit_interval cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.shared_evidence_compiled_trial_bridge_interval_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn shared_evidence_compiled_trial_bridge_interval_l95() {
@@ -709,7 +709,7 @@ fn shared_evidence_compiled_trial_bridge_interval_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2297 grid"]
-#[doc = "antecedent-measurement-assay capability:scientific_bridge.distribution_bridges scientific_bridge.distribution_bridges.trial_refit_interval cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.independent_studies_compiled_trial_bridge_interval_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.trial_bridge_percentile_interval scientific_bridge.distribution_bridges.trial_refit_interval cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.independent_studies_compiled_trial_bridge_interval_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn independent_studies_compiled_trial_bridge_interval_l95() {

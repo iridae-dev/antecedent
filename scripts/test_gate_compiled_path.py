@@ -333,8 +333,8 @@ def case_owner_names_another_compiled_unit(root: Path) -> str:
     key = "antecedent::planted::wrong_route"
     route = compiled_route()
     append(root, "release/public_api/antecedent.txt", f"pub fn {key}(ctx: {CTX}) -> {RESULT}\n")
-    append(root, MANIFEST, manifest_row(key, "owner", unit="forecast.event_count_interval", route=route))
-    return f"{key}: owner 'forecast.event_count_interval' disagrees with compiler route {route!r}"
+    append(root, MANIFEST, manifest_row(key, "owner", unit="temporal.event_count_interval", route=route))
+    return f"{key}: owner 'temporal.event_count_interval' disagrees with compiler route {route!r}"
 
 
 def case_kernel_on_facade_item(root: Path) -> str:

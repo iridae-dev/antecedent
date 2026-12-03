@@ -4,8 +4,8 @@
 //! the deprecated `compile_for_decision` and `compile_for_evsi` return (layer four of the
 //! study's program carries the decision), and compose the decision's own program over it
 //! ([`crate::analysis::attached_decision`]): its identity is the plan's program identity and the
-//! decision's declaration, and its route is bound to the decision's unit (`decision.contract`
-//! for a terminal decision, `design.evsi` for a value-of-information request). The study's plan
+//! decision's declaration, and its route is bound to the decision's unit (`propagation_chain.contract_attached_decision`
+//! for a terminal decision, `propagation_chain.evsi_attached_decision` for a value-of-information request). The study's plan
 //! keeps its own cell.
 //!
 //! Executing the handle passes the decision's gate first (a release build refuses a unit that
@@ -102,7 +102,7 @@ impl CompiledDecisionProgram {
     }
 
     /// The plan view of the decision's own program, whose [`PlanView::unit_support`] is the
-    /// support decision of `decision.contract`. The study's plan keeps its own cell.
+    /// support decision of `propagation_chain.contract_attached_decision`. The study's plan keeps its own cell.
     #[must_use]
     pub fn plan_view(&self) -> PlanView {
         self.parent.plan_view()
@@ -182,7 +182,7 @@ impl CompiledEvsiProgram {
     }
 
     /// The plan view of the decision's own program, whose [`PlanView::unit_support`] is the
-    /// support decision of `design.evsi`. The study's plan keeps its own cell.
+    /// support decision of `propagation_chain.evsi_attached_decision`. The study's plan keeps its own cell.
     #[must_use]
     pub fn plan_view(&self) -> PlanView {
         self.parent.plan_view()
@@ -226,7 +226,7 @@ impl Study {
     /// Compile the study for a terminal decision over its answer, as a program of its own.
     ///
     /// The study's plan is the one the deprecated `Self::compile_for_decision` returns; the
-    /// decision's own program is composed over it and bound to `decision.contract`
+    /// decision's own program is composed over it and bound to `propagation_chain.contract_attached_decision`
     /// ([`CompiledDecisionProgram::plan_view`]). Nothing is fitted.
     ///
     /// # Errors
@@ -255,7 +255,7 @@ impl Study {
     /// of its own.
     ///
     /// The study's plan is the one the deprecated `Self::compile_for_evsi` returns; the
-    /// request's own program is composed over it and bound to `design.evsi`
+    /// request's own program is composed over it and bound to `propagation_chain.evsi_attached_decision`
     /// ([`CompiledEvsiProgram::plan_view`]). Nothing is fitted or simulated.
     ///
     /// # Errors

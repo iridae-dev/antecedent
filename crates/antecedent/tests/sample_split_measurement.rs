@@ -230,9 +230,9 @@ fn weighted_slope(x: &[f64], y: &[f64], weights: &[f64], hc3: bool) -> (f64, f64
 }
 
 #[doc = "antecedent-measurement-group 1990 once"]
-#[doc = "antecedent-measurement-assay capability:discovery.sample_split_analysis_effect_hc3 discovery.sample_split_analysis_effect_hc3.product.1 cov.hc3_effect.not_applicable.frequentist.none.l95.sample_split_effect_matches_the_fixture.v2_validation_not_applicable.hc3"]
-#[doc = "antecedent-measurement-assay capability:discovery.sample_split_analysis_effect_hc1 discovery.sample_split_analysis_effect_hc1.product.1 cov.hc1_effect.not_applicable.frequentist.none.l95.sample_split_effect_matches_the_fixture.v2_validation_not_applicable.hc1"]
-#[doc = "antecedent-measurement-assay capability:discovery.sample_split_analysis_effect_cluster discovery.sample_split_analysis_effect_cluster.product.1 cov.cluster_effect.not_applicable.frequentist.none.l95.sample_split_effect_matches_the_fixture.v2_validation_not_applicable.cluster"]
+#[doc = "antecedent-measurement-assay capability:design_based.sample_split_effect_hc3 discovery.sample_split_analysis_effect_hc3.product.1 cov.hc3_effect.not_applicable.frequentist.none.l95.sample_split_effect_matches_the_fixture.v2_validation_not_applicable.hc3"]
+#[doc = "antecedent-measurement-assay capability:design_based.sample_split_effect_hc1 discovery.sample_split_analysis_effect_hc1.product.1 cov.hc1_effect.not_applicable.frequentist.none.l95.sample_split_effect_matches_the_fixture.v2_validation_not_applicable.hc1"]
+#[doc = "antecedent-measurement-assay capability:design_based.sample_split_effect_cluster discovery.sample_split_analysis_effect_cluster.product.1 cov.cluster_effect.not_applicable.frequentist.none.l95.sample_split_effect_matches_the_fixture.v2_validation_not_applicable.cluster"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn sample_split_effect_matches_the_fixture() {
@@ -247,7 +247,7 @@ fn sample_split_effect_matches_the_fixture() {
     ];
     score_components(
         "hc3",
-        "discovery.sample_split_analysis_effect_hc3",
+        "design_based.sample_split_effect_hc3",
         "discovery.sample_split_analysis_effect_hc3.product.1",
         "sample_split_reference",
         "Hc3Effect",
@@ -321,7 +321,7 @@ fn sample_split_effect_matches_the_fixture() {
     let (slope, se) = weighted_slope(&x, &y, split.analysis_weights().unwrap(), false);
     score_components(
         "hc1",
-        "discovery.sample_split_analysis_effect_hc1",
+        "design_based.sample_split_effect_hc1",
         "discovery.sample_split_analysis_effect_hc1.product.1",
         "weighted_generated_table",
         "Hc1Effect",
@@ -380,7 +380,7 @@ fn sample_split_effect_matches_the_fixture() {
         / sxx;
     score_components(
         "cluster",
-        "discovery.sample_split_analysis_effect_cluster",
+        "design_based.sample_split_effect_cluster",
         "discovery.sample_split_analysis_effect_cluster.product.1",
         "ten_groups",
         "ClusterEffect",

@@ -29,7 +29,7 @@ use common::measurement::{Construction, CoverageTally, RecordKey, ScopeFacts, ma
 const LEVEL: f64 = 0.95;
 
 #[doc = "antecedent-measurement-group 2023 once"]
-#[doc = "antecedent-measurement-assay capability:counterfactual.transport_general counterfactual.transport_general.point.1 cov.counterfactual_transport.not_applicable.frequentist.none.l95.front_door_district_matches_the_fixture.v2_validation_not_applicable.enumerated"]
+#[doc = "antecedent-measurement-assay capability:design_based.counterfactual_transport_evaluation counterfactual.transport_general.point.1 cov.counterfactual_transport.not_applicable.frequentist.none.l95.front_door_district_matches_the_fixture.v2_validation_not_applicable.enumerated"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn front_door_district_matches_the_fixture() {
@@ -61,7 +61,7 @@ fn front_door_district_matches_the_fixture() {
         }
     };
     let test = "front_door_district_matches_the_fixture";
-    let unit = "counterfactual.transport_general";
+    let unit = "design_based.counterfactual_transport_evaluation";
     let mut tally = CoverageTally::for_record(
         RecordKey { test, dgp: "front_door_latent_district", interval: "none" },
         LEVEL,
@@ -396,7 +396,7 @@ fn measure_sampled_transport_coverage(
     dgp: &'static str,
     seed: u64,
 ) {
-    let unit = "counterfactual.transport_sampled_interval";
+    let unit = "structural.sampled_counterfactual_transport_interval";
     let (derivation, data, truth) = sampled_design(case_name, target_label);
     // The allocation names 250, 1000 and 4000 units per table.
     let n = [250_u64, 1_000, 4_000][common::measurement::grid_point()];
@@ -454,7 +454,7 @@ fn measure_sampled_transport_point(
     dgp: &'static str,
     seed: u64,
 ) {
-    let unit = "counterfactual.transport_sampled";
+    let unit = "structural.sampled_counterfactual_transport";
     let (derivation, data, truth) = sampled_design(case_name, target_label);
     let n = [250_u64, 1_000, 4_000][common::measurement::grid_point()];
     let construction = Construction {
@@ -491,7 +491,7 @@ fn measure_sampled_transport_point(
 }
 
 #[doc = "antecedent-measurement-group 2357 grid"]
-#[doc = "antecedent-measurement-assay capability:counterfactual.transport_sampled_interval counterfactual_transport_sampled.interval cov.counterfactual_transport.admg.frequentist.delta_method_wald.l95.sampled_mediation_covariate_shift.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.sampled_counterfactual_transport_interval counterfactual_transport_sampled.interval cov.counterfactual_transport.admg.frequentist.delta_method_wald.l95.sampled_mediation_covariate_shift.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn sampled_mediation_covariate_shift() {
@@ -505,7 +505,7 @@ fn sampled_mediation_covariate_shift() {
 }
 
 #[doc = "antecedent-measurement-group 2358 grid"]
-#[doc = "antecedent-measurement-assay capability:counterfactual.transport_sampled_interval counterfactual_transport_sampled.interval cov.counterfactual_transport.admg.frequentist.delta_method_wald.l95.sampled_two_source_joint.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.sampled_counterfactual_transport_interval counterfactual_transport_sampled.interval cov.counterfactual_transport.admg.frequentist.delta_method_wald.l95.sampled_two_source_joint.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn sampled_two_source_joint() {
@@ -519,7 +519,7 @@ fn sampled_two_source_joint() {
 }
 
 #[doc = "antecedent-measurement-group 2359 grid"]
-#[doc = "antecedent-measurement-assay capability:counterfactual.transport_sampled_interval counterfactual_transport_sampled.interval cov.counterfactual_transport.admg.frequentist.delta_method_wald.l95.sampled_latent_district.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.sampled_counterfactual_transport_interval counterfactual_transport_sampled.interval cov.counterfactual_transport.admg.frequentist.delta_method_wald.l95.sampled_latent_district.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn sampled_latent_district() {
@@ -533,7 +533,7 @@ fn sampled_latent_district() {
 }
 
 #[doc = "antecedent-measurement-group 2360 grid"]
-#[doc = "antecedent-measurement-assay capability:counterfactual.transport_sampled counterfactual_transport_sampled.point cov.counterfactual_transport.admg.frequentist.none.l95.sampled_latent_district_point.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.sampled_counterfactual_transport counterfactual_transport_sampled.point cov.counterfactual_transport.admg.frequentist.none.l95.sampled_latent_district_point.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn sampled_latent_district_point() {

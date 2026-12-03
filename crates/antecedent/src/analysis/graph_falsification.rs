@@ -4,7 +4,7 @@
 //! [`PreparedStudy::falsify_graph`] tests that DAG's local Markov implications on that table and
 //! compares the violation count with that of random relabellings of the graph's nodes, the
 //! computation [`crate::gcm::evaluate_graph`] runs, through a lowered program of its own (program
-//! family `GraphFalsification`, support unit `gcm.model.graph_falsification`): the run is gated
+//! family `GraphFalsification`, support unit `structural.graph_falsification`): the run is gated
 //! on the unit, executes inside the program's lowered dispatch and returns the kernel's report
 //! with the program that produced it. Nothing is fitted.
 //!

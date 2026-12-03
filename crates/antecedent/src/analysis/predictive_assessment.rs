@@ -435,7 +435,7 @@ impl PreparedPredictiveAssessment {
     /// this design, score, law family, level and number of cases, and otherwise the status
     /// that names why not; the record is resolved from the shipped coverage table.
     ///
-    /// Published as `predictive_assessment.score_interval`; with no context, a development
+    /// Published as `design_based.predictive_score_interval`; with no context, a development
     /// build records what a release build would refuse in the calling thread's log.
     ///
     /// # Errors
@@ -553,7 +553,7 @@ fn publish_predictive<T>(
 }
 
 /// CRPS of the Gaussian law `N(mean, sd^2)` at the realized `y`, published as
-/// `predictive_assessment.proper_scores`.
+/// `design_based.predictive_proper_scores`.
 ///
 /// # Errors
 /// [`PredictiveAssessmentError`] when the release build refuses the unit, the law is not a law
@@ -580,7 +580,7 @@ pub fn proper_score_crps_gaussian(
 }
 
 /// Log score of the Gaussian law `N(mean, sd^2)` at the realized `y`, published as
-/// `predictive_assessment.proper_scores`.
+/// `design_based.predictive_proper_scores`.
 ///
 /// # Errors
 /// [`PredictiveAssessmentError`] when the release build refuses the unit, the law is not a law
@@ -607,7 +607,7 @@ pub fn proper_score_log_gaussian(
 }
 
 /// Brier score of the Bernoulli law `P(Y = 1) = probability` at the realized outcome, published
-/// as `predictive_assessment.proper_scores`.
+/// as `design_based.predictive_proper_scores`.
 ///
 /// # Errors
 /// [`PredictiveAssessmentError`] when the release build refuses the unit or `probability` is
@@ -631,7 +631,7 @@ pub fn proper_score_brier(
     )
 }
 
-/// One case score, published as `predictive_assessment.proper_scores`.
+/// One case score, published as `design_based.predictive_proper_scores`.
 ///
 /// # Errors
 /// The scoring contract's refusal, or the support refusal.
@@ -653,7 +653,7 @@ pub fn proper_score_case(
 
 /// Energy score of the finite joint law with `dimension`-vector atoms (row-major `atoms`) and
 /// probabilities `weights` at the realized vector `y`, published as
-/// `predictive_assessment.proper_scores`.
+/// `design_based.predictive_proper_scores`.
 ///
 /// # Errors
 /// [`PredictiveAssessmentError`] when the release build refuses the unit, the law is not a law
@@ -686,7 +686,7 @@ pub fn proper_score_energy(
 }
 
 /// Variance of a mean under a declared dependence, published as
-/// `predictive_assessment.score_differences`.
+/// `design_based.predictive_score_differences`.
 ///
 /// # Errors
 /// The comparison contract's refusal, or the support refusal.
@@ -710,7 +710,7 @@ pub fn score_difference_variance(
 }
 
 /// Calibration diagnostics of one assessment, published as
-/// `predictive_assessment.calibration_diagnostics`.
+/// `design_based.predictive_calibration_diagnostics`.
 ///
 /// # Errors
 /// The assessment contract's refusal, or the support refusal.
@@ -728,7 +728,7 @@ pub fn calibration_diagnostics(
 }
 
 /// Distribution drift between two windows, published as
-/// `predictive_assessment.distribution_drift`.
+/// `design_based.predictive_distribution_drift`.
 ///
 /// # Errors
 /// The diagnostic contract's refusal, or the support refusal.

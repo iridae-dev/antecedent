@@ -977,7 +977,7 @@ mod tests {
     #[test]
     fn prospective_action_selection_grid_keeps_failures_and_design_scope() {
         use antecedent_design::decision_eval::Verdict;
-        crate::evidence_unit!("capability", "cyclic.action_world_decisions");
+        crate::evidence_unit!("capability", "cyclic.cyclic_posterior_action_decision");
         let mut refused = 0_usize;
         let mut selected_true_best = 0_usize;
         let mut tied_or_wrong = 0_usize;
@@ -1028,7 +1028,7 @@ mod tests {
 
     #[test]
     fn joint_cyclic_parameter_and_disturbance_worlds_replay() {
-        crate::evidence_unit!("capability", "cyclic.action_world_decisions");
+        crate::evidence_unit!("capability", "cyclic.cyclic_posterior_action_decision");
         let ctx = ExecutionContext::for_tests(47);
         let plan = compile_cyclic_posterior_action_decision(request(), outputs(), contract(), &ctx)
             .expect("posterior action compiler");

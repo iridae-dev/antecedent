@@ -10,7 +10,7 @@ copied_tests = false
 # Exact law of a sequential categorical-choice procedure (stopping rule re-evaluated on the observed
 # choice counts at every look) by dynamic programming over those counts, under a fixed truth or a
 # Dirichlet prior predictive. Enumeration of a finite-state Markov process, the categorical sibling
-# of adaptive_inference.procedure_law; no primary paper introduces this state recursion.
+# of propagation_chain.adaptive_procedure_law; no primary paper introduces this state recursion.
 papers = []
 implementation_deviations = [
  "Execution admission changes which declared runs can finish within the supplied limits. The existing independent reference exercises the finite-law arithmetic on its frozen procedures.",

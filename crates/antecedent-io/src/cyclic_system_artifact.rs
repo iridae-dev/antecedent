@@ -282,7 +282,7 @@ impl CyclicExecutionRequest {
             worlds,
             counterfactuals,
             claim: "specified_or_fitted_model_conditional".into(),
-            calibration: antecedent_io_core::unit_calibration::capability("cyclic.general_systems")
+            calibration: antecedent_io_core::unit_calibration::capability("cyclic.cyclic_family")
                 .into(),
             lowered: crate::cyclic_family_artifact::LoweredStamp::default(),
         })

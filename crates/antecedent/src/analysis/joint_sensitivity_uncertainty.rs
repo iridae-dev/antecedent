@@ -1,5 +1,5 @@
 //! Sampling uncertainty of the joint mechanism sensitivity range on the
-//! prepared z stage (record `sensitivity.joint_uncertainty`).
+//! prepared z stage (record `structural.joint_z_transport_sensitivity_interval`).
 //!
 //! The interval is the conservative endpoint percentile bootstrap, annotated with the
 //! calibration of the measured coordinate (level 0.95, at least 199 replicates), the

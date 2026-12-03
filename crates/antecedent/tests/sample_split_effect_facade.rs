@@ -141,7 +141,7 @@ fn column(table: &TabularData, index: u32) -> Vec<f64> {
 
 #[test]
 fn the_effect_is_the_adjusted_least_squares_coefficient_on_the_analysis_rows() {
-    antecedent::evidence_unit!("capability", "discovery.sample_split_effect");
+    antecedent::evidence_unit!("capability", "design_based.split_effect_estimate");
     let data = collider_table(1);
     let estimate = estimate_effect_on_split(&data, v(2), v(3), SPLIT_SEED, &ctx()).unwrap();
     // The graph is fully oriented, so the treatment's parents are z1 and w.
@@ -192,7 +192,7 @@ fn the_effect_is_the_adjusted_least_squares_coefficient_on_the_analysis_rows() {
 
 #[test]
 fn the_basis_is_keyed_under_the_split_structure_and_its_own_estimator() {
-    antecedent::evidence_unit!("capability", "discovery.sample_split_effect");
+    antecedent::evidence_unit!("capability", "design_based.split_effect_estimate");
     let data = collider_table(2);
     let estimate = estimate_effect_on_split(&data, v(2), v(3), SPLIT_SEED, &ctx()).unwrap();
     let basis = estimate.keyed_basis();

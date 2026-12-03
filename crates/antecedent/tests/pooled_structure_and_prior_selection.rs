@@ -109,7 +109,7 @@ fn dag(edges: &[(usize, usize)]) -> Dag {
 /// imputation count and what produced the tables, whose digest changes with each.
 #[test]
 fn the_pooled_accepted_posterior_is_the_engine_mixture_with_its_provenance() {
-    antecedent::evidence_unit!("capability", "discovery.pooled_imputation_posterior");
+    antecedent::evidence_unit!("capability", "graph_imputation.pooled_imputation_posterior");
     let tables = tables();
     let spec = DiscoverySpec::exact_dag_posterior(params());
     let accepted = spec
@@ -248,7 +248,7 @@ fn concordant() -> ExternalPriorSource {
 /// the same design, with the same composed prior and selection identity.
 #[test]
 fn the_study_selection_equals_the_selection_run_by_hand_on_the_same_design() {
-    antecedent::evidence_unit!("capability", "prior.outcome_alpha_selection");
+    antecedent::evidence_unit!("capability", "associational.outcome_prior_alpha_selection");
     let data = table(77);
     let resolved = selection(vec![concordant()]).resolve(&data, v(2)).unwrap();
 
@@ -403,7 +403,7 @@ fn measure_outcome_alpha_selection(
     };
     let mut tally =
         CoverageTally::for_record(RecordKey { test, dgp: design, interval }, REPORTED_LEVEL)
-            .measures("capability", "prior.outcome_alpha_selection");
+            .measures("capability", "associational.outcome_prior_alpha_selection");
     let scope = ScopeFacts {
         row_count: rows as u64,
         replicates_ok: None,
@@ -431,7 +431,7 @@ fn measure_outcome_alpha_selection(
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 1854 grid"]
-#[doc = "antecedent-measurement-assay capability:prior.outcome_alpha_selection prior.outcome_alpha_selection.uniform_interval cov.power_prior_selection.none.bayesian.alpha_selected_uniform.l95.outcome_prior_selection_uniform_interval_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:associational.outcome_prior_alpha_selection prior.outcome_alpha_selection.uniform_interval cov.power_prior_selection.none.bayesian.alpha_selected_uniform.l95.outcome_prior_selection_uniform_interval_l95.v2_validation_not_applicable"]
 fn outcome_prior_selection_uniform_interval_l95() {
     measure_outcome_alpha_selection(
         "outcome_prior_selection_uniform_interval_l95",
@@ -446,7 +446,7 @@ fn outcome_prior_selection_uniform_interval_l95() {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 1855 grid"]
-#[doc = "antecedent-measurement-assay capability:prior.outcome_alpha_selection prior.outcome_alpha_selection.bias_aware_interval cov.power_prior_selection.none.bayesian.alpha_selected_bias_aware.l95.outcome_prior_selection_bias_aware_interval_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:associational.outcome_prior_alpha_selection prior.outcome_alpha_selection.bias_aware_interval cov.power_prior_selection.none.bayesian.alpha_selected_bias_aware.l95.outcome_prior_selection_bias_aware_interval_l95.v2_validation_not_applicable"]
 fn outcome_prior_selection_bias_aware_interval_l95() {
     measure_outcome_alpha_selection(
         "outcome_prior_selection_bias_aware_interval_l95",

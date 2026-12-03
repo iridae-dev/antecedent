@@ -297,7 +297,7 @@ mod envelope {
     /// verdict of each.
     #[test]
     fn the_compiled_chain_class_holds_the_three_oracle_members_with_their_fixed_verdicts() {
-        antecedent::evidence_unit!("capability", "transport.cpdag_class_envelope");
+        antecedent::evidence_unit!("capability", "design_based.discovered_class_transport");
         on_large_stack(|| {
             let run = compiled_run(envelope_request(chain3(), noise(3, 60, 1), vec![v(1)], 2, 64));
             let report = run.transport.unwrap();
@@ -404,8 +404,11 @@ mod estimate {
 
     #[test]
     fn the_compiled_pag_class_estimate_is_the_direct_estimate_and_covers_the_enumerated_truth() {
-        antecedent::evidence_unit!("capability", "transport.cpdag_class_envelope");
-        antecedent::evidence_unit!("capability", "transport.discovered_static_estimate");
+        antecedent::evidence_unit!("capability", "design_based.discovered_class_transport");
+        antecedent::evidence_unit!(
+            "capability",
+            "design_based.discovered_static_transport_estimate"
+        );
         on_large_stack(|| {
             let source = study_table(30_000, false, 11);
             let target = study_table(30_000, true, 12);

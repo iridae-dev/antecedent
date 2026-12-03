@@ -458,6 +458,31 @@ crate::support::statement! {
         the estimand and scope is claimed.",
 }
 
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::CyclicFamily,
+    states: "A declared family of cyclic structural systems evaluated by certified equilibrium \
+        solves under hard clamps, with the retained family artifact independently re-derived. \
+        Model-conditional; no identification or calibrated uncertainty is implied.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::CyclicPosteriorActionDecision,
+    states: "Joint fitted-mechanism posterior predictive action worlds. Nothing beyond the estimand \
+        and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::CyclicTargetFeedbackDecision,
+    states: "Target-population feedback standardization over a cyclic fit and a decision. Nothing \
+        beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ExternalFeedbackFit,
+    states: "Likelihood fit of a feedback system with registered external mechanisms. Nothing \
+        beyond the estimand and scope is claimed.",
+}
+
 #[cfg(test)]
 #[path = "cyclic_tests.rs"]
 mod tests;

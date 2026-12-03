@@ -137,12 +137,12 @@ fn joint_columns(snapshot: &str, columns: &[&[f64]]) -> DistributionArtifact {
 }
 
 #[doc = "antecedent-measurement-group 2069 once"]
-#[doc = "antecedent-measurement-assay capability:joint_law.dependence_envelope joint_law.dependence_envelope.values.1 cov.assumption_range.not_applicable.frequentist.none.l95.correlation_range_matches_the_closed_form.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.joint_law_dependence_envelope joint_law.dependence_envelope.values.1 cov.assumption_range.not_applicable.frequentist.none.l95.correlation_range_matches_the_closed_form.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn correlation_range_matches_the_closed_form() {
     score(
-        "joint_law.dependence_envelope",
+        "propagation_chain.joint_law_dependence_envelope",
         "joint_law.dependence_envelope.values.1",
         "correlation_range_matches_the_closed_form",
         "AssumptionRange",
@@ -186,12 +186,12 @@ fn correlation_range_matches_the_closed_form() {
 }
 
 #[doc = "antecedent-measurement-group 2070 once"]
-#[doc = "antecedent-measurement-assay capability:joint_law.composed_spread_linear joint_law.composed_spread_linear.values.1 cov.uncalibrated_spread.not_applicable.frequentist.none.l95.linear_spread_matches_the_delta_method.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.joint_law_linear_spread joint_law.composed_spread_linear.values.1 cov.uncalibrated_spread.not_applicable.frequentist.none.l95.linear_spread_matches_the_delta_method.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn linear_spread_matches_the_delta_method() {
     score(
-        "joint_law.composed_spread_linear",
+        "propagation_chain.joint_law_linear_spread",
         "joint_law.composed_spread_linear.values.1",
         "linear_spread_matches_the_delta_method",
         "UncalibratedSpread",
@@ -231,12 +231,12 @@ fn linear_spread_matches_the_delta_method() {
 }
 
 #[doc = "antecedent-measurement-group 2071 once"]
-#[doc = "antecedent-measurement-assay capability:joint_law.composed_exceedance joint_law.composed_exceedance.values.1 cov.uncalibrated_spread.not_applicable.frequentist.none.l95.mixture_exceedance_matches_the_weighted_fraction.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.joint_law_exceedance joint_law.composed_exceedance.values.1 cov.uncalibrated_spread.not_applicable.frequentist.none.l95.mixture_exceedance_matches_the_weighted_fraction.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn mixture_exceedance_matches_the_weighted_fraction() {
     score(
-        "joint_law.composed_exceedance",
+        "propagation_chain.joint_law_exceedance",
         "joint_law.composed_exceedance.values.1",
         "mixture_exceedance_matches_the_weighted_fraction",
         "UncalibratedSpread",
@@ -273,12 +273,12 @@ fn mixture_exceedance_matches_the_weighted_fraction() {
 }
 
 #[doc = "antecedent-measurement-group 2072 once"]
-#[doc = "antecedent-measurement-assay capability:joint_law.composed_spread_transported joint_law.composed_spread_transported.values.1 cov.uncalibrated_spread.not_applicable.frequentist.none.l95.transported_spread_matches_the_row_sums.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.joint_law_transported_spread joint_law.composed_spread_transported.values.1 cov.uncalibrated_spread.not_applicable.frequentist.none.l95.transported_spread_matches_the_row_sums.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn transported_spread_matches_the_row_sums() {
     score(
-        "joint_law.composed_spread_transported",
+        "propagation_chain.joint_law_transported_spread",
         "joint_law.composed_spread_transported.values.1",
         "transported_spread_matches_the_row_sums",
         "UncalibratedSpread",
@@ -316,12 +316,12 @@ fn transported_spread_matches_the_row_sums() {
 }
 
 #[doc = "antecedent-measurement-group 2073 once"]
-#[doc = "antecedent-measurement-assay capability:joint_law.transported_composition joint_law.transported_composition.values.1 cov.transported_moment.not_applicable.frequentist.none.l95.transported_moments_match_the_supplied_covariance.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.joint_law_transported joint_law.transported_composition.values.1 cov.transported_moment.not_applicable.frequentist.none.l95.transported_moments_match_the_supplied_covariance.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn transported_moments_match_the_supplied_covariance() {
     score(
-        "joint_law.transported_composition",
+        "propagation_chain.joint_law_transported",
         "joint_law.transported_composition.values.1",
         "transported_moments_match_the_supplied_covariance",
         "TransportedMoment",
@@ -373,12 +373,12 @@ fn transported_moments_match_the_supplied_covariance() {
 }
 
 #[doc = "antecedent-measurement-group 2074 once"]
-#[doc = "antecedent-measurement-assay capability:joint_law.composed_spread_aligned_functional joint_law.composed_spread_aligned_functional.values.1 cov.uncalibrated_spread.not_applicable.frequentist.none.l95.product_spread_matches_the_enumerated_rows.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.joint_law_functional_spread joint_law.composed_spread_aligned_functional.values.1 cov.uncalibrated_spread.not_applicable.frequentist.none.l95.product_spread_matches_the_enumerated_rows.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn product_spread_matches_the_enumerated_rows() {
     score(
-        "joint_law.composed_spread_aligned_functional",
+        "propagation_chain.joint_law_functional_spread",
         "joint_law.composed_spread_aligned_functional.values.1",
         "product_spread_matches_the_enumerated_rows",
         "UncalibratedSpread",

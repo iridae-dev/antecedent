@@ -26,7 +26,7 @@ use common::measurement::{
 
 /// The capability unit the `FittedDependentMeasuredObservation` route runs under, and the
 /// product this test scores.
-const UNIT: &str = "observation_query.finite_law_conditioning";
+const UNIT: &str = "structural.fitted_dependent_measured_observation";
 const PRODUCT: &str = "observation_query.finite_law_conditioning.fitted_interval";
 const TEST: &str = "fitted_dependent_measurement_joint_error_l95";
 const DGP: &str = "binary_construct_two_dependent_indicators_labelled_validation";
@@ -153,7 +153,7 @@ fn replicate(seed: u64, row_n: usize) -> Option<((f64, f64), CalibrationBasisWir
 }
 
 #[doc = "antecedent-measurement-group 1790 grid whole"]
-#[doc = "antecedent-measurement-assay capability:observation_query.finite_law_conditioning observation_query.finite_law_conditioning.fitted_interval cov.conditional_outcome_probability_given_joint_measurement.declared_finite_mechanisms.bayesian.fitted_joint_error_dirichlet_equal_tailed.l95.fitted_dependent_measurement_joint_error_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.fitted_dependent_measured_observation observation_query.finite_law_conditioning.fitted_interval cov.conditional_outcome_probability_given_joint_measurement.declared_finite_mechanisms.bayesian.fitted_joint_error_dirichlet_equal_tailed.l95.fitted_dependent_measurement_joint_error_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn fitted_dependent_measurement_joint_error_l95() {

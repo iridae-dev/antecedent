@@ -3,7 +3,7 @@
 # record, no support-matrix cell and no assurance/support/supported_routes.toml row.
 schema = 1
 id = "compiler.structure_routes"
-capability_ids = ["discovery.static", "discovery.temporal", "gcm.attribute", "gcm.simulate", "attribution.mechanism_change_detection", "attribution.unit_change"]
+capability_ids = ["discovery.static", "discovery.temporal", "gcm.attribute", "gcm.simulate", "structural.mechanism_change_detection", "structural.unit_change_attribution"]
 status = "implemented"
 calibration = "not_supported"
 reference = "docs/guides/compiled-structure-routes.md"

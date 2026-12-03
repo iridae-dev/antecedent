@@ -209,7 +209,7 @@ fn spec() -> GaussianSummarySpec {
     reason = "the test keeps its existing bounded fixture and exact scientific assertions together"
 )]
 fn a_table_above_the_pool_is_refused_resident_and_streamed_as_a_summary() {
-    antecedent::evidence_unit!("capability", "data.file_weighted_gaussian");
+    antecedent::evidence_unit!("capability", "associational.file_weighted_gaussian");
     let scratch = Scratch::new("stream");
     let path = scratch.0.join("rows.parquet");
     write(&path, None);

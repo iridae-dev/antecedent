@@ -239,7 +239,10 @@ fn target(result: &StudyResult) -> RefutationTarget {
 /// to the independently assembled weighted posterior inputs.
 #[test]
 fn compiled_msm_posterior_ranges_equal_the_direct_component_ranges_on_its_draws() {
-    antecedent::evidence_unit!("capability", "sensitivity.retained_msm_parameters_ovb_posterior");
+    antecedent::evidence_unit!(
+        "capability",
+        "design_based.retained_sensitivity_msm_parameters_ovb_posterior"
+    );
     on_large_stack(|| {
         let fixture = Regime::new(600, 45);
         let (study, result) = fixture.study();
@@ -316,7 +319,7 @@ fn compiled_msm_posterior_ranges_equal_the_direct_component_ranges_on_its_draws(
 fn the_msm_posterior_is_the_conjugate_weighted_least_squares_posterior() {
     antecedent::evidence_unit!(
         "capability",
-        "sensitivity.retained_msm_parameters_evalue_posterior"
+        "design_based.retained_sensitivity_msm_parameters_e_value_posterior"
     );
     on_large_stack(|| {
         let fixture = Regime::new(600, 45);

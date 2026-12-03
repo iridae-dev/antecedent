@@ -91,12 +91,12 @@ fn close(actual: f64, expected: f64, tol: f64) -> bool {
 }
 
 #[doc = "antecedent-measurement-group 2065 once"]
-#[doc = "antecedent-measurement-assay capability:counterfactual.gcm_contrast_set counterfactual.gcm_contrast_set.point.1 cov.exact_point.not_applicable.frequentist.none.l95.contrast_means_match_the_hand_worlds.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.gcm_contrast_set counterfactual.gcm_contrast_set.point.1 cov.exact_point.not_applicable.frequentist.none.l95.contrast_means_match_the_hand_worlds.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn contrast_means_match_the_hand_worlds() {
     score(
-        "counterfactual.gcm_contrast_set",
+        "structural.gcm_contrast_set",
         "counterfactual.gcm_contrast_set.point.1",
         "contrast_means_match_the_hand_worlds",
         3,
@@ -189,12 +189,12 @@ fn finite_scm() -> FiniteScm {
 }
 
 #[doc = "antecedent-measurement-group 2066 once"]
-#[doc = "antecedent-measurement-assay capability:cross_world_execution.whole_path_spread cross_world_execution.whole_path_spread.point.1 cov.exact_point.not_applicable.frequentist.none.l95.path_spread_matches_the_enumerated_mean.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:temporal.cross_world_whole_path_spread cross_world_execution.whole_path_spread.point.1 cov.exact_point.not_applicable.frequentist.none.l95.path_spread_matches_the_enumerated_mean.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn path_spread_matches_the_enumerated_mean() {
     score(
-        "cross_world_execution.whole_path_spread",
+        "temporal.cross_world_whole_path_spread",
         "cross_world_execution.whole_path_spread.point.1",
         "path_spread_matches_the_enumerated_mean",
         3,
@@ -371,12 +371,12 @@ fn transport_request(base: f64, effect: f64) -> JointTransportEffectDecisionRequ
 }
 
 #[doc = "antecedent-measurement-group 2067 once"]
-#[doc = "antecedent-measurement-assay capability:transport.joint_transport_decision transport.joint_transport_decision.point.1 cov.exact_point.not_applicable.frequentist.none.l95.transport_posterior_matches_the_conjugate.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.joint_transport_effect_decision transport.joint_transport_decision.point.1 cov.exact_point.not_applicable.frequentist.none.l95.transport_posterior_matches_the_conjugate.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn transport_posterior_matches_the_conjugate() {
     score(
-        "transport.joint_transport_decision",
+        "structural.joint_transport_effect_decision",
         "transport.joint_transport_decision.point.1",
         "transport_posterior_matches_the_conjugate",
         TRANSPORT_ROWS as u64,
@@ -494,12 +494,12 @@ fn ipw_request(outcomes: Vec<f64>, cost: f64) -> TrialIpwTransportDecisionReques
 }
 
 #[doc = "antecedent-measurement-group 2068 once"]
-#[doc = "antecedent-measurement-assay capability:transport.trial_ipw_decision transport.trial_ipw_decision.point.1 cov.exact_point.not_applicable.frequentist.none.l95.inverse_odds_mean_matches_the_dirichlet_moment.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.trial_ipw_transport_decision transport.trial_ipw_decision.point.1 cov.exact_point.not_applicable.frequentist.none.l95.inverse_odds_mean_matches_the_dirichlet_moment.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn inverse_odds_mean_matches_the_dirichlet_moment() {
     score(
-        "transport.trial_ipw_decision",
+        "structural.trial_ipw_transport_decision",
         "transport.trial_ipw_decision.point.1",
         "inverse_odds_mean_matches_the_dirichlet_moment",
         IPW_TRIAL as u64,

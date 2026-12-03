@@ -109,7 +109,7 @@ fn the_nested_markov_posterior_receipt_reaches_the_reference_maximum() {
         }
     }
     assert!(fitted >= 4, "{fitted} reference tables fitted");
-    antecedent::evidence_unit!("capability", "identify.binary_nested_markov");
+    antecedent::evidence_unit!("capability", "structural.nested_markov_posterior");
 }
 
 /// The independent generating law at `n` (every cell `n/4 P(m|x2) P(y|m)`, an integer at 16 000
@@ -164,7 +164,7 @@ fn the_nested_fisher_covariance_is_the_stratified_oracle_at_the_actual_sample_si
             assert!((a.effect_covariance[i][j] - 2. * b.effect_covariance[i][j]).abs() < 1e-14);
         }
     }
-    antecedent::evidence_unit!("capability", "identify.binary_nested_markov_fisher");
+    antecedent::evidence_unit!("capability", "structural.nested_markov_fisher_interval");
 }
 
 // ------------------------------------------------------------------ mixed source
@@ -175,7 +175,7 @@ fn the_nested_fisher_covariance_is_the_stratified_oracle_at_the_actual_sample_si
 /// structural model's interventional truth, and the observational conditional is not that truth.
 #[test]
 fn the_compiled_mixed_source_search_corrects_the_confounded_observational_conditional() {
-    antecedent::evidence_unit!("capability", "transport.mixed_source_point");
+    antecedent::evidence_unit!("capability", "structural.mixed_source_point");
     let ctx = ExecutionContext::for_tests(3);
     let scm = frontdoor_scm();
     let front_door = || graph(3, &[(0, 1), (1, 2)], &[(0, 2)]);
@@ -219,7 +219,7 @@ fn the_compiled_mixed_source_search_corrects_the_confounded_observational_condit
     let observational = scm.law(&[], &[X, Y]);
     let naive = observational[3] / (observational[2] + observational[3]);
     assert!((naive - scm.risk(&[(X, 1)], Y)).abs() > 1e-2, "naive {naive}");
-    antecedent::evidence_unit!("capability", "identify.mixed_source_proof_search");
+    antecedent::evidence_unit!("capability", "design_based.mixed_source_identification");
 }
 
 // ------------------------------------------------------------------ patient surrogate
@@ -324,5 +324,5 @@ fn the_compiled_surrogate_bounds_are_the_exhaustive_coupling_extrema() {
         identify([0, 0, 4, 0], [4, 0, 0, 0]),
         Err(P::Scientific(E::Identification(PrincipalSurrogateError::Monotonicity)))
     ));
-    antecedent::evidence_unit!("capability", "identify.patient_surrogate");
+    antecedent::evidence_unit!("capability", "design_based.patient_surrogate_identification");
 }

@@ -182,12 +182,12 @@ fn ranking_flags() -> Vec<f64> {
 }
 
 #[doc = "antecedent-measurement-group 2029 once"]
-#[doc = "antecedent-measurement-assay capability:design.caller_repair_ranking design.caller_repair_ranking.product.1 cov.repair_ranking.not_applicable.frequentist.none.l95.joint_experiment_ranks_first.v2_validation_not_applicable.enumeration"]
+#[doc = "antecedent-measurement-assay capability:design_based.caller_repair_ranking design.caller_repair_ranking.product.1 cov.repair_ranking.not_applicable.frequentist.none.l95.joint_experiment_ranks_first.v2_validation_not_applicable.enumeration"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn joint_experiment_ranks_first() {
     let test = "joint_experiment_ranks_first";
-    let unit = "design.caller_repair_ranking";
+    let unit = "design_based.caller_repair_ranking";
     let mut tally = CoverageTally::for_record(
         RecordKey { test, dgp: "registered_surrogate", interval: "none" },
         LEVEL,

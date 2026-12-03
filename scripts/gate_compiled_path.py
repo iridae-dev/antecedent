@@ -499,8 +499,8 @@ def registry_text(root: Path) -> str:
 
 
 _ROUTE_TABLE = re.compile(r"route_lowerings!\s*\{(.*?)^\}", re.S | re.M)
-_ROUTE_ROW = re.compile(r'^\s*(\w+)\s*=>\s*\w+\s+as\s+\w+(?:\s+in\s+"[^"]+")?\s*,', re.M)
-_FAMILY_ROW = re.compile(r"^\s*([A-Z]\w*)\s*=>\s*\w+\s*,\s*unit\s", re.M)
+_ROUTE_ROW = re.compile(r"^\s*(\w+)\s*=>\s*\w+\s+as\s+\w+(?:\s+in\s+capability)?\s*,", re.M)
+_FAMILY_ROW = re.compile(r"^\s*([A-Z]\w*)\s*=>\s*[A-Z]\w*\s*;", re.M)
 
 
 # A string-carrying plan route (`Self::CyclicFamily(_) => "CyclicFamily"`): the cyclic families,

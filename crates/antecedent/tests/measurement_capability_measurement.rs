@@ -102,7 +102,7 @@ fn score(
 // ---------------------------------------------------------------------------------------------
 
 #[doc = "antecedent-measurement-group 2318 once"]
-#[doc = "antecedent-measurement-assay capability:measurement.model_contract measurement.model_contract.pooled_differential_not_measured cov.pooled_differential_prevalence.not_applicable.frequentist.none.l95.pooled_differential_prevalence_matches_the_closed_form.v2_validation_not_applicable.known_truth"]
+#[doc = "antecedent-measurement-assay capability:structural.pooled_differential_transport measurement.model_contract.pooled_differential_not_measured cov.pooled_differential_prevalence.not_applicable.frequentist.none.l95.pooled_differential_prevalence_matches_the_closed_form.v2_validation_not_applicable.known_truth"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn pooled_differential_prevalence_matches_the_closed_form() {
@@ -131,7 +131,7 @@ fn pooled_differential_prevalence_matches_the_closed_form() {
     let passed = (prevalence - truth).abs() <= 0.03 && lower <= truth && truth <= upper;
     assert!(passed, "{test}: prevalence {prevalence} in [{lower}, {upper}] against {truth}");
     score(
-        "measurement.model_contract",
+        "structural.pooled_differential_transport",
         "measurement.model_contract.pooled_differential_not_measured",
         test,
         "PooledDifferentialPrevalence",
@@ -186,7 +186,7 @@ fn classical_model() -> MeasurementModel {
 }
 
 #[doc = "antecedent-measurement-group 2319 once"]
-#[doc = "antecedent-measurement-assay capability:measurement.continuous_simex measurement.continuous_simex.point cov.continuous_measurement_correction.not_applicable.frequentist.none.l95.simex_recovers_the_generating_slope.v2_validation_not_applicable.known_truth"]
+#[doc = "antecedent-measurement-assay capability:design_based.continuous_simex measurement.continuous_simex.point cov.continuous_measurement_correction.not_applicable.frequentist.none.l95.simex_recovers_the_generating_slope.v2_validation_not_applicable.known_truth"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn simex_recovers_the_generating_slope() {
@@ -257,7 +257,7 @@ fn simex_recovers_the_generating_slope() {
             == "linear_coefficient.simex.quadratic_extrapolation_limit";
     assert!(passed, "{test}: corrected {point}, naive {naive}");
     score(
-        "measurement.continuous_simex",
+        "design_based.continuous_simex",
         "measurement.continuous_simex.point",
         test,
         "ContinuousMeasurementCorrection",
@@ -395,7 +395,7 @@ fn prior_selection() -> OutcomePriorSelection {
 }
 
 #[doc = "antecedent-measurement-group 2320 once"]
-#[doc = "antecedent-measurement-assay capability:measurement.measured_exposure_structure_effect measurement.measured_exposure_structure_effect.point cov.measured_exposure_structure_effect.not_applicable.frequentist.none.l95.structure_pooled_effect_matches_the_kernel_weighted_truth.v2_validation_not_applicable.known_truth"]
+#[doc = "antecedent-measurement-assay capability:design_based.measured_exposure_structure_effect measurement.measured_exposure_structure_effect.point cov.measured_exposure_structure_effect.not_applicable.frequentist.none.l95.structure_pooled_effect_matches_the_kernel_weighted_truth.v2_validation_not_applicable.known_truth"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn structure_pooled_effect_matches_the_kernel_weighted_truth() {
@@ -463,7 +463,7 @@ fn structure_pooled_effect_matches_the_kernel_weighted_truth() {
     let passed = (pooled - truth).abs() < TOLERANCE && unanswered < 0.05;
     assert!(passed, "{test}: pooled {pooled} against the closed-form {truth}");
     score(
-        "measurement.measured_exposure_structure_effect",
+        "design_based.measured_exposure_structure_effect",
         "measurement.measured_exposure_structure_effect.point",
         test,
         "MeasuredExposureStructureEffect",

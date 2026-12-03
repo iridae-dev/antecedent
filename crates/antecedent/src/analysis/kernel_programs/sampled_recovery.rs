@@ -14,7 +14,7 @@
 //! measuring passes the gate and then calls `SampledRecoveryArtifactWire::measure` with the same
 //! arguments, so the measured envelope is the direct path's byte for byte.
 //!
-//! Both routes are bound to the `recovery.sampled_observation` unit.
+//! Each route is bound to its own unit: `structural.sampled_observation_recovery` and `structural.measured_sampled_observation_recovery`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 

@@ -27,7 +27,7 @@ status = "justified_non_algorithm"
 kind = "wrapper"
 rationale = "Source-backed projections of a portable workflow: replay of an original artifact consumer, binding exact coordinates and an affine decision expression."
 no_independent_algorithm = "Replays an original consumer and an affine expression over supplied numbers; the module has no square root, logarithm, exponential, power or solve."
-covered_by = ["composition.source_evidence", "decision.contract"]
+covered_by = ["propagation_chain.source_evidence_resolution", "propagation_chain.contract_law_decision", "propagation_chain.contract_attached_decision"]
 record_sha256 = "f5336cdc10ada6686cc5cfe1365ab22d3673bd7c1c3d96295b08de9cd4808cd9"
 
 [[non_algorithm_review.artifacts]]

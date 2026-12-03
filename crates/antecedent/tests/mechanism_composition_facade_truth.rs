@@ -115,7 +115,10 @@ fn composed_chain_laws_and_contrast_match_the_hand_computed_gaussian_scm() {
     assert_eq!(prepared.family(), MechanismFamily::LinearGaussian);
 
     let obs = prepared.intervention_law(&[]).unwrap();
-    antecedent::evidence_unit!("capability", "mechanism_composition.acyclic_joint_model");
+    antecedent::evidence_unit!(
+        "capability",
+        "structural.mechanism_composition_acyclic_joint_model"
+    );
     near(obs.mean_of("X").unwrap(), 1.0);
     near(obs.mean_of("M").unwrap(), 2.5);
     near(obs.mean_of("Y").unwrap(), 7.0);

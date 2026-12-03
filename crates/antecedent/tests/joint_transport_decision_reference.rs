@@ -197,7 +197,7 @@ fn expected_utility(actions: &[antecedent_design::decision_eval::ActionOutcome],
 
 #[test]
 fn the_effect_posterior_and_its_decision_equal_the_hand_solved_conjugate_posterior() {
-    antecedent::evidence_unit!("capability", "transport.joint_transport_decision");
+    antecedent::evidence_unit!("capability", "structural.joint_transport_effect_decision");
     for (base, effect) in [(3.0, 2.0), (30.0, 2.0), (3.0, 0.5)] {
         let truth = analytic_posterior(base, effect);
         let ctx = ExecutionContext::for_tests(91);
@@ -295,7 +295,7 @@ fn chain_columns(
 
 #[test]
 fn the_predictive_worlds_follow_the_hand_solved_posterior_predictive_law() {
-    antecedent::evidence_unit!("capability", "transport.joint_transport_decision");
+    antecedent::evidence_unit!("capability", "structural.joint_transport_predictive_decision");
     let (base, effect) = (3.0, 2.0);
     let truth = analytic_posterior(base, effect);
     let (var_tau, cov, var_b) = (truth.covariance[0], truth.covariance[1], truth.covariance[3]);

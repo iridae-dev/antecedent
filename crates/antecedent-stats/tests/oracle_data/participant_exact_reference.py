@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = []
 # ///
-"""Reference for adaptive_inference.participant_family (declared-correlation posterior).
+"""Reference for propagation_chain.adaptive_participant_procedure (declared-correlation posterior).
 
 Regenerate with:  uv run --offline --script participant_exact_reference.py > participant_exact_reference.json
 

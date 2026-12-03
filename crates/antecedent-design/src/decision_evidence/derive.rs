@@ -786,7 +786,7 @@ pub(super) fn derive_uncalibrated(
             standing,
             support: "none",
             calibration: antecedent_io_core::unit_calibration::capability(
-                "decision.experimental_margin.interval_candidates",
+                "planning.decision_margin_interval_candidates",
             ),
             interval_statement: match evidence.design.assignment_design.as_str() {
                 "matched_pairs" => {

@@ -1,0 +1,39 @@
+# Algorithm provenance for structural.pooled_differential_transport (see docs/measurement-models.md).
+
+feature_id = "structural.pooled_differential_transport"
+implementation_crate = "antecedent-estimate"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+# papers = [] because the contract is a semantic boundary (typed kinds, binding, representation mapping, refusal); it implements no published estimator.
+papers = [
+]
+
+implementation_deviations = [
+ "No estimator: the contract states which request may use a model and inherits no theorem.",
+ "Measurement-error structure (non-differential error) is taken from Carroll et al. (2006) ch. 1-2 as a declaration, not verified from data.",
+]
+
+upstream_implementations_observed = []
+
+test_sources = [
+ "closed-form attenuation and misclassification algebra",
+ "independently simulated seeded DGPs with known coefficients",
+ "hand-computed one-way ANOVA and confusion-matrix inversion",
+]
+
+[non_algorithm_review]
+status = "justified_non_algorithm"
+kind = "contract"
+rationale = "Semantic contract for measurement models: what a model supports for which population, regime, arm and representation, and what is refused. The route cards and refusal reasons name where an unsupported request is answered instead: a misclassified binary exposure by the exposure-misclassification correction and a calibrated per-unit probability of exposure by the soft-exposure effect, both in antecedent-estimate; the contract text points to them and decides nothing numerically."
+no_independent_algorithm = "The module states that the numerical correction lives elsewhere and decides only whether a request may use a model."
+covered_by = ["propagation_chain.binary_misclassification", "propagation_chain.classical_measurement_error"]
+record_sha256 = "dc8fdb7aa39b734cad8c2c0963bcbceace1bcf33ea4313115dc1945a8b4a8c82"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-contract/src/measurement.rs"
+items = ["module"]
+sha256 = "666c3d41add79a08bb0e5abca23605d5452030af05f207618c50bbc3cb551151"

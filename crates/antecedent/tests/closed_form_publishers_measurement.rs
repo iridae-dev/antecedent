@@ -64,7 +64,7 @@ fn score(unit: &str, test: &'static str, product_name: &'static str, query: &str
 }
 
 #[doc = "antecedent-measurement-group 2112 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.recipe_logistic_standardization estimate.recipe_logistic_standardization.point.1 cov.recipe_logistic.not_applicable.frequentist.none.l95.recipe_logistic_matches_the_two_by_two.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.recipe_logistic_standardization estimate.recipe_logistic_standardization.point.1 cov.recipe_logistic.not_applicable.frequentist.none.l95.recipe_logistic_matches_the_two_by_two.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn recipe_logistic_matches_the_two_by_two() {
@@ -103,7 +103,7 @@ fn recipe_logistic_matches_the_two_by_two() {
     ];
     assert!(got.iter().zip(want).all(|(a, b)| (a - b).abs() < 1e-6), "{got:?} vs {want:?}");
     score(
-        "estimate.recipe_logistic_standardization",
+        "design_based.recipe_logistic_standardization",
         "recipe_logistic_matches_the_two_by_two",
         "estimate.recipe_logistic_standardization.point.1",
         "RecipeLogistic",
@@ -112,7 +112,7 @@ fn recipe_logistic_matches_the_two_by_two() {
 }
 
 #[doc = "antecedent-measurement-group 2113 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.temporal_linear_prediction estimate.temporal_linear_prediction.values.1 cov.temporal_linear.not_applicable.frequentist.none.l95.temporal_prediction_matches_the_lag_law.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:associational.temporal_linear_prediction estimate.temporal_linear_prediction.values.1 cov.temporal_linear.not_applicable.frequentist.none.l95.temporal_prediction_matches_the_lag_law.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_prediction_matches_the_lag_law() {
@@ -150,7 +150,7 @@ fn temporal_prediction_matches_the_lag_law() {
     let want = [1.5, 2.0, -0.5, truth_mean];
     assert!(got.iter().zip(want).all(|(a, b)| (a - b).abs() < 1e-9), "{got:?} vs {want:?}");
     score(
-        "estimate.temporal_linear_prediction",
+        "associational.temporal_linear_prediction",
         "temporal_prediction_matches_the_lag_law",
         "estimate.temporal_linear_prediction.values.1",
         "TemporalLinear",
@@ -159,7 +159,7 @@ fn temporal_prediction_matches_the_lag_law() {
 }
 
 #[doc = "antecedent-measurement-group 2114 once"]
-#[doc = "antecedent-measurement-assay capability:gcm.root_cause_ranking gcm.root_cause_ranking.values.1 cov.root_cause_ranking.not_applicable.frequentist.none.l95.root_cause_ranking_matches_the_absolute_scores.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.root_cause_ranking gcm.root_cause_ranking.values.1 cov.root_cause_ranking.not_applicable.frequentist.none.l95.root_cause_ranking_matches_the_absolute_scores.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn root_cause_ranking_matches_the_absolute_scores() {
@@ -198,7 +198,7 @@ fn root_cause_ranking_matches_the_absolute_scores() {
     }
     assert!(got.iter().zip(want).all(|(a, b)| a.to_bits() == b.to_bits()), "{got:?}");
     score(
-        "gcm.root_cause_ranking",
+        "structural.root_cause_ranking",
         "root_cause_ranking_matches_the_absolute_scores",
         "gcm.root_cause_ranking.values.1",
         "RootCauseRanking",
@@ -240,7 +240,7 @@ fn ols_treatment(t: &[f64], y: &[f64], covariates: &[&[f64]]) -> f64 {
 }
 
 #[doc = "antecedent-measurement-group 2115 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.preflight_rank_drop estimate.preflight_rank_drop.point.1 cov.rank_drop.not_applicable.frequentist.none.l95.rank_drop_matches_the_normal_equations.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:static_effect.rank_drop_estimate estimate.preflight_rank_drop.point.1 cov.rank_drop.not_applicable.frequentist.none.l95.rank_drop_matches_the_normal_equations.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn rank_drop_matches_the_normal_equations() {
@@ -280,7 +280,7 @@ fn rank_drop_matches_the_normal_equations() {
     let oracle = ols_treatment(&t, &y, &[a.as_slice(), b.as_slice()]);
     assert!((result.ate - oracle).abs() < 1e-8, "{} vs {oracle}", result.ate);
     score(
-        "estimate.preflight_rank_drop",
+        "static_effect.rank_drop_estimate",
         "rank_drop_matches_the_normal_equations",
         "estimate.preflight_rank_drop.point.1",
         "RankDrop",

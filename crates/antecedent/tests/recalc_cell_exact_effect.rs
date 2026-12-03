@@ -62,7 +62,7 @@ fn close(a: f64, b: f64, what: &str) {
 
 #[test]
 fn cell_aipw_interaction_equals_the_hand_effect_with_25_first_run_fits_and_none_on_reuse() {
-    antecedent::evidence_unit!("capability", "recalculation.frozen_scores");
+    antecedent::evidence_unit!("capability", "propagation_chain.recalculation_frozen_scores");
     let ctx = ExecutionContext::for_tests(SEED);
     let mut session = CellSession::new();
     let base = request(1.5, 2.0, 0.5);

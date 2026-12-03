@@ -116,7 +116,7 @@ fn fixture(posterior: bool) -> RolloutArtifact {
 
 #[test]
 fn rollout_finite_source_and_ranking_replay_match_independent_bet_truth() {
-    antecedent::evidence_unit!("capability", "composition.rollout_state");
+    antecedent::evidence_unit!("capability", "propagation_chain.rollout_state_consumption");
     for posterior in [false, true] {
         let artifact = fixture(posterior);
         let bytes = artifact.to_bytes("rollout").unwrap();

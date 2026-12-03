@@ -64,11 +64,11 @@ fn record(id: &str, options: &[(&str, &[f64])], chosen: &str) -> ChoiceRecord {
 }
 
 #[doc = "antecedent-measurement-group 2104 once"]
-#[doc = "antecedent-measurement-assay capability:preference_learning.compatible_set preference_learning.compatible_set.values.1 cov.preference_set.not_applicable.frequentist.none.l95.compatible_set_matches_the_choice_inequalities.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:associational.preference_compatible_set preference_learning.compatible_set.values.1 cov.preference_set.not_applicable.frequentist.none.l95.compatible_set_matches_the_choice_inequalities.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn compatible_set_matches_the_choice_inequalities() {
-    let unit = "preference_learning.compatible_set";
+    let unit = "associational.preference_compatible_set";
     let mut tally = CoverageTally::for_record(
         RecordKey {
             test: "compatible_set_matches_the_choice_inequalities",

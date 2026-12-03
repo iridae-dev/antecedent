@@ -144,7 +144,7 @@ fn disjoint_validation_trials() -> SourceMappingDependence {
 /// one compiler identity and a portable replay artifact. This source assertion is unearned.
 #[test]
 fn predictive_transport_bridge_and_nonlinear_utility_compile_together() {
-    crate::evidence_unit!("capability", "transport.bridge_decision");
+    crate::evidence_unit!("capability", "structural.bridge_transport_decision");
     let mut declaration =
         contract(BridgeMapping::Affine { intercept: 0.5, slope: 2.0 }, None, None);
     declaration.source_value = ValueKind::PredictiveLaw;
@@ -221,8 +221,8 @@ fn predictive_transport_bridge_and_nonlinear_utility_compile_together() {
 #[test]
 #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
 fn matched_trial_validation_and_bridge_decision_replay_together() {
-    crate::evidence_unit!("capability", "transport.bridge_decision.assessed");
-    crate::evidence_unit!("capability", "transport.bridge_decision.robust");
+    crate::evidence_unit!("capability", "structural.assessed_bridge_transport_decision");
+    crate::evidence_unit!("capability", "structural.assessed_bridge_robust_decision");
     let trials = |offset: f64| TrialLevelValidation {
         trials: (0..20)
             .map(|index| {
@@ -367,7 +367,7 @@ fn sampling_bridge_bundle_recomputes_a_live_terminal() {
 }
 
 fn assert_bridge_bundle_replay(kind: ValueKind, semantic: DistributionMeaningWire) {
-    crate::evidence_unit!("capability", "composition.bundle");
+    crate::evidence_unit!("capability", "propagation_chain.bridge_bundle_recomputation");
     let mut declaration =
         contract(BridgeMapping::Affine { intercept: 0.5, slope: 2.0 }, None, None);
     declaration.source_value = kind;
@@ -579,7 +579,7 @@ fn only_a_posterior_or_predictive_law_is_prepared_and_an_associational_claim_is_
 
 #[test]
 fn an_exact_map_publishes_its_interval_as_an_exact_transform_and_a_line_of_few_trials_does_not() {
-    crate::evidence_unit!("capability", "scientific_bridge.distribution_bridges");
+    crate::evidence_unit!("capability", "propagation_chain.sampling_distribution_bridge");
     let table = draws_table(4_000, 1.0, 0.3, DistributionMeaningWire::CausalFunctionalPosterior);
     let exact = contract(BridgeMapping::Affine { intercept: 0.5, slope: 2.0 }, None, None);
     let result = PreparedScientificBridgeDistribution::prepare(exact)
@@ -719,8 +719,8 @@ fn independent_target_posterior_and_source_innovation_replay_together() {
         BundleBuilder, NodeKind, compile_assessed_bridge_posterior_node_decision_bundle,
         consume_portable_predictive_fit_decision_bundle,
     };
-    crate::evidence_unit!("capability", "transport.bridge_decision.posterior");
-    crate::evidence_unit!("capability", "composition.bundle");
+    crate::evidence_unit!("capability", "structural.assessed_bridge_posterior_decision");
+    crate::evidence_unit!("capability", "propagation_chain.bundle_recomputation");
     let trials = |offset: f64| TrialLevelValidation {
         trials: (0..20)
             .map(|index| {

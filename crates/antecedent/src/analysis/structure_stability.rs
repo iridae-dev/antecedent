@@ -362,7 +362,7 @@ fn run_regime_stability(
     Ok(DiscoveredStructure::RegimeStability(tables))
 }
 
-/// The same frequency table, published as `discovery.structure_posterior`.
+/// The same frequency table, published as `discovery.structure_stability_frequencies`.
 ///
 /// # Errors
 ///

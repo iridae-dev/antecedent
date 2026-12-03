@@ -170,11 +170,11 @@ fn y_risk(result: &antecedent::ZTransportResult) -> f64 {
 }
 
 #[doc = "antecedent-measurement-group 2102 once"]
-#[doc = "antecedent-measurement-assay capability:transport.single_source_z_transport transport.single_source_z_transport.values.1 cov.z_transport.not_applicable.frequentist.none.l95.z_transport_matches_the_enumerated_law.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.z_transport_estimate transport.single_source_z_transport.values.1 cov.z_transport.not_applicable.frequentist.none.l95.z_transport_matches_the_enumerated_law.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn z_transport_matches_the_enumerated_law() {
-    let unit = "transport.single_source_z_transport";
+    let unit = "design_based.z_transport_estimate";
     let mut tally = CoverageTally::for_record(
         RecordKey {
             test: "z_transport_matches_the_enumerated_law",

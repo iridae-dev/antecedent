@@ -193,7 +193,7 @@ pub(crate) fn difference(
         fit_overlap,
         label: super::calibration::DIAGNOSTIC_LABEL,
         calibration: antecedent_io_core::unit_calibration::capability(
-            "predictive_assessment.score_differences",
+            "design_based.predictive_score_differences",
         ),
         interval: "not_reported",
     })

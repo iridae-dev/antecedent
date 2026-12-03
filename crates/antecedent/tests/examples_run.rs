@@ -184,7 +184,7 @@ mod reference_host;
 
 #[test]
 fn example_transport_exact_runs() {
-    antecedent::evidence_unit!("capability", "transport.exact_law");
+    antecedent::evidence_unit!("capability", "structural.exact_law_transport");
     transport_exact::run().unwrap();
 }
 

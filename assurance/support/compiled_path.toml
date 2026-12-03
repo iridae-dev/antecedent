@@ -181,7 +181,7 @@ direct = true
 [[row]]
 path = "antecedent::EvidenceLedgerSession::pooled_interval_candidate"
 disposition = "owner"
-unit = "evidence_ledger.pooled_interval"
+unit = "propagation_chain.evidence_ledger_pooled_interval"
 [[row]]
 path = "antecedent::PreparedMechanismComposition::discretize"
 disposition = "forwarder"
@@ -640,11 +640,11 @@ route = "ZTransportEstimate"
 [[row]]
 path = "antecedent::analysis::kernel_programs::z_transport::CompiledZTransport::estimate_independent_components"
 disposition = "owner"
-unit = "transport.z_transport.independent_components"
+unit = "structural.z_transport_independent_components"
 [[row]]
 path = "antecedent::analysis::kernel_programs::z_transport::CompiledZTransport::estimate_intervention_factorized_components"
 disposition = "owner"
-unit = "transport.z_transport.intervention_factorized_components"
+unit = "structural.z_transport_factorized_components"
 [[row]]
 path = "antecedent::analysis::mnar_fixed_shift::PreparedMnarFixedShift::measured_interval"
 disposition = "owner"
@@ -695,7 +695,7 @@ route = "PreferenceCompatibleSet"
 [[row]]
 path = "antecedent::analysis::published_stability_frequencies"
 disposition = "owner"
-unit = "discovery.structure_posterior"
+unit = "discovery.structure_stability_frequencies"
 [[row]]
 path = "antecedent::analysis::recovery_chain::RecoveryChain::recover"
 disposition = "forwarder"
@@ -780,7 +780,7 @@ direct = true
 [[row]]
 path = "antecedent::analysis::temporal_dependent_interval_candidate"
 disposition = "owner"
-unit = "recalculation.temporal"
+unit = "propagation_chain.recalculation_temporal"
 [[row]]
 path = "antecedent::analysis::tradeoff_decision_programs::CompiledTradeoffCertifiedLawDecision::execute"
 disposition = "owner"
@@ -1991,7 +1991,7 @@ unit = "GcmAttributeDag"
 [[row]]
 path = "antecedent_attribution::intrinsic_influence::intrinsic_influence_with_temporal_runs"
 disposition = "owner"
-unit = "gcm.attribution.intrinsic_influence"
+unit = "structural.intrinsic_influence_attribution"
 [[row]]
 path = "antecedent_contract::adaptive_design::procedure_cells"
 disposition = "not_scientific"
@@ -3342,7 +3342,7 @@ unit = "AdaptiveResultInterval"
 [[row]]
 path = "antecedent_io::adaptive_inference_result_artifact::AdaptiveInferenceResultArtifact::measure_live_interval"
 disposition = "owner"
-unit = "adaptive_inference.unsupported_guarantees"
+unit = "design_based.adaptive_result_interval"
 route = "AdaptiveResultInterval"
 [[row]]
 path = "antecedent_io::adaptive_inference_result_artifact::AdaptiveInferenceResultArtifact::seal"
@@ -3446,7 +3446,7 @@ unit = "ChoiceResultInterval"
 [[row]]
 path = "antecedent_io::choice_inference_result_artifact::ChoiceInferenceResultArtifact::measure_live_interval"
 disposition = "owner"
-unit = "choice_inference.interval_candidates"
+unit = "design_based.choice_result_interval"
 route = "ChoiceResultInterval"
 [[row]]
 path = "antecedent_io::choice_inference_result_artifact::ChoiceInferenceResultArtifact::seal"
@@ -3915,7 +3915,7 @@ unit = "PropagationChain"
 [[row]]
 path = "antecedent_io_core::adaptive_monitoring_contract_artifact::contract_boundaries"
 disposition = "owner"
-unit = "adaptive_inference.group_sequential"
+unit = "propagation_chain.adaptive_live_group_sequential"
 [[row]]
 path = "antecedent_io_core::adaptive_monitoring_contract_artifact::declaration_from_wire"
 disposition = "not_scientific"

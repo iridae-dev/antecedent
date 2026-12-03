@@ -1,0 +1,13 @@
+feature_id = "structural.statistical_state_space_posterior"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = [
+  "Draws probability vectors for the declared joint state space under a symmetric Dirichlet prior. It differs from empirical-support Bayesian bootstrap even on otherwise identical observations.",
+  "Standalone Rust publication boundary: crates/antecedent/src/analysis/statistical/estimation.rs.",
+]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/src/analysis/statistical.rs (bayesian_transport_providers_match_independent_dirichlet_moments)"]

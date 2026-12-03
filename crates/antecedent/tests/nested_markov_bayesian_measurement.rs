@@ -1,6 +1,6 @@
 //! Frozen measurement design for the ORIGINAL continuous eleven-dimensional
 //! posterior, separate from MLE/Fisher, scored on the three scalars the compiled
-//! `NestedMarkovPosterior` route publishes (owned by `identify.binary_nested_markov`).
+//! `NestedMarkovPosterior` route publishes (owned by `structural.nested_markov_posterior`).
 //! Ordinary tests never run measurement. Every published artifact is replayed through the
 //! independent consumer before its summaries are read. The designs, seeds and record keys are
 //! those of the kernel suite in `antecedent-io`.
@@ -27,7 +27,7 @@ use antecedent_learn::nested_markov_bayesian::{Options, Prior};
 use antecedent_prob::mcmc_stats::parameter_mcmc_diagnostics;
 use measurement::{CoverageTally, RecordKey, grid_n, grid_seed, map_replicates, n_sim};
 
-const UNIT: &str = "identify.binary_nested_markov";
+const UNIT: &str = "structural.nested_markov_posterior";
 const PRODUCT: &str = "binary_nested_markov_pilot.posterior.measured_scalar";
 
 const RAW: [[f64; 11]; 2] = [
@@ -456,18 +456,18 @@ fn measure(coordinate: usize, test: &'static str) {
     }
 }
 #[doc = "antecedent-measurement-group 19 grid"]
-#[doc = "antecedent-measurement-assay capability:identify.binary_nested_markov binary_nested_markov_pilot.posterior.measured_scalar cov.intervention_response.admg.bayesian.posterior_eti.l95.nested_bayesian_full11d_uniform_l95.v2_validation_not_applicable.mean0"]
-#[doc = "antecedent-measurement-assay capability:identify.binary_nested_markov binary_nested_markov_pilot.posterior.measured_scalar cov.intervention_response.admg.bayesian.posterior_eti.l95.nested_bayesian_full11d_uniform_l95.v2_validation_not_applicable.mean1"]
-#[doc = "antecedent-measurement-assay capability:identify.binary_nested_markov binary_nested_markov_pilot.posterior.measured_scalar cov.average_effect.admg.bayesian.posterior_eti.l95.nested_bayesian_full11d_uniform_l95.v2_validation_not_applicable.contrast"]
+#[doc = "antecedent-measurement-assay capability:structural.nested_markov_posterior binary_nested_markov_pilot.posterior.measured_scalar cov.intervention_response.admg.bayesian.posterior_eti.l95.nested_bayesian_full11d_uniform_l95.v2_validation_not_applicable.mean0"]
+#[doc = "antecedent-measurement-assay capability:structural.nested_markov_posterior binary_nested_markov_pilot.posterior.measured_scalar cov.intervention_response.admg.bayesian.posterior_eti.l95.nested_bayesian_full11d_uniform_l95.v2_validation_not_applicable.mean1"]
+#[doc = "antecedent-measurement-assay capability:structural.nested_markov_posterior binary_nested_markov_pilot.posterior.measured_scalar cov.average_effect.admg.bayesian.posterior_eti.l95.nested_bayesian_full11d_uniform_l95.v2_validation_not_applicable.contrast"]
 #[test]
 #[ignore = "measurement: final measurement only; continuous original11D posterior"]
 fn nested_bayesian_full11d_uniform_l95() {
     measure(0, "nested_bayesian_full11d_uniform_l95");
 }
 #[doc = "antecedent-measurement-group 20 grid"]
-#[doc = "antecedent-measurement-assay capability:identify.binary_nested_markov binary_nested_markov_pilot.posterior.measured_scalar cov.intervention_response.admg.bayesian.posterior_eti.l95.nested_bayesian_full11d_beta2_l95.v2_validation_not_applicable.mean0"]
-#[doc = "antecedent-measurement-assay capability:identify.binary_nested_markov binary_nested_markov_pilot.posterior.measured_scalar cov.intervention_response.admg.bayesian.posterior_eti.l95.nested_bayesian_full11d_beta2_l95.v2_validation_not_applicable.mean1"]
-#[doc = "antecedent-measurement-assay capability:identify.binary_nested_markov binary_nested_markov_pilot.posterior.measured_scalar cov.average_effect.admg.bayesian.posterior_eti.l95.nested_bayesian_full11d_beta2_l95.v2_validation_not_applicable.contrast"]
+#[doc = "antecedent-measurement-assay capability:structural.nested_markov_posterior binary_nested_markov_pilot.posterior.measured_scalar cov.intervention_response.admg.bayesian.posterior_eti.l95.nested_bayesian_full11d_beta2_l95.v2_validation_not_applicable.mean0"]
+#[doc = "antecedent-measurement-assay capability:structural.nested_markov_posterior binary_nested_markov_pilot.posterior.measured_scalar cov.intervention_response.admg.bayesian.posterior_eti.l95.nested_bayesian_full11d_beta2_l95.v2_validation_not_applicable.mean1"]
+#[doc = "antecedent-measurement-assay capability:structural.nested_markov_posterior binary_nested_markov_pilot.posterior.measured_scalar cov.average_effect.admg.bayesian.posterior_eti.l95.nested_bayesian_full11d_beta2_l95.v2_validation_not_applicable.contrast"]
 #[test]
 #[ignore = "measurement: final measurement only; continuous original11D posterior"]
 fn nested_bayesian_full11d_beta2_l95() {

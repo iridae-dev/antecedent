@@ -715,7 +715,7 @@ pub(super) fn fit(
             uncertainty: String::new(),
             claim: "model_conditional_mechanism_only".into(),
             calibration: antecedent_io_core::unit_calibration::capability(
-                "joint_response.interval_readings",
+                "joint_panel.joint_panel_response",
             )
             .into(),
         };

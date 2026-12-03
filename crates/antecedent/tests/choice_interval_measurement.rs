@@ -1,6 +1,6 @@
 //! Whole-method calibration of the credible intervals of the two measured choice cells, scored on
 //! the interval the compiled `ChoiceResultInterval` route publishes (owned by
-//! `choice_inference.interval_candidates`): the equal-tailed 95% interval of the first option's
+//! `design_based.choice_result_interval`): the equal-tailed 95% interval of the first option's
 //! share, against the share drawn from the declared prior.
 //!
 //! * Pooled (`choice_dirichlet_share_*`): one choice per respondent, the uniform Dirichlet
@@ -48,7 +48,7 @@ use antecedent_io_core::calibration::CalibrationBasisWire;
 use dgp::{choices, dirichlet, gamma_any};
 use measurement::{CoverageTally, RecordKey, grid_n, grid_seed, map_replicates, n_sim, uniform};
 
-const UNIT: &str = "choice_inference.interval_candidates";
+const UNIT: &str = "design_based.choice_result_interval";
 const INTERVAL: &str = "posterior_quantile";
 const LEVEL: f64 = 0.95;
 const POOLED_DGP: &str =
@@ -194,7 +194,7 @@ fn hierarchical(test: &'static str, expected_id: &str) {
 }
 
 #[doc = "antecedent-measurement-group 82 grid"]
-#[doc = "antecedent-measurement-assay capability:choice_inference.interval_candidates option_share:first cov.choice_experiment_share.not_applicable.bayesian.posterior_quantile.l95.choice_dirichlet_share_options_2_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.choice_result_interval option_share:first cov.choice_experiment_share.not_applicable.bayesian.posterior_quantile.l95.choice_dirichlet_share_options_2_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn choice_dirichlet_share_options_2_l95() {
@@ -206,7 +206,7 @@ fn choice_dirichlet_share_options_2_l95() {
 }
 
 #[doc = "antecedent-measurement-group 83 grid"]
-#[doc = "antecedent-measurement-assay capability:choice_inference.interval_candidates option_share:first cov.choice_experiment_share.not_applicable.bayesian.posterior_quantile.l95.choice_dirichlet_share_options_3_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.choice_result_interval option_share:first cov.choice_experiment_share.not_applicable.bayesian.posterior_quantile.l95.choice_dirichlet_share_options_3_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn choice_dirichlet_share_options_3_l95() {
@@ -218,7 +218,7 @@ fn choice_dirichlet_share_options_3_l95() {
 }
 
 #[doc = "antecedent-measurement-group 84 grid"]
-#[doc = "antecedent-measurement-assay capability:choice_inference.interval_candidates option_share:first cov.choice_experiment_share.not_applicable.bayesian.posterior_quantile.l95.choice_dirichlet_share_options_5_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.choice_result_interval option_share:first cov.choice_experiment_share.not_applicable.bayesian.posterior_quantile.l95.choice_dirichlet_share_options_5_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn choice_dirichlet_share_options_5_l95() {
@@ -230,7 +230,7 @@ fn choice_dirichlet_share_options_5_l95() {
 }
 
 #[doc = "antecedent-measurement-group 85 grid"]
-#[doc = "antecedent-measurement-assay capability:choice_inference.interval_candidates option_share:first cov.choice_experiment_share.not_applicable.bayesian.posterior_quantile.l95.choice_hierarchical_share_options_3_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.choice_result_interval option_share:first cov.choice_experiment_share.not_applicable.bayesian.posterior_quantile.l95.choice_hierarchical_share_options_3_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn choice_hierarchical_share_options_3_l95() {

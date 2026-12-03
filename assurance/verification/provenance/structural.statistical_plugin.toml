@@ -1,0 +1,13 @@
+feature_id = "structural.statistical_plugin"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = [
+  "Computes against the checked finite empirical cells. Outer-bootstrap assays score intervals from the same live Rust publisher and keep missing reports explicit.",
+  "Standalone Rust publication boundary: crates/antecedent/src/analysis/statistical/estimation.rs.",
+]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/src/analysis/statistical.rs (statistical_lifecycle_publishes_pointwise_bootstrap)"]

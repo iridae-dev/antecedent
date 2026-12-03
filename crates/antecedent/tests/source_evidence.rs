@@ -250,7 +250,7 @@ fn full_original_source_comparison_rejects_changed_science_and_seed() {
 #[test]
 fn opaque_resolution_executes_original_preparation_and_rejects_changed_science() {
     use antecedent::analysis::source_evidence::SourceResolution;
-    antecedent::evidence_unit!("capability", "composition.source_evidence");
+    antecedent::evidence_unit!("capability", "propagation_chain.source_evidence_resolution");
     let (evidence, prepared, ctx) = produce_source(0., 51);
     let resolution = SourceResolution::execute(&evidence, &prepared, &ctx).unwrap();
     assert_eq!(

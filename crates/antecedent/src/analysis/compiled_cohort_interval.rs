@@ -12,7 +12,7 @@
 //! shifted cohort is refused exactly as on the direct entry.
 //!
 //! The coverage of this interval is measured for the route `cohort_interval` (the coverage
-//! records cited by the `cohort_decision.interval` capability record);
+//! records cited by the `structural.cohort_mean_interval` capability record);
 //! [`MeasuredIntervalRun::calibration_route`] names it.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0

@@ -53,7 +53,7 @@ fn planned_sample_sizes_feed_bound_design_ranking() {
         AffineUtility, DecisionPrior, DecisionProblem, DecisionProblemId, DecisionRegistry,
         DesignObjective, DesignRankConfig, DesignRanker, GaussianMeanSignal,
     };
-    antecedent::evidence_unit!("capability", "design.contract_bound_ranking");
+    antecedent::evidence_unit!("capability", "planning.contract_bound_design_ranking");
 
     let ctx = ExecutionContext::for_tests(1);
     let plans: Vec<PlanningResult> = [0.5, 0.25]

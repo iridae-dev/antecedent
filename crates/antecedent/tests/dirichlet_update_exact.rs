@@ -135,7 +135,7 @@ fn hand_quantile(m0: f64, p: f64) -> f64 {
 
 #[test]
 fn decision_functionals_of_the_dirichlet_posterior_mean_match_the_conjugate_update() {
-    antecedent::evidence_unit!("capability", "decision.functionals.bayesian");
+    antecedent::evidence_unit!("capability", "propagation_chain.decision_functionals_bayesian");
     let counts = [1.0, 3.0];
     for concentration in [0.5, 1.0, 2.0, 5.0] {
         // Dirichlet(c + 1, c + 3): posterior mean masses on the atoms 0 and 2.
@@ -234,13 +234,13 @@ fn inverse_boundary_tracks_the_posterior_mean(namespace: DirichletNamespace, cou
 
 #[test]
 fn functional_inverse_boundary_is_the_conjugate_posterior_mean() {
-    antecedent::evidence_unit!("capability", "decision.functional_inverse.bayesian");
+    antecedent::evidence_unit!("capability", "propagation_chain.functional_inverse_bayesian");
     inverse_boundary_tracks_the_posterior_mean(DirichletNamespace::FunctionalInverse, [1.0, 3.0]);
 }
 
 #[test]
 fn finite_action_inverse_boundary_is_the_conjugate_posterior_mean() {
-    antecedent::evidence_unit!("capability", "decision.finite_action_inverse.bayesian");
+    antecedent::evidence_unit!("capability", "propagation_chain.finite_action_inverse_bayesian");
     // A different finite law (mass mostly on 0): E = 2 (1 + c) / (4 + 2 c).
     inverse_boundary_tracks_the_posterior_mean(DirichletNamespace::FiniteActionInverse, [3.0, 1.0]);
 }
@@ -275,7 +275,7 @@ fn hand_update(probabilities: &[f64], concentration: f64) -> Vec<f64> {
 
 #[test]
 fn msm_posterior_is_the_identified_ate_of_the_conjugate_updated_laws() {
-    antecedent::evidence_unit!("capability", "sensitivity.marginal_structural_model.bayesian");
+    antecedent::evidence_unit!("capability", "design_based.marginal_structural_model_bayesian");
     // Unequal masses and a three-atom arm with a structural zero make every piece of the update
     // matter: masses (0.2, 0.8) become (0.2 + c, 0.8 + c) / (1 + 2 c); a binary arm with rate r
     // becomes rate (r + c) / (1 + 2 c); the {0, 1, 2} treated law (1/5, 0, 4/5) keeps its zero

@@ -36,8 +36,8 @@ use antecedent_io_core::contract_section::CalibrationSlotWire;
 pub const MZ_INTERVAL_REPLICATES: u32 = 999;
 /// Nominal level of the multi-source interval.
 pub const MZ_INTERVAL_LEVEL: f64 = 0.95;
-const MZ_POINT_UNIT: UnitId = UnitId::new("transport.mz_exact_point");
-const MZ_EMPIRICAL_UNIT: UnitId = UnitId::new("transport.mz_empirical");
+const MZ_POINT_UNIT: UnitId = UnitId::new("design_based.mz_transport_point");
+const MZ_EMPIRICAL_UNIT: UnitId = UnitId::new("design_based.mz_transport_empirical");
 
 /// Calibration slot of the interval of `uncertainty` over `data` under `functional`.
 fn interval_calibration(

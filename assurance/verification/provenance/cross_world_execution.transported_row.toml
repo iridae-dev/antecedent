@@ -8,12 +8,12 @@ copied_tests = false
 # Explicit judgment, not an unfilled field: this record names a CLOSED row of the cross-world capability
 # matrix. No joint theorem composes transport support with factual abduction in a target population, so
 # nothing is implemented that a paper introduces; the static additive linear case keeps its own
-# theorem-scoped record (counterfactual.transported_additive).
+# theorem-scoped record (structural.transported_path_specific).
 papers = []
 
 implementation_deviations = [
   "The transported cross-world row is closed, not executed: no joint theorem composes transport support with factual abduction in a target population, so a transported request refuses with not_supported (cross_world_execution.transported_row_closed) and names the unmet prerequisites (the transport support, the target-population abduction receipt and the cross-population invariance of the exogenous law). The fixed-population cross-world support is treated as met, so it is not listed.",
-  "The one transported cell that opens is the static additive linear path-specific contrast, which keeps its own theorem-scoped route and refusals (counterfactual.transported_additive); it does not abduce a target-population unit.",
+  "The one transported cell that opens is the static additive linear path-specific contrast, which keeps its own theorem-scoped route and refusals (structural.transported_path_specific); it does not abduce a target-population unit.",
 ]
 
 upstream_implementations_observed = []
@@ -31,7 +31,7 @@ status = "justified_non_algorithm"
 kind = "unsupported_variant"
 rationale = "The closed transported row of the cross-world capability matrix: every transported request outside the static additive linear theorem route is refused with the closed row's code, detail, remedy and named unmet prerequisites, before any work. Scoped 2026-11-07 source re-review compared enumeration admission to the previously bound executor: the same saturating abduction and evaluation work bounds are checked in the same order only for joint enumeration, before matrix decisions or retained-state mutation; variable elimination is unchanged. The exact enumeration-boundary engineering test passed; no independent reference or calibration artifact was regenerated."
 no_independent_algorithm = "matrix.rs decide() and the executor's static check only look up the rows the executors declare or the typed unsupported rows and build a refusal; there is no estimator, no abduction in a target population and no numerical step. The one opened transported cell is the theorem-scoped static additive route covered by counterfactual.transported_additive."
-covered_by = ["counterfactual.transported_additive"]
+covered_by = ["structural.transported_path_specific"]
 record_sha256 = "704ee066af295db9a273bb2fa90d47530c112a3619f5c5041daa25a76e4229b5"
 
 [[non_algorithm_review.artifacts]]

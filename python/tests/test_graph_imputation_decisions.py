@@ -498,7 +498,9 @@ def test_unit_support_reads_the_unit_the_route_runs_under(name: str) -> None:
     program = plan.program
     support = plan.unit_support
     assert support is not None
-    assert support["unit"] == "graph_imputation.compiled_decision"
+    # Each compiled route runs under its own unit, `graph_imputation.<route in snake_case>`.
+    assert support["unit"].startswith("graph_imputation.graph_imputation_")
+    assert support["unit"].endswith("_decision")
     assert support["supported"] is (support["status"] == "supported")
     assert support["supported"] or support["missing_evidence"]
     # Reading the support decision never changes the program identity.

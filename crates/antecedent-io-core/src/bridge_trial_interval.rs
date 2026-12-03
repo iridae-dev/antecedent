@@ -380,7 +380,7 @@ impl TrialBridgeExperiment {
     ) -> Result<TrialBridgeConfidenceInterval, JointOutcomeBridgeError> {
         let interval = self.construct(ctx)?;
         let calibration =
-            capability_interval_slot("scientific_bridge.distribution_bridges", &interval.basis);
+            capability_interval_slot("propagation_chain.trial_bridge_percentile_interval", &interval.basis);
         Ok(TrialBridgeConfidenceInterval { interval, calibration })
     }
 }

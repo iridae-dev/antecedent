@@ -1,14 +1,14 @@
 //! Facade truth for the composition boundary, bundle verifiers and language-parity units.
 //!
-//! * `composition.boundary`: the compiled supported-input decision over mean grids, with the
+//! * `propagation_chain.supported_input_decision`: the compiled supported-input decision over mean grids, with the
 //!   affine utility `2x - 1`. Means 1, 3, 4 give utilities 1, 5, 7; weak overlap not admitted
 //!   leaves the middle action out and extend wins at 7, admitting it scores all three; actions
 //!   answered by two grids compare by the hand values 3, 2, 0 and are attributed to their grid.
-//! * `composition.verifiers`: a bundle of four equally likely joint draws is consumed
+//! * `propagation_chain.composition_verifiers`: a bundle of four equally likely joint draws is consumed
 //!   independently and reads `risky = E[p q] = 2`, `safe = max(3, 0) = 3`, mean of `p` over the
 //!   four rows `(1 + 3 + 2 + 0) / 4`; an external mean claim `E[Y | do(a)] = 1 + 2a` exported
 //!   through `mean_decision_bytes` reads `wait = 1`, `treat = 9`.
-//! * `composition.language_parity`: the Python-built enumerated law of aligned draws (0, 0) and
+//! * `propagation_chain.loaded_joint_moments`: the Python-built enumerated law of aligned draws (0, 0) and
 //!   (1, 2), read under an identity written from constants, reports means (1/2, 1), covariance
 //!   1/2 and `E[XY] = 1`, and refuses a changed semantic ID or distribution meaning.
 //!
@@ -56,7 +56,7 @@ fn ctx() -> ExecutionContext {
     ExecutionContext::for_tests(31)
 }
 
-// ------------------------------------------------------------------ composition.boundary
+// ------------------------------------------------------------------ propagation_chain.supported_input_decision
 
 fn q(regime: &str, functional: &str) -> ScientificQuantity {
     ScientificQuantity {
@@ -134,7 +134,7 @@ fn decide(
 
 #[test]
 fn facade_support_policy_decides_which_hand_utilities_are_compared() {
-    antecedent::evidence_unit!("capability", "composition.boundary");
+    antecedent::evidence_unit!("capability", "propagation_chain.supported_input_decision");
     let statuses = [SupportStatus::Supported, SupportStatus::WeakOverlap, SupportStatus::Supported];
     let grid =
         || mean_input("grid", &[("do(a=0)", 1.0), ("do(a=1)", 3.0), ("do(a=2)", 4.0)], &statuses);
@@ -164,8 +164,8 @@ fn facade_support_policy_decides_which_hand_utilities_are_compared() {
 
 #[test]
 fn facade_actions_answered_by_different_grids_compare_by_their_hand_values() {
-    antecedent::evidence_unit!("capability", "composition.multi_source");
-    antecedent::evidence_unit!("capability", "composition.boundary");
+    antecedent::evidence_unit!("capability", "propagation_chain.composition_multi_source");
+    antecedent::evidence_unit!("capability", "propagation_chain.supported_input_decision");
     let first = mean_input(
         "first",
         &[("do(a=0)", 2.0), ("do(a=2)", 0.5)],
@@ -200,7 +200,7 @@ fn facade_actions_answered_by_different_grids_compare_by_their_hand_values() {
     assert_eq!(alone.verdict, SupportedVerdict::Compared(Verdict::UniquelyOptimal("wait".into())));
 }
 
-// ----------------------------------------------------------------- composition.verifiers
+// ----------------------------------------------------------------- propagation_chain.composition_verifiers
 
 fn outcome(variable: &str, regime: &str) -> ScientificQuantity {
     ScientificQuantity {
@@ -364,7 +364,7 @@ fn mean_contract() -> DecisionContract {
 
 #[test]
 fn facade_bundle_verifiers_read_the_hand_computed_joint_and_mean_decisions() {
-    antecedent::evidence_unit!("capability", "composition.verifiers");
+    antecedent::evidence_unit!("capability", "propagation_chain.composition_verifiers");
     // Joint decision: every node verifies from its decoded artifact.
     let source = joint_source();
     let result = evaluate_contract(&joint_contract(), &source).unwrap();
@@ -429,7 +429,7 @@ fn facade_bundle_verifiers_read_the_hand_computed_joint_and_mean_decisions() {
     assert_eq!(mean.node("result").unwrap().claim_label, Some(ClaimLabel::PointOnlyAttested));
 }
 
-// ------------------------------------------------------------ composition.language_parity
+// ------------------------------------------------------------ propagation_chain.loaded_joint_moments
 
 fn parity_identity(
     meaning: DistributionMeaningWire,
@@ -491,7 +491,7 @@ fn rust_built_law() -> DistributionArtifact {
 
 #[test]
 fn facade_python_built_joint_law_reports_the_enumerated_moments_and_refuses_a_changed_identity() {
-    antecedent::evidence_unit!("capability", "composition.language_parity");
+    antecedent::evidence_unit!("capability", "propagation_chain.loaded_joint_moments");
     let python = read_fixture_bytes(
         &conformance_dir("cross_surface"),
         "py_joint_law.bin",

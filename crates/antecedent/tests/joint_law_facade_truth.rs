@@ -1,18 +1,18 @@
 //! Joint-law propagation capabilities through `antecedent::analysis::joint_law_propagation`,
 //! against the closed forms their kernel checks use, on the same numbers.
 //!
-//! * `joint_law.known_weight_mixture`: components N(0, 1) and N(4, 4) with weights 1/4 and 3/4:
+//! * `propagation_chain.joint_law_mixture`: components N(0, 1) and N(4, 4) with weights 1/4 and 3/4:
 //!   mean 3, within 1/4 + 3 = 3.25, between 1/4 * 9 + 3/4 * 1 = 3, and by the second-moment
 //!   route E[X^2] - E[X]^2 = 15.25 - 9 = 6.25; weights that do not sum to one are refused.
-//! * `joint_law.dependence_envelope`: X with mean 1 and sd 2, Y with mean 3 and sd 1/2, rho in
+//! * `propagation_chain.joint_law_dependence_envelope`: X with mean 1 and sd 2, Y with mean 3 and sd 1/2, rho in
 //!   [-1/2, 1/2]: E[XY] = 3 + rho in [2.5, 3.5], Var(X - Y) = 4.25 - 2 rho in [3.25, 5.25].
-//! * `joint_law.composed_exceedance`: 90 of 100 aligned rows above the threshold 0: probability
+//! * `propagation_chain.joint_law_exceedance`: 90 of 100 aligned rows above the threshold 0: probability
 //!   0.9, adjusted-proportion standard error (90 + z^2/2) / (100 + z^2) -> 0.031284, band
 //!   z * se, verdicts act / unresolved / withhold at cutoffs 0.5 / 0.9 / 0.99.
-//! * `joint_law.composed_interval`: the contrast of effects with means 5 and 2 and covariance
+//! * `propagation_chain.joint_law_composed_interval`: the contrast of effects with means 5 and 2 and covariance
 //!   [[4, 3], [3, 9]]: mean 3 and variance 4 + 9 - 6 = 7, and the normal-approximation 95%
 //!   interval 3 -+ 1.959964 sqrt(7).
-//! * `distribution.joint_alignment`: the two-point law (X, Y) = (0, 0) or (1, 2) with probability
+//! * `propagation_chain.joint_distribution_moments`: the two-point law (X, Y) = (0, 0) or (1, 2) with probability
 //!   1/2 each, consumed through `consume_joint_distribution`: means 1/2 and 1, covariance 1/2,
 //!   E[XY] = 1, and independent marginals refuse the dependence.
 //!
@@ -57,7 +57,7 @@ fn known_weight_mixture_facade_matches_the_law_of_total_variance() {
         &ctx(),
     )
     .expect("mixture");
-    antecedent::evidence_unit!("capability", "joint_law.known_weight_mixture");
+    antecedent::evidence_unit!("capability", "propagation_chain.joint_law_mixture");
     assert!((claim.value("mean").expect("mean") - 3.0).abs() < 1e-15);
     assert!((claim.value("within").expect("within") - (0.25 + 3.0)).abs() < 1e-15);
     assert!((claim.value("between").expect("between") - (0.25 * 9.0 + 0.75 * 1.0)).abs() < 1e-14);
@@ -84,7 +84,7 @@ fn correlation_range_facade_endpoints_are_the_closed_form() {
         &ctx(),
     )
     .expect("range");
-    antecedent::evidence_unit!("capability", "joint_law.dependence_envelope");
+    antecedent::evidence_unit!("capability", "propagation_chain.joint_law_dependence_envelope");
     assert_eq!(claim.label(), "assumption_range");
     // E[XY] = rho * 2 * 0.5 + 1 * 3.
     assert!((claim.value("product_moment_lower").expect("lower") - (3.0 - 0.5)).abs() < 1e-15);
@@ -134,7 +134,7 @@ fn composed_exceedance_facade_reports_the_monte_carlo_band_and_verdicts() {
         .expect("exceedance")
     };
     let claim = decide(0.5);
-    antecedent::evidence_unit!("capability", "joint_law.composed_exceedance");
+    antecedent::evidence_unit!("capability", "propagation_chain.joint_law_exceedance");
     let probability = claim.value("probability").expect("probability");
     let se = claim.value("standard_error").expect("standard error");
     assert!((probability - 0.9).abs() < 1e-15);
@@ -149,7 +149,7 @@ fn composed_exceedance_facade_reports_the_monte_carlo_band_and_verdicts() {
 
 #[test]
 fn composed_interval_facade_normal_bounds_follow_the_closed_form_contrast_variance() {
-    antecedent::evidence_unit!("capability", "joint_law.composed_interval_check");
+    antecedent::evidence_unit!("capability", "propagation_chain.joint_law_composed_interval_check");
     let inputs = [
         MomentInput {
             id: "effect_a".into(),
@@ -177,7 +177,7 @@ fn composed_interval_facade_normal_bounds_follow_the_closed_form_contrast_varian
     assert!((claim.value("mean").expect("mean") - 3.0).abs() < 1e-15);
     assert!((claim.value("variance").expect("variance") - 7.0).abs() < 1e-12);
     let interval = claim.check_composed_interval("normal_approximation", 200).expect("interval");
-    antecedent::evidence_unit!("capability", "joint_law.composed_interval");
+    antecedent::evidence_unit!("capability", "propagation_chain.joint_law_composed_interval");
     assert!((interval.nominal_level() - 0.95).abs() < 1e-12);
     let half = Z975 * 7.0_f64.sqrt();
     let (lower, upper) = interval.bounds().expect("normal-approximation bounds");
@@ -240,7 +240,7 @@ fn joint_consumption_facade_matches_the_enumerated_two_point_law() {
     let expected = two_point_identity(DrawAlignment::Joint);
     let loaded =
         consume_joint_distribution(&two_point_bytes(expected.clone()), &expected).expect("consume");
-    antecedent::evidence_unit!("capability", "distribution.joint_alignment");
+    antecedent::evidence_unit!("capability", "propagation_chain.joint_distribution_moments");
     // Hand values from the law: E[X] = 1/2, E[Y] = 1, E[XY] = 1/2 (0) + 1/2 (2) = 1,
     // Cov = 1 - 1/2 = 1/2.
     assert!((loaded.mean(0).expect("mean x") - 0.5).abs() < 1e-12);

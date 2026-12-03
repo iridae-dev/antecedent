@@ -106,7 +106,7 @@ fn run(
 /// the independent sums, and the prepare-time table equals the estimate's table.
 #[test]
 fn a_dml_batch_retargets_its_own_scores_with_the_joint_covariance() {
-    antecedent::evidence_unit!("capability", "estimate.batch_retarget_covariance");
+    antecedent::evidence_unit!("capability", "design_based.batch_retarget_covariance");
     let fx = fixture(500, 91);
     let ctx = ExecutionContext::for_tests(91);
     let prepared = batch(&fx, DmlAte::new()).prepare(&[ate(T1), ate(T2)], &ctx).expect("prepare");

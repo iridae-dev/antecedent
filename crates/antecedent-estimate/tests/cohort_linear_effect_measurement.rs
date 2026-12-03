@@ -214,7 +214,7 @@ fn run(design: Design, base: usize) {
         RecordKey { test: design.test, dgp: design.dgp, interval: INTERVAL_METHOD },
         design.level,
     )
-    .measures("capability", "cohort_decision.interval");
+    .measures("capability", "structural.cohort_mean_interval");
     let results = map_replicates(n_sim(), |replicate| {
         one_replicate(design, n, measurement::grid_seed(0x6c_0000 + replicate))
     });

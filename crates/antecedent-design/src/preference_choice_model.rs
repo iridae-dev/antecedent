@@ -238,7 +238,7 @@ pub fn shape_calibration_basis(
 /// record, or an execution outside what the record measured).
 fn interval_calibration(basis: &CalibrationBasis) -> DistributionCalibration {
     match capability_interval_slot(
-        "preference_learning.choice_model",
+        "associational.preference_choice_model",
         &CalibrationBasisWire::from(basis),
     )
     .status
@@ -2133,7 +2133,7 @@ mod tests {
             for (learnable, records, level) in [(1, 40, 0.95), (2, 400, 0.95), (3, 4_000, 0.9)] {
                 let basis = calibration_basis(kind, learnable, records, level);
                 let calibrated = capability_interval_slot(
-                    "preference_learning.choice_model",
+                    "associational.preference_choice_model",
                     &CalibrationBasisWire::from(&basis),
                 )
                 .status

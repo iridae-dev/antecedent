@@ -97,7 +97,7 @@ mod dose_grid {
 
     #[test]
     fn the_compiled_bias_aware_intervals_contain_the_analytic_cubic_truth() {
-        antecedent::evidence_unit!("capability", "estimate.dose_grid_bias_aware");
+        antecedent::evidence_unit!("capability", "design_based.dose_grid_bias_aware");
         // m(d) = d^3 has m''' = 6: the local quadratic's error at d is exactly
         // sum_i l_i (D_i - d)^3, which the worst-case bound M/6 sum_i |l_i| |D_i - d|^3 with
         // M = 6 dominates term by term, so every interval and band contains the truth.
@@ -276,7 +276,7 @@ mod smoothed_dose {
 
     #[test]
     fn the_compiled_smoothed_dose_with_caller_learners_matches_the_multiprecision_reference() {
-        antecedent::evidence_unit!("capability", "transport.smoothed_dose_caller_learners");
+        antecedent::evidence_unit!("capability", "design_based.smoothed_dose_learner_transport");
         let close = |actual: f64, expected: f64, tol: f64, what: &str| {
             assert!(
                 (actual - expected).abs() <= tol * expected.abs().max(1.0),
@@ -445,7 +445,7 @@ mod external_feedback {
 
     #[test]
     fn the_compiled_external_fit_recovers_the_least_squares_gain() {
-        antecedent::evidence_unit!("capability", "cyclic.external_mechanisms");
+        antecedent::evidence_unit!("capability", "cyclic.external_feedback_fit");
         // With x1 hard-clamped in every row the joint likelihood's data term is the Gaussian
         // regression of x0 on tanh(x1), so the maximum-likelihood gain is the closed-form
         // least-squares slope.

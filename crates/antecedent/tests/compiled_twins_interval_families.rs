@@ -104,7 +104,7 @@ mod count_fitted {
 
     #[test]
     fn the_compiled_count_fitted_interval_recovers_the_closed_form_beta_posterior() {
-        antecedent::evidence_unit!("capability", "observation_query.calibrated_probability");
+        antecedent::evidence_unit!("capability", "structural.count_fitted_interval");
         // One fitted node, 39 rows all at level 1: P(Y = 1) ~ Beta(40, 1) under the uniform
         // prior, mean 40/41, quantile p^(1/40).
         let node = CountFittedNodeWire {
@@ -219,7 +219,7 @@ mod cohort_mean {
 
     #[test]
     fn the_compiled_cohort_interval_is_centred_on_the_true_cohort_mean_effect() {
-        antecedent::evidence_unit!("capability", "cohort_decision.interval");
+        antecedent::evidence_unit!("capability", "structural.cohort_mean_interval");
         let (x, t, y) = data(200);
         let native = native_fit(&x, &t, &y);
         let cohort = cohort_x(&x);
@@ -335,7 +335,7 @@ mod adaptive {
 
     #[test]
     fn the_compiled_thompson_interval_is_the_recounted_beta_posterior() {
-        antecedent::evidence_unit!("capability", "adaptive_inference.unsupported_guarantees");
+        antecedent::evidence_unit!("capability", "design_based.adaptive_result_interval");
         let declaration = thompson_trial([0.3, 0.5], 200, &[100, 200], 5);
         // Successes and failures of the second arm over every unit available at the last look.
         let (mut successes, mut failures) = (0_u32, 0_u32);
@@ -546,7 +546,10 @@ mod choice {
 
     #[test]
     fn live_operating_characteristics_match_the_two_look_binomial_paths() {
-        antecedent::evidence_unit!("capability", "choice_inference.operating_characteristics");
+        antecedent::evidence_unit!(
+            "capability",
+            "propagation_chain.choice_operating_characteristics"
+        );
         let law = binary_study(false, 0.05)
             .operating_characteristics(&ChoiceKernel::Fixed { theta: vec![0.5; 2] }, &ctx())
             .expect("two-look law");
@@ -564,7 +567,7 @@ mod choice {
 
     #[test]
     fn live_pooled_study_ranking_matches_the_one_choice_beta_update() {
-        antecedent::evidence_unit!("capability", "choice_inference.pooled_study_ranking");
+        antecedent::evidence_unit!("capability", "propagation_chain.choice_pooled_study_ranking");
         let mut declaration = binary_study(false, 0.01).contract().declaration().clone();
         declaration.respondents[1].counts = vec![0, 1];
         let session = ChoiceInferenceSession::prepare(declaration).expect("split first look");
@@ -578,7 +581,10 @@ mod choice {
 
     #[test]
     fn live_hierarchical_study_has_zero_value_when_new_data_cannot_change_the_action() {
-        antecedent::evidence_unit!("capability", "choice_inference.hierarchical_study_ranking");
+        antecedent::evidence_unit!(
+            "capability",
+            "propagation_chain.choice_hierarchical_study_ranking"
+        );
         let request = ChoiceRequest::Hierarchical {
             look: 1,
             shapes: vec![1.0; 2],
@@ -597,7 +603,7 @@ mod choice {
 
     #[test]
     fn live_pooled_posterior_equals_the_beta_closed_form() {
-        antecedent::evidence_unit!("capability", "choice_inference.pooled_posterior");
+        antecedent::evidence_unit!("capability", "propagation_chain.choice_pooled_posterior");
         let published = binary_study(false, 0.05)
             .analyse(&ChoiceRequest::Posterior { look: 1 }, &ctx())
             .expect("published pooled posterior");
@@ -622,7 +628,7 @@ mod choice {
 
     #[test]
     fn live_pooled_stopping_compares_analytic_loss_to_the_rule() {
-        antecedent::evidence_unit!("capability", "choice_inference.pooled_stopping");
+        antecedent::evidence_unit!("capability", "propagation_chain.choice_pooled_stopping");
         for (threshold, stop) in [(0.01, 0.0), (0.05, 1.0)] {
             let published = binary_study(false, threshold)
                 .analyse(&ChoiceRequest::Stopping { look: 1 }, &ctx())
@@ -638,7 +644,7 @@ mod choice {
 
     #[test]
     fn live_hierarchical_posterior_respects_exact_option_symmetry() {
-        antecedent::evidence_unit!("capability", "choice_inference.hierarchical_posterior");
+        antecedent::evidence_unit!("capability", "propagation_chain.choice_hierarchical_posterior");
         let published = binary_study(true, 0.75)
             .analyse(
                 &ChoiceRequest::Hierarchical {
@@ -664,7 +670,7 @@ mod choice {
 
     #[test]
     fn live_hierarchical_stopping_respects_the_symmetric_loss_bound() {
-        antecedent::evidence_unit!("capability", "choice_inference.hierarchical_stopping");
+        antecedent::evidence_unit!("capability", "propagation_chain.choice_hierarchical_stopping");
         let published = binary_study(true, 0.75)
             .analyse(
                 &ChoiceRequest::HierarchicalStopping {
@@ -703,7 +709,7 @@ mod choice {
 
     #[test]
     fn the_compiled_choice_interval_is_the_beta_marginal_of_the_dirichlet_posterior() {
-        antecedent::evidence_unit!("capability", "choice_inference.interval_candidates");
+        antecedent::evidence_unit!("capability", "design_based.choice_result_interval");
         // Uniform Dirichlet(1, 1, 1) and counts (4, 1, 1): the posterior is Dirichlet(5, 2, 2),
         // whose first share is Beta(5, 4) with mean 5/9.
         let session = session();
@@ -850,7 +856,7 @@ mod temporal {
 
     #[test]
     fn the_compiled_temporal_interval_reports_the_enumerated_marginalized_response() {
-        antecedent::evidence_unit!("capability", "temporal.dependent_interval");
+        antecedent::evidence_unit!("capability", "temporal.temporal_dependent_interval");
         let run = Study::compile_temporal_dependent_interval(request())
             .unwrap()
             .execute(&ctx())
@@ -915,13 +921,13 @@ fn score_choice_point(label: &'static str, product: Option<&'static str>, truth:
 
 #[cfg(all(feature = "measurement-internal", feature = "development"))]
 #[doc = "antecedent-measurement-group 1967 once"]
-#[doc = "antecedent-measurement-assay capability:choice_inference.pooled_posterior point_accuracy cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.pooled_posterior"]
-#[doc = "antecedent-measurement-assay capability:choice_inference.pooled_stopping point_accuracy cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.pooled_stopping"]
-#[doc = "antecedent-measurement-assay capability:choice_inference.hierarchical_posterior point_accuracy cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.hierarchical_posterior"]
-#[doc = "antecedent-measurement-assay capability:choice_inference.hierarchical_stopping point_accuracy cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.hierarchical_stopping"]
-#[doc = "antecedent-measurement-assay capability:choice_inference.operating_characteristics choice_inference.operating_characteristics.product.1 cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.operating_characteristics"]
-#[doc = "antecedent-measurement-assay capability:choice_inference.pooled_study_ranking choice_inference.pooled_study_ranking.product.1 cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.pooled_study_ranking"]
-#[doc = "antecedent-measurement-assay capability:choice_inference.hierarchical_study_ranking choice_inference.hierarchical_study_ranking.product.1 cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.hierarchical_study_ranking"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.choice_pooled_posterior point_accuracy cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.pooled_posterior"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.choice_pooled_stopping point_accuracy cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.pooled_stopping"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.choice_hierarchical_posterior point_accuracy cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.hierarchical_posterior"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.choice_hierarchical_stopping point_accuracy cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.hierarchical_stopping"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.choice_operating_characteristics choice_inference.operating_characteristics.product.1 cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.operating_characteristics"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.choice_pooled_study_ranking choice_inference.pooled_study_ranking.product.1 cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.pooled_study_ranking"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.choice_hierarchical_study_ranking choice_inference.hierarchical_study_ranking.product.1 cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.hierarchical_study_ranking"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn choice_point_table() {
@@ -939,12 +945,12 @@ fn choice_point_table() {
 /// allocated studies; a fixed fixture repeated is not a coverage measurement of any of them.
 #[cfg(all(feature = "measurement-internal", feature = "development"))]
 #[doc = "antecedent-measurement-group 1968 grid"]
-#[doc = "antecedent-measurement-assay capability:choice_inference.interval_candidates ~ cov.choice.not_applicable.bayesian.posterior_quantile.l95.compiled_interval_table.v2_validation_not_applicable.choice_share"]
+#[doc = "antecedent-measurement-assay capability:design_based.choice_result_interval ~ cov.choice.not_applicable.bayesian.posterior_quantile.l95.compiled_interval_table.v2_validation_not_applicable.choice_share"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn compiled_interval_table() {
     use measurement::{CoverageTally, RecordKey, grid_seed, map_replicates, n_sim, stream_seed};
-    const UNIT: &str = "choice_inference.interval_candidates";
+    const UNIT: &str = "design_based.choice_result_interval";
     let mut tally = CoverageTally::for_record(
         RecordKey {
             test: "compiled_interval_table",

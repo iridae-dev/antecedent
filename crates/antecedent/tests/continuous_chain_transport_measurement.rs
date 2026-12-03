@@ -14,7 +14,7 @@ use common::measurement::{
     map_replicates, n_sim, uniform,
 };
 
-const UNIT: &str = "transport.temporal_path_continuous";
+const UNIT: &str = "temporal.continuous_chain_transport";
 const TEST: &str = "continuous_chain_transport_l95";
 const DGP: &str = "randomized_linear_sequential_dag_independent_target";
 const INTERVAL: &str = "paired_stratified_percentile_bootstrap_95";
@@ -56,7 +56,7 @@ fn replicate(seed: u64, n: usize) -> Option<((f64, f64), CalibrationBasis)> {
 }
 
 #[doc = "antecedent-measurement-group 1821 grid whole"]
-#[doc = "antecedent-measurement-assay capability:transport.temporal_path_continuous sequential_edge_dag:scope=422b745cad7e2b34a5b37efe9af3e9c73e20f4a3cc54dea526f46140617f7aad cov.path_specific.randomized_sequential_edge_dag.frequentist.paired_stratified_percentile_bootstrap_95.l95.continuous_chain_transport_l95.v2_validation_none"]
+#[doc = "antecedent-measurement-assay capability:temporal.continuous_chain_transport sequential_edge_dag:scope=422b745cad7e2b34a5b37efe9af3e9c73e20f4a3cc54dea526f46140617f7aad cov.path_specific.randomized_sequential_edge_dag.frequentist.paired_stratified_percentile_bootstrap_95.l95.continuous_chain_transport_l95.v2_validation_none"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn continuous_chain_transport_l95() {
@@ -106,7 +106,7 @@ fn continuous_chain_transport_l95() {
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_continuous_chain_contrast_is_the_structural_edge_effect() {
-    antecedent::evidence_unit!("capability", "transport.temporal_path_continuous");
+    antecedent::evidence_unit!("capability", "temporal.continuous_chain_transport");
     // The same randomized linear sequential DAG as the coverage grid:
     // m1 = b + a + e1, m2 = 2 m1 + 3 a + e2, y = 3 + b + m2 + 4 a + e3. Activating only the
     // X -> M1 edge moves M1 by 1, M2 by 2 and Y by 2, so the structural contrast is 2.

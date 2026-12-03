@@ -68,7 +68,7 @@ fn diagnostic(y: &[f64], compare_intercept: bool, ctx: &ExecutionContext) -> (f6
 }
 
 #[doc = "antecedent-measurement-group 2149 once"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.mechanism_discrepancy mechanism_discrepancy_diagnostic.1 cov.mechanism_discrepancy.not_applicable.frequentist.none.l95.wald_statistics_match_the_closed_forms.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.mechanism_discrepancy_diagnostic mechanism_discrepancy_diagnostic.1 cov.mechanism_discrepancy.not_applicable.frequentist.none.l95.wald_statistics_match_the_closed_forms.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn wald_statistics_match_the_closed_forms() {
@@ -88,7 +88,7 @@ fn wald_statistics_match_the_closed_forms() {
         LEVEL,
     )
     .labelled("hand_value")
-    .measures("capability", "sensitivity.mechanism_discrepancy")
+    .measures("capability", "propagation_chain.mechanism_discrepancy_diagnostic")
     .for_product("mechanism_discrepancy_diagnostic.1");
     tally.bind_validation(
         &Construction {
@@ -105,7 +105,7 @@ fn wald_statistics_match_the_closed_forms() {
             functional: String::new(),
             identification: "point".into(),
             reported_level: LEVEL,
-            unit: Some("capability\tsensitivity.mechanism_discrepancy".into()),
+            unit: Some("capability\tpropagation_chain.mechanism_discrepancy_diagnostic".into()),
         },
         ScopeFacts {
             row_count: got.len() as u64,

@@ -181,7 +181,7 @@ fn run_grid(test: &'static str, confounded: bool) {
                 functional: basis.functional.to_string(),
                 identification: basis.identification.to_string(),
                 reported_level: basis.level,
-                unit: Some("capability\tgraph_imputation.compiled_decision".to_owned()),
+                unit: Some("capability\tgraph_imputation.graph_imputation_transport_decision".to_owned()),
             };
             tally.bind_validation(
                 &construction,
@@ -202,7 +202,7 @@ fn run_grid(test: &'static str, confounded: bool) {
 }
 
 #[doc = "antecedent-measurement-group 1800 grid whole"]
-#[doc = "antecedent-measurement-assay capability:graph_imputation.compiled_decision ~target_average_effect%3Agraph_support%3Dtreatment_root_pre_treatment_covariates%3Agraphs%3D2%3Avariables%3D3%3Adomains%3D101%3Aselected%3D%5B2%5D%3Am%3D2%3Asweeps%3D2%3Adraws%3D100%3Aprior_bits%3D4008000000000000%3Atarget_columns%3D1%3Atarget_bootstrap%3Dindependent_clusters%3Areplicates%3D40 cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_binary_cluster_target_l95.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay capability:graph_imputation.graph_imputation_transport_decision ~target_average_effect%3Agraph_support%3Dtreatment_root_pre_treatment_covariates%3Agraphs%3D2%3Avariables%3D3%3Adomains%3D101%3Aselected%3D%5B2%5D%3Am%3D2%3Asweeps%3D2%3Adraws%3D100%3Aprior_bits%3D4008000000000000%3Atarget_columns%3D1%3Atarget_bootstrap%3Dindependent_clusters%3Areplicates%3D40 cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_binary_cluster_target_l95.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graph_imputation_binary_cluster_target_l95() {
@@ -210,7 +210,7 @@ fn graph_imputation_binary_cluster_target_l95() {
 }
 
 #[doc = "antecedent-measurement-group 1801 grid whole"]
-#[doc = "antecedent-measurement-assay capability:graph_imputation.compiled_decision ~target_average_effect%3Agraph_support%3Dpre_treatment_covariates%3Agraphs%3D4%3Avariables%3D3%3Adomains%3D101%3Aselected%3D%5B2%5D%3Am%3D2%3Asweeps%3D2%3Adraws%3D100%3Aprior_bits%3D4008000000000000%3Atarget_columns%3D1%3Atarget_bootstrap%3Dindependent_clusters%3Areplicates%3D40 cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_confounded_binary_cluster_target_l95.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay capability:graph_imputation.graph_imputation_transport_decision ~target_average_effect%3Agraph_support%3Dpre_treatment_covariates%3Agraphs%3D4%3Avariables%3D3%3Adomains%3D101%3Aselected%3D%5B2%5D%3Am%3D2%3Asweeps%3D2%3Adraws%3D100%3Aprior_bits%3D4008000000000000%3Atarget_columns%3D1%3Atarget_bootstrap%3Dindependent_clusters%3Areplicates%3D40 cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_confounded_binary_cluster_target_l95.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graph_imputation_confounded_binary_cluster_target_l95() {

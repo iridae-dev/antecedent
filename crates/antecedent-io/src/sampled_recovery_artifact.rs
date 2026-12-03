@@ -1,5 +1,5 @@
 //! Independent artifact of sampled observation recovery
-//! (`recovery.sampled_observation`), format version 2. Internal and non-routed: the
+//! (`structural.sampled_observation_recovery`), format version 2. Internal and non-routed: the
 //! interval stored here carries calibration `not_measured`.
 //!
 //! Version 1 of the recovery artifact ([`crate::recovery_artifact`]) is the

@@ -19,8 +19,9 @@ use super::composition_cohort_decision::{
 use super::composition_decision_terminal::{
     DecisionBundleRecomputationReceipt, DecisionBundleRecomputeError,
 };
+use crate::analysis::composition::bundle_unit;
+use crate::planner::lowered::ProgramCell;
 use crate::support::unit::{SupportKey, require_program, require_program_unscoped};
-use crate::support::units_generated::COMPOSITION_BUNDLE;
 use antecedent_core::SemanticDigest;
 
 pub(super) const COMPILE: &str =
@@ -49,7 +50,11 @@ pub fn select_ledger_pooled_result(
     quantity: ScientificQuantity,
     ctx: &ExecutionContext,
 ) -> Result<LedgerPoolSelection, DecisionBundleRecomputeError> {
-    require_program(ctx, &SupportKey::Unit(COMPOSITION_BUNDLE), SELECT)?;
+    require_program(
+        ctx,
+        &SupportKey::Unit(bundle_unit(ProgramCell::LedgerPooledDecisionBundleRecomputation)),
+        SELECT,
+    )?;
     let ledger =
         consume_ledger_for_bundle(ledger_bytes, Some(expected_ledger), ctx).map_err(node_error)?;
     LedgerPoolSelection::select(&ledger, result, quantity).map_err(node_error)
@@ -76,7 +81,10 @@ pub fn ledger_pooled_decision_bytes(
     selection: &LedgerPoolSelection,
     artifact_id: &str,
 ) -> Result<Vec<u8>, DecisionBundleRecomputeError> {
-    require_program_unscoped(&SupportKey::Unit(COMPOSITION_BUNDLE), PRODUCE)?;
+    require_program_unscoped(
+        &SupportKey::Unit(bundle_unit(ProgramCell::LedgerPooledDecisionBundleRecomputation)),
+        PRODUCE,
+    )?;
     let decision = score_selection(contract, selection)?;
     Ok(bound_mean_result_to_bytes(&decision, &selection.identity(), artifact_id)?)
 }

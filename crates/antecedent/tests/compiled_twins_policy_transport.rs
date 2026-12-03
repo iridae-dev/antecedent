@@ -188,7 +188,7 @@ fn the_compiled_policy_matches_evaluate_transported_policy() {
         };
         let direct = evaluate_transported_policy(&request, &ctx()).unwrap();
         let compiled = Study::compile_transported_policy(&request, &ctx()).unwrap();
-        assert_unit(&compiled.plan_view(), "transport.policy_evaluation");
+        assert_unit(&compiled.plan_view(), "structural.transported_policy_evaluation");
         let evaluation = compiled.execute(&ctx()).unwrap();
         bits(evaluation.target_value, direct.target_value);
         bits(evaluation.source_value, direct.source_value);
@@ -224,7 +224,7 @@ fn the_compiled_period_shift_matches_evaluate_temporal_policy() {
     };
     let direct = evaluate_temporal_policy(&request, &ctx()).unwrap();
     let compiled = Study::compile_temporal_policy(&request, &ctx()).unwrap();
-    assert_unit(&compiled.plan_view(), "transport.period_shift_policy");
+    assert_unit(&compiled.plan_view(), "structural.temporal_policy_evaluation");
     let evaluation = compiled.execute(&ctx()).unwrap();
     bits(evaluation.target_value, direct.target_value);
     bits(evaluation.source_value, direct.source_value);
@@ -310,7 +310,7 @@ fn the_compiled_adaptive_trial_matches_transport_adaptive_trial() {
     };
     let direct = transport_adaptive_trial(&request).unwrap();
     let compiled = Study::compile_adaptive_trial(&request, &ctx()).unwrap();
-    assert_unit(&compiled.plan_view(), "transport.adaptive_trial_source");
+    assert_unit(&compiled.plan_view(), "structural.adaptive_trial_transport");
     let estimate = compiled.execute(&ctx()).unwrap();
     bits(estimate.treatment_mean, direct.treatment_mean);
     bits(estimate.control_mean, direct.control_mean);

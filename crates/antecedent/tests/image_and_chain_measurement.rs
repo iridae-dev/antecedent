@@ -79,7 +79,7 @@ fn quantity(variable: &str, units: &str) -> ScientificQuantity {
 }
 
 #[doc = "antecedent-measurement-group 2118 once"]
-#[doc = "antecedent-measurement-assay capability:scientific_bridge.typed_bridges scientific_bridge.typed_bridges.point.1 cov.identified_set_image.not_applicable.frequentist.none.l95.identified_set_matches_the_affine_image.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.identified_set_bridge scientific_bridge.typed_bridges.point.1 cov.identified_set_image.not_applicable.frequentist.none.l95.identified_set_matches_the_affine_image.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn identified_set_matches_the_affine_image() {
@@ -132,7 +132,7 @@ fn identified_set_matches_the_affine_image() {
     let want = [-5.0, 5.0];
     assert!((got[0] - want[0]).abs() < 1e-12 && (got[1] - want[1]).abs() < 1e-12, "{got:?}");
     score(
-        "scientific_bridge.typed_bridges",
+        "propagation_chain.identified_set_bridge",
         "identified_set_matches_the_affine_image",
         "scientific_bridge.typed_bridges.point.1",
         "IdentifiedSetImage",
@@ -193,7 +193,7 @@ fn recovery_plan() -> ChainRecoveryPlan {
 }
 
 #[doc = "antecedent-measurement-group 2119 once"]
-#[doc = "antecedent-measurement-assay capability:recovery.chain_observation chain_observation_recovery.1 cov.chain_observation.not_applicable.frequentist.none.l95.chain_recovery_matches_the_enumerated_joint.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.chain_observation_recovery chain_observation_recovery.1 cov.chain_observation.not_applicable.frequentist.none.l95.chain_recovery_matches_the_enumerated_joint.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn chain_recovery_matches_the_enumerated_joint() {
@@ -212,7 +212,7 @@ fn chain_recovery_matches_the_enumerated_joint() {
     let want = [truth[0][0], truth[0][1], truth[1][0], truth[1][1]];
     assert!(got.iter().zip(want).all(|(a, b)| (a - b).abs() < 1e-12), "{got:?} vs {want:?}");
     score(
-        "recovery.chain_observation",
+        "structural.chain_observation_recovery",
         "chain_recovery_matches_the_enumerated_joint",
         "chain_observation_recovery.1",
         "ChainObservation",

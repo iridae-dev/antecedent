@@ -89,7 +89,7 @@ fn request() -> TransportedCounterfactualRequestWire {
 }
 
 #[doc = "antecedent-measurement-group 2130 once"]
-#[doc = "antecedent-measurement-assay capability:counterfactual.transported_additive transported_additive_counterfactual.1 cov.transported_contrast.not_applicable.frequentist.none.l95.target_contrast_matches_the_edge_formula.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.transported_path_specific transported_additive_counterfactual.1 cov.transported_contrast.not_applicable.frequentist.none.l95.target_contrast_matches_the_edge_formula.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn target_contrast_matches_the_edge_formula() {
@@ -110,7 +110,7 @@ fn target_contrast_matches_the_edge_formula() {
         LEVEL,
     )
     .labelled("hand_value")
-    .measures("capability", "counterfactual.transported_additive")
+    .measures("capability", "structural.transported_path_specific")
     .for_product("transported_additive_counterfactual.1");
     tally.bind_validation(
         &Construction {
@@ -127,7 +127,7 @@ fn target_contrast_matches_the_edge_formula() {
             functional: String::new(),
             identification: "point".into(),
             reported_level: LEVEL,
-            unit: Some("capability\tcounterfactual.transported_additive".into()),
+            unit: Some("capability\tstructural.transported_path_specific".into()),
         },
         ScopeFacts {
             row_count: got.len() as u64,

@@ -171,7 +171,7 @@ fn nested_fisher_candidate_and_measured_scalars_equal_the_compiled_family() {
     assert_bound(
         &compiled.plan_view(),
         "NestedMarkovFisherInterval",
-        "identify.binary_nested_markov_fisher",
+        "structural.nested_markov_fisher_interval",
     );
 
     let direct = NestedFisherArtifact::build(&input, &FitOptions::default(), 0.95, &ctx).unwrap();
@@ -209,7 +209,7 @@ fn nested_posterior_candidate_equals_the_compiled_family() {
         &ctx,
     )
     .unwrap();
-    assert_bound(&compiled.plan_view(), "NestedMarkovPosterior", "identify.binary_nested_markov");
+    assert_bound(&compiled.plan_view(), "NestedMarkovPosterior", "structural.nested_markov_posterior");
     let direct = NestedPosteriorArtifact::build(
         &input,
         &FitOptions::default(),
@@ -393,7 +393,11 @@ fn learned_joint_transport_fit_and_measured_effect_equal_the_compiled_family() {
         &ctx,
     )
     .unwrap();
-    assert_bound(&compiled.plan_view(), "LearnedJointTransport", "transport.learned_joint");
+    assert_bound(
+        &compiled.plan_view(),
+        "LearnedJointTransport",
+        "structural.learned_joint_transport",
+    );
 
     let (direct, direct_fit) = LearnedJointArtifactWire::build(
         &identified(),
@@ -436,7 +440,11 @@ fn joint_bayesian_measured_effect_equals_the_compiled_family() {
         &ctx,
     )
     .unwrap();
-    assert_bound(&compiled.plan_view(), "JointBayesianTransport", "transport.joint_bayesian");
+    assert_bound(
+        &compiled.plan_view(),
+        "JointBayesianTransport",
+        "structural.joint_bayesian_transport",
+    );
     let (direct, direct_fit, direct_measured) = JointBayesianArtifactWire::build_measured(
         &identified(),
         &gaussian_model(),
@@ -553,7 +561,7 @@ fn scenario_covariance_equals_the_compiled_family_under_both_methods() {
         assert_bound(
             &compiled.plan_view(),
             "SharedScenarioCovariance",
-            "transport.shared_scenario_covariance",
+            "structural.shared_scenario_covariance",
         );
         assert_same_covariance(&spec.compute(&ctx).unwrap(), &compiled.covariance(&ctx).unwrap());
         let limits = ScenarioCovarianceConsumeLimits::default();
@@ -675,7 +683,7 @@ fn external_feedback_report_equals_the_compiled_family() {
     assert_bound(
         &compiled.plan_view(),
         "ExternalFeedbackEquilibrium",
-        "cyclic.external_mechanisms",
+        "cyclic.external_feedback_equilibrium",
     );
     let direct = request.execute(resolver, &ctx).unwrap();
     let twin = compiled.evaluate(resolver, &ctx).unwrap();
@@ -821,7 +829,7 @@ fn sampled_counterfactual_transport_estimate_and_interval_equal_the_compiled_fam
     assert_bound(
         &compiled.plan_view(),
         "SampledCounterfactualTransport",
-        "counterfactual.transport_sampled",
+        "structural.sampled_counterfactual_transport",
     );
     let (direct, direct_estimate) =
         sampled_counterfactual_transport_artifact(&derivation, &request, &[], &ctx).unwrap();
@@ -841,7 +849,7 @@ fn sampled_counterfactual_transport_estimate_and_interval_equal_the_compiled_fam
     assert_bound(
         &interval.plan_view(),
         "SampledCounterfactualTransportInterval",
-        "counterfactual.transport_sampled_interval",
+        "structural.sampled_counterfactual_transport_interval",
     );
     let direct = SampledWire::measure(&bytes, &direct.identity(), limits, &ctx).unwrap();
     let twin = interval.measure(&ctx).unwrap();

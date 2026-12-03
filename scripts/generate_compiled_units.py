@@ -2,10 +2,10 @@
 """Generate the unit constants of the compiled routes and the direct Python statuses.
 
 Writes crates/antecedent/src/support/units_generated.rs: one `pub(crate) const` per capability
-unit a compiled route runs under, read from the lowering registry execution dispatches through:
-the `unit "..."` of every `program_families!` row, the `in "..."` of every `route_lowerings!`
-row that names a unit, and the units of the string-carrying routes. `unit_of` reads the same
-rows at run time (`capability_route_units`).
+unit a compiled route runs under, derived from the lowering registry execution dispatches
+through: every `program_families!` row, every `route_lowerings!` row marked `in capability` and
+the string-carrying routes, each under `<RouteFamily name>.<route in snake_case>` (ADR 0032,
+`canonical_unit!`). `unit_of` reads the same rows at run time (`capability_route_units`).
 
 Writes assurance/support/generated/capability_units.toml: every capability unit derived from
 code, the units of the compiled routes above and of the raw native products (`raw_products!`).
@@ -37,35 +37,50 @@ RAW_NATIVE = ROOT / "crates/antecedent/src/support/raw_native.rs"
 PYTHON = ROOT / "python/antecedent/_direct_status.py"
 _STATUS = re.compile(r"^[a-z][A-Za-z0-9_]*$")
 _RESULT = re.compile(r"^python/antecedent/[\w/]+\.py::[A-Z]\w*$")
-_FAMILY_ROW = re.compile(r'^\s*(\w+) => \w+, unit "([^"]*)";', re.M)
-_CELL_ROW = re.compile(r'^\s*(\w+) => \w+ as \w+ in "([^"]+)",', re.M)
+_FAMILY_ROW = re.compile(r"^\s*(\w+) => (\w+);", re.M)
+_CELL_ROW = re.compile(r"^\s*(\w+) => \w+ as (\w+) in capability,", re.M)
 _STRING_ROUTE = re.compile(r'^\s*\("(\w+)", (\w+_UNIT)\),', re.M)
-_UNIT_CONST = re.compile(r'^const (\w+_UNIT): &str = "([^"]+)";', re.M)
+_UNIT_CONST = re.compile(
+    r'^const (\w+_UNIT): &str =\s*canonical_unit!\(RouteFamily::(\w+), "(\w+)"\);', re.M
+)
+_FAMILY_NAME = re.compile(r'^\s*Self::(\w+) => "([a-z_]+)",', re.M)
+PLAN_VIEW = ROOT / "crates/antecedent/src/planner/plan_view.rs"
 
 
 def const_name(unit: str) -> str:
     return re.sub(r"[^A-Za-z0-9]+", "_", unit).strip("_").upper()
 
 
+def canonical_unit(route: str, family: str) -> str:
+    """`canonical_capability_unit` of the lowering registry: `<family>.<route in snake_case>`."""
+    return family + "." + re.sub(r"(?<!^)([A-Z])", r"_\1", route).lower()
+
+
 def route_units(root=ROOT) -> dict[str, str]:
-    """`PlanRoute::as_str` name -> capability unit, from the lowering registry rows."""
+    """`PlanRoute::as_str` name -> capability unit, derived from the lowering registry rows: the
+    route's name and the `RouteFamily` that lowers it (ADR 0032; no row writes a unit)."""
     families = (root / FAMILIES.relative_to(ROOT)).read_text(encoding="utf-8")
     registry = (root / REGISTRY.relative_to(ROOT)).read_text(encoding="utf-8")
-    bound: dict[str, str] = {}
-    for route, unit in _FAMILY_ROW.findall(families):
-        if not unit:
-            sys.exit(f"{FAMILIES.name}: program family {route} names no unit")
-        bound[route] = unit
-    consts = dict(_UNIT_CONST.findall(registry))
-    rows = _CELL_ROW.findall(registry) + [
-        (route, consts[name]) for route, name in _STRING_ROUTE.findall(registry)
-    ]
+    plan_view = (root / PLAN_VIEW.relative_to(ROOT)).read_text(encoding="utf-8")
+    body = plan_view[plan_view.index("impl RouteFamily {"):]
+    names = dict(_FAMILY_NAME.findall(body[: body.index("\n}\n")]))
+    table = families[families.index("macro_rules! program_families"):]
+    rows = _FAMILY_ROW.findall(table)
     if not rows:
-        sys.exit(f"{REGISTRY.name}: no route row names a unit")
-    for route, unit in rows:
+        sys.exit(f"{FAMILIES.name}: no program-family row")
+    consts = {name: (route, kind) for name, kind, route in _UNIT_CONST.findall(registry)}
+    rows += _CELL_ROW.findall(registry)
+    for route, name in _STRING_ROUTE.findall(registry):
+        if consts.get(name, ("", ""))[0] != route:
+            sys.exit(f"{REGISTRY.name}: {name} is not the canonical unit of {route}")
+        rows.append((route, consts[name][1]))
+    bound: dict[str, str] = {}
+    for route, kind in rows:
         if route in bound:
             sys.exit(f"{REGISTRY.name}: {route} is bound twice")
-        bound[route] = unit
+        if kind not in names:
+            sys.exit(f"{route}: RouteFamily::{kind} has no stable name")
+        bound[route] = canonical_unit(route, names[kind])
     return bound
 
 

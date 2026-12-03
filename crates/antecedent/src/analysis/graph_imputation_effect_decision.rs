@@ -58,8 +58,7 @@ use crate::planner::lowered::{
 use crate::planner::statistical::{
     Realization, ResampleUnit, ResamplingMethod, ResamplingPlan, StatisticalProgram,
 };
-use crate::support::capability_calibration;
-use crate::support::units_generated::GRAPH_IMPUTATION_COMPILED_DECISION;
+use crate::support::route_calibration;
 
 const FEATURE: &str = "graph_imputation_effect_decision_v1";
 const MAX_ARTIFACT_BYTES: usize = 80 * 1024 * 1024;
@@ -483,7 +482,7 @@ pub fn consume_graph_imputation_effect_decision(
         producer: point,
         decision,
         lowered_program_identity: lowered.identity(),
-        calibration: capability_calibration(GRAPH_IMPUTATION_COMPILED_DECISION.as_str()),
+        calibration: route_calibration(lowered.route()),
     }))
 }
 
@@ -1874,7 +1873,7 @@ pub fn consume_graph_imputation_world_decision(
         producer: reading,
         decision,
         lowered_program_identity: expected,
-        calibration: capability_calibration(GRAPH_IMPUTATION_COMPILED_DECISION.as_str()),
+        calibration: route_calibration(lowered.route()),
     }))
 }
 

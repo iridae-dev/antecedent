@@ -2372,7 +2372,7 @@ mod tests {
         use antecedent_estimate::cyclic_likelihood::CyclicParameter;
         use antecedent_io::quantity_wire::ScientificQuantityWire;
         use antecedent_model::nonlinear_equilibrium::RegimeRow;
-        crate::evidence_unit!("capability", "cyclic.component_posterior_decisions");
+        crate::evidence_unit!("capability", "propagation_chain.joint_component_posterior_decision");
         let mut components = request();
         components.noise_covariance = vec![0.04, 0.0, 0.0, 0.04];
         components.worlds = vec![
@@ -2668,7 +2668,7 @@ mod tests {
         use antecedent_estimate::cyclic_likelihood::CyclicParameter;
         use antecedent_io::quantity_wire::ScientificQuantityWire;
         use antecedent_model::nonlinear_equilibrium::RegimeRow;
-        crate::evidence_unit!("capability", "cyclic.component_posterior_decisions");
+        crate::evidence_unit!("capability", "propagation_chain.joint_component_posterior_decision");
         let original = request();
         let mut traffic = original.components[1].clone();
         traffic.interface.produces[0].name = "traffic".into();

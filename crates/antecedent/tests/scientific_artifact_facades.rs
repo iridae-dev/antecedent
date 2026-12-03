@@ -54,7 +54,7 @@ mod vector {
     #[test]
     #[ignore = "verification assertion"]
     fn joint_vector_matches_hand_solved_ols() {
-        antecedent::evidence_unit!("capability", "estimate.vector_treatment");
+        antecedent::evidence_unit!("capability", "design_based.vector_treatment_fit");
         let report = VectorTreatment::evaluate_with(&request(), &ExecutionContext::for_tests(0))
             .unwrap()
             .report();
@@ -137,7 +137,7 @@ mod latent {
     #[test]
     #[ignore = "verification assertion"]
     fn latent_effects_match_the_separated_two_class_truth() {
-        antecedent::evidence_unit!("capability", "estimate.latent_class_effects");
+        antecedent::evidence_unit!("capability", "design_based.latent_class_effects");
         let fit =
             LatentClassEffects::fit_with(&request(11, 0), &ExecutionContext::for_tests(0)).unwrap();
         let report = fit.report().meta;
@@ -250,7 +250,7 @@ mod mediation {
     #[test]
     #[ignore = "verification assertion"]
     fn natural_effects_match_the_polynomial_structural_equations() {
-        antecedent::evidence_unit!("capability", "estimate.nonlinear_mediation");
+        antecedent::evidence_unit!("capability", "structural.nonlinear_mediation_estimate");
         let output =
             NonlinearMediation::estimate_with(&request(0), &ExecutionContext::for_tests(0))
                 .unwrap();
@@ -375,7 +375,7 @@ mod temporal {
     #[test]
     #[ignore = "verification assertion"]
     fn paired_counterfactuals_replay_the_same_exogenous_noise() {
-        antecedent::evidence_unit!("capability", "counterfactual.temporal_fixed_population");
+        antecedent::evidence_unit!("capability", "temporal.temporal_fixed_population");
         let output =
             TemporalCounterfactual::evaluate(&request(), &ExecutionContext::for_tests(7)).unwrap();
         let report = output.report();
@@ -405,7 +405,7 @@ mod dose {
     #[test]
     #[ignore = "verification assertion"]
     fn plain_local_quadratic_reproduces_its_known_level() {
-        antecedent::evidence_unit!("capability", "estimate.dose_grid_functional");
+        antecedent::evidence_unit!("capability", "design_based.dose_grid_functional_estimate");
         let dose: Vec<f64> = (0..201).map(|i| f64::from(i) / 50.0).collect();
         let outcome: Vec<f64> = dose.iter().map(|d| 1.0 + 0.5 * d + 0.25 * d * d).collect();
         let grid = vec![0.5, 1.0, 2.0, 3.5];

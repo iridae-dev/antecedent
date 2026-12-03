@@ -68,14 +68,14 @@ fn prepared(model: &MModel) -> antecedent::PreparedObservationRecovery {
     .expect("a recoverable m-graph")
 }
 
-// -- recovery.binary_observation ----------------------------------------------------------------
+// -- design_based.observation_recovery_estimate ----------------------------------------------------------------
 
 #[test]
 fn cross_censoring_recovered_through_the_facade_matches_the_enumerated_truth() {
     // X0 -> X1, X0 -> R1, X1 -> R0: each missingness depends on the other variable.
     let model = MModel::new(2, 0, &[(0, 1)], &[vec![1], vec![0]], 8).expect("a model");
     let result = prepared(&model).estimate(&ctx()).expect("the recovered law is published");
-    antecedent::evidence_unit!("capability", "recovery.binary_observation");
+    antecedent::evidence_unit!("capability", "design_based.observation_recovery_estimate");
     let recovered = result.recovered().law().probabilities();
     let truth = model.truth();
     assert_eq!(recovered.len(), truth.len());
@@ -115,9 +115,9 @@ fn cross_censoring_recovered_through_the_facade_matches_the_enumerated_truth() {
     }
 }
 
-// -- recovery.binary_observation.bayesian -------------------------------------------------------
+// -- design_based.binary_observation_recovery_bayesian -------------------------------------------------------
 
-// -- recovery.chain_observation -----------------------------------------------------------------
+// -- structural.chain_observation_recovery -----------------------------------------------------------------
 
 const IDS: [u32; 6] = [0, 1, 2, 3, 4, 5];
 
@@ -192,7 +192,7 @@ fn assert_chain_truth(law: &ChainRecoveredLaw, truth: &[[f64; 2]; 2], tolerance:
 
 #[test]
 fn the_compiled_chain_recovery_equals_the_enumerated_truth_for_every_chain_shape() {
-    antecedent::evidence_unit!("capability", "recovery.chain_observation");
+    antecedent::evidence_unit!("capability", "structural.chain_observation_recovery");
     for head in 0..2 {
         for dependent in [true, false] {
             let (observed, truth) = chain_scm(head, dependent);
@@ -202,7 +202,7 @@ fn the_compiled_chain_recovery_equals_the_enumerated_truth_for_every_chain_shape
                 &ctx(),
             )
             .expect("the chain recovery compiles");
-            assert_unit(&compiled.plan_view(), "recovery.chain_observation");
+            assert_unit(&compiled.plan_view(), "structural.chain_observation_recovery");
             let recovered = compiled.evaluate(&ctx()).expect("the recovered law is published");
             assert_chain_truth(&recovered, &truth, 1e-12);
             let total: f64 = recovered.cells().iter().flatten().sum();
@@ -211,9 +211,9 @@ fn the_compiled_chain_recovery_equals_the_enumerated_truth_for_every_chain_shape
     }
 }
 
-// -- recovery.chain_observation.bayesian --------------------------------------------------------
+// -- design_based.chain_observation_recovery_bayesian --------------------------------------------------------
 
-// -- recovery.sampled_observation ---------------------------------------------------------------
+// -- structural.sampled_observation_recovery ---------------------------------------------------------------
 
 // Nodes: X0 = 0, X1 = 1, O = 2, R0 = 3, R1 = 4 (proxies 5, 6).
 const EDGES: [(u32, u32); 3] = [(0, 1), (2, 0), (2, 1)];
@@ -367,7 +367,7 @@ fn reference_normal_inverse(p: f64) -> f64 {
 
 #[test]
 fn the_compiled_sampled_bca_interval_matches_the_every_row_delete_one_reference() {
-    antecedent::evidence_unit!("capability", "recovery.sampled_observation");
+    antecedent::evidence_unit!("capability", "structural.sampled_observation_recovery");
     let model = sampled_model();
     let derivation = derive_sampled_recovery(
         &model.graph,
@@ -389,7 +389,7 @@ fn the_compiled_sampled_bca_interval_matches_the_every_row_delete_one_reference(
         &ctx(),
     )
     .expect("the sampled recovery compiles");
-    assert_unit(&compiled.plan_view(), "recovery.sampled_observation");
+    assert_unit(&compiled.plan_view(), "structural.sampled_observation_recovery");
     let result = compiled.estimate(&ctx()).expect("the interval is published");
     let bca = result.receipt.bca.as_ref().expect("a BCa receipt");
     assert_eq!(result.failed_replicates, 0);

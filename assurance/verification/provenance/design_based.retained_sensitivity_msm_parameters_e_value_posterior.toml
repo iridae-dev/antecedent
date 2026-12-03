@@ -1,0 +1,10 @@
+feature_id = "design_based.retained_sensitivity_msm_parameters_e_value_posterior"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = ["E-values of aligned posterior draws of stabilized-weight longitudinal period parameters and residual scales.", "crates/antecedent/src/analysis/sensitivity_range.rs"]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/tests/compiled_msm_posterior_sensitivity.rs"]

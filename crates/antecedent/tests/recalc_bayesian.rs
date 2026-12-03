@@ -47,7 +47,7 @@ fn request() -> BayesianRequest {
 }
 #[test]
 fn checked_gaussian_matches_analytic_posterior_and_retains_issued_rows() {
-    antecedent::evidence_unit!("capability", "recalculation.bayesian");
+    antecedent::evidence_unit!("capability", "propagation_chain.recalculation_bayesian");
     run_on_large_stack(checked_gaussian_matches_analytic_posterior_and_retains_issued_rows_body);
 }
 fn checked_gaussian_matches_analytic_posterior_and_retains_issued_rows_body() {

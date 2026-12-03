@@ -132,7 +132,7 @@ impl Study {
     }
 }
 
-/// The declared-grid quantile effect, published as `estimate.randomized_quantile`.
+/// The declared-grid quantile effect, published as `design_based.randomized_quantile_grid`.
 ///
 /// # Errors
 /// The support refusal of that unit, or any refusal of [`randomized_quantile_effect_on_grid`].

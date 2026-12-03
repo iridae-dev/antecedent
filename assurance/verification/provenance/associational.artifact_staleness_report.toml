@@ -1,0 +1,10 @@
+feature_id = "associational.artifact_staleness_report"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = ["Verifies and retains the admitted baseline while computing an independent comparison under the bound policy and scientific roles.", "Descriptive diagnostic under the declared policy, with unmeasured sampling performance. See docs/guides/staleness.md."]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/tests/staleness_facade.rs::exported_baseline_detects_an_added_column_after_the_producer_is_gone"]

@@ -1234,7 +1234,7 @@ impl EvidenceLedgerSession {
                         format!("{}+study_count_not_measured", basis.estimator).into();
                 }
                 antecedent_io::measured_inference::build_report_for(
-                    Some("evidence_ledger.pooled_interval"),
+                    Some("propagation_chain.evidence_ledger_pooled_interval"),
                     "evidence_ledger_pooled",
                     result.to_hex().as_bytes(),
                     &result.to_hex(),

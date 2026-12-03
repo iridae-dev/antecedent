@@ -163,7 +163,7 @@ fn cost_request(prior_scale: f64) -> BayesianRequest {
 }
 
 #[doc = "antecedent-measurement-group 2005 once"]
-#[doc = "antecedent-measurement-assay capability:composition.flagship_mixed composition.flagship_mixed.product.1 cov.flagship_policy.not_applicable.frequentist.none.l95.flagship_policy_matches_the_fixture.v2_validation_not_applicable.policy"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.flagship_mixed composition.flagship_mixed.product.1 cov.flagship_policy.not_applicable.frequentist.none.l95.flagship_policy_matches_the_fixture.v2_validation_not_applicable.policy"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn flagship_policy_matches_the_fixture() {
@@ -204,7 +204,7 @@ fn flagship_policy_matches_the_fixture() {
     score(
         "flagship_policy_matches_the_fixture",
         "policy",
-        "composition.flagship_mixed",
+        "propagation_chain.flagship_mixed",
         "composition.flagship_mixed.product.1",
         "three_mixed_module_policies",
         "FlagshipPolicy",
@@ -230,7 +230,7 @@ fn flagship_policy_matches_the_fixture() {
 }
 
 #[doc = "antecedent-measurement-group 2006 once"]
-#[doc = "antecedent-measurement-assay capability:composition.flagship_utility_update composition.flagship_utility_update.product.1 cov.flagship_utility.not_applicable.frequentist.none.l95.flagship_utility_matches_the_fixture.v2_validation_not_applicable.utility"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.flagship_utility_update composition.flagship_utility_update.product.1 cov.flagship_utility.not_applicable.frequentist.none.l95.flagship_utility_matches_the_fixture.v2_validation_not_applicable.utility"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn flagship_utility_matches_the_fixture() {
@@ -248,7 +248,7 @@ fn flagship_utility_matches_the_fixture() {
     score(
         "flagship_utility_matches_the_fixture",
         "utility",
-        "composition.flagship_utility_update",
+        "propagation_chain.flagship_utility_update",
         "composition.flagship_utility_update.product.1",
         "benefit_doubled",
         "FlagshipUtility",
@@ -271,7 +271,7 @@ fn flagship_utility_matches_the_fixture() {
 }
 
 #[doc = "antecedent-measurement-group 2007 once"]
-#[doc = "antecedent-measurement-assay capability:composition.flagship_prior_update composition.flagship_prior_update.product.1 cov.flagship_prior.not_applicable.frequentist.none.l95.flagship_prior_matches_the_fixture.v2_validation_not_applicable.prior"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.flagship_prior_update composition.flagship_prior_update.product.1 cov.flagship_prior.not_applicable.frequentist.none.l95.flagship_prior_matches_the_fixture.v2_validation_not_applicable.prior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn flagship_prior_matches_the_fixture() {
@@ -291,7 +291,7 @@ fn flagship_prior_matches_the_fixture() {
     score(
         "flagship_prior_matches_the_fixture",
         "prior",
-        "composition.flagship_prior_update",
+        "propagation_chain.flagship_prior_update",
         "composition.flagship_prior_update.product.1",
         "prior_scale_one_half",
         "FlagshipPrior",
@@ -312,7 +312,7 @@ fn flagship_prior_matches_the_fixture() {
 }
 
 #[doc = "antecedent-measurement-group 2008 once"]
-#[doc = "antecedent-measurement-assay capability:composition.flagship_period_update composition.flagship_period_update.product.1 cov.flagship_period.not_applicable.frequentist.none.l95.flagship_period_matches_the_fixture.v2_validation_not_applicable.period"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.flagship_period_update composition.flagship_period_update.product.1 cov.flagship_period.not_applicable.frequentist.none.l95.flagship_period_matches_the_fixture.v2_validation_not_applicable.period"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn flagship_period_matches_the_fixture() {
@@ -330,7 +330,7 @@ fn flagship_period_matches_the_fixture() {
     score(
         "flagship_period_matches_the_fixture",
         "period",
-        "composition.flagship_period_update",
+        "propagation_chain.flagship_period_update",
         "composition.flagship_period_update.product.1",
         "twelve_treated_eight_control",
         "FlagshipPeriod",

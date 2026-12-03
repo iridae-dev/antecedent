@@ -56,7 +56,7 @@ def names_route(handle, route):
     assert is_identity(handle.program_identity)
     assert view["identity"] == handle.program_identity
     assert handle.unit_support() == {
-        "unit": "joint_response.interval_readings",
+        "unit": "joint_panel." + re.sub(r"(?<!^)(?=[A-Z])", "_", route).lower(),
         "status": "supported",
         "supported": True,
         "missing_evidence": [],
@@ -68,7 +68,7 @@ def test_prepared_panel_and_result_name_the_response_route_and_share_one_identit
     prepared = request(groups, worlds)
     view = prepared.plan_view()
     assert view["route"] == "JointPanelResponse"
-    assert prepared.unit_support()["unit"] == "joint_response.interval_readings"
+    assert prepared.unit_support()["unit"] == "joint_panel.joint_panel_response"
     assert is_identity(prepared.program_identity)
     assert prepared.inspect()["lowered_program_identity"] == prepared.program_identity
     result = prepared.estimate()

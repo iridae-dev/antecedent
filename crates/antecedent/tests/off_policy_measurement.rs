@@ -68,12 +68,12 @@ fn trajectory(id: &str, action: usize, outcome: f64) -> LoggedTrajectory {
 }
 
 #[doc = "antecedent-measurement-group 2035 once"]
-#[doc = "antecedent-measurement-assay capability:sequential_evaluation.policy_evaluation sequential_evaluation.policy_evaluation.off_policy.1 cov.sequential_off_policy.not_applicable.frequentist.none.l95.four_returns_match_the_wald_interval.v2_validation_not_applicable.weighted_returns"]
+#[doc = "antecedent-measurement-assay capability:structural.sequential_policy_evaluation sequential_evaluation.policy_evaluation.off_policy.1 cov.sequential_off_policy.not_applicable.frequentist.none.l95.four_returns_match_the_wald_interval.v2_validation_not_applicable.weighted_returns"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn four_returns_match_the_wald_interval() {
     let test = "four_returns_match_the_wald_interval";
-    let unit = "sequential_evaluation.policy_evaluation";
+    let unit = "structural.sequential_policy_evaluation";
     let mut tally = CoverageTally::for_record(
         RecordKey { test, dgp: "four_logged_returns", interval: "none" },
         LEVEL,

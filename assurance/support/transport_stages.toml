@@ -102,7 +102,7 @@ functional = "target_interventional_distribution"
 observation = "complete_measured_laws"
 guarantee = "complete_in_classical_evidence_scope"
 reference = "https://arxiv.org/abs/1312.7485v1"
-limits = "The compiled program runs the kernel classical sID, the finite evidence-catalog search and binding, or meta-transport unchanged inside its dispatch after the support gate of transport.classical_identification; completeness is that of the kernel (the classical complete source-experimental family), the catalog search is sound and incomplete, and a budget stop is inconclusive."
+limits = "The compiled program runs the kernel classical sID, the finite evidence-catalog search and binding, or meta-transport unchanged inside its dispatch after the support gate of design_based.classical_transport_identification; completeness is that of the kernel (the classical complete source-experimental family), the catalog search is sound and incomplete, and a budget stop is inconclusive."
 
 [[routes]]
 route = "antecedent.analysis.transport_identification.CompiledTransportIdentification.identify"
@@ -112,7 +112,7 @@ functional = "target_interventional_distribution"
 observation = "complete_measured_laws"
 guarantee = "complete_in_classical_evidence_scope"
 reference = "https://arxiv.org/abs/1312.7485v1"
-limits = "The compiled program runs the kernel classical sID, the finite evidence-catalog search and binding, or meta-transport unchanged inside its dispatch after the support gate of transport.classical_identification; completeness is that of the kernel (the classical complete source-experimental family), the catalog search is sound and incomplete, and a budget stop is inconclusive."
+limits = "The compiled program runs the kernel classical sID, the finite evidence-catalog search and binding, or meta-transport unchanged inside its dispatch after the support gate of design_based.classical_transport_identification; completeness is that of the kernel (the classical complete source-experimental family), the catalog search is sound and incomplete, and a budget stop is inconclusive."
 
 [[routes]]
 route = "antecedent.analysis.transport_identification.TransportIdentificationRequest.ZTransport"
@@ -122,7 +122,7 @@ functional = "target_interventional_distribution"
 observation = "complete_measured_laws"
 guarantee = "sound_incomplete"
 reference = "https://ftp.cs.ucla.edu/pub/stat_ser/r408.pdf"
-limits = "The compiled program runs the kernel single-source TRz, its catalog binding and inspection, or the two-source combination unchanged inside its dispatch after the support gate of transport.z_identification; sound and incomplete within 4 controllable variables; a connected factor across two sources is refused, never fabricated."
+limits = "The compiled program runs the kernel single-source TRz, its catalog binding and inspection, or the two-source combination unchanged inside its dispatch after the support gate of design_based.z_transport_identification; sound and incomplete within 4 controllable variables; a connected factor across two sources is refused, never fabricated."
 
 [[routes]]
 route = "antecedent.analysis.transport_identification.TransportIdentificationRequest.ZTransportBinding"
@@ -132,7 +132,7 @@ functional = "target_interventional_distribution"
 observation = "complete_measured_laws"
 guarantee = "sound_incomplete"
 reference = "https://ftp.cs.ucla.edu/pub/stat_ser/r408.pdf"
-limits = "The compiled program runs the kernel single-source TRz, its catalog binding and inspection, or the two-source combination unchanged inside its dispatch after the support gate of transport.z_identification; sound and incomplete within 4 controllable variables; a connected factor across two sources is refused, never fabricated."
+limits = "The compiled program runs the kernel single-source TRz, its catalog binding and inspection, or the two-source combination unchanged inside its dispatch after the support gate of design_based.z_transport_identification; sound and incomplete within 4 controllable variables; a connected factor across two sources is refused, never fabricated."
 
 [[routes]]
 route = "antecedent.analysis.transport_identification.TransportIdentificationRequest.ZTransportInspecting"
@@ -142,7 +142,7 @@ functional = "target_interventional_distribution"
 observation = "complete_measured_laws"
 guarantee = "sound_incomplete"
 reference = "https://ftp.cs.ucla.edu/pub/stat_ser/r408.pdf"
-limits = "The compiled program runs the kernel single-source TRz, its catalog binding and inspection, or the two-source combination unchanged inside its dispatch after the support gate of transport.z_identification; sound and incomplete within 4 controllable variables; a connected factor across two sources is refused, never fabricated."
+limits = "The compiled program runs the kernel single-source TRz, its catalog binding and inspection, or the two-source combination unchanged inside its dispatch after the support gate of design_based.z_transport_identification; sound and incomplete within 4 controllable variables; a connected factor across two sources is refused, never fabricated."
 
 [[routes]]
 route = "antecedent.analysis.transport_identification.TransportIdentificationRequest.TwoSourceZTransport"
@@ -152,7 +152,7 @@ functional = "target_interventional_distribution"
 observation = "complete_measured_laws"
 guarantee = "sound_incomplete"
 reference = "https://ftp.cs.ucla.edu/pub/stat_ser/r408.pdf"
-limits = "The compiled program runs the kernel single-source TRz, its catalog binding and inspection, or the two-source combination unchanged inside its dispatch after the support gate of transport.z_identification; sound and incomplete within 4 controllable variables; a connected factor across two sources is refused, never fabricated."
+limits = "The compiled program runs the kernel single-source TRz, its catalog binding and inspection, or the two-source combination unchanged inside its dispatch after the support gate of design_based.z_transport_identification; sound and incomplete within 4 controllable variables; a connected factor across two sources is refused, never fabricated."
 
 [[routes]]
 route = "antecedent.transport.advanced.identify_classical"
@@ -620,7 +620,7 @@ route = "transport.scenarios.equivalence_class_native"
 notes = "A CPDAG or PAG in place of an explicit scenario list refuses (detail scenarios.equivalence_class_input). The scenario route is a structural envelope over a supplied finite list of fixed graphs, not an equivalence-class solver."
 
 # Learned continuous trial transport (assurance/support/capability_records.toml,
-# transport.learned_continuous_trial). The estimator menu and the point routes
+# design_based.learned_continuous_trial_point). The estimator menu and the point routes
 # are supported; the analytic influence interval passed its six-point coverage grid.
 # The old joint outer bootstrap is not supported after failing coverage.
 [[routes]]
@@ -762,7 +762,7 @@ guarantee = "pointwise_analytic_influence_interval"
 reference = "https://doi.org/10.1002/sim.8426"
 limits = "Python surface of the design-specific analytic interval and v2 artifact; legacy bootstrap requests refuse."
 
-# Two-step temporal transport (assurance/support/capability_records.toml, transport.two_step_temporal).
+# Two-step temporal transport (assurance/support/capability_records.toml, structural.two_step_temporal_estimate).
 # Point routes are supported point-only with executed checked-execution evidence; temporal
 # uncertainty is not supported with its executed refusal test.
 [[routes]]
@@ -943,7 +943,7 @@ notes = "Python surface of the closed temporal interval route; runtime refusal: 
 route = "transport.temporal.uncertainty"
 notes = "Temporal sampling, initial-state uncertainty and new-period refresh are not supported; an interval request refuses (temporal_transport.interval_requested)."
 
-# Mixed-source proof search (assurance/support/capability_records.toml, identify.mixed_source_proof_search).
+# Mixed-source proof search (assurance/support/capability_records.toml, design_based.mixed_source_identification).
 # Point-only; the generic search is sound and incomplete under the frozen rule set mixed_source_proof_rules.v1.
 [[routes]]
 route = "antecedent_identify.decide_mixed_source"
@@ -1096,7 +1096,7 @@ route = "antecedent.transport.advanced.MixedSourceStage.prepare_empirical"
 notes = "Counted laws have no sampling theory on the searched-formula route (no coverage records exist); exact laws only. Runtime refusal: python/tests/test_transport_mixed_source.py::test_counted_laws_are_not_supported_on_the_mixed_source_route."
 
 # Multi-source limited-experiment transport (assurance/support/capability_records.toml,
-# transport.multi_source_limited_experiment). Point routes are supported point-only;
+# design_based.mz_transport_identification). Point routes are supported point-only;
 # the joint-bootstrap interval route is not supported until its two coverage records
 # (multi_source_mz_independent_studies, multi_source_mz_shared_units) are measured.
 [[routes]]
@@ -1357,7 +1357,7 @@ route = "antecedent.cross_world.query_outside_contract"
 notes = "A query shape outside the two-world contract (another number of worlds, a mixed-outcome contrast, a baseline that reads another world) refuses with detail cross_world.query_outside_contract. Not a nonidentification claim: nothing is decided about the shape."
 
 # ADMG conditional transport (assurance/support/capability_records.toml,
-# transport.admg_conditional). Point routes are supported point_only / none
+# design_based.admg_conditional_transport_identification and structural.admg_conditional_transport). Point routes are supported point_only / none
 # (sound_incomplete: no completeness theorem is used; an obstruction is proven only
 # by an exactly verified two-model witness); counted laws are not supported as
 # not_supported.
@@ -1527,7 +1527,7 @@ limits = "Python surface of antecedent.consume_admg_conditional_obstruction_arti
 route = "antecedent.transport.advanced.AdmgConditionalTransportStage.prepare_empirical"
 notes = "Counted laws have no sampling theory on the conditional route (no coverage record); exact laws and points only. Runtime refusal: python/tests/test_transport_admg_conditional.py::test_counted_laws_are_not_supported_on_the_conditional_route (detail admg_transport.counted_laws_unsupported)."
 
-# Study planning over the multi-source and mixed-source catalogs (assurance/support/capability_records.toml, design.study_planning).
+# Study planning over the multi-source and mixed-source catalogs (assurance/support/capability_records.toml, planning.study_addition_planning).
 
 [[routes]]
 route = "antecedent_identify.plan_study_additions"
@@ -1610,7 +1610,7 @@ reference = "https://proceedings.mlr.press/v162/akbari22a.html"
 limits = "At most 16 candidates, 8 regimes each, subsets of at most 3; one SearchBudget of at most 200000 operations, depth 24 (16 on Mixed) and 512 MiB across the base decision and every subset decision; a decision above its route's public cap is inconclusive. none_certified is never an impossibility claim; minimality only when every strictly cheaper subset was decided."
 
 # Exact binary observation recovery (assurance/support/capability_records.toml,
-# recovery.binary_observation). Graph-supported recovery, not MAR/IPCW; point-only.
+# design_based.observation_recovery_identification and design_based.observation_recovery_estimate). Graph-supported recovery, not MAR/IPCW; point-only.
 [[routes]]
 route = "antecedent_identify.decide_observation_recovery"
 graph = "binary_dag_m_graph_with_response_indicators_and_proxies"
@@ -1751,7 +1751,7 @@ route = "antecedent.transport.advanced.ObservationRecoveryStage.prepare_empirica
 notes = "Counted laws have no sampling theory on the recovery route; exact laws only. Runtime refusal: python/tests/test_observation_recovery.py::test_counted_laws_are_not_supported_on_the_recovery_route."
 
 # Smoothed dose-response transport grid (assurance/support/capability_records.toml,
-# transport.smoothed_dose_response). Point routes supported point-only; the pointwise
+# design_based.smoothed_dose_response). Point routes supported point-only; the pointwise
 # joint outer bootstrap interval is not supported until its two coverage records are measured.
 [[routes]]
 route = "antecedent_estimate.smoothed_dose_estimator_menu"
@@ -1900,9 +1900,9 @@ notes = "Python surface of the interval route: the pointwise joint outer bootstr
 route = "antecedent.transport.smoothed_dose.uncertainty_joint_outer_bootstrap"
 notes = "The pointwise joint outer bootstrap interval is annotated by calibration, never withheld by it. Coverage is measured in crates/antecedent/tests/smoothed_dose_measurement.rs; the estimator is antecedent_estimate::smoothed_dose_interval_internal."
 
-# Joint mechanism deviations (record sensitivity.joint_mechanism: the exact
+# Joint mechanism deviations (record structural.z_transport_mechanism_sensitivity and structural.joint_z_transport_mechanism_sensitivity: the exact
 # assumption range only). The separate, promoted interval routes belong to record
-# sensitivity.joint_uncertainty; their coverage measurements are historical and do
+# structural.joint_z_transport_sensitivity_interval; their coverage measurements are historical and do
 # not attest the current branch. The version-3 range artifact still withholds endpoints.
 
 [[routes]]
@@ -2079,7 +2079,7 @@ route = "antecedent.counterfactual_id.not_identified_by_id_star"
 notes = "A conflicting-subscript district or an ID hedge on a district term, with no binary consistency complement answering, refuses route_not_supported with a checkable obstruction (details counterfactual_id.conflicting_subscripts, counterfactual_id.counterfactual_hedge): not identified by ID*, NOT a proof of non-identifiability."
 
 # Matched case-control conditional odds ratio (assurance/support/capability_records.toml,
-# estimate.matched_case_control_odds_ratio). Conditional odds ratio with an optional Wald interval; risk-scale estimands are not supported.
+# design_based.matched_case_control). Conditional odds ratio with an optional Wald interval; risk-scale estimands are not supported.
 
 [[routes]]
 route = "antecedent_estimate.conditional_odds_ratio"
@@ -2124,7 +2124,7 @@ notes = "Risk-scale estimands are refused at the Python surface."
 route = "antecedent.matched.interval"
 notes = "Python surface of the optional Wald interval: level in (0, 1) reports (lower, upper) with its level and a not_measured calibration annotation; no level reports no interval (python/tests/test_matched_case_control.py::test_an_interval_is_reported_with_its_calibration_status)."
 
-# Finite-action inverse-outcome query (assurance/support/capability_records.toml, decision.finite_action_inverse). Point-only enumeration over a supported forward mean curve.
+# Finite-action inverse-outcome query (assurance/support/capability_records.toml, propagation_chain.finite_action_inverse). Point-only enumeration over a supported forward mean curve.
 
 [[routes]]
 route = "antecedent.classify_inverse_outcome"
@@ -2169,7 +2169,7 @@ notes = "Observational scenarios P(X | Y) are not interventions."
 route = "antecedent.inverse.unsupported_forward"
 notes = "A compatibility-only forward result cannot support the inverse causal claim."
 
-# ---- estimate.penalized_propensity_aipw ----------------------------------------------------
+# ---- design_based.penalized_propensity_aipw ----------------------------------------------------
 
 [[routes]]
 route = "antecedent_estimate.AipwAte.penalized_cross_fit"
@@ -2255,7 +2255,7 @@ notes = "A lasso declared with a trimming policy or another population through t
 route = "antecedent_estimate.PropensityNuisance.ml_fallback"
 notes = "The ML fallback destination has no cross-fitted support or uncertainty support; a failed GLM fit is refused with the failure recorded."
 
-# ---- estimate.clustered_dml_aipw ------------------------------------------------------------
+# ---- design_based.clustered_dml_aipw ------------------------------------------------------------
 
 [[routes]]
 route = "antecedent_estimate.AipwAte.cluster_dml_cross_fit"
@@ -2358,7 +2358,7 @@ route = "antecedent.estimators.DML.cluster_option"
 notes = "A cluster option in estimator_config for dml, dr.learner or causal.forest raises a typed error with the route_not_supported reason code."
 
 # Descriptive raw-versus-adjusted comparison, reporting-scale transform and tier diagnostics
-# (assurance/support/capability_records.toml: estimate.descriptive_comparison, estimate.tier_diagnostics). Point-only; intervals are not supported.
+# (assurance/support/capability_records.toml: design_based.descriptive_comparison, static_effect.tier_diagnostics_reading). Point-only; intervals are not supported.
 
 [[routes]]
 route = "antecedent_estimate.raw_contrast"
@@ -2464,7 +2464,7 @@ notes = "No E-value interval: the converted effect-interval endpoint is an appro
 route = "antecedent.tier_diagnostics.non_tiered_result"
 notes = "A result that is not a single-treatment tiered average-effect result is refused."
 
-# Factorized joint cells and derived treatments (assurance/support/capability_records.toml, estimate.factorized_joint_cells). Point-only; intervals and covariance are not supported; a declared learner nuisance runs point-only.
+# Factorized joint cells and derived treatments (assurance/support/capability_records.toml, design_based.factorized_joint_cells). Point-only; intervals and covariance are not supported; a declared learner nuisance runs point-only.
 
 [[routes]]
 route = "antecedent_estimate.fit_factorized_joint_cells"
@@ -2536,7 +2536,7 @@ notes = "An interval request is refused at the Python surface."
 route = "antecedent.derived.ml_interval"
 notes = "An interval over a learner-supplied joint-cell family is refused at the Python surface; so is a machine-learning name that is not a declared learner."
 
-# ---- estimate.batch_retarget_covariance -------------------------------------------
+# ---- design_based.batch_retarget_covariance -------------------------------------------
 # Points, joint plug-in score covariance and named contrasts of retargeted claims over one
 # row snapshot (assurance/support/capability_records.toml). The 95% iid complete-family max-t band is covered by a coverage record.
 
@@ -2597,7 +2597,7 @@ notes = "Claims over score tables built on different complete-case rows have no 
 route = "antecedent.PreparedBatch.scores_unavailable"
 notes = "A plan with no score table (prepared or after an estimate) fails its members; prepare-time rows are never substituted for an estimate's rows."
 
-# ---- estimate.weighted_target_effect ---------------------------------------------------------
+# ---- design_based.weighted_target_effect ---------------------------------------------------------
 # The effect for a target population declared as row weights or a kernel over a covariate
 # distance, with overlap diagnostics and a refusal when the rows do not cover it
 # (assurance/support/capability_records.toml).
@@ -2651,7 +2651,7 @@ limits = "A randomized binary trial contrast under a Dahabreh-compatible certifi
 route = "antecedent.analyze.weighted_target_overlap"
 notes = "A weighted target with no support, a Kish effective sample size below 20 rows or the declared fraction of the rows, or a failing per-arm weighted overlap gate is refused with a next attempt and no interval."
 
-# ---- estimate.dml_score_covariance -----------------------------------------------------------
+# ---- design_based.dml_score_covariance -----------------------------------------------------------
 # Cross-fitted AIPW score tables of the DML, DR-Learner and CausalForest average effect, retargeted
 # through the E3 family (assurance/support/capability_records.toml). Point-only; no interval.
 
@@ -2690,7 +2690,7 @@ notes = "The partially linear (Robinson) score has no per-arm score; a retarget 
 route = "antecedent_estimate.DmlAte.trimmed_scores"
 notes = "Trimming redefines the estimand to the retained rows, so a trimmed fit keeps no score table and a retarget fails its members with score_table_unavailable."
 
-# Rank-drop estimation (assurance/support/capability_records.toml, estimate.preflight_rank_drop). Point-only; no interval is returned or requestable.
+# Rank-drop estimation (assurance/support/capability_records.toml, static_effect.rank_drop_estimate). Point-only; no interval is returned or requestable.
 
 [[routes]]
 route = "antecedent.estimate_with_rank_drop"
@@ -2767,7 +2767,7 @@ limits = "Named target_effect95 only; original four Gaussian designs, source n15
 notes = "Normal measured producer and independent retained-identity consumer resolve actual method-specific evidence. Historical source candidate bytes/reports remain not_measured; caller metadata or serialized calibrated flags cannot grant authority."
 
 execution_contract = "source_bound_replay"
-capability_record = "transport.joint_bayesian"
+capability_record = "structural.joint_bayesian_transport"
 [[routes]]
 route = "antecedent.transport.binary_nested_markov"
 graph = "selected_binary_Verma_ADMG"
@@ -2778,7 +2778,7 @@ limits = "Named mean0/mean1/contrast95 only; full11D native nested-Markov poster
 notes = "Normal measured producer and independent retained-identity consumer resolve actual method-specific evidence. Historical source candidate bytes/reports remain not_measured; caller metadata or serialized calibrated flags cannot grant authority."
 
 execution_contract = "source_bound_replay"
-capability_record = "identify.binary_nested_markov"
+capability_record = "structural.nested_markov_posterior"
 [[routes]]
 route = "antecedent.transport.temporal_dependent_interval"
 graph = "selected_two_step_binary_temporal_ADMG"
@@ -2789,7 +2789,7 @@ limits = "Studentized response95 only; n200..800 complete16-cell balanced binary
 notes = "Normal measured producer and independent retained-identity consumer resolve actual method-specific evidence. Historical source candidate bytes/reports remain not_measured; caller metadata or serialized calibrated flags cannot grant authority."
 
 execution_contract = "source_bound_replay"
-capability_record = "temporal.dependent_interval"
+capability_record = "temporal.temporal_dependent_interval"
 [[routes]]
 route = "antecedent.temporal.initial_state"
 graph = "explicit_two_slice_unrolled_selection_admg_horizon_2_with_one_finite_observed_pre_action_state"
@@ -2819,7 +2819,7 @@ notes = "Two-step fixed-population counterfactual with one shared abduced histor
 
 [[routes]]
 route = "antecedent.cross_world.transported_path_specific"
-notes = "Transported path-specific counterfactual in the temporal, continuous and non-finite scope is not supported: the joint cross-world transport theorem is not derived and the prerequisite gates (transport support, fixed-population cross-world support, cross-population assumptions) are not met. The route evaluates nothing and reports the exact missing gates (route_frozen, offending = first missing gate), factor_missing only when all gates pass; its refusal remedy names antecedent.transport.advanced.identify_counterfactual, the supported route for the finite discrete, static, acyclic semi-Markovian scope (counterfactual.transport_general), and never delegates to it. Evidence: python/tests/test_temporal_counterfactual.py::test_transported_route_is_not_supported_with_every_missing_gate."
+notes = "Transported path-specific counterfactual in the temporal, continuous and non-finite scope is not supported: the joint cross-world transport theorem is not derived and the prerequisite gates (transport support, fixed-population cross-world support, cross-population assumptions) are not met. The route evaluates nothing and reports the exact missing gates (route_frozen, offending = first missing gate), factor_missing only when all gates pass; its refusal remedy names antecedent.transport.advanced.identify_counterfactual, the supported route for the finite discrete, static, acyclic semi-Markovian scope (design_based.counterfactual_transport_identification and design_based.counterfactual_transport_evaluation), and never delegates to it. Evidence: python/tests/test_temporal_counterfactual.py::test_transported_route_is_not_supported_with_every_missing_gate."
 
 [[routes]]
 route = "antecedent.transport.sampled_observation_recovery"
@@ -2831,7 +2831,7 @@ limits = "BCa recovered_effect95 only; n500..2000,2000 whole-row resamples, full
 notes = "Normal measured producer and independent retained-identity consumer resolve actual method-specific evidence. Historical source candidate bytes/reports remain not_measured; caller metadata or serialized calibrated flags cannot grant authority."
 
 execution_contract = "source_bound_replay"
-capability_record = "recovery.sampled_observation"
+capability_record = "structural.measured_sampled_observation_recovery"
 [[routes]]
 route = "antecedent.joint_distribution.DistributionIdentity"
 graph = "previously_identified_claim_graph_and_proof_checked_outside_this_cell"
@@ -3494,7 +3494,7 @@ limits = "Named target_effect95 only; original four Gaussian designs with degree
 notes = "Normal measured producer and independent retained-identity consumer resolve actual method-specific evidence. Historical source candidate bytes/reports remain not_measured; caller metadata or serialized calibrated flags cannot grant authority."
 
 execution_contract = "source_bound_replay"
-capability_record = "transport.learned_joint"
+capability_record = "structural.learned_joint_transport"
 [[routes]]
 route = "antecedent.recalc_capabilities.capability_matrix"
 graph = "no_identification_semantic_inventory"
@@ -3571,7 +3571,7 @@ limits = "Named mean0/mean1/contrast95 only; n1000..4000 selected interior eleve
 notes = "Normal measured producer and independent retained-identity consumer resolve actual method-specific evidence. Historical source candidate bytes/reports remain not_measured; caller metadata or serialized calibrated flags cannot grant authority."
 
 execution_contract = "source_bound_replay"
-capability_record = "identify.binary_nested_markov_fisher"
+capability_record = "structural.nested_markov_fisher_interval"
 [[routes]]
 route = "antecedent.recalc_static.StaticResponseSession.execute"
 graph = "Finite identified ADMG response grids and bounded multi-source transport with exact discrete source laws."
@@ -3618,7 +3618,7 @@ limits = "Historical generic request bytes/digests and their omitted-bias flags 
 notes = "Zero smoothing bias is derived only under the declared exact quadratic mean model. Under that premise the pointwise 95% HC0 normal intervals of the level, the derivative and the contrast have measured coverage records from 250 to 1,000 randomized independent rows at fixed bandwidth 0.6; any other mean function, level or dependence is outside them. No simultaneous band."
 
 [[routes]]
-feature = "recalculation.bayesian"
+feature = "propagation_chain.recalculation_bayesian"
 route = "antecedent.recalc_bayesian.BayesianSession.execute"
 graph = "Observed fixed DAG with the original Gaussian linear or declared quadratic-basis causal ATE engine; bounded coefficient prior, known residual variance or NIG as supported by the original engine."
 evidence = "Independent finite SCM or closed-form algebra; executing counters; source/configuration mutations; artifact replay; full reruns."
@@ -3627,7 +3627,7 @@ guarantee = "checked_bayesian_retention_actual_work_no_new_inference_guarantee"
 limits = "Receipt-only resume supplies no live state; explicit supplied raw requests recompute. Unsupported graph, model, provider, support and uncertainty operations refuse."
 
 [[routes]]
-feature = "recalculation.temporal"
+feature = "propagation_chain.recalculation_temporal"
 route = "antecedent.recalc_temporal.TemporalSession.execute"
 graph = "Observed five-variable binary longitudinal DAG S0,A1,L2,A2,Y; selection confined to unconfounded root S0, invariant remaining mechanisms, two actual intervention periods."
 evidence = "Independent finite SCM or closed-form algebra; executing counters; source/configuration mutations; artifact replay; full reruns."
@@ -3653,7 +3653,7 @@ guarantee = "generic_distribution_labels_never_mint_native_execution_authority"
 limits = "Existing posterior artifacts retain their meaning; this record supports only the point-only consumption of aligned joint draws and grants no identification or coverage claim. Python and direct PyO3 generic constructors now refuse caller-declared native trust before copying draws. Historical loaded native-labelled artifacts retain their old metadata but confer no native execution authority at composition."
 
 [[routes]]
-id = "composition.rollout_state"
+id = "propagation_chain.rollout_state_consumption"
 route = "antecedent.design.DesignDecision.export_rollout"
 graph = "No new identification claim; the independently supplied state law retains its own scientific scope."
 evidence = "Original finite unweighted aligned DistributionArtifact and original DesignRankingArtifact with exactly matching ordered state prior and terminal DecisionWire."
@@ -3662,7 +3662,7 @@ guarantee = "actual_finite_source_prior_terminal_ranking_binding_preserves_sourc
 limits = "Historical bundles and original source/ranking artifacts retain their meaning; a rollout adds explicit scientific state/prior/terminal binding, not a closure or native execution authority. Consumption is bounded synchronous finite replay without an incremental cancellation hook; the registry requires the cancellation allocation flag, which is not a callback preemption promise."
 
 [[routes]]
-id = "composition.rollout_state"
+id = "propagation_chain.rollout_state_consumption"
 route = "antecedent.design.consume_rollout"
 graph = "No new identification claim; the independently supplied state law retains its own scientific scope."
 evidence = "Original finite unweighted aligned DistributionArtifact and original DesignRankingArtifact with exactly matching ordered state prior and terminal DecisionWire."
@@ -3671,7 +3671,7 @@ guarantee = "actual_finite_source_prior_terminal_ranking_binding_preserves_sourc
 limits = "Historical bundles and original source/ranking artifacts retain their meaning; a rollout adds explicit scientific state/prior/terminal binding, not a closure or native execution authority. Consumption is bounded synchronous finite replay without an incremental cancellation hook; the registry requires the cancellation allocation flag, which is not a callback preemption promise."
 
 [[routes]]
-id = "composition.boundary"
+id = "propagation_chain.supported_input_decision"
 route = "antecedent.composition.DecisionInput.from_native_claim"
 graph = "Only an independently identified fixed-graph or declared structural-scenario contract; this composition cell does not identify a graph."
 evidence = "A four-draw aligned joint law over two actions and a mean grid over do(a=0) and do(a=1), hand-set support labels, native execution records and exact-request verification receipts, and hand-declared evidence relations."
@@ -3716,7 +3716,7 @@ guarantee = "original_constancy_evidence_real_downstream_advisory_consumers_no_i
 limits = "Original artifact consumption and estimators retain their behavior; downstream results preserve original source limitations. Finite bounded synchronous arithmetic supplies no hard cancellation preemption claim."
 
 [[routes]]
-id = "design.proposal_arrival"
+id = "design_based.proposal_arrival"
 route = "antecedent.proposals.ProposalBundle.estimate_arrival"
 graph = "Original failed classical catalog transport or checked missing-evidence z-transport selection ADMG; no new graph identifier or arbitrary analysis callback."
 evidence = "One Available independent unweighted joint delivered regime, complete empirical cell-count tables for disjoint intervention worlds, required original base providers and original consumed repair/ranking artifacts."
@@ -3725,7 +3725,7 @@ guarantee = "original_checked_transport_program_executes_actual_count_laws_and_r
 limits = "Actual finite arrival is an additive execute-and-replay coordinate; the existing structural arrival never becomes an estimator. Count tables explicitly declare disjoint independent study arms; unrepresented sampling designs refuse. Synchronous original proof/evaluator work observes cancellation and original context/evaluation limits."
 
 [[routes]]
-id = "design.proposal_arrival"
+id = "design_based.proposal_arrival"
 route = "antecedent.proposal_arrival.consume_arrival"
 graph = "Original failed classical catalog transport or checked missing-evidence z-transport selection ADMG; no new graph identifier or arbitrary analysis callback."
 evidence = "One Available independent unweighted joint delivered regime, complete empirical cell-count tables for disjoint intervention worlds, required original base providers and original consumed repair/ranking artifacts."
@@ -3734,7 +3734,7 @@ guarantee = "original_checked_transport_program_executes_actual_count_laws_and_r
 limits = "Actual finite arrival is an additive execute-and-replay coordinate; the existing structural arrival never becomes an estimator. Count tables explicitly declare disjoint independent study arms; unrepresented sampling designs refuse. Synchronous original proof/evaluator work observes cancellation and original context/evaluation limits."
 
 [[routes]]
-id = "recalculation.composite"
+id = "propagation_chain.recalculation_composite"
 route = "antecedent.recalc_composite.CompositeSession.execute"
 graph = "Selected finite front-door ADMG T\u2192M\u2192Y with T\u2194Y, original ordinary ID and empirical whole finite factors."
 evidence = "Independent finite SCM: P(M=1|T)=.2,.5,.8 and Y=2+4M, original native means2.8,4,5.2; actual provider-entry counters, shared independently consumed receipts, full reruns and fresh-process explicit scientific execution."
@@ -3743,7 +3743,7 @@ guarantee = "actual_native_two_provider_shared_selective_mean_execution_and_scie
 limits = "Historical receipt resume restores no native/provider state. Fresh scientific replay requires explicit raw native requests and actual compatible providers. Mean-only workflow requires affine utility without probability constraints; separate existing joint-law/ranking routes retain their own gates."
 
 [[routes]]
-id = "composition.source_evidence"
+id = "propagation_chain.source_evidence_resolution"
 route = "antecedent.program_claims.NativeClaim.source_evidence"
 graph = "Original native response graph and checked identification are preserved; no new identification evidence."
 evidence = "Actual original bound external response artifacts, checked response artifacts and actual native producer handles; analytical linear SCM means3/5 with source diagnostics and original native consumers."
@@ -3752,7 +3752,7 @@ guarantee = "original_scoped_diagnostics_and_actual_native_operation_resolution_
 limits = "Original external format retains exact request/provider/quantities/values, point-status and lineage but no numerical diagnostic arrays; evidence reports that absence explicitly. Native historical missing diagnostic scopes are explicitly global. Original acceptance and unresolved checked_response_grid_operation remain visible even after separate actual execution resolution. Live evidence is lazy and immutable source bytes/body/coordinates are Arc-shared; explicit portable export refuses resource limits."
 
 [[routes]]
-id = "composition.source_evidence"
+id = "propagation_chain.source_evidence_resolution"
 route = "antecedent.source_evidence.SourceEvidence.project"
 graph = "Original native response graph and checked identification are preserved; no new identification evidence."
 evidence = "Actual original bound external response artifacts, checked response artifacts and actual native producer handles; analytical linear SCM means3/5 with source diagnostics and original native consumers."
@@ -3761,7 +3761,7 @@ guarantee = "original_scoped_diagnostics_and_actual_native_operation_resolution_
 limits = "Original external format retains exact request/provider/quantities/values, point-status and lineage but no numerical diagnostic arrays; evidence reports that absence explicitly. Native historical missing diagnostic scopes are explicitly global. Original acceptance and unresolved checked_response_grid_operation remain visible even after separate actual execution resolution. Live evidence is lazy and immutable source bytes/body/coordinates are Arc-shared; explicit portable export refuses resource limits."
 
 [[routes]]
-id = "composition.source_evidence"
+id = "propagation_chain.source_evidence_resolution"
 route = "antecedent.source_evidence.SourceEvidence.consume"
 graph = "Original native response graph and checked identification are preserved; no new identification evidence."
 evidence = "Actual original bound external response artifacts, checked response artifacts and actual native producer handles; analytical linear SCM means3/5 with source diagnostics and original native consumers."
@@ -3770,7 +3770,7 @@ guarantee = "original_scoped_diagnostics_and_actual_native_operation_resolution_
 limits = "Original external format retains exact request/provider/quantities/values, point-status and lineage but no numerical diagnostic arrays; evidence reports that absence explicitly. Native historical missing diagnostic scopes are explicitly global. Original acceptance and unresolved checked_response_grid_operation remain visible even after separate actual execution resolution. Live evidence is lazy and immutable source bytes/body/coordinates are Arc-shared; explicit portable export refuses resource limits."
 
 [[routes]]
-id = "composition.source_evidence"
+id = "propagation_chain.source_evidence_resolution"
 route = "antecedent.source_evidence.SourceEvidence.resolve_with"
 graph = "Original native response graph and checked identification are preserved; no new identification evidence."
 evidence = "Actual original bound external response artifacts, checked response artifacts and actual native producer handles; analytical linear SCM means3/5 with source diagnostics and original native consumers."
@@ -3842,7 +3842,7 @@ guarantee = "original_source_ancestry_and_complete_scientific_request_replay_wit
 limits = "Scoped additive APIs only. Source proof materialization remains explicit and lazy so valid original producer outputs do not depend on portable envelope size. Imported native evidence remains unresolved until matching actual source execution. Other ranking source-digest leaves remain explicitly unresolved."
 
 [[routes]]
-id = "composition.rollout_state"
+id = "propagation_chain.rollout_state_consumption"
 route = "antecedent.design.RolloutResult.ranking"
 graph = "No new identification claim; the independently supplied state law retains its own scientific scope."
 evidence = "Original finite unweighted aligned DistributionArtifact and original DesignRankingArtifact with exactly matching ordered state prior and terminal DecisionWire."
@@ -3860,7 +3860,7 @@ guarantee = "original_source_ancestry_and_complete_scientific_request_replay_wit
 limits = "Scoped additive APIs only. Source proof materialization remains explicit and lazy so valid original producer outputs do not depend on portable envelope size. Imported native evidence remains unresolved until matching actual source execution. Other ranking source-digest leaves remain explicitly unresolved."
 
 [[routes]]
-id = "design.conditional_study_ranking"
+id = "planning.conditional_study_ranking"
 route = "antecedent.recalc_composite.CompositeSession.rank_studies"
 graph = "Selected finite front-door ADMG T\u2192M\u2192Y with T\u2194Y, original ordinary ID and empirical whole finite factors."
 evidence = "Finite front-door SCM native means2.8/4/5.2 and two actually selected foreign actions. Original utilities2.8/2.5/1 selectwait; E1+8 selects treat; E2+8 selectsextend; nativeY-8 selectstreat. Declared sufficient costs10/20 precede insufficientcost0."
@@ -3869,7 +3869,7 @@ guarantee = "source_bound_conditional_point_structural_ranking_and_actual_fresh_
 limits = "Current opaque executed combined state is required to consume; fresh raw native execution and supplied callbacks must run explicitly. Historical receipt work may differ from fresh measured work without granting authority."
 
 [[routes]]
-id = "design.conditional_study_ranking"
+id = "planning.conditional_study_ranking"
 route = "antecedent.recalc_composite.ConditionalStudyRanking.consume"
 graph = "Selected finite front-door ADMG T\u2192M\u2192Y with T\u2194Y, original ordinary ID and empirical whole finite factors."
 evidence = "Finite front-door SCM native means2.8/4/5.2 and two actually selected foreign actions. Original utilities2.8/2.5/1 selectwait; E1+8 selects treat; E2+8 selectsextend; nativeY-8 selectstreat. Declared sufficient costs10/20 precede insufficientcost0."
@@ -3878,7 +3878,7 @@ guarantee = "source_bound_conditional_point_structural_ranking_and_actual_fresh_
 limits = "Current opaque executed combined state is required to consume; fresh raw native execution and supplied callbacks must run explicitly. Historical receipt work may differ from fresh measured work without granting authority."
 
 [[routes]]
-id = "composition.source_evidence"
+id = "propagation_chain.source_evidence_resolution"
 route = "antecedent.external.BoundExternalClaim.source_evidence"
 graph = "Original native response graph and checked identification are preserved; no new identification evidence."
 evidence = "Actual original bound external response artifacts, checked response artifacts and actual native producer handles; analytical linear SCM means3/5 with source diagnostics and original native consumers."
@@ -3887,7 +3887,7 @@ guarantee = "original_scoped_diagnostics_and_actual_native_operation_resolution_
 limits = "Original external format retains exact request/provider/quantities/values, point-status and lineage but no numerical diagnostic arrays; evidence reports that absence explicitly. Native historical missing diagnostic scopes are explicitly global. Original acceptance and unresolved checked_response_grid_operation remain visible even after separate actual execution resolution. Live evidence is lazy and immutable source bytes/body/coordinates are Arc-shared; explicit portable export refuses resource limits."
 
 [[routes]]
-id = "composition.source_evidence"
+id = "propagation_chain.source_evidence_resolution"
 route = "antecedent.program_claims.NativeDecisionSource.mean_claim"
 graph = "Original native response graph and checked identification are preserved; no new identification evidence."
 evidence = "Actual original bound external response artifacts, checked response artifacts and actual native producer handles; analytical linear SCM means3/5 with source diagnostics and original native consumers."
@@ -4485,7 +4485,7 @@ notes = "Implemented and tested in the owning crates; no facade, Python or lifec
 route = "antecedent_estimate.measurement.external_latent_posterior.other_population"
 notes = "The route refuses a population other than the model's with route_not_supported."
 
-# General finite counterfactual transport (record counterfactual.transport_general).
+# General finite counterfactual transport (record design_based.counterfactual_transport_identification and design_based.counterfactual_transport_evaluation).
 # A counterfactual stage API with no Study query, so it uses this registry.
 [[routes]]
 route = "antecedent_identify.identify_counterfactual_transport"
@@ -4591,8 +4591,8 @@ route = "antecedent.counterfactual_transport.uncertainty"
 notes = "Point only. A counted, empirical or posterior law refuses (detail counterfactual_transport.no_sampled_inference); sampled counterfactual transport, with its interval, is a separate route."
 
 
-# Sampled counterfactual transport (records counterfactual.transport_sampled and
-# counterfactual.transport_sampled_interval). Count-table plug-in of the stored
+# Sampled counterfactual transport (records structural.sampled_counterfactual_transport and
+# structural.sampled_counterfactual_transport_interval). Count-table plug-in of the stored
 # derivation; no public facade or Python route yet, so every route is not supported.
 [[routes]]
 route = "antecedent_estimate.estimate_sampled_counterfactual_transport"
@@ -4600,7 +4600,7 @@ graph = "static_finite_discrete_acyclic_semi_markovian_admg_at_most_8_variables_
 evidence = "sampled_count_tables_with_declared_overlap_and_unseen_cell_rule"
 functional = "plug_in_probability_of_the_stored_derivation_with_uncalibrated_standard_error"
 guarantee = "plug_in_point_estimate_standard_error_uncalibrated_interval_not_supported"
-reference = "assurance/verification/provenance/counterfactual.transport_sampled.toml"
+reference = "assurance/verification/provenance/structural.sampled_counterfactual_transport.toml"
 limits = "Plug-in of a stored derivation on count tables; a refused table, undeclared overlap or zero conditioning mass is a typed refusal, an unseen cell is refused, smoothed under a declared pseudo-count or enveloped, never zero-filled. The standard error is labelled uncalibrated and no interval is published."
 
 [[routes]]
@@ -4609,7 +4609,7 @@ graph = "static_finite_discrete_acyclic_semi_markovian_admg_at_most_8_variables_
 evidence = "embedded_catalog_count_tables_overlap_rule_and_stored_estimate_bound_by_two_digests"
 functional = "replayed_plug_in_estimate_with_four_claim_labels"
 guarantee = "independently_re_decided_and_bit_exact_recomputed_from_the_counts"
-reference = "assurance/verification/provenance/counterfactual.transport_sampled.toml"
+reference = "assurance/verification/provenance/structural.sampled_counterfactual_transport.toml"
 limits = "Re-decides under the stored limits, rebuilds the counts and recomputes every stored number, label and report bit for bit; stored limits above the consumer's are refused before any work. The format has no interval slot."
 
 [[routes]]
@@ -4618,7 +4618,7 @@ graph = "static_finite_discrete_acyclic_semi_markovian_admg_at_most_8_variables_
 evidence = "evidence_ledger_sources_bound_to_count_tables"
 functional = "table_overlap_declaration_independent_shared_units_or_unknown"
 guarantee = "unknown_stays_unknown_independence_is_never_inferred"
-reference = "assurance/verification/provenance/counterfactual.transport_sampled.toml"
+reference = "assurance/verification/provenance/structural.sampled_counterfactual_transport.toml"
 limits = "Derives a pairwise overlap declaration from the evidence ledger: disjoint observations are independent, shared observations are shared units, anything not computable (or any unbound table) is unknown and is refused by the estimator."
 
 [[routes]]
@@ -4630,7 +4630,7 @@ guarantee = "delta_wald_interval_measured_named_queries_independent_units_refuse
 notes = "Delta-method Wald interval reported only as a measured scalar bound to a currently attesting coverage record (independent units, refused unseen cells, 250 to 4000 units per table, level 0.95); every other request refuses not_supported (detail measured_interval.protocol_not_measured)."
 
 # Python surface of general and sampled counterfactual transport (records
-# counterfactual.transport_general and counterfactual.transport_sampled).
+# design_based.counterfactual_transport_identification and design_based.counterfactual_transport_evaluation and structural.sampled_counterfactual_transport).
 
 [[routes]]
 route = "antecedent.transport.advanced.identify_counterfactual"
@@ -4692,7 +4692,7 @@ graph = "static_finite_discrete_acyclic_semi_markovian_admg_at_most_8_variables_
 evidence = "sampled_count_tables_with_declared_overlap_and_unseen_cell_rule"
 functional = "plug_in_probability_of_the_stored_derivation_with_uncalibrated_standard_error"
 guarantee = "plug_in_point_estimate_standard_error_uncalibrated_interval_not_supported"
-reference = "assurance/verification/provenance/counterfactual.transport_sampled.toml"
+reference = "assurance/verification/provenance/structural.sampled_counterfactual_transport.toml"
 limits = "Python surface of antecedent_estimate.estimate_sampled_counterfactual_transport: evaluates the stored derivation without searching again. Point only; the interval has no method as not_supported."
 
 [[routes]]
@@ -4701,7 +4701,7 @@ graph = "static_finite_discrete_acyclic_semi_markovian_admg_at_most_8_variables_
 evidence = "count_tables_derivation_overlap_rule_and_estimate"
 functional = "versioned_sampled_counterfactual_transport_artifact"
 guarantee = "canonical_wire_sealed_with_premises_and_data_digests"
-reference = "assurance/verification/provenance/counterfactual.transport_sampled.toml"
+reference = "assurance/verification/provenance/structural.sampled_counterfactual_transport.toml"
 limits = "The unchanged sampled_counterfactual_transport_v1 artifact. Point only: no interval slot exists."
 
 [[routes]]
@@ -4710,7 +4710,7 @@ graph = "static_finite_discrete_acyclic_semi_markovian_admg_at_most_8_variables_
 evidence = "embedded_catalog_count_tables_overlap_rule_and_stored_estimate_bound_by_two_digests"
 functional = "replayed_plug_in_estimate_with_four_claim_labels"
 guarantee = "independently_re_decided_and_bit_exact_recomputed_from_the_counts"
-reference = "assurance/verification/provenance/counterfactual.transport_sampled.toml"
+reference = "assurance/verification/provenance/structural.sampled_counterfactual_transport.toml"
 limits = "Python surface of antecedent_io.consume_sampled_counterfactual_transport; the expected digests are held independently of the bytes."
 
 [[routes]]
@@ -5961,7 +5961,7 @@ notes = "A calibration record established at one target population is never inhe
 route = "antecedent_contract.joint_law_rule.check_propagation"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.linear_moment_propagation"
+functional = "propagation_chain.joint_law_linear_moments"
 guarantee = "labelled_envelope_or_semantic_check_no_point_no_interval"
 notes = "Rust route; point-only or accounting, no interval."
 
@@ -5969,7 +5969,7 @@ notes = "Rust route; point-only or accounting, no interval."
 route = "antecedent_stats.joint_law.linear_combination_moments"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.linear_moment_propagation"
+functional = "propagation_chain.joint_law_linear_moments"
 guarantee = "point_only_no_interval"
 notes = "Rust route; point-only or accounting, no interval."
 
@@ -5977,7 +5977,7 @@ notes = "Rust route; point-only or accounting, no interval."
 route = "antecedent_stats.joint_law.paired_moments"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.linear_moment_propagation"
+functional = "propagation_chain.joint_law_linear_moments"
 guarantee = "point_only_no_interval"
 notes = "Rust route; point-only or accounting, no interval."
 
@@ -5985,7 +5985,7 @@ notes = "Rust route; point-only or accounting, no interval."
 route = "antecedent.joint_law_propagation.alignment_identity"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.linear_moment_propagation"
+functional = "propagation_chain.joint_law_linear_moments"
 guarantee = "labelled_envelope_or_semantic_check_no_point_no_interval"
 notes = "Rust route; point-only or accounting, no interval."
 
@@ -5993,7 +5993,7 @@ notes = "Rust route; point-only or accounting, no interval."
 route = "antecedent.joint_law_propagation.propagate"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.linear_moment_propagation"
+functional = "propagation_chain.joint_law_linear_moments"
 guarantee = "point_only_no_interval"
 notes = "Rust route; point-only or accounting, no interval."
 
@@ -6001,7 +6001,7 @@ notes = "Rust route; point-only or accounting, no interval."
 route = "antecedent.joint_law_propagation.propagate_linear_moments"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.linear_moment_propagation"
+functional = "propagation_chain.joint_law_linear_moments"
 guarantee = "point_only_no_interval"
 notes = "Rust route; point-only or accounting, no interval."
 
@@ -6009,7 +6009,7 @@ notes = "Rust route; point-only or accounting, no interval."
 route = "antecedent.joint_law_propagation.propagate_aligned_linear"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.linear_moment_propagation"
+functional = "propagation_chain.joint_law_linear_moments"
 guarantee = "point_only_no_interval"
 notes = "Rust route; point-only or accounting, no interval."
 
@@ -6017,7 +6017,7 @@ notes = "Rust route; point-only or accounting, no interval."
 route = "antecedent.joint_law_propagation.consume_joint_law_propagation_artifact"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.linear_moment_propagation"
+functional = "propagation_chain.joint_law_linear_moments"
 guarantee = "point_only_no_interval"
 notes = "Rust route; point-only or accounting, no interval."
 
@@ -6025,7 +6025,7 @@ notes = "Rust route; point-only or accounting, no interval."
 route = "antecedent.joint_law_propagation.PropagationClaim.export"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.linear_moment_propagation"
+functional = "propagation_chain.joint_law_linear_moments"
 guarantee = "point_only_no_interval"
 notes = "Rust route; point-only or accounting, no interval."
 
@@ -6045,7 +6045,7 @@ notes = "Closed with a typed refusal; the remedy names the dependence informatio
 route = "antecedent_stats.joint_law.aligned_functional_mean"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.aligned_nonlinear_functional"
+functional = "propagation_chain.joint_law_aligned_functional"
 guarantee = "point_only_no_interval"
 notes = "Rust route; point-only or accounting, no interval."
 
@@ -6053,7 +6053,7 @@ notes = "Rust route; point-only or accounting, no interval."
 route = "antecedent.joint_law_propagation.propagate_aligned_functional"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.aligned_nonlinear_functional"
+functional = "propagation_chain.joint_law_aligned_functional"
 guarantee = "point_only_no_interval"
 notes = "Rust route; point-only or accounting, no interval."
 
@@ -6069,7 +6069,7 @@ notes = "Closed with a typed refusal; the remedy names the dependence informatio
 route = "antecedent_stats.joint_law.mixture_moments"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.known_weight_mixture"
+functional = "propagation_chain.joint_law_mixture"
 guarantee = "point_only_no_interval"
 notes = "Rust route; point-only or accounting, no interval."
 
@@ -6077,7 +6077,7 @@ notes = "Rust route; point-only or accounting, no interval."
 route = "antecedent.joint_law_propagation.propagate_mixture"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.known_weight_mixture"
+functional = "propagation_chain.joint_law_mixture"
 guarantee = "point_only_no_interval"
 notes = "Rust route; point-only or accounting, no interval."
 
@@ -6089,7 +6089,7 @@ notes = "Closed with a typed refusal; the remedy names the dependence informatio
 route = "antecedent_stats.joint_law.sum_cdf_envelope"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.dependence_envelope"
+functional = "propagation_chain.joint_law_dependence_envelope"
 guarantee = "labelled_envelope_or_semantic_check_no_point_no_interval"
 notes = "Rust route; point-only or accounting, no interval."
 
@@ -6097,7 +6097,7 @@ notes = "Rust route; point-only or accounting, no interval."
 route = "antecedent_stats.joint_law.difference_cdf_envelope"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.dependence_envelope"
+functional = "propagation_chain.joint_law_dependence_envelope"
 guarantee = "labelled_envelope_or_semantic_check_no_point_no_interval"
 notes = "Rust route; point-only or accounting, no interval."
 
@@ -6105,7 +6105,7 @@ notes = "Rust route; point-only or accounting, no interval."
 route = "antecedent_stats.joint_law.product_moment_envelope"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.dependence_envelope"
+functional = "propagation_chain.joint_law_dependence_envelope"
 guarantee = "labelled_envelope_or_semantic_check_no_point_no_interval"
 notes = "Rust route; point-only or accounting, no interval."
 
@@ -6113,7 +6113,7 @@ notes = "Rust route; point-only or accounting, no interval."
 route = "antecedent_stats.joint_law.covariance_envelope"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.dependence_envelope"
+functional = "propagation_chain.joint_law_dependence_envelope"
 guarantee = "labelled_envelope_or_semantic_check_no_point_no_interval"
 notes = "Rust route; point-only or accounting, no interval."
 
@@ -6121,7 +6121,7 @@ notes = "Rust route; point-only or accounting, no interval."
 route = "antecedent_stats.joint_law.linear_variance_envelope"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.dependence_envelope"
+functional = "propagation_chain.joint_law_dependence_envelope"
 guarantee = "labelled_envelope_or_semantic_check_no_point_no_interval"
 notes = "Rust route; point-only or accounting, no interval."
 
@@ -6129,7 +6129,7 @@ notes = "Rust route; point-only or accounting, no interval."
 route = "antecedent_stats.joint_law.frechet_expectation_envelope"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.dependence_envelope"
+functional = "propagation_chain.joint_law_dependence_envelope"
 guarantee = "labelled_envelope_or_semantic_check_no_point_no_interval"
 notes = "Rust route; point-only or accounting, no interval."
 
@@ -6137,7 +6137,7 @@ notes = "Rust route; point-only or accounting, no interval."
 route = "antecedent_stats.joint_law.functional_envelope"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.dependence_envelope"
+functional = "propagation_chain.joint_law_dependence_envelope"
 guarantee = "labelled_envelope_or_semantic_check_no_point_no_interval"
 notes = "Rust route; point-only or accounting, no interval."
 
@@ -6145,7 +6145,7 @@ notes = "Rust route; point-only or accounting, no interval."
 route = "antecedent_stats.joint_law.correlation_range_envelope"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.dependence_envelope"
+functional = "propagation_chain.joint_law_dependence_envelope"
 guarantee = "labelled_envelope_or_semantic_check_no_point_no_interval"
 notes = "Rust route; point-only or accounting, no interval."
 
@@ -6153,7 +6153,7 @@ notes = "Rust route; point-only or accounting, no interval."
 route = "antecedent.joint_law_propagation.propagate_dependence_envelope"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.dependence_envelope"
+functional = "propagation_chain.joint_law_dependence_envelope"
 guarantee = "labelled_envelope_or_semantic_check_no_point_no_interval"
 notes = "Rust route; point-only or accounting, no interval."
 
@@ -6161,7 +6161,7 @@ notes = "Rust route; point-only or accounting, no interval."
 route = "antecedent.joint_law_propagation.propagate_correlation_range"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.dependence_envelope"
+functional = "propagation_chain.joint_law_dependence_envelope"
 guarantee = "labelled_envelope_or_semantic_check_no_point_no_interval"
 notes = "Rust route; point-only or accounting, no interval."
 
@@ -6253,7 +6253,7 @@ notes = "Python standard library consumer run as a subprocess; the ledger is che
 route = "antecedent.python.joint_law_propagation.aligned_linear"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.linear_moment_propagation"
+functional = "propagation_chain.joint_law_linear_moments"
 guarantee = "point_only_no_interval"
 notes = "Python route; point-only or accounting, no interval."
 
@@ -6261,7 +6261,7 @@ notes = "Python route; point-only or accounting, no interval."
 route = "antecedent.python.joint_law_propagation.linear_moments"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.linear_moment_propagation"
+functional = "propagation_chain.joint_law_linear_moments"
 guarantee = "point_only_no_interval"
 notes = "Python route; point-only or accounting, no interval."
 
@@ -6269,7 +6269,7 @@ notes = "Python route; point-only or accounting, no interval."
 route = "antecedent.python.joint_law_propagation.consume_joint_law_propagation_artifact"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.linear_moment_propagation"
+functional = "propagation_chain.joint_law_linear_moments"
 guarantee = "point_only_no_interval"
 notes = "Python route; point-only or accounting, no interval."
 
@@ -6277,7 +6277,7 @@ notes = "Python route; point-only or accounting, no interval."
 route = "antecedent._native.joint_law_aligned_linear"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.linear_moment_propagation"
+functional = "propagation_chain.joint_law_linear_moments"
 guarantee = "point_only_no_interval"
 notes = "Python route; point-only or accounting, no interval."
 
@@ -6285,7 +6285,7 @@ notes = "Python route; point-only or accounting, no interval."
 route = "antecedent._native.joint_law_linear_moments"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.linear_moment_propagation"
+functional = "propagation_chain.joint_law_linear_moments"
 guarantee = "point_only_no_interval"
 notes = "Python route; point-only or accounting, no interval."
 
@@ -6293,7 +6293,7 @@ notes = "Python route; point-only or accounting, no interval."
 route = "antecedent._native.joint_law_consume"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.linear_moment_propagation"
+functional = "propagation_chain.joint_law_linear_moments"
 guarantee = "point_only_no_interval"
 notes = "Python route; point-only or accounting, no interval."
 
@@ -6301,7 +6301,7 @@ notes = "Python route; point-only or accounting, no interval."
 route = "antecedent._native.joint_law_column"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.linear_moment_propagation"
+functional = "propagation_chain.joint_law_linear_moments"
 guarantee = "labelled_envelope_or_semantic_check_no_point_no_interval"
 notes = "Python route; point-only or accounting, no interval."
 
@@ -6309,7 +6309,7 @@ notes = "Python route; point-only or accounting, no interval."
 route = "antecedent.python.joint_law_propagation.aligned_functional"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.aligned_nonlinear_functional"
+functional = "propagation_chain.joint_law_aligned_functional"
 guarantee = "point_only_no_interval"
 notes = "Python route; point-only or accounting, no interval."
 
@@ -6317,7 +6317,7 @@ notes = "Python route; point-only or accounting, no interval."
 route = "antecedent._native.joint_law_aligned_functional"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.aligned_nonlinear_functional"
+functional = "propagation_chain.joint_law_aligned_functional"
 guarantee = "point_only_no_interval"
 notes = "Python route; point-only or accounting, no interval."
 
@@ -6325,7 +6325,7 @@ notes = "Python route; point-only or accounting, no interval."
 route = "antecedent.python.joint_law_propagation.mixture"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.known_weight_mixture"
+functional = "propagation_chain.joint_law_mixture"
 guarantee = "point_only_no_interval"
 notes = "Python route; point-only or accounting, no interval."
 
@@ -6333,7 +6333,7 @@ notes = "Python route; point-only or accounting, no interval."
 route = "antecedent._native.joint_law_mixture"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.known_weight_mixture"
+functional = "propagation_chain.joint_law_mixture"
 guarantee = "point_only_no_interval"
 notes = "Python route; point-only or accounting, no interval."
 
@@ -6345,7 +6345,7 @@ notes = "Closed with a typed refusal; the remedy names the dependence informatio
 route = "antecedent.python.joint_law_propagation.dependence_envelope"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.dependence_envelope"
+functional = "propagation_chain.joint_law_dependence_envelope"
 guarantee = "labelled_envelope_or_semantic_check_no_point_no_interval"
 notes = "Python route; point-only or accounting, no interval."
 
@@ -6353,7 +6353,7 @@ notes = "Python route; point-only or accounting, no interval."
 route = "antecedent.python.joint_law_propagation.correlation_range"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.dependence_envelope"
+functional = "propagation_chain.joint_law_dependence_envelope"
 guarantee = "labelled_envelope_or_semantic_check_no_point_no_interval"
 notes = "Python route; point-only or accounting, no interval."
 
@@ -6361,7 +6361,7 @@ notes = "Python route; point-only or accounting, no interval."
 route = "antecedent._native.joint_law_envelope"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.dependence_envelope"
+functional = "propagation_chain.joint_law_dependence_envelope"
 guarantee = "labelled_envelope_or_semantic_check_no_point_no_interval"
 notes = "Python route; point-only or accounting, no interval."
 
@@ -6369,7 +6369,7 @@ notes = "Python route; point-only or accounting, no interval."
 route = "antecedent._native.joint_law_correlation_range"
 graph = "none_declared_quantities_only"
 evidence = "declared_moments_aligned_draws_or_marginals"
-functional = "joint_law.dependence_envelope"
+functional = "propagation_chain.joint_law_dependence_envelope"
 guarantee = "labelled_envelope_or_semantic_check_no_point_no_interval"
 notes = "Python route; point-only or accounting, no interval."
 
@@ -6389,7 +6389,7 @@ notes = "Moments or marginals of inputs do not determine the law of a composed q
 route = "antecedent_counterfactual.selective.finite_scm_executor.execute"
 graph = "finite_markovian_scm_or_two_slice_temporal"
 evidence = "declared_mechanisms_and_factual_evidence"
-functional = "cross_world_execution.finite_markovian_scm"
+functional = "structural.cross_world_finite_execution"
 guarantee = "exact_enumeration_point_only_conditional_on_declared_model"
 notes = "Point-only from exact enumeration; no interval, no transported guarantee."
 
@@ -6397,7 +6397,7 @@ notes = "Point-only from exact enumeration; no interval, no transported guarante
 route = "antecedent_io_core.cross_world_execution_artifact.seal"
 graph = "finite_markovian_scm_or_two_slice_temporal"
 evidence = "declared_mechanisms_and_factual_evidence"
-functional = "cross_world_execution.finite_markovian_scm"
+functional = "structural.cross_world_finite_execution"
 guarantee = "exact_enumeration_point_only_conditional_on_declared_model"
 notes = "Point-only from exact enumeration; no interval, no transported guarantee."
 
@@ -6405,7 +6405,7 @@ notes = "Point-only from exact enumeration; no interval, no transported guarante
 route = "antecedent_io_core.cross_world_execution_artifact.consume"
 graph = "finite_markovian_scm_or_two_slice_temporal"
 evidence = "declared_mechanisms_and_factual_evidence"
-functional = "cross_world_execution.finite_markovian_scm"
+functional = "structural.cross_world_finite_execution"
 guarantee = "exact_enumeration_point_only_conditional_on_declared_model"
 notes = "Point-only from exact enumeration; no interval, no transported guarantee."
 
@@ -6413,7 +6413,7 @@ notes = "Point-only from exact enumeration; no interval, no transported guarante
 route = "antecedent.cross_world_execution.seal"
 graph = "finite_markovian_scm_or_two_slice_temporal"
 evidence = "declared_mechanisms_and_factual_evidence"
-functional = "cross_world_execution.finite_markovian_scm"
+functional = "structural.cross_world_finite_execution"
 guarantee = "exact_enumeration_point_only_conditional_on_declared_model"
 notes = "Point-only from exact enumeration; no interval, no transported guarantee."
 
@@ -6421,7 +6421,7 @@ notes = "Point-only from exact enumeration; no interval, no transported guarante
 route = "antecedent_counterfactual.temporal_cross_world.staged.execute"
 graph = "finite_markovian_scm_or_two_slice_temporal"
 evidence = "declared_mechanisms_and_factual_evidence"
-functional = "cross_world_execution.temporal_selective"
+functional = "temporal.temporal_selective_execution"
 guarantee = "exact_enumeration_point_only_conditional_on_declared_model"
 notes = "Point-only from exact enumeration; no interval, no transported guarantee."
 
@@ -6537,14 +6537,14 @@ notes = "Rust route; point values or draws of an external provider, no interval,
 route = "antecedent.cyclic.consume_family_artifact"
 graph = "specified_cyclic_system_and_recorded_model_contract"
 evidence = "retained_cyclic_family_artifact_and_expected_identity"
-functional = "cyclic.general_systems"
+functional = "cyclic.cyclic_family"
 guarantee = "model_conditional_independent_checked_replay_no_calibrated_uncertainty"
 notes = "Replays the existing model-conditional family contract; no external mechanism or calibrated interval authority is implied."
 [[routes]]
 route = "antecedent.cyclic_decision.execute_action_world"
 graph = "specified_cyclic_system_with_paired_hard_clamp_worlds"
 evidence = "shared_disturbance_rows_and_decision_contract"
-functional = "cyclic.action_world_decisions"
+functional = "cyclic.cyclic_action_world_decision"
 guarantee = "hand_solved_clamped_equilibria_paired_decision_replay"
 notes = "Specified model only; no posterior and no calibrated reliability."
 
@@ -6552,7 +6552,7 @@ notes = "Specified model only; no posterior and no calibrated reliability."
 route = "antecedent.cyclic_decision.execute_posterior_action"
 graph = "specified_cyclic_system_with_fitted_feedback_weights"
 evidence = "intervention_labelled_training_rows_and_decision_contract"
-functional = "cyclic.action_world_decisions"
+functional = "cyclic.cyclic_posterior_action_decision"
 guarantee = "jointly_fitted_paired_worlds_with_passing_diagnostics_and_unmeasured_reliability"
 notes = "Conditional on the declared equations, covariance, prior and sampler schedule."
 
@@ -6560,7 +6560,7 @@ notes = "Conditional on the declared equations, covariance, prior and sampler sc
 route = "antecedent.cyclic_decision.execute_target_feedback"
 graph = "specified_cyclic_system_with_fitted_feedback_weights_and_target_frame"
 evidence = "training_rows_target_baseline_rows_and_decision_contract"
-functional = "cyclic.action_world_decisions"
+functional = "cyclic.cyclic_target_feedback_decision"
 guarantee = "target_frame_standardized_paired_worlds_inside_training_support"
 notes = "Target rows outside the training support are refused; no transport beyond the frame."
 
@@ -6568,7 +6568,7 @@ notes = "Target rows outside the training support are refused; no transport beyo
 route = "antecedent.cyclic_decision.consume_artifact"
 graph = "retained_cyclic_decision_artifact_and_expected_program_identity"
 evidence = "combined_model_and_decision_artifact"
-functional = "cyclic.action_world_decisions"
+functional = "cyclic.cyclic_action_world_decision"
 guarantee = "independent_model_and_decision_replay_under_a_held_program_identity"
 notes = "Replays the model solve and the derived decision from the artifact."
 
@@ -6576,7 +6576,7 @@ notes = "Replays the model solve and the derived decision from the artifact."
 route = "antecedent.cyclic_component.execute_joint_decision"
 graph = "connected_feedback_components_lowered_to_one_cyclic_system"
 evidence = "common_training_rows_and_decision_contract"
-functional = "cyclic.component_posterior_decisions"
+functional = "propagation_chain.joint_component_posterior_decision"
 guarantee = "jointly_fitted_component_worlds_with_unmeasured_reliability"
 notes = "Scalar and vector components; coefficients declared, couplings fitted."
 
@@ -6584,7 +6584,7 @@ notes = "Scalar and vector components; coefficients declared, couplings fitted."
 route = "antecedent.cyclic_component.execute_bounded_decision"
 graph = "connected_feedback_components_with_logistic_bounded_outputs"
 evidence = "common_training_rows_and_bounded_decision_contract"
-functional = "cyclic.component_posterior_decisions"
+functional = "propagation_chain.bounded_component_posterior_decision"
 guarantee = "logistic_transform_of_each_real_valued_fitted_draw_unmeasured_reliability"
 notes = "Transform applied after fitting; the structural ports and disturbances stay real-valued."
 
@@ -6592,7 +6592,7 @@ notes = "Transform applied after fitting; the structural ports and disturbances 
 route = "antecedent.cyclic_component.consume_artifact"
 graph = "retained_component_decision_artifact_and_expected_program_identity"
 evidence = "combined_component_fit_and_decision_artifact"
-functional = "cyclic.component_posterior_decisions"
+functional = "propagation_chain.joint_component_posterior_decision"
 guarantee = "independent_component_fit_and_decision_replay_under_a_held_program_identity"
 notes = "A changed transform, posterior, component order or port is refused."
 
@@ -6600,7 +6600,7 @@ notes = "A changed transform, posterior, component order or port is refused."
 route = "antecedent.external_mechanism.export_artifact"
 graph = "not_applicable_specified_feedback_graph"
 evidence = "external_cyclic_equilibrium_recorded_mechanism_identities"
-functional = "cyclic.external_mechanisms"
+functional = "cyclic.external_feedback_equilibrium"
 guarantee = "mechanism_identity_recorded_never_code"
 notes = "Registered external mechanisms are recorded by identity and content digest, never code; verified_external, never native; model-conditional, no interval."
 
@@ -6608,7 +6608,7 @@ notes = "Registered external mechanisms are recorded by identity and content dig
 route = "antecedent.external_mechanism.consume_artifact"
 graph = "not_applicable_specified_feedback_graph"
 evidence = "external_cyclic_equilibrium_recorded_mechanism_identities"
-functional = "cyclic.external_mechanisms"
+functional = "cyclic.external_feedback_equilibrium"
 guarantee = "replay_only_with_trusted_resolver_verified_against_record"
 notes = "Registered external mechanisms are recorded by identity and content digest, never code; verified_external, never native; model-conditional, no interval."
 
@@ -6616,7 +6616,7 @@ notes = "Registered external mechanisms are recorded by identity and content dig
 route = "antecedent.python.external_mechanisms.consume_artifact"
 graph = "not_applicable_specified_feedback_graph"
 evidence = "external_cyclic_equilibrium_recorded_mechanism_identities"
-functional = "cyclic.external_mechanisms"
+functional = "cyclic.external_feedback_equilibrium"
 guarantee = "replay_only_with_trusted_resolver_verified_against_record"
 notes = "Registered external mechanisms are recorded by identity and content digest, never code; verified_external, never native; model-conditional, no interval."
 
@@ -6760,7 +6760,7 @@ notes = "Python consumer of selective_discovery_v1: identities recomputed, retai
 route = "antecedent.python.cross_world_execution.CrossWorldExecutor.execute"
 graph = "finite_markovian_scm_or_two_slice_temporal"
 evidence = "declared_mechanisms_and_factual_evidence"
-functional = "cross_world_execution.finite_markovian_scm"
+functional = "structural.cross_world_finite_execution"
 guarantee = "exact_enumeration_point_only_conditional_on_declared_model"
 notes = "Python route; point-only from exact enumeration, no interval."
 
@@ -6768,7 +6768,7 @@ notes = "Python route; point-only from exact enumeration, no interval."
 route = "antecedent.python.cross_world_execution.seal"
 graph = "finite_markovian_scm_or_two_slice_temporal"
 evidence = "declared_mechanisms_and_factual_evidence"
-functional = "cross_world_execution.finite_markovian_scm"
+functional = "structural.cross_world_finite_execution"
 guarantee = "exact_enumeration_point_only_conditional_on_declared_model"
 notes = "Python route; point-only from exact enumeration, no interval."
 
@@ -6776,7 +6776,7 @@ notes = "Python route; point-only from exact enumeration, no interval."
 route = "antecedent.python.cross_world_execution.consume_cross_world_execution_artifact"
 graph = "finite_markovian_scm_or_two_slice_temporal"
 evidence = "declared_mechanisms_and_factual_evidence"
-functional = "cross_world_execution.finite_markovian_scm"
+functional = "structural.cross_world_finite_execution"
 guarantee = "exact_enumeration_point_only_conditional_on_declared_model"
 notes = "Python route; point-only from exact enumeration, no interval."
 
@@ -6784,7 +6784,7 @@ notes = "Python route; point-only from exact enumeration, no interval."
 route = "antecedent._native.cross_world_seal"
 graph = "finite_markovian_scm_or_two_slice_temporal"
 evidence = "declared_mechanisms_and_factual_evidence"
-functional = "cross_world_execution.finite_markovian_scm"
+functional = "structural.cross_world_finite_execution"
 guarantee = "exact_enumeration_point_only_conditional_on_declared_model"
 notes = "Python route; point-only from exact enumeration, no interval."
 
@@ -8417,7 +8417,7 @@ graph = "independent_registered_study_sources"
 evidence = "finite_gaussian_study_estimates_common_marginal_mean"
 functional = "equal_study_population_mean"
 guarantee = "point_only_pool_with_distinct_measured_conservative_interval_via_pooled_interval"
-reference = "assurance/verification/provenance/evidence_ledger.pooled_interval.toml"
+reference = "assurance/verification/provenance/propagation_chain.evidence_ledger_pooled_interval.toml"
 limits = "Independent Gaussian study estimates, potentially unequal unknown variances; equal-study mean and between-study t reference. Legacy Wald/HKSJ evidence is not inherited. Twelve distinct Gaussian interval records are allocated to the pooled_interval consumer; this helper returns study summary fields."
 
 
@@ -9304,7 +9304,7 @@ notes = "The correction reports a Wald interval from its derived standard error 
 [[routes]]
 route = "antecedent.measurement_exposure.RepeatCodingFit.prevalence_standard_error"
 notes = "The correction reports a Wald interval from its derived standard error with its calibration annotation; the harness measures its coverage."
-# Outcome-nuisance prior of the cross-fitted AIPW score (assurance/support/capability_records.toml: estimate.outcome_nuisance_prior).
+# Outcome-nuisance prior of the cross-fitted AIPW score (assurance/support/capability_records.toml: design_based.outcome_nuisance_prior).
 
 [[routes]]
 route = "antecedent_estimate.DmlAte.outcome_prior"
@@ -9770,22 +9770,22 @@ notes = "Runs transport_cohort_effect_from_result over transport_cohort_effect; 
 route = "antecedent.transport.exact.mechanism_sensitivity"
 stage = "evaluate"
 reason_code = "not_supported"
-record = "sensitivity.fixed_graph.outcome_kernel"
+record = "design_based.fixed_graph_outcome_kernel_sensitivity"
 
 [[routes]]
 route = "antecedent.transport.exact.mechanism_sensitivity_at_treatment_level"
 stage = "evaluate"
 reason_code = "not_supported"
-record = "sensitivity.fixed_graph.treatment_level_kernel"
+record = "design_based.fixed_graph_treatment_level_kernel_sensitivity"
 
 [[routes]]
 route = "antecedent.transport.exact.mechanism_sensitivity_root_mechanism"
 stage = "evaluate"
 reason_code = "not_supported"
-record = "sensitivity.fixed_graph.root_mechanism"
+record = "design_based.fixed_graph_root_mechanism_sensitivity"
 
 [[routes]]
 route = "antecedent.transport.exact.mechanism_sensitivity_conditional_mechanism"
 stage = "evaluate"
 reason_code = "not_supported"
-record = "sensitivity.fixed_graph.conditional_mechanism"
+record = "design_based.fixed_graph_conditional_mechanism_sensitivity"

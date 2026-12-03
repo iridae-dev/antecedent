@@ -50,7 +50,7 @@ pub const INTERVAL_CLAIM: &str = "dependence_preserving_calibration_not_measured
 /// The calibration state of the dependent-interval unit.
 #[must_use]
 pub fn interval_calibration_status() -> &'static str {
-    antecedent_io_core::unit_calibration::capability("temporal.dependent_interval")
+    antecedent_io_core::unit_calibration::capability("temporal.temporal_dependent_interval")
 }
 
 /// Detail: unit ownership, time order or dependence is absent or incompatible.

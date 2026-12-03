@@ -225,7 +225,7 @@ fn reference_close(got: f64, want: f64, relative: f64, what: &str) {
 /// Student-t quantile evaluated to about 1e-8 (relative 1e-7).
 #[test]
 fn the_published_score_interval_equals_the_student_t_reference_of_the_declared_dependence() {
-    antecedent::evidence_unit!("capability", "predictive_assessment.score_interval");
+    antecedent::evidence_unit!("capability", "design_based.predictive_score_interval");
     let r = reference();
     let g = &r["gauss"];
     let means = reference_vec(&g["means"]);

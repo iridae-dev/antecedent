@@ -1,7 +1,7 @@
 //! Compiled sequential policy evaluation is the same computation as the kernel.
 //!
 //! Each `Study::compile_*` binds the declared inputs under `SequentialPolicyEvaluation`.
-//! Executing passes the support gate of `sequential_evaluation.policy_evaluation` and calls the
+//! Executing passes the support gate of `structural.sequential_policy_evaluation` and calls the
 //! kernel function the direct path calls, with the same inputs and the same
 //! `ExecutionContext::for_tests(11)` seed the design crate's inspection-tree tests use. The
 //! model is that tree without stopping boundaries (`base_spec(false)` in
@@ -35,7 +35,7 @@ use antecedent_design::sequential_evaluation_artifact::{
     OffPolicyInput, SequentialEvaluationArtifact,
 };
 
-const UNIT: &str = "sequential_evaluation.policy_evaluation";
+const UNIT: &str = "structural.sequential_policy_evaluation";
 const WAIT: usize = 0;
 const INSPECT: usize = 1;
 const SHIP: usize = 2;

@@ -135,7 +135,7 @@ fn construction(band: &SimultaneousBand) -> Construction {
 fn the_unpublished_band_has_the_declared_members_and_a_max_t_critical_value() {
     let (band, rows) = replicate(2_000, 90_001, 5).expect("a complete covariance-bearing family");
     let scored = construction(&band);
-    assert_eq!(scored.unit.as_deref(), Some("capability\testimate.batch_retarget_covariance"));
+    assert_eq!(scored.unit.as_deref(), Some("capability\tdesign_based.batch_retarget_covariance"));
     assert_eq!(scored.interval_method, INTERVAL);
     assert_eq!(scored.reported_level.to_bits(), REPORTED_LEVEL.to_bits());
     assert_eq!(rows, 2_000);

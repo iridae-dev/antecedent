@@ -1,6 +1,6 @@
 //! Frozen repeated-row Verma-SCM design for the expected-Fisher/delta intervals, scored on the
 //! scalars the compiled `NestedMarkovFisher` route publishes (owned by
-//! `identify.binary_nested_markov_fisher`): the two `do(X2)` means and their contrast.
+//! `structural.nested_markov_fisher_interval`): the two `do(X2)` means and their contrast.
 //!
 //! IID multinomial rows are generated independently, all three published intervals are scored
 //! separately, and every refusal is skipped and counted under the shared cap. The designs, seeds
@@ -24,7 +24,7 @@ use antecedent::estimate::nested_markov_binary::{
 use antecedent_core::ExecutionContext;
 use measurement::{CoverageTally, RecordKey, grid_n, grid_seed, map_replicates, n_sim};
 
-const UNIT: &str = "identify.binary_nested_markov_fisher";
+const UNIT: &str = "structural.nested_markov_fisher_interval";
 const PRODUCT: &str = "binary_nested_markov_fisher.1.measured_scalar";
 const SCALARS: [&str; 3] = ["mean0", "mean1", "contrast"];
 
@@ -102,9 +102,9 @@ fn measure(latent: bool, test: &'static str, expected_ids: [&str; 3]) {
 }
 
 #[doc = "antecedent-measurement-group 17 grid"]
-#[doc = "antecedent-measurement-assay capability:identify.binary_nested_markov_fisher binary_nested_markov_fisher.1.measured_scalar cov.intervention_response.admg.frequentist.analytic_se.l95.nested_fisher_iid_latent_verma_l95.v2_validation_not_applicable.mean0"]
-#[doc = "antecedent-measurement-assay capability:identify.binary_nested_markov_fisher binary_nested_markov_fisher.1.measured_scalar cov.intervention_response.admg.frequentist.analytic_se.l95.nested_fisher_iid_latent_verma_l95.v2_validation_not_applicable.mean1"]
-#[doc = "antecedent-measurement-assay capability:identify.binary_nested_markov_fisher binary_nested_markov_fisher.1.measured_scalar cov.average_effect.admg.frequentist.analytic_se.l95.nested_fisher_iid_latent_verma_l95.v2_validation_not_applicable.contrast"]
+#[doc = "antecedent-measurement-assay capability:structural.nested_markov_fisher_interval binary_nested_markov_fisher.1.measured_scalar cov.intervention_response.admg.frequentist.analytic_se.l95.nested_fisher_iid_latent_verma_l95.v2_validation_not_applicable.mean0"]
+#[doc = "antecedent-measurement-assay capability:structural.nested_markov_fisher_interval binary_nested_markov_fisher.1.measured_scalar cov.intervention_response.admg.frequentist.analytic_se.l95.nested_fisher_iid_latent_verma_l95.v2_validation_not_applicable.mean1"]
+#[doc = "antecedent-measurement-assay capability:structural.nested_markov_fisher_interval binary_nested_markov_fisher.1.measured_scalar cov.average_effect.admg.frequentist.analytic_se.l95.nested_fisher_iid_latent_verma_l95.v2_validation_not_applicable.contrast"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn nested_fisher_iid_latent_verma_l95() {
@@ -120,9 +120,9 @@ fn nested_fisher_iid_latent_verma_l95() {
 }
 
 #[doc = "antecedent-measurement-group 18 grid"]
-#[doc = "antecedent-measurement-assay capability:identify.binary_nested_markov_fisher binary_nested_markov_fisher.1.measured_scalar cov.intervention_response.admg.frequentist.analytic_se.l95.nested_fisher_iid_markov_submodel_l95.v2_validation_not_applicable.mean0"]
-#[doc = "antecedent-measurement-assay capability:identify.binary_nested_markov_fisher binary_nested_markov_fisher.1.measured_scalar cov.intervention_response.admg.frequentist.analytic_se.l95.nested_fisher_iid_markov_submodel_l95.v2_validation_not_applicable.mean1"]
-#[doc = "antecedent-measurement-assay capability:identify.binary_nested_markov_fisher binary_nested_markov_fisher.1.measured_scalar cov.average_effect.admg.frequentist.analytic_se.l95.nested_fisher_iid_markov_submodel_l95.v2_validation_not_applicable.contrast"]
+#[doc = "antecedent-measurement-assay capability:structural.nested_markov_fisher_interval binary_nested_markov_fisher.1.measured_scalar cov.intervention_response.admg.frequentist.analytic_se.l95.nested_fisher_iid_markov_submodel_l95.v2_validation_not_applicable.mean0"]
+#[doc = "antecedent-measurement-assay capability:structural.nested_markov_fisher_interval binary_nested_markov_fisher.1.measured_scalar cov.intervention_response.admg.frequentist.analytic_se.l95.nested_fisher_iid_markov_submodel_l95.v2_validation_not_applicable.mean1"]
+#[doc = "antecedent-measurement-assay capability:structural.nested_markov_fisher_interval binary_nested_markov_fisher.1.measured_scalar cov.average_effect.admg.frequentist.analytic_se.l95.nested_fisher_iid_markov_submodel_l95.v2_validation_not_applicable.contrast"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn nested_fisher_iid_markov_submodel_l95() {

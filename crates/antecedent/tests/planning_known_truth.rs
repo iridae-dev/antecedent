@@ -14,7 +14,7 @@ use antecedent::design::{
 use antecedent_core::ExecutionContext;
 
 fn run(request: &PlanningRequest) -> PlanningResult {
-    antecedent::evidence_unit!("capability", "design.experiment_planning");
+    antecedent::evidence_unit!("capability", "planning.experiment_planning");
     let ctx = ExecutionContext::for_tests(7);
     let plan = compile_planning(request, &ctx).expect("compiles");
     let executed = plan.execute(&ctx).expect("executes");

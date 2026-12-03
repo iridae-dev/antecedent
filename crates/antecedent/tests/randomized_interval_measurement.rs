@@ -509,7 +509,7 @@ fn measure_decision_margin(test: &'static str, centered: bool) {
         },
         REPORTED_LEVEL,
     )
-    .measures("capability", "decision.experimental_margin.interval_candidates");
+    .measures("capability", "planning.decision_margin_interval_candidates");
     for (interval, basis) in map_replicates(n_sim(), |rep| {
         let assigned = assign(n, Assignment::Complete(n / 2), grid_seed(0x6150_0000 + rep));
         use antecedent_estimate::joint_design::{
@@ -585,7 +585,7 @@ fn measure_decision_margin(test: &'static str, centered: bool) {
             functional: basis.functional.to_string(),
             identification: basis.identification.to_string(),
             reported_level: basis.level,
-            unit: Some("capability\tdecision.experimental_margin.interval_candidates".into()),
+            unit: Some("capability\tplanning.decision_margin_interval_candidates".into()),
         };
         tally.bind_validation(
             &construction,
@@ -605,7 +605,7 @@ fn measure_decision_margin(test: &'static str, centered: bool) {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 751 grid"]
-#[doc = "antecedent-measurement-assay capability:decision.experimental_margin.interval_candidates derived_7f3b759d9fd05ab854352ffa3e758a5e49197e994bf58a86001124a71b580369 cov.decision_evidence.randomized_trial.frequentist.delta_method_normal_95.l95.decision_margin_joint_cluster_delta_interval.v2_validation_none"]
+#[doc = "antecedent-measurement-assay capability:planning.decision_margin_interval_candidates derived_7f3b759d9fd05ab854352ffa3e758a5e49197e994bf58a86001124a71b580369 cov.decision_evidence.randomized_trial.frequentist.delta_method_normal_95.l95.decision_margin_joint_cluster_delta_interval.v2_validation_none"]
 fn decision_margin_joint_cluster_delta_interval() {
     measure_decision_margin("decision_margin_joint_cluster_delta_interval", false);
 }
@@ -613,7 +613,7 @@ fn decision_margin_joint_cluster_delta_interval() {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 757 grid"]
-#[doc = "antecedent-measurement-assay capability:decision.experimental_margin.interval_candidates derived_7f3b759d9fd05ab854352ffa3e758a5e49197e994bf58a86001124a71b580369 cov.decision_evidence.randomized_trial.frequentist.delta_method_normal_95.l95.decision_margin_centered_cuped_cluster_delta_interval.v2_validation_none"]
+#[doc = "antecedent-measurement-assay capability:planning.decision_margin_interval_candidates derived_7f3b759d9fd05ab854352ffa3e758a5e49197e994bf58a86001124a71b580369 cov.decision_evidence.randomized_trial.frequentist.delta_method_normal_95.l95.decision_margin_centered_cuped_cluster_delta_interval.v2_validation_none"]
 fn decision_margin_centered_cuped_cluster_delta_interval() {
     measure_decision_margin("decision_margin_centered_cuped_cluster_delta_interval", true);
 }
@@ -628,7 +628,7 @@ fn decision_margin_centered_cuped_cluster_delta_interval() {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 755 grid"]
-#[doc = "antecedent-measurement-assay capability:decision.experimental_margin.interval_candidates derived_08273672665855272e8ae61b8dc624226bfc91d26011de29c41c4ef1c1eab8e0 cov.decision_evidence.randomized_trial.frequentist.delta_method_student_95.l95.decision_margin_matched_pair_delta_interval.v2_validation_none"]
+#[doc = "antecedent-measurement-assay capability:planning.decision_margin_interval_candidates derived_08273672665855272e8ae61b8dc624226bfc91d26011de29c41c4ef1c1eab8e0 cov.decision_evidence.randomized_trial.frequentist.delta_method_student_95.l95.decision_margin_matched_pair_delta_interval.v2_validation_none"]
 fn decision_margin_matched_pair_delta_interval() {
     use antecedent::decision_evidence::*;
     let pairs = grid_n(80);
@@ -676,7 +676,7 @@ fn decision_margin_matched_pair_delta_interval() {
         },
         REPORTED_LEVEL,
     )
-    .measures("capability", "decision.experimental_margin.interval_candidates");
+    .measures("capability", "planning.decision_margin_interval_candidates");
     for (interval, basis) in map_replicates(n_sim(), |rep| {
         let mut rng = ExecutionContext::for_tests(grid_seed(0x8810_0000 + rep))
             .rng
@@ -739,7 +739,7 @@ fn decision_margin_matched_pair_delta_interval() {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 756 grid"]
-#[doc = "antecedent-measurement-assay capability:decision.experimental_margin.interval_candidates derived_9226984180929e4f89419d12961fa404876cf47167dc0a9039de5019989f7fbc cov.decision_evidence.randomized_trial.frequentist.delta_method_student_95.l95.decision_margin_switchback_delta_interval.v2_validation_none"]
+#[doc = "antecedent-measurement-assay capability:planning.decision_margin_interval_candidates derived_9226984180929e4f89419d12961fa404876cf47167dc0a9039de5019989f7fbc cov.decision_evidence.randomized_trial.frequentist.delta_method_student_95.l95.decision_margin_switchback_delta_interval.v2_validation_none"]
 fn decision_margin_switchback_delta_interval() {
     use antecedent::decision_evidence::*;
     let sequences = grid_n(80);
@@ -787,7 +787,7 @@ fn decision_margin_switchback_delta_interval() {
         },
         REPORTED_LEVEL,
     )
-    .measures("capability", "decision.experimental_margin.interval_candidates");
+    .measures("capability", "planning.decision_margin_interval_candidates");
     for (interval, basis) in map_replicates(n_sim(), |rep| {
         let mut rng = ExecutionContext::for_tests(grid_seed(0x8820_0000 + rep))
             .rng
@@ -841,7 +841,7 @@ fn bind_decision_candidate(tally: &mut CoverageTally, basis: &antecedent_core::C
         functional: basis.functional.to_string(),
         identification: basis.identification.to_string(),
         reported_level: basis.level,
-        unit: Some("capability\tdecision.experimental_margin.interval_candidates".into()),
+        unit: Some("capability\tplanning.decision_margin_interval_candidates".into()),
     };
     tally.bind_validation(
         &construction,
@@ -863,7 +863,7 @@ fn bind_decision_candidate(tally: &mut CoverageTally, basis: &antecedent_core::C
     reason = "the bounded reference fixture preserves its exact calculations and local structure"
 )]
 #[doc = "antecedent-measurement-group 752 grid"]
-#[doc = "antecedent-measurement-assay capability:decision.experimental_margin.interval_candidates excursion_68fea946936307e497ca6347ce544f9f8260e8d3208fbc0ec6dc183f2e72ca73 cov.decision_evidence.randomized_trial.frequentist.delta_method_normal_95.l95.decision_margin_lagged_excursion_delta_interval.v2_validation_none"]
+#[doc = "antecedent-measurement-assay capability:planning.decision_margin_interval_candidates excursion_68fea946936307e497ca6347ce544f9f8260e8d3208fbc0ec6dc183f2e72ca73 cov.decision_evidence.randomized_trial.frequentist.delta_method_normal_95.l95.decision_margin_lagged_excursion_delta_interval.v2_validation_none"]
 fn decision_margin_lagged_excursion_delta_interval() {
     use antecedent::decision_evidence::*;
     let units = grid_n(80);
@@ -908,7 +908,7 @@ fn decision_margin_lagged_excursion_delta_interval() {
         },
         REPORTED_LEVEL,
     )
-    .measures("capability", "decision.experimental_margin.interval_candidates");
+    .measures("capability", "planning.decision_margin_interval_candidates");
     for (interval, basis) in map_replicates(n_sim(), |rep| {
         let mut rng = ExecutionContext::for_tests(grid_seed(0x8830_0000 + rep))
             .rng
@@ -964,7 +964,7 @@ fn decision_margin_lagged_excursion_delta_interval() {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 753 grid"]
-#[doc = "antecedent-measurement-assay capability:decision.experimental_margin.interval_candidates regime_68b554e3c8d23f8c603fa16a040120932fb307b6b99220c50cf69ceca16792f6 cov.decision_evidence.observational.frequentist.delta_method_normal_95.l95.decision_margin_static_regime_bootstrap_delta_interval.v2_validation_none"]
+#[doc = "antecedent-measurement-assay capability:planning.decision_margin_interval_candidates regime_68b554e3c8d23f8c603fa16a040120932fb307b6b99220c50cf69ceca16792f6 cov.decision_evidence.observational.frequentist.delta_method_normal_95.l95.decision_margin_static_regime_bootstrap_delta_interval.v2_validation_none"]
 fn decision_margin_static_regime_bootstrap_delta_interval() {
     use antecedent::decision_evidence::*;
     let n = grid_n(100);
@@ -1003,7 +1003,7 @@ fn decision_margin_static_regime_bootstrap_delta_interval() {
         },
         REPORTED_LEVEL,
     )
-    .measures("capability", "decision.experimental_margin.interval_candidates");
+    .measures("capability", "planning.decision_margin_interval_candidates");
     for (interval, basis) in map_replicates(n_sim(), |rep| {
         let ctx = ExecutionContext::for_tests(grid_seed(0x8840_0000 + rep));
         let mut rng = ctx.rng.stream_for(StreamDomain::Test, 0x8840);
@@ -1079,7 +1079,7 @@ fn decision_margin_static_regime_bootstrap_delta_interval() {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 754 grid"]
-#[doc = "antecedent-measurement-assay capability:decision.experimental_margin.interval_candidates adaptive_regime_bcacb3b2b9f5a2fad48f12ab6ad621524e720bc9f9aaffd2388383bda95561c7 cov.decision_evidence.observational.frequentist.delta_method_normal_95.l95.decision_margin_adaptive_regime_jackknife_delta_interval.v2_validation_none"]
+#[doc = "antecedent-measurement-assay capability:planning.decision_margin_interval_candidates adaptive_regime_bcacb3b2b9f5a2fad48f12ab6ad621524e720bc9f9aaffd2388383bda95561c7 cov.decision_evidence.observational.frequentist.delta_method_normal_95.l95.decision_margin_adaptive_regime_jackknife_delta_interval.v2_validation_none"]
 fn decision_margin_adaptive_regime_jackknife_delta_interval() {
     use antecedent::decision_evidence::*;
     use antecedent_estimate::joint_design::adaptive_regime::{
@@ -1110,7 +1110,7 @@ fn decision_margin_adaptive_regime_jackknife_delta_interval() {
         },
         REPORTED_LEVEL,
     )
-    .measures("capability", "decision.experimental_margin.interval_candidates");
+    .measures("capability", "planning.decision_margin_interval_candidates");
     for (interval, basis) in map_replicates(n_sim(), |rep| {
         let ctx = ExecutionContext::for_tests(grid_seed(0x8860_0000 + rep));
         let mut rng = ctx.rng.stream_for(StreamDomain::Test, 0x8860);

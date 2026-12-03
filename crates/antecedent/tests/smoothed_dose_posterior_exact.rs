@@ -22,7 +22,7 @@ const H: f64 = 0.5;
 
 #[test]
 fn smoothed_dose_posterior_means_equal_the_hand_update_of_the_route_scores() {
-    antecedent::evidence_unit!("capability", "transport.smoothed_dose_response.bayesian");
+    antecedent::evidence_unit!("capability", "structural.smoothed_dose_response_bayesian");
     let options = SmoothedDoseOptions { folds: 3, ..SmoothedDoseOptions::default() };
     let q = query(&GRID, H);
     let (diagram, _) = diagram();

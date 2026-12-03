@@ -217,13 +217,13 @@ fn measure(
 }
 
 #[doc = "antecedent-measurement-group 2293 grid whole"]
-#[doc = "antecedent-measurement-assay capability:composition.sampling_assumption_union.stratified_cluster sampling_assumption_union.stratified_cluster.joint_set_endpoints cov.identified_set.none.frequentist.bonferroni_basic_stratified_cluster_bootstrap.l95.stratified_cluster_sampling_assumption_union_joint_endpoints_l95.v2_validation_none"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.stratified_cluster_sampling_assumption_union sampling_assumption_union.stratified_cluster.joint_set_endpoints cov.identified_set.none.frequentist.bonferroni_basic_stratified_cluster_bootstrap.l95.stratified_cluster_sampling_assumption_union_joint_endpoints_l95.v2_validation_none"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn stratified_cluster_sampling_assumption_union_joint_endpoints_l95() {
     let n = grid_n(160);
     measure(
-        "composition.sampling_assumption_union.stratified_cluster",
+        "propagation_chain.stratified_cluster_sampling_assumption_union",
         "stratified_cluster_sampling_assumption_union_joint_endpoints_l95",
         "two_strata_means_0_5_and_1_5_gaussian_two_unit_clusters_plus_fixed_bias",
         STRATIFIED_CLUSTER,
@@ -235,13 +235,13 @@ fn stratified_cluster_sampling_assumption_union_joint_endpoints_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2294 grid whole"]
-#[doc = "antecedent-measurement-assay capability:composition.sampling_assumption_union.stratified_moving_block sampling_assumption_union.stratified_moving_block.joint_set_endpoints cov.identified_set.none.frequentist.bonferroni_basic_stratified_moving_block_bootstrap.l95.stratified_moving_block_sampling_assumption_union_joint_endpoints_l95.v2_validation_none"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.stratified_moving_block_sampling_assumption_union sampling_assumption_union.stratified_moving_block.joint_set_endpoints cov.identified_set.none.frequentist.bonferroni_basic_stratified_moving_block_bootstrap.l95.stratified_moving_block_sampling_assumption_union_joint_endpoints_l95.v2_validation_none"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn stratified_moving_block_sampling_assumption_union_joint_endpoints_l95() {
     let n = grid_n(160);
     measure(
-        "composition.sampling_assumption_union.stratified_moving_block",
+        "propagation_chain.stratified_moving_block_sampling_assumption_union",
         "stratified_moving_block_sampling_assumption_union_joint_endpoints_l95",
         "two_interleaved_ar1_rho_0_3_series_means_0_5_and_1_5_plus_fixed_bias",
         STRATIFIED_MOVING_BLOCK,
@@ -253,13 +253,13 @@ fn stratified_moving_block_sampling_assumption_union_joint_endpoints_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2295 grid whole"]
-#[doc = "antecedent-measurement-assay capability:composition.sampling_assumption_union.panel_block sampling_assumption_union.panel_block.joint_set_endpoints cov.identified_set.none.frequentist.bonferroni_basic_panel_block_bootstrap.l95.panel_block_sampling_assumption_union_joint_endpoints_l95.v2_validation_none"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.panel_block_sampling_assumption_union sampling_assumption_union.panel_block.joint_set_endpoints cov.identified_set.none.frequentist.bonferroni_basic_panel_block_bootstrap.l95.panel_block_sampling_assumption_union_joint_endpoints_l95.v2_validation_none"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn panel_block_sampling_assumption_union_joint_endpoints_l95() {
     let length = grid_n(40);
     measure(
-        "composition.sampling_assumption_union.panel_block",
+        "propagation_chain.panel_block_sampling_assumption_union",
         "panel_block_sampling_assumption_union_joint_endpoints_l95",
         "ten_interleaved_ar1_rho_0_3_panels_shift_sd_0_3_plus_fixed_bias",
         PANEL_BLOCK,

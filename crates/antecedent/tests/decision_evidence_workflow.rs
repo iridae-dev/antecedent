@@ -94,7 +94,7 @@ fn frame(threshold: f64) -> DecisionFrame {
     reason = "the test keeps its existing bounded fixture and exact scientific assertions together"
 )]
 fn switchback_uses_independent_sequences_and_preserves_period_identity() {
-    antecedent::evidence_unit!("capability", "decision_evidence.switchback");
+    antecedent::evidence_unit!("capability", "design_based.switchback_evidence");
     let nseq = 40;
     let periods = 4;
     let design = compile_joint_switchback(JointSwitchbackDesign {
@@ -225,7 +225,7 @@ fn observational_whole_regime_reuses_gformula_and_keeps_missing_joint_uncertaint
         dense_labels,
         regime::{RegimeMethod, RegimePanel, RegimeRows, StaticRegimes, regime_point_estimate},
     };
-    antecedent::evidence_unit!("capability", "decision_evidence.static_regime");
+    antecedent::evidence_unit!("capability", "design_based.joint_static_regime_evidence");
     let units = 120;
     let periods = 2;
     let n = units * periods;
@@ -418,7 +418,7 @@ fn observational_whole_regime_reuses_gformula_and_keeps_missing_joint_uncertaint
     reason = "the test keeps its existing bounded fixture and exact scientific assertions together"
 )]
 fn joint_excursion_matches_independent_rational_oracle() {
-    antecedent::evidence_unit!("capability", "decision_evidence.excursion");
+    antecedent::evidence_unit!("capability", "design_based.joint_excursion_evidence");
     #[cfg(all(feature = "development", feature = "evidence-trace"))]
     let receipts = || {
         let path = std::env::var_os("ANTECEDENT_EVIDENCE_TRACE")?;
@@ -491,7 +491,7 @@ fn joint_excursion_matches_independent_rational_oracle() {
     .unwrap();
     #[cfg(all(feature = "development", feature = "evidence-trace"))]
     if let (Some(before), Some(after)) = (before, receipts()) {
-        assert_eq!(&after[before.len()..], &["decision_evidence.excursion"]);
+        assert_eq!(&after[before.len()..], &["design_based.joint_excursion_evidence"]);
         assert!(
             compile_and_evidence_from_joint_excursion(
                 &design,
@@ -624,7 +624,7 @@ fn compiled_cluster_matches_existing_estimator_and_retains_source() {
         cluster_decision::JointClusterRecipe, excursion::ExcursionOutcome,
         experiment::ExperimentExposure,
     };
-    antecedent::evidence_unit!("capability", "decision_evidence.cluster");
+    antecedent::evidence_unit!("capability", "design_based.cluster_evidence");
     let fx = fixture(80);
     let original: Vec<_> = fx.totals.iter().map(Vec::as_slice).collect();
     let arm_means = |assignment| {
@@ -715,7 +715,7 @@ fn compiled_cluster_matches_existing_estimator_and_retains_source() {
     reason = "the test keeps its existing bounded fixture and exact scientific assertions together"
 )]
 fn static_regime_bootstrap_refits_outcomes_with_the_same_subject_weights() {
-    antecedent::evidence_unit!("capability", "decision_evidence.static_regime_bootstrap");
+    antecedent::evidence_unit!("capability", "design_based.joint_static_regime_bootstrap_evidence");
     let n = 120;
     let assigned: Vec<bool> = (0..n).map(|i| i % 2 == 0).collect();
     let x: Vec<f64> = (0..n).map(|i| ((i as f64) * 0.29).sin()).collect();
@@ -814,7 +814,7 @@ fn static_regime_bootstrap_refits_outcomes_with_the_same_subject_weights() {
 
 #[test]
 fn compiled_matched_pair_covariance_matches_rational_oracle() {
-    antecedent::evidence_unit!("capability", "decision_evidence.matched_pairs");
+    antecedent::evidence_unit!("capability", "design_based.matched_pair_evidence");
     let n = 60;
     let assignment: Vec<_> = (0..n).map(|i| i % 2 == (i / 2) % 2).collect();
     let y: Vec<f64> = (0..n).map(|i| 2.0 + (i % 7) as f64 / 5.0 + (i / 2) as f64 / 10.0).collect();
@@ -878,7 +878,7 @@ fn adaptive_regime_compiler_keeps_history_joint_covariance_and_target() {
     use antecedent_estimate::joint_design::adaptive_regime::{
         AdaptiveAction, AdaptiveEpisode, AdaptivePolicy, JointAdaptiveRegimeRecipe,
     };
-    antecedent::evidence_unit!("capability", "decision_evidence.adaptive_regime");
+    antecedent::evidence_unit!("capability", "design_based.adaptive_regime_evidence");
     let mut episodes = Vec::new();
     for a in 0..2 {
         for state in 0..2 {
@@ -1001,7 +1001,7 @@ fn pinned_expression(value: &serde_json::Value) -> UtilityExpr {
     reason = "each design's evidence and its pinned interval are checked in one pass"
 )]
 fn the_margin_interval_equals_the_independent_delta_method_truth() {
-    antecedent::evidence_unit!("capability", "decision.experimental_margin.interval_candidates");
+    antecedent::evidence_unit!("capability", "planning.decision_margin_interval_candidates");
     let pin: serde_json::Value = serde_json::from_str(include_str!(
         "../../../assurance/verification/conformance/design/decision_margin_interval/expected.json"
     ))
@@ -1176,5 +1176,5 @@ fn the_margin_derivation_is_the_delta_method_of_the_arm_means() {
     assert!((sampling.lower - (3.2 - z * se)).abs() < 1e-12);
     assert!((sampling.upper - (3.2 + z * se)).abs() < 1e-12);
     assert_eq!(result.standing, Standing::Sampled);
-    antecedent::evidence_unit!("capability", "decision.experimental_margin.interval_candidates");
+    antecedent::evidence_unit!("capability", "planning.decision_margin_interval_candidates");
 }

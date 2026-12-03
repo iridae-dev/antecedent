@@ -128,7 +128,7 @@ pub const PLANNING_NEXT_ATTEMPTS: [NextAttempt; 8] = [
 /// The calibration state of the experiment-planning unit: its simulation procedures against a coverage record.
 #[must_use]
 pub fn planning_calibration() -> &'static str {
-    antecedent_io_core::unit_calibration::capability("design.experiment_planning")
+    antecedent_io_core::unit_calibration::capability("planning.experiment_planning")
 }
 
 #[cfg(test)]

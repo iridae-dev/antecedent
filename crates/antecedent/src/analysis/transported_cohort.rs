@@ -418,12 +418,12 @@ pub fn transport_cohort_effect_from_result(
     ))
 }
 
-const COHORT_TRANSPORT_UNIT: UnitId = UnitId::new("transport.covariate_shift_cohort_effect");
+const COHORT_TRANSPORT_UNIT: UnitId = UnitId::new("design_based.cohort_transport_from_result");
 
 fn cohort_support_refusal(refusal: antecedent_core::NotSupported) -> TransportRefusal {
     TransportRefusal {
         code: refusal.code(),
-        detail: "transport.covariate_shift_cohort_effect",
+        detail: COHORT_TRANSPORT_UNIT.as_str(),
         subject: refusal.to_string(),
         remedy: "earn scientific evidence for the covariate-shift cohort transport",
     }

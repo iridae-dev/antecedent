@@ -572,7 +572,7 @@ crate::support::statement! {
         a point: no standard error, interval or posterior is inherited from the fit. The value is \
         exact given the retained model and cohort. No utility standard error or interval is \
         inherited. The model-based variance of a linear compact model is a separate record \
-        (cohort_decision.interval).",
+        (structural.cohort_mean_interval).",
 }
 
 crate::support::statement! {
@@ -630,13 +630,13 @@ crate::support::statement! {
         as a plug-in estimate with its standard error; or, for an unseen-mass envelope request, a \
         structural range over a finite family of fillings. Graph: Static finite-discrete acyclic \
         semi-Markovian ADMG over at most 8 observed variables with at most 4 declared levels \
-        each; the selection diagram and bounds of counterfactual.transport_general. Continuous, \
+        each; the selection diagram and bounds of design_based.counterfactual_transport_identification. Continuous, \
         cyclic, temporal and selected-sample designs are separate rows. Scope: One target \
-        population and up to 4 source populations as in counterfactual.transport_general; sampled \
+        population and up to 4 source populations as in design_based.counterfactual_transport_identification; sampled \
         evidence per population and regime. Tables are independent samples unless the declaration \
         says they share units; shared units are modelled only for tables that are the same \
         observations. An undeclared relation is refused. Plug-in estimation of an identified \
-        functional. The stored identification of counterfactual.transport_general expresses the \
+        functional. The stored identification of design_based.counterfactual_transport_identification expresses the \
         target probability as a continuous function (sums of products and ratios of conditional \
         probabilities read from the regime laws) of the finite regime laws wherever every \
         conditioning event it divides by has positive mass. This route evaluates that stored \
@@ -1127,7 +1127,7 @@ crate::support::statement! {
         in blocks of consecutive times. A simulation draws from the fitted mechanisms under an \
         intervention program (a hard set, a shift, an assignment or a transform compiled as an \
         overlay) and reports the fitted model's value. Its uncertainty over the mechanisms is \
-        read from refits exactly as for the attribution record gcm.attribute.mechanism_refit: a \
+        read from refits exactly as for the attribution record structural.fitted_model_attribution: a \
         row bootstrap (standard error of the paired mean difference, the quantity the point is) \
         or Exp(1) row or block weights whose draws are referred to the Student-t reference of a \
         mean of the weighted units. Every refit simulates on the query's own seed, so the Monte \
@@ -1448,7 +1448,7 @@ crate::support::statement! {
         kernel and the shared parent marginal it cites deviate together from their source values, \
         and which joint deviations cross a decision threshold? The answer is an exact assumption \
         range; this record does not offer sampling uncertainty. The separate \
-        sensitivity.joint_uncertainty record exposes a supported Rust/Python interval route with \
+        structural.joint_z_transport_sensitivity_interval record exposes a supported Rust/Python interval route with \
         two historical coverage measurements; those measurements do not attest the current \
         branch. The version-3 range artifact remains range-only and withholds sampling endpoints. \
         Estimand: Target active-minus-control mean outcome contrast; output is the baseline, the \
@@ -1487,7 +1487,7 @@ crate::support::statement! {
         lo does not), not in exact arithmetic. Conditional on the existing checked z derivation \
         and binding (the formula and its catalog binding are verified by the existing route). \
         Sampling uncertainty is separate from this range record. The conservative composition and \
-        one-sided target belong to sensitivity.joint_uncertainty, whose Rust/Python interval \
+        one-sided target belong to structural.joint_z_transport_sensitivity_interval, whose Rust/Python interval \
         route is supported and has two historical measurements; those measurements do not attest \
         the current branch. The composition's interior coverage argument remains paper-inherited. \
         The range is never a confidence interval. The range is an assumption range over the \
@@ -1497,7 +1497,7 @@ crate::support::statement! {
         carry a sampling descriptor (status no_interval_method) (method name, coverage target, \
         uncertainty_representation_insufficient / joint_sensitivity.no_interval_method, no \
         interval value), and the artifact consumer refuses an artifact carrying an interval. The \
-        separate sensitivity.joint_uncertainty record exposes supported Rust/Python interval \
+        separate structural.joint_z_transport_sensitivity_interval record exposes supported Rust/Python interval \
         routes; its zero-box two-sided and positive-box one-sided-upper measurements are \
         historical and do not attest the current branch.",
 }
@@ -1509,11 +1509,11 @@ crate::support::statement! {
         Estimand: psi(delta0), the target active-minus-control mean outcome contrast at any fixed \
         true deviation delta0 inside the declared box; the interval [q_{a/2}(L*), q_{1-a/2}(U*)] \
         with a one-sided (at least nominal) coverage target. Graph: As record \
-        sensitivity.joint_mechanism: single-source selection ADMG whose bounded z-transport \
+        structural.joint_z_transport_mechanism_sensitivity: single-source selection ADMG whose bounded z-transport \
         derivation is the registered surrogate formula (one outcome, one binary treatment, one \
         shared parent W, one cited source regime). Scope: As the range record, plus iid row \
         sampling of the cited source do(z) count table; the true deviation delta0 is fixed inside \
-        the declared box. One conservative composition over record sensitivity.joint_mechanism: \
+        the declared box. One conservative composition over record structural.joint_z_transport_mechanism_sensitivity: \
         [q_{a/2}(L*_b), q_{1-a/2}(U*_b)] over iid row-bootstrap replicates of the cited count \
         table, each evaluated by the exact joint range. For any fixed true deviation delta0 in \
         the box L*_b <= psi*_b(delta0) <= U*_b, so the interval contains the pointwise percentile \
@@ -1604,7 +1604,7 @@ crate::support::statement! {
     operation: crate::planner::PlanRoute::AdmgConditionalBayesian,
     states: "Can a Dirichlet posterior mean of the supplied finite laws be pushed through the \
         conditional ADMG identifier? Estimand: conditional transport of the Dirichlet posterior \
-        means. Graph: The selection diagram of transport.admg_conditional. No TemporalAdmg. \
+        means. Graph: The selection diagram of design_based.admg_conditional_transport_identification. No TemporalAdmg. \
         Scope: The source experiments and target observational joint that record already binds. \
         Dirichlet posterior means of the supplied finite laws on the existing selection diagram, \
         pushed through the conditional transport identifier. A tiny concentration stays at the \
@@ -1806,7 +1806,7 @@ crate::support::statement! {
         latent-SCM oracle) narrows its conformance coverage, not what the path admits; no random \
         ADMG in the scenario tests reached not_certified, which is a defensive status for this \
         route. A set may instead ask the conditional question P*(y | do(x), w) of the ADMG \
-        conditional transport row (transport.admg_conditional), promoted into the envelope after \
+        conditional transport row (structural.admg_conditional_transport), promoted into the envelope after \
         that standalone row passed: every scenario is then decided by the bounded ADMG \
         conditional route with that route's scope inherited unchanged (at most 6 observed \
         variables, 0-3 treatments, 1-3 conditioned variables, refused for the whole set as \
@@ -1960,7 +1960,7 @@ crate::support::statement! {
         standardization); an ADMG or a graph posterior refuses. Scope: Named source trials and a \
         target covariate sample with separate lineage; sources and the target own disjoint units \
         (independent samples only). Posterior draws preserve source-target coupling through the \
-        shared invariant block. The learned counterpart of transport.joint_bayesian \
+        shared invariant block. The learned counterpart of structural.joint_bayesian_transport \
         (antecedent_estimate::learned_joint_transport), the model-provider row. Per source s, Y | \
         A, X ~ Normal(w'theta + v'gamma_s, sigma_s^2) with w = [A, A phi(x)] (plus phi(x) when \
         the basis main effects are invariant) over a polynomial basis phi of declared degree 1 to \
@@ -2461,6 +2461,118 @@ crate::support::statement! {
         conditional on the union of treatments. The input laws remain scoped to their own checked \
         source and target contracts. Publishes a point only; nothing beyond the estimand and \
         scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::CompactModelRefit,
+    states: "Refit a retained compact effect under its original training and learner. Nothing \
+        beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DependentMeasuredObservation,
+    states: "Dependent-error measurement of one finite construct. Nothing beyond the estimand and \
+        scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DiscoveredTransportEnvelope,
+    states: "The transport envelope of a discovered equivalence class. Nothing beyond the estimand \
+        and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DiscretizedLinearGaussianScm,
+    states: "A linear-Gaussian structural model discretized under a declared plan. Nothing beyond \
+        the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::FittedDependentMeasuredObservation,
+    states: "Fitted dependent-error measurement with posterior draws. Nothing beyond the estimand \
+        and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::GcmAttributeDag,
+    states: "Attribution of a change, an anomaly or a path effect to the mechanisms of a declared \
+        DAG, after refitting each mechanism on the study's table. Conditional on the declared \
+        graph and the fitted mechanism family; an interval, when requested, comes from the \
+        declared row or block resampling or row-weight posterior of the refit.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::GcmSimulateDag,
+    states: "Simulation from the refitted mechanisms of a declared DAG: interventional draws, \
+        policy values and rollouts. Conditional on the declared graph and the fitted mechanism \
+        family; an interval, when requested, comes from the declared resampling or row-weight \
+        posterior of the refit.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::JointMeasuredObservation,
+    states: "Joint measured-signal observation of a composed finite model. Nothing beyond the \
+        estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::JointTransportPredictiveDecision,
+    states: "Joint source-target predictive transport and a decision. Nothing beyond the estimand \
+        and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::MeasurementModelTransportEstimate,
+    states: "The transport of a measurement-error model's estimate. Nothing beyond the estimand and \
+        scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::NativeCohortFit,
+    states: "Native conditional-effect OLS/HC3 over ordered training columns. Nothing beyond the \
+        estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::NestedMarkovPosterior,
+    states: "A binary nested-Markov posterior over declared regime counts. Nothing beyond the \
+        estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SampledObservationRecovery,
+    states: "Sampled observation recovery with its whole-row bootstrap. Nothing beyond the estimand \
+        and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SharedScenarioCovariance,
+    states: "The shared-row covariance of declared scenario estimates. Nothing beyond the estimand \
+        and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::TransportScenarioSet,
+    states: "Finite graph/selection transport scenario set. Nothing beyond the estimand and scope \
+        is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::TransportedCohortEffect,
+    states: "Retained fitted effect transported to a cohort of another population. Nothing beyond \
+        the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::TrialIpwTransportDecision,
+    states: "Trial inverse-probability-weighted transport and a decision. Nothing beyond the \
+        estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ZTransportMechanismSensitivity,
+    states: "The outcome-kernel contamination range of a checked z-transport formula. Nothing \
+        beyond the estimand and scope is claimed.",
 }
 
 #[cfg(test)]

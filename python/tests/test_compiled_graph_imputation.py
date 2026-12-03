@@ -37,7 +37,7 @@ def test_unit_support_reads_the_unit_the_route_runs_under():
     prepared = _prepared()
     support = prepared.unit_support
     assert support is not None
-    assert support["unit"] == "graph_imputation.compiled_candidate"
+    assert support["unit"] == "graph_imputation.graph_imputation"
     assert support["status"] == "supported" and support["supported"] is True
     assert support["missing_evidence"] == []
     # Reading the support decision runs nothing and leaves the execution unchanged.

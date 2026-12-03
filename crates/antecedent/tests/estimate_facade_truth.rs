@@ -337,7 +337,7 @@ fn published_score_mean(table: &ScoreTable, scale: f64, namespace: ScoreNamespac
 
 #[test]
 fn penalized_posterior_route_publishes_the_hand_update_of_the_route_score_table() {
-    antecedent::evidence_unit!("capability", "estimate.penalized_propensity_aipw.bayesian");
+    antecedent::evidence_unit!("capability", "design_based.penalized_propensity_aipw_bayesian");
     let penalized = AipwAte {
         propensity: PropensityNuisance::ridge_logistic(RidgeTuning::new(&[0.1, 1.0], 2).unwrap()),
         ..AipwAte::new()
@@ -357,7 +357,7 @@ fn penalized_posterior_route_publishes_the_hand_update_of_the_route_score_table(
 
 #[test]
 fn clustered_posterior_route_publishes_the_hand_update_of_the_cluster_dml_score_table() {
-    antecedent::evidence_unit!("capability", "estimate.clustered_dml_aipw.bayesian");
+    antecedent::evidence_unit!("capability", "design_based.clustered_dml_aipw_bayesian");
     for (seed, scale) in [(5_u64, 0.5), (9, 2.0)] {
         let raw = draw_clustered(24, 8, seed);
         let declared =
@@ -376,7 +376,7 @@ fn clustered_posterior_route_publishes_the_hand_update_of_the_cluster_dml_score_
 
 #[test]
 fn batch_retarget_posterior_route_publishes_the_hand_update_of_the_retargeted_score_table() {
-    antecedent::evidence_unit!("capability", "estimate.batch_retarget_covariance.bayesian");
+    antecedent::evidence_unit!("capability", "design_based.batch_retarget_covariance_bayesian");
     for (seed, scale) in [(11_u64, 0.8), (17, 2.5)] {
         let raw = draw(80, seed);
         let estimate = fit_aipw(&AipwAte::new().with_bootstrap_replicates(0), &raw, seed);
@@ -405,7 +405,7 @@ fn treatment(name: &str, values: &[f64]) -> TreatmentColumn<'static> {
 
 #[test]
 fn vector_treatment_posterior_route_publishes_the_ridge_solution_built_from_the_rows() {
-    antecedent::evidence_unit!("capability", "estimate.vector_treatment.bayesian");
+    antecedent::evidence_unit!("capability", "design_based.vector_treatment_bayesian");
     let y = [3.0, 2.0, 5.0, 1.0, 0.0, 4.0];
     let t1 = [1.0, 0.0, 1.0, 0.0, 0.0, 1.0];
     let t2 = [1.0, 1.0, 1.0, 0.0, 0.0, 0.0];
@@ -434,7 +434,7 @@ fn vector_treatment_posterior_route_publishes_the_ridge_solution_built_from_the_
 
 #[test]
 fn categorical_treatment_posterior_route_publishes_the_dummy_ridge_solution() {
-    antecedent::evidence_unit!("capability", "estimate.categorical_treatment.bayesian");
+    antecedent::evidence_unit!("capability", "design_based.categorical_treatment_bayesian");
     let data = [
         ("c", 9.0),
         ("a", 1.0),
@@ -525,19 +525,19 @@ fn assert_local_quadratic_route(namespace: LocalQuadraticNamespace) {
 
 #[test]
 fn quadratic_dose_posterior_route_publishes_the_weighted_ridge_solution() {
-    antecedent::evidence_unit!("capability", "estimate.quadratic_dose.bayesian");
+    antecedent::evidence_unit!("capability", "design_based.quadratic_dose_bayesian");
     assert_local_quadratic_route(LocalQuadraticNamespace::QuadraticDose);
 }
 
 #[test]
 fn dose_grid_posterior_route_publishes_the_weighted_ridge_solution() {
-    antecedent::evidence_unit!("capability", "estimate.dose_grid_functional.bayesian");
+    antecedent::evidence_unit!("capability", "design_based.dose_grid_functional_bayesian");
     assert_local_quadratic_route(LocalQuadraticNamespace::DoseGrid);
 }
 
 #[test]
 fn latent_class_posterior_route_publishes_ridge_solutions_of_the_class_rows() {
-    antecedent::evidence_unit!("capability", "estimate.latent_class_effects.bayesian");
+    antecedent::evidence_unit!("capability", "design_based.latent_class_effects_bayesian");
     // The exactly balanced, perfectly separated two-class design: every responsibility is 0
     // or 1, so each class's weighted normal equations are those of its own rows.
     let noise = [0.5, -0.5, 0.25, -0.25];
@@ -611,7 +611,7 @@ fn ridge_from_normal_equations(
 
 #[test]
 fn mediation_posterior_route_publishes_ridge_solutions_of_the_rows_and_summaries() {
-    antecedent::evidence_unit!("capability", "estimate.nonlinear_mediation.bayesian");
+    antecedent::evidence_unit!("capability", "structural.nonlinear_mediation_bayesian");
     // The deterministic crossed grid: M = 0.5 A + 0.5 X + e on four residual levels with
     // variance 0.64 (n - 3) / n, Y = 1 + 0.8 A + 0.6 M + 0.4 M^2 + 0.3 A M + 0.7 X.
     let alpha = 0.5;
@@ -721,7 +721,7 @@ fn quantity(id: &str, role: &str, units: &str) -> ScientificQuantityWire {
 
 #[test]
 fn compact_export_evaluation_publishes_the_hand_quadratic_point_and_se() {
-    antecedent::evidence_unit!("capability", "estimate.compact_runtime_export");
+    antecedent::evidence_unit!("capability", "design_based.compact_export_evaluation");
     // y = 1 + 2 x - 0.5 x^2 on x in [0, 10].
     let export = CompactExport::build(ExportSpec {
         response: quantity("y", "outcome", "mmHg"),
@@ -764,7 +764,7 @@ fn compact_export_evaluation_publishes_the_hand_quadratic_point_and_se() {
 
 #[test]
 fn descriptive_transform_program_publishes_the_hand_log_risk_ratio_and_delta_variance() {
-    antecedent::evidence_unit!("capability", "estimate.descriptive_comparison");
+    antecedent::evidence_unit!("capability", "design_based.descriptive_comparison");
     // Means (0.4, 0.2), Sigma = [[0.01, 0.002], [0.002, 0.004]]: ln(0.4/0.2) = ln 2, gradient
     // (2.5, -5), variance 6.25 * 0.01 + 2 * (2.5 * -5) * 0.002 + 25 * 0.004 = 0.1125.
     let ctx = ExecutionContext::for_tests(0);
@@ -794,7 +794,7 @@ fn descriptive_transform_program_publishes_the_hand_log_risk_ratio_and_delta_var
 
 #[test]
 fn matched_odds_ratio_program_publishes_the_one_to_two_closed_form() {
-    antecedent::evidence_unit!("capability", "estimate.matched_case_control_odds_ratio");
+    antecedent::evidence_unit!("capability", "design_based.matched_case_control");
     // Five informative 1:2 sets with one exposed member each (n = 3, k = 1, t = 1): the case is
     // the exposed member in three of them. P(case exposed) = e^b / (e^b + 2), the score is
     // 3 - 5 p and the information 5 p (1 - p), so the root is p = 3/5, e^b = 3, and the
@@ -891,7 +891,7 @@ fn assert_marginal_score_mean(spec: EstimatorSpec, route: &str) {
 
 #[test]
 fn dr_learner_and_causal_forest_batches_retarget_the_marginal_aipw_score_mean() {
-    antecedent::evidence_unit!("capability", "estimate.dml_score_covariance");
+    antecedent::evidence_unit!("capability", "design_based.dml_score_covariance");
     assert_marginal_score_mean(DrLearner::new().into(), "route=dr_learner");
     assert_marginal_score_mean(CausalForest::new().with_n_trees(20).into(), "route=dml");
 }
@@ -900,7 +900,7 @@ fn dr_learner_and_causal_forest_batches_retarget_the_marginal_aipw_score_mean() 
 
 #[test]
 fn multi_level_treatment_publishes_the_fixed_fold_reference_means_and_contrasts() {
-    antecedent::evidence_unit!("capability", "estimate.generalized_propensity_aipw");
+    antecedent::evidence_unit!("capability", "design_based.generalized_propensity_aipw");
     let doc: Value = serde_json::from_str(include_str!(
         "../../antecedent-estimate/tests/oracle_data/generalized_propensity_aipw_reference.json"
     ))
@@ -979,7 +979,7 @@ fn multi_level_treatment_publishes_the_fixed_fold_reference_means_and_contrasts(
 
 #[test]
 fn observational_policy_route_publishes_the_recorded_split_reference() {
-    antecedent::evidence_unit!("capability", "estimate.observational_policy_value");
+    antecedent::evidence_unit!("capability", "design_based.observational_policy");
     let reference: Value = serde_json::from_str(include_str!(
         "../../antecedent-estimate/tests/oracle_data/observational_policy_reference.json"
     ))
@@ -1070,7 +1070,7 @@ fn observational_policy_route_publishes_the_recorded_split_reference() {
 
 #[test]
 fn observational_survival_route_replicate_average_matches_the_closed_form_truth() {
-    antecedent::evidence_unit!("capability", "estimate.observational_survival_effect");
+    antecedent::evidence_unit!("capability", "design_based.observational_survival_effect");
     // Twenty independent studies of 3000 units: the replicate average has standard error
     // sqrt(mean(se^2) / R), and the doubly robust bias at this size is far below the floor
     // 0.004, so the average must sit within four standard errors plus that floor of the truth.
@@ -1128,7 +1128,7 @@ fn observational_survival_route_replicate_average_matches_the_closed_form_truth(
 
 #[test]
 fn outcome_prior_study_stays_consistent_under_a_badly_misspecified_prior() {
-    antecedent::evidence_unit!("capability", "estimate.outcome_nuisance_prior");
+    antecedent::evidence_unit!("capability", "design_based.outcome_nuisance_prior");
     // z ~ N(0, 1), P(T = 1 | z) = logistic(0.5 z), Y = 1 + 2 T + 0.8 z + 0.5 e. A prior pinned
     // to the line 10 - 5 z for both arms: the outcome nuisance alone would give a zero effect,
     // yet the propensity is the true logistic, so the correction removes the bias.
@@ -1206,7 +1206,7 @@ impl Stream {
 
 #[test]
 fn responder_weighted_itt_publishes_the_poststratified_arm_means() {
-    antecedent::evidence_unit!("capability", "estimate.randomized_missing_outcomes");
+    antecedent::evidence_unit!("capability", "design_based.randomized_missing_outcomes_itt");
     // With a binary covariate and a logistic observation model on it, the fitted probability is
     // the cell response rate, so the Hajek arm mean is the cell-size-weighted mean of the cell
     // responder means.
@@ -1246,7 +1246,7 @@ fn responder_weighted_itt_publishes_the_poststratified_arm_means() {
 
 #[test]
 fn published_quantile_on_the_pooled_grid_recovers_the_location_shift_at_three_levels() {
-    antecedent::evidence_unit!("capability", "estimate.randomized_quantile");
+    antecedent::evidence_unit!("capability", "design_based.randomized_quantile_grid");
     // Control 1..=20, treated 3..=22: the treated law is the control law shifted by two. The
     // pooled empirical grid is the integers 3..=20 (the paper derivation of the kernel test);
     // the published declared-grid route is handed exactly that grid.
@@ -1282,7 +1282,7 @@ fn published_quantile_on_the_pooled_grid_recovers_the_location_shift_at_three_le
 
 #[test]
 fn weighted_linear_adjustment_study_publishes_the_wls_fit_and_sampling_sandwich() {
-    antecedent::evidence_unit!("capability", "estimate.sampling_weights");
+    antecedent::evidence_unit!("capability", "design_based.sampling_weights_estimate");
     // A confounded study whose weights vary by a factor of about ten.
     let n = 120;
     let mut rng = ExecutionContext::for_tests(3).rng.stream_for(StreamDomain::Estimate, 0x51);
@@ -1409,7 +1409,7 @@ fn quadratic_dose_request(kind: &str, bandwidth: f64) -> DoseGridRequestWire {
 
 #[test]
 fn quadratic_dose_row_reproduces_the_polynomial_level_derivative_and_contrast() {
-    antecedent::evidence_unit!("capability", "estimate.quadratic_dose");
+    antecedent::evidence_unit!("capability", "design_based.quadratic_dose_estimate");
     for bandwidth in [0.2, 0.4, 0.8] {
         for kind in ["level", "derivative", "contrast"] {
             let label = format!("{kind} at bandwidth {bandwidth}");
@@ -1486,7 +1486,7 @@ fn assert_gam_band(
 
 #[test]
 fn gam_derivative_study_route_publishes_the_exact_gradient_and_hc2_sandwich_band() {
-    antecedent::evidence_unit!("capability", "estimate.response_gam_derivative");
+    antecedent::evidence_unit!("capability", "static_effect.response_gam_derivative");
     let frozen: Value = serde_json::from_str(include_str!(
         "../../antecedent-estimate/tests/oracle_data/estimate_response_gam_derivative_reference.json"
     ))
@@ -1658,7 +1658,7 @@ fn aipw_study(raw: &Raw, estimator: AipwAte) -> Study {
 /// errors, and its published point is the mean of the contrast of its own cross-fitted scores.
 #[test]
 fn penalized_propensity_study_recovers_the_planted_effect_and_publishes_its_score_mean() {
-    antecedent::evidence_unit!("capability", "estimate.penalized_propensity_aipw");
+    antecedent::evidence_unit!("capability", "design_based.penalized_propensity_aipw");
     let penalized = AipwAte {
         propensity: PropensityNuisance::ridge_logistic(RidgeTuning::new(&[0.1, 1.0], 2).unwrap()),
         ..AipwAte::new()
@@ -1686,7 +1686,7 @@ fn penalized_propensity_study_recovers_the_planted_effect_and_publishes_its_scor
 /// `1 / (n1 p1 q1) + 1 / (n0 p0 q0)`.
 #[test]
 fn recipe_logistic_standardization_equals_the_two_by_two_table() {
-    antecedent::evidence_unit!("capability", "estimate.recipe_logistic_standardization");
+    antecedent::evidence_unit!("capability", "design_based.recipe_logistic_standardization");
     use antecedent::analysis::recipe_glm::{logistic_provider, logistic_standardized_effect};
     let treatment: Vec<f64> = (0..200).map(|i| f64::from(i >= 100)).collect();
     let response: Vec<f64> =
@@ -1747,7 +1747,7 @@ fn standardized_risk(counts: &[u64; 8], arm: usize) -> f64 {
 /// equal-tailed bounds are the draws' extremes.
 #[test]
 fn finite_discrete_contrast_equals_the_arm_standardized_table() {
-    antecedent::evidence_unit!("capability", "estimate.finite_discrete_contrast");
+    antecedent::evidence_unit!("capability", "static_effect.finite_discrete_contrast_estimate");
     const SUPPLIED: [u64; 8] = [40, 10, 12, 18, 9, 21, 15, 25];
     const DRAW_A: [u64; 8] = [30, 12, 12, 16, 10, 20, 14, 26];
     const DRAW_B: [u64; 8] = [28, 14, 16, 12, 12, 18, 10, 30];
@@ -1771,7 +1771,7 @@ fn finite_discrete_contrast_equals_the_arm_standardized_table() {
 /// degrees of freedom, whose tail is `exp(-W / 2)`.
 #[test]
 fn categorical_treatment_publishes_the_group_mean_contrasts_and_omnibus() {
-    antecedent::evidence_unit!("capability", "estimate.categorical_treatment");
+    antecedent::evidence_unit!("capability", "design_based.categorical_treatment_declared");
     use antecedent::analysis::categorical_treatment::{
         CategoricalSpecWire, CategoricalTreatment, CategoricalTreatmentRequest, CovarianceKindWire,
         LevelScaleWire,

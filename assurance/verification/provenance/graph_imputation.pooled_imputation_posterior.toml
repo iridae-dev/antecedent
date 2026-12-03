@@ -1,0 +1,13 @@
+feature_id = "graph_imputation.pooled_imputation_posterior"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = [
+  "Combines graph posteriors as an equal-weight mixture over each completed table. The scientific facade fixture exercises exact DAG discovery. The sampled search algorithms and their diagnostics retain distinct method obligations.",
+  "Standalone Rust publication boundary: crates/antecedent/src/analysis/structure_route/acceptance.rs.",
+]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/tests/composition_chain.rs (the_chain_recovers_the_closed_form_population_effect_and_names_every_stage)"]

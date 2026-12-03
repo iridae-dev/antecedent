@@ -60,7 +60,7 @@ fn ctx() -> ExecutionContext {
 
 #[test]
 fn standalone_root_cause_ranking_matches_absolute_scores_and_stable_ties() {
-    antecedent::evidence_unit!("capability", "gcm.root_cause_ranking");
+    antecedent::evidence_unit!("capability", "structural.root_cause_ranking");
     use antecedent_attribution::{
         CacheStats, ChangeAttributionResult, ComponentContribution, ComputeBudget,
     };

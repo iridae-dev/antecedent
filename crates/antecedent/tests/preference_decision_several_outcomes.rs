@@ -470,7 +470,7 @@ fn separately_fitted_outcomes_meet_through_a_declared_dependence() {
     assert!(refused.detail.ends_with("alignment_mismatch"), "{}", refused.detail);
     let one = pd::joint_law_of(&[&law_of(&benefit)]).unwrap();
     assert_eq!(one, law_of(&benefit));
-    antecedent::evidence_unit!("capability", "joint_law.ledger_overlap_and_row_pairing");
+    antecedent::evidence_unit!("capability", "propagation_chain.joint_law_row_pairing");
 
     let law = chain_law(&benefit, &harm, &ctx);
     assert_eq!(law.shape()[1], 4);

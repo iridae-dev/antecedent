@@ -22,7 +22,7 @@ status = "justified_non_algorithm"
 kind = "wrapper"
 rationale = "Sealed re-evaluable decision over a transported response."
 no_independent_algorithm = "Seals and replays the covered transported-source decision evaluation."
-covered_by = ["decision.transported_source"]
+covered_by = ["propagation_chain.transported_source_decision"]
 record_sha256 = "c86a5d6ce2a1129df29e669f783f74142c67f8d16d6b47ff51eddbc25cc91ae6"
 
 [[non_algorithm_review.artifacts]]

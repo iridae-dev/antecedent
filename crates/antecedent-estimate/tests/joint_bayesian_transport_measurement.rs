@@ -60,7 +60,7 @@ fn measure(
         },
         0.95,
     )
-    .measures("capability", "transport.joint_bayesian");
+    .measures("capability", "structural.joint_bayesian_transport");
     let results = map_replicates(n_sim(), |rep| {
         let seed = grid_seed(0x44cb_7000 + rep);
         let sources: Vec<_> = (0..count)

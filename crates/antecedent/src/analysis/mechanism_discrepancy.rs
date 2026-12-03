@@ -125,7 +125,7 @@ pub fn run_mechanism_discrepancy(
     MechanismDiscrepancyArtifact::seal(request)
 }
 
-/// The same diagnostic, published as `sensitivity.mechanism_discrepancy`.
+/// The same diagnostic, published as `propagation_chain.mechanism_discrepancy_diagnostic`.
 ///
 /// # Errors
 ///

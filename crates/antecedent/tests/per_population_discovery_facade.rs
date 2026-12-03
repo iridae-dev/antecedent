@@ -102,7 +102,7 @@ fn rows<'a>(population: &'a str, data: &'a TabularData) -> PopulationRows<'a> {
 /// vs 0 unresolved edges and differing marks derived by hand
 #[test]
 fn each_population_is_discovered_on_its_own_rows_and_the_edges_are_lined_up() {
-    antecedent::evidence_unit!("capability", "discovery.per_population");
+    antecedent::evidence_unit!("capability", "discovery.per_population_structure_search");
     let (north, south) = (chain(1), collider(2));
     let compiled = Study::compile_per_population_discovery(
         PerPopulationSearchRequest::new(

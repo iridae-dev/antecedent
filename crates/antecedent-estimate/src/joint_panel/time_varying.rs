@@ -1307,7 +1307,7 @@ fn fit_temporal_inner(
         uncertainty,
         claim: "model_conditional_temporal_mechanism_only".into(),
         calibration: antecedent_io_core::unit_calibration::capability(
-            "joint_response.interval_readings",
+            "joint_panel.joint_panel_time_varying",
         )
         .into(),
         source_identity: compiled.identity()?,

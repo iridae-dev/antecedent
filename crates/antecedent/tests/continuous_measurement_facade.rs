@@ -146,7 +146,7 @@ fn simex() -> CorrectionMethod {
 
 #[test]
 fn logistic_calibration_and_linear_simex_recover_the_slope() {
-    antecedent::evidence_unit!("capability", "measurement.continuous_simex");
+    antecedent::evidence_unit!("capability", "design_based.continuous_simex");
     let (y, w) = simulate(4000, 41, true);
     let prepared = prepare(&classical(0.25), &y, &w);
     let logistic = prepared
@@ -183,7 +183,7 @@ fn logistic_calibration_and_linear_simex_recover_the_slope() {
 #[test]
 #[ignore = "verification assertion"]
 fn identity_link_outcome_error_returns_the_hand_calculated_slope() {
-    antecedent::evidence_unit!("capability", "measurement.continuous_outcome_error");
+    antecedent::evidence_unit!("capability", "design_based.continuous_outcome_error");
     let outcome = [0.0, 2.0, 5.0, 5.0];
     let treatment = [0.0, 1.0, 2.0, 3.0];
     let study = prepare(&classical(0.25), &outcome, &treatment);
@@ -200,7 +200,7 @@ fn identity_link_outcome_error_returns_the_hand_calculated_slope() {
 #[test]
 #[ignore = "verification assertion"]
 fn linear_regression_calibration_returns_the_hand_corrected_slope() {
-    antecedent::evidence_unit!("capability", "measurement.continuous_regression_calibration");
+    antecedent::evidence_unit!("capability", "design_based.continuous_regression_calibration");
     let outcome = [0.0, 2.0, 5.0, 5.0];
     let treatment = [0.0, 1.0, 2.0, 3.0];
     let study = prepare(&classical(0.25), &outcome, &treatment);

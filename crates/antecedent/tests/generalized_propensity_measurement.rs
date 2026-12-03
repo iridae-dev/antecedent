@@ -27,7 +27,7 @@ fn floats(value: &Value) -> Vec<f64> {
 }
 
 #[doc = "antecedent-measurement-group 2027 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.generalized_propensity_aipw estimate.generalized_propensity_aipw.point.1 cov.multi_level_contrast.not_applicable.frequentist.none.l95.three_level_contrast_matches_the_fixture.v2_validation_not_applicable.fixed_fold"]
+#[doc = "antecedent-measurement-assay capability:design_based.generalized_propensity_aipw estimate.generalized_propensity_aipw.point.1 cov.multi_level_contrast.not_applicable.frequentist.none.l95.three_level_contrast_matches_the_fixture.v2_validation_not_applicable.fixed_fold"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn three_level_contrast_matches_the_fixture() {
@@ -54,7 +54,7 @@ fn three_level_contrast_matches_the_fixture() {
     let folds = usize::try_from(case["k"].as_u64().unwrap()).unwrap();
     let levels: Vec<f64> = (0..case["K"].as_u64().unwrap()).map(|level| level as f64).collect();
     let test = "three_level_contrast_matches_the_fixture";
-    let unit = "estimate.generalized_propensity_aipw";
+    let unit = "design_based.generalized_propensity_aipw";
     let mut tally = CoverageTally::for_record(
         RecordKey { test, dgp: "three_levels_two_covariates", interval: "none" },
         LEVEL,
@@ -133,7 +133,7 @@ fn three_level_contrast_matches_the_fixture() {
 }
 
 #[doc = "antecedent-measurement-group 2241 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.generalized_propensity_aipw estimate.generalized_propensity_aipw.se.2 cov.multi_level_contrast.not_applicable.frequentist.none.l95.three_level_contrast_se_matches_the_fixture.v2_validation_not_applicable.fixed_fold"]
+#[doc = "antecedent-measurement-assay capability:design_based.generalized_propensity_aipw estimate.generalized_propensity_aipw.se.2 cov.multi_level_contrast.not_applicable.frequentist.none.l95.three_level_contrast_se_matches_the_fixture.v2_validation_not_applicable.fixed_fold"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn three_level_contrast_se_matches_the_fixture() {
@@ -167,7 +167,7 @@ fn three_level_contrast_se_matches_the_fixture() {
     let folds = usize::try_from(case["k"].as_u64().unwrap()).unwrap();
     let levels: Vec<f64> = (0..case["K"].as_u64().unwrap()).map(|level| level as f64).collect();
     let test = "three_level_contrast_se_matches_the_fixture";
-    let unit = "estimate.generalized_propensity_aipw";
+    let unit = "design_based.generalized_propensity_aipw";
     let mut tally = CoverageTally::for_record(
         RecordKey { test, dgp: "three_levels_two_covariates", interval: "none" },
         LEVEL,

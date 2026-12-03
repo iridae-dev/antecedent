@@ -174,7 +174,7 @@ A reading is `calibrated` only at the level, construction, sample-size range, re
 - Every Bayesian interval was measured with its likelihood scale declared at the generating value. The library cannot check that declaration.
 - The updated-contrast interval was measured with the truth drawn from the declared prior and an identity translation. Its coverage is an average over that prior.
 
-In Rust, `NativeJointDesignResult::support` still describes the result as a whole. `calibration` does the same. Both are unchanged. The reading carries the interval's own standing. The measured scope of each reading is recorded in `assurance/support/capability_records.toml` under `joint_response.interval_readings`.
+In Rust, `NativeJointDesignResult::support` still describes the result as a whole. `calibration` does the same. Both are unchanged. The reading carries the interval's own standing. The measured scope of each reading is recorded in `assurance/support/capability_records.toml` under `joint_panel.joint_design`.
 
 Frozen artifacts keep the numerical law, dependencies, uncertainty meaning and failed slots. Independent historical replay grants no current authorization. It does not attest that stored fit numbers were generated honestly. A current consumer supplies the expected program, the frozen law and the relevant evidence authority.
 

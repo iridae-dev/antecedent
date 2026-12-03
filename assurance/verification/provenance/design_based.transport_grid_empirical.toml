@@ -1,0 +1,13 @@
+feature_id = "design_based.transport_grid_empirical"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = [
+  "The empirical grid retains provider-specific point, bootstrap and posterior outputs where requested. The hand-counted point reference does not establish interval coverage or validate alternate providers.",
+  "Standalone Rust publication boundary: crates/antecedent/src/analysis/transport_grid.rs.",
+]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/src/analysis/transport_grid/tests.rs (deferred_statistical_grid_fits_only_on_execution_and_honors_caller_cache_pool)"]

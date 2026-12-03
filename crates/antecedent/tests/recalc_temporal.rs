@@ -94,7 +94,7 @@ fn run(session: &mut TemporalSession, request: &TemporalRequest) -> TemporalOutc
 
 #[test]
 fn temporal_history_response_and_effect_match_enumerated_longitudinal_truth() {
-    antecedent::evidence_unit!("capability", "recalculation.temporal");
+    antecedent::evidence_unit!("capability", "propagation_chain.recalculation_temporal");
     for sequence in [[0, 0], [0, 1], [1, 0], [1, 1]] {
         let r = request(TemporalFunctional::Response { sequence: sequence.to_vec() });
         let result = run(&mut TemporalSession::new(), &r);
@@ -217,7 +217,7 @@ fn temporal_history_empirical_artifact_is_independently_checked_from_raw_units()
                 .filter(|line| {
                     // A compiled route publishes `route <binary> <test> <route> <kind> <unit> ...`.
                     let fields = line.split('\t').take(6).collect::<Vec<_>>();
-                    matches!(fields.as_slice(), ["route", _, test, _, "capability", "recalculation.temporal"] if *test == name)
+                    matches!(fields.as_slice(), ["route", _, test, _, "capability", "propagation_chain.recalculation_temporal"] if *test == name)
                 })
                 .count(),
         )

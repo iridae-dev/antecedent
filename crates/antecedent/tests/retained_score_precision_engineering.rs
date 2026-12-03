@@ -247,8 +247,11 @@ fn assert_exact_score_moments(sample: &Sample, n: usize, seed: u64, cell: bool) 
 /// Newton step.
 #[test]
 fn retained_scores_have_exact_moments_and_portable_plumbing() {
-    antecedent::evidence_unit!("capability", "recalculation.frozen_scores");
-    antecedent::evidence_unit!("capability", "recalculation.frozen_scores_artifact");
+    antecedent::evidence_unit!("capability", "propagation_chain.recalculation_frozen_scores");
+    antecedent::evidence_unit!(
+        "capability",
+        "propagation_chain.recalculation_frozen_scores_artifact"
+    );
     // (label, rows, seed, mode); the cell family is mode 2.
     let mut cases: Vec<(String, usize, u64, u8)> =
         (0..3_u8).map(|mode| (format!("one snapshot, mode {mode}"), 1200, 97, mode)).collect();

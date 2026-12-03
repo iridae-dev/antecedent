@@ -178,7 +178,7 @@ fn nonlinear_mediation_natural_effects_percentile_bootstrap_interval() {
             },
             measurement::REPORTED_LEVEL,
         )
-        .measures("capability", "estimate.nonlinear_mediation")
+        .measures("capability", "structural.nonlinear_mediation_estimate")
         .labelled(label)
     };
     let mut tallies = [new_tally("direct"), new_tally("indirect"), new_tally("total")];

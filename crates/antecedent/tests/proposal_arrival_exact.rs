@@ -209,7 +209,7 @@ fn fixture_family(z: bool) -> ArrivalRequest {
 }
 #[test]
 fn unequal_arms_are_normalized_within_each_world_and_match_the_generating_model() {
-    antecedent::evidence_unit!("capability", "design.proposal_arrival");
+    antecedent::evidence_unit!("capability", "design_based.proposal_arrival");
     for z in [false, true] {
         let request = fixture_family(z);
         let treated = execute(&request, &ExecutionContext::for_tests(3)).unwrap();

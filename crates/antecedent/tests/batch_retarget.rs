@@ -126,7 +126,7 @@ fn oracle(table: &ScoreTable, weights: &[f64]) -> (f64, Vec<f64>) {
 
 #[test]
 fn the_joint_score_covariance_matches_an_independent_calculation() {
-    antecedent::evidence_unit!("capability", "estimate.batch_retarget_covariance");
+    antecedent::evidence_unit!("capability", "design_based.batch_retarget_covariance");
     let fx = fixture(600, 63);
     let queries = [ate(T1, Y1), ate(T1, Y2), ate(T2, Y1)];
     let prepared = prepare(&fx, &queries, 63);

@@ -403,7 +403,7 @@ pub fn expected_score_interval(
 ) -> Result<ScoreInterval, PredictiveAssessmentError> {
     let ConstructedInterval { mut interval, basis } =
         construct_expected_score_interval(spec, report, query)?;
-    let slot = capability_interval_slot("predictive_assessment.score_interval", &basis);
+    let slot = capability_interval_slot("design_based.predictive_score_interval", &basis);
     if let (Some(id), Some(sha)) = (&slot.record_id, &slot.calibration_sha) {
         interval.coverage_record.clone_from(id);
         interval.calibration_sha.clone_from(sha);

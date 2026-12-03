@@ -42,7 +42,7 @@ use crate::error::CausalError;
 /// the state of the generalized-propensity unit.
 #[must_use]
 pub fn multi_level_treatment_calibration() -> &'static str {
-    crate::support::capability_calibration("estimate.generalized_propensity_aipw")
+    crate::support::capability_calibration("design_based.generalized_propensity_aipw")
 }
 /// Calibration standing once a current attesting coverage record governs the interval.
 pub const MULTI_LEVEL_TREATMENT_CALIBRATED: &str = "calibrated";
@@ -399,7 +399,7 @@ fn publish_interval(
 ) -> (Option<MultiLevelIntervalWire>, &'static str, Option<String>) {
     let levels = spec.levels.as_ref().map_or(0, Vec::len);
     let slot = capability_interval_slot(
-        "estimate.generalized_propensity_aipw",
+        "design_based.generalized_propensity_aipw",
         &multi_level_interval_basis(spec.target, levels, folds, n_obs),
     );
     let interval = multi_level_normal_interval(estimate.effect.ate, estimate.effect.se_analytic());

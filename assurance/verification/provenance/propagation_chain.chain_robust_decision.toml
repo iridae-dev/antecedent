@@ -1,0 +1,10 @@
+feature_id = "propagation_chain.chain_robust_decision"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = ["Propagate each admitted chain row's assumption enclosure through interval arithmetic before comparing action utility and constraint bounds."]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/src/analysis/propagation_chain_robust_decision.rs (robust_multi_action_dominance_compiles_and_replays)"]

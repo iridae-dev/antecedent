@@ -118,10 +118,10 @@ fn line(at: f64, bandwidth: f64, namespace: LocalQuadraticNamespace) -> (f64, f6
 }
 
 #[doc = "antecedent-measurement-group 1981 grid"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment.bayesian estimate.vector_treatment.bayesian.point.1 cov.vector_coefficient.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.vector"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment.bayesian estimate.categorical_treatment.bayesian.point.1 cov.categorical_coefficient.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.categorical"]
-#[doc = "antecedent-measurement-assay capability:estimate.quadratic_dose.bayesian estimate.quadratic_dose.bayesian.point.1 cov.local_quadratic.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.quadratic_dose"]
-#[doc = "antecedent-measurement-assay capability:estimate.dose_grid_functional.bayesian estimate.dose_grid_functional.bayesian.point.1 cov.dose_grid.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.dose_grid"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_bayesian estimate.vector_treatment.bayesian.point.1 cov.vector_coefficient.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.vector"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_bayesian estimate.categorical_treatment.bayesian.point.1 cov.categorical_coefficient.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.categorical"]
+#[doc = "antecedent-measurement-assay capability:design_based.quadratic_dose_bayesian estimate.quadratic_dose.bayesian.point.1 cov.local_quadratic.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.quadratic_dose"]
+#[doc = "antecedent-measurement-assay capability:design_based.dose_grid_functional_bayesian estimate.dose_grid_functional.bayesian.point.1 cov.dose_grid.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.dose_grid"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn posterior_mean_matches_the_fixture() {
@@ -137,7 +137,7 @@ fn posterior_mean_matches_the_fixture() {
     score_components(
         "posterior_mean_matches_the_fixture",
         "vector",
-        "estimate.vector_treatment.bayesian",
+        "design_based.vector_treatment_bayesian",
         "estimate.vector_treatment.bayesian.point.1",
         "six_row_joint_regression_wide_prior",
         "VectorCoefficient",
@@ -176,7 +176,7 @@ fn posterior_mean_matches_the_fixture() {
     score_components(
         "posterior_mean_matches_the_fixture",
         "categorical",
-        "estimate.categorical_treatment.bayesian",
+        "design_based.categorical_treatment_bayesian",
         "estimate.categorical_treatment.bayesian.point.1",
         "three_group_hand_anchor_wide_prior",
         "CategoricalCoefficient",
@@ -197,7 +197,7 @@ fn posterior_mean_matches_the_fixture() {
     score_components(
         "posterior_mean_matches_the_fixture",
         "quadratic_dose",
-        "estimate.quadratic_dose.bayesian",
+        "design_based.quadratic_dose_bayesian",
         "estimate.quadratic_dose.bayesian.point.1",
         "line_y_equals_1_plus_2d_at_10",
         "LocalQuadratic",
@@ -213,7 +213,7 @@ fn posterior_mean_matches_the_fixture() {
     score_components(
         "posterior_mean_matches_the_fixture",
         "dose_grid",
-        "estimate.dose_grid_functional.bayesian",
+        "design_based.dose_grid_functional_bayesian",
         "estimate.dose_grid_functional.bayesian.point.1",
         "line_y_equals_1_plus_2d_at_8",
         "DoseGrid",
@@ -352,9 +352,9 @@ fn tiny_dirichlet(namespace: DirichletNamespace) -> Vec<f64> {
 }
 
 #[doc = "antecedent-measurement-group 1982 grid"]
-#[doc = "antecedent-measurement-assay capability:decision.functionals.bayesian decision.functionals.bayesian.point.1 cov.decision_functional.not_applicable.frequentist.none.l95.decision_posterior_matches_the_fixture.v2_validation_not_applicable.functionals"]
-#[doc = "antecedent-measurement-assay capability:decision.functional_inverse.bayesian decision.functional_inverse.bayesian.point.1 cov.functional_inverse.not_applicable.frequentist.none.l95.decision_posterior_matches_the_fixture.v2_validation_not_applicable.functional_inverse"]
-#[doc = "antecedent-measurement-assay capability:decision.finite_action_inverse.bayesian decision.finite_action_inverse.bayesian.point.1 cov.finite_action_inverse.not_applicable.frequentist.none.l95.decision_posterior_matches_the_fixture.v2_validation_not_applicable.finite_action"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_functionals_bayesian decision.functionals.bayesian.point.1 cov.decision_functional.not_applicable.frequentist.none.l95.decision_posterior_matches_the_fixture.v2_validation_not_applicable.functionals"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.functional_inverse_bayesian decision.functional_inverse.bayesian.point.1 cov.functional_inverse.not_applicable.frequentist.none.l95.decision_posterior_matches_the_fixture.v2_validation_not_applicable.functional_inverse"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.finite_action_inverse_bayesian decision.finite_action_inverse.bayesian.point.1 cov.finite_action_inverse.not_applicable.frequentist.none.l95.decision_posterior_matches_the_fixture.v2_validation_not_applicable.finite_action"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn decision_posterior_matches_the_fixture() {
@@ -363,7 +363,7 @@ fn decision_posterior_matches_the_fixture() {
     score_components(
         "decision_posterior_matches_the_fixture",
         "functionals",
-        "decision.functionals.bayesian",
+        "propagation_chain.decision_functionals_bayesian",
         "decision.functionals.bayesian.point.1",
         "weights_1_3_tiny_dirichlet",
         "DecisionFunctional",
@@ -375,7 +375,7 @@ fn decision_posterior_matches_the_fixture() {
     score_components(
         "decision_posterior_matches_the_fixture",
         "functional_inverse",
-        "decision.functional_inverse.bayesian",
+        "propagation_chain.functional_inverse_bayesian",
         "decision.functional_inverse.bayesian.point.1",
         "weights_1_3_tiny_dirichlet",
         "FunctionalInverse",
@@ -387,7 +387,7 @@ fn decision_posterior_matches_the_fixture() {
     score_components(
         "decision_posterior_matches_the_fixture",
         "finite_action",
-        "decision.finite_action_inverse.bayesian",
+        "propagation_chain.finite_action_inverse_bayesian",
         "decision.finite_action_inverse.bayesian.point.1",
         "weights_1_3_tiny_dirichlet",
         "FiniteActionInverse",
@@ -413,9 +413,9 @@ fn msm_stratum(mass: f64, propensity: f64, treated: f64, control: f64) -> MsmStr
 }
 
 #[doc = "antecedent-measurement-group 1983 grid"]
-#[doc = "antecedent-measurement-assay capability:temporal.new_period_refresh.bayesian temporal.new_period_refresh.bayesian.point.1 cov.refresh_mean.not_applicable.frequentist.none.l95.scalar_posterior_matches_the_fixture.v2_validation_not_applicable.refresh"]
-#[doc = "antecedent-measurement-assay capability:temporal.effect_constancy.bayesian temporal.effect_constancy.bayesian.point.1 cov.constancy_contrast.not_applicable.frequentist.none.l95.scalar_posterior_matches_the_fixture.v2_validation_not_applicable.constancy"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.marginal_structural_model.bayesian sensitivity.marginal_structural_model.bayesian.point.1 cov.msm_ate.not_applicable.frequentist.none.l95.scalar_posterior_matches_the_fixture.v2_validation_not_applicable.msm"]
+#[doc = "antecedent-measurement-assay capability:temporal.new_period_refresh_bayesian temporal.new_period_refresh.bayesian.point.1 cov.refresh_mean.not_applicable.frequentist.none.l95.scalar_posterior_matches_the_fixture.v2_validation_not_applicable.refresh"]
+#[doc = "antecedent-measurement-assay capability:temporal.effect_constancy_bayesian temporal.effect_constancy.bayesian.point.1 cov.constancy_contrast.not_applicable.frequentist.none.l95.scalar_posterior_matches_the_fixture.v2_validation_not_applicable.constancy"]
+#[doc = "antecedent-measurement-assay capability:design_based.marginal_structural_model_bayesian sensitivity.marginal_structural_model.bayesian.point.1 cov.msm_ate.not_applicable.frequentist.none.l95.scalar_posterior_matches_the_fixture.v2_validation_not_applicable.msm"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn scalar_posterior_matches_the_fixture() {
@@ -423,7 +423,7 @@ fn scalar_posterior_matches_the_fixture() {
     score_components(
         "scalar_posterior_matches_the_fixture",
         "refresh",
-        "temporal.new_period_refresh.bayesian",
+        "temporal.new_period_refresh_bayesian",
         "temporal.new_period_refresh.bayesian.point.1",
         "new_period_outcomes_3_5_10",
         "RefreshMean",
@@ -445,7 +445,7 @@ fn scalar_posterior_matches_the_fixture() {
     score_components(
         "scalar_posterior_matches_the_fixture",
         "constancy",
-        "temporal.effect_constancy.bayesian",
+        "temporal.effect_constancy_bayesian",
         "temporal.effect_constancy.bayesian.point.1",
         "partitions_1_and_2_se_0_5",
         "ConstancyContrast",
@@ -468,7 +468,7 @@ fn scalar_posterior_matches_the_fixture() {
     score_components(
         "scalar_posterior_matches_the_fixture",
         "msm",
-        "sensitivity.marginal_structural_model.bayesian",
+        "design_based.marginal_structural_model_bayesian",
         "sensitivity.marginal_structural_model.bayesian.point.1",
         "two_stratum_binary_outcome",
         "MsmAte",
@@ -501,10 +501,10 @@ fn hand_shrunk_contrast() -> f64 {
 }
 
 #[doc = "antecedent-measurement-group 1984 grid"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.mechanism_discrepancy.bayesian sensitivity.mechanism_discrepancy.bayesian.point.1 cov.mechanism_coefficient.not_applicable.frequentist.none.l95.coefficient_posterior_matches_the_fixture.v2_validation_not_applicable.mechanism"]
-#[doc = "antecedent-measurement-assay capability:estimate.penalized_propensity_aipw.bayesian estimate.penalized_propensity_aipw.bayesian.point.1 cov.penalized_score.not_applicable.frequentist.none.l95.coefficient_posterior_matches_the_fixture.v2_validation_not_applicable.penalized"]
-#[doc = "antecedent-measurement-assay capability:estimate.clustered_dml_aipw.bayesian estimate.clustered_dml_aipw.bayesian.point.1 cov.clustered_score.not_applicable.frequentist.none.l95.coefficient_posterior_matches_the_fixture.v2_validation_not_applicable.clustered"]
-#[doc = "antecedent-measurement-assay capability:estimate.batch_retarget_covariance.bayesian estimate.batch_retarget_covariance.bayesian.point.1 cov.batch_retarget_score.not_applicable.frequentist.none.l95.coefficient_posterior_matches_the_fixture.v2_validation_not_applicable.batch_retarget"]
+#[doc = "antecedent-measurement-assay capability:design_based.mechanism_discrepancy_bayesian sensitivity.mechanism_discrepancy.bayesian.point.1 cov.mechanism_coefficient.not_applicable.frequentist.none.l95.coefficient_posterior_matches_the_fixture.v2_validation_not_applicable.mechanism"]
+#[doc = "antecedent-measurement-assay capability:design_based.penalized_propensity_aipw_bayesian estimate.penalized_propensity_aipw.bayesian.point.1 cov.penalized_score.not_applicable.frequentist.none.l95.coefficient_posterior_matches_the_fixture.v2_validation_not_applicable.penalized"]
+#[doc = "antecedent-measurement-assay capability:design_based.clustered_dml_aipw_bayesian estimate.clustered_dml_aipw.bayesian.point.1 cov.clustered_score.not_applicable.frequentist.none.l95.coefficient_posterior_matches_the_fixture.v2_validation_not_applicable.clustered"]
+#[doc = "antecedent-measurement-assay capability:design_based.batch_retarget_covariance_bayesian estimate.batch_retarget_covariance.bayesian.point.1 cov.batch_retarget_score.not_applicable.frequentist.none.l95.coefficient_posterior_matches_the_fixture.v2_validation_not_applicable.batch_retarget"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn coefficient_posterior_matches_the_fixture() {
@@ -524,7 +524,7 @@ fn coefficient_posterior_matches_the_fixture() {
     score_components(
         "coefficient_posterior_matches_the_fixture",
         "mechanism",
-        "sensitivity.mechanism_discrepancy.bayesian",
+        "design_based.mechanism_discrepancy_bayesian",
         "sensitivity.mechanism_discrepancy.bayesian.point.1",
         "one_parent_ols_y_1_3_2_4",
         "MechanismCoefficient",
@@ -538,21 +538,21 @@ fn coefficient_posterior_matches_the_fixture() {
     for (label, unit, product, query, namespace) in [
         (
             "penalized",
-            "estimate.penalized_propensity_aipw.bayesian",
+            "design_based.penalized_propensity_aipw_bayesian",
             "estimate.penalized_propensity_aipw.bayesian.point.1",
             "PenalizedScore",
             ScoreNamespace::Penalized,
         ),
         (
             "clustered",
-            "estimate.clustered_dml_aipw.bayesian",
+            "design_based.clustered_dml_aipw_bayesian",
             "estimate.clustered_dml_aipw.bayesian.point.1",
             "ClusteredScore",
             ScoreNamespace::Clustered,
         ),
         (
             "batch_retarget",
-            "estimate.batch_retarget_covariance.bayesian",
+            "design_based.batch_retarget_covariance_bayesian",
             "estimate.batch_retarget_covariance.bayesian.point.1",
             "BatchRetargetScore",
             ScoreNamespace::BatchRetarget,
@@ -584,12 +584,12 @@ fn hand_dirichlet_pair() -> [f64; 2] {
 }
 
 #[doc = "antecedent-measurement-group 1985 grid"]
-#[doc = "antecedent-measurement-assay capability:transport.learned_continuous_trial.bayesian transport.learned_continuous_trial.bayesian.point.1 cov.learned_continuous.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.learned_continuous"]
-#[doc = "antecedent-measurement-assay capability:transport.smoothed_dose_response.bayesian transport.smoothed_dose_response.bayesian.point.1 cov.smoothed_dose.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.smoothed_dose"]
-#[doc = "antecedent-measurement-assay capability:estimate.latent_class_effects.bayesian estimate.latent_class_effects.bayesian.point.1 cov.latent_class.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.latent_class"]
-#[doc = "antecedent-measurement-assay capability:transport.admg_conditional.bayesian transport.admg_conditional.bayesian.point.1 cov.admg_conditional.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.admg"]
-#[doc = "antecedent-measurement-assay capability:transport.multi_source_limited_experiment.bayesian transport.multi_source_limited_experiment.bayesian.point.1 cov.multi_source.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.multi_source"]
-#[doc = "antecedent-measurement-assay capability:transport.two_step_temporal.bayesian transport.two_step_temporal.bayesian.point.1 cov.two_step.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.two_step"]
+#[doc = "antecedent-measurement-assay capability:structural.learned_continuous_trial_bayesian transport.learned_continuous_trial.bayesian.point.1 cov.learned_continuous.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.learned_continuous"]
+#[doc = "antecedent-measurement-assay capability:structural.smoothed_dose_response_bayesian transport.smoothed_dose_response.bayesian.point.1 cov.smoothed_dose.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.smoothed_dose"]
+#[doc = "antecedent-measurement-assay capability:design_based.latent_class_effects_bayesian estimate.latent_class_effects.bayesian.point.1 cov.latent_class.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.latent_class"]
+#[doc = "antecedent-measurement-assay capability:structural.admg_conditional_bayesian transport.admg_conditional.bayesian.point.1 cov.admg_conditional.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.admg"]
+#[doc = "antecedent-measurement-assay capability:structural.multi_source_limited_experiment_bayesian transport.multi_source_limited_experiment.bayesian.point.1 cov.multi_source.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.multi_source"]
+#[doc = "antecedent-measurement-assay capability:structural.two_step_temporal_bayesian transport.two_step_temporal.bayesian.point.1 cov.two_step.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.two_step"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn transport_posterior_matches_the_fixture() {
@@ -598,7 +598,7 @@ fn transport_posterior_matches_the_fixture() {
     score_components(
         "transport_posterior_matches_the_fixture",
         "learned_continuous",
-        "transport.learned_continuous_trial.bayesian",
+        "structural.learned_continuous_trial_bayesian",
         "transport.learned_continuous_trial.bayesian.point.1",
         "scores_1_and_3",
         "LearnedContinuous",
@@ -610,7 +610,7 @@ fn transport_posterior_matches_the_fixture() {
     score_components(
         "transport_posterior_matches_the_fixture",
         "smoothed_dose",
-        "transport.smoothed_dose_response.bayesian",
+        "structural.smoothed_dose_response_bayesian",
         "transport.smoothed_dose_response.bayesian.point.1",
         "scores_1_and_3",
         "SmoothedDose",
@@ -633,7 +633,7 @@ fn transport_posterior_matches_the_fixture() {
     score_components(
         "transport_posterior_matches_the_fixture",
         "latent_class",
-        "estimate.latent_class_effects.bayesian",
+        "design_based.latent_class_effects_bayesian",
         "estimate.latent_class_effects.bayesian.point.1",
         "one_class_normal_equations",
         "LatentClass",
@@ -647,21 +647,21 @@ fn transport_posterior_matches_the_fixture() {
     for (label, unit, product, query, namespace) in [
         (
             "admg",
-            "transport.admg_conditional.bayesian",
+            "structural.admg_conditional_bayesian",
             "transport.admg_conditional.bayesian.point.1",
             "AdmgConditional",
             DirichletNamespace::AdmgConditional,
         ),
         (
             "multi_source",
-            "transport.multi_source_limited_experiment.bayesian",
+            "structural.multi_source_limited_experiment_bayesian",
             "transport.multi_source_limited_experiment.bayesian.point.1",
             "MultiSource",
             DirichletNamespace::MultiSource,
         ),
         (
             "two_step",
-            "transport.two_step_temporal.bayesian",
+            "structural.two_step_temporal_bayesian",
             "transport.two_step_temporal.bayesian.point.1",
             "TwoStep",
             DirichletNamespace::TwoStepTemporal,
@@ -691,8 +691,8 @@ fn ridge_pair() -> [f64; 2] {
 }
 
 #[doc = "antecedent-measurement-group 1986 grid"]
-#[doc = "antecedent-measurement-assay capability:estimate.nonlinear_mediation.bayesian estimate.nonlinear_mediation.bayesian.point.1 cov.mediation_coefficient.not_applicable.frequentist.none.l95.equation_posterior_matches_the_fixture.v2_validation_not_applicable.mediation"]
-#[doc = "antecedent-measurement-assay capability:transport.shared_scenario_covariance.bayesian transport.shared_scenario_covariance.bayesian.point.1 cov.scenario_covariance.not_applicable.frequentist.none.l95.equation_posterior_matches_the_fixture.v2_validation_not_applicable.covariance"]
+#[doc = "antecedent-measurement-assay capability:structural.nonlinear_mediation_bayesian estimate.nonlinear_mediation.bayesian.point.1 cov.mediation_coefficient.not_applicable.frequentist.none.l95.equation_posterior_matches_the_fixture.v2_validation_not_applicable.mediation"]
+#[doc = "antecedent-measurement-assay capability:structural.shared_scenario_covariance_bayesian transport.shared_scenario_covariance.bayesian.point.1 cov.scenario_covariance.not_applicable.frequentist.none.l95.equation_posterior_matches_the_fixture.v2_validation_not_applicable.covariance"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn equation_posterior_matches_the_fixture() {
@@ -708,7 +708,7 @@ fn equation_posterior_matches_the_fixture() {
     score_components(
         "equation_posterior_matches_the_fixture",
         "mediation",
-        "estimate.nonlinear_mediation.bayesian",
+        "structural.nonlinear_mediation_bayesian",
         "estimate.nonlinear_mediation.bayesian.point.1",
         "shared_normal_equations",
         "MediationCoefficient",
@@ -738,7 +738,7 @@ fn equation_posterior_matches_the_fixture() {
     score_components(
         "equation_posterior_matches_the_fixture",
         "covariance",
-        "transport.shared_scenario_covariance.bayesian",
+        "structural.shared_scenario_covariance_bayesian",
         "transport.shared_scenario_covariance.bayesian.point.1",
         "paired_replicates_0_1_3",
         "ScenarioCovariance",
@@ -750,7 +750,7 @@ fn equation_posterior_matches_the_fixture() {
 }
 
 #[doc = "antecedent-measurement-group 2019 once"]
-#[doc = "antecedent-measurement-assay capability:temporal.uncertain_initial_state.bayesian temporal.uncertain_initial_state.bayesian.point.1 cov.initial_state.not_applicable.frequentist.none.l95.initial_state_posterior_matches_the_fixture.v2_validation_not_applicable.hand_sum"]
+#[doc = "antecedent-measurement-assay capability:temporal.uncertain_initial_state_bayesian temporal.uncertain_initial_state.bayesian.point.1 cov.initial_state.not_applicable.frequentist.none.l95.initial_state_posterior_matches_the_fixture.v2_validation_not_applicable.hand_sum"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn initial_state_posterior_matches_the_fixture() {
@@ -764,7 +764,7 @@ fn initial_state_posterior_matches_the_fixture() {
     score_components(
         "initial_state_posterior_matches_the_fixture",
         "hand_sum",
-        "temporal.uncertain_initial_state.bayesian",
+        "temporal.uncertain_initial_state_bayesian",
         "temporal.uncertain_initial_state.bayesian.point.1",
         "target_law_0.3_0.7",
         "InitialState",

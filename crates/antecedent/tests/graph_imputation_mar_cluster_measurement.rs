@@ -218,7 +218,7 @@ fn run_grid(test: &'static str, kernel: bool, confounded: bool) {
                 functional: basis.functional.to_string(),
                 identification: basis.identification.to_string(),
                 reported_level: basis.level,
-                unit: Some("capability\tgraph_imputation.compiled_decision".to_owned()),
+                unit: Some("capability\tgraph_imputation.graph_imputation_mar_transport_decision".to_owned()),
             };
             tally.bind_validation(
                 &construction,
@@ -239,7 +239,7 @@ fn run_grid(test: &'static str, kernel: bool, confounded: bool) {
 }
 
 #[doc = "antecedent-measurement-group 1808 grid whole"]
-#[doc = "antecedent-measurement-assay capability:graph_imputation.compiled_decision ~target_average_effect%3Agraph_support%3Dtreatment_root_pre_treatment_covariates%3Agraphs%3D12%3Adomains%3D1011%3Aselected%3D%5B2%2C%203%5D%3Aimputations%3D2%3Aiterations%3D2%3Aposterior_draws%3D100%3Aprior_bits%3D4008000000000000%3Amode%3Dbinary%3Aconfounded%3Dfalse%3Amar_conditioning%3D%5B3%5D%3Aprobability_policy%3Ddeclared_complete_vector%3Aobservation_mechanism%3D%22complete_probability_045_plus_045z_v1%22%3Asampling_design%3D%22independent_two_row_clusters_v1%22%3Aweights%3Dsampling_over_observation%3Abandwidths%3D%3Aoverlap_bits%3D0000000000000000%3Atarget_sampling%3Dindependent_cluster_bootstrap%3Areplicates%3D40 cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_mar_binary_cluster_l95.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay capability:graph_imputation.graph_imputation_mar_transport_decision ~target_average_effect%3Agraph_support%3Dtreatment_root_pre_treatment_covariates%3Agraphs%3D12%3Adomains%3D1011%3Aselected%3D%5B2%2C%203%5D%3Aimputations%3D2%3Aiterations%3D2%3Aposterior_draws%3D100%3Aprior_bits%3D4008000000000000%3Amode%3Dbinary%3Aconfounded%3Dfalse%3Amar_conditioning%3D%5B3%5D%3Aprobability_policy%3Ddeclared_complete_vector%3Aobservation_mechanism%3D%22complete_probability_045_plus_045z_v1%22%3Asampling_design%3D%22independent_two_row_clusters_v1%22%3Aweights%3Dsampling_over_observation%3Abandwidths%3D%3Aoverlap_bits%3D0000000000000000%3Atarget_sampling%3Dindependent_cluster_bootstrap%3Areplicates%3D40 cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_mar_binary_cluster_l95.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graph_imputation_mar_binary_cluster_l95() {
@@ -247,7 +247,7 @@ fn graph_imputation_mar_binary_cluster_l95() {
 }
 
 #[doc = "antecedent-measurement-group 1809 grid whole"]
-#[doc = "antecedent-measurement-assay capability:graph_imputation.compiled_decision ~target_average_effect%3Agraph_support%3Dpre_treatment_covariates%3Agraphs%3D44%3Adomains%3D1011%3Aselected%3D%5B2%2C%203%5D%3Aimputations%3D2%3Aiterations%3D2%3Aposterior_draws%3D100%3Aprior_bits%3D4008000000000000%3Amode%3Dbinary%3Aconfounded%3Dtrue%3Amar_conditioning%3D%5B3%5D%3Aprobability_policy%3Ddeclared_complete_vector%3Aobservation_mechanism%3D%22complete_probability_045_plus_045z_v1%22%3Asampling_design%3D%22independent_two_row_clusters_v1%22%3Aweights%3Dsampling_over_observation%3Abandwidths%3D%3Aoverlap_bits%3D0000000000000000%3Atarget_sampling%3Dindependent_cluster_bootstrap%3Areplicates%3D40 cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_mar_confounded_binary_cluster_l95.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay capability:graph_imputation.graph_imputation_mar_transport_decision ~target_average_effect%3Agraph_support%3Dpre_treatment_covariates%3Agraphs%3D44%3Adomains%3D1011%3Aselected%3D%5B2%2C%203%5D%3Aimputations%3D2%3Aiterations%3D2%3Aposterior_draws%3D100%3Aprior_bits%3D4008000000000000%3Amode%3Dbinary%3Aconfounded%3Dtrue%3Amar_conditioning%3D%5B3%5D%3Aprobability_policy%3Ddeclared_complete_vector%3Aobservation_mechanism%3D%22complete_probability_045_plus_045z_v1%22%3Asampling_design%3D%22independent_two_row_clusters_v1%22%3Aweights%3Dsampling_over_observation%3Abandwidths%3D%3Aoverlap_bits%3D0000000000000000%3Atarget_sampling%3Dindependent_cluster_bootstrap%3Areplicates%3D40 cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_mar_confounded_binary_cluster_l95.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graph_imputation_mar_confounded_binary_cluster_l95() {
@@ -255,7 +255,7 @@ fn graph_imputation_mar_confounded_binary_cluster_l95() {
 }
 
 #[doc = "antecedent-measurement-group 1810 grid whole"]
-#[doc = "antecedent-measurement-assay capability:graph_imputation.compiled_decision ~target_average_effect%3Agraph_support%3Dtreatment_root_pre_treatment_covariates%3Agraphs%3D12%3Adomains%3D1001%3Aselected%3D%5B2%2C%203%5D%3Aimputations%3D2%3Aiterations%3D2%3Aposterior_draws%3D100%3Aprior_bits%3D4008000000000000%3Amode%3Dkernel%3Aconfounded%3Dfalse%3Amar_conditioning%3D%5B3%5D%3Aprobability_policy%3Ddeclared_complete_vector%3Aobservation_mechanism%3D%22complete_probability_045_plus_045z_v1%22%3Asampling_design%3D%22independent_two_row_clusters_v1%22%3Aweights%3Dsampling_over_observation%3Abandwidths%3D2%3A3fc999999999999a%3Aoverlap_bits%3D3f50624dd2f1a9fc%3Atarget_sampling%3Dindependent_cluster_bootstrap%3Areplicates%3D40 cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_mar_kernel_cluster_l95.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay capability:graph_imputation.graph_imputation_mar_transport_decision ~target_average_effect%3Agraph_support%3Dtreatment_root_pre_treatment_covariates%3Agraphs%3D12%3Adomains%3D1001%3Aselected%3D%5B2%2C%203%5D%3Aimputations%3D2%3Aiterations%3D2%3Aposterior_draws%3D100%3Aprior_bits%3D4008000000000000%3Amode%3Dkernel%3Aconfounded%3Dfalse%3Amar_conditioning%3D%5B3%5D%3Aprobability_policy%3Ddeclared_complete_vector%3Aobservation_mechanism%3D%22complete_probability_045_plus_045z_v1%22%3Asampling_design%3D%22independent_two_row_clusters_v1%22%3Aweights%3Dsampling_over_observation%3Abandwidths%3D2%3A3fc999999999999a%3Aoverlap_bits%3D3f50624dd2f1a9fc%3Atarget_sampling%3Dindependent_cluster_bootstrap%3Areplicates%3D40 cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_mar_kernel_cluster_l95.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graph_imputation_mar_kernel_cluster_l95() {
@@ -263,7 +263,7 @@ fn graph_imputation_mar_kernel_cluster_l95() {
 }
 
 #[doc = "antecedent-measurement-group 1811 grid whole"]
-#[doc = "antecedent-measurement-assay capability:graph_imputation.compiled_decision ~target_average_effect%3Agraph_support%3Dpre_treatment_covariates%3Agraphs%3D44%3Adomains%3D1001%3Aselected%3D%5B2%2C%203%5D%3Aimputations%3D2%3Aiterations%3D2%3Aposterior_draws%3D100%3Aprior_bits%3D4008000000000000%3Amode%3Dkernel%3Aconfounded%3Dtrue%3Amar_conditioning%3D%5B3%5D%3Aprobability_policy%3Ddeclared_complete_vector%3Aobservation_mechanism%3D%22complete_probability_045_plus_045z_v1%22%3Asampling_design%3D%22independent_two_row_clusters_v1%22%3Aweights%3Dsampling_over_observation%3Abandwidths%3D2%3A3fc999999999999a%3Aoverlap_bits%3D3f50624dd2f1a9fc%3Atarget_sampling%3Dindependent_cluster_bootstrap%3Areplicates%3D40 cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_mar_confounded_kernel_cluster_l95.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay capability:graph_imputation.graph_imputation_mar_transport_decision ~target_average_effect%3Agraph_support%3Dpre_treatment_covariates%3Agraphs%3D44%3Adomains%3D1001%3Aselected%3D%5B2%2C%203%5D%3Aimputations%3D2%3Aiterations%3D2%3Aposterior_draws%3D100%3Aprior_bits%3D4008000000000000%3Amode%3Dkernel%3Aconfounded%3Dtrue%3Amar_conditioning%3D%5B3%5D%3Aprobability_policy%3Ddeclared_complete_vector%3Aobservation_mechanism%3D%22complete_probability_045_plus_045z_v1%22%3Asampling_design%3D%22independent_two_row_clusters_v1%22%3Aweights%3Dsampling_over_observation%3Abandwidths%3D2%3A3fc999999999999a%3Aoverlap_bits%3D3f50624dd2f1a9fc%3Atarget_sampling%3Dindependent_cluster_bootstrap%3Areplicates%3D40 cov.average_effect.dag.bayesian.replicate_order_statistic_95.l95.graph_imputation_mar_confounded_kernel_cluster_l95.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graph_imputation_mar_confounded_kernel_cluster_l95() {

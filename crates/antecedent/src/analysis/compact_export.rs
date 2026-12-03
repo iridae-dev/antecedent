@@ -78,7 +78,7 @@ pub fn evaluate_export_with_refusal(
     let publication = enter_export_family(ctx, query).map_err(|error| ExportRefusal {
         code: error.code(),
         detail: error.detail,
-        subject: "estimate.compact_runtime_export".to_owned(),
+        subject: "design_based.compact_export_evaluation".to_owned(),
     })?;
     publication.finish(export.evaluate(query))
 }

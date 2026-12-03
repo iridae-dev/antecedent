@@ -271,7 +271,7 @@ fn measurement_exposure_differential_by_outcome_wald_l95() {
     measure(
         "measurement_exposure_differential_by_outcome_wald_l95",
         "exposure_error_by_outcome_validated_log_odds_ratio",
-        "measurement.exposure_misclassification",
+        "associational.exposure_misclassification_correction",
         WALD,
         (8.0_f64 / 3.0).ln(),
         0x4E01_0000,
@@ -286,7 +286,7 @@ fn measurement_exposure_shared_rates_wald_l95() {
     measure(
         "measurement_exposure_shared_rates_wald_l95",
         "exposure_error_shared_validated_log_odds_ratio",
-        "measurement.exposure_misclassification",
+        "associational.exposure_misclassification_correction",
         WALD,
         truth,
         0x4E02_0000,
@@ -346,7 +346,7 @@ fn measurement_soft_exposure_posterior_mean_wald_l95() {
     measure(
         "measurement_soft_exposure_posterior_mean_wald_l95",
         "calibrated_exposure_probability_coefficient_2",
-        "measurement.soft_exposure",
+        "associational.soft_exposure_correction",
         WALD,
         2.0,
         0x4E03_0000,
@@ -360,7 +360,7 @@ fn measurement_soft_exposure_multiple_imputation_wald_l95() {
     measure(
         "measurement_soft_exposure_multiple_imputation_wald_l95",
         "calibrated_exposure_probability_outcome_conditioned_draws_coefficient_2",
-        "measurement.soft_exposure",
+        "associational.soft_exposure_correction",
         WALD,
         2.0,
         0x4E04_0000,
@@ -488,7 +488,7 @@ fn measurement_detection_declared_function_wald_l95() {
     measure(
         "measurement_detection_declared_function_wald_l95",
         "count_dependent_detection_declared_exactly_prevalence_0_3",
-        "measurement.detection_dependent_prevalence",
+        "associational.detection_dependent_prevalence_correction",
         WALD,
         0.3,
         0x4E05_0000,
@@ -502,7 +502,7 @@ fn measurement_detection_estimated_function_wald_l95() {
     measure(
         "measurement_detection_estimated_function_wald_l95",
         "count_dependent_detection_estimated_prevalence_0_3",
-        "measurement.detection_dependent_prevalence",
+        "associational.detection_dependent_prevalence_correction",
         WALD,
         0.3,
         0x4E06_0000,
@@ -587,7 +587,7 @@ fn measurement_repeat_codings_binary_latent_class_wald_l95() {
     measure(
         "measurement_repeat_codings_binary_latent_class_wald_l95",
         "three_conditionally_independent_binary_codings_prevalence_0_3",
-        "measurement.repeat_codings_latent_class",
+        "associational.repeat_codings_latent_class",
         WALD,
         0.3,
         0x4E07_0000,
@@ -601,7 +601,7 @@ fn measurement_repeat_codings_ordinal_latent_class_wald_l95() {
     measure(
         "measurement_repeat_codings_ordinal_latent_class_wald_l95",
         "three_conditionally_independent_ordinal_codings_top_level_0_2",
-        "measurement.repeat_codings_latent_class",
+        "associational.repeat_codings_latent_class",
         WALD,
         0.2,
         0x4E08_0000,
@@ -610,17 +610,17 @@ fn measurement_repeat_codings_ordinal_latent_class_wald_l95() {
 }
 
 #[doc = "antecedent-measurement-group 1993 grid"]
-#[doc = "antecedent-measurement-assay capability:measurement.exposure_misclassification measurement.exposure_misclassification.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_exposure_wald_products.v2_validation_not_applicable.exposure_misclassification"]
-#[doc = "antecedent-measurement-assay capability:measurement.soft_exposure measurement.soft_exposure.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_exposure_wald_products.v2_validation_not_applicable.soft_exposure"]
-#[doc = "antecedent-measurement-assay capability:measurement.detection_dependent_prevalence measurement.detection_dependent_prevalence.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_exposure_wald_products.v2_validation_not_applicable.detection_prevalence"]
-#[doc = "antecedent-measurement-assay capability:measurement.repeat_codings_latent_class measurement.repeat_codings_latent_class.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_exposure_wald_products.v2_validation_not_applicable.repeat_codings"]
+#[doc = "antecedent-measurement-assay capability:associational.exposure_misclassification_correction measurement.exposure_misclassification.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_exposure_wald_products.v2_validation_not_applicable.exposure_misclassification"]
+#[doc = "antecedent-measurement-assay capability:associational.soft_exposure_correction measurement.soft_exposure.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_exposure_wald_products.v2_validation_not_applicable.soft_exposure"]
+#[doc = "antecedent-measurement-assay capability:associational.detection_dependent_prevalence_correction measurement.detection_dependent_prevalence.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_exposure_wald_products.v2_validation_not_applicable.detection_prevalence"]
+#[doc = "antecedent-measurement-assay capability:associational.repeat_codings_latent_class measurement.repeat_codings_latent_class.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_exposure_wald_products.v2_validation_not_applicable.repeat_codings"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_exposure_wald_products() {
     measure_as(
         "measurement_exposure_wald_products",
         "exposure_error_by_outcome_validated_log_odds_ratio",
-        "measurement.exposure_misclassification",
+        "associational.exposure_misclassification_correction",
         Some((
             "measurement.exposure_misclassification.wald_interval",
             "exposure_misclassification",
@@ -633,7 +633,7 @@ fn measurement_exposure_wald_products() {
     measure_as(
         "measurement_exposure_wald_products",
         "calibrated_exposure_probability_coefficient_2",
-        "measurement.soft_exposure",
+        "associational.soft_exposure_correction",
         Some(("measurement.soft_exposure.wald_interval", "soft_exposure")),
         WALD,
         2.0,
@@ -643,7 +643,7 @@ fn measurement_exposure_wald_products() {
     measure_as(
         "measurement_exposure_wald_products",
         "count_dependent_detection_declared_exactly_prevalence_0_3",
-        "measurement.detection_dependent_prevalence",
+        "associational.detection_dependent_prevalence_correction",
         Some(("measurement.detection_dependent_prevalence.wald_interval", "detection_prevalence")),
         WALD,
         0.3,
@@ -653,7 +653,7 @@ fn measurement_exposure_wald_products() {
     measure_as(
         "measurement_exposure_wald_products",
         "three_conditionally_independent_binary_codings_prevalence_0_3",
-        "measurement.repeat_codings_latent_class",
+        "associational.repeat_codings_latent_class",
         Some(("measurement.repeat_codings_latent_class.wald_interval", "repeat_codings")),
         WALD,
         0.3,

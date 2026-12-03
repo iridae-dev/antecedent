@@ -1,5 +1,5 @@
 //! Independent artifact of the bounded binary nested-Markov likelihood pilot
-//! (record `identify.binary_nested_markov`). Internal and non-routed: this artifact
+//! (record `discovery.binary_nested_markov_pilot`). Internal and non-routed: this artifact
 //! publishes a fit and a point contrast, never an interval or posterior.
 //!
 //! Format version 1. The artifact carries the declared ADMG (variables, directed and
@@ -51,7 +51,7 @@ pub const NESTED_MARKOV_PARAMETERIZATION: &str = "district_mobius_c_factor.v1";
 /// The calibration state of the binary nested-Markov unit.
 #[must_use]
 pub fn nested_markov_calibration() -> &'static str {
-    antecedent_io_core::unit_calibration::capability("identify.binary_nested_markov")
+    antecedent_io_core::unit_calibration::capability("discovery.binary_nested_markov_pilot")
 }
 
 /// Why a nested-Markov artifact was refused.

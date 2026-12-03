@@ -870,7 +870,7 @@ fn each_family_lowers_to_its_own_route() {
 /// transportable by a direct or a standardization formula.
 #[test]
 fn the_compiled_classical_identification_agrees_with_the_frozen_causaleffect_subset() {
-    antecedent::evidence_unit!("capability", "transport.classical_identification");
+    antecedent::evidence_unit!("capability", "design_based.classical_transport_identification");
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
         "../../../assurance/verification/conformance/response/causaleffect_transport_subset/expected.json"
     ))

@@ -216,7 +216,7 @@ fn pcmci_checks_match_their_direct_validators() {
 /// is selected at every level; the synthetic-null check runs at the study's own level.
 #[test]
 fn the_checks_find_the_known_lag_one_link() {
-    antecedent::evidence_unit!("capability", "validate.discovery_stability");
+    antecedent::evidence_unit!("capability", "discovery.discovery_validation");
     on_large_stack(|| {
         let series = lag1_series(400, 59);
         let study = series_study(

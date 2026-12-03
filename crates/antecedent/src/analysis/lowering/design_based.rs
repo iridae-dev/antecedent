@@ -2179,11 +2179,11 @@ crate::support::statement! {
         cell's in-cell ESS, propensity range and clipped share, the normalization checks, the \
         ordering sensitivity and the aligned scores. Graph: A caller-declared static adjustment \
         set for a joint set-intervention on binary components; the route takes no graph and does \
-        not certify the adjustment set (as estimate.factorized_joint_cells). Scope: The \
+        not certify the adjustment set (as design_based.factorized_joint_cells). Scope: The \
         complete-case rows as an empirical population; mu_c = E[Y^do(T=c)] for each supported \
         cell c averaged over the empirical adjustment-set distribution, as \
         estimate.factorized_joint_cells. The chain-rule factorized cross-fitted AIPW cell means \
-        of estimate.factorized_joint_cells (docs/guides/joint-cells.md): P(T = c | Z) = prod_j \
+        of design_based.factorized_joint_cells (docs/guides/joint-cells.md): P(T = c | Z) = prod_j \
         P(T_oj = c_oj | earlier components, Z) for every ordering, each binary conditional and \
         each per-cell outcome regression fitted out of fold by the caller's factories in place of \
         the library learners. With the library learners handed over as caller factories the route \
@@ -3782,10 +3782,10 @@ crate::support::statement! {
         declared bandwidth and kernel, with the plug-in, augmentation, influence standard error \
         diagnostic, local support and membership overlap of each point. Graph: Certified direct \
         or baseline-standardization transport derivation with one continuous dose variable as the \
-        single source experiment (as transport.smoothed_dose_response). Scope: Nested-cohort or \
-        independent-samples trial and target rows, as transport.smoothed_dose_response; \
+        single source experiment (as design_based.smoothed_dose_response). Scope: Nested-cohort or \
+        independent-samples trial and target rows, as design_based.smoothed_dose_response; \
         time-ordered rows are refused for caller learners. The cross-fitted smoothed transport \
-        score of transport.smoothed_dose_response, psi_h(a) = E_target[ integral K_h(a - t) mu(t, \
+        score of design_based.smoothed_dose_response, psi_h(a) = E_target[ integral K_h(a - t) mu(t, \
         X) dt ] augmented by the odds-weighted kernel residual with the known dose density, \
         evaluated with caller-fitted out-of-fold outcome and membership models in place of the \
         library learners. With the library learners handed over as caller factories the route \
@@ -3926,7 +3926,7 @@ crate::support::statement! {
         the single source experiment (as the learned trial transport). Scope: Nested-cohort or \
         independent-samples trial and representative target rows; the estimand is the target \
         nonparticipant contrast. The cross-fitted augmented inverse-odds score of \
-        transport.learned_continuous_trial (Dahabreh et al. 2020, DR1) for the target \
+        design_based.learned_continuous_trial_point (Dahabreh et al. 2020, DR1) for the target \
         nonparticipant contrast E_target[mu1(X) - mu0(X)], evaluated with caller-fitted \
         out-of-fold source outcome and membership models in place of the library learners, with \
         the known randomization probabilities. With the library learners handed over as caller \
@@ -3983,4 +3983,120 @@ crate::support::statement! {
         retained data modality and executes checked target refits and certification against the \
         verified producing program. Diagnostic statements under the declared perturbations, \
         target and exact producing data.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::AdmgConditionalTransportIdentification,
+    states: "Conditional transport over a latent-confounded selection ADMG. Nothing beyond the \
+        estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ChainRecoveryIdentification,
+    states: "Recovery of an ordered response chain. Nothing beyond the estimand and scope is \
+        claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::CounterfactualTransportIdentification,
+    states: "General finite counterfactual transport identification. Nothing beyond the estimand \
+        and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DetectionDependentPrevalenceDraws,
+    states: "Draws of an exposure whose detection depends on a declared mechanism. The latent \
+        exposure is imputed draw by draw from the declared measurement and the outcome and \
+        covariates, with models refitted on a row bootstrap and redrawn measurement \
+        parameters, so the draws carry both uncertainties. The imputation outcome model must \
+        contain the relations the analysis relies on; the draws are proper only when it holds. \
+        An unidentified declaration refuses before any draw. Calibration is not measured. \
+        Nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ExposureMisclassificationDraws,
+    states: "Draws of an exposure measured with declared misclassification. The latent exposure is \
+        imputed draw by draw from the declared measurement and the outcome and covariates, \
+        with models refitted on a row bootstrap and redrawn measurement parameters, so the \
+        draws carry both uncertainties. The imputation outcome model must contain the \
+        relations the analysis relies on; the draws are proper only when it holds. An \
+        unidentified declaration refuses before any draw. Calibration is not measured. Nothing \
+        beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ObservationRecoveryIdentification,
+    states: "Recovery of a law from one partially observed pattern law. Nothing beyond the estimand \
+        and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RepeatCodedExposureDraws,
+    states: "Draws of a latent exposure recorded by several repeat codings of one binary or \
+        ordinal facet, for the caller's analysis to run on every completed table. Each draw \
+        refits the latent-class model of the codings (codings conditionally independent given \
+        the latent level, identified up to class order by the declared coding count, \
+        exchangeability or a declared lowest-level law) on a row bootstrap and forms each \
+        unit's posterior from that fit, the outcome and the covariates, so the draws carry the \
+        uncertainty of the coding laws and of the outcome model. The imputation outcome model \
+        must contain the relations the analysis relies on; the draws are proper only when it \
+        holds. An unidentified declaration or a model that cannot be refitted refuses before \
+        any draw. Calibration is not measured; nothing beyond the estimand and scope is \
+        claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RetainedSensitivityEValue,
+    states: "The E-value range of a retained result. Computed on the retained result's own table \
+        and fit; an assumption range over the declared sensitivity parameter, not a sampling \
+        interval, and no coverage is claimed. Nothing beyond the estimand and scope is \
+        claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RetainedSensitivityMediationCorrelation,
+    states: "The mediation-correlation range of a retained result. Computed on the retained \
+        result's own table and fit; an assumption range over the declared sensitivity \
+        parameter, not a sampling interval, and no coverage is claimed. Nothing beyond the \
+        estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RetainedSensitivityMediationPathOvb,
+    states: "The mediation-path omitted-variable-bias range of a retained result. Computed on the \
+        retained result's own table and fit; an assumption range over the declared sensitivity \
+        parameter, not a sampling interval, and no coverage is claimed. Nothing beyond the \
+        estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RetainedSensitivityOmittedVariableBias,
+    states: "The omitted-variable-bias range of a retained result. Computed on the retained \
+        result's own table and fit; an assumption range over the declared sensitivity \
+        parameter, not a sampling interval, and no coverage is claimed. Nothing beyond the \
+        estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SequentialPolicyReliability,
+    states: "Sequential policy evaluation with a reliability diagnostic. Nothing beyond the \
+        estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SoftExposureDraws,
+    states: "Draws of an exposure measured by a declared soft score. The latent exposure is imputed \
+        draw by draw from the declared measurement and the outcome and covariates, with models \
+        refitted on a row bootstrap and redrawn measurement parameters, so the draws carry \
+        both uncertainties. The imputation outcome model must contain the relations the \
+        analysis relies on; the draws are proper only when it holds. An unidentified \
+        declaration refuses before any draw. Calibration is not measured. Nothing beyond the \
+        estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SplitEffectEstimate,
+    states: "The effect estimated on the analysis part of a seeded split. Nothing beyond the \
+        estimand and scope is claimed.",
 }

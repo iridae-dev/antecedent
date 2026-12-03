@@ -23,14 +23,14 @@ use crate::support::CellStatus;
 /// Whether the unit the route runs under is supported in this build's derived status.
 pub(crate) fn unit_supported() -> bool {
     crate::support::capability_supported(
-        crate::support::units_generated::ESTIMATE_LATENT_SOFT_INTERVENTION.as_str(),
+        crate::support::units_generated::STRUCTURAL_LATENT_SOFT_INTERVENTION.as_str(),
     )
 }
 
 /// Whether a release build supports the unit the route runs under, in every build.
 pub(crate) fn release_supported() -> bool {
     crate::support::capability_release_supported(
-        crate::support::units_generated::ESTIMATE_LATENT_SOFT_INTERVENTION.as_str(),
+        crate::support::units_generated::STRUCTURAL_LATENT_SOFT_INTERVENTION.as_str(),
     )
 }
 

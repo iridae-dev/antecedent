@@ -1,5 +1,5 @@
 //! Bounded binary nested-Markov likelihood pilot (record
-//! `identify.binary_nested_markov`).
+//! `discovery.binary_nested_markov_pilot`).
 //!
 //! An ordinary DAG factorization is **not** an ADMG likelihood: factorizing the
 //! selected graph below as `P(x1) P(x2|x1) P(x3|x2) P(x4|x3)` would ignore the

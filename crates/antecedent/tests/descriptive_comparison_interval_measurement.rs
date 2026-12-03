@@ -1,7 +1,7 @@
 //! Whole-method coverage of the delta-method Wald interval of a descriptive comparison on a
 //! transformed scale, against the known population value on that scale.
 //!
-//! The procedure scored is the published route of `estimate.descriptive_comparison`:
+//! The procedure scored is the published route of `design_based.descriptive_comparison`:
 //! `compile_descriptive(DescriptiveRequest::TransformMeanPair { .. }).evaluate(..)` end to end
 //! for a pair of arm proportions with their sampling variances (independent arms, so the pair's
 //! covariance is zero), and `interval(i, 0.95)` of the returned `DescriptiveOutcome::Transform`,
@@ -83,7 +83,7 @@ fn construction(functional: &str) -> Construction {
         functional: functional.into(),
         identification: "point".into(),
         reported_level: LEVEL,
-        unit: Some("capability\testimate.descriptive_comparison".into()),
+        unit: Some("capability\tdesign_based.descriptive_comparison".into()),
     }
 }
 
@@ -97,7 +97,7 @@ fn measure(test: &'static str, scale: ReportingScale, functional: &str, truth: f
         },
         LEVEL,
     )
-    .measures("capability", "estimate.descriptive_comparison");
+    .measures("capability", "design_based.descriptive_comparison");
     let runs = map_replicates(n_sim(), |rep| interval(scale, n, grid_seed(SEED_BASE + rep)));
     for run in runs {
         let Some(band) = run else {
@@ -120,7 +120,7 @@ fn measure(test: &'static str, scale: ReportingScale, functional: &str, truth: f
 }
 
 #[doc = "antecedent-measurement-group 790 grid"]
-#[doc = "antecedent-measurement-assay capability:estimate.descriptive_comparison risk_difference cov.descriptive_comparison.not_applicable.frequentist.delta_method_wald.l95.descriptive_risk_difference_delta_method_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.descriptive_comparison risk_difference cov.descriptive_comparison.not_applicable.frequentist.delta_method_wald.l95.descriptive_risk_difference_delta_method_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn descriptive_risk_difference_delta_method_interval() {
@@ -133,7 +133,7 @@ fn descriptive_risk_difference_delta_method_interval() {
 }
 
 #[doc = "antecedent-measurement-group 791 grid"]
-#[doc = "antecedent-measurement-assay capability:estimate.descriptive_comparison log_risk_ratio cov.descriptive_comparison.not_applicable.frequentist.delta_method_wald.l95.descriptive_log_risk_ratio_delta_method_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.descriptive_comparison log_risk_ratio cov.descriptive_comparison.not_applicable.frequentist.delta_method_wald.l95.descriptive_log_risk_ratio_delta_method_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn descriptive_log_risk_ratio_delta_method_interval() {

@@ -39,8 +39,8 @@ const SLOPE: f64 = 0.62;
 const FIXED_UTILITY: f64 = 0.38;
 const MARGIN: f64 = 0.55;
 const VALIDATION_DESIGN: &str = "independent_fixed_grid_gaussian_trials";
-const ASSESSED_UNIT: &str = "transport.bridge_decision.assessed";
-const POSTERIOR_UNIT: &str = "transport.bridge_decision.posterior";
+const ASSESSED_UNIT: &str = "structural.assessed_bridge_transport_decision";
+const POSTERIOR_UNIT: &str = "structural.assessed_bridge_posterior_decision";
 
 fn quantity(variable: &str, units: &str) -> ScientificQuantity {
     ScientificQuantity {
@@ -266,7 +266,7 @@ fn close(actual: f64, expected: f64, tolerance: f64) {
 
 #[test]
 fn matched_bridge_decision_preserves_the_known_source_mapping() {
-    antecedent::evidence_unit!("capability", "transport.bridge_decision.assessed");
+    antecedent::evidence_unit!("capability", "structural.assessed_bridge_transport_decision");
     let ctx = ExecutionContext::for_tests(570);
     let plan = assessed(fixed_target(), 7182, DecisionCriterion::PosteriorExpectedUtility);
     let result = plan.execute(&ctx).unwrap();
@@ -300,7 +300,7 @@ fn matched_bridge_decision_preserves_the_known_source_mapping() {
 
 #[test]
 fn posterior_predictive_bridge_chooses_the_independent_known_optimum() {
-    antecedent::evidence_unit!("capability", "transport.bridge_decision.posterior");
+    antecedent::evidence_unit!("capability", "structural.assessed_bridge_posterior_decision");
     let ctx = ExecutionContext::for_tests(570);
     let plan = posterior(fixed_target(), 7182, &ctx);
     let result = plan.execute(&ctx).unwrap();
@@ -342,7 +342,7 @@ const ASSAY: &str = "posterior_bridge_decision_known_optimum_performance";
 const POSTERIOR_FUNCTIONAL: &str = "predictive_expected_regret:construction=f3e49852bf2eb16acc1128229480c5c79a2b7a95c34489fdfc4ae561f1db8506:design=independent_fixed_grid_gaussian_trials:source_draws=1024:active_draws=1024";
 
 #[doc = "antecedent-measurement-group 1848 once"]
-#[doc = "antecedent-measurement-assay capability:transport.bridge_decision.posterior predictive_expected_regret:construction=f3e49852bf2eb16acc1128229480c5c79a2b7a95c34489fdfc4ae561f1db8506:design=independent_fixed_grid_gaussian_trials:source_draws=1024:active_draws=1024 cov.policy_value.independent_target_validation.bayesian.none.l95.posterior_bridge_decision_known_optimum_performance.v2_validation_none"]
+#[doc = "antecedent-measurement-assay capability:structural.assessed_bridge_posterior_decision predictive_expected_regret:construction=f3e49852bf2eb16acc1128229480c5c79a2b7a95c34489fdfc4ae561f1db8506:design=independent_fixed_grid_gaussian_trials:source_draws=1024:active_draws=1024 cov.policy_value.independent_target_validation.bayesian.none.l95.posterior_bridge_decision_known_optimum_performance.v2_validation_none"]
 #[test]
 #[ignore = "performance: measure with assurance/measurement.sh"]
 fn posterior_bridge_decision_known_optimum_performance() {
@@ -425,10 +425,10 @@ fn posterior_bridge_decision_known_optimum_performance() {
 
 const AFFINE_ASSAY: &str = "affine_bridge_decision_known_optimum_performance";
 const AFFINE_PRODUCT: &str = "affine_transported_predictive_expected_utility";
-const BASE_UNIT: &str = "transport.bridge_decision";
+const BASE_UNIT: &str = "structural.bridge_transport_decision";
 
 #[doc = "antecedent-measurement-group 1849 once"]
-#[doc = "antecedent-measurement-assay capability:transport.bridge_decision affine_transported_predictive_expected_utility cov.policy_value.declared_affine_transport.exact.none.l99.affine_bridge_decision_known_optimum_performance.v2_validation_none"]
+#[doc = "antecedent-measurement-assay capability:structural.bridge_transport_decision affine_transported_predictive_expected_utility cov.policy_value.declared_affine_transport.exact.none.l99.affine_bridge_decision_known_optimum_performance.v2_validation_none"]
 #[test]
 #[ignore = "performance: measure with assurance/measurement.sh"]
 fn affine_bridge_decision_known_optimum_performance() {

@@ -44,7 +44,7 @@ fn surface(name: &str, values: &[f64]) -> SurfaceQuantity {
 }
 
 #[doc = "antecedent-measurement-group 2140 once"]
-#[doc = "antecedent-measurement-assay capability:decision.sensitivity_composition sensitivity_decision_composition.1 cov.sensitivity_switch.not_applicable.frequentist.none.l95.sensitivity_switch_matches_the_linear_crossing.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.sensitivity_decision sensitivity_decision_composition.1 cov.sensitivity_switch.not_applicable.frequentist.none.l95.sensitivity_switch_matches_the_linear_crossing.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn sensitivity_switch_matches_the_linear_crossing() {
@@ -114,7 +114,7 @@ fn sensitivity_switch_matches_the_linear_crossing() {
         LEVEL,
     )
     .labelled("hand_value")
-    .measures("capability", "decision.sensitivity_composition")
+    .measures("capability", "propagation_chain.sensitivity_decision")
     .for_product("sensitivity_decision_composition.1");
     tally.bind_validation(
         &Construction {
@@ -131,7 +131,7 @@ fn sensitivity_switch_matches_the_linear_crossing() {
             functional: String::new(),
             identification: "point".into(),
             reported_level: LEVEL,
-            unit: Some("capability\tdecision.sensitivity_composition".into()),
+            unit: Some("capability\tpropagation_chain.sensitivity_decision".into()),
         },
         ScopeFacts {
             row_count: got.len() as u64,

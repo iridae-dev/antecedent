@@ -231,7 +231,7 @@ fn xy_sample(n: usize, seed: u64, px: f64, py0: f64, py1: f64, snapshot: &str) -
 #[test]
 #[ignore = "verification assertion"]
 fn learned_categorical_transport_recovers_the_saturated_logistic_probability() {
-    antecedent::evidence_unit!("capability", "transport.statistical_learned_categorical");
+    antecedent::evidence_unit!("capability", "structural.statistical_learned_categorical");
     let (diagram, functional, request) = target_observational_xy();
     let table = sample(
         "target",
@@ -642,20 +642,20 @@ fn score_posterior(
 
 #[cfg(feature = "development")]
 #[doc = "antecedent-measurement-group 1969 grid"]
-#[doc = "antecedent-measurement-assay capability:transport.statistical_empirical_support_posterior ~ cov.classical_transport.admg.bayesian.posterior_quantile.l95.statistical_posterior_table.v2_validation_not_applicable.empirical_support"]
-#[doc = "antecedent-measurement-assay capability:transport.statistical_state_space_posterior ~ cov.classical_transport.admg.bayesian.posterior_quantile.l95.statistical_posterior_table.v2_validation_not_applicable.state_space"]
+#[doc = "antecedent-measurement-assay capability:structural.statistical_empirical_support_posterior ~ cov.classical_transport.admg.bayesian.posterior_quantile.l95.statistical_posterior_table.v2_validation_not_applicable.empirical_support"]
+#[doc = "antecedent-measurement-assay capability:structural.statistical_state_space_posterior ~ cov.classical_transport.admg.bayesian.posterior_quantile.l95.statistical_posterior_table.v2_validation_not_applicable.state_space"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn statistical_posterior_table() {
     score_posterior(
         "empirical_support",
-        "transport.statistical_empirical_support_posterior",
+        "structural.statistical_empirical_support_posterior",
         EmpiricalTableEstimator::EmpiricalSupportBayesianBootstrap,
         0x5747_1000,
     );
     score_posterior(
         "state_space",
-        "transport.statistical_state_space_posterior",
+        "structural.statistical_state_space_posterior",
         EmpiricalTableEstimator::StateSpaceDirichlet,
         0x5747_2000,
     );
@@ -708,7 +708,7 @@ fn hand_group_proportion(estimator: EmpiricalTableEstimator, tolerance: f64) -> 
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_plugin_table_publishes_the_group_proportion() {
-    antecedent::evidence_unit!("capability", "transport.statistical_plugin");
+    antecedent::evidence_unit!("capability", "structural.statistical_plugin");
     hand_group_proportion(EmpiricalTableEstimator::Plugin, 1e-12);
 }
 
@@ -716,7 +716,7 @@ fn the_plugin_table_publishes_the_group_proportion() {
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_saturated_logistic_table_publishes_the_group_proportion() {
-    antecedent::evidence_unit!("capability", "transport.statistical_learned_categorical");
+    antecedent::evidence_unit!("capability", "structural.statistical_learned_categorical");
     // A saturated logistic on four treated rows with three events is the proportion 3/4.
     hand_group_proportion(
         EmpiricalTableEstimator::Learned(LearnerSpec::Logistic(LogisticSpec { ridge_lambda: 0.0 })),
@@ -785,7 +785,7 @@ fn assert_hand_posterior(estimator: EmpiricalTableEstimator) {
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_empirical_support_posterior_interval_is_the_hand_conjugate_interval() {
-    antecedent::evidence_unit!("capability", "transport.statistical_empirical_support_posterior");
+    antecedent::evidence_unit!("capability", "structural.statistical_empirical_support_posterior");
     assert_hand_posterior(EmpiricalTableEstimator::EmpiricalSupportBayesianBootstrap);
 }
 
@@ -794,6 +794,6 @@ fn the_empirical_support_posterior_interval_is_the_hand_conjugate_interval() {
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_state_space_posterior_interval_is_the_hand_conjugate_interval() {
-    antecedent::evidence_unit!("capability", "transport.statistical_state_space_posterior");
+    antecedent::evidence_unit!("capability", "structural.statistical_state_space_posterior");
     assert_hand_posterior(EmpiricalTableEstimator::StateSpaceDirichlet);
 }

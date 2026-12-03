@@ -647,7 +647,7 @@ fn reviewed(records: &ChoiceRecordSet) -> AcceptedPreferences {
 
 #[test]
 fn recorded_choices_read_from_an_analysis_settle_a_price_dependent_decision() {
-    antecedent::evidence_unit!("capability", "preference_learning.compatible_set");
+    antecedent::evidence_unit!("capability", "associational.preference_compatible_set");
     let (claim, input, records) = bracketing_records();
     let gain = gain_of(&claim);
     assert_eq!(input.representation, SourceRepresentation::Mean);
@@ -699,7 +699,7 @@ fn recorded_choices_read_from_an_analysis_settle_a_price_dependent_decision() {
 
 #[test]
 fn a_choice_estimate_feeds_the_measure_weighted_policy() {
-    antecedent::evidence_unit!("capability", "preference_learning.choice_model");
+    antecedent::evidence_unit!("capability", "associational.preference_choice_model");
     let (claim, input, _) = bracketing_records();
     let gain = gain_of(&claim);
     // Choices symmetric about a cost difference of 1.75: high, high at 0.5 and 1.0; high, low at

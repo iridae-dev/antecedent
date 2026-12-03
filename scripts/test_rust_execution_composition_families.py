@@ -44,7 +44,7 @@ class CompositionFamilyExecutionTests(unittest.TestCase):
             "rank_studies",
         )
         self.assertEqual(self.witnesses(key, change=lambda text: text.replace(
-            "choice_inference.pooled_study_ranking", "design.evsi",
+            "propagation_chain.choice_pooled_study_ranking", "planning.choice_study_ranking",
         )), [])
 
     def test_losing_the_chain_prerequisite_invalidates_both_decision_witnesses(self):
@@ -64,8 +64,8 @@ class CompositionFamilyExecutionTests(unittest.TestCase):
             source = root / "crates/antecedent/src/analysis/propagation_chain_decision.rs"
             original = source.read_text(encoding="utf-8")
             changed = original.replace(
-                'UnitId::new("composition.propagation_chain")',
-                'UnitId::new("composition.source_evidence")',
+                'UnitId::new("propagation_chain.propagation_chain")',
+                'UnitId::new("propagation_chain.source_evidence_resolution")',
                 1,
             )
             self.assertNotEqual(original, changed)

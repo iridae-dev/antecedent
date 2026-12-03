@@ -964,7 +964,7 @@ mod tests {
 
     #[test]
     fn forward_inverse_round_trip_matches_the_analytic_inverse() {
-        crate::evidence_unit!("capability", "decision.finite_action_inverse");
+        crate::evidence_unit!("capability", "propagation_chain.finite_action_inverse");
         // E[Y | do(a)] = 1 + 2a >= 3 holds exactly when a >= (3 - 1) / 2 = 1.
         let report = run(&at_least(3.0), &linear_forward(&GRID), &grid_actions(&GRID)).unwrap();
         for dose in GRID {

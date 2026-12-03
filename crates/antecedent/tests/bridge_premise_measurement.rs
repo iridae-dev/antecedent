@@ -59,7 +59,7 @@ fn validation(offset: f64) -> TrialLevelValidation {
 }
 
 #[doc = "antecedent-measurement-group 2141 once"]
-#[doc = "antecedent-measurement-assay capability:transport.bridge_premise_assessment transport.bridge_premise_assessment.values.1 cov.premise_band.not_applicable.frequentist.none.l95.premise_band_matches_the_wald_shift.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.bridge_transport_premise_assessment transport.bridge_premise_assessment.values.1 cov.premise_band.not_applicable.frequentist.none.l95.premise_band_matches_the_wald_shift.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn premise_band_matches_the_wald_shift() {
@@ -108,7 +108,7 @@ fn premise_band_matches_the_wald_shift() {
         LEVEL,
     )
     .labelled("hand_value")
-    .measures("capability", "transport.bridge_premise_assessment")
+    .measures("capability", "structural.bridge_transport_premise_assessment")
     .for_product("transport.bridge_premise_assessment.values.1");
     tally.bind_validation(
         &Construction {
@@ -125,7 +125,7 @@ fn premise_band_matches_the_wald_shift() {
             functional: String::new(),
             identification: "point".into(),
             reported_level: LEVEL,
-            unit: Some("capability\ttransport.bridge_premise_assessment".into()),
+            unit: Some("capability\tstructural.bridge_transport_premise_assessment".into()),
         },
         ScopeFacts {
             row_count: got.len() as u64,

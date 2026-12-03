@@ -528,7 +528,7 @@ fn joint_two_world_target() -> antecedent_core::ScientificTarget {
 /// difference of the two world means under their shared covariance.
 #[test]
 fn joint_world_contrast_of_an_additive_law_is_the_planted_slope_difference() {
-    antecedent::evidence_unit!("capability", "response.joint_linear_worlds");
+    antecedent::evidence_unit!("capability", "static_response.joint_linear_response_worlds");
     let ctx = ExecutionContext::for_tests(19);
     let data = joint_additive_rows();
     let graph = Dag::from_named_edges(

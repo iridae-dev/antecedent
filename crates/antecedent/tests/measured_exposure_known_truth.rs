@@ -71,7 +71,7 @@ fn recovers(scenario: Scenario, n: usize, seed: u64, naive_gap: Option<f64>) {
         assert!(trace.lines().any(|line| {
             let fields: Vec<_> = line.split('\t').take(6).collect();
             matches!(fields.as_slice(), ["route", _, test, "MeasuredExposurePooling", "capability",
-                "measurement.measured_exposure_effect"] if *test == name)
+                "propagation_chain.measured_exposure_pooling"] if *test == name)
         }));
     }
     let effect = &estimate.effect;
@@ -103,7 +103,7 @@ fn recovers(scenario: Scenario, n: usize, seed: u64, naive_gap: Option<f64>) {
 
 #[test]
 fn shared_misclassification_recovers_the_planted_effect() {
-    antecedent::evidence_unit!("capability", "measurement.measured_exposure_effect");
+    antecedent::evidence_unit!("capability", "design_based.measured_exposure_effect");
     on_large_stack(|| recovers(Scenario::Shared, 3000, 11, Some(0.3)));
 }
 

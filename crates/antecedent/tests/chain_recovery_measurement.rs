@@ -99,7 +99,7 @@ fn plan() -> ChainRecoveryPlan {
 }
 
 #[doc = "antecedent-measurement-group 2021 once"]
-#[doc = "antecedent-measurement-assay capability:recovery.chain_observation.bayesian recovery.chain_observation.bayesian.point.1 cov.chain_recovery.not_applicable.frequentist.none.l95.chain_recovery_posterior_matches_the_fixture.v2_validation_not_applicable.enumerated"]
+#[doc = "antecedent-measurement-assay capability:design_based.chain_observation_recovery_bayesian recovery.chain_observation.bayesian.point.1 cov.chain_recovery.not_applicable.frequentist.none.l95.chain_recovery_posterior_matches_the_fixture.v2_validation_not_applicable.enumerated"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn chain_recovery_posterior_matches_the_fixture() {
@@ -113,7 +113,7 @@ fn chain_recovery_posterior_matches_the_fixture() {
         }
     }
     let test = "chain_recovery_posterior_matches_the_fixture";
-    let unit = "recovery.chain_observation.bayesian";
+    let unit = "design_based.chain_observation_recovery_bayesian";
     let mut tally = CoverageTally::for_record(
         RecordKey { test, dgp: "dependent_ordered_response", interval: "none" },
         LEVEL,

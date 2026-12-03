@@ -54,7 +54,7 @@ fn evaluate(
 }
 
 fn score(check: impl Fn() -> (Vec<f64>, bool) + Sync) {
-    let unit = "inverse.composed_forward_source";
+    let unit = "propagation_chain.composed_forward_source";
     let mut tally = CoverageTally::for_record(
         RecordKey {
             test: "composed_forward_matches_the_enumerated_laws",
@@ -255,7 +255,7 @@ fn values_of(result: &antecedent::analysis::inverse_sources::SourcedInverseResul
 }
 
 #[doc = "antecedent-measurement-group 2092 once"]
-#[doc = "antecedent-measurement-assay capability:inverse.composed_forward_source inverse.composed_forward_source.values.1 cov.composed_forward.not_applicable.frequentist.none.l95.composed_forward_matches_the_enumerated_laws.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.composed_forward_source inverse.composed_forward_source.values.1 cov.composed_forward.not_applicable.frequentist.none.l95.composed_forward_matches_the_enumerated_laws.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn composed_forward_matches_the_enumerated_laws() {

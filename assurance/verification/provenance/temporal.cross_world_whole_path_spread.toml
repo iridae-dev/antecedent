@@ -1,0 +1,10 @@
+feature_id = "temporal.cross_world_whole_path_spread"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = ["Whole-path spread of the checked finite-world result under declared unit sampling. Live publication is admitted for the exact Rust result.", "crates/antecedent/src/analysis/cross_world_execution.rs"]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/tests/whole_path_account_facade.rs"]

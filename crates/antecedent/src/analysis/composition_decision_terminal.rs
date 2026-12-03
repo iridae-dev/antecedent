@@ -28,7 +28,7 @@ use serde::{Deserialize, Serialize};
 
 use super::composition::{
     BundleError, BundleLimits, CompositionBundle, NodeKind, NodeSource, ReplayedBundleDependency,
-    SuppliedSources, consume, export_bundle,
+    SuppliedSources, bundle_unit, consume, export_bundle,
 };
 use crate::planner::PlanView;
 use crate::planner::lowered::{
@@ -38,18 +38,18 @@ use crate::planner::lowered::{
     ScientificProblem, StandaloneCompositionLoweredParts, UncertaintyReading,
 };
 use crate::planner::statistical::{Realization, StatisticalProgram};
-use crate::support::unit::{SupportKey, UnitId, require_program, require_program_unscoped};
-use crate::support::units_generated;
+use crate::support::unit::{SupportKey, require_program, require_program_unscoped};
 
 const FEATURE: &str = "decision_bundle_recomputation_portable_v1";
 const POSTERIOR_FEATURE: &str = "posterior_decision_bundle_recomputation_portable_v1";
 const MAX_BYTES: usize = 32 * 1024 * 1024;
 
-// The capability unit whose support the decision-terminal routes run under. A route has no
-// support status of its own: while the unit is not supported, a release build refuses each entry
-// point by its route id (`assurance/support/capability_records.toml`) and a development build runs it and
-// records the refusal.
-const BUNDLE_UNIT: UnitId = units_generated::COMPOSITION_BUNDLE;
+// The decision-terminal entry points run under the capability unit of their bundle route: a
+// predictive terminal under the generic bundle route, a posterior terminal under the posterior
+// decision bundle route. While that unit is not supported, a release build refuses each entry point
+// by its route id and a development build runs it and records the refusal.
+const PREDICTIVE_CELL: ProgramCell = ProgramCell::BundleRecomputation;
+const POSTERIOR_CELL: ProgramCell = ProgramCell::PosteriorDecisionBundleRecomputation;
 const PREDICTIVE_COMPILE_ROUTE: &str =
     "antecedent.composition.compile_decision_bundle_recomputation";
 const PREDICTIVE_CONSUME_ROUTE: &str =
@@ -141,7 +141,10 @@ pub fn compile_decision_bundle_recomputation(
     contract: DecisionContract,
     source: DistributionArtifact,
 ) -> Result<CompiledDecisionBundleRecomputation, DecisionBundleRecomputeError> {
-    require_program_unscoped(&SupportKey::Unit(BUNDLE_UNIT), PREDICTIVE_COMPILE_ROUTE)?;
+    require_program_unscoped(
+        &SupportKey::Unit(bundle_unit(PREDICTIVE_CELL)),
+        PREDICTIVE_COMPILE_ROUTE,
+    )?;
     compile_decision_bundle(bundle, terminal_node, contract, source, false)
 }
 
@@ -156,7 +159,10 @@ pub fn compile_posterior_decision_bundle_recomputation(
     contract: DecisionContract,
     source: DistributionArtifact,
 ) -> Result<CompiledDecisionBundleRecomputation, DecisionBundleRecomputeError> {
-    require_program_unscoped(&SupportKey::Unit(BUNDLE_UNIT), POSTERIOR_COMPILE_ROUTE)?;
+    require_program_unscoped(
+        &SupportKey::Unit(bundle_unit(POSTERIOR_CELL)),
+        POSTERIOR_COMPILE_ROUTE,
+    )?;
     compile_decision_bundle(bundle, terminal_node, contract, source, true)
 }
 
@@ -377,8 +383,12 @@ impl CompiledDecisionBundleRecomputation {
         ctx: &ExecutionContext,
     ) -> Result<DecisionBundleRecomputationReceipt, DecisionBundleRecomputeError> {
         let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
-        let route = if self.posterior { POSTERIOR_COMPILE_ROUTE } else { PREDICTIVE_COMPILE_ROUTE };
-        require_program(&scoped, &SupportKey::Unit(BUNDLE_UNIT), route)?;
+        let (cell, route) = if self.posterior {
+            (POSTERIOR_CELL, POSTERIOR_COMPILE_ROUTE)
+        } else {
+            (PREDICTIVE_CELL, PREDICTIVE_COMPILE_ROUTE)
+        };
+        require_program(&scoped, &SupportKey::Unit(bundle_unit(cell)), route)?;
         if scoped.cancellation.is_cancelled() {
             return Err(DecisionBundleRecomputeError::Invalid("decision bundle was cancelled"));
         }
@@ -476,7 +486,11 @@ pub fn consume_portable_decision_bundle_recomputation(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<DecisionBundleRecomputationReceipt, DecisionBundleRecomputeError> {
-    require_program(ctx, &SupportKey::Unit(BUNDLE_UNIT), PREDICTIVE_CONSUME_ROUTE)?;
+    require_program(
+        ctx,
+        &SupportKey::Unit(bundle_unit(PREDICTIVE_CELL)),
+        PREDICTIVE_CONSUME_ROUTE,
+    )?;
     consume_portable_decision_bundle(bytes, expected_bundle, expected_program, ctx, false)
 }
 
@@ -490,7 +504,7 @@ pub fn consume_portable_posterior_decision_bundle_recomputation(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<DecisionBundleRecomputationReceipt, DecisionBundleRecomputeError> {
-    require_program(ctx, &SupportKey::Unit(BUNDLE_UNIT), POSTERIOR_CONSUME_ROUTE)?;
+    require_program(ctx, &SupportKey::Unit(bundle_unit(POSTERIOR_CELL)), POSTERIOR_CONSUME_ROUTE)?;
     consume_portable_decision_bundle(bytes, expected_bundle, expected_program, ctx, true)
 }
 

@@ -1,5 +1,5 @@
 //! Frozen whole-unit two-step design, scored on the interval the compiled
-//! `TemporalDependentInterval` route publishes (owned by `temporal.dependent_interval`). Every
+//! `TemporalDependentInterval` route publishes (owned by `temporal.temporal_dependent_interval`). Every
 //! independent unit has all 16 (state, first action, intermediate state, second action)
 //! histories. A shared unit shock and independent history errors induce genuine within-unit
 //! dependence. Target initial-state probabilities are supplied, fixed and exact. The designs,
@@ -29,7 +29,7 @@ use antecedent_estimate::temporal_initial_state::{
 };
 use measurement::{CoverageTally, RecordKey, grid_n, grid_seed, map_replicates, n_sim};
 
-const UNIT: &str = "temporal.dependent_interval";
+const UNIT: &str = "temporal.temporal_dependent_interval";
 const PRODUCT: &str = "dependent_temporal_interval.studentized.measured_scalar";
 
 fn units(n: usize, seed: u64) -> Vec<UnitHistories> {
@@ -121,7 +121,7 @@ fn measure(test: &'static str, expected_id: &str) {
 }
 
 #[doc = "antecedent-measurement-group 25 grid"]
-#[doc = "antecedent-measurement-assay capability:temporal.dependent_interval dependent_temporal_interval.studentized.measured_scalar cov.temporal_transport.selection_admg.frequentist.bootstrap_studentized.l95.temporal_two_step_units_studentized_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:temporal.temporal_dependent_interval dependent_temporal_interval.studentized.measured_scalar cov.temporal_transport.selection_admg.frequentist.bootstrap_studentized.l95.temporal_two_step_units_studentized_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn temporal_two_step_units_studentized_l95() {

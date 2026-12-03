@@ -579,7 +579,7 @@ mod tests {
         let original = method_provenance(Some("backdoor.adjustment"), Some("aipw"));
         let mut older = original.clone();
         older.records[1].digest = "earlier-digest".to_owned();
-        let mut result = capability_provenance("decision.contract");
+        let mut result = capability_provenance("propagation_chain.contract_attached_decision");
         result.inherit([&original, &older, &original]);
         let editions: Vec<_> =
             result.records.iter().filter(|record| record.id == "estimate.aipw").collect();

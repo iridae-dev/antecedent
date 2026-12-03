@@ -117,7 +117,7 @@ fn equal_downstream_means_preserve_distinct_pathways_and_replay() {
                     fields.next() == Some("route")
                         && fields.nth(1) == Some(test)
                         && fields.nth(1) == Some("capability")
-                        && fields.next() == Some("estimate.latent_soft_intervention")
+                        && fields.next() == Some("structural.latent_soft_intervention")
                 })
                 .count(),
         )

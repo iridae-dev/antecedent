@@ -249,23 +249,23 @@ NOT_AN_ALGORITHM = {
 # Modules whose method an existing record documents without naming the file.
 MODULE_RECORDS = {
     "crates/antecedent-design/src/temporal_policy_transport.rs": (
-        "transport.period_shift_policy",
+        "structural.temporal_policy_evaluation",
     ),
     "crates/antecedent-estimate/src/smoothed_dose_posterior.rs": (
-        "transport.smoothed_dose_response.bayesian",
+        "structural.smoothed_dose_response_bayesian",
     ),
     "crates/antecedent-estimate/src/dose_grid_posterior.rs": (
-        "estimate.dose_grid_functional.bayesian",
+        "design_based.dose_grid_functional_bayesian",
     ),
     "crates/antecedent-estimate/src/categorical_treatment_posterior.rs": (
-        "estimate.categorical_treatment.bayesian",
+        "design_based.categorical_treatment_bayesian",
     ),
     "crates/antecedent-stats/src/adaptive_inference/participant_posterior.rs": (
-        "adaptive_inference.participant_family",
-        "adaptive_inference.bayesian_posterior",
+        "propagation_chain.adaptive_participant_procedure",
+        "propagation_chain.adaptive_live_bayesian_posterior",
     ),
     "crates/antecedent-estimate/src/temporal_design/misclassification.rs": (
-        "measurement.binary_misclassification",
+        "propagation_chain.binary_misclassification",
     ),
     # The selectable panel families are parameterizations of the one hierarchical Gaussian
     # panel likelihood the joint-panel record documents.

@@ -135,7 +135,7 @@ impl FittedDependentMeasurementReport {
             lower,
             upper,
             calibration: crate::support::unit_calibration(&crate::support::UnitRef::Capability(
-                crate::support::units_generated::OBSERVATION_QUERY_FINITE_LAW_CONDITIONING,
+                crate::support::units_generated::STRUCTURAL_FITTED_DEPENDENT_MEASURED_OBSERVATION,
             ))
             .into(),
         })
@@ -448,7 +448,7 @@ impl CompiledFittedDependentMeasurement {
         }
         let mut interval = report.nominal_interval(outcome_level, level)?;
         let basis = self.calibration_basis(outcome_level, level)?;
-        let slot = capability_interval_slot("observation_query.finite_law_conditioning", &basis);
+        let slot = capability_interval_slot("structural.fitted_dependent_measured_observation", &basis);
         interval.calibration = slot.status.as_str().into();
         Ok((interval, slot))
     }

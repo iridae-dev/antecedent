@@ -84,7 +84,7 @@ fn history(events: Vec<Arrival>) -> EventHistory {
 }
 
 #[doc = "antecedent-measurement-group 2120 once"]
-#[doc = "antecedent-measurement-assay capability:forecast.event_process forecast.event_process.values.1 cov.event_likelihood.not_applicable.frequentist.none.l95.event_likelihood_matches_the_poisson_and_the_intensity.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.event_process forecast.event_process.values.1 cov.event_likelihood.not_applicable.frequentist.none.l95.event_likelihood_matches_the_poisson_and_the_intensity.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn event_likelihood_matches_the_poisson_and_the_intensity() {
@@ -122,7 +122,7 @@ fn event_likelihood_matches_the_poisson_and_the_intensity() {
     let want = [poisson_want, asymmetric_want];
     assert!(got.iter().zip(want).all(|(a, b)| (a - b).abs() < 1e-12), "{got:?} vs {want:?}");
     score(
-        "forecast.event_process",
+        "structural.event_process",
         "event_likelihood_matches_the_poisson_and_the_intensity",
         "forecast.event_process.values.1",
         "EventLikelihood",
@@ -169,7 +169,7 @@ fn screen() -> MeasurementModel {
 }
 
 #[doc = "antecedent-measurement-group 2121 once"]
-#[doc = "antecedent-measurement-assay capability:transport.measurement_model transport.measurement_model.point.1 cov.measurement_transport.not_applicable.frequentist.none.l95.measurement_transport_matches_the_rogan_gladen.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.measurement_model_transport transport.measurement_model.point.1 cov.measurement_transport.not_applicable.frequentist.none.l95.measurement_transport_matches_the_rogan_gladen.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_transport_matches_the_rogan_gladen() {
@@ -204,7 +204,7 @@ fn measurement_transport_matches_the_rogan_gladen() {
     let want = (0.52 + 0.8 - 1.0) / (0.9 + 0.8 - 1.0);
     assert!((run.point() - want).abs() < 1e-12, "{}", run.point());
     score(
-        "transport.measurement_model",
+        "structural.measurement_model_transport",
         "measurement_transport_matches_the_rogan_gladen",
         "transport.measurement_model.point.1",
         "MeasurementTransport",
@@ -261,7 +261,7 @@ fn cohort_fixture(ctx: &ExecutionContext) -> (Vec<u8>, CohortBinding, SelectionS
 }
 
 #[doc = "antecedent-measurement-group 2122 once"]
-#[doc = "antecedent-measurement-assay capability:transport.covariate_shift_cohort_effect transport.covariate_shift_cohort_effect.point.1 cov.cohort_transport.not_applicable.frequentist.none.l95.cohort_transport_matches_the_weighted_contrasts.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.transported_cohort_effect transport.covariate_shift_cohort_effect.point.1 cov.cohort_transport.not_applicable.frequentist.none.l95.cohort_transport_matches_the_weighted_contrasts.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn cohort_transport_matches_the_weighted_contrasts() {
@@ -282,7 +282,7 @@ fn cohort_transport_matches_the_weighted_contrasts() {
         contrasts.iter().zip(weights).map(|(contrast, weight)| contrast * weight).sum::<f64>();
     assert!((run.mean_contrast() - want).abs() < 1e-8, "{}", run.mean_contrast());
     score(
-        "transport.covariate_shift_cohort_effect",
+        "structural.transported_cohort_effect",
         "cohort_transport_matches_the_weighted_contrasts",
         "transport.covariate_shift_cohort_effect.point.1",
         "CohortTransport",
@@ -316,7 +316,7 @@ fn measurement_transport_inputs() -> (PopulationErrorStructure, MeasurementAnaly
 }
 
 #[doc = "antecedent-measurement-group 2492 once"]
-#[doc = "antecedent-measurement-assay capability:transport.measurement_model transport.measurement_model.point.1 cov.measurement_transport.not_applicable.frequentist.none.l95.measurement_transport_estimate_matches_the_rogan_gladen.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.measurement_model_transport_estimate transport.measurement_model.point.1 cov.measurement_transport.not_applicable.frequentist.none.l95.measurement_transport_estimate_matches_the_rogan_gladen.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_transport_estimate_matches_the_rogan_gladen() {
@@ -334,7 +334,7 @@ fn measurement_transport_estimate_matches_the_rogan_gladen() {
     let want = (0.52 + 0.8 - 1.0) / (0.9 + 0.8 - 1.0);
     assert!((estimate.point() - want).abs() < 1e-12, "{}", estimate.point());
     score(
-        "transport.measurement_model",
+        "structural.measurement_model_transport_estimate",
         "measurement_transport_estimate_matches_the_rogan_gladen",
         "transport.measurement_model.point.1",
         "MeasurementTransport",
@@ -343,7 +343,7 @@ fn measurement_transport_estimate_matches_the_rogan_gladen() {
 }
 
 #[doc = "antecedent-measurement-group 2493 once"]
-#[doc = "antecedent-measurement-assay capability:transport.covariate_shift_cohort_effect transport.covariate_shift_cohort_effect.point.1 cov.cohort_transport.not_applicable.frequentist.none.l95.cohort_transport_from_result_matches_the_weighted_contrasts.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.cohort_transport_from_result transport.covariate_shift_cohort_effect.point.1 cov.cohort_transport.not_applicable.frequentist.none.l95.cohort_transport_from_result_matches_the_weighted_contrasts.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn cohort_transport_from_result_matches_the_weighted_contrasts() {
@@ -355,7 +355,7 @@ fn cohort_transport_from_result_matches_the_weighted_contrasts() {
     let want = [1.5, 2.25, 2.5].iter().zip([0.2, 0.3, 0.5]).map(|(c, w)| c * w).sum::<f64>();
     assert!((run.mean_contrast() - want).abs() < 1e-8, "{}", run.mean_contrast());
     score(
-        "transport.covariate_shift_cohort_effect",
+        "design_based.cohort_transport_from_result",
         "cohort_transport_from_result_matches_the_weighted_contrasts",
         "transport.covariate_shift_cohort_effect.point.1",
         "CohortTransport",

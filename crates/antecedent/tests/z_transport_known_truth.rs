@@ -214,7 +214,7 @@ fn y_risk(result: &ZTransportResult) -> f64 {
 
 #[test]
 fn the_prepared_route_recovers_the_enumerated_target_law_from_the_source_experiment() {
-    antecedent::evidence_unit!("capability", "transport.single_source_z_transport");
+    antecedent::evidence_unit!("capability", "design_based.z_transport_estimate");
     // The truth from the equations, and its hand-derived value.
     assert!((truth(true) - P_U2).abs() < 1e-12, "{}", truth(true));
     assert!((truth(false) - P_U1).abs() < 1e-12, "{}", truth(false));
@@ -251,7 +251,7 @@ fn the_prepared_route_recovers_the_enumerated_target_law_from_the_source_experim
 
 #[test]
 fn an_empirical_table_at_the_law_returns_the_enumerated_point_with_a_nominal_interval() {
-    antecedent::evidence_unit!("capability", "transport.single_source_z_transport");
+    antecedent::evidence_unit!("capability", "design_based.z_transport_estimate");
     // 10 000 units whose cell counts equal the source law exactly (every cell is a multiple of
     // 1 / 10 000), so the plug-in point is the enumerated truth.
     let joint = source_joint();
@@ -295,7 +295,7 @@ fn an_empirical_table_at_the_law_returns_the_enumerated_point_with_a_nominal_int
 /// `Study::compile_z_transport` on the SCM fixture: 0.4 and 0.3 by hand
 #[test]
 fn the_compiled_route_publishes_the_enumerated_target_law_from_the_source_experiment() {
-    antecedent::evidence_unit!("capability", "transport.single_source_z_transport");
+    antecedent::evidence_unit!("capability", "design_based.z_transport_estimate");
     let ctx = ExecutionContext::for_tests(3);
     for x in [false, true] {
         let compiled = antecedent::Study::compile_z_transport(
@@ -323,7 +323,7 @@ fn the_compiled_identification_binds_a_formula_that_evaluates_to_the_enumerated_
         TransportIdentificationOutcome as Outcome, TransportIdentificationRequest as Request,
         compile_transport_identification,
     };
-    antecedent::evidence_unit!("capability", "transport.z_identification");
+    antecedent::evidence_unit!("capability", "design_based.z_transport_identification");
     let ctx = ExecutionContext::for_tests(3);
     let identify =
         |request| compile_transport_identification(request, &ctx).unwrap().identify(&ctx);

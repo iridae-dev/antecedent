@@ -82,7 +82,7 @@ use antecedent_design::{ObjectiveChannel, ObjectiveScorer};
 /// return its semantic id (`sc1:<digest>`) with the evidence it offers, as screens an
 /// obligation tests with [`antecedent_contract::EvidenceObligation::addressed_by`]. A proposed
 /// regime stays proposed and never becomes available evidence. Published as
-/// `design.study_candidate`.
+/// `planning.design_study_candidate`.
 ///
 /// # Errors
 /// The support refusal of the unit in a release build; `study_candidate.wrong_contract`
@@ -1430,7 +1430,7 @@ pub mod proposal_receipt {
     }
 
     /// Bind each ranked candidate to the repair artifact's derivation of it: one receipt per
-    /// proposal, sorted and sealed. Published as `design.proposal_receipt`.
+    /// proposal, sorted and sealed. Published as `planning.proposal_receipt_arrival`.
     ///
     /// # Errors
     /// The support refusal of the unit in a release build, and the refusals of
@@ -1452,7 +1452,7 @@ pub mod proposal_receipt {
     }
 
     /// Verify a bundle against the repair and ranking artifacts it binds. Published as
-    /// `design.proposal_receipt`.
+    /// `planning.proposal_receipt_arrival`.
     ///
     /// # Errors
     /// The support refusal of the unit in a release build, and the `proposal_receipt.*`
@@ -1476,7 +1476,7 @@ pub mod proposal_receipt {
 
     /// Re-identify a proposal's failed contract on evidence that actually arrived; a
     /// hypothetical derivation is never consulted as evidence. Published as
-    /// `design.proposal_receipt`.
+    /// `planning.proposal_receipt_arrival`.
     ///
     /// # Errors
     /// The support refusal of the unit in a release build, and the refusals of the arrival

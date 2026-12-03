@@ -22,7 +22,7 @@ use crate::support::unit::{SupportKey, UnitId, require_program, require_program_
 
 const COMPILE: &str = "antecedent.identify.compile_pag_identification";
 const CONSUME: &str = "antecedent.identify.consume_pag_identification";
-const UNIT: UnitId = UnitId::new("identify.pag_direct");
+const UNIT: UnitId = UnitId::new("structural.direct_pag_identification");
 
 /// An oracle PAG query whose identification work has yet to execute.
 #[derive(Clone, Debug)]

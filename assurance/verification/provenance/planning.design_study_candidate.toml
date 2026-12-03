@@ -1,0 +1,48 @@
+feature_id = "planning.design_study_candidate"
+implementation_crate = "antecedent-design"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+# Original engineering: a durable declaration of a study (kind, population, regimes,
+# sample, recruitment, timing, unit and cluster rules, cost with units, expected
+# evidence, optional provider) with a content-digest semantic id. No paper
+# introduces it, so papers is explicitly empty; it supplies hypothetical evidence to
+# the theorem checkers cited in assurance/verification/provenance/design.identification_repair.toml.
+papers = []
+
+implementation_deviations = [
+  "A candidate never claims evidence it cannot collect: observing separate regimes or separate marginals cannot claim a joint law, and missing unit, timing, recruitment, sample-size, cost or cost-unit semantics refuse as study_candidate.wrong_contract.",
+  "The semantic id is a content fingerprint independent of ordering, repetition within set-valued fields and the human label; it is not a security token. A candidate whose fields cannot reach a v1 separator keeps its sc1:<digest> id; any other gets the framed sc2:<digest> id, and stored sc1 ids are still accepted by accepts_semantic_id.",
+  "Proposed regimes are marked Proposed and tied to the semantic id; they are hypotheses and never become available evidence.",
+  "Cost units are labels; they are never assumed to equal outcome utility, and ranking compares only equal labels.",
+  "The older planner-specific StudyCandidate of study_planner is unchanged. No causal, interval or calibration claim is made.",
+]
+
+upstream_implementations_observed = []
+
+test_sources = [
+  "crates/antecedent-design/tests/study_candidate.rs",
+  "crates/antecedent-design/tests/repair_artifact.rs",
+  "python/tests/test_repair.py",
+]
+
+[non_algorithm_review]
+status = "justified_non_algorithm"
+kind = "contract"
+rationale = "Durable description of a study that could be run: kind, population, regime, sample size, cost, feasibility and rules, validated and given a semantic id."
+no_independent_algorithm = "Validation of declared fields and identity; no estimator."
+record_sha256 = "0487d098e2ddaaf03046103bf4ef89da3cdce4f2fef2d5a6117499d42b445f59"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-design/src/study_candidate.rs"
+items = ["const ALL", "enum StudyKind", "fn as_str", "fn canonical", "fn check_against", "fn design_action", "fn distinct", "fn from_name", "fn is_observational", "fn offers", "fn proposed_regimes", "fn semantic_id", "fn set", "fn validate", "fn wrong_contract", "struct DurableStudyCandidate", "struct ExpectedEvidence", "struct StudyCandidateError", "struct StudyCostDeclaration", "struct UnitRules"]
+sha256 = "011aeb7ece560a9ef79d511bece2d9fdb2cc4718e4dd7a99a3d9de4a769d4d73"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent-design/tests/study_candidate.rs"
+items = ["const A", "const Y", "const Z", "fn candidate_c", "fn candidate_observing_separate_regimes_cannot_claim_the_joint_factor", "fn design_action_bridges_to_the_existing_planners", "fn evidence", "fn instrument_natural_experiment_and_panel_studies_validate_their_own_shapes", "fn joint_candidate_validates_and_matches_the_joint_obligation", "fn joint_obligation", "fn level", "fn missing_unit_timing_or_cost_semantics_refuse", "fn observational", "fn proposed_regimes_are_proposed_and_tied_to_the_semantic_id", "fn refusal", "fn reordering_preserves_semantic_identity", "fn the_kind_is_part_of_the_semantic_identity_and_existing_names_are_unchanged", "fn the_new_kinds_deliver_observational_laws_and_plan_as_measurements", "fn v", "fn vars"]
+sha256 = "ffc48ecccf9054780c6b3ac624d0a32c8fb1f52ca2147afb7ccbd46bf886254a"

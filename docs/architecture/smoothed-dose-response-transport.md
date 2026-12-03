@@ -2,7 +2,7 @@
 
 One cell: a randomized continuous dose from a trial, transported to a covariate-shifted
 target population, reported on a grid of at most 16 doses at one declared bandwidth.
-Record `transport.smoothed_dose_response` in `assurance/support/capability_records.toml`;
+Record `design_based.smoothed_dose_response` in `assurance/support/capability_records.toml`;
 refusal details live in the `dose_response` namespace. The scope summary is in
 [the transport scope guide](../guides/transport-scope.md#smoothed-dose-response-transport).
 

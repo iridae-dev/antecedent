@@ -4,10 +4,11 @@
 //! (`antecedent_estimate::measurement::impute_exposure`), the caller's analysis runs on every
 //! completed table, and the per-draw estimates are pooled with Rubin's rules
 //! (`antecedent_estimate::measurement::pool_measured_effect`). Both steps are calls over inputs
-//! the caller declares in full, and both are bound to the `measurement.measured_exposure_effect`
-//! unit: the imputation under the `MeasuredExposureImputation` route, the pooling under the
+//! the caller declares in full, and each is bound to the unit of its own route: the imputation
+//! to `propagation_chain.measured_exposure_imputation` under the `MeasuredExposureImputation`
+//! route, the pooling to `propagation_chain.measured_exposure_pooling` under the
 //! `MeasuredExposurePooling` route. Compiling binds the canonical digest of the inputs into a
-//! six-layer program; running passes the support gate of the unit and then makes the very call
+//! six-layer program; running passes the support gate of the route's unit and then makes the very call
 //! the direct path makes, so the draws and the pooled effect are the direct path's bit for bit.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0

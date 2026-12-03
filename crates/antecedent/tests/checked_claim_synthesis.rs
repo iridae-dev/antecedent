@@ -118,7 +118,7 @@ fn claim(study: &PreparedStudy, data: &TabularData, ctx: &ExecutionContext) -> C
 
 #[test]
 fn prepared_claims_synthesize_checked_contrast_and_weighted_aggregate() {
-    antecedent::evidence_unit!("capability", "composition.checked_study_claim");
+    antecedent::evidence_unit!("capability", "propagation_chain.checked_study_claim_composition");
     let execution = ExecutionContext::for_tests(17);
     let data = data();
     let first = prepare(&data, 1.0, &execution);

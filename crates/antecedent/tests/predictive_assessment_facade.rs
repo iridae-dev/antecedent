@@ -98,7 +98,7 @@ fn mean(
 
 #[test]
 fn a_model_fitted_on_other_rows_is_verified_held_out_from_the_ledger() {
-    antecedent::evidence_unit!("capability", "predictive_assessment.sealed_report");
+    antecedent::evidence_unit!("capability", "design_based.predictive_assessment_sealed_report");
     let mut l = ledger();
     let model = l
         .ledger

@@ -82,7 +82,7 @@ pub const DESIGN_RANKING_ARTIFACT_KIND: &str = "design_ranking_v1";
 /// The calibration state of the design-ranking artifact unit: Monte Carlo error coverage and rank guarantees.
 #[must_use]
 pub fn design_ranking_calibration() -> &'static str {
-    antecedent_io_core::unit_calibration::capability("design.ranking_artifact")
+    antecedent_io_core::unit_calibration::capability("planning.design_ranking_evaluation")
 }
 /// Identity of the reported ranking within
 /// [`DesignRankingArtifactWire::provenance_chain`].

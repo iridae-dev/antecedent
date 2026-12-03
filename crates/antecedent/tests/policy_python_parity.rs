@@ -31,7 +31,7 @@ fn fitted_price_model(shift: f64) -> (FittedGcm, TabularData) {
 
 #[test]
 fn a_prepared_policy_setting_the_outcome_returns_the_exact_set_value() {
-    antecedent::evidence_unit!("capability", "gcm.prepared_policy_value");
+    antecedent::evidence_unit!("capability", "design_based.prepared_policy_value");
     let (fitted, _) = fitted_price_model(0.0);
     let price = VariableId::from_raw(0);
     let prepared =

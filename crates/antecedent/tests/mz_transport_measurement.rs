@@ -64,7 +64,7 @@ fn construction(dependence: &str) -> Construction {
         functional: "target_interventional_mean".into(),
         identification: "point".into(),
         reported_level: REPORTED_LEVEL,
-        unit: Some("capability\ttransport.multi_source_limited_experiment".into()),
+        unit: Some("capability\tdesign_based.mz_transport_identification".into()),
     }
 }
 
@@ -228,7 +228,7 @@ fn measure(
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 700 grid"]
-#[doc = "antecedent-measurement-assay capability:transport.multi_source_limited_experiment target_interventional_mean cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.multi_source_mz_independent_studies.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.mz_transport_identification target_interventional_mean cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.multi_source_mz_independent_studies.v2_validation_not_applicable"]
 fn multi_source_mz_independent_studies() {
     let (catalog, exact) = evidence();
     let catalog = with_studies(&catalog);
@@ -245,7 +245,7 @@ fn multi_source_mz_independent_studies() {
         },
         REPORTED_LEVEL,
     )
-    .measures("capability", "transport.multi_source_limited_experiment");
+    .measures("capability", "design_based.mz_transport_identification");
     measure(&mut tally, &functional, n, "iid", INDEPENDENT_REPLICATES, |rep| {
         mz_figure_1_independent_studies(&exact, n, rep.wrapping_mul(1_000_003))
     });
@@ -255,7 +255,7 @@ fn multi_source_mz_independent_studies() {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 701 grid"]
-#[doc = "antecedent-measurement-assay capability:transport.multi_source_limited_experiment target_interventional_mean cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.multi_source_mz_shared_units.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.mz_transport_identification target_interventional_mean cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.multi_source_mz_shared_units.v2_validation_not_applicable"]
 fn multi_source_mz_shared_units() {
     let (catalog, exact) = evidence();
     // The declared catalog and law shapes; every replicate redraws the counts.
@@ -271,7 +271,7 @@ fn multi_source_mz_shared_units() {
         },
         REPORTED_LEVEL,
     )
-    .measures("capability", "transport.multi_source_limited_experiment");
+    .measures("capability", "design_based.mz_transport_identification");
     measure(&mut tally, &functional, n, "shared_units", REPLICATES, |rep| {
         mz_figure_1_shared_units(&exact, &shared, n, rep.wrapping_mul(1_000_033))
     });
@@ -281,7 +281,7 @@ fn multi_source_mz_shared_units() {
 /// Measure the live empirical publisher's target mean interval under the
 /// independent-study construction and the facade's fixed bootstrap budget.
 #[doc = "antecedent-measurement-group 1851 grid"]
-#[doc = "antecedent-measurement-assay capability:transport.mz_empirical target_interventional_mean cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.multi_source_mz_live_independent_studies.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.mz_transport_empirical target_interventional_mean cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.multi_source_mz_live_independent_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn multi_source_mz_live_independent_studies() {
@@ -314,7 +314,7 @@ fn multi_source_mz_live_independent_studies() {
         .unwrap();
         let result = prepared.estimate(&ctx).unwrap();
         let unit = result.publication_unit().expect("a live result identifies its publisher");
-        assert_eq!(unit, "transport.mz_empirical");
+        assert_eq!(unit, "design_based.mz_transport_empirical");
         let uncertainty = result.uncertainty();
         assert_eq!(uncertainty.method.as_deref(), Some(INTERVAL));
         assert_eq!(uncertainty.coverage_target, Some(REPORTED_LEVEL));

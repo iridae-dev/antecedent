@@ -45,7 +45,7 @@ use crate::support::unit::{SupportKey, UnitId, require_program};
 pub(super) fn admit_chain_dependency(ctx: &ExecutionContext) -> Result<(), ChainRefusal> {
     require_program(
         ctx,
-        &SupportKey::Unit(UnitId::new("composition.propagation_chain")),
+        &SupportKey::Unit(UnitId::new("propagation_chain.propagation_chain")),
         "standalone chain decision dependency",
     )
     .map_err(|error| super::propagation_chain::unsupported(&error))
@@ -653,7 +653,7 @@ pub fn consume_chain_decision(
 ) -> Result<ChainDecisionResult, ChainDecisionError> {
     require_program(
         ctx,
-        &SupportKey::Unit(UnitId::new("composition.chain_decision")),
+        &SupportKey::Unit(UnitId::new("propagation_chain.chain_decision")),
         "consume_chain_decision",
     )
     .map_err(|error| super::propagation_chain::unsupported(&error))?;

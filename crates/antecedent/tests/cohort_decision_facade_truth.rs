@@ -91,7 +91,7 @@ fn cohort_of(population: &str) -> CohortBinding {
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_published_cohort_mean_is_the_hand_weighted_mean() {
-    const UNIT: &str = "cohort_decision.mean_contrast";
+    const UNIT: &str = "structural.cohort_mean_contrast";
     antecedent::evidence_unit!("capability", UNIT);
     let model = fitted_model();
     let source = match model.decision_source(
@@ -123,14 +123,14 @@ fn the_published_cohort_mean_is_the_hand_weighted_mean() {
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn a_cohort_of_another_population_is_published_only_under_a_declared_shift() {
-    const UNIT: &str = "cohort_decision.declared_shift";
+    const UNIT: &str = "structural.cohort_declared_shift";
     antecedent::evidence_unit!("capability", UNIT);
     let model = fitted_model();
     let other = cohort_of("clinic_b");
     // Without a declaration the unmet premise is named.
     let refusal =
         model.decision_source(&other, "mmHg", &CohortOptions::default(), &ctx()).unwrap_err();
-    if publishes("cohort_decision.mean_contrast") {
+    if publishes("structural.cohort_mean_contrast") {
         assert_eq!(refusal.code, "transport_missing_evidence");
         assert_eq!(
             refusal.detail,

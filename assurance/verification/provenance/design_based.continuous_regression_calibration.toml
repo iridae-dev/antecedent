@@ -1,0 +1,13 @@
+feature_id = "design_based.continuous_regression_calibration"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = [
+  "The regression-calibration solver is distinct from the classical moment-corrected route; the facade truth fixture checks recovery on a known logistic outcome law, with no coverage claim.",
+  "Standalone Rust publication boundary: crates/antecedent/src/analysis/continuous_measurement.rs.",
+]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/tests/continuous_measurement_facade.rs (logistic_calibration_and_linear_simex_recover_the_slope)"]

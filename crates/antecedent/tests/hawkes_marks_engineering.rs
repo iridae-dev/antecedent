@@ -155,12 +155,12 @@ mod compiled_programs {
         bound(
             Study::prepare_marked_likelihood(history, parameters, &ctx).unwrap().plan_view(),
             "MarkedEventProcess",
-            "forecast.marked_event_process",
+            "structural.marked_event_process",
         );
         bound(
             Study::prepare_excitation_challenge(stepped_challenge(0.05), &ctx).unwrap().plan_view(),
             "HawkesExcitation",
-            "forecast.hawkes_excitation",
+            "structural.hawkes_excitation",
         );
         let shock = ExcludedShock {
             history: EventHistory {
@@ -176,7 +176,7 @@ mod compiled_programs {
         bound(
             Study::prepare_shock_query(shock, &ctx).unwrap().plan_view(),
             "HawkesParameterBridge",
-            "forecast.hawkes_parameter_bridge",
+            "structural.hawkes_parameter_bridge",
         );
     }
 

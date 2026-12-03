@@ -312,8 +312,8 @@ fn naive_effect(planted: &Planted) -> f64 {
 /// weighted target it consumed.
 #[test]
 fn the_chain_recovers_the_closed_form_population_effect_and_names_every_stage() {
-    antecedent::evidence_unit!("capability", "measurement.measured_exposure_structure_effect");
-    antecedent::evidence_unit!("capability", "estimate.weighted_target_effect");
+    antecedent::evidence_unit!("capability", "design_based.measured_exposure_structure_effect");
+    antecedent::evidence_unit!("capability", "design_based.weighted_target_effect");
     on_large_stack(|| {
         let planted = plant(2_026);
         let truth = closed_form_truth(&planted);
@@ -501,7 +501,7 @@ fn pooled_effect_interval(replicate: u64, rows: usize) -> (f64, f64, f64) {
 
 /// The unit that publishes the Rubin-pooled effect over the pooled structure posterior.
 #[cfg(feature = "development")]
-const STRUCTURE_EFFECT_UNIT: &str = "measurement.measured_exposure_structure_effect";
+const STRUCTURE_EFFECT_UNIT: &str = "design_based.measured_exposure_structure_effect";
 
 /// Coverage of the Rubin-pooled `t` interval `PreparedMeasuredExposure::estimate_over_structures`
 /// publishes (`MeasuredEffect::interval`) for the closed-form kernel-weighted effect. The
@@ -509,7 +509,7 @@ const STRUCTURE_EFFECT_UNIT: &str = "measurement.measured_exposure_structure_eff
 /// posterior it is built on is a separate unit with its own assay.
 #[cfg(feature = "development")]
 #[doc = "antecedent-measurement-group 1970 grid"]
-#[doc = "antecedent-measurement-assay capability:measurement.measured_exposure_structure_effect measurement.measured_exposure_structure_effect.interval cov.average_effect.dag.bayesian.student_analytic.l95.pooled_imputation_posterior_interval.v2_validation_not_applicable.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay capability:design_based.measured_exposure_structure_effect measurement.measured_exposure_structure_effect.interval cov.average_effect.dag.bayesian.student_analytic.l95.pooled_imputation_posterior_interval.v2_validation_not_applicable.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn pooled_imputation_posterior_interval() {

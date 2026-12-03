@@ -7,8 +7,8 @@ from unit_sources import credits
 class AttributionTests(unittest.TestCase):
     def test_only_the_measured_transport_result_is_credited(self):
         cell = ("matrix", "AverageEffect/Dag/explicit/Bayesian/none")
-        measured = ("capability", "graph_imputation.compiled_candidate")
-        link = {"executed": [measured, cell, ("capability", "composition.propagation_chain")],
+        measured = ("capability", "graph_imputation.graph_imputation")
+        link = {"executed": [measured, cell, ("capability", "propagation_chain.propagation_chain")],
                 "returned": [measured]}
         self.assertTrue(credits(link, measured))
         self.assertFalse(credits(link, cell))

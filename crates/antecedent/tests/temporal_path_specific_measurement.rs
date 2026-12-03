@@ -73,7 +73,7 @@ fn direct_effect() -> Vec<f64> {
 }
 
 #[doc = "antecedent-measurement-group 2153 once"]
-#[doc = "antecedent-measurement-assay capability:transport.temporal_path_specific transport.temporal_path_specific.direct_effect cov.temporal_path_direct_effect.not_applicable.frequentist.none.l95.direct_effect_matches_the_enumerated_mediation_law.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:temporal.temporal_path_transport transport.temporal_path_specific.direct_effect cov.temporal_path_direct_effect.not_applicable.frequentist.none.l95.direct_effect_matches_the_enumerated_mediation_law.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn direct_effect_matches_the_enumerated_mediation_law() {
@@ -87,7 +87,7 @@ fn direct_effect_matches_the_enumerated_mediation_law() {
         LEVEL,
     )
     .labelled("hand_value")
-    .measures("capability", "transport.temporal_path_specific")
+    .measures("capability", "temporal.temporal_path_transport")
     .for_product("transport.temporal_path_specific.direct_effect");
     tally.bind_validation(
         &Construction {
@@ -104,7 +104,7 @@ fn direct_effect_matches_the_enumerated_mediation_law() {
             functional: String::new(),
             identification: "point".into(),
             reported_level: LEVEL,
-            unit: Some("capability\ttransport.temporal_path_specific".into()),
+            unit: Some("capability\ttemporal.temporal_path_transport".into()),
         },
         ScopeFacts {
             row_count: got.len() as u64,

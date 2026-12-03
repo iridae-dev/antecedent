@@ -5,7 +5,7 @@
 //! `learned_continuous_measurement.rs`; this file measures the other interval the estimator
 //! reports when a bootstrap is requested. The procedure scored is the live publisher
 //! (`PreparedLearnedContinuous::bootstrap_interval`, unit
-//! `transport.learned_continuous_trial.bootstrap_interval`): cross-fitted outcome and
+//! `design_based.learned_continuous_trial_bootstrap`): cross-fitted outcome and
 //! membership nuisances, the overlap gate, the augmented inverse-odds score, and the
 //! percentile interval of the `REPLICATES` outer refits that resample whole units under the
 //! declared design (trial and target rows jointly for a nested cohort, each sample for
@@ -45,7 +45,7 @@ const INTERVAL: &str = "percentile_bootstrap";
 /// Bootstrap replicates per execution: the replicate floor of the cell.
 const REPLICATES: u32 = 199;
 /// The live publisher of the bootstrap interval.
-const UNIT: &str = "transport.learned_continuous_trial.bootstrap_interval";
+const UNIT: &str = "design_based.learned_continuous_trial_bootstrap";
 /// The record's declared interval output.
 const PRODUCT: &str = "transport.learned_continuous_trial.bootstrap_interval.percentile_interval";
 
@@ -125,7 +125,7 @@ fn record(design: Design, test: &'static str, dgp_name: &'static str) {
 }
 
 #[doc = "antecedent-measurement-group 787 grid"]
-#[doc = "antecedent-measurement-assay capability:transport.learned_continuous_trial.bootstrap_interval transport.learned_continuous_trial.bootstrap_interval.percentile_interval cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.learned_trial_aipw_nested_cohort_joint_bootstrap_mean_contrast.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.learned_continuous_trial_bootstrap transport.learned_continuous_trial.bootstrap_interval.percentile_interval cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.learned_trial_aipw_nested_cohort_joint_bootstrap_mean_contrast.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn learned_trial_aipw_nested_cohort_joint_bootstrap_mean_contrast() {
@@ -137,7 +137,7 @@ fn learned_trial_aipw_nested_cohort_joint_bootstrap_mean_contrast() {
 }
 
 #[doc = "antecedent-measurement-group 788 grid"]
-#[doc = "antecedent-measurement-assay capability:transport.learned_continuous_trial.bootstrap_interval transport.learned_continuous_trial.bootstrap_interval.percentile_interval cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.learned_trial_aipw_independent_samples_joint_bootstrap_mean_contrast.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.learned_continuous_trial_bootstrap transport.learned_continuous_trial.bootstrap_interval.percentile_interval cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.learned_trial_aipw_independent_samples_joint_bootstrap_mean_contrast.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn learned_trial_aipw_independent_samples_joint_bootstrap_mean_contrast() {

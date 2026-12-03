@@ -26,3 +26,11 @@ pub fn unit_performance_evidence(unit: &UnitRef) -> PerformanceEvidence {
 pub(crate) fn capability_calibration(id: &str) -> &'static str {
     antecedent_io_core::unit_calibration::capability(id)
 }
+
+/// The calibration state of the capability unit the compiled route `route` runs under, by its
+/// `PlanRoute::as_str` name; `not_measured` for a route that runs under no capability unit.
+#[must_use]
+pub(crate) fn route_calibration(route: &str) -> &'static str {
+    super::units_generated::unit_of(route)
+        .map_or(super::NOT_MEASURED, |unit| capability_calibration(unit.as_str()))
+}

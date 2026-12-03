@@ -618,7 +618,7 @@ fn effective_size(weights: &[f64]) -> f64 {
 // ------------------------------------------------------------------ point and fixed-fit ranges
 
 #[doc = "antecedent-measurement-group 2251 once"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.retained_evalue sensitivity.retained_evalue.assumption_range cov.sensitivity_range.not_applicable.frequentist.none.l95.retained_evalue_is_the_closed_form_of_the_standardized_effect.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.retained_sensitivity_e_value sensitivity.retained_evalue.assumption_range cov.sensitivity_range.not_applicable.frequentist.none.l95.retained_evalue_is_the_closed_form_of_the_standardized_effect.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn retained_evalue_is_the_closed_form_of_the_standardized_effect() {
@@ -649,7 +649,7 @@ fn retained_evalue_is_the_closed_form_of_the_standardized_effect() {
         check(bounds.limit.unwrap(), limit, 1e-9, "limit E-value");
         check(range.break_even.unwrap(), point, 1e-12, "break-even");
         score(
-            "sensitivity.retained_evalue",
+            "design_based.retained_sensitivity_e_value",
             "retained_evalue_is_the_closed_form_of_the_standardized_effect",
             "sensitivity.retained_evalue.assumption_range",
             "Frequentist",
@@ -659,7 +659,7 @@ fn retained_evalue_is_the_closed_form_of_the_standardized_effect() {
 }
 
 #[doc = "antecedent-measurement-group 2252 once"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.retained_omitted_variable_bias sensitivity.retained_omitted_variable_bias.assumption_range cov.sensitivity_range.not_applicable.frequentist.none.l95.retained_omitted_variable_bias_is_the_short_long_gap.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.retained_sensitivity_omitted_variable_bias sensitivity.retained_omitted_variable_bias.assumption_range cov.sensitivity_range.not_applicable.frequentist.none.l95.retained_omitted_variable_bias_is_the_short_long_gap.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn retained_omitted_variable_bias_is_the_short_long_gap() {
@@ -705,7 +705,7 @@ fn retained_omitted_variable_bias_is_the_short_long_gap() {
         let se = short / tstat;
         check(at_half, short - se * dof.sqrt(), 1e-9, "adjusted estimate at 0.5");
         score(
-            "sensitivity.retained_omitted_variable_bias",
+            "design_based.retained_sensitivity_omitted_variable_bias",
             "retained_omitted_variable_bias_is_the_short_long_gap",
             "sensitivity.retained_omitted_variable_bias.assumption_range",
             "Frequentist",
@@ -715,7 +715,7 @@ fn retained_omitted_variable_bias_is_the_short_long_gap() {
 }
 
 #[doc = "antecedent-measurement-group 2253 once"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.retained_mediation_correlation sensitivity.retained_mediation_correlation.assumption_range cov.sensitivity_range.not_applicable.frequentist.none.l95.retained_mediation_correlation_matches_the_residual_correlation.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.retained_sensitivity_mediation_correlation sensitivity.retained_mediation_correlation.assumption_range cov.sensitivity_range.not_applicable.frequentist.none.l95.retained_mediation_correlation_matches_the_residual_correlation.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn retained_mediation_correlation_matches_the_residual_correlation() {
@@ -761,7 +761,7 @@ fn retained_mediation_correlation_matches_the_residual_correlation() {
         let direct_break_even = w / (1.0 + w * w).sqrt();
         check(direct.break_even.unwrap(), direct_break_even, 1e-9, "direct break-even");
         score(
-            "sensitivity.retained_mediation_correlation",
+            "design_based.retained_sensitivity_mediation_correlation",
             "retained_mediation_correlation_matches_the_residual_correlation",
             "sensitivity.retained_mediation_correlation.assumption_range",
             "Frequentist",
@@ -771,7 +771,7 @@ fn retained_mediation_correlation_matches_the_residual_correlation() {
 }
 
 #[doc = "antecedent-measurement-group 2254 once"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.retained_mediation_path_ovb sensitivity.retained_mediation_path_ovb.assumption_range cov.sensitivity_range.not_applicable.frequentist.none.l95.retained_mediation_path_ovb_matches_the_mediator_coefficient.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.retained_sensitivity_mediation_path_ovb sensitivity.retained_mediation_path_ovb.assumption_range cov.sensitivity_range.not_applicable.frequentist.none.l95.retained_mediation_path_ovb_matches_the_mediator_coefficient.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn retained_mediation_path_ovb_matches_the_mediator_coefficient() {
@@ -799,7 +799,7 @@ fn retained_mediation_path_ovb_matches_the_mediator_coefficient() {
         let rv = robustness_value(tstat, dof);
         check(range.break_even.unwrap(), rv, 1e-9, "robustness value");
         score(
-            "sensitivity.retained_mediation_path_ovb",
+            "design_based.retained_sensitivity_mediation_path_ovb",
             "retained_mediation_path_ovb_matches_the_mediator_coefficient",
             "sensitivity.retained_mediation_path_ovb.assumption_range",
             "Frequentist",
@@ -809,7 +809,7 @@ fn retained_mediation_path_ovb_matches_the_mediator_coefficient() {
 }
 
 #[doc = "antecedent-measurement-group 2255 once"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.retained_mediation_component_evalue sensitivity.retained_mediation_component_evalue.assumption_range cov.sensitivity_range.not_applicable.frequentist.none.l95.retained_mediation_component_evalue_is_the_closed_form_per_outcome.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.retained_mediation_component_e_value_range sensitivity.retained_mediation_component_evalue.assumption_range cov.sensitivity_range.not_applicable.frequentist.none.l95.retained_mediation_component_evalue_is_the_closed_form_per_outcome.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn retained_mediation_component_evalue_is_the_closed_form_per_outcome() {
@@ -845,7 +845,7 @@ fn retained_mediation_component_evalue_is_the_closed_form_per_outcome() {
         let weakest = points.iter().copied().fold(f64::INFINITY, f64::min);
         check(range.break_even.unwrap(), weakest, 1e-12, "break-even at the weakest outcome");
         score(
-            "sensitivity.retained_mediation_component_evalue",
+            "propagation_chain.retained_mediation_component_e_value_range",
             "retained_mediation_component_evalue_is_the_closed_form_per_outcome",
             "sensitivity.retained_mediation_component_evalue.assumption_range",
             "Frequentist",
@@ -855,7 +855,7 @@ fn retained_mediation_component_evalue_is_the_closed_form_per_outcome() {
 }
 
 #[doc = "antecedent-measurement-group 2256 once"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.retained_mediation_component_ovb sensitivity.retained_mediation_component_ovb.assumption_range cov.sensitivity_range.not_applicable.frequentist.none.l95.retained_mediation_component_ovb_matches_the_mediator_coefficients.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.retained_mediation_component_bias_range sensitivity.retained_mediation_component_ovb.assumption_range cov.sensitivity_range.not_applicable.frequentist.none.l95.retained_mediation_component_ovb_matches_the_mediator_coefficients.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn retained_mediation_component_ovb_matches_the_mediator_coefficients() {
@@ -887,7 +887,7 @@ fn retained_mediation_component_ovb_matches_the_mediator_coefficients() {
         check(range.break_even.unwrap(), weakest, 1e-9, "smallest robustness value");
         values.push(range.break_even.unwrap());
         score(
-            "sensitivity.retained_mediation_component_ovb",
+            "propagation_chain.retained_mediation_component_bias_range",
             "retained_mediation_component_ovb_matches_the_mediator_coefficients",
             "sensitivity.retained_mediation_component_ovb.assumption_range",
             "Frequentist",
@@ -897,7 +897,7 @@ fn retained_mediation_component_ovb_matches_the_mediator_coefficients() {
 }
 
 #[doc = "antecedent-measurement-group 2257 once"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.retained_empirical_msm sensitivity.retained_empirical_msm.assumption_range cov.sensitivity_range.not_applicable.frequentist.none.l95.retained_empirical_msm_at_lambda_one_is_the_stratified_contrast.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.retained_sensitivity_empirical_msm sensitivity.retained_empirical_msm.assumption_range cov.sensitivity_range.not_applicable.frequentist.none.l95.retained_empirical_msm_at_lambda_one_is_the_stratified_contrast.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn retained_empirical_msm_at_lambda_one_is_the_stratified_contrast() {
@@ -936,7 +936,7 @@ fn retained_empirical_msm_at_lambda_one_is_the_stratified_contrast() {
             bounds.grid.windows(2).all(|w| w[1].lower <= w[0].lower && w[1].upper >= w[0].upper)
         );
         score(
-            "sensitivity.retained_empirical_msm",
+            "design_based.retained_sensitivity_empirical_msm",
             "retained_empirical_msm_at_lambda_one_is_the_stratified_contrast",
             "sensitivity.retained_empirical_msm.assumption_range",
             "Frequentist",
@@ -948,7 +948,7 @@ fn retained_empirical_msm_at_lambda_one_is_the_stratified_contrast() {
 // ------------------------------------------------------------------ posterior ranges
 
 #[doc = "antecedent-measurement-group 2258 once"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.retained_evalue_posterior sensitivity.retained_evalue_posterior.assumption_range cov.sensitivity_range.not_applicable.bayesian.none.l95.retained_evalue_posterior_matches_the_draw_quantiles.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.retained_sensitivity_e_value_posterior sensitivity.retained_evalue_posterior.assumption_range cov.sensitivity_range.not_applicable.bayesian.none.l95.retained_evalue_posterior_matches_the_draw_quantiles.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn retained_evalue_posterior_matches_the_draw_quantiles() {
@@ -992,7 +992,7 @@ fn retained_evalue_posterior_matches_the_draw_quantiles() {
         assert_eq!(summary.retention[0].0, 1.0);
         check(summary.retention[0].1, probability, 1e-12, "retention at strength 1");
         score(
-            "sensitivity.retained_evalue_posterior",
+            "design_based.retained_sensitivity_e_value_posterior",
             "retained_evalue_posterior_matches_the_draw_quantiles",
             "sensitivity.retained_evalue_posterior.assumption_range",
             "Bayesian",
@@ -1002,7 +1002,7 @@ fn retained_evalue_posterior_matches_the_draw_quantiles() {
 }
 
 #[doc = "antecedent-measurement-group 2259 once"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.retained_omitted_variable_bias_posterior sensitivity.retained_omitted_variable_bias_posterior.assumption_range cov.sensitivity_range.not_applicable.bayesian.none.l95.retained_omitted_variable_bias_posterior_matches_the_hand_bias_scale.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.retained_sensitivity_omitted_variable_bias_posterior sensitivity.retained_omitted_variable_bias_posterior.assumption_range cov.sensitivity_range.not_applicable.bayesian.none.l95.retained_omitted_variable_bias_posterior_matches_the_hand_bias_scale.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn retained_omitted_variable_bias_posterior_matches_the_hand_bias_scale() {
@@ -1058,7 +1058,7 @@ fn retained_omitted_variable_bias_posterior_matches_the_hand_bias_scale() {
             coefficients.iter().zip(&hand_scale).map(|(b, scale)| direction * b - scale).collect();
         check(at_half.target, median(&moved) / centre.abs(), 1e-9, "share left at 0.5");
         score(
-            "sensitivity.retained_omitted_variable_bias_posterior",
+            "design_based.retained_sensitivity_omitted_variable_bias_posterior",
             "retained_omitted_variable_bias_posterior_matches_the_hand_bias_scale",
             "sensitivity.retained_omitted_variable_bias_posterior.assumption_range",
             "Bayesian",
@@ -1068,7 +1068,7 @@ fn retained_omitted_variable_bias_posterior_matches_the_hand_bias_scale() {
 }
 
 #[doc = "antecedent-measurement-group 2260 once"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.retained_mediation_correlation_posterior sensitivity.retained_mediation_correlation_posterior.assumption_range cov.sensitivity_range.not_applicable.bayesian.none.l95.retained_mediation_correlation_posterior_matches_the_draw_formula.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.retained_sensitivity_mediation_correlation_posterior sensitivity.retained_mediation_correlation_posterior.assumption_range cov.sensitivity_range.not_applicable.bayesian.none.l95.retained_mediation_correlation_posterior_matches_the_draw_formula.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn retained_mediation_correlation_posterior_matches_the_draw_formula() {
@@ -1118,7 +1118,7 @@ fn retained_mediation_correlation_posterior_matches_the_draw_formula() {
         let at_rho = range.tested.iter().find(|p| p.parameter == rho).unwrap();
         check(at_rho.target, median(&moved) / centre.abs(), 1e-9, "share left at rho = 0.3");
         score(
-            "sensitivity.retained_mediation_correlation_posterior",
+            "design_based.retained_sensitivity_mediation_correlation_posterior",
             "retained_mediation_correlation_posterior_matches_the_draw_formula",
             "sensitivity.retained_mediation_correlation_posterior.assumption_range",
             "Bayesian",
@@ -1128,7 +1128,7 @@ fn retained_mediation_correlation_posterior_matches_the_draw_formula() {
 }
 
 #[doc = "antecedent-measurement-group 2261 once"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.retained_mediation_component_evalue_posterior sensitivity.retained_mediation_component_evalue_posterior.assumption_range cov.sensitivity_range.not_applicable.bayesian.none.l95.retained_mediation_component_evalue_posterior_matches_the_draw_quantiles.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.retained_sensitivity_mediation_component_e_value_posterior sensitivity.retained_mediation_component_evalue_posterior.assumption_range cov.sensitivity_range.not_applicable.bayesian.none.l95.retained_mediation_component_evalue_posterior_matches_the_draw_quantiles.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn retained_mediation_component_evalue_posterior_matches_the_draw_quantiles() {
@@ -1164,7 +1164,7 @@ fn retained_mediation_component_evalue_posterior_matches_the_draw_quantiles() {
         let probability = side.count() as f64 / ratios.len() as f64;
         check(summary.retention[0].1, probability, 1e-12, "retention at strength 1");
         score(
-            "sensitivity.retained_mediation_component_evalue_posterior",
+            "design_based.retained_sensitivity_mediation_component_e_value_posterior",
             "retained_mediation_component_evalue_posterior_matches_the_draw_quantiles",
             "sensitivity.retained_mediation_component_evalue_posterior.assumption_range",
             "Bayesian",
@@ -1174,7 +1174,7 @@ fn retained_mediation_component_evalue_posterior_matches_the_draw_quantiles() {
 }
 
 #[doc = "antecedent-measurement-group 2262 once"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.retained_mediation_component_ovb_posterior sensitivity.retained_mediation_component_ovb_posterior.assumption_range cov.sensitivity_range.not_applicable.bayesian.none.l95.retained_mediation_component_ovb_posterior_matches_the_hand_mediator_scale.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.retained_sensitivity_mediation_component_ovb_posterior sensitivity.retained_mediation_component_ovb_posterior.assumption_range cov.sensitivity_range.not_applicable.bayesian.none.l95.retained_mediation_component_ovb_posterior_matches_the_hand_mediator_scale.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn retained_mediation_component_ovb_posterior_matches_the_hand_mediator_scale() {
@@ -1209,7 +1209,7 @@ fn retained_mediation_component_ovb_posterior_matches_the_hand_mediator_scale() 
             coefficients.iter().zip(&scale).map(|(b, s)| direction * b - s).collect();
         check(at_half.target, median(&moved) / centre.abs(), 1e-9, "share left at 0.5");
         score(
-            "sensitivity.retained_mediation_component_ovb_posterior",
+            "design_based.retained_sensitivity_mediation_component_ovb_posterior",
             "retained_mediation_component_ovb_posterior_matches_the_hand_mediator_scale",
             "sensitivity.retained_mediation_component_ovb_posterior.assumption_range",
             "Bayesian",
@@ -1221,7 +1221,7 @@ fn retained_mediation_component_ovb_posterior_matches_the_hand_mediator_scale() 
 // ------------------------------------------------------------------ marginal structural model
 
 #[doc = "antecedent-measurement-group 2263 once"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.retained_msm_parameters_ovb sensitivity.retained_msm_parameters_ovb.assumption_range cov.sensitivity_range.not_applicable.frequentist.none.l95.retained_msm_parameters_ovb_matches_weighted_least_squares.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.retained_sensitivity_msm_parameters_ovb sensitivity.retained_msm_parameters_ovb.assumption_range cov.sensitivity_range.not_applicable.frequentist.none.l95.retained_msm_parameters_ovb_matches_weighted_least_squares.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn retained_msm_parameters_ovb_matches_weighted_least_squares() {
@@ -1259,7 +1259,7 @@ fn retained_msm_parameters_ovb_matches_weighted_least_squares() {
         check(range.break_even.unwrap(), weakest, 1e-9, "smallest robustness value");
         values.push(range.break_even.unwrap());
         score(
-            "sensitivity.retained_msm_parameters_ovb",
+            "design_based.retained_sensitivity_msm_parameters_ovb",
             "retained_msm_parameters_ovb_matches_weighted_least_squares",
             "sensitivity.retained_msm_parameters_ovb.assumption_range",
             "Frequentist",
@@ -1269,7 +1269,7 @@ fn retained_msm_parameters_ovb_matches_weighted_least_squares() {
 }
 
 #[doc = "antecedent-measurement-group 2264 once"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.retained_msm_parameters_evalue sensitivity.retained_msm_parameters_evalue.assumption_range cov.sensitivity_range.not_applicable.frequentist.none.l95.retained_msm_parameters_evalue_matches_the_weighted_residual_scale.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.retained_sensitivity_msm_parameters_e_value sensitivity.retained_msm_parameters_evalue.assumption_range cov.sensitivity_range.not_applicable.frequentist.none.l95.retained_msm_parameters_evalue_matches_the_weighted_residual_scale.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn retained_msm_parameters_evalue_matches_the_weighted_residual_scale() {
@@ -1300,7 +1300,7 @@ fn retained_msm_parameters_evalue_matches_the_weighted_residual_scale() {
         let weakest = points.iter().copied().fold(f64::INFINITY, f64::min);
         check(range.break_even.unwrap(), weakest, 1e-12, "break-even at the weakest period");
         score(
-            "sensitivity.retained_msm_parameters_evalue",
+            "design_based.retained_sensitivity_msm_parameters_e_value",
             "retained_msm_parameters_evalue_matches_the_weighted_residual_scale",
             "sensitivity.retained_msm_parameters_evalue.assumption_range",
             "Frequentist",
@@ -1310,7 +1310,7 @@ fn retained_msm_parameters_evalue_matches_the_weighted_residual_scale() {
 }
 
 #[doc = "antecedent-measurement-group 2265 once"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.retained_msm_parameters_refit_ovb sensitivity.retained_msm_parameters_refit_ovb.assumption_range cov.sensitivity_range.not_applicable.frequentist.none.l95.retained_msm_parameters_refit_recovers_the_generating_parameters.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.retained_sensitivity_msm_parameters_refit_ovb sensitivity.retained_msm_parameters_refit_ovb.assumption_range cov.sensitivity_range.not_applicable.frequentist.none.l95.retained_msm_parameters_refit_recovers_the_generating_parameters.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn retained_msm_parameters_refit_recovers_the_generating_parameters() {
@@ -1347,7 +1347,7 @@ fn retained_msm_parameters_refit_recovers_the_generating_parameters() {
         check(range.break_even.unwrap(), weakest, 1e-9, "smallest robustness value");
         values.push(range.break_even.unwrap());
         score(
-            "sensitivity.retained_msm_parameters_refit_ovb",
+            "design_based.retained_sensitivity_msm_parameters_refit_ovb",
             "retained_msm_parameters_refit_recovers_the_generating_parameters",
             "sensitivity.retained_msm_parameters_refit_ovb.assumption_range",
             "Frequentist",
@@ -1373,7 +1373,7 @@ fn msm_posterior_closed_form(fixture: &Regime) -> (Vec<f64>, f64, f64, [f64; 2])
 }
 
 #[doc = "antecedent-measurement-group 2266 once"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.retained_msm_parameters_evalue_posterior sensitivity.retained_msm_parameters_evalue_posterior.assumption_range cov.sensitivity_range.not_applicable.bayesian.none.l95.retained_msm_parameters_evalue_posterior_matches_the_conjugate_fit.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.retained_sensitivity_msm_parameters_e_value_posterior sensitivity.retained_msm_parameters_evalue_posterior.assumption_range cov.sensitivity_range.not_applicable.bayesian.none.l95.retained_msm_parameters_evalue_posterior_matches_the_conjugate_fit.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn retained_msm_parameters_evalue_posterior_matches_the_conjugate_fit() {
@@ -1417,7 +1417,7 @@ fn retained_msm_parameters_evalue_posterior_matches_the_conjugate_fit() {
         check(range.break_even.unwrap(), weakest, 1e-9, "break-even at the weakest period");
         values.push(range.break_even.unwrap());
         score(
-            "sensitivity.retained_msm_parameters_evalue_posterior",
+            "design_based.retained_sensitivity_msm_parameters_e_value_posterior",
             "retained_msm_parameters_evalue_posterior_matches_the_conjugate_fit",
             "sensitivity.retained_msm_parameters_evalue_posterior.assumption_range",
             "Bayesian",
@@ -1427,7 +1427,7 @@ fn retained_msm_parameters_evalue_posterior_matches_the_conjugate_fit() {
 }
 
 #[doc = "antecedent-measurement-group 2267 once"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.retained_msm_parameters_ovb_posterior sensitivity.retained_msm_parameters_ovb_posterior.assumption_range cov.sensitivity_range.not_applicable.bayesian.none.l95.retained_msm_parameters_ovb_posterior_matches_the_exposure_scale.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.retained_sensitivity_msm_parameters_ovb_posterior sensitivity.retained_msm_parameters_ovb_posterior.assumption_range cov.sensitivity_range.not_applicable.bayesian.none.l95.retained_msm_parameters_ovb_posterior_matches_the_exposure_scale.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn retained_msm_parameters_ovb_posterior_matches_the_exposure_scale() {
@@ -1472,7 +1472,7 @@ fn retained_msm_parameters_ovb_posterior_matches_the_exposure_scale() {
         let at_half = range.tested.iter().find(|p| p.parameter == 0.5).unwrap();
         check(at_half.target, share, 1e-9, "smallest share left at 0.5");
         score(
-            "sensitivity.retained_msm_parameters_ovb_posterior",
+            "design_based.retained_sensitivity_msm_parameters_ovb_posterior",
             "retained_msm_parameters_ovb_posterior_matches_the_exposure_scale",
             "sensitivity.retained_msm_parameters_ovb_posterior.assumption_range",
             "Bayesian",

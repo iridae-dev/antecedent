@@ -131,7 +131,7 @@ fn study_cost(
 /// folds by whole clusters, and reports how many distinct clusters it folds by.
 #[test]
 fn clustered_dml_cost_counts_folds_and_whole_clusters() {
-    antecedent::evidence_unit!("capability", "estimate.clustered_dml_aipw");
+    antecedent::evidence_unit!("capability", "design_based.clustered_dml_aipw");
     let (data, graph) = data_and_graph(400, 4);
     let clusters: Vec<u32> = (0..400_u32).map(|i| i / 10).collect();
     let plain = study_cost(&data, &graph, AipwAte::new().with_bootstrap_replicates(0));
@@ -150,7 +150,7 @@ fn clustered_dml_cost_counts_folds_and_whole_clusters() {
 /// A retarget fits nothing: the cost is the claim, contrast and row counts the reweighting reads.
 #[test]
 fn batch_retarget_cost_is_zero_fits_and_counts_claims_contrasts_and_rows() {
-    antecedent::evidence_unit!("capability", "estimate.batch_retarget_covariance");
+    antecedent::evidence_unit!("capability", "design_based.batch_retarget_covariance");
     let (data, graph) = data_and_graph(300, 6);
     let ctx = ExecutionContext::for_tests(6);
     let prepared = BatchStudy::new(data.clone(), graph)
@@ -198,7 +198,7 @@ fn batch_retarget_cost_is_zero_fits_and_counts_claims_contrasts_and_rows() {
 /// multiplies each conditional by its penalty selection, a declared learner fits it once.
 #[test]
 fn factorized_joint_cell_cost_follows_folds_orderings_and_route() {
-    antecedent::evidence_unit!("capability", "estimate.factorized_joint_cells");
+    antecedent::evidence_unit!("capability", "design_based.factorized_joint_cells");
     let orderings = vec![vec![0, 1], vec![1, 0]];
     let tuning = RidgeTuning::new(&[1.0, 10.0], 3).unwrap();
     let mut config = FactorizedJointConfig::new(tuning.clone());

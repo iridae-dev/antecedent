@@ -540,7 +540,7 @@ fn placebo_interval_matches_the_enumerated_placebo_law_of_orthogonal_donors() {
 /// convergence tolerance, as in the route's own check.
 #[test]
 fn the_point_only_synthetic_control_recovers_the_planted_gap_of_a_convex_donor_combination() {
-    antecedent::evidence_unit!("capability", "quasi.synthetic_control");
+    antecedent::evidence_unit!("capability", "temporal.synthetic_control_point");
     let donors: [(&str, [f64; 6]); 3] = [
         ("d1", [1.0, 2.0, 3.0, 5.0, 6.0, 7.0]),
         ("d2", [4.0, 1.0, 0.0, 2.0, 3.0, 1.0]),

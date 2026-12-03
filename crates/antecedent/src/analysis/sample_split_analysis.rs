@@ -93,7 +93,7 @@ const BINDING_TAG: &str = "antecedent.sample_split_analysis.binding.v1";
 /// The standing of whole-method calibration for a split analysis: the state of its unit.
 #[must_use]
 pub fn whole_method_calibration() -> &'static str {
-    crate::support::capability_calibration("discovery.sample_split_analysis")
+    crate::support::capability_calibration("discovery.sample_split_discovery")
 }
 
 /// A split, the discovery run on its discovery part, and the receipt tying them together.

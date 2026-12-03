@@ -609,7 +609,7 @@ def test_trial_bootstrap_replays_source_and_map_on_the_same_trials(tmp_path):
     source = require_success(prepared.shared_trial_bootstrap_source(199, seed=515))
     compiled = prepared.compile_sampling(source, seed=515)
     assert compiled.plan_view()["route"] == "SamplingDistributionBridge"
-    assert compiled.unit_support()["unit"] == "scientific_bridge.distribution_bridges"
+    assert compiled.unit_support()["unit"] == "propagation_chain.sampling_distribution_bridge"
     bridged = require_success(compiled.execute())
     assert require_success(prepared.derive(source, seed=515)).claim_id == bridged.claim_id
 

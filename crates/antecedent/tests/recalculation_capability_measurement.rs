@@ -526,7 +526,7 @@ fn cover_temporal(
         RecordKey { test, dgp: "binary_two_step_shared_shock", interval: method_name(method) },
         LEVEL,
     )
-    .measures("capability", "recalculation.temporal")
+    .measures("capability", "propagation_chain.recalculation_temporal")
     .for_product(product);
     let construction = Construction {
         query: query.into(),
@@ -542,7 +542,7 @@ fn cover_temporal(
         functional: "effect".into(),
         identification: "point".into(),
         reported_level: LEVEL,
-        unit: Some("capability\trecalculation.temporal".into()),
+        unit: Some("capability\tpropagation_chain.recalculation_temporal".into()),
     };
     let functional = TemporalFunctional::Effect { active: vec![1, 1], control: vec![0, 0] };
     let n = grid_n(128);
@@ -606,12 +606,12 @@ fn method_name(method: IntervalMethod) -> &'static str {
 }
 
 #[doc = "antecedent-measurement-group 2189 once"]
-#[doc = "antecedent-measurement-assay capability:recalculation.selective selective_recalculation.generic_five_fold_aipw cov.five_fold_law.not_applicable.frequentist.none.l95.five_fold_aipw_matches_the_known_scores.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.recalculation_selective selective_recalculation.generic_five_fold_aipw cov.five_fold_law.not_applicable.frequentist.none.l95.five_fold_aipw_matches_the_known_scores.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn five_fold_aipw_matches_the_known_scores() {
     exact(
-        "recalculation.selective",
+        "propagation_chain.recalculation_selective",
         "selective_recalculation.generic_five_fold_aipw",
         "five_fold_aipw_matches_the_known_scores",
         "balanced_heterogeneous_score",
@@ -663,12 +663,12 @@ fn five_fold_aipw_matches_the_known_scores() {
 }
 
 #[doc = "antecedent-measurement-group 2190 once"]
-#[doc = "antecedent-measurement-assay capability:recalculation.adjusted adjusted_recalculation.1 cov.adjusted_covariance.not_applicable.frequentist.none.l95.adjusted_covariance_matches_the_orthogonal_ols.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.recalculation_adjusted adjusted_recalculation.1 cov.adjusted_covariance.not_applicable.frequentist.none.l95.adjusted_covariance_matches_the_orthogonal_ols.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn adjusted_covariance_matches_the_orthogonal_ols() {
     exact(
-        "recalculation.adjusted",
+        "propagation_chain.recalculation_adjusted",
         "adjusted_recalculation.1",
         "adjusted_covariance_matches_the_orthogonal_ols",
         "orthogonal_linear_adjustment",
@@ -698,12 +698,12 @@ fn adjusted_covariance_matches_the_orthogonal_ols() {
 }
 
 #[doc = "antecedent-measurement-group 2191 once"]
-#[doc = "antecedent-measurement-assay capability:recalculation.doubly_robust dr_recalculation.1 cov.doubly_robust_score.not_applicable.frequentist.none.l95.doubly_robust_scores_match_the_structural_effect.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.recalculation_doubly_robust dr_recalculation.1 cov.doubly_robust_score.not_applicable.frequentist.none.l95.doubly_robust_scores_match_the_structural_effect.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn doubly_robust_scores_match_the_structural_effect() {
     exact(
-        "recalculation.doubly_robust",
+        "propagation_chain.recalculation_doubly_robust",
         "dr_recalculation.1",
         "doubly_robust_scores_match_the_structural_effect",
         "balanced_heterogeneous_score",
@@ -761,12 +761,12 @@ fn doubly_robust_scores_match_the_structural_effect() {
 }
 
 #[doc = "antecedent-measurement-group 2192 once"]
-#[doc = "antecedent-measurement-assay capability:recalculation.design_specific design_recalculation.iv_ar cov.anderson_rubin_set.not_applicable.frequentist.none.l95.anderson_rubin_set_contains_the_structural_effect.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.recalculation_design_specific design_recalculation.iv_ar cov.anderson_rubin_set.not_applicable.frequentist.none.l95.anderson_rubin_set_contains_the_structural_effect.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn anderson_rubin_set_contains_the_structural_effect() {
     exact(
-        "recalculation.design_specific",
+        "propagation_chain.recalculation_design_specific",
         "design_recalculation.iv_ar",
         "anderson_rubin_set_contains_the_structural_effect",
         "balanced_binary_instrument",
@@ -832,12 +832,12 @@ fn anderson_rubin_set_contains_the_structural_effect() {
 }
 
 #[doc = "antecedent-measurement-group 2193 once"]
-#[doc = "antecedent-measurement-assay capability:recalculation.design_specific design_recalculation.rd_hc1 cov.local_linear_discontinuity.not_applicable.frequentist.none.l95.regression_discontinuity_se_matches_the_hc1_factor.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.recalculation_design_specific design_recalculation.rd_hc1 cov.local_linear_discontinuity.not_applicable.frequentist.none.l95.regression_discontinuity_se_matches_the_hc1_factor.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn regression_discontinuity_se_matches_the_hc1_factor() {
     exact(
-        "recalculation.design_specific",
+        "propagation_chain.recalculation_design_specific",
         "design_recalculation.rd_hc1",
         "regression_discontinuity_se_matches_the_hc1_factor",
         "local_linear_window",
@@ -863,12 +863,12 @@ fn regression_discontinuity_se_matches_the_hc1_factor() {
 }
 
 #[doc = "antecedent-measurement-group 2194 once"]
-#[doc = "antecedent-measurement-assay capability:recalculation.design_specific design_recalculation.frontdoor_hc0 cov.front_door_variance.not_applicable.frequentist.none.l95.front_door_se_matches_the_finite_sample_variance.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.recalculation_design_specific design_recalculation.frontdoor_hc0 cov.front_door_variance.not_applicable.frequentist.none.l95.front_door_se_matches_the_finite_sample_variance.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn front_door_se_matches_the_finite_sample_variance() {
     exact(
-        "recalculation.design_specific",
+        "propagation_chain.recalculation_design_specific",
         "design_recalculation.frontdoor_hc0",
         "front_door_se_matches_the_finite_sample_variance",
         "balanced_linear_front_door",
@@ -894,12 +894,12 @@ fn front_door_se_matches_the_finite_sample_variance() {
 }
 
 #[doc = "antecedent-measurement-group 2195 once"]
-#[doc = "antecedent-measurement-assay capability:recalculation.bayesian bayesian_recalculation.gaussian_summary cov.gaussian_posterior.not_applicable.frequentist.none.l95.gaussian_posterior_summaries_match_the_conjugate_law.v2_validation_not_applicable.posterior"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.recalculation_bayesian bayesian_recalculation.gaussian_summary cov.gaussian_posterior.not_applicable.frequentist.none.l95.gaussian_posterior_summaries_match_the_conjugate_law.v2_validation_not_applicable.posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn gaussian_posterior_summaries_match_the_conjugate_law() {
     exact(
-        "recalculation.bayesian",
+        "propagation_chain.recalculation_bayesian",
         "bayesian_recalculation.gaussian_summary",
         "gaussian_posterior_summaries_match_the_conjugate_law",
         "conjugate_gaussian_effect",
@@ -939,12 +939,12 @@ fn gaussian_posterior_summaries_match_the_conjugate_law() {
 }
 
 #[doc = "antecedent-measurement-group 2196 once"]
-#[doc = "antecedent-measurement-assay capability:recalculation.bayesian bayesian_recalculation.basis_summary cov.basis_posterior.not_applicable.frequentist.none.l95.basis_posterior_summaries_match_the_nig_contrast.v2_validation_not_applicable.posterior"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.recalculation_bayesian bayesian_recalculation.basis_summary cov.basis_posterior.not_applicable.frequentist.none.l95.basis_posterior_summaries_match_the_nig_contrast.v2_validation_not_applicable.posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn basis_posterior_summaries_match_the_nig_contrast() {
     exact(
-        "recalculation.bayesian",
+        "propagation_chain.recalculation_bayesian",
         "bayesian_recalculation.basis_summary",
         "basis_posterior_summaries_match_the_nig_contrast",
         "quadratic_basis_nig",
@@ -998,12 +998,12 @@ fn basis_posterior_summaries_match_the_nig_contrast() {
 }
 
 #[doc = "antecedent-measurement-group 2197 once"]
-#[doc = "antecedent-measurement-assay capability:recalculation.bayesian bayesian_recalculation.mapped_prior_summary cov.mapped_prior_posterior.not_applicable.frequentist.none.l95.mapped_prior_summaries_track_the_conjugate_target.v2_validation_not_applicable.posterior"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.recalculation_bayesian bayesian_recalculation.mapped_prior_summary cov.mapped_prior_posterior.not_applicable.frequentist.none.l95.mapped_prior_summaries_track_the_conjugate_target.v2_validation_not_applicable.posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn mapped_prior_summaries_track_the_conjugate_target() {
     exact(
-        "recalculation.bayesian",
+        "propagation_chain.recalculation_bayesian",
         "bayesian_recalculation.mapped_prior_summary",
         "mapped_prior_summaries_track_the_conjugate_target",
         "shifted_target_likelihood",
@@ -1101,12 +1101,12 @@ fn mapped_prior_summaries_track_the_conjugate_target() {
 }
 
 #[doc = "antecedent-measurement-group 2198 once"]
-#[doc = "antecedent-measurement-assay capability:recalculation.frozen_scores cell_recalc_and_frozen_scores.1 cov.frozen_cell_score.not_applicable.frequentist.none.l95.frozen_cell_scores_match_the_constant_interaction.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.recalculation_frozen_scores cell_recalc_and_frozen_scores.1 cov.frozen_cell_score.not_applicable.frequentist.none.l95.frozen_cell_scores_match_the_constant_interaction.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn frozen_cell_scores_match_the_constant_interaction() {
     exact(
-        "recalculation.frozen_scores",
+        "propagation_chain.recalculation_frozen_scores",
         "cell_recalc_and_frozen_scores.1",
         "frozen_cell_scores_match_the_constant_interaction",
         "noise_free_interaction",
@@ -1142,12 +1142,12 @@ fn frozen_cell_scores_match_the_constant_interaction() {
 }
 
 #[doc = "antecedent-measurement-group 2199 once"]
-#[doc = "antecedent-measurement-assay capability:recalculation.frozen_scores_artifact frozen_scores_artifact.1 cov.frozen_score_artifact.not_applicable.frequentist.none.l95.frozen_score_artifact_resumes_the_constant_interaction.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.recalculation_frozen_scores_artifact frozen_scores_artifact.1 cov.frozen_score_artifact.not_applicable.frequentist.none.l95.frozen_score_artifact_resumes_the_constant_interaction.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn frozen_score_artifact_resumes_the_constant_interaction() {
     exact(
-        "recalculation.frozen_scores_artifact",
+        "propagation_chain.recalculation_frozen_scores_artifact",
         "frozen_scores_artifact.1",
         "frozen_score_artifact_resumes_the_constant_interaction",
         "noise_free_interaction",
@@ -1239,12 +1239,12 @@ fn fisher_target_variance() -> f64 {
 }
 
 #[doc = "antecedent-measurement-group 2201 once"]
-#[doc = "antecedent-measurement-assay capability:recalculation.prepared_adjusted prepared_adjusted.fixed_target_normal_interval cov.prepared_adjusted_interval.not_applicable.frequentist.none.l95.prepared_adjusted_interval_matches_the_fisher_delta.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.prepared_adjusted_recalculation prepared_adjusted.fixed_target_normal_interval cov.prepared_adjusted_interval.not_applicable.frequentist.none.l95.prepared_adjusted_interval_matches_the_fisher_delta.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn prepared_adjusted_interval_matches_the_fisher_delta() {
     exact(
-        "recalculation.prepared_adjusted",
+        "design_based.prepared_adjusted_recalculation",
         "prepared_adjusted.fixed_target_normal_interval",
         "prepared_adjusted_interval_matches_the_fisher_delta",
         "four_binomial_cells",
@@ -1325,7 +1325,7 @@ fn prepared_adjusted_interval_matches_the_fisher_delta() {
 }
 
 #[doc = "antecedent-measurement-group 2202 grid"]
-#[doc = "antecedent-measurement-assay capability:recalculation.temporal temporal_recalculation.paired_effect cov.temporal_paired_effect.selection_admg.frequentist.bootstrap_basic.l95.paired_effect_basic_interval_covers_the_dynamic_effect.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.recalculation_temporal temporal_recalculation.paired_effect cov.temporal_paired_effect.selection_admg.frequentist.bootstrap_basic.l95.paired_effect_basic_interval_covers_the_dynamic_effect.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn paired_effect_basic_interval_covers_the_dynamic_effect() {
@@ -1338,7 +1338,7 @@ fn paired_effect_basic_interval_covers_the_dynamic_effect() {
 }
 
 #[doc = "antecedent-measurement-group 2203 grid"]
-#[doc = "antecedent-measurement-assay capability:recalculation.temporal temporal_recalculation.studentized cov.temporal_studentized_effect.selection_admg.frequentist.bootstrap_studentized.l95.studentized_effect_interval_covers_the_dynamic_effect.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.recalculation_temporal temporal_recalculation.studentized cov.temporal_studentized_effect.selection_admg.frequentist.bootstrap_studentized.l95.studentized_effect_interval_covers_the_dynamic_effect.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn studentized_effect_interval_covers_the_dynamic_effect() {
@@ -1351,7 +1351,7 @@ fn studentized_effect_interval_covers_the_dynamic_effect() {
 }
 
 #[doc = "antecedent-measurement-group 2291 once"]
-#[doc = "antecedent-measurement-assay capability:recalculation.selective selective_recalculation.1 cov.selective_decision.not_applicable.frequentist.none.l95.selective_reuse_keeps_the_known_net_benefit.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.recalculation_selective selective_recalculation.1 cov.selective_decision.not_applicable.frequentist.none.l95.selective_reuse_keeps_the_known_net_benefit.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn selective_reuse_keeps_the_known_net_benefit() {
@@ -1360,7 +1360,7 @@ fn selective_reuse_keeps_the_known_net_benefit() {
     // 2 * 2 - 0.5 = 3.5, 0.2 * 2 - 0.5 = -0.1 and 0.2 * 2.25 - 0.5 = -0.05. A utility
     // change and a retarget reuse the fitted folds.
     exact(
-        "recalculation.selective",
+        "propagation_chain.recalculation_selective",
         "selective_recalculation.1",
         "selective_reuse_keeps_the_known_net_benefit",
         "balanced_heterogeneous_score",
@@ -1474,7 +1474,7 @@ fn retarget_replicate(seed: u64, n: usize) -> Option<(f64, f64)> {
 }
 
 #[doc = "antecedent-measurement-group 2292 grid"]
-#[doc = "antecedent-measurement-assay capability:recalculation.prepared_score_retarget prepared_score_retarget.weighted_score_interval cov.prepared_score_retarget.not_applicable.frequentist.analytic_se.l95.prepared_score_retarget_interval_covers_the_tilted_effect.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.prepared_score_retarget prepared_score_retarget.weighted_score_interval cov.prepared_score_retarget.not_applicable.frequentist.analytic_se.l95.prepared_score_retarget_interval_covers_the_tilted_effect.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn prepared_score_retarget_interval_covers_the_tilted_effect() {
@@ -1487,7 +1487,7 @@ fn prepared_score_retarget_interval_covers_the_tilted_effect() {
         },
         LEVEL,
     )
-    .measures("capability", "recalculation.prepared_score_retarget")
+    .measures("capability", "design_based.prepared_score_retarget")
     .for_product("prepared_score_retarget.weighted_score_interval");
     let construction = Construction {
         query: "PreparedScoreRetarget".into(),
@@ -1503,7 +1503,7 @@ fn prepared_score_retarget_interval_covers_the_tilted_effect() {
         functional: "row_weights.mean".into(),
         identification: "point".into(),
         reported_level: LEVEL,
-        unit: Some("capability\trecalculation.prepared_score_retarget".into()),
+        unit: Some("capability\tdesign_based.prepared_score_retarget".into()),
     };
     let returned =
         map_replicates(n_sim(), |rep| retarget_replicate(grid_seed(0x3310_0000 + rep), n));

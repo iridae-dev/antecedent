@@ -114,7 +114,10 @@ fn brute_force_gls(y: &[f64], s: &[f64], rho: f64) -> (f64, f64) {
 /// pooled estimate is 7/5 and its variance 1/(1 + 1/4) = 4/5.
 #[test]
 fn pool_summaries_publishes_the_hand_inverse_variance_estimate_and_q() {
-    antecedent::evidence_unit!("capability", "evidence_ledger.statistical_pooling");
+    antecedent::evidence_unit!(
+        "capability",
+        "propagation_chain.evidence_ledger_statistical_pooling"
+    );
     let (mut session, sources) = session_with_studies(2);
     let outcome = session
         .pool_summaries(
@@ -142,7 +145,7 @@ fn pool_summaries_publishes_the_hand_inverse_variance_estimate_and_q() {
 /// independently bisected score root.
 #[test]
 fn random_effects_reml_publishes_the_maximiser_of_a_likelihood_grid() {
-    antecedent::evidence_unit!("capability", "evidence_ledger.random_effects");
+    antecedent::evidence_unit!("capability", "propagation_chain.evidence_ledger_random_effects");
     let y = [0.0, 2.0, 6.0];
     let v = [1.0, 2.0, 4.0];
     let log_likelihood = |t: f64| {
@@ -189,7 +192,10 @@ fn random_effects_reml_publishes_the_maximiser_of_a_likelihood_grid() {
 /// independent of the library's closed-form log marginal.
 #[test]
 fn hierarchical_borrowing_publishes_the_numerically_integrated_mixture() {
-    antecedent::evidence_unit!("capability", "evidence_ledger.hierarchical_borrowing");
+    antecedent::evidence_unit!(
+        "capability",
+        "propagation_chain.evidence_ledger_hierarchical_borrowing"
+    );
     let y = [0.0, 2.0, 6.0];
     let v = [1.0, 2.0, 4.0];
     let prior = TauPrior { support: vec![0.0, 1.0, 3.0], probabilities: vec![0.2, 0.5, 0.3] };
@@ -241,7 +247,7 @@ fn hierarchical_borrowing_publishes_the_numerically_integrated_mixture() {
 /// grid's second-order resolution of the best one.
 #[test]
 fn dependence_range_publishes_the_extremes_of_a_brute_force_correlation_grid() {
-    antecedent::evidence_unit!("capability", "evidence_ledger.dependence_range");
+    antecedent::evidence_unit!("capability", "propagation_chain.evidence_ledger_dependence_range");
     let cases: [(&[f64], &[f64], f64, f64); 4] = [
         (&[1.0, 3.0], &[1.0, 2.0], 0.2, 0.8),
         (&[0.5, -0.4, 1.7], &[0.6, 1.3, 2.2], -0.4, 0.7),
@@ -305,7 +311,7 @@ fn dependence_range_publishes_the_extremes_of_a_brute_force_correlation_grid() {
 /// the model variance, and the Student t quantile 4.302652729911 at k - 1 = 2 degrees of freedom.
 #[test]
 fn pooled_interval_publishes_the_wald_z_and_hartung_knapp_t_closed_forms() {
-    antecedent::evidence_unit!("capability", "evidence_ledger.pooled_interval");
+    antecedent::evidence_unit!("capability", "propagation_chain.evidence_ledger_pooled_interval");
     let (mut session, sources) = session_with_studies(2);
     let fixed = session
         .pool_summaries(

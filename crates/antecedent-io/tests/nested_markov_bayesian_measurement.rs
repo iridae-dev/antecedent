@@ -291,7 +291,7 @@ fn measure(coordinate: usize, test: &'static str) {
             },
             0.95,
         )
-        .measures("capability", "identify.binary_nested_markov")
+        .measures("capability", "structural.nested_markov_posterior")
         .labelled(label.to_string())
     });
     let mut auxiliary = Auxiliary::restore(fixture(coordinate, test, n), test, n);

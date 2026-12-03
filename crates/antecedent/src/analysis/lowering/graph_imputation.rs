@@ -394,3 +394,123 @@ crate::support::statement! {
         decision reliability is claimed, and a bootstrap route's replicate draws describe \
         source-only uncertainty under the declared resampling unit.",
 }
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::GraphImputationBernoulliPredictiveWorldDecision,
+    states: "Graph-imputation Bernoulli predictive-world draws and a decision. The decision is the \
+        sample mean of the declared utility over the graph-imputation producer's draws; the \
+        producer's model-conditional mixture over graphs and imputations is not a sampling \
+        distribution, and a target frame is an assumption the target data cannot test. No \
+        decision reliability or coverage is claimed; calibration is not measured. Nothing \
+        beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::GraphImputationConfoundedKernelTransportClusterBootstrapDecision,
+    states: "Graph-imputation confounded kernel transport with a whole-cluster bootstrap. The \
+        decision is the sample mean of the declared utility over the graph-imputation \
+        producer's draws; the producer's model-conditional mixture over graphs and imputations \
+        is not a sampling distribution, and a target frame is an assumption the target data \
+        cannot test. No decision reliability or coverage is claimed; calibration is not \
+        measured. Nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::GraphImputationConfoundedTransportClusterBootstrapDecision,
+    states: "Graph-imputation confounded transport with a whole-cluster bootstrap. The decision is \
+        the sample mean of the declared utility over the graph-imputation producer's draws; \
+        the producer's model-conditional mixture over graphs and imputations is not a sampling \
+        distribution, and a target frame is an assumption the target data cannot test. No \
+        decision reliability or coverage is claimed; calibration is not measured. Nothing \
+        beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::GraphImputationConfoundedTransportDecision,
+    states: "Graph-imputation transport with a confounded target. The decision is the sample mean \
+        of the declared utility over the graph-imputation producer's draws; the producer's \
+        model-conditional mixture over graphs and imputations is not a sampling distribution, \
+        and a target frame is an assumption the target data cannot test. No decision \
+        reliability or coverage is claimed; calibration is not measured. Nothing beyond the \
+        estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::GraphImputationEffectDecision,
+    states: "Graph-imputation effect posterior and downstream utility. The decision is the sample \
+        mean of the declared utility over the graph-imputation producer's draws; the \
+        producer's model-conditional mixture over graphs and imputations is not a sampling \
+        distribution, and a target frame is an assumption the target data cannot test. No \
+        decision reliability or coverage is claimed; calibration is not measured. Nothing \
+        beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::GraphImputationGaussianPredictiveClusterBootstrapDecision,
+    states: "Graph-imputation Gaussian predictive decision with a whole-cluster bootstrap. The \
+        decision is the sample mean of the declared utility over the graph-imputation \
+        producer's draws; the producer's model-conditional mixture over graphs and imputations \
+        is not a sampling distribution, and a target frame is an assumption the target data \
+        cannot test. No decision reliability or coverage is claimed; calibration is not \
+        measured. Nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::GraphImputationGaussianTargetPredictiveWorldDecision,
+    states: "Graph-imputation Gaussian target predictive-world draws and a decision. The decision \
+        is the sample mean of the declared utility over the graph-imputation producer's draws; \
+        the producer's model-conditional mixture over graphs and imputations is not a sampling \
+        distribution, and a target frame is an assumption the target data cannot test. No \
+        decision reliability or coverage is claimed; calibration is not measured. Nothing \
+        beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::GraphImputationKernelTransportClusterBootstrapDecision,
+    states: "Graph-imputation mixed-covariate kernel transport with a whole-cluster bootstrap. The \
+        decision is the sample mean of the declared utility over the graph-imputation \
+        producer's draws; the producer's model-conditional mixture over graphs and imputations \
+        is not a sampling distribution, and a target frame is an assumption the target data \
+        cannot test. No decision reliability or coverage is claimed; calibration is not \
+        measured. Nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::GraphImputationKernelTransportDecision,
+    states: "Graph-imputation transport over mixed target covariates. The decision is the sample \
+        mean of the declared utility over the graph-imputation producer's draws; the \
+        producer's model-conditional mixture over graphs and imputations is not a sampling \
+        distribution, and a target frame is an assumption the target data cannot test. No \
+        decision reliability or coverage is claimed; calibration is not measured. Nothing \
+        beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::GraphImputationMarTransportDecision,
+    states: "Graph-imputation transport under a missing-at-random target. The decision is the \
+        sample mean of the declared utility over the graph-imputation producer's draws; the \
+        producer's model-conditional mixture over graphs and imputations is not a sampling \
+        distribution, and a target frame is an assumption the target data cannot test. No \
+        decision reliability or coverage is claimed; calibration is not measured. Nothing \
+        beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::GraphImputationTransportClusterBootstrapDecision,
+    states: "Graph-imputation transport with a whole-cluster bootstrap. The decision is the sample \
+        mean of the declared utility over the graph-imputation producer's draws; the \
+        producer's model-conditional mixture over graphs and imputations is not a sampling \
+        distribution, and a target frame is an assumption the target data cannot test. No \
+        decision reliability or coverage is claimed; calibration is not measured. Nothing \
+        beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::GraphImputationTransportDecision,
+    states: "Graph-imputation target standardization and downstream utility. The decision is the \
+        sample mean of the declared utility over the graph-imputation producer's draws; the \
+        producer's model-conditional mixture over graphs and imputations is not a sampling \
+        distribution, and a target frame is an assumption the target data cannot test. No \
+        decision reliability or coverage is claimed; calibration is not measured. Nothing \
+        beyond the estimand and scope is claimed.",
+}

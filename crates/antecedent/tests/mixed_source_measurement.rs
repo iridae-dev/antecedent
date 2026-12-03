@@ -27,11 +27,11 @@ use mixed_fixture::{X, Y, build, frontdoor_scm, graph, query, request, study};
 const LEVEL: f64 = 0.95;
 
 #[doc = "antecedent-measurement-group 2109 once"]
-#[doc = "antecedent-measurement-assay capability:transport.mixed_source_point transport.mixed_source_point.values.1 cov.mixed_source.not_applicable.frequentist.none.l95.mixed_source_matches_the_frontdoor.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.mixed_source_point transport.mixed_source_point.values.1 cov.mixed_source.not_applicable.frequentist.none.l95.mixed_source_matches_the_frontdoor.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn mixed_source_matches_the_frontdoor() {
-    let unit = "transport.mixed_source_point";
+    let unit = "structural.mixed_source_point";
     let mut tally = CoverageTally::for_record(
         RecordKey {
             test: "mixed_source_matches_the_frontdoor",

@@ -452,17 +452,17 @@ mod tests {
 
     fn bound_units() -> [UnitId; 11] {
         [
-            units_generated::CATEGORICAL_TREATMENT_COMPILED_CANDIDATE,
-            units_generated::COMPOSITION_BUNDLE,
-            units_generated::CYCLIC_GENERAL_SYSTEMS,
-            units_generated::DECISION_RELIABILITY_SAMPLED_DECISION,
-            units_generated::ESTIMATE_LATENT_SOFT_INTERVENTION,
-            units_generated::ESTIMATE_OBSERVATIONAL_POLICY_VALUE,
-            units_generated::FORECAST_EVENT_PROCESS,
-            units_generated::GRAPH_IMPUTATION_COMPILED_CANDIDATE,
-            units_generated::JOINT_RESPONSE_INTERVAL_READINGS,
-            units_generated::MNAR_FIXED_SHIFT_COMPILED_CANDIDATE,
-            units_generated::OBSERVATION_QUERY_FINITE_LAW_CONDITIONING,
+            units_generated::CATEGORICAL_POSTERIOR_CANDIDATE_CATEGORICAL_POSTERIOR_CANDIDATE,
+            units_generated::PROPAGATION_CHAIN_BUNDLE_RECOMPUTATION,
+            units_generated::CYCLIC_CYCLIC_FAMILY,
+            units_generated::PROPAGATION_CHAIN_DECISION_RELIABILITY_ASSESSMENT,
+            units_generated::STRUCTURAL_LATENT_SOFT_INTERVENTION,
+            units_generated::DESIGN_BASED_OBSERVATIONAL_POLICY,
+            units_generated::STRUCTURAL_EVENT_PROCESS,
+            units_generated::GRAPH_IMPUTATION_GRAPH_IMPUTATION,
+            units_generated::JOINT_PANEL_JOINT_PANEL_RESPONSE,
+            units_generated::DESIGN_BASED_MNAR_FIXED_SHIFT,
+            units_generated::STRUCTURAL_DECLARED_OBSERVATION,
         ]
     }
 
@@ -481,7 +481,7 @@ mod tests {
     #[test]
     fn a_fixed_shift_unit_decides_as_the_embedded_status_records() {
         let unit = unit_of("MnarFixedShift").expect("the fixed-shift route is bound");
-        assert_eq!(unit.as_str(), "mnar_fixed_shift.compiled_candidate");
+        assert_eq!(unit.as_str(), "design_based.mnar_fixed_shift");
         let (recorded, _) =
             embedded_status(unit.as_str()).expect("the unit has an embedded status");
         let decision = decide(&SupportKey::Unit(unit));
@@ -546,9 +546,9 @@ mod tests {
     fn the_generated_table_binds_routes_by_name() {
         assert_eq!(
             unit_of("LatentSoftIntervention"),
-            Some(units_generated::ESTIMATE_LATENT_SOFT_INTERVENTION)
+            Some(units_generated::STRUCTURAL_LATENT_SOFT_INTERVENTION)
         );
-        assert_eq!(unit_of("EventProcess"), Some(units_generated::FORECAST_EVENT_PROCESS));
+        assert_eq!(unit_of("EventProcess"), Some(units_generated::STRUCTURAL_EVENT_PROCESS));
         assert_eq!(unit_of("NoSuchRoute"), None);
     }
 
@@ -603,7 +603,7 @@ mod tests {
 
     #[test]
     fn the_program_gate_passes_a_supported_unit_and_gates_an_unsupported_one() {
-        let supported = SupportKey::Unit(units_generated::COMPOSITION_BUNDLE);
+        let supported = SupportKey::Unit(units_generated::PROPAGATION_CHAIN_BUNDLE_RECOMPUTATION);
         if decide(&supported).status == CellStatus::Supported {
             assert!(require_program_unscoped(&supported, "test.entry").is_ok());
         }

@@ -40,7 +40,7 @@ fn ctx() -> ExecutionContext {
     ExecutionContext::for_tests(1)
 }
 
-// -- temporal.effect_constancy.bayesian ---------------------------------------------------------
+// -- temporal.effect_constancy_bayesian ---------------------------------------------------------
 
 fn partition(label: &str, effect: f64, standard_error: f64) -> PartitionWire {
     PartitionWire {
@@ -86,19 +86,19 @@ fn the_published_constancy_posterior_is_the_hand_normal_update_of_the_route_cont
             &ctx(),
         )
         .expect("the posterior mean is published");
-        antecedent::evidence_unit!("capability", "temporal.effect_constancy.bayesian");
+        antecedent::evidence_unit!("capability", "temporal.effect_constancy_bayesian");
         assert!((got - want).abs() < 1e-12, "{got} vs {want}");
         assert!(got.abs() < contrast.difference.abs() - 0.01, "the prior must shrink the contrast");
     }
 }
 
-// -- temporal.effect_constancy -------------------------------------------------------------------
+// -- temporal.effect_constancy_test -------------------------------------------------------------------
 
 /// `EffectConstancy::evaluate` on effects 1,2 with se .5: Q=2, df 1, p=erfc(1), pairwise z=sqrt2
 /// (hand closed form); moved from the engineering file into the verification file
 #[test]
 fn the_published_constancy_test_is_cochrans_q_with_its_chi_square_tail() {
-    antecedent::evidence_unit!("capability", "temporal.effect_constancy");
+    antecedent::evidence_unit!("capability", "temporal.effect_constancy_test");
     // Effects 1 and 2, each with standard error 1/2: Q = (1 - 2)^2 / (1/4 + 1/4) = 2 on one
     // degree of freedom, and P(chi2_1 > 2) = erfc(1). The single pairwise contrast has
     // z = 1 / sqrt(1/2) = sqrt(2) and the same two-sided p-value.
@@ -121,7 +121,7 @@ fn the_published_constancy_test_is_cochrans_q_with_its_chi_square_tail() {
     assert!((contrast.p_value - erfc_one).abs() < 1e-9, "{}", contrast.p_value);
 }
 
-// -- temporal.uncertain_initial_state.bayesian --------------------------------------------------
+// -- temporal.uncertain_initial_state_bayesian --------------------------------------------------
 
 /// `P(l = 1 | s0, a1)` in tenths, indexed `[s0][a1]`.
 const P_L1: [[u64; 2]; 2] = [[3, 7], [2, 8]];
@@ -194,7 +194,7 @@ fn the_published_initial_state_posterior_gives_the_hand_marginalized_effect() {
         &ctx(),
     )
     .expect("the posterior mean is published");
-    antecedent::evidence_unit!("capability", "temporal.uncertain_initial_state.bayesian");
+    antecedent::evidence_unit!("capability", "temporal.uncertain_initial_state_bayesian");
     assert!((mean[0] - 0.4).abs() < 1e-12 && (mean[1] - 0.6).abs() < 1e-12, "{mean:?}");
     let updated = InitialStateLaw::new(
         InitialStatePopulation::Target,
@@ -219,13 +219,13 @@ fn the_published_initial_state_posterior_gives_the_hand_marginalized_effect() {
     assert!((got - 0.421).abs() > 0.01);
 }
 
-// -- temporal.uncertain_initial_state ---------------------------------------------------------
+// -- temporal.temporal_uncertain_initial_state ---------------------------------------------------------
 
 /// `TemporalInitialState::prepare` on the enumerated two-step panel: target law (.3,.7) gives
 /// .3*.33+.7*.46=.421 by hand, fixed-state companion .46; moved from engineering file
 #[test]
 fn the_published_marginalized_effect_is_the_hand_target_sum_over_the_initial_state_law() {
-    antecedent::evidence_unit!("capability", "temporal.uncertain_initial_state");
+    antecedent::evidence_unit!("capability", "temporal.temporal_uncertain_initial_state");
     // Target law (0.3, 0.7) over s0: 0.3 * 0.33 + 0.7 * 0.46 = 0.421, each response read by
     // hand from the enumerated tables.
     let law = InitialStateLaw::new(
@@ -252,13 +252,13 @@ fn the_published_marginalized_effect_is_the_hand_target_sum_over_the_initial_sta
     assert!((fixed - hand_response(1)).abs() < 1e-12, "{fixed}");
 }
 
-// -- temporal.new_period_refresh.bayesian -------------------------------------------------------
+// -- temporal.new_period_refresh_bayesian -------------------------------------------------------
 
 /// `posterior_point::normal_mean` (Refresh namespace) on outcomes 3,5,10 with N(0,2^2) prior: hand
 /// (3/13)/(3/13+1/4)*6=2.88
 #[test]
 fn the_published_refresh_posterior_is_the_hand_normal_update_of_the_new_period_mean() {
-    antecedent::evidence_unit!("capability", "temporal.new_period_refresh.bayesian");
+    antecedent::evidence_unit!("capability", "temporal.new_period_refresh_bayesian");
     // New-period outcomes 3, 5, 10: mean 6, sum of squares about the mean 9 + 1 + 16 = 26, so
     // the sample variance is 13 and the mean's precision is 3 / 13. Against a zero-centred
     // normal prior of scale 2 (precision 1/4) the posterior mean is

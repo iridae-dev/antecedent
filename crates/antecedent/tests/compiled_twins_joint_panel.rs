@@ -24,8 +24,8 @@
 //! The routes run the engines with the dispatch-scoped context of the lowered program; that
 //! context bounds admission and cancellation and does not change any number. The engine
 //! functions carry no calibration key of their own: every route gates on, and records its
-//! coverage under, the support unit `joint_response.interval_readings`, which the routes'
-//! own tests check.
+//! coverage under, its own support unit `joint_panel.<route>` (for example
+//! `joint_panel.joint_panel_response`), which the routes' own tests check.
 
 #![allow(
     clippy::unwrap_used,

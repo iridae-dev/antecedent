@@ -106,7 +106,7 @@ impl CompiledRobustDecision {
     }
     /// The plan view of the decision's own program: a parent program over the anchor study's
     /// program, whose [`PlanView::unit_support`] is the support decision of the decision's
-    /// unit (`decision.compiled_joint_scenarios`). The anchor keeps its own support cell.
+    /// unit (`propagation_chain.joint_scenario_attached_decision`). The anchor keeps its own support cell.
     #[must_use]
     pub fn decision_plan_view(&self) -> PlanView {
         self.parent.plan_view()

@@ -5,7 +5,7 @@
 //! digits with mpmath, the local Markov implications enumerated by their definition, violation
 //! counts for the graph and every non-identity node relabelling, the add-one p-value, the
 //! Markov-equivalent relabellings and the verdict) are run through the publisher of
-//! `gcm.model.graph_falsification`: a study prepared on the design's DAG and table whose
+//! `structural.graph_falsification`: a study prepared on the design's DAG and table whose
 //! `PreparedStudy::falsify_graph` runs the `GraphFalsification` program under its unit. The
 //! study's query (the effect along the design's first edge) only completes the declaration; the
 //! operation tests the study's DAG against the table it retained. Every count, the p-value, the
@@ -72,7 +72,7 @@ fn falsified(
 
 #[test]
 fn published_falsification_matches_the_exact_reference() {
-    antecedent::evidence_unit!("capability", "gcm.model.graph_falsification");
+    antecedent::evidence_unit!("capability", "structural.graph_falsification");
     let designs: Json = serde_json::from_str(include_str!(
         "../../antecedent-model/tests/oracle_data/graph_falsification_reference.json"
     ))

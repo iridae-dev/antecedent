@@ -2,7 +2,7 @@
 //! answer.
 //!
 //! `Study::compile_cross_world_execution` binds the request's wire form to the
-//! `cross_world_execution.finite_markovian_scm` unit and seals through the same kernel function
+//! `structural.cross_world_finite_execution` unit and seals through the same kernel function
 //! as `CrossWorldExecution::seal`, so the value, label, identity and artifact bytes agree bit for
 //! bit. The fixture is the mediation model of `cross_world_execution_facade` (natural direct
 //! effect 0.25).

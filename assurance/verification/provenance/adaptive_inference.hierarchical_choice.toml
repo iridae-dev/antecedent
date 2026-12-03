@@ -1,5 +1,5 @@
-# The facade publishers `choice_inference.hierarchical_posterior` and
-# `choice_inference.hierarchical_stopping` use this repeated-choice posterior
+# The facade publishers `propagation_chain.choice_hierarchical_posterior` and
+# `propagation_chain.choice_hierarchical_stopping` use this repeated-choice posterior
 # over the counts at the declared look.
 
 # Algorithm provenance for adaptive_inference.hierarchical_choice.

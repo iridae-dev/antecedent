@@ -3460,7 +3460,7 @@ mod tests {
     /// `not_measured`.
     #[test]
     fn iid_raw_units_are_resampled_and_whole_chain_replayed() {
-        crate::evidence_unit!("capability", "composition.sampling_assumption_union");
+        crate::evidence_unit!("capability", "propagation_chain.iid_sampling_assumption_union");
         let ctx = ExecutionContext::for_tests(31);
         let mut original = draft(0.0);
         original.sources[0].values =
@@ -3494,7 +3494,7 @@ mod tests {
     /// source assertion is unearned and the interval remains `not_measured`.
     #[test]
     fn dependent_unit_pairs_are_resampled_as_complete_clusters() {
-        crate::evidence_unit!("capability", "composition.sampling_assumption_union");
+        crate::evidence_unit!("capability", "propagation_chain.cluster_sampling_assumption_union");
         let ctx = ExecutionContext::for_tests(37);
         let mut original = draft(0.0);
         original.sources[0].values =
@@ -3538,7 +3538,7 @@ mod tests {
     fn stratified_clusters_are_kept_complete_and_replayed() {
         crate::evidence_unit!(
             "capability",
-            "composition.sampling_assumption_union.stratified_cluster"
+            "propagation_chain.stratified_cluster_sampling_assumption_union"
         );
         let ctx = ExecutionContext::for_tests(43);
         let mut original = draft(0.0);
@@ -3604,7 +3604,10 @@ mod tests {
     /// assertion is unearned and the interval remains `not_measured`.
     #[test]
     fn resampled_panels_keep_one_source_panel_and_consecutive_blocks() {
-        crate::evidence_unit!("capability", "composition.sampling_assumption_union.panel_block");
+        crate::evidence_unit!(
+            "capability",
+            "propagation_chain.panel_block_sampling_assumption_union"
+        );
         let ctx = ExecutionContext::for_tests(53);
         let mut original = draft(0.0);
         original.sources[0].values = (0..200).map(|i| (f64::from(i) / 200.0).to_bits()).collect();
@@ -3675,7 +3678,7 @@ mod tests {
     fn stratified_moving_blocks_stay_within_interleaved_series_and_replay() {
         crate::evidence_unit!(
             "capability",
-            "composition.sampling_assumption_union.stratified_moving_block"
+            "propagation_chain.stratified_moving_block_sampling_assumption_union"
         );
         let ctx = ExecutionContext::for_tests(47);
         let mut original = draft(0.0);
@@ -3744,7 +3747,7 @@ mod tests {
     /// source assertion is unearned and the interval remains `not_measured`.
     #[test]
     fn moving_blocks_replay_and_bind_the_declared_design() {
-        crate::evidence_unit!("capability", "composition.sampling_assumption_union");
+        crate::evidence_unit!("capability", "propagation_chain.moving_block_sampling_assumption_union");
         let ctx = ExecutionContext::for_tests(41);
         let mut original = draft(0.0);
         original.sources[0].values =
@@ -3824,7 +3827,7 @@ mod tests {
     /// remains `not_measured`.
     #[test]
     fn whole_chain_bootstrap_union_replays_at_the_final_coordinate() {
-        crate::evidence_unit!("capability", "composition.sampling_assumption_union");
+        crate::evidence_unit!("capability", "propagation_chain.sampling_assumption_union");
         let ctx = ExecutionContext::for_tests(11);
         let request = SamplingAssumptionUnionRequest {
             original: draft(0.0),

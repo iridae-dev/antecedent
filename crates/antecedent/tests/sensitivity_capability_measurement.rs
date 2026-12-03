@@ -49,7 +49,7 @@ use common::measurement::{
 const REPLICATES: u32 = 199;
 const POSITIVE_FRACTION: f64 = 0.05;
 const INTERVAL: &str = "percentile_bootstrap";
-const UNIT: &str = "capability\tsensitivity.joint_uncertainty";
+const UNIT: &str = "capability\tstructural.joint_z_transport_sensitivity_interval";
 const PRODUCT: &str = "joint_sensitivity_endpoint_interval.1";
 const UPPER_TARGET: &str = "true upper extremal bound U of joint_sensitivity_endpoint_interval.1 \
      (psi at the maximizing vertex) covered by the conservative upper endpoint";
@@ -235,7 +235,7 @@ fn tally(test: &'static str) -> CoverageTally {
         RecordKey { test, dgp: "surrogate_counts", interval: INTERVAL },
         REPORTED_LEVEL,
     )
-    .measures("capability", "sensitivity.joint_uncertainty")
+    .measures("capability", "structural.joint_z_transport_sensitivity_interval")
     .for_product(PRODUCT)
 }
 
@@ -313,7 +313,7 @@ fn score(tally: &mut CoverageTally, fraction: f64) {
 }
 
 #[doc = "antecedent-measurement-group 2187 grid"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.joint_uncertainty joint_sensitivity_endpoint_interval.1 cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.joint_uncertainty_zero_box_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.joint_z_transport_sensitivity_interval joint_sensitivity_endpoint_interval.1 cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.joint_uncertainty_zero_box_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn joint_uncertainty_zero_box_l95() {
@@ -323,7 +323,7 @@ fn joint_uncertainty_zero_box_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2188 grid"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.joint_uncertainty joint_sensitivity_endpoint_interval.1 cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.joint_uncertainty_positive_box_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.joint_z_transport_sensitivity_interval joint_sensitivity_endpoint_interval.1 cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.joint_uncertainty_positive_box_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn joint_uncertainty_positive_box_l95() {

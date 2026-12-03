@@ -115,8 +115,8 @@ fn close(a: f64, b: f64, what: &str) {
 /// with its `t_{G-1}` reference; uniform weights return the fit's own standard error.
 #[test]
 fn a_single_retarget_reports_the_cluster_summed_se_with_its_reference() {
-    antecedent::evidence_unit!("capability", "estimate.clustered_dml_aipw");
-    antecedent::evidence_unit!("capability", "recalculation.prepared_score_retarget");
+    antecedent::evidence_unit!("capability", "design_based.clustered_dml_aipw");
+    antecedent::evidence_unit!("capability", "design_based.prepared_score_retarget");
     let fx = fixture(6);
     let ctx = ExecutionContext::for_tests(6);
     let prepared = study(&fx).prepare(&ctx).unwrap();
@@ -133,7 +133,7 @@ fn a_single_retarget_reports_the_cluster_summed_se_with_its_reference() {
 
     let weights = tilt(&fx, 1.0);
     let result = prepared.retarget(&weights, &[VariableId::from_raw(Z0)], &ctx).unwrap();
-    assert_eq!(result.unit().unwrap().record_id(), "recalculation.prepared_score_retarget",);
+    assert_eq!(result.unit().unwrap().record_id(), "design_based.prepared_score_retarget",);
     let estimate = result.estimate().as_effect().unwrap();
     let (theta, sums) = cluster_sums(&table, &fx.cluster, &weights);
     close(estimate.ate, theta, "tilted point");

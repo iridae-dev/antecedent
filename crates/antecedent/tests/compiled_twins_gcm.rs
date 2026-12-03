@@ -65,7 +65,7 @@ fn hard(variable: u32, level: f64) -> Intervention {
 
 #[test]
 fn standalone_counterfactual_contrasts_match_two_hand_evaluated_worlds() {
-    antecedent::evidence_unit!("capability", "counterfactual.gcm_contrast_set");
+    antecedent::evidence_unit!("capability", "structural.gcm_contrast_set");
     use antecedent_model::{CompiledCausalModel, CompiledMechanismStore, MechanismSlot};
 
     let (_, graph) = scm();

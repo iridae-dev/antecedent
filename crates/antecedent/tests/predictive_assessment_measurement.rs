@@ -85,10 +85,10 @@ fn target() -> PredictiveTarget {
 }
 
 #[doc = "antecedent-measurement-group 1989 once"]
-#[doc = "antecedent-measurement-assay capability:predictive_assessment.proper_scores predictive_assessment.proper_scores.point.1 cov.proper_score.not_applicable.frequentist.none.l95.predictive_score_matches_the_fixture.v2_validation_not_applicable.scores"]
-#[doc = "antecedent-measurement-assay capability:predictive_assessment.score_differences predictive_assessment.score_differences.point.1 cov.score_difference.not_applicable.frequentist.none.l95.predictive_score_matches_the_fixture.v2_validation_not_applicable.differences"]
-#[doc = "antecedent-measurement-assay capability:predictive_assessment.calibration_diagnostics predictive_assessment.calibration_diagnostics.point.1 cov.calibration_diagnostic.not_applicable.frequentist.none.l95.predictive_score_matches_the_fixture.v2_validation_not_applicable.diagnostics"]
-#[doc = "antecedent-measurement-assay capability:predictive_assessment.distribution_drift predictive_assessment.distribution_drift.point.1 cov.distribution_drift.not_applicable.frequentist.none.l95.predictive_score_matches_the_fixture.v2_validation_not_applicable.drift"]
+#[doc = "antecedent-measurement-assay capability:design_based.predictive_proper_scores predictive_assessment.proper_scores.point.1 cov.proper_score.not_applicable.frequentist.none.l95.predictive_score_matches_the_fixture.v2_validation_not_applicable.scores"]
+#[doc = "antecedent-measurement-assay capability:design_based.predictive_score_differences predictive_assessment.score_differences.point.1 cov.score_difference.not_applicable.frequentist.none.l95.predictive_score_matches_the_fixture.v2_validation_not_applicable.differences"]
+#[doc = "antecedent-measurement-assay capability:design_based.predictive_calibration_diagnostics predictive_assessment.calibration_diagnostics.point.1 cov.calibration_diagnostic.not_applicable.frequentist.none.l95.predictive_score_matches_the_fixture.v2_validation_not_applicable.diagnostics"]
+#[doc = "antecedent-measurement-assay capability:design_based.predictive_distribution_drift predictive_assessment.distribution_drift.point.1 cov.distribution_drift.not_applicable.frequentist.none.l95.predictive_score_matches_the_fixture.v2_validation_not_applicable.drift"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn predictive_score_matches_the_fixture() {
@@ -105,7 +105,7 @@ fn predictive_score_matches_the_fixture() {
     };
     score_components(
         "scores",
-        "predictive_assessment.proper_scores",
+        "design_based.predictive_proper_scores",
         "predictive_assessment.proper_scores.point.1",
         "hand_score_cases",
         "ProperScore",
@@ -162,7 +162,7 @@ fn predictive_score_matches_the_fixture() {
     let cluster = DependenceDeclaration::Cluster { labels: vec![0, 0, 1, 1] };
     score_components(
         "differences",
-        "predictive_assessment.score_differences",
+        "design_based.predictive_score_differences",
         "predictive_assessment.score_differences.point.1",
         "declared_dependence_variances",
         "ScoreDifference",
@@ -217,7 +217,7 @@ fn predictive_score_matches_the_fixture() {
     spec.pit_bins = 2;
     score_components(
         "diagnostics",
-        "predictive_assessment.calibration_diagnostics",
+        "design_based.predictive_calibration_diagnostics",
         "predictive_assessment.calibration_diagnostics.point.1",
         "five_forecasts_of_0_2",
         "CalibrationDiagnostic",
@@ -240,7 +240,7 @@ fn predictive_score_matches_the_fixture() {
 
     score_components(
         "drift",
-        "predictive_assessment.distribution_drift",
+        "design_based.predictive_distribution_drift",
         "predictive_assessment.distribution_drift.point.1",
         "identical_and_shifted_windows",
         "DistributionDrift",

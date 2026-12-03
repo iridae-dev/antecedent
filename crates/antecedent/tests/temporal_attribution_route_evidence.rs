@@ -110,7 +110,7 @@ fn refuse(cell: SupportCell, reason: &str) {
     assert!(refused_message(cell).contains(reason), "refusal was {}", refused_message(cell));
 }
 
-/// Independent check previously cited by the claim of capability `gcm.attribute.mechanism_refit`,
+/// Independent check previously cited by the claim of capability `structural.gcm_attribute_dag`,
 /// matrix `AnomalyAttribution/TemporalDag/explicit/Frequentist/none`, matrix
 /// `ChangeAttribution/TemporalDag/explicit/Frequentist/none`; kept a scientific row after the
 /// per-unit citation fields were removed.
@@ -387,7 +387,7 @@ fn accepted_body() {
     }
 }
 
-/// Independent check previously cited by the claim of capability `gcm.attribute.mechanism_refit`,
+/// Independent check previously cited by the claim of capability `structural.gcm_attribute_dag`,
 /// matrix `AnomalyAttribution/TemporalDag/explicit/Bayesian/none`, matrix
 /// `ChangeAttribution/TemporalDag/explicit/Bayesian/none`; kept a scientific row after the per-unit
 /// citation fields were removed.

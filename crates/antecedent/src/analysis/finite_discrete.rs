@@ -1422,7 +1422,7 @@ mod tests {
 
     #[test]
     fn loaded_law_keeps_every_cell_and_the_hand_expectation() {
-        crate::evidence_unit!("capability", "estimate.finite_discrete_contrast");
+        crate::evidence_unit!("capability", "static_effect.finite_discrete_contrast_estimate");
         let ctx = ExecutionContext::for_tests(1);
         // The published contrast of the reference table is the hand adjustment contrast.
         let published = super::finite_discrete_contrast(
@@ -1550,7 +1550,7 @@ mod tests {
 
     #[test]
     fn the_facade_entry_reports_the_plug_in_and_the_posterior_of_a_supplied_table() {
-        crate::evidence_unit!("capability", "estimate.finite_discrete_contrast");
+        crate::evidence_unit!("capability", "static_effect.finite_discrete_contrast_estimate");
         use super::finite_discrete_contrast;
         let ctx = ExecutionContext::for_tests(1);
         let report =

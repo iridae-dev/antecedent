@@ -1,0 +1,10 @@
+feature_id = "propagation_chain.joint_bayesian_recalculation"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = ["Checks the fixed-DAG transport question and configured Gaussian likelihood and priors, reuses identical retained stages, and commits the verified actual-work receipt before returning the candidate projection.", "Sampling performance for this operation is unmeasured. See docs/recalculation-capabilities.md."]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/tests/recalc_joint_bayesian.rs::actual_checked_joint_posterior_retention_and_independent_replay"]

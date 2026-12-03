@@ -60,7 +60,7 @@ fn pooled(test: &'static str, options: usize, expected_id: &str) {
         RecordKey { test, dgp: POOLED_DGP, interval: CHOICE_INTERVAL_METHOD },
         MEASURED_LEVEL,
     )
-    .measures("capability", "choice_inference.interval_candidates");
+    .measures("capability", "design_based.choice_result_interval");
     let basis = calibration_basis(
         DIRICHLET_ESTIMATOR,
         FIRST_OPTION_SHARE_FUNCTIONAL,
@@ -101,7 +101,7 @@ fn hierarchical(test: &'static str, expected_id: &str) {
         RecordKey { test, dgp: HIERARCHICAL_DGP, interval: CHOICE_INTERVAL_METHOD },
         MEASURED_LEVEL,
     )
-    .measures("capability", "choice_inference.interval_candidates");
+    .measures("capability", "design_based.choice_result_interval");
     let basis = calibration_basis(
         HIERARCHICAL_ESTIMATOR,
         FIRST_OPTION_SHARE_FUNCTIONAL,

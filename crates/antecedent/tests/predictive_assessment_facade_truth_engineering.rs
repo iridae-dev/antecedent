@@ -101,7 +101,7 @@ fn crps_standard_normal(y: f64) -> f64 {
 
 #[test]
 fn the_facade_expected_score_interval_is_the_student_t_interval_of_the_mean_crps() {
-    antecedent::evidence_unit!("capability", "predictive_assessment.score_interval");
+    antecedent::evidence_unit!("capability", "design_based.predictive_score_interval");
     let ys = [0.0, 0.5, 1.0, -0.5, 1.5, -1.0, 0.25, 2.0];
     let n = ys.len();
     let mut spec = PredictiveAssessmentSpec::new(

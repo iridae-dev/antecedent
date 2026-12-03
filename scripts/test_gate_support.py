@@ -271,7 +271,7 @@ class CompilerOwnedCapabilities(unittest.TestCase):
     def test_a_lowered_capability_with_a_measured_interval_is_a_product(self):
         import unit_sources
 
-        row = unit_sources.claim_sources()["capability", "forecast.event_count_interval"]
+        row = unit_sources.claim_sources()["capability", "temporal.event_count_interval"]
         self.assertNotIn("status", row)
         self.assertTrue(unit_index.publishes_product("capability", row))
 

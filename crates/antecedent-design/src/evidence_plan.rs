@@ -48,7 +48,7 @@ pub const PLAN_RANKING_GUARANTEE: &str = "point_only";
 /// The calibration state of the evidence-plan unit.
 #[must_use]
 pub fn plan_calibration() -> &'static str {
-    antecedent_io_core::unit_calibration::capability("design.evidence_plan")
+    antecedent_io_core::unit_calibration::capability("planning.evidence_plan_over_routes")
 }
 /// What a stopped search does and does not say.
 pub const PLAN_BUDGET_STATEMENT: &str = "the search stopped on a declared budget; subsets left \
