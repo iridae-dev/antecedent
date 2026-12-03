@@ -488,7 +488,7 @@ impl super::Study {
                         response: &response,
                         suite: self.settings.refute,
                         latency: self.latency_mode,
-                        replicates: self.settings.bootstrap_replicates,
+                        stability_replicates: self.settings.stability_replicates,
                         sampling_design: self.declared.sampling_design,
                     },
                     ctx,

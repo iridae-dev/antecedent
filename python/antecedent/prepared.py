@@ -626,6 +626,7 @@ def prepare(
     estimator_config: Mapping[str, Any] | None = None,
     refute: Any = None,
     curve_refutation_replicates: int | None = None,
+    stability_replicates: int | None = None,
     class_prior: Any = None,
     max_completions: int | None = None,
     participant: str | None = None,
@@ -716,6 +717,10 @@ def prepare(
       refuter (placebo treatment, data subset, random common cause); each refits the whole curve.
       Default ``None`` is the suite's own count (24 ``"cheap"``, 48 ``"full"``). It is apart from
       the inference's ``bootstrap``, which sizes the interval.
+    * ``stability_replicates`` -- row resamples of the ``"full"`` suite's whole-procedure
+      stability check of a derivative, elasticity or Jacobian (``derivative.bootstrap_stability``).
+      Each resample runs the procedure's point fit once. Default ``None`` runs 49; fewer than 2
+      is refused. It is apart from the inference's ``bootstrap``, which sizes the interval.
     * ``validators`` -- custom validator callbacks, as a sequence or a mapping of name to
       callable. Use :func:`antecedent.validation.validator` to declare names in a sequence.
       The names are retained (:attr:`PreparedAnalysis.validator_names`).
@@ -850,6 +855,7 @@ def prepare(
                 "estimator_config": estimator_config,
                 "refute": refute,
                 "curve_refutation_replicates": curve_refutation_replicates,
+                "stability_replicates": stability_replicates,
                 "class_prior": class_prior,
                 "max_completions": max_completions,
                 "participant": participant,
@@ -902,6 +908,7 @@ def prepare(
                 estimator_config=estimator_config,
                 refute=refute,
                 curve_refutation_replicates=curve_refutation_replicates,
+                stability_replicates=stability_replicates,
                 class_prior=class_prior,
                 max_completions=max_completions,
                 participant=participant,
@@ -993,6 +1000,7 @@ def prepare(
             "estimator_config": estimator_config,
             "refute": refute,
             "curve_refutation_replicates": curve_refutation_replicates,
+            "stability_replicates": stability_replicates,
             "class_prior": class_prior,
             "max_completions": max_completions,
             "participant": participant,
@@ -1945,6 +1953,7 @@ def analyze(
     estimator_config: Mapping[str, Any] | None = None,
     refute: Any = None,
     curve_refutation_replicates: int | None = None,
+    stability_replicates: int | None = None,
     class_prior: Any = None,
     max_completions: int | None = None,
     participant: str | None = None,
@@ -2014,6 +2023,7 @@ def analyze(
             estimator_config=estimator_config,
             refute=refute,
             curve_refutation_replicates=curve_refutation_replicates,
+            stability_replicates=stability_replicates,
             class_prior=class_prior,
             max_completions=max_completions,
             participant=participant,

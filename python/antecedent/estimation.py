@@ -1349,6 +1349,7 @@ class _PreparedEngine(Generic[ResultT]):
         seed: int = 1,
         bootstrap: int | None = None,
         curve_refutation_replicates: int | None = None,
+        stability_replicates: int | None = None,
         threads: int | None = None,
         latency: Latency | Literal["interactive", "standard", "report"] | None = None,
         class_prior: ClassPrior | None = None,
@@ -1473,6 +1474,11 @@ class _PreparedEngine(Generic[ResultT]):
         replicate refits the whole curve. When omitted it is the suite's own count (24 for
         ``"cheap"``, 48 for ``"full"``). It is apart from ``bootstrap``, which sizes the interval.
 
+        ``stability_replicates=`` sets how many row resamples the ``"full"`` suite's
+        whole-procedure stability check of a derivative, elasticity or Jacobian runs
+        (``derivative.bootstrap_stability``; 49 when omitted, at least 2). Each resample runs
+        the procedure's point fit once. It is apart from ``bootstrap``, which sizes the interval.
+
         ``retain_joint_horizons=True`` keeps, for a temporal ``ResponseCurve`` or
         ``InterventionResponse``, the replicates that refit every horizon together (the joint
         block-bootstrap replicates under Frequentist inference, which needs ``bootstrap=``, or
@@ -1560,6 +1566,7 @@ class _PreparedEngine(Generic[ResultT]):
                     "refute": refute,
                     "bootstrap": bootstrap,
                     "curve_refutation_replicates": curve_refutation_replicates,
+                    "stability_replicates": stability_replicates,
                     "latency": latency,
                     "class_prior": class_prior,
                     "max_completions": max_completions,
@@ -1958,6 +1965,7 @@ class _PreparedEngine(Generic[ResultT]):
             "refute": suite,
             "bootstrap": bootstrap,
             "curve_refutation_replicates": curve_refutation_replicates,
+            "stability_replicates": stability_replicates,
             "latency": latency,
             "validators": validators,
             "target_population": population,

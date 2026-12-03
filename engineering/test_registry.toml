@@ -880,13 +880,6 @@ path = "crates/antecedent/src/analysis/missing_support.rs"
 gates = ["inventory", "named"]
 
 [[test]]
-id = "missing-policy-family-agreement"
-crate = "antecedent"
-cargo_target = "lib"
-path = "crates/antecedent/src/analysis/missing_data.rs"
-gates = ["inventory", "named"]
-
-[[test]]
 id = "unbalanced-panel-preparation"
 crate = "antecedent-data"
 cargo_target = "lib"
@@ -33258,3 +33251,24 @@ crate = "antecedent"
 cargo_target = "matrix_harness_temporal"
 path = "crates/antecedent/tests/matrix_harness_temporal.rs"
 gates = ["inventory"]
+
+[[test]]
+id = "discovered-temporal-transport-compiled"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/analysis/compiled_discovered_temporal_transport.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "target-validation-predictive-check"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/analysis/target_validation/predictive.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "functional-distribution-empirical-provider"
+crate = "antecedent-estimate"
+cargo_target = "lib"
+path = "crates/antecedent-estimate/src/functional_distribution/empirical_provider.rs"
+gates = ["inventory", "named"]

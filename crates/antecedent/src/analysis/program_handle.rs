@@ -54,6 +54,19 @@ impl ProgramPublication {
         result
     }
 
+    /// Finish an execution whose successful result carries no interval: the trace records the
+    /// interval method `none` for the unit, so a unit's no-interval reason is derived from what
+    /// it returned.
+    pub(crate) fn finish_without_interval<T, E>(self, result: Result<T, E>) -> Result<T, E> {
+        #[cfg(feature = "evidence-trace")]
+        if result.is_ok()
+            && let Some(unit) = &self.unit
+        {
+            crate::support::trace_interval(unit, "none");
+        }
+        self.finish(result)
+    }
+
     /// Finish an execution whose result carries an interval produced by `method`.
     pub(crate) fn returned_interval(self, method: &str) {
         #[cfg(feature = "evidence-trace")]

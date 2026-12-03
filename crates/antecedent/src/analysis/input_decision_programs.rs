@@ -1497,7 +1497,7 @@ impl CompiledTransportedDecision {
         ctx: &ExecutionContext,
     ) -> Result<TransportedDecision, TerminalError<TransportedRefusal>> {
         let (_scoped, publication) = self.enter(ctx)?;
-        publication.finish(
+        publication.finish_without_interval(
             evaluate_transported_decision(
                 &self.contract,
                 &self.response,
@@ -1572,7 +1572,7 @@ impl CompiledBoundTransportedDecision {
         ctx: &ExecutionContext,
     ) -> Result<BoundTransportedDecision, TerminalError<DecisionFacadeRefusal>> {
         let (_scoped, publication) = self.enter(ctx)?;
-        publication.finish(
+        publication.finish_without_interval(
             self.bound
                 .decide_transported(&self.response, self.demand, &self.policy)
                 .map_err(TerminalError::Kernel),
@@ -1647,7 +1647,7 @@ impl CompiledSourcedInverse {
         ctx: &ExecutionContext,
     ) -> Result<SourcedInverseResult, TerminalError<ForwardSourceRefusal>> {
         let (_scoped, publication) = self.enter(ctx)?;
-        publication.finish(
+        publication.finish_without_interval(
             evaluate_inverse_on_source(&self.query, &self.source, self.demand)
                 .map_err(TerminalError::Kernel),
         )
@@ -1740,7 +1740,7 @@ impl CompiledObservationalScenarios {
         ctx: &ExecutionContext,
     ) -> Result<ObservationalScenarioResult, TerminalError<ObservationalScenarioError>> {
         let (_scoped, publication) = self.enter(ctx)?;
-        publication.finish(
+        publication.finish_without_interval(
             evaluate_observational_scenarios(&self.query, &self.law).map_err(TerminalError::Kernel),
         )
     }

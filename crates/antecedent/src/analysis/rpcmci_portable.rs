@@ -253,7 +253,9 @@ impl LearnedRpcmciRequest {
             ),
         )
         .map_err(|refusal| RpcmciReplayError::from(CausalError::from(refusal)))?;
-        publication.finish(self.run_with_schema(Some(SourceSchema::ContinuousContextV1), &scoped))
+        publication.finish_without_interval(
+            self.run_with_schema(Some(SourceSchema::ContinuousContextV1), &scoped),
+        )
     }
 
     fn discovery_spec(&self) -> Result<DiscoverySpec, RpcmciReplayError> {
