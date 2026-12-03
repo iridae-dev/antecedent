@@ -21785,6 +21785,7 @@ pub fn <antecedent::StudyBuilder>::fn randomized_adjustment(self, adjustment: an
 pub fn <antecedent::StudyBuilder>::fn rd_config(self, running_variable: antecedent_core::ids::VariableId, cutoff: f64, bandwidth: f64) -> Self
 pub fn <antecedent::StudyBuilder>::fn rd_design(self, config: antecedent::RdConfig) -> Self
 pub fn <antecedent::StudyBuilder>::fn refute(self, suite: antecedent::RefuteSuite) -> Self
+pub fn <antecedent::StudyBuilder>::fn rerandomization_replicates(self, n: u32) -> Self
 pub fn <antecedent::StudyBuilder>::fn response_options(self, options: antecedent_estimate::response::ContinuousResponseOptions) -> Self
 pub fn <antecedent::StudyBuilder>::fn retain_joint_horizons(self, on: bool) -> Self
 pub fn <antecedent::StudyBuilder>::fn row_provenance(self, provenance: antecedent::analysis::preference_decision::RowProvenance) -> Self

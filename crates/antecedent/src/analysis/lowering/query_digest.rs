@@ -308,6 +308,7 @@ fn audit_identification_inputs(study: &Study) {
         refute: _,
         bootstrap_replicates: _,
         stability_replicates: _,
+        rerandomization_replicates: _,
         retain_joint_horizons: _,
         curve_replicates: _,
     } = settings;

@@ -275,6 +275,9 @@ pub(crate) struct StudyInference {
     /// [`crate::StudyBuilder::stability_replicates`]); the interval's replicates are
     /// `bootstrap_replicates`.
     pub(crate) stability_replicates: u32,
+    /// Re-randomizations of the full suite's interference unbiasedness check where the design's
+    /// exposure law is not exact (see [`crate::StudyBuilder::rerandomization_replicates`]).
+    pub(crate) rerandomization_replicates: u32,
     pub(crate) inference: InferenceMode,
 }
 
@@ -343,6 +346,7 @@ mod class_response_refutation;
 mod curve_refutation;
 mod derivative_refutation;
 pub(crate) use derivative_refutation::DEFAULT_STABILITY_REPLICATES;
+pub(crate) use interference_refutation::DEFAULT_RERANDOMIZATIONS;
 mod front_door_derivative_refutation;
 mod gcm_bootstrap;
 mod posterior_witness_state;

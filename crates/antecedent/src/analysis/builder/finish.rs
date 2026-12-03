@@ -219,6 +219,13 @@ fn refuse_conflicting_inputs(input: &FinishInput) -> Result<(), CausalError> {
              request stability_replicates of 2 or more"
         ));
     }
+    if input.settings.rerandomization_replicates < 2 {
+        return Err(crate::unsupported_reason!(
+            "invalid_argument",
+            "the re-randomization check tests the mean of its re-drawn contrasts, which needs at \
+             least 2; request rerandomization_replicates of 2 or more"
+        ));
+    }
     if let Some(spec) = &input.declared.estimator_spec
         && spec.is_configured()
     {
@@ -2219,6 +2226,7 @@ fn into_study(exposure: BoundExposure) -> Study {
             retain_joint_horizons: settings.retain_joint_horizons,
             curve_replicates: settings.curve_replicates,
             stability_replicates: settings.stability_replicates,
+            rerandomization_replicates: settings.rerandomization_replicates,
         },
         latency_mode: execution.latency_mode,
         identification: identification_cache.map(IdentificationCache::Static),

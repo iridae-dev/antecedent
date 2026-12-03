@@ -23,6 +23,7 @@ const KEYS: &[&str] = &[
     "bootstrap",
     "curve_refutation_replicates",
     "stability_replicates",
+    "rerandomization_replicates",
     "latency",
     "validators",
     "target_population",
@@ -207,6 +208,8 @@ pub(crate) struct PrepareOptions {
     pub curve_refutation_replicates: Option<u32>,
     /// Replicates of the full suite's whole-procedure stability check, when set.
     pub stability_replicates: Option<u32>,
+    /// Re-randomizations of the full suite's interference unbiasedness check, when set.
+    pub rerandomization_replicates: Option<u32>,
     pub latency: Option<LatencyMode>,
     pub validators: Vec<Arc<dyn CustomEffectValidator>>,
     pub target_population: Option<TargetPopulation>,
@@ -308,6 +311,8 @@ impl PrepareOptions {
             item("curve_refutation_replicates")?.map(|value| value.extract::<u32>()).transpose()?;
         let stability_replicates =
             item("stability_replicates")?.map(|value| value.extract::<u32>()).transpose()?;
+        let rerandomization_replicates =
+            item("rerandomization_replicates")?.map(|value| value.extract::<u32>()).transpose()?;
         let latency = item("latency")?
             .map(|value| {
                 let text: String = value.extract()?;
@@ -431,6 +436,7 @@ impl PrepareOptions {
             bootstrap,
             curve_refutation_replicates,
             stability_replicates,
+            rerandomization_replicates,
             latency,
             validators,
             target_population,
@@ -598,6 +604,9 @@ impl PrepareOptions {
         if let Some(replicates) = self.stability_replicates {
             builder = builder.stability_replicates(replicates);
         }
+        if let Some(replicates) = self.rerandomization_replicates {
+            builder = builder.rerandomization_replicates(replicates);
+        }
         if let Some(mode) = self.latency {
             builder = builder.latency_mode(mode);
         }
@@ -640,6 +649,7 @@ impl PrepareOptions {
             bootstrap: None,
             curve_refutation_replicates: self.curve_refutation_replicates,
             stability_replicates: self.stability_replicates,
+            rerandomization_replicates: self.rerandomization_replicates,
             latency: self.latency,
             validators: self.validators.clone(),
             target_population: None,

@@ -47,6 +47,7 @@ def _settings(
         "dose_units",
         "curve_refutation_replicates",
         "stability_replicates",
+        "rerandomization_replicates",
     ):
         if declarations.get(name) is not None:
             raise CausalUnsupportedError(

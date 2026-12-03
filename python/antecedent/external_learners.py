@@ -874,6 +874,7 @@ def _decline_learner_options(declarations: Mapping[str, Any], *, temporal: bool)
         "dose_units",
         "curve_refutation_replicates",
         "stability_replicates",
+        "rerandomization_replicates",
     ):
         if declarations.get(name) is not None:
             blocked.append(name)

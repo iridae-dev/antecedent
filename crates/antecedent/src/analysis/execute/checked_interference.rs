@@ -39,7 +39,8 @@ pub(crate) struct CheckedInterferenceOperation {
     physical: std::sync::Arc<PhysicalExecutionPlan>,
     result_context: IdentifiedResultContext,
     refute: RefuteSuite,
-    replicates: u32,
+    /// Re-randomizations of the unbiasedness check where the design's exposure law is not exact.
+    rerandomizations: u32,
 }
 
 impl std::fmt::Debug for CheckedInterferenceOperation {
@@ -175,7 +176,7 @@ impl CheckedInterferenceOperation {
             physical: physical.clone(),
             result_context: IdentifiedResultContext::from_study(study),
             refute: study.settings.refute,
-            replicates: study.settings.bootstrap_replicates,
+            rerandomizations: study.settings.rerandomization_replicates,
         })
     }
 
@@ -266,7 +267,7 @@ impl CheckedInterferenceOperation {
             initial_pair,
             design_estimate,
             self.refute,
-            self.replicates,
+            self.rerandomizations,
             ctx,
         )?;
         let network =
@@ -274,26 +275,61 @@ impl CheckedInterferenceOperation {
         let antecedent_core::InterferenceFunctional::ExposureContrast { outcome, .. } =
             self.query.functional;
         let started = Instant::now();
-        let (estimated, interference_inference, posterior, estimate, diagnostic) =
-            match self.procedure {
-                InterferenceProcedure::DesignBasedYoung
-                | InterferenceProcedure::SaturationExact => self.design_based_arm(&network, ctx)?,
-                InterferenceProcedure::ObservationalIpw => self.observational_arm(&network)?,
-                InterferenceProcedure::ConjugateGaussian { draws, prior_sd } => {
-                    self.bayesian_arm(&network, ctx, draws, prior_sd)?
-                }
-                InterferenceProcedure::ClusterBayesianBootstrap { draws } => {
-                    self.cluster_bootstrap_arm(&network, ctx, draws)?
-                }
-            };
+        let cluster_total = matches!(
+            self.query.assignment,
+            antecedent_core::AssignmentDesign::ClusterRandomization { .. }
+        );
+        // The unit-level Horvitz-Thompson route's exposure probabilities, computed once: the
+        // estimate weights by them and the refutation checks those same probabilities.
+        let probabilities = if initial_pair {
+            let seed =
+                ctx.rng.stream_for(antecedent_core::StreamDomain::Transport, 0x1F7E).next_u64();
+            Some(
+                antecedent_core::numerical_admission::with_context(ctx, || {
+                    antecedent_estimate::interference_exposure_probabilities(
+                        &self.query,
+                        &network,
+                        seed,
+                    )
+                })
+                .map_err(interference_estimation_error)?,
+            )
+        } else {
+            None
+        };
+        let (estimated, interference_inference, posterior, estimate, diagnostic) = match self
+            .procedure
+        {
+            InterferenceProcedure::DesignBasedYoung | InterferenceProcedure::SaturationExact => {
+                self.design_based_arm(&network, probabilities.as_ref(), ctx)?
+            }
+            InterferenceProcedure::ObservationalIpw => self.observational_arm(&network)?,
+            InterferenceProcedure::ConjugateGaussian { draws, prior_sd } => {
+                self.bayesian_arm(&network, ctx, draws, prior_sd)?
+            }
+            InterferenceProcedure::ClusterBayesianBootstrap { draws } => {
+                self.cluster_bootstrap_arm(&network, ctx, draws)?
+            }
+        };
         let refutations = super::interference_refutation::refute_interference(
             &super::interference_refutation::InterferenceRefutationInput {
                 query: &self.query,
                 network: &network,
                 assignment: &self.assignment,
                 estimated: estimated.as_ref(),
+                published: match (&probabilities, design_estimate && cluster_total) {
+                    (Some(probabilities), _) => {
+                        Some(super::interference_refutation::PublishedEstimator::HorvitzThompson(
+                            probabilities,
+                        ))
+                    }
+                    (None, true) => {
+                        Some(super::interference_refutation::PublishedEstimator::ClusterTotalNeyman)
+                    }
+                    (None, false) => None,
+                },
                 suite: self.refute,
-                replicates: self.replicates,
+                rerandomizations: self.rerandomizations,
             },
             ctx,
         )?;
@@ -367,9 +403,9 @@ impl CheckedInterferenceOperation {
     fn design_based_arm(
         &self,
         network: &antecedent_data::NetworkData,
+        probabilities: Option<&antecedent_estimate::InterferenceExposureProbabilities>,
         ctx: &ExecutionContext,
     ) -> Result<InterferenceArm, CausalError> {
-        let seed = ctx.rng.stream_for(antecedent_core::StreamDomain::Transport, 0x1F7E).next_u64();
         let saturation = matches!(self.procedure, InterferenceProcedure::SaturationExact);
         let (estimated, interference_inference) = if saturation {
             antecedent_core::numerical_admission::with_context(ctx, || {
@@ -381,13 +417,17 @@ impl CheckedInterferenceOperation {
         ) {
             self.cluster_inference(network)?
         } else {
+            let probabilities = probabilities.ok_or_else(|| CausalError::Compile {
+                message: "the design-based interference estimate lost its exposure probabilities"
+                    .into(),
+            })?;
             (
                 antecedent_core::numerical_admission::with_context(ctx, || {
-                    antecedent_estimate::estimate_interference(
+                    antecedent_estimate::estimate_interference_with_probabilities(
                         &self.query,
                         network,
                         &self.assignment,
-                        seed,
+                        probabilities,
                     )
                 })
                 .map_err(interference_estimation_error)?,

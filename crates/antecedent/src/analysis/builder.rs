@@ -1061,6 +1061,18 @@ impl StudyBuilder {
         self
     }
 
+    /// Re-randomizations of the `full` suite's sharp-null unbiasedness check of a design-based
+    /// interference contrast (`interference.randomization_unbiasedness`), used only where the
+    /// design's exposure law is not exact; with exact exposure probabilities the check computes
+    /// the re-randomization mean exactly and draws nothing. The count is the check's own, apart
+    /// from [`Self::bootstrap_replicates`]. Defaults to 199; fewer than 2 is refused at
+    /// [`Self::build`].
+    #[must_use]
+    pub fn rerandomization_replicates(mut self, n: u32) -> Self {
+        self.settings.rerandomization_replicates = n;
+        self
+    }
+
     /// Request a bootstrap interval produced by the complete resampling procedure: waves of
     /// replicates that stop once the request's Monte Carlo tolerances on the standard error and
     /// on the interval half-width are met, capped by [`Self::bootstrap_replicates`], which must
