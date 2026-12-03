@@ -913,6 +913,13 @@ why = "hand-written beta-binomial/gamma-poisson log marginal likelihood over the
 
 [[test]]
 evidence_test = "crates/antecedent/tests/association_count_conjugate.rs"
+evidence_assertion = "the_compiled_linear_power_prior_selection_follows_the_hand_marginal_likelihood"
+basis = ["declares"]
+fixtures = []
+why = "hand-written one-coefficient Gaussian power prior with residual variance 1: at each `alpha` the prior precision is `1 / 100 + alpha / v`, the log marginal likelihood of `y ~ N(x m, I + x x' / precision)` is written out with the matrix determinant lemma and Sherman-Morrison, and the posterior is `N((precision m + x'y) / (precision + x'x), 1 / (precision + x'x))`"
+
+[[test]]
+evidence_test = "crates/antecedent/tests/association_count_conjugate.rs"
 evidence_assertion = "the_exceedance_of_each_cell_is_the_beta_binomial_posterior_in_closed_form"
 basis = ["declares"]
 fixtures = []
