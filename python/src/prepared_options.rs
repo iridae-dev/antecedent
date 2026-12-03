@@ -21,6 +21,7 @@ const KEYS: &[&str] = &[
     "data_diagnostics",
     "refute",
     "bootstrap",
+    "stability_replicates",
     "latency",
     "validators",
     "target_population",
@@ -201,6 +202,8 @@ pub(crate) struct PrepareOptions {
     pub data_diagnostics: Option<Option<antecedent::DataDiagnostics>>,
     pub refute: Option<RefuteSuite>,
     pub bootstrap: Option<u32>,
+    /// Replicates of the full suite's whole-procedure stability check, when set.
+    pub stability_replicates: Option<u32>,
     pub latency: Option<LatencyMode>,
     pub validators: Vec<Arc<dyn CustomEffectValidator>>,
     pub target_population: Option<TargetPopulation>,
@@ -298,6 +301,8 @@ impl PrepareOptions {
         let refute =
             item("refute")?.map(|value| crate::suite_from_refute(Some(&value))).transpose()?;
         let bootstrap = item("bootstrap")?.map(|value| value.extract::<u32>()).transpose()?;
+        let stability_replicates =
+            item("stability_replicates")?.map(|value| value.extract::<u32>()).transpose()?;
         let latency = item("latency")?
             .map(|value| {
                 let text: String = value.extract()?;
@@ -419,6 +424,7 @@ impl PrepareOptions {
                 .transpose()?,
             refute,
             bootstrap,
+            stability_replicates,
             latency,
             validators,
             target_population,
@@ -581,6 +587,9 @@ impl PrepareOptions {
         if let Some(replicates) = self.bootstrap {
             builder = builder.bootstrap_replicates(replicates);
         }
+        if let Some(replicates) = self.stability_replicates {
+            builder = builder.stability_replicates(replicates);
+        }
         if let Some(mode) = self.latency {
             builder = builder.latency_mode(mode);
         }
@@ -621,6 +630,7 @@ impl PrepareOptions {
             data_diagnostics: self.data_diagnostics.clone(),
             refute: self.refute,
             bootstrap: None,
+            stability_replicates: self.stability_replicates,
             latency: self.latency,
             validators: self.validators.clone(),
             target_population: None,

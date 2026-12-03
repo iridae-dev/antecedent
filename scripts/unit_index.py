@@ -18,8 +18,9 @@ operation assurance. A unit's record is a straight join, computed and never edit
                why the unit states no measurement, derived for cells and constructions:
                `no_interval_reported` when every traced run of the cell reported no interval,
                `estimator_grid_not_measured` when it publishes an interval and no record
-               measures it; the same for a graphless route. Capability records still declare
-               theirs.
+               measures it; the same for a graphless route. A capability unit reports no
+               interval the same way, from its traced runs; otherwise its record declares its
+               reason.
   state        derived support status (embedded snapshot) and measurement state
 
 Support reads only `verification`; `measurement` annotates. A coverage record whose test ran
@@ -388,11 +389,12 @@ def measurement_reason(kind: str, row: dict | None, measurement: list[str],
                        intervals: list[str] | None = None) -> str | None:
     """Why a unit states no measurement.
 
-    A cell or graphless route whose every traced run reported no interval
-    (`intervals == ["none"]`, from the evidence links) reports no interval. A cell, construction
-    or graphless route that publishes an interval and that no coverage record measures states that
-    its estimator grid is not measured. A capability record states its own reason."""
-    if kind in ("matrix", "graphless") and intervals == ["none"]:
+    A cell, graphless route or capability unit whose every traced run reported no interval
+    (`intervals == ["none"]`, from the evidence links) reports no interval: a capability route
+    states it where it publishes (`finish_without_interval`). A cell, construction or graphless
+    route that publishes an interval and that no coverage record measures states that its
+    estimator grid is not measured. Any other capability record states its own reason."""
+    if kind in ("matrix", "graphless", "capability") and intervals == ["none"]:
         return NO_INTERVAL
     if kind in ("matrix", "construction", "graphless"):
         return None if measurement else UNMEASURED

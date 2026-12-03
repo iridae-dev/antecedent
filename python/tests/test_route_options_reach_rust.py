@@ -139,6 +139,28 @@ def test_derivatives_take_the_nuisance_options() -> None:
         )
 
 
+def test_derivative_stability_takes_its_own_replicate_count() -> None:
+    data = _continuous(n=400)
+    graph = [("z", "t"), ("z", "y"), ("t", "y")]
+    query = ant.AverageDerivative("t", "y")
+
+    def stability(**options: Any) -> float:
+        result = require_success(
+            ant.analyze(data, graph=graph, query=query, refute="full", **options)
+        )
+        check = next(
+            c for c in result.validation.checks if c.id == "derivative.bootstrap_stability"
+        )
+        # The statistic is the replicates' mean, so it moves with their count.
+        return float(check.statistic)
+
+    default = stability()
+    assert stability(stability_replicates=49) == default
+    assert stability(stability_replicates=7) != default
+    with pytest.raises(Exception, match="stability_replicates"):
+        stability(stability_replicates=1)
+
+
 def test_intervention_response_identifier_reaches_the_plan() -> None:
     rng = np.random.default_rng(9)
     n = 600

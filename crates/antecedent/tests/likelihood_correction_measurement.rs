@@ -12,9 +12,11 @@ use antecedent::analysis::cohort_decision::{CohortBinding, CohortColumn};
 use antecedent::analysis::compiled_measurement_transport::MeasurementTransportRequest;
 use antecedent::analysis::compiled_transported_cohort::TransportedCohortRequest;
 use antecedent::analysis::events::{Arrival, EventHistory, EventWindow, HawkesParameters};
-use antecedent::analysis::transported_cohort::SelectionShiftDeclaration;
+use antecedent::analysis::transported_cohort::{
+    SelectionShiftDeclaration, transport_cohort_effect_from_result,
+};
 use antecedent::analysis::transported_measurement::{
-    ErrorParameter, InvarianceDeclaration, PopulationErrorStructure,
+    ErrorParameter, InvarianceDeclaration, PopulationErrorStructure, transport_measurement_estimate,
 };
 use antecedent::{MeasurementAnalysisBinding, MeasurementInput, RefuteSuite, Study};
 use antecedent_core::measurement_model::{
@@ -210,12 +212,9 @@ fn measurement_transport_matches_the_rogan_gladen() {
     );
 }
 
-#[doc = "antecedent-measurement-group 2122 once"]
-#[doc = "antecedent-measurement-assay capability:transport.covariate_shift_cohort_effect transport.covariate_shift_cohort_effect.point.1 cov.cohort_transport.not_applicable.frequentist.none.l95.cohort_transport_matches_the_weighted_contrasts.v2_validation_not_applicable.hand_value"]
-#[test]
-#[ignore = "coverage: measure with assurance/measurement.sh"]
-fn cohort_transport_matches_the_weighted_contrasts() {
-    let ctx = ExecutionContext::for_tests(97);
+/// The DR-learner fit on noiseless rows (contrast `2 + 0.5 z`), encoded with its source, and the
+/// three-patient target cohort with its selection-shift declaration.
+fn cohort_fixture(ctx: &ExecutionContext) -> (Vec<u8>, CohortBinding, SelectionShiftDeclaration) {
     let (mut treatment, mut confounder, mut outcome) = (Vec::new(), Vec::new(), Vec::new());
     for _ in 0..40 {
         for arm in [0.0, 1.0] {
@@ -245,10 +244,10 @@ fn cohort_transport_matches_the_weighted_contrasts() {
         .refute(RefuteSuite::None)
         .build()
         .unwrap();
-    let prepared = study.prepare(&ctx).unwrap();
-    let result = prepared.estimate(&data, &ctx).unwrap();
+    let prepared = study.prepare(ctx).unwrap();
+    let result = prepared.estimate(&data, ctx).unwrap();
     let bytes =
-        prepared.encode_contracted_result_with_source(&result, &data, "dr-fit", &ctx).unwrap();
+        prepared.encode_contracted_result_with_source(&result, &data, "dr-fit", ctx).unwrap();
     let cohort = CohortBinding::new(
         "clinic-b-2026-q1",
         "clinic_b",
@@ -258,11 +257,21 @@ fn cohort_transport_matches_the_weighted_contrasts() {
         vec![0.2, 0.3, 0.5],
     )
     .unwrap();
+    (bytes, cohort, SelectionShiftDeclaration::new("clinic_a", "clinic_b", "S", &["z"], &["z"]))
+}
+
+#[doc = "antecedent-measurement-group 2122 once"]
+#[doc = "antecedent-measurement-assay capability:transport.covariate_shift_cohort_effect transport.covariate_shift_cohort_effect.point.1 cov.cohort_transport.not_applicable.frequentist.none.l95.cohort_transport_matches_the_weighted_contrasts.v2_validation_not_applicable.hand_value"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn cohort_transport_matches_the_weighted_contrasts() {
+    let ctx = ExecutionContext::for_tests(97);
+    let (bytes, cohort, shift) = cohort_fixture(&ctx);
     let run = Study::compile_transported_cohort(TransportedCohortRequest::new(
         bytes,
         "clinic_a",
         cohort,
-        Some(SelectionShiftDeclaration::new("clinic_a", "clinic_b", "S", &["z"], &["z"])),
+        Some(shift),
     ))
     .unwrap()
     .execute(&ctx)
@@ -275,6 +284,79 @@ fn cohort_transport_matches_the_weighted_contrasts() {
     score(
         "transport.covariate_shift_cohort_effect",
         "cohort_transport_matches_the_weighted_contrasts",
+        "transport.covariate_shift_cohort_effect.point.1",
+        "CohortTransport",
+        &[run.mean_contrast()],
+    );
+}
+
+/// The source-to-target measurement binding and invariance declaration the Rogan-Gladen
+/// fixtures transport under.
+fn measurement_transport_inputs() -> (PopulationErrorStructure, MeasurementAnalysisBinding) {
+    (
+        PopulationErrorStructure::Invariant(InvarianceDeclaration::new(
+            "clinic_a",
+            "clinic_b",
+            "analyst",
+            &[ErrorParameter::Sensitivity, ErrorParameter::Specificity],
+        )),
+        MeasurementAnalysisBinding {
+            construct_id: "construct:disease".into(),
+            population_id: "clinic_b".into(),
+            regime_id: "observational".into(),
+            arm_id: None,
+            representation: RepresentationVersion {
+                coordinate_system_id: "scalar".into(),
+                version: 1,
+            },
+            representation_mapping: None,
+            assumed_structure: ErrorStructure::NonDifferential,
+        },
+    )
+}
+
+#[doc = "antecedent-measurement-group 2492 once"]
+#[doc = "antecedent-measurement-assay capability:transport.measurement_model transport.measurement_model.point.1 cov.measurement_transport.not_applicable.frequentist.none.l95.measurement_transport_estimate_matches_the_rogan_gladen.v2_validation_not_applicable.hand_value"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn measurement_transport_estimate_matches_the_rogan_gladen() {
+    let ctx = ExecutionContext::for_tests(5);
+    let (structure, binding) = measurement_transport_inputs();
+    let estimate = transport_measurement_estimate(
+        &[screen()],
+        Some(&structure),
+        binding,
+        MeasurementInput::BinaryPrevalence { events: 520, total: 1000 },
+        None,
+        &ctx,
+    )
+    .unwrap();
+    let want = (0.52 + 0.8 - 1.0) / (0.9 + 0.8 - 1.0);
+    assert!((estimate.point() - want).abs() < 1e-12, "{}", estimate.point());
+    score(
+        "transport.measurement_model",
+        "measurement_transport_estimate_matches_the_rogan_gladen",
+        "transport.measurement_model.point.1",
+        "MeasurementTransport",
+        &[estimate.point()],
+    );
+}
+
+#[doc = "antecedent-measurement-group 2493 once"]
+#[doc = "antecedent-measurement-assay capability:transport.covariate_shift_cohort_effect transport.covariate_shift_cohort_effect.point.1 cov.cohort_transport.not_applicable.frequentist.none.l95.cohort_transport_from_result_matches_the_weighted_contrasts.v2_validation_not_applicable.hand_value"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn cohort_transport_from_result_matches_the_weighted_contrasts() {
+    let ctx = ExecutionContext::for_tests(98);
+    let (bytes, cohort, shift) = cohort_fixture(&ctx);
+    let run =
+        transport_cohort_effect_from_result(&bytes, None, "clinic_a", &cohort, Some(&shift), &ctx)
+            .unwrap();
+    let want = [1.5, 2.25, 2.5].iter().zip([0.2, 0.3, 0.5]).map(|(c, w)| c * w).sum::<f64>();
+    assert!((run.mean_contrast() - want).abs() < 1e-8, "{}", run.mean_contrast());
+    score(
+        "transport.covariate_shift_cohort_effect",
+        "cohort_transport_from_result_matches_the_weighted_contrasts",
         "transport.covariate_shift_cohort_effect.point.1",
         "CohortTransport",
         &[run.mean_contrast()],
