@@ -72,6 +72,7 @@ blake3 = "1"
 zstd = "0.13"
 memmap2 = "0.9"
 libc = "0.2"
+rustc-hash = "2"
 faer = { version = "0.24", default-features = false, features = ["std", "linalg", "rayon"] }
 arrow-array = { version = "60", default-features = false }
 arrow-schema = { version = "60", default-features = false }

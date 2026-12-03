@@ -2,7 +2,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::collections::{HashMap, HashSet};
+use rustc_hash::{FxHashMap, FxHashSet};
 use std::convert::Infallible;
 use std::sync::Mutex;
 
@@ -256,7 +256,7 @@ fn evaluate_coalition<P: CoalitionPayoff>(
 /// fork contract ("bit-identical to the payoff") permits.
 struct Prefetched<'p, P: CoalitionPayoff> {
     state: Evaluator<'p, P>,
-    known: HashMap<Coalition, f64>,
+    known: FxHashMap<Coalition, f64>,
 }
 
 /// Where a [`Prefetched`] payoff evaluates coalitions that were not prefetched.
@@ -278,7 +278,7 @@ const MIN_PARALLEL_COALITIONS: usize = 8;
 
 impl<'p, P: CoalitionPayoff> Prefetched<'p, P> {
     fn new(inner: &'p mut P) -> Self {
-        Self { state: Evaluator::Own(inner), known: HashMap::new() }
+        Self { state: Evaluator::Own(inner), known: FxHashMap::default() }
     }
 
     /// Worker threads the estimator may use for coalition values under `ctx`.
@@ -328,7 +328,7 @@ impl<'p, P: CoalitionPayoff> Prefetched<'p, P> {
         if self.known.len() > MAX_PREFETCHED {
             self.known.clear();
         }
-        let mut seen = HashSet::new();
+        let mut seen = FxHashSet::default();
         let todo: Vec<Coalition> = coalitions
             .into_iter()
             .filter(|c| !self.known.contains_key(c) && seen.insert(c.clone()))

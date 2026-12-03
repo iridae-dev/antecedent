@@ -2,7 +2,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 use antecedent_core::CachePolicy;
 
@@ -219,7 +219,7 @@ pub(crate) struct CoalitionCache {
     enabled: bool,
     max_bytes: Option<u64>,
     used_bytes: u64,
-    map: HashMap<CoalitionKey, CacheEntry>,
+    map: FxHashMap<CoalitionKey, CacheEntry>,
     /// Mask-indexed slot for exact games with `tag == 0` (`None` = uncached).
     dense: Option<Vec<Option<CacheEntry>>>,
     hits: u64,
@@ -235,7 +235,7 @@ impl CoalitionCache {
             enabled: policy.enabled,
             max_bytes: policy.max_bytes,
             used_bytes: 0,
-            map: HashMap::new(),
+            map: FxHashMap::default(),
             dense: None,
             hits: 0,
             misses: 0,

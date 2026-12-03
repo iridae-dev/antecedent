@@ -30,6 +30,7 @@ antecedent-model = { workspace = true }
 antecedent-counterfactual = { workspace = true }
 antecedent-prob = { workspace = true }
 antecedent-stats = { workspace = true }
+rustc-hash = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
