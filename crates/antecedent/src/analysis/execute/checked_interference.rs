@@ -260,18 +260,17 @@ impl CheckedInterferenceOperation {
                 self.query.assignment,
                 antecedent_core::AssignmentDesign::ClusterRandomization { .. }
             );
+        let network =
+            antecedent_data::NetworkData::try_new(data.clone(), Arc::clone(&self.network_edges))?;
         super::interference_refutation::admit_interference_procedure(
             &self.query,
-            self.assignment.len(),
-            self.network_edges.len(),
+            &network,
             initial_pair,
             design_estimate,
             self.refute,
             self.rerandomizations,
             ctx,
         )?;
-        let network =
-            antecedent_data::NetworkData::try_new(data.clone(), Arc::clone(&self.network_edges))?;
         let antecedent_core::InterferenceFunctional::ExposureContrast { outcome, .. } =
             self.query.functional;
         let started = Instant::now();

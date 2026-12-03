@@ -285,6 +285,87 @@ fn level_work_budget(
         .and_then(|per| per.max(1).checked_mul(iterations)))
 }
 
+/// How one level's exposure probabilities will be computed on a network.
+struct LevelPlan {
+    /// Logical work of the computation that will run; `None` on overflow.
+    work: Option<u64>,
+    /// The largest neighbourhood law's state bound when the exact law runs.
+    exact_states: Option<u64>,
+}
+
+/// The computation [`exposure_probabilities`] runs for one level: the exact neighbourhood law
+/// when one exists within [`exact::STATE_CAP`] states and costs no more than the Monte Carlo
+/// budget, otherwise `draws` Monte Carlo assignments. Inputs the computation would refuse are
+/// planned at the Monte Carlo budget; the computation refuses them after admission.
+fn level_plan(
+    design: &AssignmentDesign,
+    incoming: &[Vec<(usize, f64)>],
+    mapping: &ExposureMapping,
+    draws: u32,
+) -> LevelPlan {
+    let units = incoming.len();
+    let n = u64::try_from(units).unwrap_or(u64::MAX);
+    let log_n = u64::from(64 - n.max(1).leading_zeros());
+    let edges: u64 = incoming
+        .iter()
+        .map(|row| u64::try_from(row.len()).unwrap_or(u64::MAX))
+        .fold(0, u64::saturating_add);
+    // A cluster design sorts its cluster ids once.
+    let setup = if matches!(design, AssignmentDesign::ClusterRandomization { .. }) {
+        n.saturating_mul(log_n).saturating_mul(3)
+    } else {
+        0
+    };
+    let monte_carlo = level_work_budget(design, units, edges, draws).ok().flatten();
+    let computable = !matches!(
+        design,
+        AssignmentDesign::TwoStageSaturation { .. } | AssignmentDesign::ObservedExposure { .. }
+    ) && validate_design(design, units).is_ok()
+        && validate_exposure_inputs(units, incoming, mapping).is_ok();
+    if computable
+        && let Ok(Some((largest, exact_work))) = exact::exact_law_cost(design, incoming, mapping)
+        && monte_carlo.is_some_and(|budget| exact_work <= budget)
+    {
+        return LevelPlan { work: exact_work.checked_add(setup), exact_states: Some(largest) };
+    }
+    LevelPlan { work: monte_carlo.and_then(|work| work.checked_add(setup)), exact_states: None }
+}
+
+/// The logical work of one level's exposure probabilities on this network, as
+/// [`exposure_probabilities`] will compute them with `draws` Monte Carlo draws, and whether that
+/// computation is the exact neighbourhood law. Overflow reads as `u64::MAX`.
+#[must_use]
+pub fn exposure_probability_level_work(
+    design: &AssignmentDesign,
+    incoming: &[Vec<(usize, f64)>],
+    mapping: &ExposureMapping,
+    draws: u32,
+) -> (u64, bool) {
+    let plan = level_plan(design, incoming, mapping, draws);
+    (plan.work.unwrap_or(u64::MAX), plan.exact_states.is_some())
+}
+
+/// Admit `levels` computations of `level_work` each plus `extra` work against `limit`.
+///
+/// # Errors
+///
+/// [`StatsError::WorkLimit`] when the total overflows or exceeds `limit`.
+pub fn admit_exposure_level_work(
+    level_work: u64,
+    levels: u64,
+    extra: u64,
+    limit: u64,
+) -> Result<(), StatsError> {
+    match level_work.checked_mul(levels).and_then(|work| work.checked_add(extra)) {
+        Some(required_work) if required_work <= limit => Ok(()),
+        required => Err(StatsError::WorkLimit {
+            message: "exposure probability computation",
+            required_work: required.unwrap_or(u64::MAX),
+            limit_work: limit,
+        }),
+    }
+}
+
 /// Compute exposure probabilities from their exact law, or by Monte Carlo where the exact law
 /// is out of reach.
 ///
@@ -331,20 +412,18 @@ pub fn exposure_probabilities(
             limit_bytes: 0,
         })?;
     let _lease = acquire_workspace(bytes)?;
-    admit_exposure_probability_work(
-        design,
-        incoming,
-        monte_carlo_draws,
-        1,
-        antecedent_core::numerical_admission::exposure_probability_work_limit(),
-    )?;
     validate_design(design, n)?;
     validate_exposure_inputs(n, incoming, mapping)?;
-    let edges = incoming.iter().map(|row| u64::try_from(row.len()).unwrap_or(u64::MAX)).sum();
-    let budget = level_work_budget(design, n, edges, monte_carlo_draws)?;
-    if let Some((largest_law, exact_work)) = exact::exact_law_cost(design, incoming, mapping)?
-        && budget.is_some_and(|budget| exact_work <= budget)
-    {
+    // Admit the computation that will run: the exact law where it is chosen, otherwise the
+    // Monte Carlo draws.
+    let plan = level_plan(design, incoming, mapping, monte_carlo_draws);
+    admit_exposure_level_work(
+        plan.work.unwrap_or(u64::MAX),
+        1,
+        0,
+        antecedent_core::numerical_admission::exposure_probability_work_limit(),
+    )?;
+    if let Some(largest_law) = plan.exact_states {
         // The largest neighbourhood law is held while one unit is computed.
         let _law_lease = acquire_workspace(largest_law.saturating_mul(exact::STATE_BYTES))?;
         if let Some(probabilities) =
@@ -1113,6 +1192,56 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn the_level_quote_is_the_exact_law_cost_where_the_law_is_exact() {
+        // A ring of 800 units, each reading its two neighbours, under Bernoulli assignment.
+        let n = 800;
+        let ring: Vec<Vec<(usize, f64)>> =
+            (0..n).map(|unit| vec![((unit + 1) % n, 1.0), ((unit + n - 1) % n, 1.0)]).collect();
+        let bernoulli = AssignmentDesign::Bernoulli { probabilities: Arc::from([0.5]) };
+        let (work, exact) = exposure_probability_level_work(
+            &bernoulli,
+            &ring,
+            &ExposureMapping::NeighborCount,
+            10_000,
+        );
+        let (_, exact_cost) =
+            exact::exact_law_cost(&bernoulli, &ring, &ExposureMapping::NeighborCount)
+                .unwrap()
+                .unwrap();
+        assert!(exact);
+        assert_eq!(work, exact_cost);
+        // Per unit: six state updates over at most three totals (two bits each), two grouped
+        // edges of two bits each, and the unit's own probability.
+        assert_eq!(work, 17 * n as u64);
+        // Two-unit clusters, half of 400 treated; each unit reads its partner.
+        let pairs: Vec<Vec<(usize, f64)>> = (0..n).map(|unit| vec![(unit ^ 1, 1.0)]).collect();
+        let clusters = AssignmentDesign::ClusterRandomization {
+            clusters: Arc::from((0..n).map(|unit| (unit / 2) as u32).collect::<Vec<_>>()),
+            treated_clusters: n / 4,
+        };
+        let (work, exact) = exposure_probability_level_work(
+            &clusters,
+            &pairs,
+            &ExposureMapping::NeighborFraction,
+            10_000,
+        );
+        let (_, exact_cost) =
+            exact::exact_law_cost(&clusters, &pairs, &ExposureMapping::NeighborFraction)
+                .unwrap()
+                .unwrap();
+        let log_n = u64::from(64 - (n as u64).leading_zeros());
+        assert!(exact);
+        // The exact law plus the one sort of the cluster ids.
+        assert_eq!(work, exact_cost + 3 * n as u64 * log_n);
+        // Both levels of both designs fit the default ceiling many times over.
+        assert!(
+            admit_exposure_level_work(work, 2, 0, EXPOSURE_PROBABILITY_MAX_WORK).is_ok()
+                && admit_exposure_level_work(17 * n as u64, 2, 0, EXPOSURE_PROBABILITY_MAX_WORK)
+                    .is_ok()
+        );
     }
 
     #[test]
