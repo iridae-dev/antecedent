@@ -22,7 +22,11 @@
 //!
 //! `A(V)` is the normalizing constant. The same recursion with `f_v` replaced by its restriction
 //! to the parent sets that contain `i` gives the mass of the DAGs with the edge `i → v`, and
-//! `P(i → v)` is the ratio. Each pass costs `O(3^n n)` and there are `n (n - 1) + 1` of them.
+//! `P(i → v)` is the ratio. `A(V)` is linear in each node's masses, so one reverse sweep of the
+//! recursion gives, for every node, the share of `A(V)` above every rest set, and every
+//! restricted mass is a sum over those shares: one forward and one reverse sweep of `O(3^n n)`
+//! replace the `n (n - 1) + 1` passes. A pair whose signed sweep the rounding bound does not
+//! vouch for is computed by its own pass, so the visit quote still covers every pass.
 //!
 //! # Numerics
 //!
@@ -76,7 +80,9 @@ const fn exact_marginal_work(n: usize) -> u128 {
 /// what stops the recursion.
 pub const EXACT_MARGINAL_MAX_NODES: usize = 15;
 
-/// Bytes of the subset tables (`3n + 3` arrays of `2^n` floats) before they are allocated.
+/// Bytes of the subset tables (`4n + 6` arrays of `2^n` floats) before they are allocated: the
+/// factors, the parent-set masses, the two sweep weights per node, and the best weights, the
+/// scaled masses, the two adjoints, one restricted mass and the scaled table of a fallback pass.
 ///
 /// `None` when `n` is at least the width of a `usize` bit index. That width is the index of a
 /// parent-set bitset, not a work cap.
@@ -85,7 +91,7 @@ fn marginal_table_bytes(n: usize) -> Option<u64> {
         return None;
     }
     let sets = 1u64 << n;
-    let arrays = (3 * n as u64).checked_add(3)?;
+    let arrays = (4 * n as u64).checked_add(6)?;
     sets.checked_mul(8)?.checked_mul(arrays)
 }
 
@@ -248,7 +254,26 @@ fn fold_subsets(values: &mut [f64], n: usize, combine: impl Fn(f64, f64) -> f64)
     }
 }
 
-/// The marginals of the posterior whose factors are `exp(log_factor[v][P])`.
+/// The marginals of the posterior whose factors are `exp(log_factor[v][P])`, from one forward
+/// and one backward pass of the sink recursion.
+///
+/// `A(V)` is linear in the parent-set masses `g_v(·)` of each node `v`, because every term of
+/// the recursion removes `v` exactly once. So `A(V) = Σ_R W_v(R)`, where `W_v(R)` collects the
+/// terms that remove `v` with the rest `R` left below it. The mass of the DAGs with `i → v` is
+/// then `Σ_R W_v(R) · g_v^{(i)}(R) / g_v(R)`, where `g_v^{(i)}` counts only the parent sets
+/// that hold `i`. A reverse sweep of the recursion (the adjoint of `A(V)` with respect to every
+/// `A(S)`) gives every `W_v` in `O(n 3^n)`, once for all pairs, where the passes cost
+/// `O(n 3^n)` per pair.
+///
+/// The sweep sums signed terms. Beside each `W_v(R)` it carries the same sweep over absolute
+/// values, which bounds the rounding of the signed sum. A pair whose bound is not below
+/// `1e-13` of its mass is computed by its own pass, as before, so every marginal keeps the
+/// pass's relative accuracy.
+#[allow(
+    clippy::cast_precision_loss,
+    clippy::too_many_lines,
+    reason = "the node count is at most fifteen; one forward and one reverse sweep share their tables"
+)]
 fn marginals_from_factors(
     n: usize,
     log_factor: &[Vec<f64>],
@@ -256,26 +281,29 @@ fn marginals_from_factors(
 ) -> Result<ExactDagMarginals, DiscoveryError> {
     let sets = 1usize << n;
     // best(S): the largest log weight of a DAG on S, removing one sink at a time.
-    let best_parent: Vec<Vec<f64>> = log_factor
-        .iter()
-        .map(|row| {
-            let mut best = row.clone();
-            fold_subsets(&mut best, n, f64::max);
-            best
-        })
-        .collect();
-    let mut best = vec![f64::NEG_INFINITY; sets];
-    best[0] = 0.0;
-    for set in 1..sets {
-        let mut top = f64::NEG_INFINITY;
-        for (node, parents) in best_parent.iter().enumerate() {
-            if set & (1 << node) != 0 {
-                let rest = set ^ (1 << node);
-                top = top.max(best[rest] + parents[rest]);
+    let best = {
+        let best_parent: Vec<Vec<f64>> = log_factor
+            .iter()
+            .map(|row| {
+                let mut best = row.clone();
+                fold_subsets(&mut best, n, f64::max);
+                best
+            })
+            .collect();
+        let mut best = vec![f64::NEG_INFINITY; sets];
+        best[0] = 0.0;
+        for set in 1..sets {
+            let mut top = f64::NEG_INFINITY;
+            for (node, parents) in best_parent.iter().enumerate() {
+                if set & (1 << node) != 0 {
+                    let rest = set ^ (1 << node);
+                    top = top.max(best[rest] + parents[rest]);
+                }
             }
+            best[set] = top;
         }
-        best[set] = top;
-    }
+        best
+    };
     if !best[sets - 1].is_finite() {
         return Err(DiscoveryError::unsupported(
             "no DAG satisfies the constraints with a finite score",
@@ -291,13 +319,62 @@ fn marginals_from_factors(
         })
         .collect();
 
-    let total = scaled_total(n, &best, &log_mass);
+    let scaled = scaled_table(n, &best, &log_mass);
+    let total = scaled[sets - 1];
     if !(total.is_finite() && total > 0.0) {
         return Err(DiscoveryError::unsupported(
             "the exact DAG recursion produced no positive normalizing constant",
         ));
     }
+    if ctx.cancellation.is_cancelled() {
+        return Err(DiscoveryError::Cancelled);
+    }
+    // The reverse sweep: `adjoint[S] = ∂ scaled(V) / ∂ scaled(S)`, and `weight[v][R]` the terms
+    // of `scaled(V)` that remove `v` above `R`. The `_abs` arrays repeat it on absolute values.
+    let mut adjoint = vec![0.0_f64; sets];
+    let mut adjoint_abs = vec![0.0_f64; sets];
+    adjoint[sets - 1] = 1.0;
+    adjoint_abs[sets - 1] = 1.0;
+    let mut weight = vec![0.0_f64; n * sets];
+    let mut weight_abs = vec![0.0_f64; n * sets];
+    for set in (1..sets).rev() {
+        if !best[set].is_finite() || adjoint_abs[set] == 0.0 {
+            continue;
+        }
+        let mut sinks = set;
+        while sinks != 0 {
+            let rest = set ^ sinks;
+            // Exactly the terms the forward recursion kept.
+            if scaled[rest] != 0.0 {
+                let mut exponent = best[rest] - best[set];
+                let mut members = sinks;
+                while members != 0 {
+                    let node = members.trailing_zeros() as usize;
+                    exponent += log_mass[node][rest];
+                    members &= members - 1;
+                }
+                if exponent.is_finite() {
+                    let factor = exponent.exp();
+                    let signed = if sinks.count_ones() % 2 == 1 { factor } else { -factor };
+                    adjoint[rest] += adjoint[set] * signed;
+                    adjoint_abs[rest] += adjoint_abs[set] * factor;
+                    let term = adjoint[set] * signed * scaled[rest];
+                    let term_abs = adjoint_abs[set] * factor * scaled[rest].abs();
+                    let mut members = sinks;
+                    while members != 0 {
+                        let node = members.trailing_zeros() as usize;
+                        weight[node * sets + rest] += term;
+                        weight_abs[node * sets + rest] += term_abs;
+                        members &= members - 1;
+                    }
+                }
+            }
+            sinks = (sinks - 1) & set;
+        }
+    }
+    let precision = (n as f64 + 1.0) * f64::EPSILON;
     let mut marginals = vec![0.0; n * n];
+    let mut with_source = vec![f64::NEG_INFINITY; sets];
     for target in 0..n {
         for source in 0..n {
             if source == target {
@@ -306,21 +383,39 @@ fn marginals_from_factors(
             if ctx.cancellation.is_cancelled() {
                 return Err(DiscoveryError::Cancelled);
             }
-            // The mass of the DAGs in which `source` is a parent of `target`.
-            let mut with_source: Vec<f64> = (0..sets)
-                .map(|parents| {
-                    if parents & (1 << source) == 0 {
-                        f64::NEG_INFINITY
-                    } else {
-                        log_factor[target][parents]
-                    }
-                })
-                .collect();
+            // log g_target^{(source)}: the parent sets of `target` that hold `source`.
+            for (parents, slot) in with_source.iter_mut().enumerate() {
+                *slot = if parents & (1 << source) == 0 {
+                    f64::NEG_INFINITY
+                } else {
+                    log_factor[target][parents]
+                };
+            }
             fold_subsets(&mut with_source, n, log_add);
-            let unrestricted = std::mem::replace(&mut log_mass[target], with_source);
-            let mass = scaled_total(n, &best, &log_mass);
-            log_mass[target] = unrestricted;
-            marginals[source * n + target] = (mass / total).clamp(0.0, 1.0);
+            let (mut mass, mut bound) = (0.0, 0.0);
+            for rest in 0..sets {
+                let at = target * sets + rest;
+                if rest & (1 << source) == 0
+                    || weight_abs[at] == 0.0
+                    || !log_mass[target][rest].is_finite()
+                {
+                    continue;
+                }
+                let share = (with_source[rest] - log_mass[target][rest]).exp();
+                mass += weight[at] * share;
+                bound += weight_abs[at] * share;
+            }
+            marginals[source * n + target] = if bound == 0.0 {
+                0.0
+            } else if mass > 0.0 && precision * bound <= 1e-13 * mass {
+                (mass / total).clamp(0.0, 1.0)
+            } else {
+                // The signed sweep cannot vouch for this pair: run its own pass.
+                let unrestricted = std::mem::replace(&mut log_mass[target], with_source.clone());
+                let restricted = scaled_total(n, &best, &log_mass);
+                log_mass[target] = unrestricted;
+                (restricted / total).clamp(0.0, 1.0)
+            };
         }
     }
     Ok(ExactDagMarginals {
@@ -421,6 +516,11 @@ fn marginals_from_factors_by_passes(
 /// `A(V) / exp(best(V))` for the parent-set masses `log_mass`, by the sink recursion, with every
 /// term scaled by the best weight of the node set it belongs to.
 fn scaled_total(n: usize, best: &[f64], log_mass: &[Vec<f64>]) -> f64 {
+    scaled_table(n, best, log_mass)[(1usize << n) - 1]
+}
+
+/// `A(S) / exp(best(S))` of every node set `S`, by the sink recursion.
+fn scaled_table(n: usize, best: &[f64], log_mass: &[Vec<f64>]) -> Vec<f64> {
     let sets = 1usize << n;
     let mut scaled = vec![0.0_f64; sets];
     scaled[0] = 1.0;
@@ -453,7 +553,7 @@ fn scaled_total(n: usize, best: &[f64], log_mass: &[Vec<f64>]) -> f64 {
         }
         scaled[set] = sum;
     }
-    scaled[sets - 1]
+    scaled
 }
 
 #[cfg(test)]
