@@ -45,7 +45,9 @@ use crate::analysis::identification_cache::{
     build_temporal_admg_posterior_identification_cache,
 };
 use crate::analysis::proof_support::graph_posterior_withheld_diagnostic;
-use crate::analysis::temporal_admg_contrast::{used_variables, window_table_over};
+use crate::analysis::temporal_admg_contrast::{
+    WindowConditioning, WindowPlugIn, used_variables, window_plug_in, window_table_over,
+};
 
 /// Stable code of the disclosure every lagged temporal-ADMG posterior result carries.
 const WINDOW_DISCLOSURE: &str = "estimate.graph_posterior.temporal_admg_window";
@@ -66,7 +68,22 @@ struct AtomWindowInner {
     roles: Vec<VariableId>,
     used: Vec<VariableId>,
     treated: Vec<VariableId>,
+    /// The functional a contrast atom's plug-in evaluates (ADR 0035); `None` reads the proof's
+    /// own estimand.
+    plug_in: Option<WindowPlugIn>,
     _lease: Arc<antecedent_core::execution::AdmissionLease>,
+}
+
+impl AtomWindowInner {
+    /// The identification and estimand the plug-in of `proof` evaluates on this window.
+    fn plug_in<'a>(
+        &'a self,
+        proof: &'a CachedGraphPosteriorAtomIdentification,
+    ) -> (&'a IdentificationResult, &'a IdentifiedEstimand) {
+        self.plug_in.as_ref().map_or((&proof.identification, &proof.estimand), |plug_in| {
+            (&plug_in.identification, &plug_in.estimand)
+        })
+    }
 }
 impl std::ops::Deref for AtomWindow {
     type Target = AtomWindowInner;
@@ -573,15 +590,15 @@ impl super::Study {
                 continue;
             }
             let table = input.tables.get(window.periods)?;
-            let Some(original) =
-                plug_in_value(table, &proof.estimand, &proof.identification, &window.roles, ctx)
+            let (identification, estimand) = window.plug_in(proof);
+            let Some(original) = plug_in_value(table, estimand, identification, &window.roles, ctx)
             else {
                 continue;
             };
             let reports = antecedent_validate::functional::refute_window_contrast(
                 table,
-                &proof.identification,
-                &proof.estimand,
+                identification,
+                estimand,
                 &window.roles,
                 &window.treated,
                 window.periods,
@@ -617,11 +634,12 @@ impl super::Study {
                 ..FunctionalEffect::new()
             }
             .with_row_resampling(resampling, design);
+            let (identification, estimand) = window.plug_in(proof);
             let prepared = fitter
                 .prepare(
                     table,
-                    &proof.estimand,
-                    &proof.identification.arena,
+                    estimand,
+                    &identification.arena,
                     proof.identification.required_assumptions.clone(),
                     &window.roles,
                 )
@@ -797,7 +815,24 @@ impl super::Study {
         if self.settings.inference.is_bayesian() && mixed.posterior.is_none() {
             diagnostics.push(graph_posterior_withheld_diagnostic());
         }
-        diagnostics.push(window_disclosure(atoms, &lengths, unidentified_mass));
+        let disclosure = window_disclosure(atoms, &lengths, unidentified_mass);
+        // A contrast mixture discloses how its atoms' factors were conditioned: on their window
+        // parents when every atom's graph licenses it, else the first atom's refusal.
+        let conditioning = windows.iter().filter_map(|window| window.plug_in.as_ref()).fold(
+            None,
+            |found: Option<WindowConditioning>, plug_in| match found {
+                Some(WindowConditioning::History(reason)) => {
+                    Some(WindowConditioning::History(reason))
+                }
+                _ => Some(plug_in.conditioning.clone()),
+            },
+        );
+        diagnostics.push(match conditioning {
+            Some(conditioning) => {
+                super::temporal_admg_path::with_window_conditioning(disclosure, &conditioning)
+            }
+            None => disclosure,
+        });
         diagnostics.push(structural_aggregation_diagnostic(mixed));
         diagnostics.push(overlap_diagnostic(mixed.estimate.provenance.overlap));
         diagnostics
@@ -952,6 +987,13 @@ impl super::Study {
                     message: "posterior window count overflow".into(),
                 })?;
             let lease = Arc::new(admit_atom_window(count, &mut budget, ctx)?);
+            let unrolled = template.unroll_window_over_within(
+                plan.periods,
+                variable_count,
+                &mut budget,
+                ctx,
+            )?;
+            let plug_in = window_plug_in(&unrolled, &atom.identification, &atom.estimand);
             windows.push(AtomWindow(Arc::new(AtomWindowInner {
                 periods: plan.periods,
                 roles: contrast_roles(&plan, query, variable_count),
@@ -961,6 +1003,7 @@ impl super::Study {
                     .iter()
                     .map(|&period| coordinate(query.treatment, period, variable_count))
                     .collect(),
+                plug_in: Some(plug_in),
                 _lease: lease,
             })));
         }
@@ -1319,6 +1362,7 @@ fn atom_components(
             roles,
             used,
             treated: Vec::new(),
+            plug_in: None,
             _lease: lease,
         })),
         components,

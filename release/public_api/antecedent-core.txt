@@ -12,6 +12,7 @@
 #[doc(hidden)] pub fn <antecedent_core::execution_attempt::ObservationToken>::fn is_empty(&self) -> bool
 #[doc(hidden)] pub fn <antecedent_core::execution_attempt::OperationGuard>::fn begin(operation: antecedent_core::execution_attempt::Operation) -> Self
 #[doc(hidden)] pub fn <antecedent_core::execution_attempt::OperationGuard>::fn complete(self)
+#[doc(hidden)] pub fn antecedent_core::execution_attempt::record_operations(operation: antecedent_core::execution_attempt::Operation, completed: u64, failed: u64)
 #[doc(hidden)] pub fn antecedent_core::execution_attempt::record_physical(event: antecedent_core::execution_attempt::PhysicalEvent, amount: u64)
 #[doc(hidden)] pub fn antecedent_core::execution_attempt::run_operation<T, E>(operation: antecedent_core::execution_attempt::Operation, execute: impl core::ops::function::FnOnce() -> core::result::Result<T, E>) -> core::result::Result<T, E>
 #[doc(hidden)] pub fn antecedent_core::numerical_admission::acquire(bytes: u64) -> core::option::Option<core::result::Result<antecedent_core::execution::AdmissionLease, antecedent_core::execution::AdmissionError>>
