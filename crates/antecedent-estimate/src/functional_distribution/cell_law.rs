@@ -79,17 +79,45 @@ impl CellTable {
         let slot_of: HashMap<u32, usize> =
             slot_codes.iter().enumerate().map(|(slot, &code)| (code, slot)).collect();
         let slots = if split_at.is_some() { slot_codes.len() } else { 1 };
-        let mut rest_index: HashMap<Vec<u32>, usize> = HashMap::new();
+        // Each distinct tuple of the other columns is keyed by its mixed-radix code (first column
+        // most significant) while the product of the level counts fits a u64, and by a reused
+        // buffer of codes beyond it; no row allocates a key.
+        let radices: Vec<u64> =
+            others.iter().map(|&j| cols[j].levels.len().max(1) as u64).collect();
+        let packable =
+            radices.iter().try_fold(1_u64, |product, &r| product.checked_mul(r)).is_some();
+        let mut packed_index: HashMap<u64, usize> = HashMap::new();
+        let mut wide_index: HashMap<Vec<u32>, usize> = HashMap::new();
+        let mut buffer: Vec<u32> = Vec::with_capacity(others.len());
         let mut rest_rows: Vec<Vec<u32>> = Vec::new();
         let mut counts: Vec<u64> = Vec::new();
         let mut row_cells: Vec<usize> = Vec::with_capacity(if with_rows { n } else { 0 });
         for row in 0..n {
-            let key: Vec<u32> = others.iter().map(|&j| cols[j].codes[row]).collect();
-            let rest = *rest_index.entry(key).or_insert_with_key(|key| {
-                rest_rows.push(key.clone());
+            let mut packed = 0_u64;
+            let found = if packable {
+                packed = others
+                    .iter()
+                    .zip(&radices)
+                    .fold(0_u64, |key, (&j, &r)| key * r + u64::from(cols[j].codes[row]));
+                packed_index.get(&packed).copied()
+            } else {
+                buffer.clear();
+                buffer.extend(others.iter().map(|&j| cols[j].codes[row]));
+                wide_index.get(buffer.as_slice()).copied()
+            };
+            let rest = if let Some(rest) = found {
+                rest
+            } else {
+                let rest = rest_rows.len();
+                rest_rows.push(others.iter().map(|&j| cols[j].codes[row]).collect());
                 counts.extend(std::iter::repeat_n(0, slots));
-                rest_rows.len() - 1
-            });
+                if packable {
+                    packed_index.insert(packed, rest);
+                } else {
+                    wide_index.insert(buffer.clone(), rest);
+                }
+                rest
+            };
             let slot = split_at.map_or(0, |s| slot_of[&cols[s].codes[row]]);
             counts[rest * slots + slot] += 1;
             if with_rows {
