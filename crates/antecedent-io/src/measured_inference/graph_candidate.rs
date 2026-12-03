@@ -1009,16 +1009,26 @@ fn kernel_transport_weights(
     }) {
         return Err(execution_refused("completed treatment must be binary"));
     }
+    // The arm sizes are fixed by the treatment: counted once, not at every target row.
+    let arm_counts = treatment.map(|treatment| {
+        [0.0, 1.0].map(|arm| treatment.iter().filter(|&&value| value == arm).count())
+    });
+    // One evaluation of every source-target pair serves the overlap checks and the numerators
+    // of the density ratio below; each numerator sums its target rows in ascending order.
+    let mut numerators = vec![0.0_f64; source_rows];
+    let mut row_kernel = vec![0.0_f64; source_rows];
     for target_row in 0..target_rows {
-        if let Some(treatment) = treatment {
-            for arm in [0.0, 1.0] {
-                let count = treatment.iter().filter(|&&value| value == arm).count();
+        for (source_row, slot) in row_kernel.iter_mut().enumerate() {
+            *slot = kernel(source_row, target_row, true);
+        }
+        if let (Some(treatment), Some(counts)) = (treatment, arm_counts) {
+            for (arm, count) in [0.0, 1.0].into_iter().zip(counts) {
                 if count == 0 {
                     return Err(execution_refused("source treatment arm is absent"));
                 }
                 let support = (0..source_rows)
                     .filter(|&row| treatment[row] == arm)
-                    .map(|row| kernel(row, target_row, true))
+                    .map(|row| row_kernel[row])
                     .sum::<f64>()
                     / count as f64;
                 if !support.is_finite() || support <= 0.0 || support < target.min_kernel_overlap {
@@ -1028,13 +1038,16 @@ fn kernel_transport_weights(
                 }
             }
         }
-        let support =
-            (0..source_rows).map(|source_row| kernel(source_row, target_row, true)).sum::<f64>()
-                / source_rows as f64;
+        let support = row_kernel.iter().sum::<f64>() / source_rows as f64;
         if !support.is_finite() || support < target.min_kernel_overlap {
             return Err(execution_refused(
                 "target covariate row lacks declared kernel overlap in the completed source",
             ));
+        }
+        let target_mass =
+            target_weights.map_or(1.0, |weights| weights.get(target_row).copied().unwrap_or(1.0));
+        for (numerator, &value) in numerators.iter_mut().zip(&row_kernel) {
+            *numerator += value * target_mass;
         }
     }
     let target_total = target_weights.map_or(target_rows as f64, |weights| weights.iter().sum());
@@ -1047,13 +1060,7 @@ fn kernel_transport_weights(
     }
     let mut weights = Vec::with_capacity(source_rows);
     for source_row in 0..source_rows {
-        let numerator = (0..target_rows)
-            .map(|target_row| {
-                kernel(source_row, target_row, true)
-                    * target_weights.map_or(1.0, |weights| weights[target_row])
-            })
-            .sum::<f64>()
-            / target_total;
+        let numerator = numerators[source_row] / target_total;
         let denominator =
             (0..source_rows).map(|other| kernel(source_row, other, false)).sum::<f64>()
                 / source_rows as f64;
@@ -1902,6 +1909,10 @@ fn execute(
                 } else {
                     None
                 };
+                // The design's covariate means and the weighted target centers are constant for
+                // the graph: formed on the first draw that needs them, then reused.
+                let mut predictive_centers: Option<Vec<f64>> = None;
+                let mut design_means: Option<Vec<f64>> = None;
                 for draw in 0..fit.draws.n_draws {
                     if logit_predictive || gaussian_predictive.is_some() {
                         // One observed target-frame covariate row is shared by
@@ -1910,12 +1921,31 @@ fn execute(
                         let weights = target_weights
                             .as_ref()
                             .ok_or_else(|| invalid("predictive target weights missing"))?;
-                        let mass = weights.iter().sum::<f64>();
-                        if weights.len() != design.nrows || !mass.is_finite() || mass <= 0.0 {
-                            return Err(invalid(
-                                "predictive target weights differ from design rows",
-                            ));
+                        if predictive_centers.is_none() {
+                            let mass = weights.iter().sum::<f64>();
+                            if weights.len() != design.nrows || !mass.is_finite() || mass <= 0.0 {
+                                return Err(invalid(
+                                    "predictive target weights differ from design rows",
+                                ));
+                            }
+                            let centers = (0..prepared.adjustment_set.len())
+                                .map(|offset| {
+                                    let col = 2 + offset;
+                                    let values = &design.matrix
+                                        [col * design.nrows..(col + 1) * design.nrows];
+                                    values
+                                        .iter()
+                                        .zip(weights)
+                                        .map(|(value, weight)| value * weight)
+                                        .sum::<f64>()
+                                        / mass
+                                })
+                                .collect();
+                            predictive_centers = Some(centers);
                         }
+                        let centers = predictive_centers
+                            .as_ref()
+                            .ok_or_else(|| invalid("predictive target centers missing"))?;
                         let Some(TransportTarget::Binary(frame)) = target else {
                             return Err(invalid("predictive worlds need a complete target frame"));
                         };
@@ -1926,14 +1956,7 @@ fn execute(
                         let mut interaction = 0.0;
                         for (offset, variable) in prepared.adjustment_set.iter().enumerate() {
                             let col = 2 + offset;
-                            let values =
-                                &design.matrix[col * design.nrows..(col + 1) * design.nrows];
-                            let center = values
-                                .iter()
-                                .zip(weights)
-                                .map(|(value, weight)| value * weight)
-                                .sum::<f64>()
-                                / mass;
+                            let center = centers[offset];
                             let value = frame
                                 .columns
                                 .iter()
@@ -2009,41 +2032,55 @@ fn execute(
                         }
                         continue;
                     }
-                    let mut mean = 0.0;
-                    for col in 0..design.ncols {
-                        let values = &design.matrix[col * design.nrows..(col + 1) * design.nrows];
-                        let value = if col == t {
-                            0.0
-                        } else if let Some(weights) = &target_weights {
-                            let names = prepared
-                                .coef_names
-                                .as_ref()
-                                .ok_or_else(|| invalid("target worlds lack coefficient names"))?;
-                            // Weighted g-computation appends treatment interactions centered at
-                            // these very target weights. Their target mean is zero in both worlds.
-                            let name = names.get(col).ok_or_else(|| {
-                                invalid("target world coefficient name is missing")
-                            })?;
-                            if col >= 2 + prepared.adjustment_set.len() {
-                                if !name.starts_with("treatment_x_centered_") {
-                                    return Err(invalid(
-                                        "paired target interaction column is not centered",
-                                    ));
-                                }
+                    if design_means.is_none() {
+                        let mut means = Vec::with_capacity(design.ncols);
+                        for col in 0..design.ncols {
+                            let values =
+                                &design.matrix[col * design.nrows..(col + 1) * design.nrows];
+                            let value = if col == t {
                                 0.0
-                            } else {
-                                let mass = weights.iter().sum::<f64>();
-                                if weights.len() != design.nrows || !mass.is_finite() || mass <= 0.0
-                                {
-                                    return Err(invalid(
-                                        "paired target weights differ from design rows",
-                                    ));
+                            } else if let Some(weights) = &target_weights {
+                                let names = prepared.coef_names.as_ref().ok_or_else(|| {
+                                    invalid("target worlds lack coefficient names")
+                                })?;
+                                // Weighted g-computation appends treatment interactions centered
+                                // at these very target weights. Their target mean is zero in both
+                                // worlds.
+                                let name = names.get(col).ok_or_else(|| {
+                                    invalid("target world coefficient name is missing")
+                                })?;
+                                if col >= 2 + prepared.adjustment_set.len() {
+                                    if !name.starts_with("treatment_x_centered_") {
+                                        return Err(invalid(
+                                            "paired target interaction column is not centered",
+                                        ));
+                                    }
+                                    0.0
+                                } else {
+                                    let mass = weights.iter().sum::<f64>();
+                                    if weights.len() != design.nrows
+                                        || !mass.is_finite()
+                                        || mass <= 0.0
+                                    {
+                                        return Err(invalid(
+                                            "paired target weights differ from design rows",
+                                        ));
+                                    }
+                                    values.iter().zip(weights).map(|(x, w)| x * w).sum::<f64>()
+                                        / mass
                                 }
-                                values.iter().zip(weights).map(|(x, w)| x * w).sum::<f64>() / mass
-                            }
-                        } else {
-                            values.iter().sum::<f64>() / design.nrows as f64
-                        };
+                            } else {
+                                values.iter().sum::<f64>() / design.nrows as f64
+                            };
+                            means.push(value);
+                        }
+                        design_means = Some(means);
+                    }
+                    let design_means = design_means
+                        .as_ref()
+                        .ok_or_else(|| invalid("paired design means missing"))?;
+                    let mut mean = 0.0;
+                    for (col, value) in design_means.iter().enumerate() {
                         mean += value * columns[col][draw];
                     }
                     let control = mean + prepared.control * columns[t][draw];
