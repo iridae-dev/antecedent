@@ -332,6 +332,92 @@ fn marginals_from_factors(
     })
 }
 
+/// The marginals by one sink-recursion pass per ordered pair: the method the one-pass
+/// computation replaced, kept as its test-only oracle.
+#[cfg(test)]
+fn marginals_from_factors_by_passes(
+    n: usize,
+    log_factor: &[Vec<f64>],
+    ctx: &ExecutionContext,
+) -> Result<ExactDagMarginals, DiscoveryError> {
+    let sets = 1usize << n;
+    // best(S): the largest log weight of a DAG on S, removing one sink at a time.
+    let best_parent: Vec<Vec<f64>> = log_factor
+        .iter()
+        .map(|row| {
+            let mut best = row.clone();
+            fold_subsets(&mut best, n, f64::max);
+            best
+        })
+        .collect();
+    let mut best = vec![f64::NEG_INFINITY; sets];
+    best[0] = 0.0;
+    for set in 1..sets {
+        let mut top = f64::NEG_INFINITY;
+        for (node, parents) in best_parent.iter().enumerate() {
+            if set & (1 << node) != 0 {
+                let rest = set ^ (1 << node);
+                top = top.max(best[rest] + parents[rest]);
+            }
+        }
+        best[set] = top;
+    }
+    if !best[sets - 1].is_finite() {
+        return Err(DiscoveryError::unsupported(
+            "no DAG satisfies the constraints with a finite score",
+        ));
+    }
+    // log g_v(U) = log Σ_{P ⊆ U} f_v(P).
+    let mut log_mass: Vec<Vec<f64>> = log_factor
+        .iter()
+        .map(|row| {
+            let mut mass = row.clone();
+            fold_subsets(&mut mass, n, log_add);
+            mass
+        })
+        .collect();
+
+    let total = scaled_total(n, &best, &log_mass);
+    if !(total.is_finite() && total > 0.0) {
+        return Err(DiscoveryError::unsupported(
+            "the exact DAG recursion produced no positive normalizing constant",
+        ));
+    }
+    let mut marginals = vec![0.0; n * n];
+    for target in 0..n {
+        for source in 0..n {
+            if source == target {
+                continue;
+            }
+            if ctx.cancellation.is_cancelled() {
+                return Err(DiscoveryError::Cancelled);
+            }
+            // The mass of the DAGs in which `source` is a parent of `target`.
+            let mut with_source: Vec<f64> = (0..sets)
+                .map(|parents| {
+                    if parents & (1 << source) == 0 {
+                        f64::NEG_INFINITY
+                    } else {
+                        log_factor[target][parents]
+                    }
+                })
+                .collect();
+            fold_subsets(&mut with_source, n, log_add);
+            let unrestricted = std::mem::replace(&mut log_mass[target], with_source);
+            let mass = scaled_total(n, &best, &log_mass);
+            log_mass[target] = unrestricted;
+            marginals[source * n + target] = (mass / total).clamp(0.0, 1.0);
+        }
+    }
+    Ok(ExactDagMarginals {
+        n_vars: n,
+        edge_marginals: Arc::from(marginals),
+        log_evidence: total.ln() + best[sets - 1],
+        variables: None,
+        conditional_on_screen: None,
+    })
+}
+
 /// `A(V) / exp(best(V))` for the parent-set masses `log_mass`, by the sink recursion, with every
 /// term scaled by the best weight of the node set it belongs to.
 fn scaled_total(n: usize, best: &[f64], log_mass: &[Vec<f64>]) -> f64 {
@@ -427,6 +513,111 @@ mod tests {
         assert!((cell(2, 1) - r * r / z).abs() < 1e-9);
         assert!(cell(0, 2).abs() < 1e-9 && cell(2, 0).abs() < 1e-9);
         assert!((result.log_evidence - (-1000.0 + z.ln())).abs() < 1e-9);
+    }
+
+    /// Log factors of `n` nodes from `draw`, `NEG` on parent sets that hold the node itself.
+    fn factors_from(n: usize, mut draw: impl FnMut(usize, usize) -> f64) -> Vec<Vec<f64>> {
+        (0..n)
+            .map(|node| {
+                (0..1usize << n)
+                    .map(
+                        |parents| {
+                            if parents & (1 << node) != 0 { NEG } else { draw(node, parents) }
+                        },
+                    )
+                    .collect()
+            })
+            .collect()
+    }
+
+    /// Every edge marginal agrees with the one-pass-per-pair oracle to `1e-12` relative (an
+    /// exact zero stays zero), and the evidence agrees bit for bit.
+    fn assert_matches_the_oracle(n: usize, factors: &[Vec<f64>], case: &str) -> Vec<f64> {
+        let ctx = ExecutionContext::for_tests(0);
+        let new = marginals_from_factors(n, factors, &ctx).unwrap();
+        let old = marginals_from_factors_by_passes(n, factors, &ctx).unwrap();
+        assert_eq!(new.log_evidence.to_bits(), old.log_evidence.to_bits(), "{case}");
+        for (cell, (&got, &want)) in
+            new.edge_marginals.iter().zip(old.edge_marginals.iter()).enumerate()
+        {
+            assert!(
+                (got - want).abs() <= 1e-12 * want.abs(),
+                "{case}, n = {n}, cell {cell}: {got:e} against {want:e}"
+            );
+        }
+        old.edge_marginals.to_vec()
+    }
+
+    #[test]
+    fn the_marginals_match_the_per_pair_passes_on_uniform_posteriors() {
+        for n in 2..=8 {
+            let factors = factors_from(n, |_, _| 0.0);
+            let marginals = assert_matches_the_oracle(n, &factors, "uniform");
+            // Uniform over labelled DAGs: every ordered pair has the same marginal.
+            assert!(marginals.iter().enumerate().all(|(cell, &m)| {
+                cell % (n + 1) == 0 || (m - marginals[1]).abs() <= 1e-12 * marginals[1]
+            }));
+        }
+    }
+
+    #[test]
+    fn the_marginals_match_the_per_pair_passes_on_concentrated_posteriors() {
+        // One DAG, the chain 0 -> 1 -> ... -> n-1 (node v has the single parent v - 1). Its
+        // parent sets are 60 nats above every other choice, so it holds far more than 0.999 of
+        // the mass.
+        for n in 2..=8 {
+            let factors = factors_from(n, |node, parents| {
+                if (node > 0 && parents == 1 << (node - 1)) || (node == 0 && parents == 0) {
+                    60.0
+                } else {
+                    0.0
+                }
+            });
+            let marginals = assert_matches_the_oracle(n, &factors, "concentrated");
+            for node in 1..n {
+                assert!(marginals[(node - 1) * n + node] > 0.999, "the chain holds the mass");
+            }
+        }
+    }
+
+    #[test]
+    fn the_marginals_match_the_per_pair_passes_on_random_and_near_degenerate_factors() {
+        use antecedent_core::CausalRng;
+        let mut rng = CausalRng::from_seed(17);
+        for n in [3, 4, 5, 6, 8] {
+            for spread in [1.0, 5.0, 40.0] {
+                let factors = factors_from(n, |_, _| spread * (2.0 * rng.next_f64() - 1.0));
+                assert_matches_the_oracle(n, &factors, &format!("random spread {spread}"));
+            }
+            // Near degenerate: scores in the thousands of nats, two parent sets of every node
+            // within 1e-9 nats of each other at the top, and a third of the non-empty parent
+            // sets forbidden.
+            let factors = factors_from(n, |node, parents| {
+                let u = rng.next_f64();
+                if parents != 0 && u < 1.0 / 3.0 {
+                    NEG
+                } else if parents == 0 {
+                    2000.0
+                } else if parents.count_ones() == 1
+                    && parents.trailing_zeros() as usize == (node + 1) % n
+                {
+                    2000.0 - 1e-9
+                } else {
+                    -3000.0 * u
+                }
+            });
+            assert_matches_the_oracle(n, &factors, "near degenerate");
+            // Every edge forbidden into one node: its column is exactly zero.
+            let factors =
+                factors_from(
+                    n,
+                    |node, parents| {
+                        if node == 0 && parents != 0 { NEG } else { 1.5 * rng.next_f64() }
+                    },
+                );
+            let marginals = assert_matches_the_oracle(n, &factors, "forbidden column");
+            assert!((1..n).all(|from| marginals[from * n] == 0.0));
+        }
     }
 
     #[test]
