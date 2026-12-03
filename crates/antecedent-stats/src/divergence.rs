@@ -329,7 +329,9 @@ const MMD_GRAM_CACHE_MAX_POOLED: usize = 4096;
 ///
 /// The pooled RBF Gram matrix is computed once and each permutation only re-partitions
 /// indices, so the cost is one `O(N²)` kernel evaluation plus `O(n_permutations · N²)`
-/// additions (kernel values are recomputed per permutation above 4096 pooled rows).
+/// additions. Above 4096 pooled rows the Gram matrix is never held whole: batches of
+/// permutations share each tile of kernel values, so the exponentials are evaluated once per
+/// batch rather than once per permutation, within the same memory bound.
 ///
 /// # Errors
 ///
@@ -363,32 +365,126 @@ pub fn kernel_two_sample_with_permutations(
     pooled.extend_from_slice(b);
     let na = a.len();
     let n = pooled.len();
-    let gram = (n <= MMD_GRAM_CACHE_MAX_POOLED).then(|| pooled_rbf_gram(&pooled, bandwidth));
+    if n > MMD_GRAM_CACHE_MAX_POOLED {
+        let capacity = MMD_GRAM_CACHE_MAX_POOLED * MMD_GRAM_CACHE_MAX_POOLED / (2 * n);
+        let (observed, ge) =
+            tiled_permutation_test(&pooled, na, bandwidth, rng_seed, n_perm, capacity);
+        return Ok(PermutationTestResult::new(observed, ge, n_perm));
+    }
+    let gram = pooled_rbf_gram(&pooled, bandwidth);
     // Observed and null statistics take the same route so their fp rounding agrees.
     let mut order: Vec<usize> = (0..n).collect();
-    let mut labels = vec![0.0; if gram.is_some() { n } else { 0 }];
-    let mut mmd2 = |order: &[usize], values: &[f64]| match &gram {
-        Some(k) => {
-            partition_labels(&order[..na], &order[na..], &mut labels);
-            mmd2_from_labels(k, n, &labels)
-        }
-        None => biased_mmd2(&values[..na], &values[na..], bandwidth),
+    let mut labels = vec![0.0; n];
+    let mut mmd2 = |order: &[usize]| {
+        partition_labels(&order[..na], &order[na..], &mut labels);
+        mmd2_from_labels(&gram, n, &labels)
     };
-    let observed = mmd2(&order, &pooled);
+    let observed = mmd2(&order);
     let mut rng = CausalRng::from_seed(rng_seed);
     let mut ge = 0usize;
     for _ in 0..n_perm {
-        if gram.is_some() {
-            fisher_yates_shuffle_index(&mut order, &mut rng);
-        } else {
-            fisher_yates_shuffle(&mut pooled, &mut rng);
-        }
-        let null_stat = mmd2(&order, &pooled);
+        fisher_yates_shuffle_index(&mut order, &mut rng);
+        let null_stat = mmd2(&order);
         if null_stat >= observed - MMD_TIE_TOLERANCE {
             ge += 1;
         }
     }
     Ok(PermutationTestResult::new(observed, ge, n_perm))
+}
+
+/// Side of the kernel tile the batched statistic evaluates at a time.
+const MMD_TILE: usize = 128;
+
+/// Observed MMD² and the exceedance count of `n_perm` label permutations for a pooled sample too
+/// large to hold its Gram matrix.
+///
+/// The permutations are drawn in the order the cached route draws them (one cumulative index
+/// shuffle per permutation), then evaluated in batches sized so the batch's label and
+/// accumulator vectors stay within the `MMD_GRAM_CACHE_MAX_POOLED²` doubles the cached route
+/// would hold. Within a batch each `MMD_TILE`-square tile of kernel values is computed once
+/// and applied to every permutation of the batch, so the cost is `O(N² · batches)`
+/// exponentials plus `O(n_perm · N²)` additions rather than `O(n_perm · N²)` exponentials.
+fn tiled_permutation_test(
+    pooled: &[f64],
+    na: usize,
+    bandwidth: f64,
+    rng_seed: u64,
+    n_perm: usize,
+    capacity: usize,
+) -> (f64, usize) {
+    let n = pooled.len();
+    let capacity = capacity.max(1);
+    let total = n_perm + 1;
+    let batch_len = capacity.min(total);
+    let mut labels = vec![0.0; batch_len * n];
+    let mut stats = vec![0.0; batch_len];
+    let mut order: Vec<usize> = (0..n).collect();
+    let mut rng = CausalRng::from_seed(rng_seed);
+    let mut observed = 0.0;
+    let mut ge = 0usize;
+    let mut done = 0usize;
+    while done < total {
+        let batch = batch_len.min(total - done);
+        for k in 0..batch {
+            // The first statistic of the first batch is the observed (identity) partition.
+            if done + k > 0 {
+                fisher_yates_shuffle_index(&mut order, &mut rng);
+            }
+            partition_labels(&order[..na], &order[na..], &mut labels[k * n..(k + 1) * n]);
+        }
+        batched_mmd2(pooled, bandwidth, &labels[..batch * n], &mut stats[..batch]);
+        for (k, &stat) in stats[..batch].iter().enumerate() {
+            if done + k == 0 {
+                observed = stat;
+            } else if stat >= observed - MMD_TIE_TOLERANCE {
+                ge += 1;
+            }
+        }
+        done += batch;
+    }
+    (observed, ge)
+}
+
+/// Biased MMD² `sᵀ K s` of every label vector in `labels` (row `k` is permutation `k`'s signed
+/// labels), with the RBF kernel evaluated tile by tile and each upper-triangle tile shared by
+/// all permutations and by its transpose.
+fn batched_mmd2(pooled: &[f64], bandwidth: f64, labels: &[f64], out: &mut [f64]) {
+    let n = pooled.len();
+    let batch = out.len();
+    let mut acc = vec![0.0; batch * n];
+    let mut tile = vec![0.0; MMD_TILE * MMD_TILE];
+    for i0 in (0..n).step_by(MMD_TILE) {
+        let i1 = (i0 + MMD_TILE).min(n);
+        for j0 in (i0..n).step_by(MMD_TILE) {
+            let j1 = (j0 + MMD_TILE).min(n);
+            let width = j1 - j0;
+            for i in i0..i1 {
+                for j in j0..j1 {
+                    tile[(i - i0) * width + (j - j0)] =
+                        if i == j { 1.0 } else { rbf(pooled[i], pooled[j], bandwidth) };
+                }
+            }
+            for k in 0..batch {
+                let s = &labels[k * n..(k + 1) * n];
+                let a = &mut acc[k * n..(k + 1) * n];
+                for i in i0..i1 {
+                    let row = &tile[(i - i0) * width..(i - i0 + 1) * width];
+                    a[i] += row.iter().zip(&s[j0..j1]).map(|(kij, sj)| kij * sj).sum::<f64>();
+                    if j0 != i0 {
+                        let si = s[i];
+                        for (slot, kij) in a[j0..j1].iter_mut().zip(row) {
+                            *slot += kij * si;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    for (k, slot) in out.iter_mut().enumerate() {
+        let s = &labels[k * n..(k + 1) * n];
+        let a = &acc[k * n..(k + 1) * n];
+        *slot = s.iter().zip(a).map(|(si, ai)| si * ai).sum();
+    }
 }
 
 /// A permutation that reproduces the observed partition sums the same kernel values in a
@@ -543,6 +639,7 @@ fn rbf_bandwidth_median_heuristic(a: &[f64], b: &[f64], rng: &mut CausalRng) -> 
     if median > 0.0 { median } else { diffs.into_iter().find(|d| *d > 0.0).unwrap_or(1.0) }
 }
 
+#[cfg(test)]
 fn biased_mmd2(a: &[f64], b: &[f64], bandwidth: f64) -> f64 {
     let na = a.len() as f64;
     let nb = b.len() as f64;
@@ -864,6 +961,35 @@ mod tests {
         }
         let r = change_point_scan_with_permutations(&series, 3, 999).unwrap();
         assert!((r.p_value - 0.001).abs() < 1e-15 && (r.p_floor - 0.001).abs() < 1e-15);
+    }
+
+    #[test]
+    fn tiled_permutation_test_matches_the_cached_gram_route() {
+        let a = lcg_noise(170, 3);
+        let b: Vec<f64> = lcg_noise(131, 4).into_iter().map(|x| x * 1.3 + 0.2).collect();
+        let pooled: Vec<f64> = a.iter().chain(&b).copied().collect();
+        let (na, n, bandwidth, seed, n_perm) = (a.len(), pooled.len(), 0.4, 11_u64, 150);
+        let gram = pooled_rbf_gram(&pooled, bandwidth);
+        let mut order: Vec<usize> = (0..n).collect();
+        let observed = mmd2_from_gram(&gram, n, &order[..na], &order[na..]);
+        let mut rng = CausalRng::from_seed(seed);
+        let mut ge = 0usize;
+        for _ in 0..n_perm {
+            fisher_yates_shuffle_index(&mut order, &mut rng);
+            let stat = mmd2_from_gram(&gram, n, &order[..na], &order[na..]);
+            if stat >= observed - MMD_TIE_TOLERANCE {
+                ge += 1;
+            }
+        }
+        for capacity in [1, 7, 64, 1000] {
+            let (tiled_observed, tiled_ge) =
+                tiled_permutation_test(&pooled, na, bandwidth, seed, n_perm, capacity);
+            assert!(
+                (tiled_observed - observed).abs() <= 1e-12 * observed.abs().max(1e-3),
+                "capacity {capacity}: {tiled_observed} vs {observed}"
+            );
+            assert_eq!(tiled_ge, ge, "capacity {capacity}");
+        }
     }
 
     #[test]
