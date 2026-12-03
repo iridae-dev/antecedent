@@ -356,8 +356,18 @@ impl DbnPosterior {
         let mut cache = target.score_cache();
         let mut seen = 0u64;
 
-        let mut record = |cmask: &AdjacencyMask, lmask: LagMask, cache: &mut LocalScoreCache| {
-            match score_dbn_template(cmask, &lmask, target, cache) {
+        // Per mask: `Some(terms)` scores from the target tables, `Some(None)` refuses every
+        // template on it, `None` scores each template in full.
+        let mut record = |cmask: &AdjacencyMask,
+                          lmask: LagMask,
+                          terms: Option<&Option<TemplateTerms>>,
+                          cache: &mut LocalScoreCache| {
+            let scored = match terms {
+                Some(Some(terms)) => terms.score(&lmask, target),
+                Some(None) => None,
+                None => score_dbn_template(cmask, &lmask, target, cache),
+            };
+            match scored {
                 Some(lw) => {
                     kept_masks.push(cmask.clone());
                     kept_lag.push(lmask);
@@ -373,6 +383,7 @@ impl DbnPosterior {
                 rejected += 1;
                 continue;
             }
+            let terms = TemplateTerms::build(cmask, target, &mut cache);
             if n_lag_bits >= 64 {
                 // A lag set wider than one word is the mask itself. Counting it with a shift
                 // would overflow; the bit odometer is the same order as `0..2^bits`.
@@ -382,7 +393,7 @@ impl DbnPosterior {
                         return Err(DiscoveryError::Cancelled);
                     }
                     let current = lmask.clone();
-                    if record(cmask, current, &mut cache) {
+                    if record(cmask, current, terms.as_ref(), &mut cache) {
                         rejected += 1;
                     }
                     seen += 1;
@@ -396,7 +407,7 @@ impl DbnPosterior {
                     if lword % 4096 == 0 && ctx.cancellation.is_cancelled() {
                         return Err(DiscoveryError::Cancelled);
                     }
-                    if record(cmask, LagMask::from_word(lword), &mut cache) {
+                    if record(cmask, LagMask::from_word(lword), terms.as_ref(), &mut cache) {
                         rejected += 1;
                     }
                 }
@@ -1012,59 +1023,87 @@ fn score_dbn_template(
     target: &DbnTarget<'_>,
     cache: &mut LocalScoreCache,
 ) -> Option<f64> {
-    let DbnTarget { p, max_lag, data, prior, variables, pair_logs, .. } = *target;
+    let p = target.p;
+    let lp = template_log_prior(cmask, target)?;
+    let index = crate::constraints::ConstraintIndex::compile(&target.prior.constraints);
+    let mut total = lp;
+    for j in 0..p {
+        let present = |lag: u32, i: usize| has_lag_edge(lmask, p, target.max_lag, lag, i, j);
+        total += target_score(j, cmask, present, target, &index, cache)?;
+    }
+    Some(lag_prior_tail(total, lmask, target))
+}
+
+/// The contemporaneous part of a template's score: `None` when the mask is no DAG, carries an
+/// edge under a positive minimum lag, or has no prior mass.
+fn template_log_prior(cmask: &AdjacencyMask, target: &DbnTarget<'_>) -> Option<f64> {
+    let DbnTarget { p, max_lag, prior, variables, .. } = *target;
     if !mask_is_dag(cmask, p) {
         return None;
     }
     let temporal = &prior.constraints.temporal;
     let (min, max) = (temporal.min_lag.raw(), temporal.max_lag.raw());
-    let (min, max) = if (min, max) == (0, 0) { (0, max_lag) } else { (min, max) };
+    let (min, _) = if (min, max) == (0, 0) { (0, max_lag) } else { (min, max) };
     if min > 0 && cmask.count_ones() != 0 {
         return None;
     }
-    let lp = log_prior_mask(cmask, p, prior, variables)?;
+    log_prior_mask(cmask, p, prior, variables)
+}
+
+/// The local score of target `j` with its contemporaneous parents from `cmask` and the lag
+/// parents `present(lag, i)`, or `None` when a lag edge falls outside the lag range, is
+/// forbidden, leaves a required one out, exceeds the parent cap, or has no finite score.
+fn target_score(
+    j: usize,
+    cmask: &AdjacencyMask,
+    present: impl Fn(u32, usize) -> bool,
+    target: &DbnTarget<'_>,
+    index: &crate::constraints::ConstraintIndex,
+    cache: &mut LocalScoreCache,
+) -> Option<f64> {
+    let DbnTarget { p, max_lag, data, prior, variables, .. } = *target;
+    let temporal = &prior.constraints.temporal;
+    let (min, max) = (temporal.min_lag.raw(), temporal.max_lag.raw());
+    let (min, max) = if (min, max) == (0, 0) { (0, max_lag) } else { (min, max) };
     // Lag edges: apply max-parents including lagged.
     let max_pa = prior.constraints.max_parents.unwrap_or(usize::MAX);
-    let index = crate::constraints::ConstraintIndex::compile(&prior.constraints);
-    let mut total = lp;
-    for j in 0..p {
-        let mut pa: Vec<u32> = parents_of(cmask, p, j);
-        for lag in 1..=max_lag {
-            for i in 0..p {
-                let present = has_lag_edge(lmask, p, max_lag, lag, i, j);
-                // `log_prior_mask` above enforces forbidden/required on the contemporaneous
-                // mask only — `edge_forbidden`/`edge_required` build their `LaggedLink` with
-                // both endpoints pinned to `Lag::CONTEMPORANEOUS`, so they structurally
-                // cannot see a lag > 0 constraint. Without this, a forbidden `X_{t-1} → Y_t`
-                // was a complete no-op for this engine and could carry posterior mass.
-                if present && (lag < min || lag > max) {
-                    return None;
-                }
-                if present
-                    && index.is_forbidden(&prior.constraints, lagged_link(variables, i, lag, j))
-                {
-                    return None;
-                }
-                if !present && lagged_edge_required(&prior.constraints, variables, i, lag, j) {
-                    return None;
-                }
-                if present {
-                    // Column index for (i, lag) in lagged design.
-                    pa.push(crate::indexing::dense_u32(lag as usize * p + i));
-                }
+    let mut pa: Vec<u32> = parents_of(cmask, p, j);
+    for lag in 1..=max_lag {
+        for i in 0..p {
+            let present = present(lag, i);
+            // `log_prior_mask` enforces forbidden/required on the contemporaneous mask only —
+            // `edge_forbidden`/`edge_required` build their `LaggedLink` with both endpoints
+            // pinned to `Lag::CONTEMPORANEOUS`, so they structurally cannot see a lag > 0
+            // constraint. Without this, a forbidden `X_{t-1} → Y_t` was a complete no-op for
+            // this engine and could carry posterior mass.
+            if present && (lag < min || lag > max) {
+                return None;
+            }
+            if present && index.is_forbidden(&prior.constraints, lagged_link(variables, i, lag, j))
+            {
+                return None;
+            }
+            if !present && lagged_edge_required(&prior.constraints, variables, i, lag, j) {
+                return None;
+            }
+            if present {
+                // Column index for (i, lag) in lagged design.
+                pa.push(crate::indexing::dense_u32(lag as usize * p + i));
             }
         }
-        if pa.len() > max_pa {
-            return None;
-        }
-        pa.sort_unstable();
-        pa.dedup();
-        let s = cache.local_score(data, crate::indexing::dense_u32(j), &Arc::from(pa)).ok()?;
-        if !s.is_finite() {
-            return None;
-        }
-        total += s;
     }
+    if pa.len() > max_pa {
+        return None;
+    }
+    pa.sort_unstable();
+    pa.dedup();
+    let s = cache.local_score(data, crate::indexing::dense_u32(j), &Arc::from(pa)).ok()?;
+    s.is_finite().then_some(s)
+}
+
+/// Add the prior of the lag edges to `total`, in the fixed order of the template score.
+fn lag_prior_tail(mut total: f64, lmask: &LagMask, target: &DbnTarget<'_>) -> f64 {
+    let DbnTarget { p, max_lag, prior, pair_logs, .. } = *target;
     // Per-edge prior on lag edges: each (from, to) pair is priced alike at every lag.
     if let Some(pairs) = pair_logs {
         for lag in 1..=max_lag {
@@ -1088,7 +1127,71 @@ fn score_dbn_template(
             total += if lmask.bit(crate::indexing::dense_u32(b)) { lp_e } else { lq };
         }
     }
-    Some(total)
+    total
+}
+
+/// Every target's score under every set of its lag parents, for one contemporaneous mask.
+///
+/// A template's score is the contemporaneous prior, plus each target's local score in node
+/// order, plus the lag-edge prior. A target's term depends on the mask and on that target's lag
+/// parents alone. So the exact listing scores each `(target, lag-parent set)` once per mask
+/// (`p · 2^(max_lag · p)` local scores) instead of once per template
+/// (`p · 2^(max_lag · p²)`). It then adds the same terms in the same order, bit for bit.
+struct TemplateTerms {
+    log_prior: f64,
+    /// `scores[j][set]`, where bit `(lag - 1) · p + i` of `set` is the lag edge `i_{t-lag} → j_t`.
+    scores: Vec<Vec<Option<f64>>>,
+}
+
+impl TemplateTerms {
+    /// The terms of `cmask`, or `None` when every template on it is refused. `None` too when a
+    /// target's lag-parent sets do not fit one machine word, which the template listing could
+    /// not reach anyway.
+    fn build(
+        cmask: &AdjacencyMask,
+        target: &DbnTarget<'_>,
+        cache: &mut LocalScoreCache,
+    ) -> Option<Option<Self>> {
+        let DbnTarget { p, max_lag, .. } = *target;
+        let width = (max_lag as usize).checked_mul(p)?;
+        if width >= 32 {
+            return None;
+        }
+        let Some(log_prior) = template_log_prior(cmask, target) else {
+            return Some(None);
+        };
+        let index = crate::constraints::ConstraintIndex::compile(&target.prior.constraints);
+        let scores = (0..p)
+            .map(|j| {
+                (0..1usize << width)
+                    .map(|set| {
+                        let present =
+                            |lag: u32, i: usize| (set >> ((lag as usize - 1) * p + i)) & 1 == 1;
+                        target_score(j, cmask, present, target, &index, cache)
+                    })
+                    .collect()
+            })
+            .collect();
+        Some(Some(Self { log_prior, scores }))
+    }
+
+    /// The score of the template `(cmask, lmask)`: [`score_dbn_template`] bit for bit.
+    fn score(&self, lmask: &LagMask, target: &DbnTarget<'_>) -> Option<f64> {
+        let DbnTarget { p, max_lag, .. } = *target;
+        let mut total = self.log_prior;
+        for (j, row) in self.scores.iter().enumerate() {
+            let mut set = 0usize;
+            for lag in 1..=max_lag {
+                for i in 0..p {
+                    if has_lag_edge(lmask, p, max_lag, lag, i, j) {
+                        set |= 1 << ((lag as usize - 1) * p + i);
+                    }
+                }
+            }
+            total += row[set]?;
+        }
+        Some(lag_prior_tail(total, lmask, target))
+    }
 }
 
 fn accumulate_lagged_marginals(
@@ -1598,6 +1701,66 @@ mod tests {
     /// Three-variable series where `y_t` depends on *two* distinct lag-1 parents
     /// (`x_{t-1}` and `z_{t-1}`). Exercises the `from` component of [`lag_bit`] so a
     /// target with multiple lagged parents doesn't collide bits between sources.
+    /// Scoring a template from its targets' tables gives the full template score bit for bit,
+    /// refusals included, for every template on two variables at lags one and two and on three
+    /// variables at lag one, under a uniform prior, a Bernoulli edge prior, a positive minimum
+    /// lag, a forbidden lag edge and a parent cap.
+    #[test]
+    fn target_tables_score_every_template_as_the_full_score_does() {
+        let (two, two_vars) = lag1_series(60);
+        let (three, three_vars) = multi_parent_lag_series(80);
+        let mut compared = 0usize;
+        let mut refused = 0usize;
+        for (data, vars, lags) in
+            [(&two, &two_vars, &[1u32, 2][..]), (&three, &three_vars, &[1][..])]
+        {
+            let p = vars.len();
+            let mut priors = vec![GraphPrior::uniform(), GraphPrior::bernoulli_edges(0.3).unwrap()];
+            let mut lagged_only = crate::constraints::DiscoveryConstraints::default();
+            lagged_only.temporal.min_lag = Lag::from_raw(1);
+            lagged_only.temporal.max_lag = Lag::from_raw(1);
+            priors.push(GraphPrior::uniform().with_constraints(lagged_only));
+            let mut forbidding = crate::constraints::DiscoveryConstraints::default();
+            forbidding.forbidden = Arc::from([crate::result::LaggedLink {
+                source: vars[0],
+                source_lag: Lag::from_raw(1),
+                target: vars[1],
+                target_lag: Lag::CONTEMPORANEOUS,
+            }]);
+            forbidding.max_parents = Some(1);
+            priors.push(GraphPrior::uniform().with_constraints(forbidding));
+            for &max_lag in lags {
+                let (score_data, _) =
+                    build_lagged_score_data(std::slice::from_ref(data), vars, max_lag).unwrap();
+                for prior in &priors {
+                    let target = DbnTarget {
+                        p,
+                        max_lag,
+                        data: &score_data,
+                        prior,
+                        variables: vars,
+                        score_family: GraphScoreFamily::GaussianBic,
+                        pair_logs: None,
+                    };
+                    let mut cache = target.score_cache();
+                    let n_lag_bits = max_lag as usize * p * p;
+                    for cmask in enumerate_unique_dags(p) {
+                        let terms = TemplateTerms::build(&cmask, &target, &mut cache).unwrap();
+                        for word in 0..1u64 << n_lag_bits {
+                            let lmask = LagMask::from_word(word);
+                            let full = score_dbn_template(&cmask, &lmask, &target, &mut cache);
+                            let tabled = terms.as_ref().and_then(|t| t.score(&lmask, &target));
+                            assert_eq!(full.map(f64::to_bits), tabled.map(f64::to_bits));
+                            compared += 1;
+                            refused += usize::from(full.is_none());
+                        }
+                    }
+                }
+            }
+        }
+        assert!(compared > 10_000 && refused > 0, "{compared} templates, {refused} refused");
+    }
+
     fn multi_parent_lag_series(n_obs: usize) -> (TimeSeriesData, Vec<VariableId>) {
         let mut b = CausalSchemaBuilder::new();
         for name in ["x", "y", "z"] {

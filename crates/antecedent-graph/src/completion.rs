@@ -3,13 +3,14 @@
 //! Completions are never retained without bound.  Before yielding anything, the
 //! sampler walks the endpoint-assignment space depth-first, prunes every subtree whose
 //! already-decided edges cannot be ancestral, and verifies that each survivor is
-//! ancestral, maximal, agrees with the PAG's unshielded colliders, and belongs to one
-//! common m-separation equivalence class.  A PAG whose marks admit multiple equivalence
+//! ancestral, maximal, agrees with the PAG's unshielded colliders, and is Markov
+//! equivalent to the first such member (the polynomial criterion of
+//! `mags_markov_equivalent`).  A PAG whose marks admit multiple equivalence
 //! classes is refused rather than sampled from an unproved superset.
 //!
 //! No count of circle endpoints or nodes bounds the walk.  A [`SearchBudget`]
 //! (operations, depth, memory, cancellation) is charged for every assignment visited and
-//! every m-separation query of the equivalence audit.  A stop is a typed partial result
+//! every class comparison of the equivalence audit.  A stop is a typed partial result
 //! ([`CompletionSampler::search_stop`]): the completions found so far are locally valid,
 //! but no class-wide property may be concluded from them
 //! ([`CompletionSampler::class_audit_incomplete`]).
@@ -28,12 +29,7 @@ use crate::types::{DenseNodeId, Endpoint};
 use crate::workspace::{BitSet, GraphWorkspace};
 
 /// Operations the default completion search may charge: one per endpoint assignment (or
-/// partial orientation) visited and one per m-separation query of the equivalence audit.
-///
-/// The audit may use half of them, two million queries: enough to certify every member of a
-/// class over twelve nodes with sixteen circle assignments, the largest audit the search
-/// performed before it was budgeted. A smaller default abandons that audit and withdraws
-/// the class-wide claims the audit supports.
+/// partial orientation) visited and one per class comparison of the equivalence audit.
 pub const DEFAULT_COMPLETION_OPERATIONS: usize = 4_000_000;
 
 /// Limits and context of the searches whose constructors take no explicit budget.
@@ -71,13 +67,14 @@ pub struct CompletionValidationReport {
     pub rejected_local_incompatible: u64,
     /// Whether locally compatible MAGs represented more than one global Markov class.
     pub ambiguous_global_class: bool,
-    /// Whether the global m-separation class audit was skipped as too expensive.
+    /// Whether the global Markov class audit was skipped.
     ///
-    /// The audit is skipped when one member's m-separation signature alone would exceed the
-    /// search budget's operations or memory. Local validity (ancestral, maximal,
-    /// collider-preserving) still holds for every yielded completion, but they have not been
-    /// proved to share one Markov class, so no caller may conclude a class-wide property from
-    /// them.
+    /// The audit is the polynomial Markov equivalence criterion for MAGs (ADR 0039), which
+    /// always fits the budget, so the sampler never sets this; a stopped walk is reported in
+    /// [`Self::search_stop`] instead. The field is kept for callers that read it: when it is
+    /// set, the yielded completions are locally valid (ancestral, maximal,
+    /// collider-preserving) but not proved to share one Markov class, so no caller may
+    /// conclude a class-wide property from them.
     pub equivalence_audit_skipped: bool,
     /// Number of verified members of the single represented class (before the yield cap).
     /// A lower bound when [`Self::search_stop`] is set.
@@ -114,10 +111,9 @@ impl CompletionSampler {
     ///
     /// # Errors
     ///
-    /// Projection failure of the source graph.  A graph too large to enumerate or audit
-    /// within the budget is not refused: the walk stops with a typed partial result
-    /// ([`Self::search_stop`]), or the global audit is skipped and recorded in
-    /// [`CompletionValidationReport::equivalence_audit_skipped`].
+    /// Projection failure of the source graph.  A graph too large to enumerate within the
+    /// budget is not refused: the walk stops with a typed partial result
+    /// ([`Self::search_stop`]).
     #[allow(clippy::needless_pass_by_value, reason = "preserve the established constructor API")]
     pub fn new(pag: Pag, max_completions: usize) -> Result<Self, GraphError> {
         let (limits, ctx) = default_completion_search();
@@ -126,8 +122,8 @@ impl CompletionSampler {
 
     /// [`Self::new`] under an explicit search budget.
     ///
-    /// `limits.operations` bounds the endpoint assignments visited plus the audit's
-    /// m-separation queries, `limits.depth` the circle endpoints assigned on one branch, and
+    /// `limits.operations` bounds the endpoint assignments visited plus the audit's class
+    /// comparisons, `limits.depth` the circle endpoints assigned on one branch, and
     /// `ctx` supplies cancellation and the hard memory limit.
     ///
     /// # Errors
@@ -186,37 +182,23 @@ impl CompletionSampler {
                 });
             }
         };
-        // The global m-separation signature costs one d-separation query per node pair per
-        // conditioning subset, so it is exponential in node count where the assignment
-        // walk above is only exponential in circle sites. Refusing the whole graph on
-        // that basis would withdraw a capability from every large PAG. Instead the audit is
-        // skipped and recorded when one signature alone cannot fit the budget: local validation
-        // still runs, and callers that would otherwise assert a class-wide property must
-        // downgrade on this flag.
-        let audit_class = sites.is_empty()
-            || signature_fits_budget(
-                audit_source.node_count(),
-                limits.operations,
-                budget.memory_limit_bytes(),
-            );
+        // The class audit compares each candidate with the first by the polynomial Markov
+        // equivalence criterion for MAGs (`mags_markov_equivalent`, ADR 0039), so it always
+        // fits: one charged operation per comparison and one stored reference graph. It is
+        // never skipped.
         let mut walk = Walk {
             pag,
             sites: &sites,
             project: &project,
             audit_source: &audit_source,
-            audit_class,
             max_completions,
             graph_bytes: graph_bytes(pag),
-            signature_bytes: signature_bytes(audit_source.node_count()),
-            report: CompletionValidationReport {
-                equivalence_audit_skipped: !audit_class,
-                ..Default::default()
-            },
+            reference_bytes: graph_bytes(&audit_source),
+            report: CompletionValidationReport::default(),
             completions: Vec::new(),
             windows: Vec::new(),
             represented_completions: 0,
-            reference_signature: None,
-            audit_allowance: limits.operations / 2,
+            reference: None,
             leases: Vec::new(),
         };
         let stop = walk.run(&mut budget)?;
@@ -286,7 +268,8 @@ impl CompletionSampler {
 
     /// Whether the yielded completions are unproved as one Markov equivalence class.
     ///
-    /// True when the global audit was skipped as too expensive, or when a search bound
+    /// True when the global audit was skipped (see
+    /// [`CompletionValidationReport::equivalence_audit_skipped`]), or when a search bound
     /// stopped the walk before every assignment was classified (the yielded set is then a
     /// prefix of the class, and an ambiguity among the unvisited assignments is unseen).
     /// Callers concluding a property "for every member of the class" must treat this exactly
@@ -312,13 +295,14 @@ impl CompletionSampler {
 }
 
 /// Bytes one retained PAG completion is estimated to occupy.
-fn graph_bytes(pag: &Pag) -> u64 {
+pub(crate) fn graph_bytes(pag: &Pag) -> u64 {
     let half_edges: usize =
         (0..pag.node_count()).map(|i| pag.neighbors(DenseNodeId::from_index(i)).count()).sum();
     let entries = pag.node_count().saturating_add(half_edges);
     u64::try_from(entries.saturating_mul(16)).unwrap_or(u64::MAX)
 }
 
+#[cfg(test)]
 /// m-separation queries in one signature: every node pair under every conditioning subset
 /// of the other nodes. `None` when the count does not fit `u128`.
 fn signature_queries(n: usize) -> Option<u128> {
@@ -327,11 +311,13 @@ fn signature_queries(n: usize) -> Option<u128> {
     pairs.checked_mul(subsets)
 }
 
+#[cfg(test)]
 /// Bytes of one stored signature (one bit per query).
 fn signature_bytes(n: usize) -> u64 {
     signature_queries(n).and_then(|q| u64::try_from(q.div_ceil(8)).ok()).unwrap_or(u64::MAX)
 }
 
+#[cfg(test)]
 /// Whether two signatures (the reference and the candidate) can be built within the
 /// operations and memory the budget allows.
 fn signature_fits_budget(n: usize, operations: usize, memory_limit_bytes: u64) -> bool {
@@ -345,17 +331,16 @@ struct Walk<'a, F: Fn(&Pag) -> Option<Cow<'_, Pag>>> {
     sites: &'a [CircleSite],
     project: &'a F,
     audit_source: &'a Pag,
-    audit_class: bool,
     max_completions: usize,
     graph_bytes: u64,
-    signature_bytes: u64,
+    /// Bytes of the stored reference member of the class audit.
+    reference_bytes: u64,
     report: CompletionValidationReport,
     completions: Vec<Pag>,
     windows: Vec<Pag>,
     represented_completions: usize,
-    reference_signature: Option<SeparationSignature>,
-    /// Queries the audit may still charge before it is abandoned for the rest of the walk.
-    audit_allowance: usize,
+    /// The first audited member, which every later one must be Markov equivalent to.
+    reference: Option<Pag>,
     /// Storage leases for the retained completions, taken from the context's admission pool
     /// before each completion is kept and held until the walk ends.
     leases: Vec<antecedent_core::execution::AdmissionLease>,
@@ -368,14 +353,10 @@ fn subtree_assignments(remaining: usize) -> u64 {
 
 impl<F: Fn(&Pag) -> Option<Cow<'_, Pag>>> Walk<'_, F> {
     /// Live bytes charged with each operation: the working graph, the retained completions
-    /// and, when auditing, the reference and candidate signatures.
+    /// and, when auditing, the stored reference member.
     fn live_bytes(&self) -> u64 {
         let retained = u64::try_from(self.completions.len().saturating_add(2)).unwrap_or(u64::MAX);
-        let audit = if self.audit_class && !self.sites.is_empty() {
-            self.signature_bytes.saturating_mul(2)
-        } else {
-            0
-        };
+        let audit = if !self.sites.is_empty() { self.reference_bytes } else { 0 };
         retained.saturating_mul(self.graph_bytes).saturating_add(audit)
     }
 
@@ -398,6 +379,14 @@ impl<F: Fn(&Pag) -> Option<Cow<'_, Pag>>> Walk<'_, F> {
             }
             return Ok(self.classify(&graph, budget).err());
         }
+        // A state below the first level differs from its parent, which passed, by one assigned
+        // endpoint, so only what that endpoint decides is checked (see
+        // `ancestral_after_assignment`); a leaf also refuses the conflict edges that open
+        // states skip. The first level has the unchecked source graph as parent and is checked
+        // in full.
+        let conflict_edges = has_conflict_edge(self.pag);
+        let mut reach = GraphWorkspace::default();
+        let mut scratch = AssignmentScratch::default();
         // Frame `(depth, next_choice)`: `depth` sites of the suffix are assigned.
         let mut frames: Vec<(usize, u8)> = vec![(0, 0)];
         while let Some(frame) = frames.last_mut() {
@@ -416,9 +405,14 @@ impl<F: Fn(&Pag) -> Option<Cow<'_, Pag>>> Walk<'_, F> {
             let remaining = total - 1 - depth;
             // A graph with open endpoints is only checked on its decided edges; a violation
             // there holds for every assignment of the open ones, so the subtree is pruned.
-            if !set_endpoint(&mut graph, site, endpoint)
-                || !ancestral_up_to_open_marks(&graph, remaining > 0)
-            {
+            let admitted = set_endpoint(&mut graph, site, endpoint)
+                && if depth == 0 {
+                    ancestral_up_to_open_marks(&graph, remaining > 0)
+                } else {
+                    ancestral_after_assignment(&graph, site, &mut reach, &mut scratch)
+                        && (remaining > 0 || !conflict_edges)
+                };
+            if !admitted {
                 let pruned = subtree_assignments(remaining);
                 self.report.rejected_non_ancestral =
                     self.report.rejected_non_ancestral.saturating_add(pruned);
@@ -454,37 +448,17 @@ impl<F: Fn(&Pag) -> Option<Cow<'_, Pag>>> Walk<'_, F> {
             self.report.rejected_local_incompatible += 1;
             return Ok(());
         }
-        if self.audit_class && !self.sites.is_empty() {
-            // The audit must not consume the walk's budget: when the next signature would
-            // exceed its half, the audit is abandoned (as if skipped from the start), and the
-            // walk continues on local validity alone.
-            let cost = signature_queries(audited.node_count())
-                .and_then(|q| usize::try_from(q).ok())
-                .unwrap_or(usize::MAX);
-            if cost > self.audit_allowance {
-                self.audit_class = false;
-                self.report.equivalence_audit_skipped = true;
-                self.report.ambiguous_global_class = false;
-                self.reference_signature = None;
-            } else {
-                self.audit_allowance -= cost;
-            }
-        }
-        if self.audit_class && !self.sites.is_empty() {
-            let depth = self.sites.len();
-            let bytes = self.live_bytes();
-            // The first candidate's signature is the reference. Every later candidate is
-            // compared against it as its answers are produced, so only one signature is ever
-            // stored and a differing class stops at the first differing answer.
-            if let Some(reference) = &self.reference_signature {
-                if !m_separation_model_matches(&audited, reference, || budget.charge(depth, bytes))?
-                {
+        if !self.sites.is_empty() {
+            // The first audited member is the reference; every later one must be Markov
+            // equivalent to it. Each comparison is one charged operation.
+            budget.charge(self.sites.len(), self.live_bytes())?;
+            if let Some(reference) = &self.reference {
+                if !mags_markov_equivalent(reference, &audited) {
                     self.report.ambiguous_global_class = true;
                     return Ok(());
                 }
             } else {
-                let signature = m_separation_signature(&audited, || budget.charge(depth, bytes))?;
-                self.reference_signature = Some(signature);
+                self.reference = Some(audited.clone().into_owned());
             }
         }
         let retain = self.completions.len() < self.max_completions;
@@ -570,6 +544,106 @@ fn ancestral_up_to_open_marks(g: &Pag, allow_open: bool) -> bool {
                     return false;
                 }
             }
+        }
+    }
+    true
+}
+
+/// Whether any edge carries a conflict mark. Open states skip such an edge; a fully assigned
+/// graph is refused for it.
+fn has_conflict_edge(g: &Pag) -> bool {
+    (0..g.node_count()).any(|i| {
+        g.neighbors(DenseNodeId::from_index(i)).any(|(_, at_a, at_b)| {
+            matches!(at_a, Endpoint::Conflict) || matches!(at_b, Endpoint::Conflict)
+        })
+    })
+}
+
+/// Node marks and the stack of the ancestry sweeps in [`ancestral_after_assignment`], reused
+/// across the walk's states.
+#[derive(Default)]
+struct AssignmentScratch {
+    upstream: Vec<bool>,
+    downstream: Vec<bool>,
+    stack: Vec<DenseNodeId>,
+}
+
+/// Mark every node with a definite directed path to `from` (`downward = false`: its
+/// ancestors) or from it (`downward = true`: its descendants), `from` included.
+fn directed_closure(
+    g: &Pag,
+    from: DenseNodeId,
+    downward: bool,
+    seen: &mut Vec<bool>,
+    stack: &mut Vec<DenseNodeId>,
+) {
+    seen.clear();
+    seen.resize(g.node_count(), false);
+    seen[from.as_usize()] = true;
+    stack.clear();
+    stack.push(from);
+    while let Some(u) = stack.pop() {
+        for (w, at_u, at_w) in g.neighbors(u) {
+            let step = if downward {
+                matches!((at_u, at_w), (Endpoint::Tail, Endpoint::Arrow))
+            } else {
+                matches!((at_u, at_w), (Endpoint::Arrow, Endpoint::Tail))
+            };
+            if step && !seen[w.as_usize()] {
+                seen[w.as_usize()] = true;
+                stack.push(w);
+            }
+        }
+    }
+}
+
+/// [`ancestral_up_to_open_marks`] with open marks allowed, for a graph whose parent state (the
+/// same graph before one endpoint of `site` was assigned) passed it.
+///
+/// Every other edge is as it was, and the edge at `site` was open in the parent, so the parent
+/// check skipped it. If the edge is still open, the decided edges and the directed paths are
+/// the parent's and the graph passes. If it is now decided, it is refused as `—`; as `↔` it is
+/// refused when a directed path joins its ends (the directed paths are the parent's); as
+/// `a → b` it adds the directed paths `u ⇝ a → b ⇝ w`, so it is refused when some `↔` edge
+/// joins an ancestor-or-self `u` of `a` and a descendant-or-self `w` of `b`. Every directed
+/// path that existed before was already compatible with every `↔` edge. `O(n + e)` where the
+/// full check is `O(b · (n + e))` for `b` bidirected edges.
+fn ancestral_after_assignment(
+    g: &Pag,
+    (a, b, _): CircleSite,
+    reach: &mut GraphWorkspace,
+    scratch: &mut AssignmentScratch,
+) -> bool {
+    let Some(edge) = g.edge_between(a, b) else {
+        return false;
+    };
+    let (at_a, at_b) = (edge.at_a, edge.at_b);
+    let open = |mark| matches!(mark, Endpoint::Circle | Endpoint::Conflict);
+    if open(at_a) || open(at_b) {
+        return true;
+    }
+    let (tail, head) = match (at_a, at_b) {
+        (Endpoint::Tail, Endpoint::Tail) => return false,
+        (Endpoint::Arrow, Endpoint::Arrow) => {
+            return !g.reaches_directed_with(reach, a, b) && !g.reaches_directed_with(reach, b, a);
+        }
+        (Endpoint::Tail, _) => (a, b),
+        _ => (b, a),
+    };
+    let AssignmentScratch { upstream, downstream, stack } = scratch;
+    directed_closure(g, tail, false, upstream, stack);
+    directed_closure(g, head, true, downstream, stack);
+    for u in 0..g.node_count() {
+        if !upstream[u] {
+            continue;
+        }
+        let bidirected_into_descendant =
+            g.neighbors(DenseNodeId::from_index(u)).any(|(w, at_u, at_w)| {
+                matches!((at_u, at_w), (Endpoint::Arrow, Endpoint::Arrow))
+                    && downstream[w.as_usize()]
+            });
+        if bidirected_into_descendant {
+            return false;
         }
     }
     true
@@ -674,6 +748,123 @@ pub fn mag_to_admg(g: &Pag) -> Option<Admg> {
     Some(admg)
 }
 
+/// The endpoint marks of a graph as an `n × n` table: entry `x * n + y` is the mark at `x` on
+/// the edge `x — y`, `None` when the two are not adjacent.
+fn mark_table(g: &Pag) -> Vec<Option<Endpoint>> {
+    let n = g.node_count();
+    let mut marks = vec![None; n * n];
+    for x in 0..n {
+        for (y, at_x, _) in g.neighbors(DenseNodeId::from_index(x)) {
+            marks[x * n + y.as_usize()] = Some(at_x);
+        }
+    }
+    marks
+}
+
+/// Whether two maximal ancestral graphs over the same nodes are Markov equivalent, by the
+/// graphical criterion of Spirtes and Richardson (1996), restated by Zhang (2008, Prop. 2) and
+/// Ali, Richardson and Spirtes (2009): (i) the same adjacencies, (ii) the same unshielded
+/// colliders, and (iii) for every path that is discriminating for a node `V` in both graphs,
+/// `V` is a collider on it in one exactly when it is in the other. See ADR 0039.
+///
+/// Condition (iii) is decided per final triple. A discriminating path `⟨X, W₁, …, W_k, V, Y⟩`
+/// for `V` has `X` not adjacent to `Y`, and every `W_i` a collider on the path and a parent of
+/// `Y`; so consecutive `W`s are joined by bidirected edges, `X *→ W₁` and `V *→ W_k`. Whether
+/// `V` is a collider depends only on the marks at `V` on `W_k — V` and `V — Y`. So a common
+/// discriminating path ends in `⟨W, V, Y⟩` exactly when `W` lies in the set `S` of common
+/// parents of `Y` other than `V`, `V *→ W` in both graphs, and `W` is reached inside `S`, over
+/// edges bidirected in both graphs, from some `W₁ ∈ S` with an `X *→ W₁` in both graphs and `X`
+/// not adjacent to `Y` (a walk inside `S` shortens to a simple path with the same ends). The
+/// test is `O(n⁴)` on the mark tables, where the m-separation model it replaces answers
+/// `C(n, 2) · 2^(n-2)` queries per graph.
+///
+/// Both graphs must be MAGs (directed and bidirected edges, ancestral and maximal); for other
+/// graphs the criterion is not an equivalence test.
+///
+/// Internal to compiled execution; not a supported entry point.
+#[doc(hidden)]
+#[must_use]
+pub fn mags_markov_equivalent(g: &Pag, h: &Pag) -> bool {
+    let n = g.node_count();
+    if h.node_count() != n {
+        return false;
+    }
+    let (mg, mh) = (mark_table(g), mark_table(h));
+    if mg.iter().zip(&mh).any(|(a, b)| a.is_some() != b.is_some()) {
+        return false;
+    }
+    let adjacent = |x: usize, y: usize| mg[x * n + y].is_some();
+    let arrow = |m: &[Option<Endpoint>], at: usize, other: usize| {
+        m[at * n + other] == Some(Endpoint::Arrow)
+    };
+    let arrow_both = |at: usize, other: usize| arrow(&mg, at, other) && arrow(&mh, at, other);
+    let parent = |m: &[Option<Endpoint>], p: usize, child: usize| {
+        m[p * n + child] == Some(Endpoint::Tail) && m[child * n + p] == Some(Endpoint::Arrow)
+    };
+    let collider = |m: &[Option<Endpoint>], left: usize, middle: usize, right: usize| {
+        arrow(m, middle, left) && arrow(m, middle, right)
+    };
+    // (ii) Unshielded colliders.
+    for middle in 0..n {
+        for left in 0..n {
+            if left == middle || !adjacent(left, middle) {
+                continue;
+            }
+            for right in (left + 1)..n {
+                if right == middle || !adjacent(right, middle) || adjacent(left, right) {
+                    continue;
+                }
+                if collider(&mg, left, middle, right) != collider(&mh, left, middle, right) {
+                    return false;
+                }
+            }
+        }
+    }
+    // (iii) Colliders on discriminating paths common to both graphs.
+    let mut in_s = vec![false; n];
+    let mut reached = vec![false; n];
+    let mut frontier: Vec<usize> = Vec::with_capacity(n);
+    for y in 0..n {
+        for v in 0..n {
+            if v == y || !adjacent(v, y) {
+                continue;
+            }
+            for (w, slot) in in_s.iter_mut().enumerate() {
+                *slot = w != v && w != y && parent(&mg, w, y) && parent(&mh, w, y);
+            }
+            frontier.clear();
+            for (w, slot) in reached.iter_mut().enumerate() {
+                *slot = in_s[w]
+                    && (0..n).any(|x| {
+                        x != y && x != w && adjacent(x, w) && !adjacent(x, y) && arrow_both(w, x)
+                    });
+                if *slot {
+                    frontier.push(w);
+                }
+            }
+            while let Some(w) = frontier.pop() {
+                for (u, slot) in reached.iter_mut().enumerate() {
+                    if in_s[u] && !*slot && arrow_both(w, u) && arrow_both(u, w) {
+                        *slot = true;
+                        frontier.push(u);
+                    }
+                }
+            }
+            for (w, &on_path) in reached.iter().enumerate() {
+                if on_path
+                    && adjacent(v, w)
+                    && arrow_both(w, v)
+                    && collider(&mg, w, v, y) != collider(&mh, w, v, y)
+                {
+                    return false;
+                }
+            }
+        }
+    }
+    true
+}
+
+#[cfg(test)]
 /// The m-separation model of a graph: one answer per node pair and conditioning subset, one
 /// bit per query in canonical order.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -682,6 +873,7 @@ pub(crate) struct SeparationSignature {
     len: usize,
 }
 
+#[cfg(test)]
 impl SeparationSignature {
     fn push(&mut self, answer: bool) {
         if self.len.is_multiple_of(64) {
@@ -692,12 +884,9 @@ impl SeparationSignature {
         }
         self.len += 1;
     }
-
-    fn get(&self, index: usize) -> bool {
-        (self.words[index / 64] >> (index % 64)) & 1 == 1
-    }
 }
 
+#[cfg(test)]
 /// Answer every m-separation query of `g` in canonical order, handing each answer to `visit`.
 ///
 /// `charge` is called before each query; an `Err` abandons the walk. `visit` returns `false` to
@@ -744,6 +933,7 @@ fn visit_m_separation_model(
     Ok(true)
 }
 
+#[cfg(test)]
 /// The m-separation signature of `g`.
 ///
 /// `charge` is called before each query; an `Err` abandons the signature.
@@ -765,22 +955,7 @@ pub(crate) fn m_separation_signature(
     Ok(signature)
 }
 
-/// Whether the m-separation model of `g` equals `reference`, compared as the answers are
-/// produced: the first differing answer ends the walk, and no second signature is stored.
-fn m_separation_model_matches(
-    g: &Pag,
-    reference: &SeparationSignature,
-    charge: impl FnMut() -> Result<(), SearchStop>,
-) -> Result<bool, SearchStop> {
-    let mut index = 0usize;
-    let completed = visit_m_separation_model(g, charge, |answer| {
-        let same = index < reference.len && reference.get(index) == answer;
-        index += 1;
-        same
-    })?;
-    Ok(completed && index == reference.len)
-}
-
+#[cfg(test)]
 /// Advance `subset` to the next subset in binary counting order (bit 0 least significant).
 /// `false` once every subset has been visited.
 fn increment(subset: &mut BitSet) -> bool {
@@ -818,11 +993,11 @@ impl Iterator for CompletionSampler {
     }
 }
 
-/// Compare the m-separation models of finite directed/bidirected MAGs.
+/// Whether finite directed/bidirected MAGs share one m-separation model (are Markov
+/// equivalent), decided by the polynomial criterion of `mags_markov_equivalent`.
 ///
-/// Returns `None` when the audit exceeds the default search budget
-/// ([`DEFAULT_COMPLETION_OPERATIONS`] m-separation queries).
-/// This certifies only the supplied finite graphs, not an infinite temporal model.
+/// `Some(false)` when a graph is not a MAG over the same nodes; `None` only for an empty
+/// slice. This certifies only the supplied finite graphs, not an infinite temporal model.
 #[must_use]
 pub fn audit_finite_mag_equivalence(graphs: &[Pag]) -> Option<bool> {
     let refs: Vec<&Pag> = graphs.iter().collect();
@@ -859,39 +1034,14 @@ pub fn audit_finite_mag_equivalence_refs_within(
     if graphs.len() == 1 {
         return Ok(Some(true));
     }
-    let (limits, _) = default_completion_search();
-    // The fixed search policy can rule the exponential audit out before it starts.
-    // Report that as an incomplete audit, as the completion sampler does, rather
-    // than treating the policy ceiling as a physical admission failure. A lower
-    // caller memory limit or a refused admission still remains an error below.
-    if !signature_fits_budget(n, limits.operations, antecedent_core::DEFAULT_SEARCH_MEMORY_BYTES) {
-        return Ok(None);
-    }
-    let stop = |stop| -> Result<Option<bool>, GraphError> {
-        match stop {
-            SearchStop::Cancelled => Err(T::Cancelled.into()),
-            SearchStop::Memory => Err(T::Limit { dimension: "bytes" }.into()),
-            _ => Ok(None),
-        }
-    };
-    let mut budget = match SearchBudget::new(limits, ctx) {
-        Ok(budget) => budget,
-        Err(receipt) => return stop(receipt.stop),
-    };
-    let bytes = signature_bytes(n).saturating_mul(2);
-    let _signature_lease = match budget.lease_storage(bytes) {
-        Ok(lease) => lease,
-        Err(error) => return stop(error),
-    };
-    let signature = match m_separation_signature(reference, || budget.charge(n, bytes)) {
-        Ok(value) => value,
-        Err(error) => return stop(error),
-    };
+    // Every graph is a MAG, so the polynomial Markov equivalence criterion decides the audit
+    // (ADR 0039); it never needs the exponential m-separation model.
     for graph in &graphs[1..] {
-        match m_separation_model_matches(graph, &signature, || budget.charge(n, bytes)) {
-            Ok(true) => {}
-            Ok(false) => return Ok(Some(false)),
-            Err(error) => return stop(error),
+        if ctx.cancellation.is_cancelled() {
+            return Err(T::Cancelled.into());
+        }
+        if !mags_markov_equivalent(reference, graph) {
+            return Ok(Some(false));
         }
     }
     Ok(Some(true))
@@ -1185,48 +1335,43 @@ mod tests {
     }
 
     #[test]
-    fn an_audit_above_its_work_bound_is_skipped_and_recorded_not_refused() {
-        // Refusing would withdraw completion enumeration from every graph past the audit's
-        // exponential budget. The completions are still locally validated; what is lost is the
-        // proof that they form a single Markov class, and that loss is recorded so a caller
-        // cannot assert a class-wide property from them.
+    fn audits_the_signature_could_not_afford_now_complete() {
+        // The m-separation signature this audit replaced cost C(n, 2) * 2^(n-2) queries per
+        // member, so each of these cases once skipped the audit and withdrew the class-wide
+        // claim. The polynomial criterion (ADR 0039) certifies them.
 
-        // Case: the finite temporal audit skips a signature above its declared search policy.
+        // Case: two empty 40-node MAGs, far past the signature's search policy.
         let first = Pag::with_variables(40);
         let second = Pag::with_variables(40);
         let ctx = ExecutionContext::for_tests(1);
         assert_eq!(
             audit_finite_mag_equivalence_refs_within(&[&first, &second], &ctx).unwrap(),
-            None,
-            "finite audit above its search policy"
+            Some(true),
+            "finite audit of 40-node MAGs"
         );
 
         // Case: one signature of a 16-node graph is 120 pairs x 2^14 subsets = 1_966_080
-        // queries, beyond the default budget.
+        // queries, beyond the default budget's audit half.
         let mut pag = Pag::with_variables(16);
         pag.insert_circle_circle(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
         let sampler = CompletionSampler::new(pag, 8).unwrap();
-        assert!(sampler.class_audit_incomplete(), "default budget, 16 nodes");
-        assert!(sampler.validation_report().equivalence_audit_skipped, "default budget, 16 nodes");
+        assert!(!sampler.class_audit_incomplete(), "default budget, 16 nodes");
+        assert!(!sampler.validation_report().equivalence_audit_skipped, "default budget, 16 nodes");
         assert!(!sampler.validation_report().ambiguous_global_class, "default budget, 16 nodes");
-        assert_eq!(
-            sampler.search_stop(),
-            None,
-            "a skipped audit is not a stopped walk (default budget, 16 nodes)"
-        );
-        assert!(sampler.count() > 0, "locally valid completions are still yielded");
+        assert_eq!(sampler.search_stop(), None, "default budget, 16 nodes");
+        assert_eq!(sampler.count(), 3, "o-o has three MAG completions");
 
         // Case: six nodes, 15 pairs x 2^4 subsets = 240 queries per signature, over a budget
-        // of 30.
+        // of 30 operations.
         let mut pag = Pag::with_variables(6);
         pag.insert_circle_circle(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
         let (limits, ctx) = search(30);
         let sampler = CompletionSampler::with_budget(&pag, 8, limits, &ctx).unwrap();
         assert!(
-            sampler.validation_report().equivalence_audit_skipped,
+            !sampler.validation_report().equivalence_audit_skipped,
             "operation budget of 30, 6 nodes"
         );
-        assert!(sampler.class_audit_incomplete(), "operation budget of 30, 6 nodes");
+        assert!(!sampler.class_audit_incomplete(), "operation budget of 30, 6 nodes");
         assert_eq!(sampler.search_stop(), None, "operation budget of 30, 6 nodes");
         assert_eq!(sampler.count(), 3, "o-o has three MAG completions");
     }
@@ -1528,6 +1673,104 @@ mod tests {
         assert!(nonempty > 20, "only {nonempty} graphs had completions");
     }
 
+    /// The circle sites of `pag` in the order the sampler builds them.
+    fn circle_sites_of(pag: &Pag) -> Vec<CircleSite> {
+        let mut sites = Vec::new();
+        for i in 0..pag.node_count() {
+            let a = DenseNodeId::from_index(i);
+            for (b, at_a, at_b) in pag.neighbors(a) {
+                if b.raw() < a.raw() {
+                    continue;
+                }
+                if matches!(at_a, Endpoint::Circle) {
+                    sites.push((a, b, true));
+                }
+                if matches!(at_b, Endpoint::Circle) {
+                    sites.push((a, b, false));
+                }
+            }
+        }
+        sites
+    }
+
+    /// Below `graph`'s state, assign the sites `0..depth` (last first, as the walk does) and
+    /// compare the one-endpoint check with the full check at every state whose parent passed.
+    fn compare_assignment_checks(graph: &mut Pag, sites: &[CircleSite], depth: usize) -> usize {
+        let mut states = 0;
+        let site = sites[depth - 1];
+        for endpoint in [Endpoint::Tail, Endpoint::Arrow] {
+            if !set_endpoint(graph, site, endpoint) {
+                continue;
+            }
+            states += 1;
+            let remaining = depth - 1;
+            let full = ancestral_up_to_open_marks(graph, remaining > 0);
+            let one = ancestral_after_assignment(
+                graph,
+                site,
+                &mut GraphWorkspace::default(),
+                &mut AssignmentScratch::default(),
+            ) && (remaining > 0 || !has_conflict_edge(graph));
+            if depth < sites.len() {
+                assert_eq!(one, full, "{graph:?}");
+            }
+            if full && remaining > 0 {
+                states += compare_assignment_checks(graph, sites, remaining);
+            }
+        }
+        restore_circle(graph, site).unwrap();
+        states
+    }
+
+    /// The check of the one endpoint a state assigns agrees with the full ancestral check at
+    /// every state below the first level, on every PAG over three nodes (each pair absent or
+    /// one of `→`, `←`, `o→`, `←o`, `o-o`, `↔`) and on random PAGs over four and five nodes.
+    #[test]
+    fn the_one_endpoint_ancestral_check_matches_the_full_check() {
+        use antecedent_core::CausalRng;
+
+        let node = DenseNodeId::from_raw;
+        let mut graphs = Vec::new();
+        let pairs = [(0, 1), (0, 2), (1, 2)];
+        for code in 0..7usize.pow(3) {
+            let mut pag = Pag::with_variables(3);
+            let mut rest = code;
+            let mut ok = true;
+            for &(a, b) in &pairs {
+                let inserted = match rest % 7 {
+                    0 => Ok(()),
+                    1 => pag.insert_directed(node(a), node(b)),
+                    2 => pag.insert_directed(node(b), node(a)),
+                    3 => pag.insert_circle_arrow(node(a), node(b)),
+                    4 => pag.insert_circle_arrow(node(b), node(a)),
+                    5 => pag.insert_circle_circle(node(a), node(b)),
+                    _ => pag.insert_bidirected(node(a), node(b)),
+                };
+                ok &= inserted.is_ok();
+                rest /= 7;
+            }
+            if ok {
+                graphs.push(pag);
+            }
+        }
+        let mut rng = CausalRng::from_seed(211);
+        for _ in 0..300 {
+            let n = 4 + u32::try_from(rng.next_u64() % 2).unwrap_or(0);
+            graphs.push(random_pag_with_circles(&mut rng, n));
+        }
+        let mut checked = 0;
+        for pag in graphs {
+            let sites = circle_sites_of(&pag);
+            if sites.is_empty() || sites.len() > 12 {
+                continue;
+            }
+            let mut graph = pag.clone();
+            checked += compare_assignment_checks(&mut graph, &sites, sites.len());
+            assert_eq!(graph, pag, "every assignment is undone");
+        }
+        assert!(checked > 1_000, "only {checked} states compared");
+    }
+
     fn random_pag_with_circles(rng: &mut antecedent_core::CausalRng, n: u32) -> Pag {
         let mut pag = Pag::with_variables(n);
         // Prefer a topological skeleton so directed inserts stay acyclic.
@@ -1653,5 +1896,95 @@ mod tests {
         let mut open = Pag::with_variables(2);
         open.insert_circle_arrow(node(0), node(1)).unwrap();
         assert!(mag_to_admg(&open).is_none());
+    }
+
+    /// Every MAG over `n` nodes whose skeleton is `edges`: each edge is `a -> b`, `b -> a` or
+    /// `a <-> b`, kept when the graph is ancestral and maximal.
+    fn mags_on_skeleton(n: u32, edges: &[(u32, u32)]) -> Vec<Pag> {
+        let node = DenseNodeId::from_raw;
+        let mut out = Vec::new();
+        for code in 0..3usize.pow(edges.len() as u32) {
+            let mut g = Pag::with_variables(n);
+            for (k, &(a, b)) in edges.iter().enumerate() {
+                match (code / 3usize.pow(k as u32)) % 3 {
+                    0 => g.insert_directed(node(a), node(b)).unwrap(),
+                    1 => g.insert_directed(node(b), node(a)).unwrap(),
+                    _ => g.insert_bidirected(node(a), node(b)).unwrap(),
+                }
+            }
+            if is_mag_completion(&g) {
+                out.push(g);
+            }
+        }
+        out
+    }
+
+    /// Every skeleton over `n` nodes, as edge lists.
+    fn skeletons(n: u32) -> Vec<Vec<(u32, u32)>> {
+        let pairs: Vec<(u32, u32)> =
+            (0..n).flat_map(|i| ((i + 1)..n).map(move |j| (i, j))).collect();
+        (0..1usize << pairs.len())
+            .map(|mask| {
+                pairs
+                    .iter()
+                    .enumerate()
+                    .filter(|(k, _)| (mask >> k) & 1 == 1)
+                    .map(|(_, &p)| p)
+                    .collect()
+            })
+            .collect()
+    }
+
+    /// The polynomial criterion (ADR 0039) decides exactly what the m-separation signature it
+    /// replaced decided: on every pair of MAGs over every skeleton on three and four nodes,
+    /// and, against one member of each signature class, on every MAG over five-node skeletons
+    /// that carry discriminating paths of one and two colliders. MAGs over different
+    /// skeletons differ in both.
+    #[test]
+    fn the_markov_equivalence_criterion_matches_the_m_separation_signature() {
+        let signature = |g: &Pag| m_separation_signature(g, || Ok(())).unwrap();
+        for n in 3..=4 {
+            for edges in skeletons(n) {
+                let mags = mags_on_skeleton(n, &edges);
+                let signatures: Vec<SeparationSignature> = mags.iter().map(signature).collect();
+                for (i, g) in mags.iter().enumerate() {
+                    for (j, h) in mags.iter().enumerate() {
+                        assert_eq!(
+                            mags_markov_equivalent(g, h),
+                            signatures[i] == signatures[j],
+                            "{n} nodes, skeleton {edges:?}, members {i} and {j}"
+                        );
+                    }
+                }
+            }
+        }
+        // Discriminating paths for V = 3 into Y = 4: X = 0, W = 1 (one collider), and
+        // X = 0, W1 = 1, W2 = 2 (two colliders), each with a second branch beside it.
+        let five: [Vec<(u32, u32)>; 2] = [
+            vec![(0, 1), (1, 3), (1, 4), (3, 4), (2, 3), (2, 4)],
+            vec![(0, 1), (1, 2), (2, 3), (1, 4), (2, 4), (3, 4)],
+        ];
+        for edges in &five {
+            let mags = mags_on_skeleton(5, edges);
+            assert!(!mags.is_empty());
+            let mut classes: Vec<(SeparationSignature, &Pag)> = Vec::new();
+            for g in &mags {
+                let own = signature(g);
+                for (class, representative) in &classes {
+                    assert_eq!(
+                        mags_markov_equivalent(g, representative),
+                        own == *class,
+                        "five nodes, skeleton {edges:?}"
+                    );
+                    assert_eq!(mags_markov_equivalent(representative, g), own == *class);
+                }
+                if !classes.iter().any(|(class, _)| *class == own) {
+                    classes.push((own, g));
+                }
+            }
+        }
+        let path = mags_on_skeleton(3, &[(0, 1), (1, 2)]);
+        let triangle = mags_on_skeleton(3, &[(0, 1), (1, 2), (0, 2)]);
+        assert!(!mags_markov_equivalent(&path[0], &triangle[0]));
     }
 }

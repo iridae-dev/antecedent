@@ -29,7 +29,7 @@ use antecedent_core::{
     splitmix64,
 };
 
-use crate::completion::{is_maximal_ancestral_graph, m_separation_signature};
+use crate::completion::{graph_bytes, is_maximal_ancestral_graph, mags_markov_equivalent};
 use crate::mec_uniform::first_word;
 use crate::pag::{MarksUndo, Pag};
 use crate::types::{DenseNodeId, Endpoint};
@@ -41,11 +41,12 @@ const MAG_MEMBER_TAG: &str = "antecedent.graph.mag_member.v1";
 pub enum PagUniformError {
     /// The reference graph is not a maximal ancestral completion of the PAG.
     ReferenceNotMember,
-    /// One m-separation model of the PAG does not fit the budget's operations or memory, so
-    /// no draw can be audited for class membership.
+    /// No draw could be audited for class membership within the budget. The audit is the
+    /// polynomial Markov equivalence criterion for MAGs, which always fits, so the sampler no
+    /// longer returns this; the variant is kept for callers that match on it.
     AuditUnaffordable,
-    /// A locally valid draw has an m-separation model other than the reference's: the marks
-    /// admit several Markov equivalence classes.
+    /// A locally valid draw is not Markov equivalent to the reference: the marks admit several
+    /// Markov equivalence classes.
     AmbiguousClass,
     /// The budget stopped before the requested number of members was accepted.
     BudgetExhausted {
@@ -202,24 +203,15 @@ fn keeps_skeleton_and_colliders(pag: &Pag, mag: &Pag) -> bool {
     true
 }
 
-/// m-separation queries in one model: every node pair under every conditioning subset of the
-/// other nodes. `None` when the count does not fit `u128`.
-fn signature_queries(n: usize) -> Option<u128> {
-    let n = u128::try_from(n).ok()?;
-    let pairs = n.checked_mul(n.saturating_sub(1))? / 2;
-    let subsets = 1_u128.checked_shl(u32::try_from(n.saturating_sub(2)).ok()?)?;
-    pairs.checked_mul(subsets)
-}
-
 /// Draw `draws` members of the class of `pag` uniformly and independently (with replacement)
-/// from the stream `(seed, stream)`. `reference` is one member, whose m-separation model every
-/// accepted draw must share. The same arguments give the same members in the same order.
+/// from the stream `(seed, stream)`. `reference` is one member, to which every accepted draw
+/// must be Markov equivalent. The same arguments give the same members in the same order.
 ///
 /// # Errors
 ///
-/// A reference that is not a completion of `pag`; a PAG whose m-separation model does not
-/// fit `limits`; marks that admit several classes; a budget stop before `draws` members were
-/// accepted (or a cancelled context), with the members accepted so far counted.
+/// A reference that is not a completion of `pag`; marks that admit several classes; a budget
+/// stop before `draws` members were accepted (or a cancelled context), with the members
+/// accepted so far counted.
 pub fn sample_pag_members(
     pag: &Pag,
     reference: &Pag,
@@ -238,26 +230,14 @@ pub fn sample_pag_members(
     if sites.is_empty() {
         return Ok(PagUniformSample { members: vec![reference.clone(); draws], attempts: 0 });
     }
-    let n = pag.node_count();
-    let queries = signature_queries(n).ok_or(PagUniformError::AuditUnaffordable)?;
-    let words = queries.div_ceil(64);
-    let bytes = words
-        .checked_mul(16)
-        .and_then(|b| u64::try_from(b).ok())
-        .ok_or(PagUniformError::AuditUnaffordable)?;
+    // Live bytes per charge: the working graph and the undo log, both the size of `pag`.
+    let bytes = graph_bytes(pag).saturating_mul(2);
     let mut budget = SearchBudget::new(limits, ctx).map_err(|receipt| {
         PagUniformError::BudgetExhausted { accepted: 0, attempts: 0, stop: receipt.stop }
     })?;
-    if queries > u128::try_from(limits.operations).unwrap_or(u128::MAX)
-        || bytes > budget.memory_limit_bytes()
-    {
-        return Err(PagUniformError::AuditUnaffordable);
-    }
     let exhausted = |accepted: usize, attempts: u64, stop: SearchStop| {
         PagUniformError::BudgetExhausted { accepted, attempts, stop }
     };
-    let reference_model = m_separation_signature(reference, || budget.charge(1, bytes))
-        .map_err(|stop| exhausted(0, 0, stop))?;
     let mut state = derive_stream(seed, stream);
     let mut members = Vec::with_capacity(draws);
     let mut attempts: u64 = 0;
@@ -287,9 +267,9 @@ pub fn sample_pag_members(
             && keeps_skeleton_and_colliders(pag, &graph)
             && is_maximal_ancestral_graph(&graph)
         {
-            let model = m_separation_signature(&graph, || budget.charge(1, bytes))
-                .map_err(|stop| exhausted(members.len(), attempts, stop))?;
-            if model != reference_model {
+            // One charged operation per class comparison (ADR 0039).
+            budget.charge(1, bytes).map_err(|stop| exhausted(members.len(), attempts, stop))?;
+            if !mags_markov_equivalent(reference, &graph) {
                 return Err(PagUniformError::AmbiguousClass);
             }
             members.push(graph.clone());
@@ -304,6 +284,7 @@ pub fn sample_pag_members(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::completion::m_separation_signature;
 
     fn chain(n: u32) -> Pag {
         let mut pag = Pag::with_variables(n);

@@ -38,11 +38,10 @@ impl<'a> CovarianceSearch<'a> {
         ctx: &ExecutionContext,
     ) -> Option<Self> {
         use antecedent_stats::{MultipleTestingMethod, SignificanceMethod};
-        // Parent caps rank evidence against other evidence, rather than a
-        // known rejection threshold. Keep their exact reference ranking.
-        if constraints.significance != SignificanceMethod::Analytic
-            || constraints.max_parents.is_some()
-        {
+        // A parent cap ranks evidence against other evidence rather than a known rejection
+        // threshold. `run_static_skeleton` keeps that ranking exact: when the cap binds, it
+        // repeats the search on the reference tests before ranking.
+        if constraints.significance != SignificanceMethod::Analytic {
             return None;
         }
         let edges = cols.len().checked_mul(cols.len().checked_sub(1)?)? / 2;
@@ -677,7 +676,38 @@ fn scan_edge(
 /// # Errors
 ///
 /// CI failures.
+///
+/// With a parent cap, the search first runs on the precomputed-correlation tests. Their
+/// decisions against every threshold are the reference tests' decisions, but their p-values
+/// are not bit for bit the reference values. The cap ranks those p-values against each other.
+/// So when the cap binds, the search is repeated on the reference tests, and the skeleton,
+/// scores and removals come from that run. When the cap does not bind, nothing is ranked and
+/// the first run stands.
 pub(crate) fn run_static_skeleton(
+    input: &StaticSkeletonInput<'_>,
+    workspace: &mut DiscoveryWorkspace,
+    ctx: &ExecutionContext,
+) -> Result<StaticSkeleton, DiscoveryError> {
+    let StaticSkeletonInput { constraints, variables, .. } = *input;
+    let mut skel = search_static_skeleton(input, workspace, ctx)?;
+    if input.covariance.is_some() && parent_limit_binds(&skel.adj, constraints, variables) {
+        let reference = StaticSkeletonInput {
+            covariance: None,
+            ci: input.ci,
+            constraints,
+            cols: input.cols,
+            var_index: input.var_index,
+            variables,
+            label: input.label,
+        };
+        skel = search_static_skeleton(&reference, workspace, ctx)?;
+    }
+    enforce_parent_limit(&mut skel, constraints, variables)?;
+    Ok(skel)
+}
+
+/// The adjacency search of [`run_static_skeleton`], before the parent cap is applied.
+fn search_static_skeleton(
     input: &StaticSkeletonInput<'_>,
     workspace: &mut DiscoveryWorkspace,
     ctx: &ExecutionContext,
@@ -776,7 +806,6 @@ pub(crate) fn run_static_skeleton(
             break;
         }
     }
-    enforce_parent_limit(&mut skel, constraints, variables)?;
     Ok(skel)
 }
 
@@ -820,6 +849,25 @@ pub(crate) fn parent_limit_diagnostic(
 /// # Errors
 ///
 /// A variable whose required adjacencies alone exceed the limit: the statements cannot all hold.
+/// Whether some variable has more possible parents in `adj` than the cap allows, so that
+/// [`enforce_parent_limit`] would rank and remove adjacencies (or refuse).
+fn parent_limit_binds(
+    adj: &UndirectedAdj,
+    constraints: &DiscoveryConstraints,
+    variables: &[VariableId],
+) -> bool {
+    let Some(limit) = constraints.max_parents else {
+        return false;
+    };
+    variables.iter().any(|&v| {
+        adjacent_vars(v, adj, variables)
+            .into_iter()
+            .filter(|&m| constraints.static_direction(v, m).is_none_or(|fixed| fixed.from != v))
+            .count()
+            > limit
+    })
+}
+
 fn enforce_parent_limit(
     skel: &mut StaticSkeleton,
     constraints: &DiscoveryConstraints,

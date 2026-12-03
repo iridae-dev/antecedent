@@ -581,6 +581,75 @@ mod tests {
         }
     }
 
+    /// Under a parent cap the precomputed-correlation tests give the reference route's graph,
+    /// decisions and removals. When the cap binds, the edge scores it ranked are the reference
+    /// scores bit for bit. When it does not bind, they agree to the fast path's accuracy.
+    #[test]
+    fn a_parent_cap_keeps_the_reference_ranking_with_precomputed_correlations() {
+        let mut bound = 0;
+        for seed in 0..6 {
+            let mut rng = antecedent_core::CausalRng::from_seed(seed);
+            let mut columns = vec![vec![0.0; 512]; 8];
+            for row in 0..512 {
+                for c in 0..8 {
+                    columns[c][row] = antecedent_kernels::standard_normal(&mut rng)
+                        + if c > 0 { 0.65 * columns[c - 1][row] } else { 0.0 }
+                        + if c > 3 { 0.5 * columns[c - 4][row] } else { 0.0 };
+                }
+            }
+            let data = crate::test_tables::continuous_table(
+                &["a", "b", "c", "d", "e", "f", "g", "h"],
+                columns,
+            );
+            let vars: Vec<_> = (0..8).map(VariableId::from_raw).collect();
+            for cap in [1, 2, 7] {
+                let pc = Pc::new().with_constraints(DiscoveryConstraints {
+                    max_cond_size: 3,
+                    max_parents: Some(cap),
+                    ..DiscoveryConstraints::default()
+                });
+                let fast = pc
+                    .run(
+                        &data,
+                        &vars,
+                        &mut DiscoveryWorkspace::default(),
+                        &ExecutionContext::production(seed, 1),
+                    )
+                    .unwrap();
+                // A cache cap below the correlation matrix keeps every test on the reference
+                // route.
+                let mut reference_ctx = ExecutionContext::production(seed, 1);
+                reference_ctx.cache_policy.max_bytes = Some(1);
+                let reference = pc
+                    .run(&data, &vars, &mut DiscoveryWorkspace::default(), &reference_ctx)
+                    .unwrap();
+                assert_eq!(
+                    format!("{:?}", fast.evidence.graph),
+                    format!("{:?}", reference.evidence.graph)
+                );
+                assert_eq!(fast.performance.ci_tests, reference.performance.ci_tests);
+                let codes = |r: &StaticCpdagDiscoveryResult| -> Vec<String> {
+                    r.diagnostics.iter().map(|d| format!("{}: {}", d.code, d.message)).collect()
+                };
+                assert_eq!(codes(&fast), codes(&reference));
+                let binds = fast.diagnostics.iter().any(|d| d.code.contains("parent_limit"));
+                bound += usize::from(binds);
+                assert_eq!(fast.evidence.links.len(), reference.evidence.links.len());
+                for (a, b) in fast.evidence.links.iter().zip(reference.evidence.links.iter()) {
+                    assert_eq!(a.link, b.link);
+                    if binds {
+                        assert_eq!(a.p_value.to_bits(), b.p_value.to_bits());
+                        assert_eq!(a.statistic.to_bits(), b.statistic.to_bits());
+                    } else {
+                        assert!((a.statistic - b.statistic).abs() < 1e-10);
+                        assert!((a.p_value - b.p_value).abs() < 1e-9);
+                    }
+                }
+            }
+        }
+        assert!(bound > 0, "some cap binds");
+    }
+
     #[test]
     fn fixed_directions_leave_an_edge_the_search_already_directed_alone_or_mark_it_a_conflict() {
         // 0 → 1 and 2 → 3 are directed; 4 - 5 is undirected. Knowledge fixes 0 → 1 (as it is),

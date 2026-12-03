@@ -224,8 +224,8 @@ fn a_partial_completion_search_refuses_the_class_wide_claim_for_pags_and_cpdags(
     // a partial completion search refuses the class wide claim.
     {
         let pag = effect_beside_circle_clique();
-        // One audited signature costs 6 nodes: 15 pairs x 2^4 subsets = 240 operations, so
-        // 400 operations classify one member and stop during the next.
+        // The walk charges every assignment it visits and one class comparison per member, so
+        // the 219 members alone cost more than 400 operations and the walk stops part-way.
         let id = GeneralizedAdjustmentIdentifier {
             config: GeneralizedAdjustmentConfig {
                 max_completions: 1_000,

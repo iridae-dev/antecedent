@@ -31,6 +31,9 @@ pub struct TemporalPagCompletionSampler {
 /// The window a completion's audit already unfolded, handed to the caller so the same window is
 /// not unfolded a second time for identification (see
 /// [`TemporalPagCompletionSampler::next_with_window`]).
+///
+/// Internal to compiled execution; not a supported entry point.
+#[doc(hidden)]
 #[derive(Debug)]
 pub struct TemporalPagWindow {
     window: Option<Pag>,
@@ -46,6 +49,9 @@ impl TemporalPagWindow {
     ///
     /// # Errors
     /// The errors of [`TemporalPag::unfold_within`].
+    ///
+    /// Internal to compiled execution; not a supported entry point.
+    #[doc(hidden)]
     pub fn admit(
         self,
         graph: &TemporalPag,
@@ -277,6 +283,9 @@ impl TemporalPagCompletionSampler {
     /// The next completion with the window its audit unfolded, which
     /// [`TemporalPagWindow::admit`] hands to identification in place of a second
     /// `unfold_within` over the same indexer.
+    ///
+    /// Internal to compiled execution; not a supported entry point.
+    #[doc(hidden)]
     pub fn next_with_window(&mut self) -> Option<(TemporalPagCompletion, TemporalPagWindow)> {
         let completion = Iterator::next(self)?;
         let window = self.inner.take_window(completion.index);
