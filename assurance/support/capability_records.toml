@@ -6,9 +6,9 @@
 # kept here) or, when it states a `closed_question`, a capability not built yet; its claim text
 # stays on the record. Routes listed below are entry points, never a support count of their own.
 #
-# `measured_claim = false` declares that this capability is not a measured claim. It owes no
-# performance product, including when a compiler route or a Rust publication owns it. The
-# declaration is on the record. An empty inference output list is not this declaration.
+# Whether a unit owes a performance product is derived, never declared here: a compiled route or
+# a Rust publication owes one unless every traced return of the unit carried no scorable product
+# (`finish_without_product`; `scripts/unit_index.py`, `traced_no_product`).
 version = 1
 
 [[record]]
@@ -977,7 +977,6 @@ fixtures = [
 [[record]]
 id = "planning.study_addition_planning"
 capability = "planning.study_addition_planning"
-measured_claim = false
 evidence_family = "Declared hypothetical regimes compiled to a typed EvidenceCatalogDelta: a joint-law do(Z) study (one regime per declared feasible level combination, or one unrestricted family) with its jointly measured margin, or an observational margin. Separate marginals never count as a joint. A preview is never available evidence: arrival rebuilds the real catalog and re-identifies through the public multi-source/mixed-source route."
 provider = "None: the plan has no numeric output. Arrival hands the re-identified decision to the existing multi-source/mixed-source providers."
 inference_claim = "none"
@@ -3580,7 +3579,6 @@ inference_outputs = [{ fields = ["dense covariance", "posterior mean"], method =
 [[record]]
 id = "external.scientific_providers"
 capability = "external.scientific_providers"
-measured_claim = false
 consumer_question = "Can typed external law and posterior provider contracts be consumed under a checked semantic contract?"
 theorem = "Frozen acceptance boundary: Mean 1/4 and seeded samples are admissible; arbitrary CDF and quantile requests refuse unless those capabilities are declared. An outcome posterior or missing CDF cannot masquerade as an interventional law. This record alone grants no causal or interval support."
 reference = "prerequisite feature records propagation_chain.aligned_draw_moments and propagation_chain.posterior_interval_aligned_draws, propagation_chain.interventional_probability_above and propagation_chain.posterior_interval_meaning"
@@ -3638,7 +3636,6 @@ inherited_coverage_records = []
 [[record]]
 id = "external.response_binding"
 capability = "external.response_binding"
-measured_claim = false
 consumer_question = "Can checked external result binding be consumed under a checked semantic contract?"
 theorem = "Frozen acceptance boundary: Bound risk difference is 1/2 under the exact graph, population, regime and snapshot identity. Observational P(Y|A), wrong graph, population or missing grid coordinate refuses. This record alone grants no causal or interval support."
 reference = "prerequisite feature records external.scientific_providers, propagation_chain.aligned_draw_moments and propagation_chain.posterior_interval_aligned_draws"
@@ -4929,7 +4926,6 @@ fixtures = [
 [[record]]
 id = "design_based.joint_cells_learner_fit"
 capability = "design_based.joint_cells_learner_fit"
-measured_claim = false
 evidence_family = "Rows of binary treatment components, a numeric outcome and a numeric adjustment set, the factorization orderings and the joint-cell configuration, and caller learner factories for the per-cell outcome regression and the binary conditional propensities."
 provider = "antecedent::analysis::compiled_joint_cells_learners over antecedent_estimate::fit_factorized_joint_cells_with_factories"
 inference_claim = "point_only"
@@ -6536,7 +6532,6 @@ inherited_coverage_records = []
 [[record]]
 id = "composition.program_binding"
 capability = "composition.program_binding"
-measured_claim = false
 consumer_question = "Can an external claim be bound to the actual identified program and request it answers, so that a graph-only identity, an incompatible quantities override, a treatment or outcome substitution, a population mismatch or a dose-grid change is refused?"
 theorem = "Acceptance boundary: a program names graph, checked contract, treatment, outcome, target population, intervention kind, horizon, a strictly increasing finite dose grid with units, outcome units, functional and transform, and one BLAKE3 identity covers every one of them (strings length-prefixed, doses by exact bits). Hand anchor: the grid {0.5, 1, 2} mg in the target population gives the three coordinates do(schema:dose=0.5), do(schema:dose=1) and do(schema:dose=2) on outcome schema:y in mmHg and a 64-hex identity; a faithful claim passes with 3 coordinates and that identity, and changing any one of the 13 fields (graph, contract, treatment, outcome, population, intervention kind, horizon, a dose, the grid length, dose units, outcome units, functional, transform) changes the identity. A different outcome, treatment or variable inside a coordinate is a treatment_outcome_substitution; a population other than the target is a population_mismatch; a dose 1.5 for 1, other dose units, a missing coordinate or a regime at another dose is a dose_grid_changed; a coordinate whose units, horizon, functional or transform differ is a quantities_override_mismatch; a changed graph or contract or a declared identity of another program is a contract_identity_mismatch; the graph id, a graph:-prefixed id or the graph-only derived key as the declared identity is a graph_only_identity, which two different questions on one graph share. A blank identity or a grid that is not strictly increasing and finite is an invalid_binding refused before any comparison. Binding a result additionally requires the contract itself to carry the program's graph and exact coordinates, and the bound claim stays external. This record grants no causal, interval or probability support."
 reference = "prerequisite feature record external.response_binding"
@@ -6924,7 +6919,6 @@ inference_outputs = [{ fields = ["inherited source diagnostics/standing"], metho
 [[record]]
 id = "recalculation.receipt"
 capability = "recalculation.receipt"
-measured_claim = false
 consumer_question = "Can the receipt of a selective recalculation be exported as a portable, identity-bound artifact that a fresh consumer verifies by recomputing the plan, and that never certifies cache reuse across a process boundary?"
 theorem = "A recalc_receipt_v1 artifact stores the previous and requested per-stage own-input digests, the capability and boundary declarations, and per stage the status, effective identity and counted work, with the canonical plan identity, the canonical receipt identity and the work totals. A consumer recomputes the plan from the stored declarations with the core planner and requires the stored per-stage status, determining dependency and identity, each stage's counts (a reused or refused stage did no work, a recomputed computation did its work), the totals and both identities to match; an edit of any of them is refused even when the container is resealed. A consumer that retained the receipt identity independently also refuses a consistently resealed receipt of another run. A loaded receipt never claims reuse: ANY derived stage stored as reused under a fresh-process boundary is refused, even in a configuration where the planner would allow portable scores to be reused, because a loaded result recreates no prepared study, score table or fit. The artifact records and decides; it computes nothing and carries no estimate, interval or coverage claim."
 reference = "assurance/verification/provenance/recalculation.receipt.toml (papers = [] by explicit judgment)"
@@ -10058,7 +10052,6 @@ shared_refusal_namespaces = [{ namespace = "measured_interval", owner_record = "
 [[record]]
 id = "composition.native_authority"
 capability = "composition.native_authority"
-measured_claim = false
 consumer_question = "Can caller-supplied arrays or historical trust labels acquire native execution authority?"
 theorem = "Semantic authority boundary: generic Python and direct PyO3 constructors refuse caller-declared native trust before copying arrays. Historical native-labelled artifacts retain their identity and data while composition keeps them unverified and refuses native requirements. Only opaque actual producer-issued checked execution can grant native trust; self-consistent hashes or metadata labels cannot."
 reference = "assurance/verification/provenance/propagation_chain.joint_distribution_moments.toml; assurance/verification/conformance/composition/metadata_only_native/README.md"
@@ -10432,7 +10425,6 @@ inherited_coverage_records = []
 [[record]]
 id = "propagation_chain.source_evidence_resolution"
 capability = "propagation_chain.source_evidence_resolution"
-measured_claim = false
 inference_outputs = []
 evidence_family = "Actual original bound external response artifacts, checked response artifacts and actual native producer handles; analytical linear SCM means3/5 with source diagnostics and original native consumers."
 provider = "Original retained native PreparedStudy and original result encoder; actual reexecution for sealed native SourceResolution."
@@ -10477,7 +10469,6 @@ surface_values = ["SourceEvidenceError"]
 [[record]]
 id = "composition.source_projection"
 capability = "composition.source_projection"
-measured_claim = false
 inference_outputs = []
 consumer_question = "Can original causal contracts, external attestations, scientific coordinates and affine transformations be independently replayed inside a composition bundle, with actual native source execution required to resolve dependencies?"
 theorem = "Original artifact consumers reconstruct each projection from retained full original bytes. Affine utilities use the original contract engine at exact semantic quantities. Native bundle resolution requires an opaque receipt from actual original checked estimation; standalone decoding cannot import execution authority."
@@ -10527,7 +10518,6 @@ refusals = [
 [[record]]
 id = "composition.source_lineage"
 capability = "composition.source_lineage"
-measured_claim = false
 inference_outputs = []
 consumer_question = "Can finite-law functional requests retain original diagnostics, full law rows and scientifically named contributors through independent replay without importing native authority?"
 theorem = "Original finite-law functional evaluation is replayed from complete original DistributionArtifact rows, weights, axes, scientific quantities, coupling and request. Optional diagnostic citations independently consume original result evidence and match semantic coordinates/snapshot; only matching opaque original native source plus full original row comparison resolves native row origin in process, without imported authority or calibration."
@@ -10573,7 +10563,6 @@ refusals = [
 [[record]]
 id = "sensitivity.source_lineage"
 capability = "sensitivity.source_lineage"
-measured_claim = false
 inference_outputs = []
 consumer_question = "Can a sensitivity surface retain and independently replay its full original v3 source baseline, proof, laws and condition before publishing source lineage?"
 theorem = "Original JointSensitivityArtifact v3 and full checked baseline are independently consumed, and the original joint mechanism-sensitivity engine and original decision-surface adapter recompute the complete derived surface. Full surface equality and source identities are required before lineage is published. Original uncertainty, declared law assumptions and source scopes remain unchanged; no native execution authority or calibration is issued."
@@ -10611,7 +10600,6 @@ refusals = [
 [[record]]
 id = "planning.conditional_study_ranking"
 capability = "planning.conditional_study_ranking"
-measured_claim = false
 evidence_family = "Finite front-door SCM native means2.8/4/5.2 and two actually selected foreign actions. Original utilities2.8/2.5/1 selectwait; E1+8 selects treat; E2+8 selectsextend; nativeY-8 selectstreat. Declared sufficient costs10/20 precede insufficientcost0."
 provider = "Original actual CompositeSession publication; no provider invocation or refit at ranking."
 inference_claim = "point_only"
@@ -10645,7 +10633,6 @@ inference_outputs = []
 [[record]]
 id = "recalculation.native_execution_attempts"
 capability = "recalculation.native_execution_attempts"
-measured_claim = false
 consumer_question = "Can actual attempted/completed/failed native component work be inspected on an original success, refusal or cancellation without fabricating a successful receipt or losing retained scientific state?"
 theorem = "An observation scope invokes the original synchronous operation exactly once. Guards at actual original component entry record attempted work; only actual component success completes a guard, while error/unwind records failed work. Nested observers see the same actual operations once; captured tokens propagate observation to original joined workers without duplicating same-thread counts. Original result and error are returned unchanged. Mechanical component completion does not establish scientific identification or inferential support; cached failure reads are separate from new kernel work. Original family transactionality and callback retry/cancellation policies remain in force. No observation issues a successful receipt, provider authority, native causal claim or resumable state. Arbitrary remote, unrelated-thread and uninstrumented Python work are outside the declared observation scope."
 reference = "assurance/verification/provenance/recalculation.native_execution_attempts.toml; docs/recalculation-capabilities.md"
@@ -10682,7 +10669,6 @@ surface_internal = [{ name = "record_physical", why = "Hidden cross-crate observ
 [[record]]
 id = "inference.measured_scalar"
 capability = "inference.measured_scalar"
-measured_claim = false
 delegated_interval_fields = [{ name = "interval", source = "python/antecedent/_measured_inference.py", class = "MeasuredScalar", method_records = ["structural.joint_bayesian_transport", "structural.learned_joint_transport", "structural.nested_markov_posterior", "discovery.binary_nested_markov_pilot", "structural.nested_markov_fisher_interval", "structural.sampled_observation_recovery", "structural.measured_sampled_observation_recovery", "temporal.temporal_dependent_interval", "propagation_chain.recalculation_temporal"], authority_fixture = "inference.measured_scalar.measured_forgery.negative", why = "Read-only projection of endpoints already authorized by the opaque original native method carrier; every delegated method retains its own scalar evidence and attestation gates. This carrier computes no interval and supplies no universal numerical guarantee." }]
 consumer_question = "Can a fresh consumer independently replay the original native source and verify current method-specific scalar evidence without trusting a serialized coverage assertion?"
 theorem = "Factory/replay authority contract only: unchanged historical source candidates retain original standing. Every exposed scalar requires original native execution, exact method/prior/design guards and current attesting calibration resolution. This envelope supplies no universal interval, identification, joint-law or decision-source guarantee."
@@ -19281,7 +19267,6 @@ inference_outputs = []
 [[record]]
 id = "propagation_chain.joint_component_posterior_decision"
 capability = "propagation_chain.joint_component_posterior_decision"
-measured_claim = false
 evidence_family = "Connected scalar and vector feedback components with a common training schedule, their fitted worlds and their retained decision artifacts."
 provider = "antecedent::analysis::cyclic_component_composition"
 inference_claim = "none"
@@ -19315,7 +19300,6 @@ inference_outputs = []
 [[record]]
 id = "propagation_chain.bounded_component_posterior_decision"
 capability = "propagation_chain.bounded_component_posterior_decision"
-measured_claim = false
 evidence_family = "Connected scalar and vector feedback components with a common training schedule, their fitted worlds and their retained decision artifacts."
 provider = "antecedent::analysis::cyclic_component_composition"
 inference_claim = "none"
@@ -19629,7 +19613,6 @@ fixtures = [
 [[record]]
 id = "composition.release_boundary_fixture"
 capability = "composition.release_boundary_fixture"
-measured_claim = false
 consumer_question = "Does one scenario that corrects a measured exposure, composes mechanisms, pools shared study evidence, decides from the resulting causal claim and revalidates it after new observations hold together through the public Rust and Python surfaces, with every unsupported conversion, withdrawal and dependence gap refused?"
 theorem = "No new theorem. The scenario composes existing routes: Rogan-Gladen correction of a misclassified binary prevalence (Rogan and Gladen 1978), truncated-factorization execution of declared finite mechanisms, inverse-variance and generalized-least-squares pooling, the joint-law rule, and the expectation of an affine utility of a declared mean. Every number is a closed form: prevalence (0.41+0.8-1)/0.7 = 0.3, pooled effect 0.15, excess risk 0.3*0.15 = 0.045, utility 1000*0.045-30 = 15. The claim graph classifies each downstream claim still_valid, recompute or withdrawn; a fresh consumer recomputes the decision against closed forms written in the consumer."
 reference = "docs/composition-release-fixture.md"
@@ -20004,7 +19987,6 @@ inference_outputs = []
 [[record]]
 id = "transport.typed_mechanism_transport"
 capability = "transport.typed_mechanism_transport"
-measured_claim = false
 evidence_family = "Fitted typed mechanisms with retained fit provenance and parameter covariance, a selection diagram declaration, optional explicit regime invariances and a declared dependence between parameter estimates."
 provider = "antecedent_model::typed_mechanism_transport::transport_typed"
 inference_claim = "point_only"
@@ -20521,7 +20503,6 @@ surface_values = ["TrialRandomization", "TrialCompatibilityOptions", "TrialMembe
 [[record]]
 id = "discovery.per_population_structure_search"
 capability = "discovery.per_population_structure_search"
-measured_claim = false
 evidence_family = "One selective discovery contract and per-population tabular rows with a population label each."
 provider = "antecedent_discovery::selective::populations::PerPopulationDiscovery"
 inference_claim = "none"
@@ -20574,7 +20555,6 @@ inference_outputs = []
 [[record]]
 id = "discovery.sample_split_discovery"
 capability = "discovery.sample_split_discovery"
-measured_claim = false
 evidence_family = "A float64 table, a split rule (explicit rows or seeded permutation with fraction) and the receipt that records the partition."
 provider = "antecedent_discovery::selective::reuse::split_rows"
 inference_claim = "none"
@@ -21614,7 +21594,6 @@ inference_outputs = []
 [[record]]
 id = "propagation_chain.transported_source_decision"
 capability = "propagation_chain.transported_source_decision"
-measured_claim = false
 evidence_family = "A transported response with its receipt: value or law, coordinates, route, populations, transport identities, assumptions, support label and calibration disposition."
 provider = "antecedent_design::decision_transported_source::evaluate_transported_decision"
 inference_claim = "point_only"
@@ -21670,7 +21649,6 @@ inference_outputs = []
 [[record]]
 id = "decision.transported_decision_artifact"
 capability = "decision.transported_decision_artifact"
-measured_claim = false
 consumer_question = "Can a transported point decision be exported and consumed so that a fresh consumer re-evaluates it rather than trusting stored numbers?"
 theorem = "The export holds the transported response (a point), the decision contract and the evaluated verdict; the consumer rebuilds the contract (identity recomputed), validates the receipt, re-evaluates the decision and requires identity and action values bit for bit equal to the stored ones. A transported law is not exportable (a law has no canonical point wire here), a retained expected identity is enforced, and counts and sizes are bounded."
 reference = "assurance/verification/provenance/propagation_chain.transported_source_decision.toml"
@@ -21817,7 +21795,6 @@ inference_outputs = []
 [[record]]
 id = "propagation_chain.cohort_source_inverse"
 capability = "propagation_chain.cohort_source_inverse"
-measured_claim = false
 evidence_family = "A forward source for a finite-action inverse query: per-action response values (a mean, or an exact law) with an origin recording kind, representation, support, transport receipt and assumed mechanisms."
 provider = "antecedent_design::inverse_forward_source::cohort_forward_source"
 inference_claim = "point_only"
@@ -21850,7 +21827,6 @@ inference_outputs = []
 [[record]]
 id = "propagation_chain.transported_source_inverse"
 capability = "propagation_chain.transported_source_inverse"
-measured_claim = false
 evidence_family = "A forward source for a finite-action inverse query: per-action response values (a mean, or an exact law) with an origin recording kind, representation, support, transport receipt and assumed mechanisms."
 provider = "antecedent_design::inverse_forward_source::transported_forward_source and antecedent::analysis::inverse_sources::transported_source"
 inference_claim = "point_only"
@@ -21885,7 +21861,6 @@ inference_outputs = []
 [[record]]
 id = "propagation_chain.observational_scenario_inverse"
 capability = "propagation_chain.observational_scenario_inverse"
-measured_claim = false
 evidence_family = "An aligned observational joint distribution artifact of the scenario coordinate and the outcome with optional weights, an outcome event and scenario cells."
 provider = "antecedent_design::inverse_observational_scenarios::evaluate_observational_scenarios"
 inference_claim = "point_only"
@@ -22048,7 +22023,6 @@ inference_outputs = []
 [[record]]
 id = "model.discretized_scm_artifact"
 capability = "model.discretized_scm_artifact"
-measured_claim = false
 consumer_question = "Can a discretized composition be exported and consumed so that a fresh consumer re-derives it from the carried premises rather than trusting stored numbers?"
 theorem = "The export carries the source composition premises, the plan and the claimed edges, values and mean errors; the consumer re-runs the discretization and requires identity and every claimed edge, value and mean error to match bit for bit. An edited premise is re-derived and does not match; an edited claimed number is refused against the re-derivation; a self-consistent artifact for another composition fails the expected identity."
 reference = "assurance/verification/provenance/model.discretized_linear_gaussian_scm.toml"
@@ -22992,7 +22966,6 @@ inference_outputs = [{ id = "estimate.uncertainty.weighted_aipw_att_interval", f
 [[record]]
 id = "planning.fallback_evidence_needs"
 capability = "planning.fallback_evidence_needs"
-measured_claim = false
 evidence_family = "Retained identification-class refusal, the declared graph, measured variable names and optional declared candidate studies."
 provider = "antecedent::analysis::fallback::Study::evidence_needs"
 inference_claim = "none"
@@ -24057,7 +24030,6 @@ fixtures = [
 [[record]]
 id = "discovery.discovery_validation"
 capability = "discovery.discovery_validation"
-measured_claim = false
 evidence_family = "Lag-one bivariate series with a known link, surrogate and simulated null series, environments of one law, two declared regimes, and frozen per-replicate engine results."
 provider = "Native implementation: the compiled DiscoveryValidation route over the antecedent-validate stability checks and the discovery engines."
 inference_claim = "none"
@@ -24247,7 +24219,6 @@ nominal_level = "0.95"
 [[record]]
 id = "propagation_chain.joint_scenario_attached_decision"
 capability = "propagation_chain.joint_scenario_attached_decision"
-measured_claim = false
 evidence_family = "Finite supplied joint scenario laws, preserved support and declared search standing."
 provider = "Existing native robust evaluator over conditional supplied joint laws; source trust is not upgraded."
 inference_claim = "none"
@@ -27171,7 +27142,6 @@ intent = "An assessment whose source mapping is not the bridge's own mapping is 
 [[record]]
 id = "structural.assessed_bridge_robust_decision"
 capability = "structural.assessed_bridge_robust_decision"
-measured_claim = false
 evidence_family = "The matched assessed decision, grid of target-minus-source discrepancy bands and declared robust decision contract."
 provider = "antecedent::analysis::bridge_transport_decision over antecedent::analysis::scientific_bridge and the chain decision compiler"
 inference_claim = "none"
@@ -28475,7 +28445,6 @@ fixtures = [
 [[record]]
 id = "design_based.classical_transport_identification"
 capability = "design_based.classical_transport_identification"
-measured_claim = false
 evidence_family = "The paper experimental-information family of the source, or a finite evidence catalog of available joint laws, or a collection of sources each with its full experimental family."
 provider = "antecedent::analysis::transport_identification (route ClassicalTransportIdentification) over antecedent_identify::identify_classical_transport, identify_catalog_transport, ClassicalTransportDerivation::search_catalog and bind_catalog_with_context, and identify_meta_transport"
 inference_claim = "none"
@@ -28531,7 +28500,6 @@ fixtures = [
 [[record]]
 id = "design_based.z_transport_identification"
 capability = "design_based.z_transport_identification"
-measured_claim = false
 evidence_family = "Joint laws of the source's restricted experiments cited by the derivation, one catalog per source."
 provider = "antecedent::analysis::transport_identification (route ZTransportIdentification) over antecedent_identify::identify_z_transport, bind_z_transport_catalog, decide_z_transport_inspecting and decide_two_source_z_transport"
 inference_claim = "none"
@@ -30364,7 +30332,6 @@ truth_grid_allocation = "2048, 4096 and 8192 source subjects, with one independe
 [[record]]
 id = "discovery.learned_rpcmci_discovery"
 capability = "discovery.learned_rpcmci_discovery"
-measured_claim = false
 evidence_family = "A simulated two-regime series with a known change in lag direction, plus a frozen version-1 artifact."
 provider = "The Rust portable facade reruns the compiled Discover route with native partial correlation. Python and bundle consumers delegate to the Rust reader."
 inference_claim = "none"

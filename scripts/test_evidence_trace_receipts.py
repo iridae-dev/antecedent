@@ -62,6 +62,32 @@ class ReceiptTests(unittest.TestCase):
         entry = links.linked(report["tests"]["target"])
         self.assertEqual(entry["returned"], {"capability\texact"})
 
+    def test_a_marked_return_carries_no_product_and_an_unmarked_one_a_value(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "products.tsv"
+            path.write_text(
+                "product\tsuite\ttarget\tcapability\tdecision\tnone\n"
+                "interval\tsuite\ttarget\tcapability\tdecision\tnone\n"
+                "unit-return\tsuite\ttarget\tcapability\tdecision\n"
+                "product\tsuite\ttarget\tcapability\treceipt\tnone\n"
+                "route\tsuite\ttarget\tReceiptRoute\tcapability\treceipt\n"
+                "unit-return\tsuite\ttarget\tcapability\testimate\n"
+                "product\tsuite\ttarget\tcapability\tmixed\tnone\n"
+                "unit-return\tsuite\ttarget\tcapability\tmixed\n"
+                "unit-return\tsuite\ttarget\tcapability\tmixed\n",
+                encoding="utf-8",
+            )
+            report = observations(path, "suite", {"target"})
+        self.assertEqual(report["products"], {
+            "capability\tdecision": ["none"],
+            "capability\treceipt": ["none"],
+            "capability\testimate": ["value"],
+            "capability\tmixed": ["none", "value"],
+        })
+        self.assertEqual(report["tests"]["target"]["returned"],
+                         ["capability\tdecision", "capability\testimate", "capability\tmixed",
+                          "capability\treceipt"])
+
     def test_diagnostic_return_observes_the_route_without_crediting_its_owner(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "event.tsv"

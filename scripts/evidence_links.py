@@ -644,9 +644,11 @@ def project(receipts: dict) -> tuple[dict, list[str]]:
 
     routes: dict[str, set[str]] = defaultdict(set)
     intervals: dict[str, set[str]] = defaultdict(set)
+    products: dict[str, set[str]] = defaultdict(set)
     for receipt in receipts.values():
-        for field, merged in (("routes", routes), ("intervals", intervals)):
-            for key, values in receipt[field].items():
+        for field, merged in (("routes", routes), ("intervals", intervals), ("products", products)):
+            # A receipt traced before returns were marked carries no `products`.
+            for key, values in receipt.get(field, {}).items():
                 merged[key].update(values)
     units = sorted({u for table in (passes, records) for entry in table.values()
                     for values in entry.values() for u in values})
@@ -663,6 +665,7 @@ def project(receipts: dict) -> tuple[dict, list[str]]:
         "routes": {k: sorted(v) for k, v in routes.items()},
         "unowned_routes": sorted({route for report in receipts.values() for route in report["unowned_routes"]}),
         "intervals": {k: sorted(v) for k, v in intervals.items()},
+        "products": {k: sorted(v) for k, v in products.items()},
     }, problems
 
 
@@ -750,10 +753,10 @@ def publish_subset(stored: dict, selected: dict) -> dict:
         }
     rows.pop("runs", None)
     rows.pop("traced_at", None)
-    for field in ("routes", "intervals"):
+    for field in ("routes", "intervals", "products"):
         merged = defaultdict(set)
         for receipt in combined.values():
-            for name, values in receipt[field].items():
+            for name, values in receipt.get(field, {}).items():
                 merged[name].update(values)
         rows[field] = {name: sorted(values) for name, values in merged.items()}
     rows["unowned_routes"] = sorted({route for r in combined.values() for route in r["unowned_routes"]})

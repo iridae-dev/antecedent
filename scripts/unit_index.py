@@ -376,13 +376,14 @@ def recipe_refusal_text() -> dict[str, str]:
             if row.get("family") == "support_recipe"}
 
 
-def not_a_measured_claim(row: dict | None) -> bool:
-    """The record declares that this capability is not a measured claim.
+def traced_no_product(products: list[str] | tuple[str, ...] | None) -> bool:
+    """Every traced return of the unit was marked as carrying no scorable product.
 
-    Absence is not a declaration. An empty inference output list still owes a
-    product when the unit publishes.
+    A route marks its return when its result is a decision, a derivation or a replay receipt
+    with no computed value (`finish_without_product`). A unit no traced return reached, or
+    one that returned a value on any route, still publishes.
     """
-    return bool(row) and row.get("measured_claim") is False
+    return bool(products) and set(products) == {"none"}
 
 
 def measurement_reason(kind: str, row: dict | None, measurement: list[str],
@@ -401,8 +402,11 @@ def measurement_reason(kind: str, row: dict | None, measurement: list[str],
     return row.get("measurement_reason") if row else None
 
 
-def publishes_product(kind: str, row: dict | None) -> bool:
-    """Whether this unit declares a computed output whose performance can be scored."""
+def publishes_product(kind: str, row: dict | None, products: list[str] | None = None) -> bool:
+    """Whether this unit declares a computed output whose performance can be scored.
+
+    `products` is what the evidence trace saw the unit's returns carry
+    (`traced_no_product`)."""
     if kind == "construction":
         return True
     if row is None:
@@ -411,12 +415,12 @@ def publishes_product(kind: str, row: dict | None) -> bool:
         return True
     if kind != "capability":
         return False
-    if not_a_measured_claim(row):
+    if traced_no_product(products):
         return False
     from gate_support import compiled_capability_publishers
 
-    # Compiler ownership and an explicit Rust publication owe a check.
-    # `measured_claim = false` is the exception, and it is written on the record.
+    # Compiler ownership and an explicit Rust publication owe a check, unless every traced
+    # return of the unit carried no scorable product.
     return bool(row.get("rust_publication")) or row.get("id") in compiled_capability_publishers()
 
 
@@ -456,8 +460,6 @@ def performance_states(
     `foreign` holds the assays whose source declaration names another unit: only that unit
     can return them, so a record that still lists one does not owe it here."""
     source = source or {}
-    if not_a_measured_claim(source):
-        publishes = False
     products = {
         output["id"]: sorted(set(output.get("allocated_coverage_records", [])) - foreign)
         for output in source.get("inference_outputs", [])
@@ -549,6 +551,7 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
     if verified_links is None:
         verified_links, _ = el.verified_projection(links)
     _, current_record_links = el.current_link_ids(links, verified_links)
+    traced_products: dict[str, list[str]] = links.get("products", {})
     current_pass_links: set[str] = set()
     recorded_passes = recorded_verification_passes() if support else set()
     verification_links = links["passes"]
@@ -597,7 +600,8 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
                         continue
                     if half == "verification" and ident in current_pass_links:
                         traced_science.setdefault(key, set()).add(ident)
-                        if key in returned or key in decided and not publishes_product(kind, sources.get(key)):
+                        if key in returned or key in decided and not publishes_product(
+                                kind, sources.get(key), traced_products.get(f"{kind}\t{unit}")):
                             executed_science.setdefault(key, set()).add(ident)
                     elif half == "measurement" and key in returned and ident in active:
                         returned_measurements.setdefault(key, set()).add(ident)
@@ -632,7 +636,7 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
         valid_measurements = sorted(traced_measurements.get(key, set()) & attesting & eligible)
         current = traced_science.get(key, set()) & current_passes
         executed = executed_science.get(key, set()) & current
-        emits_product = publishes_product(kind, row)
+        emits_product = publishes_product(kind, row, traced_products.get(f"{kind}\t{ident}"))
         assertions = required.get(key, set())
         evidence, owed = verification_state(assertions, unit["verification"], current, executed)
         if not current and not has_verification_claim(row, publishes=emits_product, required=assertions):
