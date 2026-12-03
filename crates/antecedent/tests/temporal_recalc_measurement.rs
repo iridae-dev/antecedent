@@ -3,12 +3,16 @@
 //! latent unit shock induces dependence; outcomes are Bernoulli with means
 //! .3+.1L2+.1S0+.2S0L2+.05(A1+A2)+shock. Target P(S0=1)=.7 is fixed.
 //! Original checked identification/fit precedes actual whole-unit resample/refit.
-//! These ignored measurements validate the selected public response/effect protocols.
+//! These ignored measurements score the interval `TemporalSession::dependent_interval` returns, which
+//! the unit `recalculation.temporal` publishes; the basic and studentized paired-effect intervals
+//! are measured by `recalculation_capability_measurement.rs` through the same route.
 //! Response intervals use studentization; percentile/basic remain paired-effect methods.
 #![cfg(feature = "measurement-internal")]
 #![allow(clippy::cast_precision_loss, reason = "bounded unit/history simulation")]
 #[path = "../../antecedent-estimate/tests/common/candidate_calibration.rs"]
 mod candidate;
+#[path = "common/measured_scalar.rs"]
+mod measured_scalar;
 #[path = "common/measurement.rs"]
 mod measurement;
 use antecedent::analysis::recalc_temporal::{
@@ -65,6 +69,8 @@ fn request(n: usize, seed: u64, functional: TemporalFunctional) -> TemporalReque
         cost: 0.,
     }
 }
+const UNIT: &str = "recalculation.temporal";
+
 fn measure(
     test: &'static str,
     id: &str,
@@ -75,6 +81,11 @@ fn measure(
     measured: [Option<f64>; 3],
 ) {
     let n = grid_n(base);
+    let product = if method == IntervalMethod::Studentized {
+        "temporal_recalculation.studentized"
+    } else {
+        "temporal_recalculation.paired_effect"
+    };
     let mut tally = CoverageTally::for_record(
         RecordKey {
             test,
@@ -87,7 +98,8 @@ fn measure(
         },
         0.95,
     )
-    .measures("capability", "recalculation.temporal");
+    .measures("capability", UNIT)
+    .for_product(product);
     let results = map_replicates(n_sim(), |rep| {
         let seed = grid_seed(0x317b_0000 + rep);
         let context = ExecutionContext::for_tests(seed);
@@ -96,25 +108,27 @@ fn measure(
             &mut session,
             &request(n, seed, functional.clone()),
             &context,
-        )?;
-        session.candidate_interval_internal(
-            &DependentIntervalConfig {
+        )
+        .ok()?;
+        let published = session
+            .dependent_interval(&DependentIntervalConfig {
                 // A percentile endpoint at 500 replicates is too coarse for a 95% claim.
                 replicates: if method == IntervalMethod::Percentile { 2000 } else { 500 },
                 seed: seed + 100_000,
                 method,
                 ..DependentIntervalConfig::default()
-            },
-            &context,
-        )
+            })
+            .ok()?;
+        let scalar = published.report().scalars.first()?;
+        Some(((scalar.lower, scalar.upper), scalar.calibration.basis.clone()?))
     });
     for result in results {
         match result {
-            Ok(interval) => {
-                candidate::bind(&mut tally, &interval.calibration_basis());
-                tally.record(Some((interval.lower, interval.upper)), truth);
+            Some((interval, basis)) => {
+                measured_scalar::bind(&mut tally, basis, UNIT);
+                tally.record(Some(interval), truth);
             }
-            Err(_) => tally.skip(),
+            None => tally.skip(),
         }
     }
     assert_eq!(
@@ -123,6 +137,8 @@ fn measure(
     );
     tally.assert_boundary_at(measured);
 }
+#[doc = "antecedent-measurement-group 4 grid"]
+#[doc = "antecedent-measurement-assay capability:recalculation.temporal temporal_recalculation.paired_effect cov.temporal_transport.selection_admg.frequentist.bootstrap_percentile.l95.temporal_checked_effect_percentile_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn temporal_checked_effect_percentile_l95() {
@@ -139,20 +155,9 @@ fn temporal_checked_effect_percentile_l95() {
         [Some(0.940); 3],
     );
 }
-#[test]
-#[ignore = "measurement: final measurement only"]
-fn temporal_checked_effect_basic_l95() {
-    measure(
-        "temporal_checked_effect_basic_l95",
-        "cov.temporal_transport.selection_admg.frequentist.bootstrap_basic.l95.temporal_checked_effect_basic_l95",
-        &TemporalFunctional::Effect { active: vec![1, 1], control: vec![0, 0] },
-        IntervalMethod::Basic,
-        0.1,
-        128,
-        [None; 3],
-    );
-}
 
+#[doc = "antecedent-measurement-group 2 grid"]
+#[doc = "antecedent-measurement-assay capability:recalculation.temporal temporal_recalculation.studentized cov.temporal_transport.selection_admg.frequentist.bootstrap_studentized.l95.temporal_checked_response_studentized_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn temporal_checked_response_studentized_l95() {
@@ -162,19 +167,6 @@ fn temporal_checked_response_studentized_l95() {
         &TemporalFunctional::Response { sequence: vec![0, 0] },
         IntervalMethod::Studentized,
         0.49,
-        128,
-        [None; 3],
-    );
-}
-#[test]
-#[ignore = "measurement: final measurement only"]
-fn temporal_checked_effect_studentized_l95() {
-    measure(
-        "temporal_checked_effect_studentized_l95",
-        "cov.temporal_transport.selection_admg.frequentist.bootstrap_studentized.l95.temporal_checked_effect_studentized_l95",
-        &TemporalFunctional::Effect { active: vec![1, 1], control: vec![0, 0] },
-        IntervalMethod::Studentized,
-        0.1,
         128,
         [None; 3],
     );

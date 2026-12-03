@@ -545,13 +545,14 @@ fn cover_temporal(
         unit: Some("capability\trecalculation.temporal".into()),
     };
     let functional = TemporalFunctional::Effect { active: vec![1, 1], control: vec![0, 0] };
+    let n = grid_n(128);
     let returned = map_replicates(n_sim(), |rep| {
-        let seed = 0x317b_0000 + rep;
+        let seed = grid_seed(0x317b_0000 + rep);
         let ctx = ExecutionContext::for_tests(seed);
         let mut session = TemporalSession::new();
         execute_temporal_with_receipt(
             &mut session,
-            &temporal_request(128, seed, functional.clone()),
+            &temporal_request(n, seed, functional.clone()),
             &ctx,
         )
         .ok()?;
@@ -578,7 +579,7 @@ fn cover_temporal(
                 tally.bind_validation(
                     &construction,
                     ScopeFacts {
-                        row_count: 128 * 16,
+                        row_count: n as u64 * 16,
                         replicates_ok: Some(500),
                         posterior_draws: None,
                         unidentified_mass: 0.0,
@@ -1323,7 +1324,7 @@ fn prepared_adjusted_interval_matches_the_fisher_delta() {
     );
 }
 
-#[doc = "antecedent-measurement-group 2202 once"]
+#[doc = "antecedent-measurement-group 2202 grid"]
 #[doc = "antecedent-measurement-assay capability:recalculation.temporal temporal_recalculation.paired_effect cov.temporal_paired_effect.selection_admg.frequentist.bootstrap_basic.l95.paired_effect_basic_interval_covers_the_dynamic_effect.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
@@ -1336,7 +1337,7 @@ fn paired_effect_basic_interval_covers_the_dynamic_effect() {
     );
 }
 
-#[doc = "antecedent-measurement-group 2203 once"]
+#[doc = "antecedent-measurement-group 2203 grid"]
 #[doc = "antecedent-measurement-assay capability:recalculation.temporal temporal_recalculation.studentized cov.temporal_studentized_effect.selection_admg.frequentist.bootstrap_studentized.l95.studentized_effect_interval_covers_the_dynamic_effect.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
