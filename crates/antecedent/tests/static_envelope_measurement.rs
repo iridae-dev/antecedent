@@ -1151,12 +1151,33 @@ fn score_structural_envelope(
     truth: f64,
     rows: u64,
 ) {
-    let mut tally = CoverageTally::for_record(
-        RecordKey { test: "structural_envelope_contains_the_fixture_truth", dgp, interval: "none" },
-        REPORTED_LEVEL,
-    )
-    .labelled(label)
-    .measures("capability", unit);
+    score_structural_envelope_in(
+        "structural_envelope_contains_the_fixture_truth",
+        label,
+        unit,
+        product,
+        dgp,
+        bounds,
+        truth,
+        rows,
+    );
+}
+
+#[allow(clippy::too_many_arguments, reason = "one record key and its scope")]
+fn score_structural_envelope_in(
+    test: &'static str,
+    label: &'static str,
+    unit: &'static str,
+    product: Option<&'static str>,
+    dgp: &'static str,
+    bounds: impl Fn() -> (f64, f64) + Sync,
+    truth: f64,
+    rows: u64,
+) {
+    let mut tally =
+        CoverageTally::for_record(RecordKey { test, dgp, interval: "none" }, REPORTED_LEVEL)
+            .labelled(label)
+            .measures("capability", unit);
     if let Some(product) = product {
         tally = tally.for_product(product);
     }
@@ -1191,6 +1212,12 @@ fn score_structural_envelope(
 }
 
 fn finite_scenario_envelope() -> ((f64, f64), f64) {
+    finite_scenario_envelope_through(false)
+}
+
+/// The conditional chain-scenario envelope and its truth, evaluated by the prepared set, or by
+/// its compiled program (`Study::compile_transport_scenarios`) when `compiled`.
+fn finite_scenario_envelope_through(compiled: bool) -> ((f64, f64), f64) {
     use std::sync::Arc;
 
     use admg_conditional_scm::{Scm, query, request};
@@ -1252,7 +1279,15 @@ fn finite_scenario_envelope() -> ((f64, f64), f64) {
         &ExecutionContext::for_tests(1),
     )
     .unwrap();
-    let report = prepared.estimate(&ExecutionContext::for_tests(1)).unwrap();
+    let report = if compiled {
+        antecedent::Study::compile_transport_scenarios(prepared)
+            .unwrap()
+            .estimate(&ExecutionContext::for_tests(1))
+            .unwrap()
+            .report
+    } else {
+        prepared.estimate(&ExecutionContext::for_tests(1)).unwrap()
+    };
     let mean = &report.envelope.unwrap().means[0];
     let truth = scm("chain").truth(&[1], &[0], &[2], LEVEL).unwrap()[1];
     ((mean.lower, mean.upper), truth)
@@ -1526,5 +1561,24 @@ fn structural_envelope_contains_the_fixture_truth() {
         scenario_invariance_envelope,
         0.08 + 0.48,
         1000,
+    );
+}
+
+#[cfg(feature = "development")]
+#[doc = "antecedent-measurement-group 2494 once"]
+#[doc = "antecedent-measurement-assay capability:transport.finite_scenario_envelope ~ cov.transport.admg.frequentist.none.l95.compiled_scenario_envelope_contains_the_fixture_truth.v2_validation_not_applicable.finite_scenario"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn compiled_scenario_envelope_contains_the_fixture_truth() {
+    let (_, truth) = finite_scenario_envelope_through(true);
+    score_structural_envelope_in(
+        "compiled_scenario_envelope_contains_the_fixture_truth",
+        "finite_scenario",
+        "transport.finite_scenario_envelope",
+        None,
+        "conditional_chain_scenario_envelope",
+        || finite_scenario_envelope_through(true).0,
+        truth,
+        1_000_000,
     );
 }

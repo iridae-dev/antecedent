@@ -2,9 +2,7 @@
 //! The mechanism law is declared and fixed. Independent labelled validation
 //! samples identify the two rows of a complete joint indicator-error table. Each
 //! replicate scores the route's own equal-tail posterior interval for `P(Y=1 |
-//! assay_a=1, assay_b=1)` against its analytic truth. This test is deliberately
-//! ignored until the new coverage family is registered and run; the runtime
-//! continues to report `not_measured`.
+//! assay_a=1, assay_b=1)` against its analytic truth.
 
 mod common;
 
@@ -26,6 +24,10 @@ use common::measurement::{
     map_replicates, n_sim, uniform,
 };
 
+/// The capability unit the `FittedDependentMeasuredObservation` route runs under, and the
+/// product this test scores.
+const UNIT: &str = "observation_query.finite_law_conditioning";
+const PRODUCT: &str = "observation_query.finite_law_conditioning.fitted_interval";
 const TEST: &str = "fitted_dependent_measurement_joint_error_l95";
 const DGP: &str = "binary_construct_two_dependent_indicators_labelled_validation";
 const INTERVAL: &str = "fitted_joint_error_dirichlet_equal_tailed";
@@ -150,6 +152,8 @@ fn replicate(seed: u64, row_n: usize) -> Option<((f64, f64), CalibrationBasisWir
     Some(((interval.lower, interval.upper), basis))
 }
 
+#[doc = "antecedent-measurement-group 1790 grid whole"]
+#[doc = "antecedent-measurement-assay capability:observation_query.finite_law_conditioning observation_query.finite_law_conditioning.fitted_interval cov.conditional_outcome_probability_given_joint_measurement.declared_finite_mechanisms.bayesian.fitted_joint_error_dirichlet_equal_tailed.l95.fitted_dependent_measurement_joint_error_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn fitted_dependent_measurement_joint_error_l95() {
@@ -159,7 +163,9 @@ fn fitted_dependent_measurement_joint_error_l95() {
     let mut tally = CoverageTally::for_record(
         RecordKey { test: TEST, dgp: DGP, interval: INTERVAL },
         REPORTED_LEVEL,
-    );
+    )
+    .measures("capability", UNIT)
+    .for_product(PRODUCT);
     for interval in map_replicates(n_sim(), |rep| replicate(grid_seed(0xD0C0_0001 + rep), row_n)) {
         if let Some((interval, basis)) = interval {
             let key = &basis.key;
@@ -178,7 +184,7 @@ fn fitted_dependent_measurement_joint_error_l95() {
                 functional: key.functional.clone(),
                 identification: key.identification.clone(),
                 reported_level: key.level,
-                unit: None,
+                unit: Some(format!("capability\t{UNIT}")),
             };
             tally.bind_validation(
                 &construction,

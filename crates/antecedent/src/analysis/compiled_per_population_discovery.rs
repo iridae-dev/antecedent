@@ -422,7 +422,7 @@ impl CompiledPerPopulationDiscovery {
         driver
             .run(&self.request.contract, &rows, &scoped)
             .map_err(PerPopulationSearchError::Search)?;
-        publication.finish(Ok(PerPopulationSearchRun {
+        publication.finish_without_interval(Ok(PerPopulationSearchRun {
             driver,
             lowered_program_identity: self.lowered.identity(),
         }))
