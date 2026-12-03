@@ -28615,6 +28615,20 @@ path = "scripts/test_producer_closure.py"
 gates = ["inventory"]
 
 [[test]]
+id = "scripts-test-earn-readiness"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_earn_readiness.py"
+gates = ["inventory"]
+
+[[test]]
+id = "scripts-test-mutation-prerun"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_mutation_prerun.py"
+gates = ["inventory"]
+
+[[test]]
 id = "scripts-test-verification-tests"
 crate = "scripts"
 cargo_target = "script"
