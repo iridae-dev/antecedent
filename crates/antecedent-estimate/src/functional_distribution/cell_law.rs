@@ -255,9 +255,23 @@ impl CellTable {
 /// The cells holding rows of a table, gathered once for a run of Bayesian draws: every draw
 /// gives each of them a positive mass, so the sample and its cached keys are the draw's, and
 /// only the weights change.
+#[derive(Debug)]
 pub(super) struct PresentCells {
     cells: Vec<usize>,
     columns: EncodedColumns,
+}
+
+impl PresentCells {
+    /// Whether the cells holding rows in `counts` are exactly these.
+    fn holds_exactly(&self, counts: &[u64]) -> bool {
+        let mut held = self.cells.iter();
+        for (cell, &count) in counts.iter().enumerate() {
+            if count > 0 && held.next() != Some(&cell) {
+                return false;
+            }
+        }
+        held.next().is_none()
+    }
 }
 
 /// Row counts of the cells of a [`FunctionalCellLaw`].
@@ -282,6 +296,8 @@ pub struct FunctionalCellLaw<'a> {
     base_weights: Vec<f64>,
     factors: Vec<FactorKey>,
     signatures: Vec<FactorSignature>,
+    /// The cells of the source table that hold rows, gathered on first use.
+    present: std::sync::OnceLock<PresentCells>,
 }
 
 /// The functionals a law evaluates: borrowed from the caller, or their evaluators shared by every
@@ -423,7 +439,14 @@ impl<'a> FunctionalCellLaw<'a> {
         signatures: Vec<FactorSignature>,
     ) -> Self {
         let base_weights = table.counts.iter().map(|&c| c as f64).collect();
-        Self { prepared, table, base_weights, factors, signatures }
+        Self {
+            prepared,
+            table,
+            base_weights,
+            factors,
+            signatures,
+            present: std::sync::OnceLock::new(),
+        }
     }
 
     /// Functionals evaluated on each drawn table.
@@ -570,8 +593,8 @@ impl<'a> FunctionalCellLaw<'a> {
     }
 
     /// The cells of the source table that hold rows, for [`Self::evaluate_mass_present`].
-    pub(super) fn present_base(&self) -> PresentCells {
-        self.table.present(&self.table.counts)
+    pub(super) fn present_base(&self) -> &PresentCells {
+        self.present.get_or_init(|| self.table.present(&self.table.counts))
     }
 
     /// [`Self::evaluate_mass`] for a draw whose `mass` is positive on every cell of `present`
@@ -638,6 +661,19 @@ impl<'a> FunctionalCellLaw<'a> {
         &self,
         counts: &[u64],
     ) -> Result<Vec<Option<f64>>, EstimationError> {
+        // A replicate holding rows in exactly the cells the source table holds (most of them,
+        // for cells of a few rows or more) reads the sample gathered once for the source: the
+        // domains a level of the table declares depend on which cells hold rows, so a replicate
+        // that empties a cell gathers its own.
+        let base = self.present_base();
+        if base.holds_exactly(counts) {
+            let weights: Vec<f64> = base.cells.iter().map(|&cell| counts[cell] as f64).collect();
+            return Ok(self
+                .evaluate_gathered(&base.columns, &weights)?
+                .into_iter()
+                .map(|value| value.ok().filter(|v| v.is_finite()))
+                .collect());
+        }
         let (columns, weights) = self.table.weighted(counts);
         let rows = columns.n();
         if rows == 0 {
