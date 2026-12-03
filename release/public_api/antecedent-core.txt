@@ -12329,6 +12329,7 @@ pub fn <antecedent_core::EvidenceRegime>::fn try_new(id: antecedent_core::Regime
 pub fn <antecedent_core::EvidenceRegime>::fn validate_descriptor(&self) -> core::result::Result<(), antecedent_core::QueryError>
 pub fn <antecedent_core::ExecutionContext>::const fn imputation_bootstrap(&self) -> core::option::Option<u32>
 pub fn <antecedent_core::ExecutionContext>::const fn lowered_dispatch(&self) -> core::option::Option<antecedent_core::SemanticDigest>
+pub fn <antecedent_core::ExecutionContext>::const fn point_only(&self) -> bool
 pub fn <antecedent_core::ExecutionContext>::fn acquire_admission(&self, threads: u32, bytes: u64) -> core::result::Result<antecedent_core::execution::AdmissionLease, antecedent_core::execution::AdmissionError>
 pub fn <antecedent_core::ExecutionContext>::fn acquire_admission_bounded(&self, threads: u32, bytes: u64, bound: core::time::Duration) -> core::result::Result<antecedent_core::execution::AdmissionLease, antecedent_core::execution::AdmissionError>
 pub fn <antecedent_core::ExecutionContext>::fn acquire_admission_product(&self, threads: u32, count: u64, width: u64) -> core::result::Result<antecedent_core::execution::AdmissionLease, antecedent_core::execution::AdmissionError>
@@ -12363,6 +12364,7 @@ pub fn <antecedent_core::ExecutionContext>::fn with_hmc_work_limit(&self, limit:
 pub fn <antecedent_core::ExecutionContext>::fn with_id_work_limit(&self, limit: u64) -> Self
 pub fn <antecedent_core::ExecutionContext>::fn with_imputation_bootstrap(&self, replicates: u32) -> Self
 pub fn <antecedent_core::ExecutionContext>::fn with_memory_limit(self, limit: core::option::Option<u64>) -> Self
+pub fn <antecedent_core::ExecutionContext>::fn with_point_only(&self) -> Self
 pub fn <antecedent_core::ExecutionContext>::fn with_pulse_extrapolation_ranges(&self, ranges: f64) -> core::option::Option<Self>
 pub fn <antecedent_core::ExecutionContext>::fn with_randomization_test_limits(&self, limits: antecedent_core::RandomizationTestLimits) -> Self
 pub fn <antecedent_core::ExecutionContext>::fn with_shared_memory_limit(self, limit: core::option::Option<u64>) -> Self

@@ -920,7 +920,7 @@ impl AipwAte {
         point: EffectEstimate,
     ) -> Result<EffectEstimate, EstimationError> {
         self.require_no_interval_request()?;
-        if self.inference.bootstrap_replicates == 0 {
+        if self.inference.bootstrap_replicates == 0 || ctx.point_only() {
             return Ok(point);
         }
         let boot = if matches!(problem.target_population, TargetPopulation::CustomDistribution(_)) {
