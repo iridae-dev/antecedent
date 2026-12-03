@@ -662,3 +662,109 @@ fn identity(n: usize) -> Vec<f64> {
     }
     covariance
 }
+
+/// Hager's estimate of `||A^{-1}||_∞` as it ran before the block factorization: each step a
+/// Gauss-Jordan solve with `A^T` and with `A`.
+fn gauss_jordan_hager(matrix: &[f64], m: usize, members: &[usize]) -> f64 {
+    use super::numerics::solve_row_major;
+    let transposed = crate::linear_algebra::transpose(matrix, m, m).unwrap();
+    let mut x = vec![1.0 / m as f64; m];
+    let mut estimate = 0.0_f64;
+    for _step in 0..4 {
+        let y = solve_row_major(&transposed, &x, m, 1, members).unwrap();
+        let norm_y = y.iter().fold(0.0_f64, |acc, value| acc + value.abs());
+        if norm_y <= estimate {
+            break;
+        }
+        estimate = norm_y;
+        let xi: Vec<f64> = y.iter().map(|value| if *value >= 0.0 { 1.0 } else { -1.0 }).collect();
+        let z = solve_row_major(matrix, &xi, m, 1, members).unwrap();
+        let mut dot = 0.0_f64;
+        let mut peak = 0.0_f64;
+        let mut peak_at = 0_usize;
+        for (index, value) in z.iter().enumerate() {
+            dot += value * x[index];
+            if value.abs() > peak {
+                peak = value.abs();
+                peak_at = index;
+            }
+        }
+        if peak <= dot {
+            break;
+        }
+        x = vec![0.0; m];
+        x[peak_at] = 1.0;
+    }
+    estimate
+}
+
+/// One LU factorization answers every block solve as the Gauss-Jordan solves it replaced:
+/// batched and transposed solves agree entrywise to 1e-12 of each column's largest entry (the
+/// scale both methods' rounding error is proportional to on these well-conditioned blocks),
+/// and the condition estimate to 1e-12 relative, on sparse and dense random blocks of order
+/// three to eight whose condition is at most 100.
+#[test]
+fn block_lu_solves_and_condition_estimate_match_gauss_jordan() {
+    use super::numerics::{BlockLu, condition_of, solve_row_major};
+    let mut seed = 0x2545_f491_4f6c_dd1d_u64;
+    let mut uniform = move || {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        (seed >> 11) as f64 / (1_u64 << 53) as f64
+    };
+    let mut compared = 0;
+    for trial in 0..400 {
+        let m = 3 + trial % 6;
+        let members: Vec<usize> = (0..m).collect();
+        let density = if trial % 2 == 0 { 0.35 } else { 1.0 };
+        let mut matrix = vec![0.0; m * m];
+        for row in 0..m {
+            for col in 0..m {
+                matrix[row * m + col] = if row == col {
+                    1.0
+                } else if uniform() < density {
+                    -(uniform() - 0.5) * 3.2 / m as f64
+                } else {
+                    0.0
+                };
+            }
+        }
+        if !crate::linear_solution::pivots_regular(&matrix, m) {
+            continue;
+        }
+        let reference = crate::linear_algebra::max_abs_row_sum(&matrix, m)
+            * gauss_jordan_hager(&matrix, m, &members);
+        // Both methods' error is about kappa * m * eps of the column scale; at kappa <= 100
+        // that is well inside 1e-12.
+        if reference > 100.0 {
+            continue;
+        }
+        let lu = BlockLu::factor(&matrix, &members).unwrap();
+        let cols = 1 + trial % 5;
+        let rhs: Vec<f64> = (0..m * cols).map(|_| uniform() * 4.0 - 2.0).collect();
+        let close_columns = |new: &[f64], old: &[f64], cols: usize| {
+            for col in 0..cols {
+                let scale = (0..m).fold(0.0_f64, |s, row| s.max(old[row * cols + col].abs()));
+                for row in 0..m {
+                    let (a, b) = (new[row * cols + col], old[row * cols + col]);
+                    assert!((a - b).abs() <= 1e-12 * scale, "trial {trial}: {a} vs {b}");
+                }
+            }
+        };
+        let old = solve_row_major(&matrix, &rhs, m, cols, &members).unwrap();
+        close_columns(&lu.solve(&rhs, cols, &members).unwrap(), &old, cols);
+        let transposed = crate::linear_algebra::transpose(&matrix, m, m).unwrap();
+        let vector = &rhs[..m];
+        let old = solve_row_major(&transposed, vector, m, 1, &members).unwrap();
+        close_columns(&lu.solve_transpose(vector, &members).unwrap(), &old, 1);
+        let (kappa, exact) = condition_of(&matrix, m, &lu, &members).unwrap();
+        assert!(!exact);
+        assert!(
+            (kappa - reference).abs() <= 1e-12 * reference,
+            "trial {trial}: kappa {kappa} vs {reference}"
+        );
+        compared += 1;
+    }
+    assert!(compared > 200, "{compared} blocks compared");
+}
