@@ -685,6 +685,12 @@ fn evaluate(
                 parameters
             })
             .collect();
+        // One mechanism memo for the mask. Its value depends on the parameters, the exposure
+        // vector and the class; it compares the latter two itself, and is told to forget
+        // whenever the saturated parameters come from another period's draw. A stationary
+        // path therefore evaluates the saturation program once per distinct exposure run.
+        let mut memo = likelihood::MechanismMemo::default();
+        let mut memo_parameters = None;
         // Scenarios are matched by stable group identity, never by input ordering.
         for (group, weight) in data.groups.iter().zip(&population.population_weights) {
             let context = population
@@ -706,17 +712,30 @@ fn evaluate(
                 .ok_or_else(|| invalid("unknown source group"))?;
             let mut scenario = context.clone();
             scenario.history.clone_from(&history.history);
+            // Both paths were validated, so every saturated parameter value lists its
+            // channels in source order and the columns resolve once per scenario.
+            let columns = likelihood::ScenarioColumns::resolve(data, &exposure.program, &scenario);
             for (time, time_weight) in request.time_weights.iter().enumerate() {
                 check_cancelled(ctx)?;
                 let draw = &mechanism[if mechanism.len() == 1 { 0 } else { time }];
+                let source = (
+                    if mechanism.len() == 1 { 0 } else { time },
+                    if saturation.len() == 1 { 0 } else { time },
+                );
+                if memo_parameters != Some(source) {
+                    memo.forget();
+                    memo_parameters = Some(source);
+                }
                 *response += weight
                     * time_weight
-                    * (likelihood::program_response(
+                    * (likelihood::program_response_columns(
                         data,
                         &saturated[time],
                         &exposure.program,
                         &scenario,
+                        &columns,
                         time,
+                        &mut memo,
                     ) + draw.group_intercepts[group_index]);
             }
         }
@@ -974,6 +993,75 @@ mod tests {
         assert_eq!(result.by_order.len(), 24);
         for order in result.by_order {
             assert_eq!(order.iter().sum::<f64>(), result.total);
+        }
+    }
+
+    /// The mask-scoped mechanism memo returns the bits of one fresh evaluation per group and
+    /// period, for a stationary path and for one whose mechanism and saturation vary by period.
+    #[test]
+    fn hybrid_responses_with_a_held_memo_equal_fresh_per_period_evaluation() {
+        let (data, draw, _) = super::super::tests::fixture();
+        let programs = super::super::tests::programs(&data);
+        let compiled = likelihood::CompiledPanel::new(&data).unwrap();
+        let request = PanelDecompositionRequest {
+            before: DecompositionEndpoint {
+                program: programs[0].clone(),
+                population_weights: vec![0.25; 4],
+            },
+            after: DecompositionEndpoint {
+                program: programs[3].clone(),
+                population_weights: vec![0.1, 0.2, 0.3, 0.4],
+            },
+            time_weights: vec![1.0 / 24.0; 24],
+            order: ORDER,
+        };
+        let varying: Vec<_> = (0..24)
+            .map(|time| {
+                let mut value = draw.clone();
+                value.parameters.intercept += 0.01 * f64::from(time);
+                value.parameters.half_saturation *= 1.0 + 0.02 * f64::from(time / 6);
+                value
+            })
+            .collect();
+        let ctx = ExecutionContext::for_tests(3);
+        for path in [
+            PairedPanelPath { before: vec![draw.clone()], after: vec![draw.clone()] },
+            PairedPanelPath { before: vec![draw.clone()], after: varying },
+        ] {
+            let held = evaluate(&compiled, &request, &path, &ctx).unwrap().hybrids;
+            for (mask, held) in held.iter().enumerate() {
+                let exposure = if mask & 1 == 0 { &request.before } else { &request.after };
+                let population = if mask & 4 == 0 { &request.before } else { &request.after };
+                let mechanism = if mask & 8 == 0 { &path.before } else { &path.after };
+                let saturation = if mask & 2 == 0 { &path.before } else { &path.after };
+                let at = |path: &[PanelDraw], time: usize| if path.len() == 1 { 0 } else { time };
+                let mut fresh = 0.0;
+                for (group_index, (group, weight)) in
+                    data.groups.iter().zip(&population.population_weights).enumerate()
+                {
+                    let find = |endpoint: &DecompositionEndpoint| {
+                        endpoint.program.scenarios.iter().find(|s| s.group == group.id).unwrap()
+                    };
+                    let mut scenario = find(population).clone();
+                    scenario.history.clone_from(&find(exposure).history);
+                    for (time, time_weight) in request.time_weights.iter().enumerate() {
+                        let draw = &mechanism[at(mechanism, time)];
+                        let mut parameters = draw.parameters.clone();
+                        parameters
+                            .copy_saturation_from(&saturation[at(saturation, time)].parameters);
+                        fresh += weight
+                            * time_weight
+                            * (likelihood::program_response(
+                                &compiled,
+                                &parameters,
+                                &exposure.program,
+                                &scenario,
+                                time,
+                            ) + draw.group_intercepts[group_index]);
+                    }
+                }
+                assert_eq!(held.to_bits(), fresh.to_bits(), "mask {mask}");
+            }
         }
     }
 
