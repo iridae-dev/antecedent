@@ -367,6 +367,7 @@
 #[non_exhaustive] pub enum antecedent::analysis::RetainedOperation<'a>
 #[non_exhaustive] pub enum antecedent::analysis::adaptive_procedure_report::RepeatedMeasuresReportBody
 #[non_exhaustive] pub enum antecedent::analysis::adaptive_procedure_report::RepeatedMeasuresReportRequest
+#[non_exhaustive] pub enum antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassStage
 #[non_exhaustive] pub enum antecedent::analysis::compiled_discovered_transport::DiscoveredClassStage
 #[non_exhaustive] pub enum antecedent::analysis::compiled_discovered_transport::DiscoveredClassStageResult
 #[non_exhaustive] pub enum antecedent::analysis::compiled_discovered_transport::DiscoveredClassTransportError
@@ -420,6 +421,7 @@
 #[non_exhaustive] pub struct antecedent::RowWeightsBinding
 #[non_exhaustive] pub struct antecedent::StudyResult
 #[non_exhaustive] pub struct antecedent::analysis::binary_policy_constraints::BinaryPolicyConstraints
+#[non_exhaustive] pub struct antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRun
 #[non_exhaustive] pub struct antecedent::analysis::compiled_discovered_transport::DiscoveredClassEvidence
 #[non_exhaustive] pub struct antecedent::analysis::compiled_discovered_transport::DiscoveredClassTransportRun
 #[non_exhaustive] pub struct antecedent::analysis::compiled_dose_grid_bias_aware::DoseGridBiasAwareRun
@@ -470,6 +472,7 @@ impl !core::marker::Freeze for antecedent::StudyBuilder [auto]
 impl !core::marker::Freeze for antecedent::analysis::CompiledDecisionProgram [auto]
 impl !core::marker::Freeze for antecedent::analysis::CompiledEvsiProgram [auto]
 impl !core::marker::Freeze for antecedent::analysis::categorical_posterior_candidate::PreparedCategoricalPosteriorCandidate [auto]
+impl !core::marker::Freeze for antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRun [auto]
 impl !core::marker::Freeze for antecedent::analysis::compiled_discovered_transport::DiscoveredClassTransportRun [auto]
 impl !core::marker::Freeze for antecedent::analysis::discovered_transport::DiscoveredTransportRun [auto]
 impl !core::marker::Freeze for antecedent::analysis::events::AcceptedExcitation [auto]
@@ -535,6 +538,9 @@ impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::Compiled
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::FlagshipError [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::FlagshipWorkflow [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::PreparedComponentFeedback [auto]
+impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport [auto]
+impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassStage [auto]
+impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRequest [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::compiled_discovered_transport::DiscoveredClassEvidence [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::compiled_discovered_transport::DiscoveredClassStage [auto]
@@ -624,6 +630,9 @@ impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::CompiledEvs
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::FlagshipError [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::FlagshipWorkflow [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::PreparedComponentFeedback [auto]
+impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport [auto]
+impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassStage [auto]
+impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRequest [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::compiled_discovered_transport::DiscoveredClassEvidence [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::compiled_discovered_transport::DiscoveredClassStage [auto]
@@ -1176,6 +1185,9 @@ impl core::clone::Clone for antecedent::analysis::claim_decision_programs::Suppl
 impl core::clone::Clone for antecedent::analysis::cohort_decision::FittedEffectModel
 impl core::clone::Clone for antecedent::analysis::compiled_cohort_interval::CompiledCohortInterval
 impl core::clone::Clone for antecedent::analysis::compiled_count_fitted_interval::CompiledCountFittedInterval
+impl core::clone::Clone for antecedent::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport
+impl core::clone::Clone for antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassStage
+impl core::clone::Clone for antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRequest
 impl core::clone::Clone for antecedent::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport
 impl core::clone::Clone for antecedent::analysis::compiled_discovered_transport::DiscoveredClassEvidence
 impl core::clone::Clone for antecedent::analysis::compiled_discovered_transport::DiscoveredClassStage
@@ -4013,6 +4025,10 @@ impl core::fmt::Debug for antecedent::analysis::claim_decision_programs::Supplie
 impl core::fmt::Debug for antecedent::analysis::cohort_decision::FittedEffectModel
 impl core::fmt::Debug for antecedent::analysis::compiled_cohort_interval::CompiledCohortInterval
 impl core::fmt::Debug for antecedent::analysis::compiled_count_fitted_interval::CompiledCountFittedInterval
+impl core::fmt::Debug for antecedent::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport
+impl core::fmt::Debug for antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassStage
+impl core::fmt::Debug for antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRequest
+impl core::fmt::Debug for antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRun
 impl core::fmt::Debug for antecedent::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport
 impl core::fmt::Debug for antecedent::analysis::compiled_discovered_transport::DiscoveredClassEvidence
 impl core::fmt::Debug for antecedent::analysis::compiled_discovered_transport::DiscoveredClassStage
@@ -5879,6 +5895,9 @@ impl core::marker::Freeze for antecedent::analysis::claim_decision_programs::Sup
 impl core::marker::Freeze for antecedent::analysis::cohort_decision::FittedEffectModel [auto]
 impl core::marker::Freeze for antecedent::analysis::compiled_cohort_interval::CompiledCohortInterval [auto]
 impl core::marker::Freeze for antecedent::analysis::compiled_count_fitted_interval::CompiledCountFittedInterval [auto]
+impl core::marker::Freeze for antecedent::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport [auto]
+impl core::marker::Freeze for antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassStage [auto]
+impl core::marker::Freeze for antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRequest [auto]
 impl core::marker::Freeze for antecedent::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport [auto]
 impl core::marker::Freeze for antecedent::analysis::compiled_discovered_transport::DiscoveredClassEvidence [auto]
 impl core::marker::Freeze for antecedent::analysis::compiled_discovered_transport::DiscoveredClassStage [auto]
@@ -7386,6 +7405,10 @@ impl core::marker::Send for antecedent::analysis::claim_decision_programs::Suppl
 impl core::marker::Send for antecedent::analysis::cohort_decision::FittedEffectModel [auto]
 impl core::marker::Send for antecedent::analysis::compiled_cohort_interval::CompiledCohortInterval [auto]
 impl core::marker::Send for antecedent::analysis::compiled_count_fitted_interval::CompiledCountFittedInterval [auto]
+impl core::marker::Send for antecedent::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport [auto]
+impl core::marker::Send for antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassStage [auto]
+impl core::marker::Send for antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRequest [auto]
+impl core::marker::Send for antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRun [auto]
 impl core::marker::Send for antecedent::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport [auto]
 impl core::marker::Send for antecedent::analysis::compiled_discovered_transport::DiscoveredClassEvidence [auto]
 impl core::marker::Send for antecedent::analysis::compiled_discovered_transport::DiscoveredClassStage [auto]
@@ -9664,6 +9687,10 @@ impl core::marker::Sync for antecedent::analysis::claim_decision_programs::Suppl
 impl core::marker::Sync for antecedent::analysis::cohort_decision::FittedEffectModel [auto]
 impl core::marker::Sync for antecedent::analysis::compiled_cohort_interval::CompiledCohortInterval [auto]
 impl core::marker::Sync for antecedent::analysis::compiled_count_fitted_interval::CompiledCountFittedInterval [auto]
+impl core::marker::Sync for antecedent::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport [auto]
+impl core::marker::Sync for antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassStage [auto]
+impl core::marker::Sync for antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRequest [auto]
+impl core::marker::Sync for antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRun [auto]
 impl core::marker::Sync for antecedent::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport [auto]
 impl core::marker::Sync for antecedent::analysis::compiled_discovered_transport::DiscoveredClassEvidence [auto]
 impl core::marker::Sync for antecedent::analysis::compiled_discovered_transport::DiscoveredClassStage [auto]
@@ -11220,6 +11247,10 @@ impl core::marker::Unpin for antecedent::analysis::claim_decision_programs::Supp
 impl core::marker::Unpin for antecedent::analysis::cohort_decision::FittedEffectModel [auto]
 impl core::marker::Unpin for antecedent::analysis::compiled_cohort_interval::CompiledCohortInterval [auto]
 impl core::marker::Unpin for antecedent::analysis::compiled_count_fitted_interval::CompiledCountFittedInterval [auto]
+impl core::marker::Unpin for antecedent::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport [auto]
+impl core::marker::Unpin for antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassStage [auto]
+impl core::marker::Unpin for antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRequest [auto]
+impl core::marker::Unpin for antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRun [auto]
 impl core::marker::Unpin for antecedent::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport [auto]
 impl core::marker::Unpin for antecedent::analysis::compiled_discovered_transport::DiscoveredClassEvidence [auto]
 impl core::marker::Unpin for antecedent::analysis::compiled_discovered_transport::DiscoveredClassStage [auto]
@@ -12769,6 +12800,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::claim_dec
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::cohort_decision::FittedEffectModel [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::compiled_cohort_interval::CompiledCohortInterval [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::compiled_count_fitted_interval::CompiledCountFittedInterval [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRun [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::compiled_discovered_transport::DiscoveredClassStageResult [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::compiled_discovered_transport::DiscoveredClassTransportError [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::compiled_discovered_transport::DiscoveredClassTransportRun [auto]
@@ -14236,6 +14268,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::claim_decisi
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::cohort_decision::FittedEffectModel [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::compiled_cohort_interval::CompiledCohortInterval [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::compiled_count_fitted_interval::CompiledCountFittedInterval [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRun [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::compiled_discovered_transport::DiscoveredClassStageResult [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::compiled_discovered_transport::DiscoveredClassTransportError [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::compiled_discovered_transport::DiscoveredClassTransportRun [auto]
@@ -17858,6 +17891,13 @@ pub field antecedent::analysis::categorical_posterior_candidate::CategoricalSamp
 pub field antecedent::analysis::claim_decision_programs::SuppliedClaimReadout::adapted: antecedent_design::decision_adapters::AdaptedClaims
 pub field antecedent::analysis::claim_decision_programs::SuppliedClaimReadout::decision: antecedent_design::decision_adapters::AdaptedDecision
 pub field antecedent::analysis::claim_decision_programs::SuppliedClaimReadout::method_provenance: antecedent_io_core::method_provenance::MethodProvenanceWire
+pub field antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRun::discovery: antecedent_discovery::selective::adapter::SelectiveRunReport
+pub field antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRun::discovery_program_identity: core::option::Option<antecedent_core::identity::SemanticDigest>
+pub field antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRun::estimate: core::option::Option<core::result::Result<antecedent::analysis::discovered_transport_estimate::DiscoveredTransportEstimate, antecedent_identify::discovered_transport::DiscoveredTransportError>>
+pub field antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRun::lowered_program_identity: antecedent_core::identity::SemanticDigest
+pub field antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRun::outcome: antecedent_discovery::selective::outcome::DiscoveryOutcome
+pub field antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRun::state: core::option::Option<antecedent_discovery::selective::portable::PortableDiscoveryState>
+pub field antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRun::transport: core::result::Result<antecedent::analysis::discovered_transport_temporal::DiscoveredTemporalTransportReport, antecedent_identify::discovered_transport::DiscoveredTransportError>
 pub field antecedent::analysis::compiled_discovered_transport::DiscoveredClassEvidence::block_length: core::option::Option<u32>
 pub field antecedent::analysis::compiled_discovered_transport::DiscoveredClassEvidence::bootstrap_replicates: u32
 pub field antecedent::analysis::compiled_discovered_transport::DiscoveredClassEvidence::limits: antecedent_expr::exact_plan::ExactEvaluationLimits
@@ -21565,6 +21605,7 @@ pub fn <antecedent::Study>::fn compile_cross_world_execution(request: antecedent
 pub fn <antecedent::Study>::fn compile_decision_program<A, O>(&self, problem: &antecedent_design::decision::DecisionProblem<A, O>, request: &antecedent::analysis::DecisionCompileRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::CompiledDecisionProgram, antecedent::CausalError>
 pub fn <antecedent::Study>::fn compile_detection_dependent_prevalence(columns: antecedent::analysis::kernel_programs::exposure_measurement::DetectionColumns, declaration: antecedent_stats::measurement_error::detection::DetectionDeclaration, false_positive: antecedent_stats::measurement_error::detection::FalsePositiveRate, min_net_detection: f64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::kernel_programs::exposure_measurement::CompiledDetectionDependentPrevalence, antecedent::CausalError>
 pub fn <antecedent::Study>::fn compile_discovered_class_transport(request: antecedent::analysis::compiled_discovered_transport::DiscoveredClassTransportRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport, antecedent::CausalError>
+pub fn <antecedent::Study>::fn compile_discovered_temporal_class_transport(request: antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport, antecedent::CausalError>
 pub fn <antecedent::Study>::fn compile_discretized_composition(composition: &antecedent::PreparedMechanismComposition, plan: &antecedent_model::discretized_scm::DiscretizationPlan, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedBridge, antecedent::analysis::discretized_composition::DiscretizationRefusal>
 pub fn <antecedent::Study>::fn compile_discretized_linear_gaussian(model: &antecedent_model::compose::gaussian::ComposedLinearGaussian, plan: &antecedent_model::discretized_scm::DiscretizationPlan, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedBridge, antecedent::analysis::discretized_composition::DiscretizationRefusal>
 pub fn <antecedent::Study>::fn compile_discretized_linear_gaussian_from_spec(spec: &antecedent_model::compose::descriptor::ComposedModelSpec, plan: &antecedent_model::discretized_scm::DiscretizationPlan, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedBridge, antecedent::analysis::discretized_composition::DiscretizationRefusal>
@@ -22341,6 +22382,18 @@ pub fn <antecedent::analysis::compiled_count_fitted_interval::CompiledCountFitte
 pub fn <antecedent::analysis::compiled_count_fitted_interval::CompiledCountFittedInterval>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::compiled_measured_interval::MeasuredIntervalRun, antecedent::analysis::observation_query::ObservationQueryRefusal>
 pub fn <antecedent::analysis::compiled_count_fitted_interval::CompiledCountFittedInterval>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
 pub fn <antecedent::analysis::compiled_count_fitted_interval::CompiledCountFittedInterval>::fn plan_view(&self) -> antecedent::planner::PlanView
+pub fn <antecedent::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport>::const fn request(&self) -> &antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRequest
+pub fn <antecedent::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport>::const fn search(&self) -> &antecedent::Study
+pub fn <antecedent::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport>::const fn search_program_identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRun, antecedent::analysis::compiled_discovered_transport::DiscoveredClassTransportError>
+pub fn <antecedent::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport>::fn plan_view(&self) -> antecedent::planner::PlanView
+pub fn <antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRequest>::const fn data(&self) -> &antecedent_data::dataset::TimeSeriesData
+pub fn <antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRequest>::const fn horizon(&self) -> antecedent::analysis::discovered_transport_temporal::TemporalHorizon
+pub fn <antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRequest>::const fn query(&self) -> &antecedent_core::query::transport::TransportQuery
+pub fn <antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRequest>::const fn stage(&self) -> &antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassStage
+pub fn <antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRequest>::fn new(contract: antecedent_discovery::selective::contract::TemporalDiscoveryContract, data: antecedent_data::dataset::TimeSeriesData, horizon: antecedent::analysis::discovered_transport_temporal::TemporalHorizon, selection_targets: alloc::vec::Vec<antecedent_core::ids::VariableId>, query: antecedent_core::query::transport::TransportQuery, stage: antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassStage) -> Self
+pub fn <antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRequest>::fn with_member_bound(self, member_bound: usize) -> Self
 pub fn <antecedent::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport>::const fn request(&self) -> &antecedent::analysis::compiled_discovered_transport::DiscoveredClassTransportRequest
 pub fn <antecedent::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport>::const fn search(&self) -> &antecedent::Study
 pub fn <antecedent::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport>::const fn search_program_identity(&self) -> antecedent_core::identity::SemanticDigest
@@ -25578,6 +25631,7 @@ pub mod antecedent::analysis::compiled_adaptive_interval
 pub mod antecedent::analysis::compiled_choice_interval
 pub mod antecedent::analysis::compiled_cohort_interval
 pub mod antecedent::analysis::compiled_count_fitted_interval
+pub mod antecedent::analysis::compiled_discovered_temporal_transport
 pub mod antecedent::analysis::compiled_discovered_transport
 pub mod antecedent::analysis::compiled_dose_grid_bias_aware
 pub mod antecedent::analysis::compiled_external_feedback
@@ -26552,6 +26606,10 @@ pub struct antecedent::analysis::compiled_cohort_interval::CompiledCohortInterva
 pub struct antecedent::analysis::compiled_cohort_interval::CompiledCohortInterval has private fields
 pub struct antecedent::analysis::compiled_count_fitted_interval::CompiledCountFittedInterval
 pub struct antecedent::analysis::compiled_count_fitted_interval::CompiledCountFittedInterval has private fields
+pub struct antecedent::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport
+pub struct antecedent::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport has private fields
+pub struct antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRequest
+pub struct antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassTransportRequest has private fields
 pub struct antecedent::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport
 pub struct antecedent::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport has private fields
 pub struct antecedent::analysis::compiled_discovered_transport::DiscoveredClassTransportRequest
@@ -33514,6 +33572,8 @@ pub variant antecedent::analysis::claim_decision_programs::SuppliedClaimSet::Poi
 pub variant antecedent::analysis::claim_decision_programs::SuppliedClaimSet::WeightedGraphAtoms(alloc::vec::Vec<antecedent_design::decision_adapters::SuppliedClaim>)
 pub variant antecedent::analysis::claim_decision_programs::TerminalError::Kernel(E)
 pub variant antecedent::analysis::claim_decision_programs::TerminalError::Refused(antecedent::CausalError)
+pub variant antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassStage::Envelope
+pub variant antecedent::analysis::compiled_discovered_temporal_transport::DiscoveredTemporalClassStage::Estimate { evidence: antecedent::analysis::compiled_discovered_transport::DiscoveredClassEvidence }
 pub variant antecedent::analysis::compiled_discovered_transport::DiscoveredClassStage::Envelope
 pub variant antecedent::analysis::compiled_discovered_transport::DiscoveredClassStage::Estimate { evidence: antecedent::analysis::compiled_discovered_transport::DiscoveredClassEvidence }
 pub variant antecedent::analysis::compiled_discovered_transport::DiscoveredClassStage::TrialCompatibleEstimate { evidence: antecedent::analysis::compiled_discovered_transport::DiscoveredClassEvidence, options: antecedent::analysis::discovered_transport_trial::TrialCompatibilityOptions }

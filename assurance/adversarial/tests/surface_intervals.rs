@@ -46,6 +46,10 @@ use antecedent::analysis::cohort_decision::{
 use antecedent::analysis::compiled_adaptive_interval::CompiledAdaptiveInterval;
 use antecedent::analysis::compiled_choice_interval::CompiledChoiceInterval;
 use antecedent::analysis::compiled_count_fitted_interval::CompiledCountFittedInterval;
+use antecedent::analysis::compiled_discovered_temporal_transport::{
+    CompiledDiscoveredTemporalClassTransport, DiscoveredTemporalClassStage,
+    DiscoveredTemporalClassTransportRequest,
+};
 use antecedent::analysis::compiled_discovered_transport::{
     CompiledDiscoveredClassTransport, DiscoveredClassStage, DiscoveredClassTransportRequest,
 };
@@ -806,6 +810,87 @@ fn a_compiled_discovered_transport_refuses_a_zero_bound_and_a_target_outside_the
         assert_eq!(base, identity(chain_request(vec![v(2), v(1), v(2)], 64)));
         assert_ne!(base, identity(chain_request(vec![v(1)], 64)));
         assert_ne!(base, identity(chain_request(vec![v(1), v(2)], 63)));
+    });
+}
+
+// -- compiled discovered temporal transport ------------------------------------------------------
+
+fn class_transport_series(steps: usize) -> antecedent_data::TimeSeriesData {
+    let mut state = 17_u64;
+    let mut next = move || {
+        state =
+            state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        (state >> 11) as f64 / (1_u64 << 53) as f64
+    };
+    let columns: Vec<Vec<f64>> =
+        (0..3).map(|_| (0..steps).map(|_| f64::from(u8::from(next() < 0.5))).collect()).collect();
+    antecedent_data::TimeSeriesData::from_f64_columns(
+        [
+            ("v0", columns[0].as_slice()),
+            ("v1", columns[1].as_slice()),
+            ("v2", columns[2].as_slice()),
+        ],
+        1_000_000_000,
+    )
+    .expect("a series")
+}
+
+fn class_transport_request(
+    targets: Vec<VariableId>,
+    bound: usize,
+    horizon_steps: u32,
+) -> DiscoveredTemporalClassTransportRequest {
+    DiscoveredTemporalClassTransportRequest::new(
+        antecedent_discovery::selective::TemporalDiscoveryContract::new(
+            antecedent_discovery::selective::TemporalAlgorithm::PcmciPlus,
+            (0..3).map(v).collect(),
+            antecedent_discovery::selective::CiTestSpec::named("parcorr"),
+            CHAIN_SEED,
+        ),
+        class_transport_series(300),
+        antecedent::analysis::discovered_transport_temporal::TemporalHorizon {
+            horizon_steps,
+            history: None,
+        },
+        targets,
+        chain_query(),
+        DiscoveredTemporalClassStage::Envelope,
+    )
+    .with_member_bound(bound)
+}
+
+/// A zero member bound and a selection target outside the searched structure are refused with a
+/// typed transport refusal that keeps the discovery, while the control is reported; the bound, the
+/// horizon and the targets (as a set) enter the lowered program.
+#[test]
+fn a_compiled_discovered_temporal_transport_refuses_a_zero_bound_and_a_target_outside_the_structure()
+ {
+    on_large_stack(|| {
+        let run_of = |request: DiscoveredTemporalClassTransportRequest| {
+            let plan: CompiledDiscoveredTemporalClassTransport =
+                Study::compile_discovered_temporal_class_transport(request, &chain_ctx())
+                    .expect("compiles");
+            plan.execute(&chain_ctx()).expect("the program runs")
+        };
+        let refused = run_of(class_transport_request(vec![v(2)], 0, 1));
+        assert!(refused.transport.is_err(), "a zero member bound was reported");
+        assert!(refused.discovery_program_identity.is_some(), "the discovery is kept");
+        assert!(
+            run_of(class_transport_request(vec![v(7)], 64, 1)).transport.is_err(),
+            "a target outside the structure was reported"
+        );
+
+        let identity = |request: DiscoveredTemporalClassTransportRequest| {
+            Study::compile_discovered_temporal_class_transport(request, &chain_ctx())
+                .expect("compiles")
+                .lowered()
+                .identity()
+        };
+        let base = identity(class_transport_request(vec![v(1), v(2)], 64, 1));
+        assert_eq!(base, identity(class_transport_request(vec![v(2), v(1), v(2)], 64, 1)));
+        assert_ne!(base, identity(class_transport_request(vec![v(1)], 64, 1)));
+        assert_ne!(base, identity(class_transport_request(vec![v(1), v(2)], 63, 1)));
+        assert_ne!(base, identity(class_transport_request(vec![v(1), v(2)], 64, 2)));
     });
 }
 

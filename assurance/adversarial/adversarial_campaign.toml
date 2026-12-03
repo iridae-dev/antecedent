@@ -1601,6 +1601,12 @@ runner = "rust"
 test = "a_compiled_discovered_transport_refuses_a_zero_bound_and_a_target_outside_the_structure"
 
 [[cases]]
+id = "surface.compiled_discovered_temporal_transport_refuses_bound_and_target"
+kind = "invalid"
+runner = "rust"
+test = "a_compiled_discovered_temporal_transport_refuses_a_zero_bound_and_a_target_outside_the_structure"
+
+[[cases]]
 id = "surface.categorical_candidate_refuses_repeated_subjects"
 kind = "invalid"
 runner = "rust"

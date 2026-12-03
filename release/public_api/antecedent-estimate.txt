@@ -19718,6 +19718,8 @@ pub fn <antecedent_estimate::temporal_dependent_interval::DependentInterval>::fn
 pub fn <antecedent_estimate::temporal_dependent_interval::DependentInterval>::fn contains(&self, value: f64) -> bool
 pub fn <antecedent_estimate::temporal_dependent_interval::DependentInterval>::fn replicate_digest(&self) -> u64
 pub fn <antecedent_estimate::temporal_dependent_interval::DependentInterval>::fn width(&self) -> f64
+pub fn <antecedent_estimate::temporal_dependent_interval::DependentIntervalConfig>::const fn for_method(method: antecedent_estimate::temporal_dependent_interval::IntervalMethod) -> Self
+pub fn <antecedent_estimate::temporal_dependent_interval::IntervalMethod>::const fn default_replicates(self) -> usize
 pub fn <antecedent_estimate::temporal_dependent_interval::SequenceHistory>::fn coordinates(&self) -> impl core::iter::traits::iterator::Iterator<Item = u32> + '_
 pub fn <antecedent_estimate::temporal_dependent_interval::SequenceHistory>::fn horizon(&self) -> usize
 pub fn <antecedent_estimate::temporal_dependent_interval::SequenceHistory>::fn is_well_formed(&self) -> bool

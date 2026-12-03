@@ -8520,6 +8520,24 @@ reference = "assurance/verification/provenance/transport.cpdag_class_envelope.to
 notes = "Runs the compiled search, then transport_discovered_structure_with_context and the stage kernel (estimate, trial-compatible estimate, confidence set or its replay) with the direct inputs; a transport or stage refusal keeps the discovery."
 
 [[routes]]
+route = "antecedent.analysis.compiled_discovered_temporal_transport.Study.compile_discovered_temporal_class_transport"
+graph = "temporal_class_members_unrolled_over_the_horizon_window"
+evidence = "searched_series_with_a_temporal_selective_contract_and_declared_selection_targets"
+functional = "structural_envelope_or_target_mean_response_over_the_temporal_class"
+guarantee = "compiled_composition_over_the_discover_temporal_program_same_kernels_as_the_direct_entries"
+reference = "assurance/verification/provenance/transport.cpdag_class_envelope.toml"
+notes = "Compiles the temporal selective search of the declared series and binds the horizon, selection targets, transport request, member bound and stage over its class; the request and its evidence are checked by their kernels when the program runs."
+
+[[routes]]
+route = "antecedent.analysis.compiled_discovered_temporal_transport.CompiledDiscoveredTemporalClassTransport.execute"
+graph = "temporal_class_members_unrolled_over_the_horizon_window"
+evidence = "searched_series_and_time_ordered_source_and_target_series_integer_coded"
+functional = "structural_envelope_or_target_mean_response_per_treatment_level_at_the_declared_horizon_point_or_labelled_structural_range"
+guarantee = "point_only_uncalibrated_no_probability_over_members"
+reference = "assurance/verification/provenance/transport.cpdag_class_envelope.toml"
+notes = "Runs the compiled temporal search, then the temporal envelope kernel and, for the estimate stage, estimate_discovered_temporal_transport with the direct inputs; a transport or estimate refusal keeps the discovery. The block-bootstrap interval is reported as the unit's."
+
+[[routes]]
 route = "antecedent.python.transport.discovered.analyze_discovered_transport"
 graph = "cpdag_equivalence_class_members_enumerated_causal_sufficiency"
 evidence = "discovered_cpdag_declared_selection_targets_and_transport_query"
@@ -8535,6 +8553,24 @@ evidence = "source_experiment_rows_and_target_observational_rows_integer_coded"
 functional = "target_mean_response_per_treatment_level_point_or_labelled_structural_range"
 guarantee = "point_only_uncalibrated_no_probability_over_members"
 reference = "assurance/verification/provenance/transport.cpdag_class_envelope.toml"
+
+[[routes]]
+route = "antecedent.python.transport.discovered.analyze_discovered_temporal_transport"
+graph = "temporal_class_members_unrolled_over_the_horizon_window"
+evidence = "discovered_temporal_cpdag_declared_selection_targets_and_transport_query"
+functional = "structural_transport_verdict_and_expression_per_temporal_class_member"
+guarantee = "sound_incomplete"
+reference = "assurance/verification/provenance/transport.cpdag_class_envelope.toml"
+limits = "Python surface of the compiled DiscoveredTemporalClassTransport envelope stage, through the compiled temporal search; a refusal of the search is the compiler's error."
+
+[[routes]]
+route = "antecedent.python.transport.discovered.analyze_discovered_temporal_transport_estimate"
+graph = "temporal_class_members_unrolled_over_the_horizon_window"
+evidence = "time_ordered_source_and_target_series_integer_coded"
+functional = "target_mean_response_per_treatment_level_at_the_declared_horizon_point_or_labelled_structural_range"
+guarantee = "point_only_uncalibrated_no_probability_over_members"
+reference = "assurance/verification/provenance/transport.cpdag_class_envelope.toml"
+limits = "Python surface of the compiled DiscoveredTemporalClassTransport estimate stage; window rows overlap and are dependent, and an optional interval uses a circular block bootstrap of each table's rows."
 
 [[routes]]
 route = "antecedent.python.transport.trial_compatible.analyze_trial_compatible_discovered_transport"

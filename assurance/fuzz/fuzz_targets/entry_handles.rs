@@ -10,9 +10,14 @@ use std::sync::Arc;
 use antecedent::analysis::EvidenceSearch;
 use antecedent::analysis::api::transport_trial_to_weighted_target;
 use antecedent::analysis::claim_decision_programs::SuppliedClaimSet;
+use antecedent::analysis::compiled_discovered_temporal_transport::{
+    CompiledDiscoveredTemporalClassTransport, DiscoveredTemporalClassStage,
+    DiscoveredTemporalClassTransportRequest,
+};
 use antecedent::analysis::compiled_discovered_transport::{
     CompiledDiscoveredClassTransport, DiscoveredClassStage, DiscoveredClassTransportRequest,
 };
+use antecedent::analysis::discovered_transport_temporal::TemporalHorizon;
 use antecedent::analysis::events::{
     AcceptedExcitation, Arrival, BaselineFeature, Continuation, DeclaredQuantity, EventHistory,
     EventWindow, ExcitationChallenge, HawkesFitSpec, PreparedReleaseLaw, QuestionChallenge,
@@ -67,7 +72,7 @@ use antecedent_core::{
     RegimeKind, ResponseFunctional, ResponseQuery, SearchLimits, SemanticDigest,
     SmoothedDoseTransportQuery, SmoothingKernel, TransportQuery, Value, VariableDomain, VariableId,
 };
-use antecedent_data::TabularData;
+use antecedent_data::{TabularData, TimeSeriesData};
 use antecedent_design::decision_adapters::{ClaimProbability, SuppliedClaim};
 use antecedent_design::decision_contract::{ActionKind, DecisionCriterion, StructuralPolicy};
 use antecedent_design::decision_robustness::AtomSupport;
@@ -79,7 +84,10 @@ use antecedent_design::preference_evaluation::PreferenceEvaluationOptions;
 use antecedent_design::preference_model::{
     Attribute, PreferenceExpr as P, PreferenceParameter, PreferenceSet, ValueModel,
 };
-use antecedent_discovery::selective::{CiTestSpec, StaticAlgorithm, StaticDiscoveryContract};
+use antecedent_discovery::selective::{
+    CiTestSpec, StaticAlgorithm, StaticDiscoveryContract, TemporalAlgorithm,
+    TemporalDiscoveryContract,
+};
 use antecedent_estimate::joint_bayesian_transport::{
     DataIdentity, GaussianPrior, JointPriors, JointTransportModel, JointTransportOptions,
     PriorProvenance, SourceData, SourceDependence, SourceSharing, TargetData, TransportGraphClass,
@@ -756,6 +764,45 @@ fn discovered_class_transport(r: &mut Reader) {
     );
     if let Ok(compiled) = Study::compile_discovered_class_transport(request, &ctx) {
         let _ = CompiledDiscoveredClassTransport::execute(&compiled, &ctx);
+    }
+    discovered_temporal_class_transport(r, seed, &a, &b, &c);
+}
+
+/// The temporal route over a fuzzed series, horizon, member bound and stage.
+fn discovered_temporal_class_transport(r: &mut Reader, seed: u64, a: &[f64], b: &[f64], c: &[f64]) {
+    let ctx = ExecutionContext::production_default(seed);
+    let Ok(series) =
+        TimeSeriesData::from_f64_columns([("v0", a), ("v1", b), ("v2", c)], 1_000_000_000)
+    else {
+        return;
+    };
+    let contract = TemporalDiscoveryContract::new(
+        TemporalAlgorithm::PcmciPlus,
+        vec![var(0), var(1), var(2)],
+        CiTestSpec::named("parcorr"),
+        seed,
+    );
+    let query = TransportQuery::new(
+        ResponseQuery::new(ResponseFunctional::MeanCurve {
+            outcome: var(1),
+            treatment: ContinuousDomain::new(var(0), GridSpec::Values(Arc::from([0.0, 1.0]))),
+        }),
+        "trial",
+        "clinic",
+        [var(0)],
+    );
+    let horizon = TemporalHorizon { horizon_steps: 1 + u32::from(r.byte() % 3), history: None };
+    let request = DiscoveredTemporalClassTransportRequest::new(
+        contract,
+        series,
+        horizon,
+        vec![var(2)],
+        query,
+        DiscoveredTemporalClassStage::Envelope,
+    )
+    .with_member_bound(r.count(8));
+    if let Ok(compiled) = Study::compile_discovered_temporal_class_transport(request, &ctx) {
+        let _ = CompiledDiscoveredTemporalClassTransport::execute(&compiled, &ctx);
     }
 }
 

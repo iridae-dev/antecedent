@@ -381,6 +381,11 @@ disposition = "owner"
 unit = "CountFittedInterval"
 route = "CountFittedInterval"
 [[row]]
+path = "antecedent::analysis::compiled_discovered_temporal_transport::CompiledDiscoveredTemporalClassTransport::execute"
+disposition = "owner"
+unit = "DiscoveredTemporalClassEnvelope"
+route = "DiscoveredTemporalClassEnvelope"
+[[row]]
 path = "antecedent::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport::execute"
 disposition = "owner"
 unit = "DiscoveredClassTransport"
