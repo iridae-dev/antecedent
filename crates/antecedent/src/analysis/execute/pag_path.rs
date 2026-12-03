@@ -878,6 +878,7 @@ impl super::Study {
         published: &[f64],
     ) -> Result<Option<(Vec<antecedent_validate::RefutationReport>, Vec<Diagnostic>)>, CausalError>
     {
+        use antecedent_data::TableView as _;
         if run.bayesian
             || !matches!(query.outcome_functional, antecedent_core::OutcomeFunctional::Mean)
             || run.data.float64_values(run.treatment).is_err()
