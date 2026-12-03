@@ -468,7 +468,7 @@ mod tests {
     fn thinned_cell_counts_follow_the_law_of_bernoulli_row_subsets() {
         let rows = table_rows();
         let table = CellTable::collapse(&columns(&rows), None).unwrap();
-        let (mut cell_rng, mut row_rng) = (CausalRng::from_seed(31), CausalRng::from_seed(32));
+        let (mut cell_rng, mut row_rng) = (CausalRng::from_seed(3_101), CausalRng::from_seed(97_003));
         let reps = 20_000;
         let by_cell: Vec<_> = (0..reps)
             .map(|_| table_by_value(&table, &table.thin(&table.counts, 0.8, &mut cell_rng)))

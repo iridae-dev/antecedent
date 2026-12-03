@@ -1813,18 +1813,18 @@ mod tests {
     /// each replicate's table without changing any level's standard error.
     #[test]
     fn cell_count_bootstrap_matches_the_row_bootstrap_standard_error() {
-        let mut arena = CausalExprArena::new();
-        let treatment = VariableId::from_raw(0);
-        let outcome = VariableId::from_raw(1);
-        let z = VariableId::from_raw(2);
-        let functional =
-            arena.backdoor_ate(treatment, outcome, &[z], Value::f64(1.0), Value::f64(0.0));
-        let estimand = IdentifiedEstimand::backdoor("general.id", Arc::from([z]), functional);
-        let data = binary_confounding_table();
+        let (data, _) = edge_gformula_table();
+        let res = edge_gformula_identification();
         let replicates = 3_000;
         let est = FunctionalEffect::new().with_bootstrap_replicates(replicates);
         let prepared = est
-            .prepare(&data, &estimand, &arena, AssumptionSet::default(), &[treatment, outcome])
+            .prepare(
+                &data,
+                &res.estimands[0],
+                &res.arena,
+                res.required_assumptions.clone(),
+                &[VariableId::from_raw(0), VariableId::from_raw(1), VariableId::from_raw(2)],
+            )
             .unwrap();
         let ctx = ExecutionContext::for_tests(5);
         let cells = est
