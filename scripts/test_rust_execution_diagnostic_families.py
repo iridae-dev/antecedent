@@ -64,7 +64,7 @@ class DiagnosticFamilyExecutionTests(unittest.TestCase):
                 self.assertEqual(len(self.witnesses(key, root=root)), 1)
             source = root / _DATA
             text = source.read_text(encoding="utf-8").replace(
-                "None => antecedent_validate::data_diagnostics::diagnose_data(",
+                "None => antecedent_validate::data_diagnostics::diagnose_data_unsealed(",
                 "None => diagnose_data(",
             )
             source.write_text(text, encoding="utf-8")
