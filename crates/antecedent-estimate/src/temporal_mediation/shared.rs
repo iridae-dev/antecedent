@@ -199,6 +199,8 @@ pub fn shared_mediation_block_bootstrap(
     stream_base: u64,
     ctx: &ExecutionContext,
 ) -> Option<SharedMediationBlockSe> {
+    // A refit read only for its point publishes no interval; the mixture point never reads it.
+    let replicates = if ctx.point_only() { 0 } else { replicates };
     let total: f64 = weights.iter().sum();
     if atoms.is_empty() || atoms.len() != weights.len() || total.is_nan() || total <= 0.0 {
         return None;

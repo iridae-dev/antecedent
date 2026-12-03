@@ -288,7 +288,9 @@ impl FunctionalEffect {
         ctx: &ExecutionContext,
     ) -> Result<crate::adjustment::EffectEstimate, EstimationError> {
         let ate = prepared.evaluate(&prepared.provider).map_err(eval_err)?;
-        let boot = if self.bootstrap_replicates == 0 {
+        // A point-only refit reads the plug-in value alone, which never reads the resample.
+        let replicates = if ctx.point_only() { 0 } else { self.bootstrap_replicates };
+        let boot = if replicates == 0 {
             None
         } else {
             let n = prepared.bootstrap_columns.n();
@@ -318,7 +320,7 @@ impl FunctionalEffect {
         // Blocks of one series' consecutive rows: the SE is a row-block bootstrap SE.
         Ok(match self.row_resampling {
             RowResampling::SeriesBlocks | RowResampling::WindowBlocks { .. }
-                if self.bootstrap_replicates > 0 =>
+                if replicates > 0 =>
             {
                 estimate.with_block_family(crate::temporal_block::CircularBlockFamily::RowBlock)
             }
@@ -331,7 +333,7 @@ impl FunctionalEffect {
     /// Row `b` of the result holds, in input order, each functional's refit on replicate
     /// `b`, so the columns are the shared replicates a class-level identified-set interval
     /// reads. A replicate where any functional fails to evaluate is dropped for all of them.
-    /// Empty when no replicates are requested.
+    /// Empty when no replicates are requested or the context is point-only.
     ///
     /// # Errors
     ///
@@ -344,7 +346,7 @@ impl FunctionalEffect {
         let Some(first) = prepared.first() else {
             return Ok(Vec::new());
         };
-        if self.bootstrap_replicates == 0 {
+        if self.bootstrap_replicates == 0 || ctx.point_only() {
             return Ok(Vec::new());
         }
         let n = first.bootstrap_columns.n();
