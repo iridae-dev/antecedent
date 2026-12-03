@@ -44,6 +44,24 @@ fn measurement_declares() {
 }
 
 #[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn coverage_assay_declares() {
+    declare();
+}
+
+#[test]
+#[ignore = "measurement: run via assurance/measurement.sh"]
+fn measurement_run_declares() {
+    declare();
+}
+
+#[test]
+#[ignore = "verification assertion"]
+fn ignored_verification_declares() {
+    declare();
+}
+
+#[test]
 fn declares_nothing() {
     // evidence_unit!("capability", "in.a.comment")
     let _ = "evidence_unit!";
@@ -64,7 +82,10 @@ class DerivationTest(unittest.TestCase):
             vt.crate_functions.cache_clear()
             found = vt.declared_tests(root)
             vt.crate_functions.cache_clear()
-        self.assertEqual(sorted(name for _, name in found), ["on_large_stack", "through_a_helper"])
+        self.assertEqual(
+            sorted(name for _, name in found),
+            ["ignored_verification_declares", "on_large_stack", "through_a_helper"],
+        )
         row = found[("crates/p/tests/t.rs", "through_a_helper")]
         self.assertEqual(row["why"], "The route recovers the planted effect.")
         self.assertEqual(row["fixtures"], ["assurance/verification/conformance/estimate/x"])
