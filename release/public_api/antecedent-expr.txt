@@ -3,7 +3,6 @@
 # One line per public item; do not edit by hand.
 #[doc(hidden)] pub fn <antecedent_expr::ExactEvaluationPlan>::fn shares_output_layout(&self, distribution: &antecedent_expr::ExactDistribution) -> bool
 #[doc(hidden)] pub fn <antecedent_expr::ExactEvaluationPlan>::fn with_distinct_output_layout(self) -> Self
-#[doc(hidden)] pub trait fn fn antecedent_expr::DistributionProvider::dense_tables(&self) -> core::option::Option<&antecedent_expr::DenseTableProvider> {default}
 #[non_exhaustive] pub enum antecedent_expr::EvalError
 #[non_exhaustive] pub enum antecedent_expr::ExprError
 #[non_exhaustive] pub enum antecedent_expr::SimplifyError
@@ -930,6 +929,7 @@ pub struct antecedent_expr::provider::EmpiricalFactorRow
 pub struct antecedent_expr::provider::EmpiricalFactorTableSnapshot
 pub struct antecedent_expr::provider::EmpiricalProviderSnapshot
 pub trait antecedent_expr::DistributionProvider
+pub trait fn fn antecedent_expr::DistributionProvider::dense_tables(&self) -> core::option::Option<&antecedent_expr::DenseTableProvider> {default}
 pub trait fn fn antecedent_expr::DistributionProvider::n_draws(&self) -> core::option::Option<usize>
 pub trait fn fn antecedent_expr::DistributionProvider::outcome(&self, var: antecedent_core::ids::VariableId, assignment: &antecedent_expr::Assignment, ctx: &antecedent_expr::EvalContext) -> core::result::Result<f64, antecedent_expr::EvalError>
 pub trait fn fn antecedent_expr::DistributionProvider::probability(&self, spec: &antecedent_expr::FactorSpec<'_>, assignment: &antecedent_expr::Assignment, ctx: &antecedent_expr::EvalContext) -> core::result::Result<f64, antecedent_expr::EvalError>

@@ -373,6 +373,9 @@ pub fn antecedent_kernels::rng::shuffle<T>(rng: &mut antecedent_core::execution:
 pub fn antecedent_kernels::rng::shuffled_fold_assignment(rng: &mut antecedent_core::execution::rng::CausalRng, n: usize, folds: usize, strata: core::option::Option<&[u32]>) -> core::result::Result<alloc::vec::Vec<usize>, antecedent_kernels::ViewError>
 pub fn antecedent_kernels::rng::standard_normal(rng: &mut antecedent_core::execution::rng::CausalRng) -> f64
 pub fn antecedent_kernels::rng::unbiased_index(rng: &mut antecedent_core::execution::rng::CausalRng, n: usize) -> usize
+pub fn antecedent_kernels::sample_binomial(rng: &mut antecedent_core::execution::rng::CausalRng, trials: u64, p: f64) -> u64
+pub fn antecedent_kernels::sample_hypergeometric(rng: &mut antecedent_core::execution::rng::CausalRng, population: u64, successes: u64, draws: u64) -> u64
+pub fn antecedent_kernels::sample_multinomial(rng: &mut antecedent_core::execution::rng::CausalRng, trials: u64, weights: &[f64], out: &mut alloc::vec::Vec<u64>)
 pub fn antecedent_kernels::sanitize_weight(w: f64) -> f64
 pub fn antecedent_kernels::scalar::accumulate_contingency(x_codes: &[u32], y_codes: &[u32], out: &mut [f64], n_y_levels: usize) -> core::result::Result<(), antecedent_kernels::ViewError>
 pub fn antecedent_kernels::scalar::gather(src: antecedent_kernels::F64VectorView<'_>, indices: &[usize], out: &mut [f64]) -> core::result::Result<(), antecedent_kernels::ViewError>

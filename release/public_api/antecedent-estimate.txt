@@ -147,6 +147,7 @@ impl core::clone::Clone for antecedent_estimate::CapacityFaultKind
 impl core::clone::Clone for antecedent_estimate::CateProfile
 impl core::clone::Clone for antecedent_estimate::CausalForest
 impl core::clone::Clone for antecedent_estimate::CausalPosterior
+impl core::clone::Clone for antecedent_estimate::CellCounts
 impl core::clone::Clone for antecedent_estimate::CellDispersion
 impl core::clone::Clone for antecedent_estimate::CellEstimate
 impl core::clone::Clone for antecedent_estimate::CellOrderingSpread
@@ -1235,6 +1236,7 @@ impl core::cmp::Eq for antecedent_estimate::CaliperScale
 impl core::cmp::Eq for antecedent_estimate::CandidateSelectionRecord
 impl core::cmp::Eq for antecedent_estimate::CapacityFault
 impl core::cmp::Eq for antecedent_estimate::CapacityFaultKind
+impl core::cmp::Eq for antecedent_estimate::CellCounts
 impl core::cmp::Eq for antecedent_estimate::CellRefusal
 impl core::cmp::Eq for antecedent_estimate::CheckedAipwProcedure
 impl core::cmp::Eq for antecedent_estimate::CheckedIvProcedure
@@ -1538,6 +1540,7 @@ impl core::cmp::PartialEq for antecedent_estimate::CapacityFault
 impl core::cmp::PartialEq for antecedent_estimate::CapacityFaultKind
 impl core::cmp::PartialEq for antecedent_estimate::CateProfile
 impl core::cmp::PartialEq for antecedent_estimate::CausalForest
+impl core::cmp::PartialEq for antecedent_estimate::CellCounts
 impl core::cmp::PartialEq for antecedent_estimate::CellDispersion
 impl core::cmp::PartialEq for antecedent_estimate::CellEstimate
 impl core::cmp::PartialEq for antecedent_estimate::CellOrderingSpread
@@ -2708,6 +2711,7 @@ impl core::fmt::Debug for antecedent_estimate::CapacityFaultKind
 impl core::fmt::Debug for antecedent_estimate::CateProfile
 impl core::fmt::Debug for antecedent_estimate::CausalForest
 impl core::fmt::Debug for antecedent_estimate::CausalPosterior
+impl core::fmt::Debug for antecedent_estimate::CellCounts
 impl core::fmt::Debug for antecedent_estimate::CellDispersion
 impl core::fmt::Debug for antecedent_estimate::CellEstimate
 impl core::fmt::Debug for antecedent_estimate::CellOrderingSpread
@@ -4270,6 +4274,7 @@ impl core::marker::Freeze for antecedent_estimate::CapacityFaultKind [auto]
 impl core::marker::Freeze for antecedent_estimate::CateProfile [auto]
 impl core::marker::Freeze for antecedent_estimate::CausalForest [auto]
 impl core::marker::Freeze for antecedent_estimate::CausalPosterior [auto]
+impl core::marker::Freeze for antecedent_estimate::CellCounts [auto]
 impl core::marker::Freeze for antecedent_estimate::CellDispersion [auto]
 impl core::marker::Freeze for antecedent_estimate::CellEstimate [auto]
 impl core::marker::Freeze for antecedent_estimate::CellOrderingSpread [auto]
@@ -5399,6 +5404,7 @@ impl core::marker::Send for antecedent_estimate::CapacityFaultKind [auto]
 impl core::marker::Send for antecedent_estimate::CateProfile [auto]
 impl core::marker::Send for antecedent_estimate::CausalForest [auto]
 impl core::marker::Send for antecedent_estimate::CausalPosterior [auto]
+impl core::marker::Send for antecedent_estimate::CellCounts [auto]
 impl core::marker::Send for antecedent_estimate::CellDispersion [auto]
 impl core::marker::Send for antecedent_estimate::CellEstimate [auto]
 impl core::marker::Send for antecedent_estimate::CellOrderingSpread [auto]
@@ -6523,6 +6529,7 @@ impl core::marker::StructuralPartialEq for antecedent_estimate::CapacityFault
 impl core::marker::StructuralPartialEq for antecedent_estimate::CapacityFaultKind
 impl core::marker::StructuralPartialEq for antecedent_estimate::CateProfile
 impl core::marker::StructuralPartialEq for antecedent_estimate::CausalForest
+impl core::marker::StructuralPartialEq for antecedent_estimate::CellCounts
 impl core::marker::StructuralPartialEq for antecedent_estimate::CellDispersion
 impl core::marker::StructuralPartialEq for antecedent_estimate::CellEstimate
 impl core::marker::StructuralPartialEq for antecedent_estimate::CellOrderingSpread
@@ -7476,6 +7483,7 @@ impl core::marker::Sync for antecedent_estimate::CapacityFaultKind [auto]
 impl core::marker::Sync for antecedent_estimate::CateProfile [auto]
 impl core::marker::Sync for antecedent_estimate::CausalForest [auto]
 impl core::marker::Sync for antecedent_estimate::CausalPosterior [auto]
+impl core::marker::Sync for antecedent_estimate::CellCounts [auto]
 impl core::marker::Sync for antecedent_estimate::CellDispersion [auto]
 impl core::marker::Sync for antecedent_estimate::CellEstimate [auto]
 impl core::marker::Sync for antecedent_estimate::CellOrderingSpread [auto]
@@ -8612,6 +8620,7 @@ impl core::marker::Unpin for antecedent_estimate::CapacityFaultKind [auto]
 impl core::marker::Unpin for antecedent_estimate::CateProfile [auto]
 impl core::marker::Unpin for antecedent_estimate::CausalForest [auto]
 impl core::marker::Unpin for antecedent_estimate::CausalPosterior [auto]
+impl core::marker::Unpin for antecedent_estimate::CellCounts [auto]
 impl core::marker::Unpin for antecedent_estimate::CellDispersion [auto]
 impl core::marker::Unpin for antecedent_estimate::CellEstimate [auto]
 impl core::marker::Unpin for antecedent_estimate::CellOrderingSpread [auto]
@@ -9751,6 +9760,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::CapacityFa
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::CateProfile [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::CausalForest [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::CausalPosterior [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::CellCounts [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::CellDispersion [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::CellEstimate [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::CellOrderingSpread [auto]
@@ -10886,6 +10896,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::CapacityFault
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::CateProfile [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::CausalForest [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::CausalPosterior [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::CellCounts [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::CellDispersion [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::CellEstimate [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::CellOrderingSpread [auto]
@@ -12229,6 +12240,7 @@ impl<'a, O> core::marker::Sync for antecedent_estimate::SequenceTarget<'a, O> wh
 impl<'a, O> core::marker::Unpin for antecedent_estimate::SequenceTarget<'a, O> [auto]
 impl<'a, O> core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::SequenceTarget<'a, O> where O: core::panic::unwind_safe::RefUnwindSafe [auto]
 impl<'a, O> core::panic::unwind_safe::UnwindSafe for antecedent_estimate::SequenceTarget<'a, O> where O: core::panic::unwind_safe::RefUnwindSafe [auto]
+impl<'a> !core::marker::Freeze for antecedent_estimate::FunctionalCellLaw<'a> [auto]
 impl<'a> !core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::SequentialProblem<'a> [auto]
 impl<'a> !core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::StaticMediationProblem<'a> [auto]
 impl<'a> !core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::TemporalDesignInputs<'a> [auto]
@@ -12332,6 +12344,7 @@ impl<'a> core::default::Default for antecedent_estimate::policy_value::MultiActi
 impl<'a> core::default::Default for antecedent_estimate::vector_treatment::RowStructure<'a>
 impl<'a> core::fmt::Debug for antecedent_estimate::CellScoreSpec<'a>
 impl<'a> core::fmt::Debug for antecedent_estimate::ContinuousCellSpec<'a>
+impl<'a> core::fmt::Debug for antecedent_estimate::FunctionalCellLaw<'a>
 impl<'a> core::fmt::Debug for antecedent_estimate::HydrateSource<'a>
 impl<'a> core::fmt::Debug for antecedent_estimate::HydrateTarget<'a>
 impl<'a> core::fmt::Debug for antecedent_estimate::MediationPriorBridge<'a>
@@ -12548,6 +12561,7 @@ impl<'a> core::marker::Freeze for antecedent_estimate::vector_treatment::Treatme
 impl<'a> core::marker::Freeze for antecedent_estimate::vector_treatment::VectorTreatmentInput<'a> [auto]
 impl<'a> core::marker::Send for antecedent_estimate::CellScoreSpec<'a> [auto]
 impl<'a> core::marker::Send for antecedent_estimate::ContinuousCellSpec<'a> [auto]
+impl<'a> core::marker::Send for antecedent_estimate::FunctionalCellLaw<'a> [auto]
 impl<'a> core::marker::Send for antecedent_estimate::HydrateSource<'a> [auto]
 impl<'a> core::marker::Send for antecedent_estimate::HydrateTarget<'a> [auto]
 impl<'a> core::marker::Send for antecedent_estimate::MediationPriorBridge<'a> [auto]
@@ -12636,6 +12650,7 @@ impl<'a> core::marker::StructuralPartialEq for antecedent_estimate::vector_treat
 impl<'a> core::marker::StructuralPartialEq for antecedent_estimate::vector_treatment::VectorTreatmentInput<'a>
 impl<'a> core::marker::Sync for antecedent_estimate::CellScoreSpec<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_estimate::ContinuousCellSpec<'a> [auto]
+impl<'a> core::marker::Sync for antecedent_estimate::FunctionalCellLaw<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_estimate::HydrateSource<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_estimate::HydrateTarget<'a> [auto]
 impl<'a> core::marker::Sync for antecedent_estimate::MediationPriorBridge<'a> [auto]
@@ -12712,6 +12727,7 @@ impl<'a> core::marker::Sync for antecedent_estimate::vector_treatment::Treatment
 impl<'a> core::marker::Sync for antecedent_estimate::vector_treatment::VectorTreatmentInput<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_estimate::CellScoreSpec<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_estimate::ContinuousCellSpec<'a> [auto]
+impl<'a> core::marker::Unpin for antecedent_estimate::FunctionalCellLaw<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_estimate::HydrateSource<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_estimate::HydrateTarget<'a> [auto]
 impl<'a> core::marker::Unpin for antecedent_estimate::MediationPriorBridge<'a> [auto]
@@ -12788,6 +12804,7 @@ impl<'a> core::marker::Unpin for antecedent_estimate::vector_treatment::Treatmen
 impl<'a> core::marker::Unpin for antecedent_estimate::vector_treatment::VectorTreatmentInput<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::CellScoreSpec<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::ContinuousCellSpec<'a> [auto]
+impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::FunctionalCellLaw<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::HydrateSource<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::HydrateTarget<'a> [auto]
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::MediationPriorBridge<'a> [auto]
@@ -12861,6 +12878,7 @@ impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::vector
 impl<'a> core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::vector_treatment::VectorTreatmentInput<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_estimate::CellScoreSpec<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_estimate::ContinuousCellSpec<'a> [auto]
+impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_estimate::FunctionalCellLaw<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_estimate::HydrateSource<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_estimate::HydrateTarget<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_estimate::MediationPriorBridge<'a> [auto]
@@ -18574,6 +18592,7 @@ pub fn <antecedent_estimate::CausalForest>::fn with_source_cluster_ids(self, lab
 pub fn <antecedent_estimate::CausalPosterior>::fn effect_column(&self) -> core::option::Option<usize>
 pub fn <antecedent_estimate::CausalPosterior>::fn probability_below(&self, threshold: f64) -> core::result::Result<f64, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::CausalPosterior>::fn with_preparation(self, preparation: core::option::Option<alloc::sync::Arc<antecedent_estimate::PreparationSummary>>) -> Self
+pub fn <antecedent_estimate::CellCounts>::fn rows(&self) -> u64
 pub fn <antecedent_estimate::CellDispersion>::fn extend(&mut self, other: Self)
 pub fn <antecedent_estimate::CellDispersion>::fn from_influences(influences: &[alloc::vec::Vec<f64>], block: usize) -> Self
 pub fn <antecedent_estimate::CellDispersion>::fn from_scores(scores: &[&[f64]], block: usize) -> Self
@@ -18812,6 +18831,14 @@ pub fn <antecedent_estimate::FrontDoorTwoStage>::fn rebind_checked(&self, checke
 pub fn <antecedent_estimate::FrontDoorTwoStage>::fn with_cluster_ids(self, cluster_ids: alloc::vec::Vec<u32>) -> Self
 pub fn <antecedent_estimate::FrontDoorTwoStage>::fn with_sampling_design(self, design: antecedent_core::sampling_design::SamplingDesign) -> Self
 pub fn <antecedent_estimate::FrontDoorTwoStage>::fn with_source_cluster_ids(self, cluster_ids: alloc::vec::Vec<u32>) -> Self
+pub fn <antecedent_estimate::FunctionalCellLaw<'a>>::fn base(&self) -> antecedent_estimate::CellCounts
+pub fn <antecedent_estimate::FunctionalCellLaw<'a>>::fn bootstrap(&self, rng: &mut antecedent_core::execution::rng::CausalRng) -> antecedent_estimate::CellCounts
+pub fn <antecedent_estimate::FunctionalCellLaw<'a>>::fn cells(&self) -> usize
+pub fn <antecedent_estimate::FunctionalCellLaw<'a>>::fn evaluate(&self, counts: &antecedent_estimate::CellCounts) -> core::result::Result<alloc::vec::Vec<core::option::Option<f64>>, antecedent_estimate::EstimationError>
+pub fn <antecedent_estimate::FunctionalCellLaw<'a>>::fn levels(&self) -> usize
+pub fn <antecedent_estimate::FunctionalCellLaw<'a>>::fn new(prepared: &[&'a antecedent_estimate::PreparedFunctionalEffect], permuted: core::option::Option<antecedent_core::ids::VariableId>) -> core::option::Option<Self>
+pub fn <antecedent_estimate::FunctionalCellLaw<'a>>::fn permute(&self, counts: &antecedent_estimate::CellCounts, rng: &mut antecedent_core::execution::rng::CausalRng) -> core::option::Option<antecedent_estimate::CellCounts>
+pub fn <antecedent_estimate::FunctionalCellLaw<'a>>::fn thin(&self, counts: &antecedent_estimate::CellCounts, keep: f64, rng: &mut antecedent_core::execution::rng::CausalRng) -> antecedent_estimate::CellCounts
 pub fn <antecedent_estimate::FunctionalDistribution>::const fn with_bootstrap_replicates(self, replicates: u32) -> Self
 pub fn <antecedent_estimate::FunctionalDistribution>::const fn with_confidence_level(self, level: f64) -> Self
 pub fn <antecedent_estimate::FunctionalDistribution>::const fn with_overlap(self, overlap: antecedent_estimate::OverlapPolicy) -> Self
@@ -18827,6 +18854,7 @@ pub fn <antecedent_estimate::FunctionalEffect>::const fn with_row_resampling(sel
 pub fn <antecedent_estimate::FunctionalEffect>::fn assert_same_rows(&self, prepared: &[&antecedent_estimate::PreparedFunctionalEffect]) -> core::result::Result<(), antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::FunctionalEffect>::fn estimate(&self, prepared: &antecedent_estimate::PreparedFunctionalEffect, _workspace: &mut antecedent_estimate::FunctionalDistributionWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::EffectEstimate, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::FunctionalEffect>::fn estimate_bayesian(&self, prepared: &antecedent_estimate::PreparedFunctionalEffect, n_draws: usize, identification: antecedent_core::identification::IdentificationStatus, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::CausalPosterior, antecedent_estimate::EstimationError>
+pub fn <antecedent_estimate::FunctionalEffect>::fn estimate_levels(&self, prepared: &[&antecedent_estimate::PreparedFunctionalEffect], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<antecedent_estimate::EffectEstimate>, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::FunctionalEffect>::fn new() -> Self
 pub fn <antecedent_estimate::FunctionalEffect>::fn prepare(&self, data: &antecedent_data::dataset::TabularData, estimand: &antecedent_expr::estimand::IdentifiedEstimand, arena: &antecedent_expr::CausalExprArena, assumptions: antecedent_core::assumption::AssumptionSet, extra_vars: &[antecedent_core::ids::VariableId]) -> core::result::Result<antecedent_estimate::PreparedFunctionalEffect, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::FunctionalEffect>::fn shared_replicate_draws(&self, prepared: &[&antecedent_estimate::PreparedFunctionalEffect], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<alloc::vec::Vec<f64>>, antecedent_estimate::EstimationError>
@@ -20721,6 +20749,8 @@ pub struct antecedent_estimate::CapacityFault has private fields
 pub struct antecedent_estimate::CateProfile
 pub struct antecedent_estimate::CausalForest
 pub struct antecedent_estimate::CausalPosterior
+pub struct antecedent_estimate::CellCounts
+pub struct antecedent_estimate::CellCounts has private fields
 pub struct antecedent_estimate::CellDispersion
 pub struct antecedent_estimate::CellEstimate
 pub struct antecedent_estimate::CellOrderingSpread
@@ -20785,6 +20815,8 @@ pub struct antecedent_estimate::FoldProvenance
 pub struct antecedent_estimate::FrontDoorFunctional
 pub struct antecedent_estimate::FrontDoorTwoStage
 pub struct antecedent_estimate::FrontDoorWorkspace
+pub struct antecedent_estimate::FunctionalCellLaw has private fields
+pub struct antecedent_estimate::FunctionalCellLaw<'a>
 pub struct antecedent_estimate::FunctionalDistribution
 pub struct antecedent_estimate::FunctionalDistributionWorkspace
 pub struct antecedent_estimate::FunctionalEffect
@@ -21925,7 +21957,9 @@ pub use antecedent_estimate::frontdoor::FrontDoorTwoStage = antecedent_estimate:
 pub use antecedent_estimate::frontdoor::FrontDoorWorkspace = antecedent_estimate::FrontDoorWorkspace
 pub use antecedent_estimate::frontdoor::PreparedFrontDoorProblem = antecedent_estimate::PreparedFrontDoorProblem
 pub use antecedent_estimate::functional_distribution::AtomUncertainty = antecedent_estimate::AtomUncertainty
+pub use antecedent_estimate::functional_distribution::CellCounts = antecedent_estimate::CellCounts
 pub use antecedent_estimate::functional_distribution::DistributionAtom = antecedent_estimate::DistributionAtom
+pub use antecedent_estimate::functional_distribution::FunctionalCellLaw = antecedent_estimate::FunctionalCellLaw
 pub use antecedent_estimate::functional_distribution::FunctionalDistribution = antecedent_estimate::FunctionalDistribution
 pub use antecedent_estimate::functional_distribution::FunctionalDistributionWorkspace = antecedent_estimate::FunctionalDistributionWorkspace
 pub use antecedent_estimate::functional_distribution::FunctionalEffect = antecedent_estimate::FunctionalEffect

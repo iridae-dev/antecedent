@@ -14,6 +14,7 @@
 #[doc(hidden)] pub fn antecedent_identify::sid::scenarios::mass_sum(values: impl core::iter::traits::collect::IntoIterator<Item = f64>) -> f64
 #[doc(hidden)] pub fn antecedent_identify::sid::scenarios::unaccounted_after(identified: f64) -> f64
 #[doc(hidden)] pub fn antecedent_identify::sid::validate_mz_transport_query(graph: &antecedent_graph::admg::Admg, query: &antecedent_identify::MzTransportQuery, catalog: &antecedent_core::query::transport_catalog::EvidenceCatalog) -> core::result::Result<antecedent_identify::ValidatedMzTransportQuery, antecedent_identify::IdentificationError>
+#[doc(hidden)] pub struct antecedent_identify::counterfactual_id::CompiledCounterfactualDerivation<'d>
 #[non_exhaustive] pub enum antecedent_identify::EstimandSelectionError
 #[non_exhaustive] pub enum antecedent_identify::IdentificationBudget
 #[non_exhaustive] pub enum antecedent_identify::IdentificationError
@@ -3863,6 +3864,7 @@ impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_identify::discovere
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_identify::discovered_transport_temporal::TemporalTransportRequest<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_identify::experiment_moments::RegimeSample<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_identify::experiment_moments::UnitColumn<'a> [auto]
+impl<'d> core::fmt::Debug for antecedent_identify::counterfactual_id::CompiledCounterfactualDerivation<'d>
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_identify::ConditionalNonTransportabilityRecord
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_identify::ConditionalObstructionRecord
 impl<'de> serde_core::de::Deserialize<'de> for antecedent_identify::ConditionalTransportRecord
@@ -5441,8 +5443,11 @@ pub fn <antecedent_identify::compiled_product::IdentificationObligation>::const 
 pub fn <antecedent_identify::compiled_product::IdentificationObligation>::const fn outcome(&self) -> antecedent_identify::IdentificationOutcome
 pub fn <antecedent_identify::compiled_product::IdentificationObligation>::const fn world(&self) -> core::option::Option<antecedent_core::scientific_target::model::ScientificWorldId>
 pub fn <antecedent_identify::compiled_product::IdentificationObligation>::fn unresolved(&self) -> &[antecedent_identify::UnresolvedObligation]
+pub fn <antecedent_identify::counterfactual_id::CompiledCounterfactualDerivation<'d>>::fn evaluate(&self, law: &antecedent_expr::exact::ExactDiscreteLaw, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_identify::counterfactual_id::CounterfactualIdPoint, antecedent_identify::counterfactual_id::CounterfactualIdRefusal>
+pub fn <antecedent_identify::counterfactual_id::CompiledCounterfactualDerivation<'d>>::fn new(problem: &'d antecedent_identify::counterfactual_id::CounterfactualIdProblem, derivation: &'d antecedent_identify::counterfactual_id::CounterfactualIdDerivation) -> Self
 pub fn <antecedent_identify::counterfactual_id::CounterfactualFunctional>::fn uses_consistency_complement(&self) -> bool
 pub fn <antecedent_identify::counterfactual_id::CounterfactualIdDerivation>::fn canonical_text(&self) -> alloc::string::String
+pub fn <antecedent_identify::counterfactual_id::CounterfactualIdDerivation>::fn neutral_under_dirichlet(&self) -> bool
 pub fn <antecedent_identify::counterfactual_id::CounterfactualIdDerivation>::fn terms(&self) -> alloc::vec::Vec<&antecedent_identify::counterfactual_id::CfTerm>
 pub fn <antecedent_identify::counterfactual_id::CounterfactualIdProblem>::fn bidirected(&self) -> &[(u32, u32)]
 pub fn <antecedent_identify::counterfactual_id::CounterfactualIdProblem>::fn canonical_text(&self) -> alloc::string::String
@@ -5964,6 +5969,7 @@ pub struct antecedent_identify::compiled_product::IdentificationObligation
 pub struct antecedent_identify::compiled_product::IdentificationObligation has private fields
 pub struct antecedent_identify::counterfactual_id::CfSymbol
 pub struct antecedent_identify::counterfactual_id::CfTerm
+pub struct antecedent_identify::counterfactual_id::CompiledCounterfactualDerivation has private fields
 pub struct antecedent_identify::counterfactual_id::CounterfactualGraphRecord
 pub struct antecedent_identify::counterfactual_id::CounterfactualIdDerivation
 pub struct antecedent_identify::counterfactual_id::CounterfactualIdPoint
