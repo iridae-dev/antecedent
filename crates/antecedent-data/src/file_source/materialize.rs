@@ -394,12 +394,10 @@ impl Builder {
             .checked_add(added)
             .ok_or(FileSourceError::CountOverflow { context: "resident row count" })?;
         self.validity.resize(new_len.div_ceil(8), 0);
-        let all_valid = source.is_all_valid();
-        for row in 0..added {
-            if all_valid || source.is_valid(row) {
-                let bit = self.len + row;
-                self.validity[bit / 8] |= 1 << (bit % 8);
-            }
+        if source.is_all_valid() {
+            or_ones(&mut self.validity, self.len, added);
+        } else {
+            or_bits(&mut self.validity, self.len, source.raw_bytes(), added);
         }
         self.len = new_len;
         Ok(())
@@ -428,5 +426,82 @@ impl Builder {
             }
         };
         Ok(column)
+    }
+}
+
+/// Set `count` bits of `dst` starting at bit `start` (LSB-first), a byte at a time.
+fn or_ones(dst: &mut [u8], start: usize, count: usize) {
+    let end = start + count;
+    let mut bit = start;
+    while bit < end {
+        let take = (8 - bit % 8).min(end - bit);
+        dst[bit / 8] |= (0xFFu8 >> (8 - take)) << (bit % 8);
+        bit += take;
+    }
+}
+
+/// OR the first `count` bits of `src` into `dst` starting at bit `start` (LSB-first), a 64-bit
+/// word at a time. Bits of `src` past `count` are padding and are not copied.
+fn or_bits(dst: &mut [u8], start: usize, src: &[u8], count: usize) {
+    let mut copied = 0usize;
+    while copied < count {
+        let take = (count - copied).min(64);
+        let first = copied / 8;
+        let mut word = [0u8; 8];
+        let available = src[first..].len().min(8);
+        word[..available].copy_from_slice(&src[first..first + available]);
+        let mut bits = u64::from_le_bytes(word);
+        if take < 64 {
+            bits &= (1u64 << take) - 1;
+        }
+        let at = start + copied;
+        let spread = u128::from(bits) << (at % 8);
+        let base = at / 8;
+        for (offset, byte) in
+            spread.to_le_bytes().iter().take((take + at % 8).div_ceil(8)).enumerate()
+        {
+            dst[base + offset] |= *byte;
+        }
+        copied += take;
+    }
+}
+
+#[cfg(test)]
+mod validity_copy_tests {
+    use super::{or_bits, or_ones};
+
+    #[test]
+    fn word_copies_equal_the_bit_by_bit_paint() {
+        let mut state = 0x2545_F491_4F6C_DD1D_u64;
+        let mut next = || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            state
+        };
+        for _ in 0..200 {
+            let start = (next() % 150) as usize;
+            let count = (next() % 300) as usize;
+            let src: Vec<u8> = (0..count.div_ceil(8) + 1).map(|_| next() as u8).collect();
+            let size = (start + count).div_ceil(8) + 1;
+            let mut fast = vec![0u8; size];
+            let mut slow = vec![0u8; size];
+            or_bits(&mut fast, start, &src, count);
+            for row in 0..count {
+                if (src[row / 8] >> (row % 8)) & 1 == 1 {
+                    let bit = start + row;
+                    slow[bit / 8] |= 1 << (bit % 8);
+                }
+            }
+            assert_eq!(fast, slow, "start {start} count {count}");
+            let mut ones = vec![0u8; size];
+            let mut paint = vec![0u8; size];
+            or_ones(&mut ones, start, count);
+            for row in 0..count {
+                let bit = start + row;
+                paint[bit / 8] |= 1 << (bit % 8);
+            }
+            assert_eq!(ones, paint, "start {start} count {count}");
+        }
     }
 }

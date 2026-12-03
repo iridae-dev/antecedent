@@ -365,21 +365,24 @@ impl ObservationFrame {
         }
         let mut masks = Vec::with_capacity(columns.len());
         for column in columns {
-            masks.push(self.mask(column)?);
-        }
-        let mut kept = Vec::new();
-        for row in 0..self.rows {
-            let mut observed = true;
-            for mask in &masks {
-                if !mask.get(row) {
-                    observed = false;
-                    break;
-                }
+            let mask = self.mask(column)?;
+            if mask.len() != self.rows {
+                return Err(ClosureError::LengthMismatch {
+                    column: column.clone(),
+                    expected: self.rows,
+                    actual: mask.len(),
+                });
             }
-            if observed {
-                kept.push(row);
-            }
+            masks.push(mask);
         }
+        // One word-wise AND over the columns, then the set rows in ascending order.
+        let observed =
+            RowMask::intersection(self.rows, &masks).map_err(|_| ClosureError::LengthMismatch {
+                column: columns[0].clone(),
+                expected: self.rows,
+                actual: 0,
+            })?;
+        let kept: Vec<usize> = observed.iter_set().collect();
         if kept.is_empty() {
             return Err(ClosureError::EmptyCohort);
         }
