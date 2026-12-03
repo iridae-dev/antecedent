@@ -1053,7 +1053,7 @@ pub use functional::{CfSymbol, CfTerm, CfValue, CounterfactualFunctional};
 mod evaluation;
 pub use evaluation::CounterfactualIdPoint;
 #[doc(hidden)]
-pub use evaluation::evaluate_counterfactual_functional;
+pub use evaluation::{CompiledCounterfactualDerivation, evaluate_counterfactual_functional};
 
 #[cfg(test)]
 mod tests;

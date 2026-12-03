@@ -416,3 +416,105 @@ fn per_level_masses_from_one_pass_are_the_masses_bit_for_bit() {
         }
     }
 }
+
+/// A derivation compiled once evaluates every law bit for bit as the per-law evaluation that
+/// compiles the terms it reaches: the points of a sequence of laws (some with zero-mass
+/// conditioning cells, which exercise the null-event extensions) agree in every field, and a
+/// law the derivation refuses is refused with the same reason.
+#[test]
+fn a_derivation_compiled_once_evaluates_every_law_bit_for_bit() {
+    use antecedent_core::RegimeId;
+    use antecedent_expr::{DiscreteAxis, LawTolerance};
+    // Front door with a three-level mediator, X <-> Y.
+    let problem = CounterfactualIdProblem::new(
+        vec![vec![0.0, 1.0], vec![0.0, 1.0, 2.0], vec![0.0, 1.0]],
+        &[(0, 1), (1, 2)],
+        &[(0, 2)],
+    )
+    .unwrap();
+    let ctx = ExecutionContext::for_tests(11);
+    let query = CounterfactualEventQuery::effect_on_treated(
+        VariableId::from_raw(0),
+        1.0,
+        0.0,
+        VariableId::from_raw(2),
+        1.0,
+    )
+    .unwrap();
+    let derivation = decide_counterfactual_id(
+        &problem,
+        &query,
+        COUNTERFACTUAL_ID_DEFAULT_LIMITS,
+        COUNTERFACTUAL_ID_MEMORY_BYTES,
+        &ctx,
+    )
+    .unwrap();
+    let compiled = CompiledCounterfactualDerivation::new(&problem, &derivation);
+    let axes: Vec<DiscreteAxis> = (0..3_u32)
+        .map(|v| DiscreteAxis {
+            variable: VariableId::from_raw(v),
+            values: problem.levels(v as usize).into_iter().map(Value::f64).collect(),
+        })
+        .collect();
+    let mut state = 0x2545_f491_4f6c_dd1d_u64;
+    let mut next = || {
+        state =
+            state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        f64::from(u32::try_from(state >> 40).unwrap()) / f64::from(1_u32 << 24)
+    };
+    let mut refused = 0;
+    let mut nulls = 0;
+    for law_index in 0..64 {
+        let mut probabilities: Vec<f64> = (0..12).map(|_| 0.01 + next()).collect();
+        // Every fourth law empties the cells (x = 1, m = 2, *), a mediator level the treated
+        // never reach; every eighth empties the untreated, x = 0, which the effect reads.
+        for (cell, p) in probabilities.iter_mut().enumerate() {
+            let (x, m) = (cell / 6, (cell / 2) % 3);
+            if (law_index % 4 == 1 && x == 1 && m == 2) || (law_index % 8 == 7 && x == 0) {
+                *p = 0.0;
+            }
+        }
+        let total: f64 = probabilities.iter().sum();
+        for p in &mut probabilities {
+            *p /= total;
+        }
+        let law = ExactDiscreteLaw::try_new(
+            "target",
+            RegimeId::from_raw(0),
+            [],
+            axes.clone(),
+            probabilities,
+            "compiled-once",
+            LawTolerance::default(),
+        )
+        .unwrap();
+        let fresh = evaluate_counterfactual_functional(&problem, &derivation, &law, &ctx);
+        let reused = compiled.evaluate(&law, &ctx);
+        match (fresh, reused) {
+            (Ok(fresh), Ok(reused)) => {
+                let bits = |point: &CounterfactualIdPoint| {
+                    let mut bits =
+                        vec![point.conditioning_probability.to_bits(), point.probability.to_bits()];
+                    bits.extend(
+                        point.numerators.iter().flat_map(|(l, p)| [l.to_bits(), p.to_bits()]),
+                    );
+                    bits.extend(
+                        [point.counterfactual_mean, point.observed_mean, point.effect]
+                            .iter()
+                            .map(|value| value.map_or(u64::MAX, f64::to_bits)),
+                    );
+                    bits
+                };
+                assert_eq!(bits(&fresh), bits(&reused), "law {law_index}");
+                nulls += usize::from(law_index % 4 == 1);
+            }
+            (Err(fresh), Err(reused)) => {
+                assert_eq!(fresh.to_string(), reused.to_string(), "law {law_index}");
+                refused += 1;
+            }
+            (fresh, reused) => panic!("law {law_index}: {fresh:?} against {reused:?}"),
+        }
+    }
+    assert!(refused > 0, "a law with no untreated mass is refused by both");
+    assert!(nulls > 0, "a law with a zero-mass treated mediator cell is evaluated by both");
+}
