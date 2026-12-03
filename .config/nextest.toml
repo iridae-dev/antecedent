@@ -563,3 +563,16 @@ path = "junit.xml"
 # cargo nextest run -P development -p antecedent --features development --test development_build
 [profile.development]
 fail-fast = false
+
+# Earn readiness (scripts/earn_readiness.py): a dry run starts each owed producer once in a
+# smoke configuration and stops one that hangs; the timing pilot runs producers as the earn
+# does, without a timeout. Both keep every result and run each test once.
+[profile.earn-dry-run]
+fail-fast = false
+retries = 0
+slow-timeout = { period = "60s", terminate-after = 10 }
+
+[profile.earn-pilot]
+fail-fast = false
+retries = 0
+slow-timeout = { period = "300s" }
