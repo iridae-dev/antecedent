@@ -130,6 +130,47 @@ impl FitKey {
         self
     }
 
+    /// An expression arena, through the tables its semantic equality compares (the
+    /// `PartialEq` of [`antecedent_expr::CausalExprArena`]): the nodes, variable sets,
+    /// interventions, expression lists and population keys, each in id order. Its hash-cons
+    /// indexes and derivation notes are left out, as that equality leaves them out; its `Debug`
+    /// rendering walks the indexes in hash order, so equal arenas would key apart.
+    pub(crate) fn arena(
+        &mut self,
+        label: &str,
+        arena: &antecedent_expr::CausalExprArena,
+    ) -> &mut Self {
+        use antecedent_expr::{ExprId, ExprListId, InterventionSetId, PopulationKeyId, VarSetId};
+        let ids = |count: usize| (0..count).filter_map(|raw| u32::try_from(raw).ok());
+        let counts = (
+            arena.len(),
+            arena.var_set_count(),
+            arena.intervention_set_count(),
+            arena.list_count(),
+            arena.population_count(),
+        );
+        self.debug(label, &counts);
+        for raw in ids(arena.len()) {
+            self.debug("node", arena.node(ExprId::from_raw(raw)));
+        }
+        for raw in ids(arena.var_set_count()) {
+            self.debug("var_set", &arena.var_set(VarSetId::from_raw(raw)));
+        }
+        for raw in ids(arena.intervention_set_count()) {
+            self.debug(
+                "intervention",
+                &arena.intervention_assignments(InterventionSetId::from_raw(raw)),
+            );
+        }
+        for raw in ids(arena.list_count()) {
+            self.debug("list", &arena.list(ExprListId::from_raw(raw)));
+        }
+        for raw in ids(arena.population_count()) {
+            self.debug("population", &arena.population(PopulationKeyId::from_raw(raw)));
+        }
+        self
+    }
+
     /// The numerical settings of `ctx`: every setting a fit reads. Cancellation, progress, the
     /// shared admission pool and the refusal log steer whether work runs and are left out.
     pub(crate) fn context(&mut self, ctx: &ExecutionContext) -> &mut Self {
@@ -260,5 +301,28 @@ mod tests {
         let failed: Result<u32, &str> = within(&fits, || reuse("test.fail", |_| {}, || Err("no")));
         assert_eq!(failed, Err("no"));
         assert_eq!(fits.kept(), 0);
+    }
+
+    #[test]
+    fn arenas_key_by_their_semantic_tables() {
+        use antecedent_core::{Value, VariableId};
+        use antecedent_expr::CausalExprArena;
+        let (t, y, z) = (VariableId::from_raw(0), VariableId::from_raw(1), VariableId::from_raw(2));
+        let build = |adjustment: &[VariableId]| {
+            let mut arena = CausalExprArena::new();
+            arena.backdoor_ate(t, y, adjustment, Value::f64(1.0), Value::f64(0.0));
+            arena
+        };
+        let digest = |arena: &CausalExprArena| {
+            let mut key = FitKey(blake3::Hasher::new());
+            key.arena("arena", arena);
+            *key.0.finalize().as_bytes()
+        };
+        // Each arena's hash-cons indexes carry their own hash state, so equal arenas need not
+        // render alike; the key reads only the tables their equality compares.
+        let (first, second) = (build(&[z]), build(&[z]));
+        assert_eq!(first, second);
+        assert_eq!(digest(&first), digest(&second));
+        assert_ne!(digest(&first), digest(&build(&[])));
     }
 }

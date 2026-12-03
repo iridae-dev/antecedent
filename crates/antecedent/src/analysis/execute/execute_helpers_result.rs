@@ -489,7 +489,7 @@ pub(crate) fn run_functional_sharing_base(
             key.debug("schema", table.schema())
                 .bytes("rows", &table.storage().content_digest())
                 .debug("estimand", estimand)
-                .debug("arena", &identification.arena)
+                .arena("arena", &identification.arena)
                 .debug("assumptions", &identification.required_assumptions)
                 .debug("status", &identification.status)
                 .debug("coordinates", coordinates)
