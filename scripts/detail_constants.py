@@ -47,12 +47,18 @@ def resolve_rust(code: str) -> str:
         return code
     code = _PATH.sub(lambda m: f'"{m[1]}.{m[2].lower()}"', code)
     families, ids = imported_families(code), registered_detail_ids()
-    return _SHORT.sub(
-        lambda m: f'"{m[1]}.{m[2].lower()}"'
-        if m[1] in families and f"{m[1]}.{m[2].lower()}" in ids
-        else m[0],
-        code,
-    )
+    aliases = {
+        m[2]: m[1]
+        for m in re.finditer(r"\buse\s+[\w:]*reason_details::([a-z][a-z0-9_]*)\s+as\s+([a-z][a-z0-9_]*)\s*;", code)
+    }
+
+    def short(m: re.Match) -> str:
+        family = aliases.get(m[1], m[1])
+        if (m[1] in families or m[1] in aliases) and f"{family}.{m[2].lower()}" in ids:
+            return f'"{family}.{m[2].lower()}"'
+        return m[0]
+
+    return _SHORT.sub(short, code)
 
 
 class _Constants(ast.NodeTransformer):
