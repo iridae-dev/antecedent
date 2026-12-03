@@ -51,7 +51,7 @@ use antecedent_core::{
 };
 use antecedent_graph::{
     Admg, DenseNodeId, Endpoint, MarkedEdge, Pag, TemporalCpdag, TemporalCpdagCompletionSampler,
-    TemporalDag, TemporalPag, TemporalPagCompletionSampler,
+    TemporalDag, TemporalPag, TemporalPagCompletionSampler, TemporalPagWindow,
 };
 
 use crate::discovered_transport::{
@@ -686,8 +686,12 @@ pub fn transport_across_temporal_class_with_context(
                     antecedent_graph::GraphError::TemporalMaterialization(_) => graph_error(&error),
                     _ => too_large(format!("the class cannot be enumerated ({error})")),
                 })?;
-            let completions: Vec<TemporalPag> =
-                sampler.by_ref().map(|completion| completion.graph).collect();
+            // Each completion keeps the window its audit unfolded over `indexer`, adopted below
+            // under the same budget charges instead of being unfolded again.
+            let completions: Vec<(TemporalPag, TemporalPagWindow)> =
+                std::iter::from_fn(|| sampler.next_with_window())
+                    .map(|(completion, unfolding)| (completion.graph, unfolding))
+                    .collect();
             if sampler.validation_report().ambiguous_global_class {
                 return Err(refusal(
                     antecedent_core::reason_details::discovered_transport::PAG_CLASS_AMBIGUOUS,
@@ -700,10 +704,10 @@ pub fn transport_across_temporal_class_with_context(
                 ));
             }
             enumeration_complete = !sampler.hit_cap() && !sampler.class_audit_incomplete();
-            for mag in &completions {
+            for (mag, unfolding) in completions {
                 let Some(member) = mag_window_member(
-                    mag,
-                    &indexer,
+                    &mag,
+                    (&indexer, unfolding),
                     &window,
                     &identifier,
                     &mut temporal_budget,
@@ -841,13 +845,13 @@ fn dag_member(
 /// A completed temporal MAG as a member, or `None` when it has a selection-bias edge.
 fn mag_window_member(
     mag: &TemporalPag,
-    indexer: &TemporalIndexer,
+    (indexer, unfolding): (&TemporalIndexer, TemporalPagWindow),
     window: &TemporalWindow,
     identifier: &TransportIdentifier,
     budget: &mut antecedent_core::TemporalBudget,
     ctx: &ExecutionContext,
 ) -> Result<Option<TemporalEnvelopeMember>, DiscoveredTransportError> {
-    let unfolded = mag.unfold_within(indexer.clone(), budget, ctx).map_err(|e| graph_error(&e))?;
+    let unfolded = unfolding.admit(mag, budget, ctx).map_err(|e| graph_error(&e))?;
     let template = template_edges(mag.nodes(), mag.edges());
     let directed: Vec<LaggedEdge> = template.iter().filter_map(directed_of).collect();
     let bidirected: Vec<LaggedEdge> = template

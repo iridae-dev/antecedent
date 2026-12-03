@@ -63,51 +63,7 @@ impl TemporalPag {
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<UnfoldedTemporalPag, GraphError> {
         use antecedent_core::TemporalMaterializationError as T;
-        let limit = |dimension| GraphError::TemporalMaterialization(T::Limit { dimension });
-        if ctx.cancellation.is_cancelled() {
-            return Err(T::Cancelled.into());
-        }
-        let nodes = indexer.dense_len() as u64;
-        if indexer.history() > (i32::MAX as u32) + 1 || indexer.horizon() > (i32::MAX as u32) + 1 {
-            return Err(limit("window coordinates"));
-        }
-        if nodes > budget.limits().max_graph_nodes {
-            return Err(limit("graph nodes"));
-        }
-        let mut templates = 0u64;
-        budget.charge_work(self.nodes().len() as u64)?;
-        for _ in self.edges_lazy() {
-            if ctx.cancellation.is_cancelled() {
-                return Err(T::Cancelled.into());
-            }
-            budget.charge_work(1)?;
-            templates = templates.checked_add(1).ok_or_else(|| limit("graph edges"))?;
-        }
-        let slices = u64::from(indexer.history())
-            .checked_add(u64::from(indexer.horizon()))
-            .ok_or_else(|| limit("window"))?;
-        let edges = templates.checked_mul(slices).ok_or_else(|| limit("graph edges"))?;
-        if edges > budget.limits().max_graph_edges {
-            return Err(limit("graph edges"));
-        }
-        let work = nodes
-            .checked_add(edges)
-            .and_then(|v| v.checked_add(1))
-            .and_then(|v| v.checked_mul(edges.saturating_add(1)))
-            .and_then(|v| v.checked_mul(8))
-            .ok_or_else(|| limit("work"))?;
-        budget.charge_work(work)?;
-        let bytes = nodes
-            .checked_mul(512)
-            .and_then(|n| edges.checked_mul(256).and_then(|e| n.checked_add(e)))
-            .and_then(|v| v.checked_add(4096))
-            .ok_or_else(|| limit("bytes"))?;
-        if bytes > budget.limits().max_bytes {
-            return Err(limit("bytes"));
-        }
-        let lease = ctx.acquire_admission(0, bytes).map_err(|error| {
-            GraphError::TemporalMaterialization(crate::error::temporal_admission_error(error))
-        })?;
+        let lease = self.admit_unfolding(&indexer, budget, ctx)?;
         for (i, _) in self.nodes().iter().enumerate() {
             if ctx.cancellation.is_cancelled() {
                 return Err(T::Cancelled.into());
@@ -160,6 +116,79 @@ impl TemporalPag {
         }
         Ok(UnfoldedTemporalPag(std::sync::Arc::new(UnfoldedTemporalPagInner {
             window: UnfoldedTemporalPagData { pag, indexer },
+            lease,
+        })))
+    }
+
+    /// The checks, budget charges and admission lease of [`Self::unfold_within`], in its order,
+    /// without materializing the window.
+    fn admit_unfolding(
+        &self,
+        indexer: &TemporalIndexer,
+        budget: &mut antecedent_core::TemporalBudget,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<antecedent_core::execution::AdmissionLease, GraphError> {
+        use antecedent_core::TemporalMaterializationError as T;
+        let limit = |dimension| GraphError::TemporalMaterialization(T::Limit { dimension });
+        if ctx.cancellation.is_cancelled() {
+            return Err(T::Cancelled.into());
+        }
+        let nodes = indexer.dense_len() as u64;
+        if indexer.history() > (i32::MAX as u32) + 1 || indexer.horizon() > (i32::MAX as u32) + 1 {
+            return Err(limit("window coordinates"));
+        }
+        if nodes > budget.limits().max_graph_nodes {
+            return Err(limit("graph nodes"));
+        }
+        let mut templates = 0u64;
+        budget.charge_work(self.nodes().len() as u64)?;
+        for _ in self.edges_lazy() {
+            if ctx.cancellation.is_cancelled() {
+                return Err(T::Cancelled.into());
+            }
+            budget.charge_work(1)?;
+            templates = templates.checked_add(1).ok_or_else(|| limit("graph edges"))?;
+        }
+        let slices = u64::from(indexer.history())
+            .checked_add(u64::from(indexer.horizon()))
+            .ok_or_else(|| limit("window"))?;
+        let edges = templates.checked_mul(slices).ok_or_else(|| limit("graph edges"))?;
+        if edges > budget.limits().max_graph_edges {
+            return Err(limit("graph edges"));
+        }
+        let work = nodes
+            .checked_add(edges)
+            .and_then(|v| v.checked_add(1))
+            .and_then(|v| v.checked_mul(edges.saturating_add(1)))
+            .and_then(|v| v.checked_mul(8))
+            .ok_or_else(|| limit("work"))?;
+        budget.charge_work(work)?;
+        let bytes = nodes
+            .checked_mul(512)
+            .and_then(|n| edges.checked_mul(256).and_then(|e| n.checked_add(e)))
+            .and_then(|v| v.checked_add(4096))
+            .ok_or_else(|| limit("bytes"))?;
+        if bytes > budget.limits().max_bytes {
+            return Err(limit("bytes"));
+        }
+        ctx.acquire_admission(0, bytes).map_err(|error| {
+            GraphError::TemporalMaterialization(crate::error::temporal_admission_error(error))
+        })
+    }
+
+    /// [`Self::unfold_within`] for a window already built from `self` over `indexer` (by the
+    /// completion search's audit): the same checks, budget charges and admission lease, then
+    /// `window` instead of a second materialization of the same graph.
+    pub(crate) fn adopt_unfolding(
+        &self,
+        window: Pag,
+        indexer: TemporalIndexer,
+        budget: &mut antecedent_core::TemporalBudget,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<UnfoldedTemporalPag, GraphError> {
+        let lease = self.admit_unfolding(&indexer, budget, ctx)?;
+        Ok(UnfoldedTemporalPag(std::sync::Arc::new(UnfoldedTemporalPagInner {
+            window: UnfoldedTemporalPagData { pag: window, indexer },
             lease,
         })))
     }

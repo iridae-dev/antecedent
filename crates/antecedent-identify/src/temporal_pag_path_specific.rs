@@ -489,11 +489,12 @@ impl GeneralizedAdjustmentIdentifier {
         let mut cases = Vec::new();
         let mut unfolded = Vec::new();
         let (mut completions, mut candidates, mut distinct) = (0usize, 0usize, 0usize);
-        for completion in sampler.by_ref() {
+        // The audit already unfolded each completion over `big`; that window is adopted under
+        // the same budget charges instead of being built again.
+        while let Some((completion, unfolding)) = sampler.next_with_window() {
             completions += 1;
-            let finite = completion
-                .graph
-                .unfold_within(big.clone(), &mut temporal_budget, &ctx)
+            let finite = unfolding
+                .admit(&completion.graph, &mut temporal_budget, &ctx)
                 .map_err(crate::error::temporal_graph_error)?;
             let results = if antecedent_graph::completion::is_mag_completion(&finite.pag) {
                 let marginal =

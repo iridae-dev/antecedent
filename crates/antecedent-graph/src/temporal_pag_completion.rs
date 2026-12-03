@@ -2,7 +2,10 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use crate::completion::default_completion_search;
-use crate::{CompletionSampler, CompletionValidationReport, GraphError, NodeRef, Pag, TemporalPag};
+use crate::{
+    CompletionSampler, CompletionValidationReport, GraphError, NodeRef, Pag, TemporalPag,
+    UnfoldedTemporalPag,
+};
 use antecedent_core::{ExecutionContext, SearchLimits, SearchReceipt, SearchStop, TemporalIndexer};
 
 /// One definite mixed-graph refinement of a temporal PAG.
@@ -21,6 +24,39 @@ pub struct TemporalPagCompletionSampler {
     base: TemporalPag,
     inner: CompletionSampler,
     max_completions: usize,
+    /// The window the audit unfolded every candidate over.
+    indexer: TemporalIndexer,
+}
+
+/// The window a completion's audit already unfolded, handed to the caller so the same window is
+/// not unfolded a second time for identification (see
+/// [`TemporalPagCompletionSampler::next_with_window`]).
+#[derive(Debug)]
+pub struct TemporalPagWindow {
+    window: Option<Pag>,
+    indexer: TemporalIndexer,
+}
+
+impl TemporalPagWindow {
+    /// The completion `graph` unfolded over the sampler's window, under `budget` and `ctx`.
+    ///
+    /// The same value, budget charges, limits and admission lease as
+    /// `graph.unfold_within(indexer, budget, ctx)` with the sampler's indexer: the window is the
+    /// one the audit built from this completion, and only the materialization is skipped.
+    ///
+    /// # Errors
+    /// The errors of [`TemporalPag::unfold_within`].
+    pub fn admit(
+        self,
+        graph: &TemporalPag,
+        budget: &mut antecedent_core::TemporalBudget,
+        ctx: &ExecutionContext,
+    ) -> Result<UnfoldedTemporalPag, GraphError> {
+        match self.window {
+            Some(window) => graph.adopt_unfolding(window, self.indexer, budget, ctx),
+            None => graph.unfold_within(self.indexer, budget, ctx),
+        }
+    }
 }
 impl TemporalPagCompletionSampler {
     /// Enumerate directed/bidirected completions under temporal and stationary constraints.
@@ -230,7 +266,21 @@ impl TemporalPagCompletionSampler {
             return Err(error);
         }
         let inner = inner_result?;
-        Ok(Self { base: pag, inner, max_completions, _template_lease: template_lease })
+        Ok(Self {
+            base: pag,
+            inner,
+            max_completions,
+            indexer: indexer.clone(),
+            _template_lease: template_lease,
+        })
+    }
+    /// The next completion with the window its audit unfolded, which
+    /// [`TemporalPagWindow::admit`] hands to identification in place of a second
+    /// `unfold_within` over the same indexer.
+    pub fn next_with_window(&mut self) -> Option<(TemporalPagCompletion, TemporalPagWindow)> {
+        let completion = Iterator::next(self)?;
+        let window = self.inner.take_window(completion.index);
+        Some((completion, TemporalPagWindow { window, indexer: self.indexer.clone() }))
     }
     /// Maximum retained valid templates.
     #[must_use]
@@ -363,6 +413,63 @@ mod tests {
             );
             assert!(sampler.next().is_none(), "{label}");
             assert!(!sampler.hit_cap(), "{label}");
+        }
+    }
+
+    /// Work left in `budget`, read by spending it (a refused charge spends nothing).
+    fn remaining_work(budget: &mut antecedent_core::TemporalBudget) -> u64 {
+        let mut left = 0;
+        while budget.charge_work(1_000).is_ok() {
+            left += 1_000;
+        }
+        while budget.charge_work(1).is_ok() {
+            left += 1;
+        }
+        left
+    }
+
+    /// The window a completion's audit unfolded, adopted for identification, is the window a
+    /// second `unfold_within` over the same indexer builds, and it costs the caller's budget
+    /// exactly as much.
+    #[test]
+    fn an_adopted_window_matches_a_second_unfolding() {
+        let (mut circle_arrow, a, b) = pair();
+        circle_arrow.insert_circle_arrow(a, b).unwrap();
+        let (mut circle_circle, c, d) = pair();
+        circle_circle.insert_circle_circle_with_middle(c, d, MiddleMark::Empty).unwrap();
+        let ctx = ExecutionContext::for_tests(0);
+        let (limits, _) = default_completion_search();
+        let indexer = TemporalIndexer::new(2, 1, 3).unwrap();
+        let fresh_budget = || {
+            antecedent_core::TemporalBudget::new(antecedent_core::TemporalMaterializationLimits {
+                max_work: 2_000_000,
+                ..ctx.temporal_materialization_limits()
+            })
+        };
+        for (label, graph) in [("circle-arrow", circle_arrow), ("circle-circle", circle_circle)] {
+            let mut sampler = TemporalPagCompletionSampler::for_window_with_budget(
+                graph, 8, &indexer, limits, &ctx,
+            )
+            .unwrap();
+            let mut seen = 0;
+            while let Some((completion, window)) = sampler.next_with_window() {
+                assert!(window.window.is_some(), "{label}: the audit's window is kept");
+                let (mut adopted_budget, mut unfolded_budget) = (fresh_budget(), fresh_budget());
+                let adopted = window.admit(&completion.graph, &mut adopted_budget, &ctx).unwrap();
+                let unfolded = completion
+                    .graph
+                    .unfold_within(indexer.clone(), &mut unfolded_budget, &ctx)
+                    .unwrap();
+                assert_eq!(adopted.pag, unfolded.pag, "{label}");
+                assert_eq!(adopted.indexer, unfolded.indexer, "{label}");
+                assert_eq!(
+                    remaining_work(&mut adopted_budget),
+                    remaining_work(&mut unfolded_budget),
+                    "{label}"
+                );
+                seen += 1;
+            }
+            assert!(seen > 0, "{label}");
         }
     }
 
