@@ -2299,7 +2299,7 @@ producer = "transported_response"
 consumer = "decision"
 status = "ADAPTER"
 detail = "a synthesis that contains a transported claim is a transported decision source whose populations come from the ledger (1.4 with variance 0.6 gives utility 4.1)"
-evidence_test = "crates/antecedent-design/tests/decision_transported_source_engineering.rs"
+evidence_test = "crates/antecedent-design/tests/decision_transported_source.rs"
 evidence_assertion = "a_synthesis_with_a_transported_claim_is_a_transported_decision_source"
 
 [[rust_cell]]
@@ -2426,7 +2426,7 @@ producer = "composed_spread_claim"
 consumer = "propagation_artifact"
 status = "DIRECT"
 detail = "a spread claim exports, and a consumer rebuilds it from the bytes under the retained identity; a truncated or mis-identified artifact is refused"
-evidence_test = "crates/antecedent/tests/composed_uncertainty_facade_engineering.rs"
+evidence_test = "crates/antecedent/tests/composed_uncertainty_facade.rs"
 evidence_assertion = "an_envelope_has_no_composed_interval_and_an_edited_artifact_is_refused"
 
 [[rust_cell]]
@@ -2442,7 +2442,7 @@ producer = "composed_exceedance_claim"
 consumer = "propagation_artifact"
 status = "DIRECT"
 detail = "an exceedance claim is consumed with probability 0.2 and its verdict code under the label `uncalibrated_spread`"
-evidence_test = "crates/antecedent/tests/composed_uncertainty_facade_engineering.rs"
+evidence_test = "crates/antecedent/tests/composed_uncertainty_facade.rs"
 evidence_assertion = "a_composed_exceedance_reports_the_probability_band_and_verdict"
 
 [[rust_cell]]
@@ -2977,7 +2977,7 @@ producer = "direct_oracle_pag_identification"
 consumer = "direct_pag_functional_replay"
 status = "REFUSED"
 detail = "A deterministic budget stop remains inspectable evidence. It cannot supply an interventional law, and a verifier with an inadequate work allowance refuses replay."
-evidence_test = "crates/antecedent/tests/pag_direct_identification_engineering.rs"
+evidence_test = "crates/antecedent/tests/pag_direct_identification.rs"
 evidence_assertion = "retained_search_stop_replays_under_its_original_budget"
 
 [[rust_producer]]
