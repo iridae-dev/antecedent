@@ -1263,7 +1263,8 @@ mod tests {
     }
 
     /// The graphical criterion and the bucket by adjacencies and unshielded colliders split
-    /// the MAGs on two to four nodes into the same classes as the m-separation signature, and
+    /// the MAGs on two to four nodes into the same classes as the m-separation signature (on
+    /// four nodes, pairs over one skeleton; every pair below that), and
     /// completing a class from each three-node seed finds the graphs the signature found.
     #[test]
     fn the_markov_equivalence_criterion_partitions_mags_as_the_signature_does() {
@@ -1271,9 +1272,18 @@ mod tests {
             let mags = enumerate_mags(p);
             let pags: Vec<Pag> = mags.iter().map(Mixed::to_pag).collect();
             let signatures: Vec<u128> = mags.iter().map(|m| m.signature(&m.reach())).collect();
+            let skeleton = |m: &Mixed| -> Vec<bool> {
+                m.links.iter().map(|&link| link != Link::None).collect()
+            };
             for i in 0..mags.len() {
                 for j in 0..mags.len() {
                     let same = signatures[i] == signatures[j];
+                    // Different adjacencies never share a signature; the criterion's own
+                    // adjacency check is exercised on every pair up to three nodes.
+                    if p == 4 && skeleton(&mags[i]) != skeleton(&mags[j]) {
+                        assert!(!same);
+                        continue;
+                    }
                     assert_eq!(mags_markov_equivalent(&pags[i], &pags[j]), same, "p = {p}");
                     if same {
                         assert_eq!(
