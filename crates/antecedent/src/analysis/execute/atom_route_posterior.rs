@@ -1085,7 +1085,15 @@ impl super::Study {
                 })
                 .flatten();
             if let Some(pooled) = pooled {
-                if let Ok(pooled_estimate) = effect_from_posterior(&pooled) {
+                // Atoms that publish their exact posterior mean (ADR 0037) give the mixture's
+                // exact mean, the posterior-weighted sum of their points the mixed estimate
+                // already holds; the pooled draws then give its spread.
+                let exact =
+                    fits.iter().all(|(_, result, _)| publishes_exact_posterior_mean(result));
+                if let Ok(mut pooled_estimate) = effect_from_posterior(&pooled) {
+                    if exact {
+                        pooled_estimate.ate = estimate.ate;
+                    }
                     *estimate = pooled_estimate;
                     mean_se = Some(estimate.se_analytic()).filter(|se| se.is_finite());
                 }
@@ -1488,4 +1496,16 @@ mod query_refusal_tests {
             }));
         }
     }
+}
+
+/// Whether `result` published the exact posterior mean of its draws (ADR 0037), as its
+/// population-level counterfactual Bayesian-bootstrap disclosure records.
+fn publishes_exact_posterior_mean(result: &StudyResult) -> bool {
+    result.diagnostics.iter().any(|diagnostic| {
+        diagnostic.code.as_ref() == "estimate.counterfactual.bayesian_bootstrap"
+            && diagnostic
+                .fields
+                .iter()
+                .any(|(key, value)| key.as_ref() == "posterior_mean" && value.as_ref() == "exact")
+    })
 }

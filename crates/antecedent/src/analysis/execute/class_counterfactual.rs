@@ -904,8 +904,8 @@ impl super::Study {
         let pooled = pool(&values, &cases, width, 0);
         let unidentified = records.iter().any(|record| record.case.is_none());
         let agreeing = columns.iter().all(|column| agree(column));
-        let resampled = self.resample_counterfactual(&table, &cases, ctx)?;
         let exact = self.exact_posterior_means(&cases, width)?;
+        let resampled = self.resample_counterfactual(&table, &cases, &exact, ctx)?;
 
         let LatentIdentification { envelope, identification, estimand } =
             latent_identification(query, &shape, &cases, &records, &required)?;

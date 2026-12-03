@@ -515,6 +515,30 @@ fn two_outcomes_on_an_admg_carry_their_own_uncertainty() {
     assert_eq!(bayesian.effect().to_bits(), points[0].to_bits());
 }
 
+/// A point-only run (a refit that reads only the point) of a neutral functional takes no
+/// Bayesian draws and no bootstrap replicates, and its point is the full run's bit for bit: the
+/// exact posterior mean and the bootstrap's pooled point are both the value on the empirical law.
+#[test]
+fn a_point_only_run_of_a_neutral_functional_takes_no_resample_and_keeps_the_point() {
+    let (_, data) = front_door();
+    for (inference, replicates) in [
+        (InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(100)), 0),
+        (InferenceMode::Frequentist, 60),
+    ] {
+        let full =
+            study(data.clone(), front_door_admg(), query(2, 0), inference.clone(), replicates)
+                .run(&ctx())
+                .unwrap();
+        let point = study(data.clone(), front_door_admg(), query(2, 0), inference, replicates)
+            .run(&ctx().with_point_only())
+            .unwrap();
+        assert_eq!(point.effect().to_bits(), full.effect().to_bits());
+        assert!(point.posterior.is_none());
+        assert!(has(&point, "estimate.counterfactual.uncertainty_unavailable"));
+        assert!(!has(&full, "estimate.counterfactual.uncertainty_unavailable"));
+    }
+}
+
 /// A joint baseline of simultaneous interventions is refused on a latent-confounded structure
 /// with the reason the identification does not state it, not as a blanket one-outcome refusal.
 #[test]

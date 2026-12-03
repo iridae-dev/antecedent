@@ -192,15 +192,21 @@ impl super::super::Study {
     ///
     /// Every resample evaluates the functionals compiled once, under one publication of the
     /// evaluation unit for all of them.
+    ///
+    /// A point-only run ([`ExecutionContext::point_only`]) takes no resample whenever the point
+    /// does not read one: the bootstrap's point is the pooled value on the empirical law, and
+    /// so is the Bayesian point of outcomes whose posterior mean is `exact` (ADR 0037).
     pub(super) fn resample_counterfactual(
         &self,
         table: &Table,
         cases: &[Case],
+        exact: &[bool],
         ctx: &ExecutionContext,
     ) -> Result<Resampled, CausalError> {
         let procedure = CounterfactualProcedure::for_inference(&self.settings.inference)?;
-        if !matches!(procedure, CounterfactualProcedure::DirichletRowWeights { .. })
-            && self.settings.bootstrap_replicates == 0
+        let dirichlet = matches!(procedure, CounterfactualProcedure::DirichletRowWeights { .. });
+        if (!dirichlet && self.settings.bootstrap_replicates == 0)
+            || (ctx.point_only() && (!dirichlet || exact.iter().all(|&exact| exact)))
         {
             return Ok(Resampled::None);
         }
