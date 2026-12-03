@@ -15,10 +15,13 @@
 //! are not all finite) declines the binding, and the generic evaluation runs instead.
 //!
 //! The work counters the provider's lookups record are tallied and recorded once per
-//! evaluation, with the counts the per-lookup records would have reached.
+//! evaluation, with the counts the per-lookup records would have reached. Both evaluations
+//! read a hoisted slot (an aggregate an enclosing fold re-enters) back from a memo keyed by
+//! its free variables' bindings, so they perform, and record, the same lookups.
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use antecedent_core::execution_attempt::{Operation, record_operations};
@@ -130,6 +133,9 @@ pub(crate) struct DenseBinding<'e, 'p> {
     /// Numeric value of each level of each local variable, as `outcome` reads it.
     outcomes: Vec<Box<[Option<f64>]>>,
     ops: Vec<BoundOp<'p>>,
+    /// The free variables of each hoisted slot as locals (`None` for every other slot): the
+    /// memo key of a slot an enclosing fold re-enters, as the generic evaluation keys it.
+    memo_keys: Vec<Option<Box<[usize]>>>,
 }
 
 /// Successful and failed factor lookups of one evaluation.
@@ -186,13 +192,29 @@ impl<'e, 'p> DenseBinding<'e, 'p> {
             .iter()
             .map(|d| d.as_deref().unwrap_or(&[]).iter().map(Value::as_f64).collect())
             .collect();
-        let mut binding =
-            Self { evaluator, arena, provider, vars, domains, outcomes, ops: Vec::new() };
+        let mut binding = Self {
+            evaluator,
+            arena,
+            provider,
+            vars,
+            domains,
+            outcomes,
+            ops: Vec::new(),
+            memo_keys: Vec::new(),
+        };
         let mut ops = Vec::with_capacity(evaluator.ops.len());
         for op in &evaluator.ops {
             ops.push(binding.bind_op(op)?);
         }
         binding.ops = ops;
+        binding.memo_keys = evaluator
+            .hoisted
+            .iter()
+            .zip(&evaluator.free_vars)
+            .map(|(&hoisted, free)| {
+                hoisted.then(|| free.iter().map(|v| binding.local(*v)).collect())
+            })
+            .collect();
         Some(binding)
     }
 
@@ -344,22 +366,42 @@ impl<'e, 'p> DenseBinding<'e, 'p> {
             let local = self.local(*v);
             codes[local] = Some(self.code(local, value)?);
         }
-        let mut run = Run { binding: self, env: codes, tally: Tally::default() };
+        let mut run =
+            Run { binding: self, env: codes, tally: Tally::default(), memo: HashMap::new() };
         let result = run.eval(self.evaluator.root, false).map(|q| q.value.to_f64());
         run.tally.flush();
         Some(result)
     }
 }
 
-/// One evaluation: the code-form scratch assignment and the lookup tally.
+/// One evaluation: the code-form scratch assignment, the lookup tally, and the values of
+/// hoisted slots by slot, error-scale tracking and free-variable codes.
 struct Run<'b, 'e, 'p> {
     binding: &'b DenseBinding<'e, 'p>,
     env: Vec<Option<Code>>,
     tally: Tally,
+    memo: HashMap<(usize, bool, Box<[Option<Code>]>), Quantity>,
 }
 
 impl Run<'_, '_, '_> {
+    /// `slot`'s value; a hoisted slot is read back for free-variable codes it has seen, as the
+    /// generic evaluation reads its memo (so the lookups recorded agree too).
     fn eval(&mut self, slot: usize, track: bool) -> Result<Quantity, EvalError> {
+        let binding = self.binding;
+        let Some(locals) = &binding.memo_keys[slot] else {
+            return self.eval_op(slot, track);
+        };
+        let codes: Box<[Option<Code>]> = locals.iter().map(|&local| self.env[local]).collect();
+        let key = (slot, track, codes);
+        if let Some(value) = self.memo.get(&key) {
+            return Ok(*value);
+        }
+        let value = self.eval_op(slot, track)?;
+        self.memo.insert(key, value);
+        Ok(value)
+    }
+
+    fn eval_op(&mut self, slot: usize, track: bool) -> Result<Quantity, EvalError> {
         let binding = self.binding;
         match (&binding.evaluator.ops[slot], &binding.ops[slot]) {
             (
@@ -815,6 +857,60 @@ mod tests {
         }
         // Every case but the out-of-level bindings runs bound; those exercise the decline.
         assert_eq!(bound * 4, compared * 3, "{bound} of {compared} bound");
+    }
+
+    /// Reading hoisted slots back from the memo changes no bit and no error of any evaluation,
+    /// bound or generic, and removes the re-summed normalizer of the g-formula: its
+    /// `Σ_y P(y, x, z)` is read once per `(x, z)` instead of once per `(x, y, z)`.
+    #[test]
+    fn hoisted_slots_evaluate_bit_for_bit_as_the_unhoisted_plan() {
+        let (t, y, z, x) = (v(0), v(1), v(2), v(3));
+        let three = vec![f(0.0), f(1.0), f(2.0)];
+        let levels = vec![
+            (t, vec![f(0.0), f(1.0)]),
+            (y, vec![f(0.0), f(1.0), f(3.5)]),
+            (z, three.clone()),
+            (x, three),
+        ];
+        let mut arena = CausalExprArena::new();
+        let roots = [
+            arena.backdoor_ate(t, y, &[z], f(1.0), f(0.0)),
+            arena.backdoor_ate(t, y, &[z, x], f(1.0), f(0.0)),
+            g_formula(&mut arena, x, y, z),
+            symbolic_mean(&mut arena, t, y),
+        ];
+        let envs = [
+            Assignment::new(),
+            Assignment::from_pairs([(x, f(1.0))]),
+            Assignment::from_pairs([(t, f(1.0)), (x, f(2.0))]),
+        ];
+        for (r, &root) in roots.iter().enumerate() {
+            let compiled = arena.compile(root).unwrap();
+            let mut plain = compiled.clone();
+            plain.hoisted.fill(false);
+            for seed in 0..24u64 {
+                let dense =
+                    provider(&arena, &compiled, &levels, seed * 31 + r as u64, seed % 3 != 0);
+                for env in &envs {
+                    let hoisted = run(&compiled, &arena, &dense, env);
+                    let unhoisted = run(&plain, &arena, &dense, env);
+                    assert_eq!(hoisted.0, unhoisted.0, "root {r}, seed {seed}, env {env:?}");
+                    let generic = run(&plain, &arena, &Generic(&dense), env);
+                    assert_eq!(hoisted.0, generic.0, "root {r}, seed {seed}, env {env:?}");
+                    assert!(hoisted.2[0].0 <= unhoisted.2[0].0);
+                }
+            }
+        }
+        let compiled = arena.compile(roots[2]).unwrap();
+        assert_eq!(compiled.hoisted.iter().filter(|h| **h).count(), 1, "only the normalizer");
+        let mut plain = compiled.clone();
+        plain.hoisted.fill(false);
+        let dense = provider(&arena, &compiled, &levels, 7, false);
+        let env = Assignment::new();
+        // E over (x, y), Σ over z: the joint, the normalizer's three cells and P(z) per row,
+        // against the normalizer's three cells once per (x, z).
+        assert_eq!(run(&plain, &arena, &dense, &env).2[0].0, 9 * 3 * (1 + 3 + 1));
+        assert_eq!(run(&compiled, &arena, &dense, &env).2[0].0, 9 * 3 * 2 + 3 * 3 * 3);
     }
 
     /// A factor whose table is missing, and an unbound conditioning variable, fail as the
