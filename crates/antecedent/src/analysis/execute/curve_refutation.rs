@@ -51,7 +51,7 @@ const MIN_REPLICATES: usize = 8;
 /// Largest share of failed refits a verdict tolerates.
 const MAX_FAILED_SHARE: f64 = 0.2;
 /// Share of rows the data-subset check keeps.
-const SUBSET_FRACTION: f64 = 0.8;
+pub(super) const SUBSET_FRACTION: f64 = 0.8;
 /// Family-wise level of each sup-norm typicality check.
 const FAMILY_ALPHA: f64 = 0.05;
 /// Stream tags of the three perturbations.

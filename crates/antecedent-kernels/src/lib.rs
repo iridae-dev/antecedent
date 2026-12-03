@@ -17,6 +17,7 @@ pub mod numeric;
 pub mod parcorr;
 pub mod portable;
 pub mod posterior_reduce;
+mod count_draws;
 pub mod rng;
 pub mod scalar;
 pub mod special;
@@ -39,6 +40,7 @@ pub use numeric::{
 };
 pub use parcorr::{ParCorrMode, ParCorrQuery, ParCorrWorkspace, partial_correlation_batch};
 pub use posterior_reduce::{PosteriorReduceOp, quantile_type7_sorted, reduce_posterior_draws};
+pub use count_draws::{sample_binomial, sample_hypergeometric, sample_multinomial};
 pub use rng::{
     CategoricalSampler, bayesian_bootstrap_weights, categorical_from_u,
     fill_bayesian_bootstrap_weights, fill_standard_normal, sample_categorical, sample_gamma,

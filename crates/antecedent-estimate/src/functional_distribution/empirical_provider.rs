@@ -109,6 +109,18 @@ impl EncodedColumns {
         }
     }
 
+    /// The variables held, ascending.
+    pub(super) fn sorted_ids(&self) -> Vec<VariableId> {
+        let mut ids: Vec<VariableId> = self.columns.keys().copied().collect();
+        ids.sort_unstable();
+        ids
+    }
+
+    /// A sample of `n` rows from explicit columns (row ids are positions).
+    pub(super) fn from_columns(n: usize, columns: HashMap<VariableId, EncodedColumn>) -> Self {
+        Self { n, row_ids: (0..n).collect(), columns, row_keys: RowKeys::default() }
+    }
+
     pub(super) fn column(&self, id: VariableId) -> Result<&EncodedColumn, EstimationError> {
         self.columns.get(&id).ok_or_else(|| EstimationError::data_msg("missing column"))
     }
@@ -186,12 +198,12 @@ impl EncodedColumns {
 }
 
 impl EncodedColumn {
-    fn new(codes: Vec<u32>, levels: Arc<[Value]>) -> Self {
+    pub(super) fn new(codes: Vec<u32>, levels: Arc<[Value]>) -> Self {
         Self { codes, levels, observed: std::sync::OnceLock::new() }
     }
 
     /// Codes that occur in the sample, in order of first appearance.
-    fn observed_codes(&self) -> Vec<u32> {
+    pub(super) fn observed_codes(&self) -> Vec<u32> {
         self.observed
             .get_or_init(|| {
                 let mut seen = vec![false; self.levels.len()];
