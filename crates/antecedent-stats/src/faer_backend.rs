@@ -757,7 +757,7 @@ pub(crate) fn factor_equilibrated(
     scope: FaerScope,
     scratch: &mut FactorScratch,
 ) -> Result<ScopedQr, StatsError> {
-    factor_equilibrated_rows(design, nrows, ncols, None, scales, scope, scratch, None)
+    factor_equilibrated_rows(design, nrows, ncols, None, scales, scope, scratch)
 }
 
 /// [`factor_equilibrated`] with an optional per-row scale folded into the one gather.
