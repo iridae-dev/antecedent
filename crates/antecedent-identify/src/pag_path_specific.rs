@@ -728,16 +728,19 @@ mod candidate_context_tests {
         for code in 0..4usize.pow(u32::try_from(pairs.len()).unwrap()) {
             let mut g = Pag::with_variables(n);
             let mut rest = code;
+            let mut acyclic = true;
             for &(a, b) in &pairs {
-                match rest % 4 {
-                    0 => {}
-                    1 => g.insert_directed(node(a), node(b)).unwrap(),
-                    2 => g.insert_directed(node(b), node(a)).unwrap(),
-                    _ => g.insert_bidirected(node(a), node(b)).unwrap(),
-                }
+                let inserted = match rest % 4 {
+                    0 => Ok(()),
+                    1 => g.insert_directed(node(a), node(b)),
+                    2 => g.insert_directed(node(b), node(a)),
+                    _ => g.insert_bidirected(node(a), node(b)),
+                };
+                // An orientation that closes a directed cycle is not a MAG.
+                acyclic &= inserted.is_ok();
                 rest /= 4;
             }
-            if antecedent_graph::is_mag_completion(&g) {
+            if acyclic && antecedent_graph::is_mag_completion(&g) {
                 out.push(g);
             }
         }

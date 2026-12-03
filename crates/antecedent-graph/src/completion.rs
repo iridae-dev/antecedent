@@ -1905,14 +1905,17 @@ mod tests {
         let mut out = Vec::new();
         for code in 0..3usize.pow(edges.len() as u32) {
             let mut g = Pag::with_variables(n);
+            let mut acyclic = true;
             for (k, &(a, b)) in edges.iter().enumerate() {
-                match (code / 3usize.pow(k as u32)) % 3 {
-                    0 => g.insert_directed(node(a), node(b)).unwrap(),
-                    1 => g.insert_directed(node(b), node(a)).unwrap(),
-                    _ => g.insert_bidirected(node(a), node(b)).unwrap(),
-                }
+                let inserted = match (code / 3usize.pow(k as u32)) % 3 {
+                    0 => g.insert_directed(node(a), node(b)),
+                    1 => g.insert_directed(node(b), node(a)),
+                    _ => g.insert_bidirected(node(a), node(b)),
+                };
+                // An orientation that closes a directed cycle is not a MAG.
+                acyclic &= inserted.is_ok();
             }
-            if is_mag_completion(&g) {
+            if acyclic && is_mag_completion(&g) {
                 out.push(g);
             }
         }
