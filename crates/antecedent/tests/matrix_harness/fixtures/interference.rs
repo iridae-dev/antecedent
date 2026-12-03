@@ -250,12 +250,12 @@ fn assert_suite(result: &StudyResult, suite: RefuteSuite, bayesian: bool) {
         let randomized = found.iter().any(|id| id == "interference.randomization_unbiasedness");
         assert_eq!(randomized, suite == RefuteSuite::Full, "{found:?}");
         if suite == RefuteSuite::Full {
+            // The enumerated re-randomization mean is zero; the check computes it exactly.
             let unbiased = report(result, "interference.randomization_unbiasedness");
             let (mean, variance) = rerandomization_moments(&bernoulli_pin().outcomes);
             assert!(mean.abs() < 1e-12 && (variance - 18.0).abs() < 1e-12);
-            let draws = f64::from(unbiased.replicates);
-            assert!(draws >= 50.0, "{draws}");
-            assert!(unbiased.original_ate.abs() < 4.0 * (variance / draws).sqrt(), "{unbiased:?}");
+            assert_eq!(unbiased.replicates, 1, "{unbiased:?}");
+            assert!(unbiased.original_ate.abs() < 1e-12, "{unbiased:?}");
             assert!(unbiased.passed, "{unbiased:?}");
         }
     }

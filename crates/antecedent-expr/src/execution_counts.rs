@@ -60,6 +60,11 @@ pub enum StaticWork {
 }
 /// Instrument an executed component operation.
 pub fn note_static_work(work: StaticWork) {
+    note_static_work_times(work, 1);
+}
+
+/// [`note_static_work`] `times` times at once.
+pub(crate) fn note_static_work_times(work: StaticWork, times: u64) {
     COUNTS.with(|counts| {
         let mut counts_value = counts.get();
         let value = match work {
@@ -71,7 +76,7 @@ pub fn note_static_work(work: StaticWork) {
             StaticWork::ProviderCall => &mut counts_value.provider_calls,
             StaticWork::LawSummary => &mut counts_value.law_summaries,
         };
-        *value = value.saturating_add(1);
+        *value = value.saturating_add(times);
         counts.set(counts_value);
     });
 }

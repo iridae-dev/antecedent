@@ -285,7 +285,7 @@ fn assert_distribution_refuter_state(
     assert!(!names.contains(&"target.placebo_treatment"), "{label}: {names:?}");
     assert!(names.contains(&"target.distribution_placebo"), "{label}: {names:?}");
     assert!(
-        names.iter().any(|n| n.ends_with("subset_stability") || n.contains("prior_sensitivity")),
+        names.iter().any(|n| n.ends_with("subset_stability")) || prior_not_applicable(result),
         "{label}: {names:?}"
     );
     if case.suite() == RefuteSuite::Full && !case.bayesian() {
@@ -560,7 +560,7 @@ fn assert_path_validation_states(label: &str, result: &StudyResult, truth: f64, 
     let names = refuter_names(result);
     assert!(names.contains(&"target.placebo_treatment"), "{label}: {names:?}");
     assert!(
-        names.iter().any(|n| n.ends_with("subset_stability") || n.ends_with("prior_sensitivity")),
+        names.iter().any(|n| n.ends_with("subset_stability")) || prior_not_applicable(result),
         "{label}: {names:?}"
     );
     if full {
@@ -1167,4 +1167,15 @@ pub fn prepare(case: &Case) -> Result<Run, String> {
         (Q::MediationEffect, c) if is_mixed(c) => mixed_mediation(case),
         _ => Err(case.no_design()),
     }
+}
+
+/// Whether the run reported prior sensitivity not applicable because the posterior reads no
+/// prior (the Rubin Bayesian bootstrap of the functional-effect estimator).
+fn prior_not_applicable(result: &antecedent::StudyResult) -> bool {
+    result.diagnostics.iter().any(|d| {
+        d.code.as_ref() == "refute.validator.not_applicable"
+            && d.fields
+                .iter()
+                .any(|(k, v)| k.as_ref() == "reason" && v.as_ref() == "estimator_reads_no_prior")
+    })
 }

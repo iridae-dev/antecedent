@@ -202,6 +202,13 @@ impl AtomGraph {
     }
 }
 
+/// One atom's answer, with whether its published point is the exact posterior mean of its
+/// draws (ADR 0037).
+struct AtomAnswer {
+    result: StudyResult,
+    exact_posterior_mean: bool,
+}
+
 /// What one posterior atom produced.
 enum AtomRun {
     /// The explicit executor of the atom's structure answered.
@@ -218,6 +225,8 @@ struct AtomRecord {
     graph: Option<AtomGraph>,
     study: Option<super::Study>,
     run: AtomRun,
+    /// The atom's published point is the exact posterior mean of its draws (ADR 0037).
+    exact_posterior_mean: bool,
 }
 
 /// One atom's contribution to the mixture.
@@ -399,9 +408,9 @@ fn answer_on_atom(
     kind: AtomQuery<'_>,
     physical: &Arc<PhysicalExecutionPlan>,
     ctx: &ExecutionContext,
-) -> Result<StudyResult, CausalError> {
+) -> Result<AtomAnswer, CausalError> {
     let unsupported = |message: &'static str| CausalError::Unsupported { message };
-    match kind {
+    let result = match kind {
         AtomQuery::Response(query) => match graph {
             AtomGraph::Dag(dag) => atom.execute_response(data, dag, query, physical, None, ctx),
             AtomGraph::Admg(admg) => {
@@ -446,10 +455,16 @@ fn answer_on_atom(
         AtomQuery::Counterfactual(query) => match graph {
             AtomGraph::Dag(dag) => atom.execute_counterfactual(data, dag, query, physical, ctx),
             AtomGraph::Admg(_) | AtomGraph::Cpdag(_) | AtomGraph::Pag(_) => {
-                atom.execute_counterfactual_class(data, query, physical, ctx)
+                return atom.execute_counterfactual_class_answer(data, query, physical, ctx).map(
+                    |answer| AtomAnswer {
+                        result: answer.result,
+                        exact_posterior_mean: answer.exact_posterior_mean,
+                    },
+                );
             }
         },
-    }
+    };
+    result.map(|result| AtomAnswer { result, exact_posterior_mean: false })
 }
 
 /// Whether an error is the query's own refusal on every structure (a shape the explicit route
@@ -810,10 +825,14 @@ impl super::Study {
             let study = graph
                 .as_ref()
                 .and_then(|graph| self.posterior_atom_study(graph, kind.validates_per_atom()));
+            let mut exact_posterior_mean = false;
             let run = match (graph.as_ref(), study.as_ref()) {
                 (Some(graph_ref), Some(study_ref)) => {
                     match answer_on_atom(study_ref, graph_ref, data, kind, physical, ctx) {
-                        Ok(result) => AtomRun::Fit(Box::new(result)),
+                        Ok(answer) => {
+                            exact_posterior_mean = answer.exact_posterior_mean;
+                            AtomRun::Fit(Box::new(answer.result))
+                        }
                         Err(
                             error @ (CausalError::Cancelled { .. } | CausalError::Resource { .. }),
                         ) => {
@@ -832,7 +851,7 @@ impl super::Study {
                 }
                 _ => AtomRun::Unidentified,
             };
-            records.push(AtomRecord { key, graph, study, run });
+            records.push(AtomRecord { key, graph, study, run, exact_posterior_mean });
         }
         let fitted = records.iter().any(|record| matches!(record.run, AtomRun::Fit(_)));
         // With no atom evaluated the study has no answer; an estimator that declined an
@@ -941,7 +960,7 @@ impl super::Study {
             for (weight, study, graph) in &quiet {
                 let value = answer_on_atom(study, graph, &table, kind, physical, ctx)
                     .ok()
-                    .and_then(|result| mixing_scalar(kind, &result));
+                    .and_then(|answer| mixing_scalar(kind, &answer.result));
                 let Some(value) = value else {
                     failed += 1;
                     continue 'replicates;
@@ -1085,7 +1104,14 @@ impl super::Study {
                 })
                 .flatten();
             if let Some(pooled) = pooled {
-                if let Ok(pooled_estimate) = effect_from_posterior(&pooled) {
+                // Atoms that publish their exact posterior mean (ADR 0037) give the mixture's
+                // exact mean, the posterior-weighted sum of their points the mixed estimate
+                // already holds; the pooled draws then give its spread.
+                let exact = fits.iter().all(|(record, _, _)| record.exact_posterior_mean);
+                if let Ok(mut pooled_estimate) = effect_from_posterior(&pooled) {
+                    if exact {
+                        pooled_estimate.ate = estimate.ate;
+                    }
                     *estimate = pooled_estimate;
                     mean_se = Some(estimate.se_analytic()).filter(|se| se.is_finite());
                 }

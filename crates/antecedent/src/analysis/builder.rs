@@ -1050,6 +1050,29 @@ impl StudyBuilder {
         self
     }
 
+    /// Replicates of the whole-procedure stability check the `full` refutation suite runs on a
+    /// derivative, elasticity or Jacobian (`derivative.bootstrap_stability`). Each replicate
+    /// resamples the rows and runs the procedure's point fit once. The count is the check's own,
+    /// apart from [`Self::bootstrap_replicates`], which sizes the interval of the estimate.
+    /// Defaults to 49; fewer than 2 is refused at [`Self::build`].
+    #[must_use]
+    pub fn stability_replicates(mut self, n: u32) -> Self {
+        self.settings.stability_replicates = n;
+        self
+    }
+
+    /// Re-randomizations of the `full` suite's sharp-null unbiasedness check of a design-based
+    /// interference contrast (`interference.randomization_unbiasedness`), used only where the
+    /// design's exposure law is not exact; with exact exposure probabilities the check computes
+    /// the re-randomization mean exactly and draws nothing. The count is the check's own, apart
+    /// from [`Self::bootstrap_replicates`]. Defaults to 199; fewer than 2 is refused at
+    /// [`Self::build`].
+    #[must_use]
+    pub fn rerandomization_replicates(mut self, n: u32) -> Self {
+        self.settings.rerandomization_replicates = n;
+        self
+    }
+
     /// Request a bootstrap interval produced by the complete resampling procedure: waves of
     /// replicates that stop once the request's Monte Carlo tolerances on the standard error and
     /// on the interval half-width are met, capped by [`Self::bootstrap_replicates`], which must
@@ -1083,6 +1106,17 @@ impl StudyBuilder {
     #[must_use]
     pub fn retain_joint_horizons(mut self, on: bool) -> Self {
         self.settings.retain_joint_horizons = on;
+        self
+    }
+
+    /// Replicates of each perturbation the curve refuter runs (a permuted placebo treatment, a
+    /// random 80% row subset and, where it applies, an added random common cause). Each replicate
+    /// refits the whole curve. The count is the refuter's own, apart from
+    /// [`Self::bootstrap_replicates`], which sizes the interval of the estimate. Defaults to the
+    /// suite's own count (24 under `cheap`, 48 under `full`).
+    #[must_use]
+    pub fn curve_refutation_replicates(mut self, n: u32) -> Self {
+        self.settings.curve_replicates = n;
         self
     }
 

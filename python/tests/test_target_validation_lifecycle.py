@@ -155,7 +155,8 @@ def test_bayesian_derivative_reports_unsupported_conjugate_and_checks_compatible
         require_success(v.refute_target(unsupported, checks=checks))
 
     # The default compatibility declaration executes a Rubin row-weight
-    # posterior. It supports derivative checks but has no coefficient prior.
+    # posterior. It supports derivative checks but reads no prior, so prior
+    # sensitivity does not apply.
     compatible = ant.reconfigure(_static(), inference=ant.Bayesian(n_draws=40))
     report = require_success(v.refute_target(compatible, checks=checks))
     reports = _reports(report)
@@ -163,7 +164,7 @@ def test_bayesian_derivative_reports_unsupported_conjugate_and_checks_compatible
     assert "target.prior_sensitivity" not in reports
     assert any(
         item.refuter == "target.prior_sensitivity"
-        and "does not use a coefficient prior" in item.reason
+        and "reads no prior" in item.reason
         for item in report.refused
     )
     assert report.calibration == "not_measured"

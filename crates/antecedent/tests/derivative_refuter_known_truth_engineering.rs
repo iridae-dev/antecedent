@@ -302,3 +302,61 @@ fn a_derivative_without_a_directed_path_is_the_exact_structural_zero() {
     assert_eq!(cells[0], 0.0, "dy/da has no path");
     assert!(cells[1].is_finite() && cells[1] != 0.0, "dv/da keeps its estimate: {}", cells[1]);
 }
+
+/// `refuted_ate` bits of the Frequentist stability check at the default 49 replicates, read from
+/// the check before it had its own replicate count (when it borrowed `bootstrap_replicates`, zero
+/// meaning 49): the Frequentist replicates were point fits then and are unchanged.
+const FREQUENTIST_STABILITY_BITS: [(&str, u64); 2] =
+    [("point", 4_611_352_101_894_966_362), ("average", 4_611_640_183_105_253_641)];
+
+fn stability(
+    result: &antecedent::StudyResult,
+    label: &str,
+) -> antecedent_validate::RefutationReport {
+    report(result, "derivative.bootstrap_stability")
+        .unwrap_or_else(|| panic!("{label}: stability report"))
+        .clone()
+}
+
+#[test]
+fn derivative_stability_replicates_are_point_fits_under_either_inference() {
+    let pin = fixture();
+    let data = table(false);
+    let functionals =
+        [("point", point(DerivativeScale::Identity, number(&pin, "at"))), ("average", average())];
+    for (key, functional) in &functionals {
+        let run = |bayesian: bool, replicates: Option<u32>| {
+            let builder = study(&data, functional, false, bayesian, RefuteSuite::Full);
+            let builder = match replicates {
+                Some(n) => builder.stability_replicates(n),
+                None => builder,
+            };
+            builder.build().unwrap().run(&ExecutionContext::for_tests(812)).unwrap()
+        };
+        // The default count, apart from the interval's (zero) bootstrap replicates; the
+        // Frequentist replicates are the point fits the check always ran.
+        let frequentist = stability(&run(false, None), key);
+        assert_eq!(frequentist.replicates, 49, "{key}: default stability replicates");
+        let pinned = FREQUENTIST_STABILITY_BITS.iter().find(|(name, _)| name == key).unwrap().1;
+        assert_eq!(frequentist.refuted_ate.to_bits(), pinned, "{key}: {}", frequentist.refuted_ate);
+        // Under Bayesian inference every replicate is the same single point fit on the same
+        // resample, not a posterior over draws: the replicates' mean is bit-identical to the
+        // Frequentist one, and only the published value compared against them differs.
+        let n = 7;
+        let frequentist = stability(&run(false, Some(n)), key);
+        let bayesian = stability(&run(true, Some(n)), key);
+        assert_eq!(frequentist.replicates, n, "{key}");
+        assert_eq!(bayesian.replicates, n, "{key}");
+        assert_eq!(
+            frequentist.refuted_ate.to_bits(),
+            bayesian.refuted_ate.to_bits(),
+            "{key}: Bayesian stability replicates are the Frequentist point fits"
+        );
+        assert_ne!(frequentist.original_ate.to_bits(), bayesian.original_ate.to_bits(), "{key}");
+    }
+    let refused = study(&data, &average(), false, false, RefuteSuite::Full)
+        .stability_replicates(1)
+        .build()
+        .expect_err("a 95% range needs at least 2 replicates");
+    assert!(refused.to_string().contains("stability_replicates"), "{refused}");
+}

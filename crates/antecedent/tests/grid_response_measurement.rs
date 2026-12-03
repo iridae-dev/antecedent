@@ -76,9 +76,14 @@ const BANDWIDTH: f64 = 0.35;
 const AT: f64 = 0.5;
 /// Posterior draws of a Bayesian execution.
 const DRAWS: usize = 200;
-/// Resamples of the whole-procedure stability check a full validation runs. It is read
-/// by validation only, so every sibling carries the same count.
+/// Resamples of the whole-procedure stability check a full validation runs
+/// (`stability_replicates`). It is read by validation only, so every sibling carries the
+/// same count.
 const STABILITY_REPLICATES: u32 = 12;
+/// Bootstrap replicates of a derivative study. Only a front-door derivative's Frequentist
+/// whole-procedure interval reads them; every other derivative interval here is analytic or
+/// posterior.
+const DERIVATIVE_BOOTSTRAP_REPLICATES: u32 = 12;
 /// Doses of the mean curve.
 const CURVE_GRID: [f64; 3] = [-1.0, 0.0, 1.0];
 
@@ -744,8 +749,11 @@ fn execute(
 ) -> Option<(Study, StudyResult)> {
     // The stability resamples belong to the derivative refuters; the curve refuters
     // take none.
-    let replicates =
-        if matches!(design.functional, F::MeanCurve { .. }) { 0 } else { STABILITY_REPLICATES };
+    let replicates = if matches!(design.functional, F::MeanCurve { .. }) {
+        0
+    } else {
+        DERIVATIVE_BOOTSTRAP_REPLICATES
+    };
     let study = design
         .structure
         .attach(Study::tabular(data.clone()), via)
@@ -758,6 +766,7 @@ fn execute(
         .inference(mode.inference())
         .refute(suite)
         .bootstrap_replicates(replicates)
+        .stability_replicates(STABILITY_REPLICATES)
         .build()
         .unwrap_or_else(|e| panic!("{} {via:?} {suite:?}: {e}", design.dgp));
     match run_variant(&study, &ExecutionContext::for_tests(seed)) {

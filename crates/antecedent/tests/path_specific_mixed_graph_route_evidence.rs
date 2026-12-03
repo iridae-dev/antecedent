@@ -484,10 +484,19 @@ fn assert_validation_states(
     }
     let names: Vec<&str> = result.refutations.iter().map(|r| r.refuter.as_ref()).collect();
     assert!(names.contains(&"target.placebo_treatment"), "{coordinate}: {names:?}");
+    // The Bayesian functional-effect posterior is a Rubin bootstrap that reads no prior: its
+    // prior sensitivity is reported not applicable, and its subset stability carries the check.
+    let prior_not_applicable = result.diagnostics.iter().any(|d| {
+        d.code.as_ref() == "refute.validator.not_applicable"
+            && d.fields
+                .iter()
+                .any(|(k, v)| k.as_ref() == "reason" && v.as_ref() == "estimator_reads_no_prior")
+    });
     assert!(
-        names.iter().any(|n| n.ends_with("subset_stability") || n.ends_with("prior_sensitivity")),
+        names.iter().any(|n| n.ends_with("subset_stability")) || prior_not_applicable,
         "{coordinate}: {names:?}"
     );
+    assert!(!names.iter().any(|n| n.ends_with("prior_sensitivity")), "{coordinate}: {names:?}");
     if validation == "full" {
         assert!(names.contains(&"target.placebo_outcome"), "{coordinate}: {names:?}");
     }

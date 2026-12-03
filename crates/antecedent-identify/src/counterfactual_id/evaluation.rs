@@ -196,6 +196,71 @@ pub fn evaluate_counterfactual_functional(
     ctx: &ExecutionContext,
 ) -> Result<CounterfactualIdPoint, CounterfactualIdRefusal> {
     let joint = dense_joint(problem, law)?;
+    let evaluator = TermEvaluator::new(&joint);
+    evaluate_point(problem, derivation, &joint, evaluator, ctx)
+}
+
+/// A derivation compiled once for evaluation on many laws of its problem's variables and
+/// levels: every district term's compiled plan, its free variables and the factor tables it
+/// reads, and the level domains of the problem. A law then costs its conditional tables and
+/// the term evaluations only.
+///
+/// [`Self::evaluate`] runs the same arithmetic in the same order as
+/// [`evaluate_counterfactual_functional`] (which compiles the terms it reaches on every call),
+/// so the two agree bit for bit on every law.
+#[doc(hidden)]
+#[derive(Debug)]
+pub struct CompiledCounterfactualDerivation<'d> {
+    problem: &'d CounterfactualIdProblem,
+    derivation: &'d CounterfactualIdDerivation,
+    plans: TermPlans,
+    domains: DenseTableProvider,
+}
+
+impl<'d> CompiledCounterfactualDerivation<'d> {
+    /// Compile every district term of `derivation`. A term that does not compile keeps its
+    /// error, which an evaluation reaching the term reports as the uncompiled path does.
+    #[must_use]
+    pub fn new(
+        problem: &'d CounterfactualIdProblem,
+        derivation: &'d CounterfactualIdDerivation,
+    ) -> Self {
+        let mut plans = TermPlans::default();
+        for term in derivation.terms() {
+            plans.entry(term_key(term)).or_insert_with(|| TermPlan::of(term));
+        }
+        let levels = DenseJoint {
+            levels: (0..problem.node_count()).map(|v| problem.levels(v)).collect(),
+            probabilities: Vec::new(),
+        };
+        Self { problem, derivation, plans, domains: domain_provider(&levels) }
+    }
+
+    /// Evaluate the compiled derivation on `law`, bit for bit as
+    /// [`evaluate_counterfactual_functional`] does.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`evaluate_counterfactual_functional`].
+    pub fn evaluate(
+        &self,
+        law: &ExactDiscreteLaw,
+        ctx: &ExecutionContext,
+    ) -> Result<CounterfactualIdPoint, CounterfactualIdRefusal> {
+        let joint = dense_joint(self.problem, law)?;
+        let evaluator = TermEvaluator::with_plans(&joint, &self.plans, &self.domains);
+        evaluate_point(self.problem, self.derivation, &joint, evaluator, ctx)
+    }
+}
+
+/// The point of `derivation` on `joint`, its terms read through `evaluator`.
+fn evaluate_point(
+    problem: &CounterfactualIdProblem,
+    derivation: &CounterfactualIdDerivation,
+    joint: &DenseJoint,
+    mut evaluator: TermEvaluator<'_, '_>,
+    ctx: &ExecutionContext,
+) -> Result<CounterfactualIdPoint, CounterfactualIdRefusal> {
     let given: Vec<(usize, usize)> = derivation
         .given
         .iter()
@@ -223,7 +288,6 @@ pub fn evaluate_counterfactual_functional(
             effect: None,
         });
     };
-    let mut evaluator = TermEvaluator::new(&joint);
     let mut numerators = Vec::with_capacity(derivation.numerators.len());
     for (bits, functional) in &derivation.numerators {
         let mut symbols = HashMap::new();
@@ -268,19 +332,47 @@ pub fn evaluate_counterfactual_functional(
     })
 }
 
+/// One district term compiled once: its evaluation plan (or why it does not compile), its free
+/// variables and the factor tables `P(vars | cond)` it reads, in the order its expression
+/// first reaches them.
+#[derive(Debug)]
+pub(super) struct TermPlan {
+    compiled: Result<antecedent_expr::CompiledEvaluator, String>,
+    free: Vec<VariableId>,
+    distributions: Vec<(Vec<VariableId>, Vec<VariableId>)>,
+}
+
+impl TermPlan {
+    fn of(term: &CfTerm) -> Self {
+        Self {
+            compiled: term.arena.compile(term.expression).map_err(|e| e.to_string()),
+            free: term.arena.free_variables(term.expression),
+            distributions: term_distributions(&term.arena, term.expression),
+        }
+    }
+}
+
+/// Term plans keyed by the term's address within its derivation.
+type TermPlans = HashMap<usize, TermPlan>;
+
+/// The key of a term: its address, stable while its derivation is borrowed.
+fn term_key(term: &CfTerm) -> usize {
+    std::ptr::from_ref(term) as usize
+}
+
 /// Evaluates district terms through the compiled evaluator, one provider per
 /// term and null-event extension built from the joint.
-pub(super) struct TermEvaluator<'j> {
+pub(super) struct TermEvaluator<'j, 'p> {
     joint: &'j DenseJoint,
     /// The joint's declared domains, the start of every factor provider of this law.
-    domains: DenseTableProvider,
+    domains: std::borrow::Cow<'p, DenseTableProvider>,
+    /// Plans compiled ahead of this law (a [`CompiledCounterfactualDerivation`]'s), if any.
+    shared: Option<&'p TermPlans>,
+    /// Plans of the terms this evaluator compiled itself, when no shared plan names them.
+    local: TermPlans,
     /// Per term: the factor tables under every null-event extension (one when
-    /// the law has no zero-mass conditioning cell for the term), and the plan.
-    /// Per term also its free variables, read on every evaluation of the term.
-    compiled: HashMap<
-        usize,
-        (Vec<DenseTableProvider>, antecedent_expr::CompiledEvaluator, Vec<VariableId>),
-    >,
+    /// the law has no zero-mass conditioning cell for the term).
+    providers: HashMap<usize, Vec<DenseTableProvider>>,
     /// The conditional tables of this law, shared by every term that reads them.
     tables: ConditionalTables,
     polls: usize,
@@ -344,12 +436,32 @@ const fn variable_slot(variable: u32) -> usize {
     variable as usize
 }
 
-impl<'j> TermEvaluator<'j> {
+impl<'j, 'p> TermEvaluator<'j, 'p> {
     pub(super) fn new(joint: &'j DenseJoint) -> Self {
         Self {
             joint,
-            domains: domain_provider(joint),
-            compiled: HashMap::new(),
+            domains: std::borrow::Cow::Owned(domain_provider(joint)),
+            shared: None,
+            local: HashMap::new(),
+            providers: HashMap::new(),
+            tables: HashMap::new(),
+            polls: 0,
+        }
+    }
+
+    /// An evaluator of `joint` that reads the terms' compiled `plans` and the problem's
+    /// `domains` instead of compiling and declaring them for this law.
+    fn with_plans(
+        joint: &'j DenseJoint,
+        plans: &'p TermPlans,
+        domains: &'p DenseTableProvider,
+    ) -> Self {
+        Self {
+            joint,
+            domains: std::borrow::Cow::Borrowed(domains),
+            shared: Some(plans),
+            local: HashMap::new(),
+            providers: HashMap::new(),
             tables: HashMap::new(),
             polls: 0,
         }
@@ -478,16 +590,25 @@ impl<'j> TermEvaluator<'j> {
                 unevaluated: Vec::new(),
             }));
         }
-        let key = std::ptr::from_ref(term) as usize;
+        let key = term_key(term);
         let joint = self.joint;
-        if let std::collections::hash_map::Entry::Vacant(slot) = self.compiled.entry(key) {
+        if self.shared.is_none_or(|shared| !shared.contains_key(&key)) {
+            self.local.entry(key).or_insert_with(|| TermPlan::of(term));
+        }
+        let plan = match self.shared.and_then(|shared| shared.get(&key)) {
+            Some(plan) => plan,
+            None => &self.local[&key],
+        };
+        let compiled = plan.compiled.as_ref().map_err(|e| {
+            CounterfactualIdRefusal::invalid_query(format!("the term does not compile: {e}"))
+        })?;
+        if let std::collections::hash_map::Entry::Vacant(slot) = self.providers.entry(key) {
             let tables = &mut self.tables;
-            let domains = &self.domains;
-            let (uniform, null_cardinality) = factor_provider(
+            let domains = &*self.domains;
+            let (uniform, null_cardinality) = distribution_provider(
                 joint,
                 domains,
-                &term.arena,
-                term.expression,
+                &plan.distributions,
                 NullExtension::Uniform,
                 tables,
             );
@@ -498,22 +619,19 @@ impl<'j> TermEvaluator<'j> {
             // extension once.
             if let Some(most) = null_cardinality {
                 providers.extend(NullExtension::all(most).into_iter().skip(1).map(|fill| {
-                    factor_provider(joint, domains, &term.arena, term.expression, fill, tables).0
+                    distribution_provider(joint, domains, &plan.distributions, fill, tables).0
                 }));
             }
-            let compiled = term.arena.compile(term.expression).map_err(|e| {
-                CounterfactualIdRefusal::invalid_query(format!("the term does not compile: {e}"))
-            })?;
-            let free = term.arena.free_variables(term.expression);
-            slot.insert((providers, compiled, free));
+            slot.insert(providers);
         }
         let mut env = Vec::new();
         for &(v, value) in term.intervention.iter().chain(&term.event) {
             env.push((VariableId::from_raw(v), Value::f64(self.level(v, value, symbols)?)));
         }
         let bound: BTreeSet<VariableId> = env.iter().map(|(v, _)| *v).collect();
-        let (providers, compiled, free) = &self.compiled[&key];
-        let extra: Vec<VariableId> = free.iter().copied().filter(|v| !bound.contains(v)).collect();
+        let providers = &self.providers[&key];
+        let extra: Vec<VariableId> =
+            plan.free.iter().copied().filter(|v| !bound.contains(v)).collect();
         // A variable the functional leaves free beyond the treatments and the
         // event (ID line 3 then 7) does not change its value wherever the
         // conditionals exist: the first level where the term is defined is used.
@@ -587,6 +705,7 @@ pub(super) fn domain_provider(joint: &DenseJoint) -> DenseTableProvider {
 /// and otherwise the largest cardinality of a conditioned variable of a table that
 /// met one: `Level(k)` at or past it gives the same tables as `Level(cardinality - 1)`.
 /// Tables are taken from, and added to, the law's `tables`.
+#[cfg(test)]
 pub(super) fn factor_provider(
     joint: &DenseJoint,
     domains: &DenseTableProvider,
@@ -595,8 +714,16 @@ pub(super) fn factor_provider(
     fill: NullExtension,
     tables: &mut ConditionalTables,
 ) -> (DenseTableProvider, Option<usize>) {
-    let mut null_cardinality: Option<usize> = None;
-    let mut provider = domains.clone();
+    distribution_provider(joint, domains, &term_distributions(arena, root), fill, tables)
+}
+
+/// Every distinct `P(vars | cond)` the expression at `root` reads, in the order a depth-first
+/// walk first reaches it.
+fn term_distributions(
+    arena: &CausalExprArena,
+    root: ExprId,
+) -> Vec<(Vec<VariableId>, Vec<VariableId>)> {
+    let mut distributions = Vec::new();
     let mut seen = BTreeSet::new();
     let mut stack = vec![root];
     let mut visited = BTreeSet::new();
@@ -609,26 +736,7 @@ pub(super) fn factor_provider(
                 let vars = arena.var_set(*variables).to_vec();
                 let cond = arena.var_set(*conditioned_on).to_vec();
                 if seen.insert((vars.clone(), cond.clone())) {
-                    let (cells, touched) = conditional_table(joint, &vars, &cond, fill, tables);
-                    if touched {
-                        let most = vars
-                            .iter()
-                            .map(|v| joint.levels[variable_slot(v.raw())].len())
-                            .max()
-                            .unwrap_or(1);
-                        null_cardinality = Some(null_cardinality.map_or(most, |m| m.max(most)));
-                    }
-                    let spec = FactorSpec {
-                        variables: &vars,
-                        conditioned_on: &cond,
-                        intervention: &[],
-                        domain: DomainRef::Observational,
-                        population: "",
-                        regime: None,
-                    };
-                    // Every variable has a declared domain and the table has one cell per
-                    // assignment of them.
-                    let _ = provider.insert_table(&spec, cells);
+                    distributions.push((vars, cond));
                 }
             }
             ExprNode::Product(list) => stack.extend(arena.list(*list).iter().copied()),
@@ -644,6 +752,40 @@ pub(super) fn factor_provider(
                 stack.push(*right);
             }
         }
+    }
+    distributions
+}
+
+/// Factor tables of the distributions [`term_distributions`] listed: the conditional of the
+/// joint on every conditioning assignment with positive mass, and `fill` on a zero-mass one,
+/// with the largest conditioned cardinality of a table that met a zero-mass assignment.
+fn distribution_provider(
+    joint: &DenseJoint,
+    domains: &DenseTableProvider,
+    distributions: &[(Vec<VariableId>, Vec<VariableId>)],
+    fill: NullExtension,
+    tables: &mut ConditionalTables,
+) -> (DenseTableProvider, Option<usize>) {
+    let mut null_cardinality: Option<usize> = None;
+    let mut provider = domains.clone();
+    for (vars, cond) in distributions {
+        let (cells, touched) = conditional_table(joint, vars, cond, fill, tables);
+        if touched {
+            let most =
+                vars.iter().map(|v| joint.levels[variable_slot(v.raw())].len()).max().unwrap_or(1);
+            null_cardinality = Some(null_cardinality.map_or(most, |m| m.max(most)));
+        }
+        let spec = FactorSpec {
+            variables: vars,
+            conditioned_on: cond,
+            intervention: &[],
+            domain: DomainRef::Observational,
+            population: "",
+            regime: None,
+        };
+        // Every variable has a declared domain and the table has one cell per
+        // assignment of them.
+        let _ = provider.insert_table(&spec, cells);
     }
     (provider, null_cardinality)
 }

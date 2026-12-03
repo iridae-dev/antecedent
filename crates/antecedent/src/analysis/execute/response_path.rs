@@ -488,7 +488,7 @@ impl super::Study {
                         response: &response,
                         suite: self.settings.refute,
                         latency: self.latency_mode,
-                        replicates: self.settings.bootstrap_replicates,
+                        stability_replicates: self.settings.stability_replicates,
                         sampling_design: self.declared.sampling_design,
                     },
                     ctx,
@@ -564,7 +564,7 @@ impl super::Study {
                         assumptions: &identification.required_assumptions,
                         response: &response,
                         suite: self.settings.refute,
-                        replicates: self.settings.bootstrap_replicates,
+                        replicates: self.settings.curve_replicates,
                     },
                     ctx,
                 )?
@@ -1274,39 +1274,52 @@ fn general_id_bootstrap_interval(
     if bootstrap_replicates > 0
         && let ResponseIdentification::PointIdentified(ResponseValue::Scalar(point)) = estimate
     {
-        let point = *point;
         let mut ws = FunctionalDistributionWorkspace::default();
-        if let Ok(effect) = est.estimate(prepared, &mut ws, ctx)
-            && let Some(se) = effect.se_bootstrap()
-            && se.is_finite()
-            && se > 0.0
-            && point.is_finite()
-        {
-            let z = crate::result::reported_se_interval_z();
-            uncertainty = ResponseUncertainty::Scalar {
-                standard_error: se,
-                lower: point - z * se,
-                upper: point + z * se,
-                level: crate::result::REPORTED_SE_INTERVAL_LEVEL,
-                interpretation: antecedent_core::IntervalInterpretation::Confidence,
-                draws: None,
-            };
-            support.diagnostics.push(antecedent_core::SupportDiagnostic {
-                id: Arc::from(crate::result::RESPONSE_BOOTSTRAP_SE),
-                values: Arc::from([
-                    f64::from(bootstrap_replicates),
-                    f64::from(effect.uncertainty.bootstrap.replicates_ok.unwrap_or(0)),
-                ]),
-                detail: Arc::from(
-                    "general-ID functional.effect response interval is a normal \
-                                 interval from the front-door plug-in bootstrap SE \
-                                 [requested replicates, successful replicates]",
-                ),
-                scope: antecedent_core::DiagnosticScope::Global,
-            });
+        if let Ok(effect) = est.estimate(prepared, &mut ws, ctx) {
+            uncertainty =
+                interval_from_bootstrap_effect(&effect, *point, support, bootstrap_replicates);
         }
     }
     uncertainty
+}
+
+/// The normal interval of one general-ID level from its bootstrap SE, published only when a
+/// positive-finite SE returns.
+fn interval_from_bootstrap_effect(
+    effect: &EffectEstimate,
+    point: f64,
+    support: &mut antecedent_core::SupportReport,
+    bootstrap_replicates: u32,
+) -> ResponseUncertainty {
+    if let Some(se) = effect.se_bootstrap()
+        && se.is_finite()
+        && se > 0.0
+        && point.is_finite()
+    {
+        let z = crate::result::reported_se_interval_z();
+        support.diagnostics.push(antecedent_core::SupportDiagnostic {
+            id: Arc::from(crate::result::RESPONSE_BOOTSTRAP_SE),
+            values: Arc::from([
+                f64::from(bootstrap_replicates),
+                f64::from(effect.uncertainty.bootstrap.replicates_ok.unwrap_or(0)),
+            ]),
+            detail: Arc::from(
+                "general-ID functional.effect response interval is a normal \
+                             interval from the front-door plug-in bootstrap SE \
+                             [requested replicates, successful replicates]",
+            ),
+            scope: antecedent_core::DiagnosticScope::Global,
+        });
+        return ResponseUncertainty::Scalar {
+            standard_error: se,
+            lower: point - z * se,
+            upper: point + z * se,
+            level: crate::result::REPORTED_SE_INTERVAL_LEVEL,
+            interpretation: antecedent_core::IntervalInterpretation::Confidence,
+            draws: None,
+        };
+    }
+    ResponseUncertainty::None
 }
 
 /// The replicate budget and row resampling of a general-ID functional's bootstrap.
@@ -1351,6 +1364,122 @@ pub(super) fn estimate_general_id_response(
     bootstrap: FunctionalBootstrap,
     ctx: &ExecutionContext,
 ) -> Result<(CausalResponse, Option<antecedent_estimate::ResponseInfluence>), CausalError> {
+    let mut level = prepare_general_id_level(data, query, identification, estimand, bootstrap, ctx)?;
+    let uncertainty = level.separate_interval(ctx);
+    Ok((level.into_response(uncertainty), None))
+}
+
+/// The levels of one general-ID response curve, estimated together: each level's point value and
+/// support as [`estimate_general_id_response`] computes them, and the bootstrap standard errors
+/// drawn from one set of replicate tables the levels share (a replicate's factor tables do not
+/// depend on the level, and the levels' bootstraps draw the same replicate rows).
+///
+/// # Errors
+///
+/// Any level's estimate failing, as [`estimate_general_id_response`] fails.
+pub(super) fn estimate_general_id_responses(
+    data: &TabularData,
+    levels: &[(&ResponseQuery, &antecedent_identify::IdentificationResult, &IdentifiedEstimand)],
+    bootstrap: FunctionalBootstrap,
+    ctx: &ExecutionContext,
+) -> Result<Vec<CausalResponse>, CausalError> {
+    let mut prepared = levels
+        .iter()
+        .map(|(query, identification, estimand)| {
+            prepare_general_id_level(data, query, identification, estimand, bootstrap, ctx)
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let measured: Vec<usize> = prepared
+        .iter()
+        .enumerate()
+        .filter(|(_, level)| level.scalar_point().is_some())
+        .map(|(index, _)| index)
+        .collect();
+    let shared = (bootstrap.replicates > 0 && measured.len() > 1)
+        .then(|| {
+            let refs: Vec<&antecedent_estimate::PreparedFunctionalEffect> =
+                measured.iter().map(|&i| &prepared[i].prepared).collect();
+            prepared[measured[0]].est.estimate_levels(&refs, ctx).ok()
+        })
+        .flatten();
+    let mut uncertainties: Vec<Option<ResponseUncertainty>> = vec![None; prepared.len()];
+    if let Some(effects) = shared {
+        for (&index, effect) in measured.iter().zip(&effects) {
+            let level = &mut prepared[index];
+            let point = level.scalar_point().unwrap_or(f64::NAN);
+            uncertainties[index] = Some(interval_from_bootstrap_effect(
+                effect,
+                point,
+                &mut level.support,
+                level.replicates,
+            ));
+        }
+    }
+    Ok(prepared
+        .into_iter()
+        .zip(uncertainties)
+        .map(|(mut level, shared)| {
+            let uncertainty = shared.unwrap_or_else(|| level.separate_interval(ctx));
+            level.into_response(uncertainty)
+        })
+        .collect())
+}
+
+/// A general-ID level prepared and evaluated at its point, before its bootstrap interval.
+struct GeneralIdLevel {
+    est: FunctionalEffect,
+    prepared: antecedent_estimate::PreparedFunctionalEffect,
+    estimate: ResponseIdentification,
+    support: antecedent_core::SupportReport,
+    replicates: u32,
+    estimand: ResponseFunctional,
+    identification_status: IdentificationStatus,
+    assumptions: antecedent_core::AssumptionSet,
+}
+
+impl GeneralIdLevel {
+    fn scalar_point(&self) -> Option<f64> {
+        match &self.estimate {
+            ResponseIdentification::PointIdentified(ResponseValue::Scalar(point)) => Some(*point),
+            _ => None,
+        }
+    }
+
+    /// The interval of this level from its own bootstrap.
+    fn separate_interval(&mut self, ctx: &ExecutionContext) -> ResponseUncertainty {
+        general_id_bootstrap_interval(
+            &self.est,
+            &self.prepared,
+            &self.estimate,
+            &mut self.support,
+            self.replicates,
+            ctx,
+        )
+    }
+
+    fn into_response(self, uncertainty: ResponseUncertainty) -> CausalResponse {
+        CausalResponse {
+            estimand: self.estimand,
+            identification_status: self.identification_status,
+            estimate: self.estimate,
+            uncertainty,
+            support: self.support,
+            assumptions: self.assumptions,
+            provenance_id: Arc::from("estimate.response.general_id"),
+            horizon_identification: None,
+            interaction_structurally_zero: false,
+        }
+    }
+}
+
+fn prepare_general_id_level(
+    data: &TabularData,
+    query: &ResponseQuery,
+    identification: &antecedent_identify::IdentificationResult,
+    estimand: &IdentifiedEstimand,
+    bootstrap: FunctionalBootstrap,
+    ctx: &ExecutionContext,
+) -> Result<GeneralIdLevel, CausalError> {
     if !matches!(query.functional, ResponseFunctional::InterventionResponse { .. }) {
         return Err(CausalError::Unsupported {
             message: "general-ID MAG/PAG/DAG response atoms are supported for \
@@ -1422,28 +1551,16 @@ pub(super) fn estimate_general_id_response(
             maxima: Arc::from(levels),
         };
     }
-    let uncertainty = general_id_bootstrap_interval(
-        &est,
-        &prepared,
-        &estimate,
-        &mut support,
-        bootstrap_replicates,
-        ctx,
-    );
-    Ok((
-        CausalResponse {
-            estimand: query.functional.clone(),
-            identification_status: identification.status,
-            estimate,
-            uncertainty,
-            support,
-            assumptions: identification.required_assumptions.clone(),
-            provenance_id: Arc::from("estimate.response.general_id"),
-            horizon_identification: None,
-            interaction_structurally_zero: false,
-        },
-        None,
-    ))
+    Ok(GeneralIdLevel {
+        est,
+        prepared,
+        estimate,
+        support,
+        replicates: bootstrap_replicates,
+        estimand: query.functional.clone(),
+        identification_status: identification.status,
+        assumptions: identification.required_assumptions.clone(),
+    })
 }
 
 #[cfg(test)]
