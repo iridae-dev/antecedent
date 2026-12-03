@@ -562,8 +562,11 @@ mod tests {
     #[test]
     fn running_prefix_period_masses_equal_the_rescanned_masses_bit_for_bit() {
         let (subjects, periods) = (80, 9);
-        let mut stream = crate::splitmix::FixtureRng::new(20_261_203_u64);
-        let mut next = move || stream.uniform();
+        let mut state = 20_261_203_u64;
+        let mut next = move || {
+            state = crate::splitmix::seed_mix(state);
+            (state >> 11) as f64 / (1_u64 << 53) as f64
+        };
         let n = subjects * periods;
         let treatment: Vec<bool> = (0..n).map(|_| next() < 0.7).collect();
         let event: Vec<bool> = (0..n).map(|_| next() < 0.1).collect();
