@@ -115,6 +115,9 @@ pub(super) struct InferenceSettings {
     pub(super) bootstrap_explicit: bool,
     /// Whether the temporal response retains its joint horizon replicates.
     pub(super) retain_joint_horizons: bool,
+    /// Replicates per curve-refuter perturbation, apart from the interval's
+    /// [`Self::bootstrap_replicates`] (zero: the suite default).
+    pub(super) curve_replicates: u32,
 }
 
 impl InferenceSettings {
@@ -129,6 +132,7 @@ impl InferenceSettings {
             bootstrap_replicates,
             bootstrap_explicit: false,
             retain_joint_horizons: false,
+            curve_replicates: 0,
         }
     }
 }

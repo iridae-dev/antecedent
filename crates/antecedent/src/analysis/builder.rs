@@ -1086,6 +1086,17 @@ impl StudyBuilder {
         self
     }
 
+    /// Replicates of each perturbation the curve refuter runs (a permuted placebo treatment, a
+    /// random 80% row subset and, where it applies, an added random common cause). Each replicate
+    /// refits the whole curve. The count is the refuter's own, apart from
+    /// [`Self::bootstrap_replicates`], which sizes the interval of the estimate. Defaults to the
+    /// suite's own count (24 under `cheap`, 48 under `full`).
+    #[must_use]
+    pub fn curve_refutation_replicates(mut self, n: u32) -> Self {
+        self.settings.curve_replicates = n;
+        self
+    }
+
     /// Latency tier (`Interactive` / `Standard` / `Report`).
     ///
     /// Maps to known-equivalent bootstrap / refute / draw budgets. Explicit

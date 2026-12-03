@@ -2210,6 +2210,7 @@ fn into_study(exposure: BoundExposure) -> Study {
             refute: settings.refute,
             bootstrap_replicates: settings.bootstrap_replicates,
             retain_joint_horizons: settings.retain_joint_horizons,
+            curve_replicates: settings.curve_replicates,
         },
         latency_mode: execution.latency_mode,
         identification: identification_cache.map(IdentificationCache::Static),

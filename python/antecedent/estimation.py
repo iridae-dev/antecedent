@@ -1348,6 +1348,7 @@ class _PreparedEngine(Generic[ResultT]):
         refute: bool | Refute | Literal["full", "placebo", "none", "cheap"] | None = None,
         seed: int = 1,
         bootstrap: int | None = None,
+        curve_refutation_replicates: int | None = None,
         threads: int | None = None,
         latency: Latency | Literal["interactive", "standard", "report"] | None = None,
         class_prior: ClassPrior | None = None,
@@ -1467,6 +1468,11 @@ class _PreparedEngine(Generic[ResultT]):
         Any other estimator or query is refused (``option_not_applicable``), as are matching and
         instrumental estimators, which read no cluster or serial dependence.
 
+        ``curve_refutation_replicates=`` sets how many replicates each perturbation of a
+        ``ResponseCurve`` refuter runs (placebo treatment, data subset, random common cause); each
+        replicate refits the whole curve. When omitted it is the suite's own count (24 for
+        ``"cheap"``, 48 for ``"full"``). It is apart from ``bootstrap``, which sizes the interval.
+
         ``retain_joint_horizons=True`` keeps, for a temporal ``ResponseCurve`` or
         ``InterventionResponse``, the replicates that refit every horizon together (the joint
         block-bootstrap replicates under Frequentist inference, which needs ``bootstrap=``, or
@@ -1553,6 +1559,7 @@ class _PreparedEngine(Generic[ResultT]):
                     "estimator_config": estimator_config,
                     "refute": refute,
                     "bootstrap": bootstrap,
+                    "curve_refutation_replicates": curve_refutation_replicates,
                     "latency": latency,
                     "class_prior": class_prior,
                     "max_completions": max_completions,
@@ -1950,6 +1957,7 @@ class _PreparedEngine(Generic[ResultT]):
         options: dict[str, Any] = {
             "refute": suite,
             "bootstrap": bootstrap,
+            "curve_refutation_replicates": curve_refutation_replicates,
             "latency": latency,
             "validators": validators,
             "target_population": population,

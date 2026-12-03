@@ -265,6 +265,9 @@ pub(crate) struct StudyDeclarations {
 pub(crate) struct StudyInference {
     pub(crate) refute: RefuteSuite,
     pub(crate) bootstrap_replicates: u32,
+    /// Replicates of each perturbation of the curve refuter (zero: the suite default; see
+    /// [`crate::StudyBuilder::curve_refutation_replicates`]).
+    pub(crate) curve_replicates: u32,
     /// Retain the joint replicates of a temporal response surface (see
     /// [`crate::StudyBuilder::retain_joint_horizons`]).
     pub(crate) retain_joint_horizons: bool,

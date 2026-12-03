@@ -564,7 +564,7 @@ impl super::Study {
                         assumptions: &identification.required_assumptions,
                         response: &response,
                         suite: self.settings.refute,
-                        replicates: self.settings.bootstrap_replicates,
+                        replicates: self.settings.curve_replicates,
                     },
                     ctx,
                 )?

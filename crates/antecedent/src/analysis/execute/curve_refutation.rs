@@ -413,7 +413,7 @@ impl super::Study {
                     assumptions: &case.result.required_assumptions,
                     response,
                     suite: self.settings.refute,
-                    replicates: self.settings.bootstrap_replicates,
+                    replicates: self.settings.curve_replicates,
                 },
                 ctx,
             )?;
@@ -1016,7 +1016,7 @@ impl super::Study {
                 response: &response,
                 published: &published,
                 suite: self.settings.refute,
-                replicates: self.settings.bootstrap_replicates,
+                replicates: self.settings.curve_replicates,
                 fit: &fit,
                 placebo: perturbations.0,
                 subset: perturbations.1,

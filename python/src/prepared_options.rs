@@ -21,6 +21,7 @@ const KEYS: &[&str] = &[
     "data_diagnostics",
     "refute",
     "bootstrap",
+    "curve_refutation_replicates",
     "latency",
     "validators",
     "target_population",
@@ -201,6 +202,8 @@ pub(crate) struct PrepareOptions {
     pub data_diagnostics: Option<Option<antecedent::DataDiagnostics>>,
     pub refute: Option<RefuteSuite>,
     pub bootstrap: Option<u32>,
+    /// Replicates of each curve-refuter perturbation, when set.
+    pub curve_refutation_replicates: Option<u32>,
     pub latency: Option<LatencyMode>,
     pub validators: Vec<Arc<dyn CustomEffectValidator>>,
     pub target_population: Option<TargetPopulation>,
@@ -298,6 +301,8 @@ impl PrepareOptions {
         let refute =
             item("refute")?.map(|value| crate::suite_from_refute(Some(&value))).transpose()?;
         let bootstrap = item("bootstrap")?.map(|value| value.extract::<u32>()).transpose()?;
+        let curve_refutation_replicates =
+            item("curve_refutation_replicates")?.map(|value| value.extract::<u32>()).transpose()?;
         let latency = item("latency")?
             .map(|value| {
                 let text: String = value.extract()?;
@@ -419,6 +424,7 @@ impl PrepareOptions {
                 .transpose()?,
             refute,
             bootstrap,
+            curve_refutation_replicates,
             latency,
             validators,
             target_population,
@@ -581,6 +587,9 @@ impl PrepareOptions {
         if let Some(replicates) = self.bootstrap {
             builder = builder.bootstrap_replicates(replicates);
         }
+        if let Some(replicates) = self.curve_refutation_replicates {
+            builder = builder.curve_refutation_replicates(replicates);
+        }
         if let Some(mode) = self.latency {
             builder = builder.latency_mode(mode);
         }
@@ -621,6 +630,7 @@ impl PrepareOptions {
             data_diagnostics: self.data_diagnostics.clone(),
             refute: self.refute,
             bootstrap: None,
+            curve_refutation_replicates: self.curve_refutation_replicates,
             latency: self.latency,
             validators: self.validators.clone(),
             target_population: None,
