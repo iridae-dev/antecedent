@@ -18,8 +18,10 @@
 //!   estimator and through each stage of the compiled path.
 //!
 //! A `hot_paths.md` row, not a merge blocker; `gate_release.sh` smokes it with the other bench
-//! targets. `--test` uses toy sizes. Full 10⁴ / 10⁵ numbers are local:
-//! `USER_PATH_N=10000 cargo bench -p antecedent --bench user_path`.
+//! targets. `--test` uses toy sizes. Build with `--features development`: a release build
+//! refuses a route that has no current verification record, so without it the routes whose
+//! records are owed are not timed. Full 10⁴ / 10⁵ numbers are local:
+//! `USER_PATH_N=10000 cargo bench -p antecedent --features development --bench user_path`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 

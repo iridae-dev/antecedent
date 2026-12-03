@@ -52,6 +52,36 @@ allocation/memory contracts, and owning crates.
 | Replicate and draw loops | `antecedent` | `user_path` (`replicates/{ate_bootstrap,temporal_bootstrap,graph_posterior_bootstrap,attribution_bootstrap,ate_laplace_draws,graph_posterior_conjugate_draws,attribution_bayesian_draws}/{small,medium}`) | [compiled_routes.md](https://github.com/iridae-dev/antecedent/blob/v3.1.0/benches/baselines/compiled_routes.md) | Throughput is the replicate or draw count, so the per-replicate cost reads directly. `attribution_bootstrap` and `attribution_bayesian_draws` run `attribute_replicates` (bootstrap counts and Dirichlet row weights) and the `mechanism_refit_reference` of the checked attribution |
 | Compiler overhead vs raw estimator | `antecedent` | `user_path` (`compiler_overhead/{raw_prepare,raw_fit_bootstrap<R>,compiled_compile,compiled_prepare,compiled_estimate_prepared,compiled_estimate_retained,compiled_study_run,compiled_execution_run}`) | [compiled_routes.md](https://github.com/iridae-dev/antecedent/blob/v3.1.0/benches/baselines/compiled_routes.md) | The same propensity-weighting bootstrap fit through `PropensityWeighting::fit` and through each stage of the compiled path; the difference is what the compiler adds. Raw fit reuses `PropensityEstimationWorkspace` (asserted in `propensity_bootstrap`) |
 | Cross-fitted neural nuisances | `antecedent-learn` (feature `ml-neural`) | (example) `neural_crossfit_benchmark` | [neural_crossfit.md](https://github.com/iridae-dev/antecedent/blob/v3.1.0/benches/baselines/neural_crossfit.md) | Fold assignment plus each fit-and-predict pass, including the Burn adapter's fold materialization and prediction transfer back to row order; a timing baseline, not a Criterion gate |
+| Release workload allocations | `antecedent` | `cohesion_allocations` | — | Native allocator accounting of fixed release workloads; no speedup claim, none published |
+| DBN-posterior Pulse | `antecedent` | `dbn_posterior_pulse` | — | DBN-posterior Pulse query end to end; none published |
+| Transport measurement | `antecedent` | `transport_measured` | — | Allocator bytes and calls, live-byte peak and resident peak of the `transport_statistical` example; writes `measurement.json`, timing stays with `transport` |
+| Threaded Shapley | `antecedent-attribution` | `parallel_shapley` | — | Coalition values and per-unit rows on worker threads; serial and threaded runs bit-identical (unit-tested) |
+| Inverse query / EVSI / exact ranking | `antecedent-design` | `inverse_evsi` | — | Finite inverse query, EVSI evaluation and exact-objective ranking without per-constraint, per-candidate or per-draw rebuilds |
+| CI search | `antecedent-discovery` | `ci_search` | — | PC and PCMCI+ / LPCMCI contemporaneous phases; prints CI-test count and a digest of the links per thread count |
+| FCI search | `antecedent-discovery` | `fci_search` | — | One complete `Fci::run` with an omitted common cause; median of retained repeats and the CI-test count |
+| Propensity bootstrap measurement | `antecedent-estimate` | `propensity_bootstrap_measured` | — | Allocator and resident-set measurement of the `propensity_bootstrap` fit; timing stays with the Criterion bench |
+| Surgical graph rebuild | `antecedent-graph` | `surgery` | — | `Admg::copy_filtered` as IDC removes incoming edges of intervened nodes |
+| Temporal unfold | `antecedent-graph` | `unfold` | — | Temporal unfold and materialize |
+| HMC logistic fit | `antecedent-prob` | `hmc_logistic` | — | One complete `fit_hmc_glm` including the ESS, split-R̂ and divergence gate; median of retained repeats |
+| Laplace GLM measurement | `antecedent-prob` | `laplace_glm_measured` | — | Allocator and resident-set measurement of the `laplace_glm` fit; timing stays with the Criterion bench |
+| Dense layout crossover | `antecedent-stats` | `blas_layout` | — | Reference loop against `faer` across worker counts and storage layouts, each checked against an independent reference; output in the format of `engineering/blas_layout/layout.toml` |
+| Linear algebra | `antecedent-stats` | `linalg` | — | faer substrate microbenchmarks |
+| Spatial matching index | `antecedent-stats` | `matching_spatial` | — | Bounding-box tree against split-plane tree and linear scan; every index checked against the scan's donors and distance bits first |
+| Portable dense kernels | `antecedent-stats` | `portable_layout` | — | Four dense kernels on borrowed vector/bitmap views or `ColumnMajorDesign` |
+| Refuter replicate loops | `antecedent-validate` | `refuters` | — | Replicate throughput of the effect refuters per thread count; prints the bits of each report's numbers |
+
+## Development feature
+
+A release build refuses a route that has no current verification record, so the `antecedent`
+benches that run studies (`user_path`, `staged_handle`, `temporal_zero_replicates`,
+`transport`) must be built with the development feature to measure every route:
+
+```bash
+cargo bench -p antecedent --features development --bench user_path
+```
+
+A development build runs each route and lists what a release build would refuse; the timed
+work is the same.
 
 ## Smoke commands
 
