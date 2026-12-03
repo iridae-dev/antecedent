@@ -39,4 +39,7 @@ compatibility analysis where applicable. See [how Antecedent works](../docs/conc
 | [0032](0032-units-derived-from-the-compiler.md) | Units derived from the compiler (a recipe function decides which units exist; one hand-authored claims file) |
 | [0033](0033-surface-robustness-records.md) | Surface robustness records (fuzz and adversarial evidence per derived surface element; unit changes flag the surfaces that reach them) |
 | [0034](0034-claims-composed-from-operation-statements.md) | Claims composed from operation statements (each operation states what it computes beside its code; scope and refusal prose generated from the recipe) |
-| [0035](0035-adaptive-policy-held-out-violation-bound.md) | Held-out violation bound of the adaptive policy search (Wilson upper bound stated and measured) |
+| [0035](0035-parent-only-window-functionals.md) | Parent-only conditionals for window functionals (a factor reads its window parents when the window graph m-separates the rest of its history; otherwise the identified history) |
+| [0036](0036-exact-exposure-probabilities.md) | Exact exposure probabilities (each unit's neighbourhood law; Monte Carlo only for real-weighted subset sums out of reach) and an exact unbiasedness check of the published interference estimator |
+| [0037](0037-exact-posterior-mean-of-neutral-functionals.md) | Exact posterior mean of neutral counterfactual functionals (the Dirichlet posterior mean of a multilinear functional is its plug-in on the empirical law; derived from the derivation) |
+| [0038](0038-adaptive-policy-held-out-violation-bound.md) | Held-out violation bound of the adaptive policy search (Wilson upper bound stated and measured) |

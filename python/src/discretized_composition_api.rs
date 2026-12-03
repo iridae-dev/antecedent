@@ -2,7 +2,8 @@
 //! finite model.
 //!
 //! Python declares the plan (a method and a level count for every variable) and the contrasts
-//! of discretized interventions; the cells, the conditional tables, the discretized value, its
+//! of discretized interventions. A discretization and its refresh run the compiled
+//! `DiscretizedLinearGaussianScm` program (`Study::compile_discretized_scm`); the cells, the conditional tables, the discretized value, its
 //! closed-form comparison and computed mean-error bound, the artifact and every refusal are
 //! Rust's. A refusal comes back as structured JSON for the Python layer to raise as a typed
 //! exception.
@@ -261,18 +262,8 @@ impl DiscretizedCompositionHandle {
         let refit = refit.inner.clone();
         let outcome = crate::detach_catch(py, move || {
             let ctx = execution_context(0, None, cancel);
-            let prepared =
-                antecedent::analysis::Study::compile_discretized_composition(&refit, &plan, &ctx)
-                    .and_then(|compiled| {
-                        let bridge = compiled.execute(&ctx)?;
-                        Ok(PreparedDiscretizedComposition::from_compiled_bridge(
-                            plan,
-                            bridge,
-                            refit.plan_identity_hex(),
-                            refit.plan_identity_version(),
-                        ))
-                    });
-            Ok(prepared)
+            Ok(antecedent::analysis::Study::compile_discretized_scm(&refit, &plan, &ctx)
+                .and_then(|compiled| compiled.execute(&ctx)))
         })?;
         Ok(match outcome {
             Ok(prepared) => (Some(Self { held: Held::Prepared(Box::new(prepared)) }), None),
@@ -308,18 +299,8 @@ fn discretized_composition_prepare(
     let inner = handle.inner.clone();
     let outcome = crate::detach_catch(py, move || {
         let ctx = execution_context(0, None, cancel);
-        let prepared =
-            antecedent::analysis::Study::compile_discretized_composition(&inner, &plan, &ctx)
-                .and_then(|compiled| {
-                    let bridge = compiled.execute(&ctx)?;
-                    Ok(PreparedDiscretizedComposition::from_compiled_bridge(
-                        plan,
-                        bridge,
-                        inner.plan_identity_hex(),
-                        inner.plan_identity_version(),
-                    ))
-                });
-        Ok(prepared)
+        Ok(antecedent::analysis::Study::compile_discretized_scm(&inner, &plan, &ctx)
+            .and_then(|compiled| compiled.execute(&ctx)))
     })?;
     Ok(match outcome {
         Ok(prepared) => {

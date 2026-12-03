@@ -5,6 +5,12 @@
 //! Executing passes the `structural.discretized_linear_gaussian_bridge` support gate and calls the same
 //! kernel with those inputs. The value stays a point with its computed mean-error bound.
 //!
+//! [`Study::compile_discretized_scm`] compiles the discretization of a prepared composition as
+//! the `DiscretizedLinearGaussianScm` program: it binds the composition's Gaussian model, its plan
+//! identity and the declared plan, and executing returns the [`PreparedDiscretizedComposition`]
+//! that `PreparedMechanismComposition::discretize` and `PreparedDiscretizedComposition::refresh`
+//! return.
+//!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_contract::DataClassification;
@@ -23,7 +29,9 @@ use antecedent_model::discretized_scm::{
 
 use super::{KernelProgram, KernelProgramShape, KernelRealization};
 use crate::analysis::Study;
-use crate::analysis::discretized_composition::DiscretizationRefusal;
+use crate::analysis::discretized_composition::{
+    DiscretizationRefusal, PreparedDiscretizedComposition,
+};
 use crate::analysis::mechanism_composition::PreparedMechanismComposition;
 use crate::analysis::supplied_identity::{
     Canonical, Declaration, SetOf, encoded, unencodable, variant,
@@ -35,6 +43,7 @@ use crate::planner::lowered::{
 };
 
 const TAG_BRIDGE: &str = "antecedent.kernel_program.discretized_linear_gaussian_bridge";
+const TAG_SCM: &str = "antecedent.kernel_program.discretized_linear_gaussian_scm";
 const TAG_CONTRAST: &str = "antecedent.kernel_program.discretized_mean_contrast";
 const MULTISET_ITEM: &str = "antecedent.kernel_program.multiset_item.v1";
 
@@ -49,6 +58,19 @@ const BRIDGE: KernelProgramShape = KernelProgramShape {
     graph_class: "linear_gaussian_composition",
     data: DataClassification::Tabular,
     design: "equal-probability quantile grid of a linear-Gaussian composition, point only",
+};
+
+const SCM: KernelProgramShape = KernelProgramShape {
+    cell: ProgramCell::DiscretizedLinearGaussianScm,
+    plan_id: "model.discretized_linear_gaussian_scm",
+    functional: FunctionalKind::InterventionalDistribution,
+    evaluator: "discretized_linear_gaussian_scm",
+    realization: KernelRealization::Exact,
+    uncertainty: UncertaintyReading::None,
+    role: EvidenceRole::Observations,
+    graph_class: "linear_gaussian_composition",
+    data: DataClassification::Tabular,
+    design: "a prepared linear-Gaussian composition discretized under a declared plan, point only",
 };
 
 const CONTRAST: KernelProgramShape = KernelProgramShape {
@@ -109,6 +131,15 @@ enum BridgeSource {
 struct BridgeInput {
     source: BridgeSource,
     plan: DiscretizationPlan,
+}
+
+/// A prepared composition's Gaussian model, its plan identity and the declared plan.
+#[derive(Clone, Debug)]
+struct ScmInput {
+    model: ComposedLinearGaussian,
+    plan: DiscretizationPlan,
+    source_plan_identity: String,
+    source_plan_identity_version: u64,
 }
 
 #[derive(Clone, Debug)]
@@ -392,6 +423,15 @@ impl Canonical for BridgeInput {
     }
 }
 
+impl Canonical for ScmInput {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        encode_spec(self.model.spec(), out);
+        encode_plan(&self.plan, out);
+        self.source_plan_identity.as_str().encode(out);
+        out.word(self.source_plan_identity_version);
+    }
+}
+
 impl Canonical for ContrastInput {
     fn encode(&self, out: &mut CanonicalWriter) {
         encode_spec(self.bridge.source_model().spec(), out);
@@ -415,6 +455,14 @@ impl Canonical for ContrastInput {
 fn bridge_bytes(input: &BridgeInput) -> Result<[u8; 32], CausalError> {
     encoded(BRIDGE.plan_id, || {
         let mut declaration = Declaration::new(TAG_BRIDGE);
+        declaration.field("input", input);
+        declaration.finish()
+    })
+}
+
+fn scm_bytes(input: &ScmInput) -> Result<[u8; 32], CausalError> {
+    encoded(SCM.plan_id, || {
+        let mut declaration = Declaration::new(TAG_SCM);
         declaration.field("input", input);
         declaration.finish()
     })
@@ -506,6 +554,51 @@ impl CompiledDiscretizedBridge {
     }
 }
 
+/// A compiled discretization of a prepared linear-Gaussian composition under a declared plan.
+#[derive(Clone, Debug)]
+pub struct CompiledDiscretizedScm {
+    program: KernelProgram<ScmInput>,
+}
+
+impl CompiledDiscretizedScm {
+    /// The compiled program's plan view, including the support decision of its unit.
+    #[must_use]
+    pub fn plan_view(&self) -> PlanView {
+        self.program.view()
+    }
+
+    /// Every layer of the compiled program.
+    #[must_use]
+    pub fn lowered(&self) -> &LoweredProgram {
+        self.program.program_layers()
+    }
+
+    /// Pass the support gate, then call `DiscretizedLinearGaussian::new` with the bound model and
+    /// plan, and return the prepared discretization with the bound source plan identity.
+    ///
+    /// # Errors
+    /// The support refusal, and every refusal of the constructor.
+    pub fn execute(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<PreparedDiscretizedComposition, DiscretizationRefusal> {
+        let publication = self.program.gate(ctx).map_err(|refusal| bridge_support(&refusal))?;
+        let input = self.program.input();
+        publication.finish(
+            DiscretizedLinearGaussian::new(&input.model, &input.plan, ctx)
+                .map(|bridge| {
+                    PreparedDiscretizedComposition::from_compiled_bridge(
+                        input.plan.clone(),
+                        bridge,
+                        input.source_plan_identity.clone(),
+                        input.source_plan_identity_version,
+                    )
+                })
+                .map_err(Into::into),
+        )
+    }
+}
+
 /// A compiled mean contrast on a discretized bridge.
 #[derive(Clone, Debug)]
 pub struct CompiledDiscretizedMeanContrast {
@@ -589,6 +682,33 @@ impl Study {
     ) -> Result<CompiledDiscretizedBridge, DiscretizationRefusal> {
         let model = composition.gaussian().map_err(DiscretizationRefusal::Composition)?;
         Self::compile_discretized_linear_gaussian(model, plan, ctx)
+    }
+
+    /// Compile the discretization of a prepared linear-Gaussian composition under a declared
+    /// plan as the `DiscretizedLinearGaussianScm` program. Executing returns the value
+    /// [`PreparedMechanismComposition::discretize`] returns; compiling the refit composition
+    /// with a prepared discretization's own plan is its refresh. Compiling executes nothing.
+    ///
+    /// # Errors
+    /// A composition that has no Gaussian executable, cancellation, compiling from inside a
+    /// lowered dispatch, or a plan method with no encoding.
+    pub fn compile_discretized_scm(
+        composition: &PreparedMechanismComposition,
+        plan: &DiscretizationPlan,
+        ctx: &ExecutionContext,
+    ) -> Result<CompiledDiscretizedScm, DiscretizationRefusal> {
+        refuse_cancelled(ctx)?;
+        let model = composition.gaussian().map_err(DiscretizationRefusal::Composition)?;
+        let input = ScmInput {
+            model: model.clone(),
+            plan: plan.clone(),
+            source_plan_identity: composition.plan_identity_hex(),
+            source_plan_identity_version: composition.plan_identity_version(),
+        };
+        let bytes = scm_bytes(&input).map_err(|error| bridge_compile_error(&error))?;
+        let program = KernelProgram::compile(&SCM, input, &bytes, ctx)
+            .map_err(|error| bridge_compile_error(&error))?;
+        Ok(CompiledDiscretizedScm { program })
     }
 
     /// Compile `DiscretizedLinearGaussian::mean_contrast` for this bridge and contrast.

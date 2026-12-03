@@ -213,7 +213,43 @@ pub(in crate::analysis::execute) struct DagDerivativeFit<'a> {
 /// coordinates) is attached when replicates were requested. Bayesian: the
 /// functional is evaluated on joint draws of the tempered slope posterior and
 /// its credible band is attached. Callers refuse a mapped prior before calling.
+///
+/// Served from a prepared handle's base fits when the handle already fitted the same inputs:
+/// the series, the query, the estimand's sets, the indexer, the identification claim and its
+/// diagnostics, the probe offsets, the inference settings and bootstrap budget, and the
+/// numerical settings of the context. The suite is never read.
 pub(in crate::analysis::execute) fn temporal_dag_derivative_response(
+    data: &TimeSeriesData,
+    query: &ResponseQuery,
+    fit: DagDerivativeFit<'_>,
+    settings: (&InferenceMode, u32),
+    ctx: &ExecutionContext,
+) -> Result<CausalResponse, CausalError> {
+    crate::analysis::prepared::base_reuse::reuse(
+        "temporal.dag_derivative",
+        |key| {
+            key.debug("schema", data.schema())
+                .bytes("rows", &data.storage().content_digest())
+                .debug("time_index", data.time_index())
+                .debug("query", query)
+                .debug("method", &fit.estimand.method)
+                .debug("adjustment_set", &fit.estimand.adjustment_set)
+                .debug("mediators", &fit.estimand.mediators)
+                .debug("indexer", fit.indexer)
+                .debug("status", &fit.identification.status)
+                .debug("assumptions", &fit.identification.required_assumptions)
+                .debug("diagnostics", &fit.identification.diagnostics)
+                .debug("offsets", &fit.offsets)
+                .debug("inference", settings.0)
+                .debug("replicates", &settings.1)
+                .context(ctx);
+        },
+        || fit_temporal_dag_derivative_response(data, query, fit, settings, ctx),
+    )
+}
+
+/// The fit [`temporal_dag_derivative_response`] serves.
+fn fit_temporal_dag_derivative_response(
     data: &TimeSeriesData,
     query: &ResponseQuery,
     fit: DagDerivativeFit<'_>,

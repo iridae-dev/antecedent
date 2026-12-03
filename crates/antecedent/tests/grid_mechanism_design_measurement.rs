@@ -87,7 +87,7 @@ use common::reported::{posterior_pair, published_scalar_interval, scalar_normal_
 use common::static_dgp::{sigmoid, uniform};
 use grid_cell::{
     Cell, IntervalPair, PointTolerance, ScalarAccuracy, Target, measure, measure_at,
-    measure_published_scalar, sharing_base,
+    measure_published_scalar, run_variant, sharing_base,
 };
 
 fn d(i: u32) -> DenseNodeId {
@@ -321,7 +321,8 @@ fn execute_in(
 ) -> (Study, StudyResult) {
     let study =
         builder.refute(suite).build().unwrap_or_else(|e| panic!("{test} {via:?} {suite:?}: {e}"));
-    let result = study.run(ctx).unwrap_or_else(|e| panic!("{test} {via:?} {suite:?}: {e}"));
+    let result =
+        run_variant(&study, ctx).unwrap_or_else(|e| panic!("{test} {via:?} {suite:?}: {e}"));
     (study, result)
 }
 
@@ -1154,15 +1155,6 @@ const NEIGHBOR_EFFECT: f64 = 1.5;
 const INTERFERENCE_DRAWS: usize = 2_000;
 /// Diffuse isotropic prior of the conjugate Gaussian exposure model.
 const PRIOR_SCALE: f64 = 50.0;
-/// Exposure-probability work ceiling of every interference execution. The `full` suite's
-/// randomization-unbiasedness check re-draws the assignment 199 times (the default when the
-/// study requests no replicates) and recomputes both exposure levels' probabilities by 10,000
-/// Monte Carlo draws each. The procedure quote is
-/// `(n * (bits(n) + 4) + 2 * edges) * draws * levels` with `levels = 2 * (199 + 1)`: at the
-/// largest grid point (800 ring units, 1,600 edges) `14,400 * 10,000 * 400 = 5.76e10`, past
-/// the 4e9 default, and the two-unit cluster design (800 units, 800 edges) quotes `5.12e10`.
-/// The ceiling authorizes that work without changing a draw, a re-randomization or the design.
-const EXPOSURE_PROBABILITY_WORK: u64 = 64_000_000_000;
 /// Measured coverage of the Horvitz–Thompson contrast's conservative Young bound: the bound
 /// replaces the unobservable joint-exposure covariance by an upper bound, and with an exposure
 /// probability of 1/8 dividing every scored outcome its interval is about twenty times the
@@ -1441,8 +1433,7 @@ fn interference(
             .query(CausalQuery::Interference(query))
             .interference(spec)
             .inference(inference.clone());
-        let ctx = ExecutionContext::for_tests(seed)
-            .with_exposure_probability_work_limit(EXPOSURE_PROBABILITY_WORK);
+        let ctx = ExecutionContext::for_tests(seed);
         execute_in(test, builder, variants[variant], &ctx)
     };
     if design == Design::BayesianGaussian {

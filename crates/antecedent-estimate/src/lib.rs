@@ -341,7 +341,7 @@ pub use frontdoor::{
 };
 pub use frontdoor_functional::{FrontDoorFunctional, FrontDoorOutcomeModel};
 pub use functional_distribution::{
-    AtomUncertainty, DistributionAtom, FunctionalDistribution, FunctionalDistributionWorkspace,
+    AtomUncertainty, CellCounts, DistributionAtom, FunctionalCellLaw, FunctionalDistribution, FunctionalDistributionWorkspace,
     FunctionalEffect, InterventionalDistributionEstimate, PreparedFunctionalDistribution,
     PreparedFunctionalEffect, ProbabilityInterval, ProbabilityIntervalUnavailable, RowResampling,
     free_variables_diagnostic, functional_cell_unevaluable, functional_free_variables,

@@ -464,7 +464,8 @@ fn two_outcomes_on_an_admg_are_each_the_enumerated_effect_on_the_treated() {
 }
 
 /// The resampled cells carry one uncertainty per outcome: a standard error for each outcome of a
-/// row bootstrap, and one posterior column per outcome of the Bayesian bootstrap.
+/// row bootstrap, and one posterior column per outcome of the Bayesian bootstrap, whose published
+/// mean is the exact posterior mean.
 #[test]
 fn two_outcomes_on_an_admg_carry_their_own_uncertainty() {
     let (_, data) = front_door();
@@ -482,6 +483,7 @@ fn two_outcomes_on_an_admg_carry_their_own_uncertainty() {
         assert!(contrast.standard_error.is_some_and(|se| se > 1e-5 && se < 0.05));
     }
     assert!(!has(&bootstrapped, "estimate.counterfactual.uncertainty_unavailable"));
+    let points: Vec<f64> = set.contrasts.iter().map(|contrast| contrast.mean_ite).collect();
 
     let inference = InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(100));
     let bayesian = study(data, front_door_admg(), outcomes_query(&[2, 1], 0), inference, 0)
@@ -489,11 +491,83 @@ fn two_outcomes_on_an_admg_carry_their_own_uncertainty() {
         .unwrap();
     let posterior = bayesian.posterior.as_ref().expect("a posterior");
     assert_eq!(posterior.summaries.mean.len(), 2, "one effect column per outcome");
+    // The front-door effect on the treated is neutral under Dirichlet(counts) (ADR 0037): each
+    // outcome publishes its exact posterior mean, the point on the empirical law, which the
+    // mean of the draws estimates within its Monte Carlo error.
+    let disclosed = bayesian
+        .diagnostics
+        .iter()
+        .find(|d| d.code.as_ref() == "estimate.counterfactual.bayesian_bootstrap")
+        .expect("the Bayesian bootstrap is disclosed");
+    assert!(
+        disclosed
+            .fields
+            .iter()
+            .any(|(k, v)| k.as_ref() == "posterior_mean" && v.as_ref() == "exact")
+    );
     let set = bayesian.counterfactual_contrasts().unwrap();
     for (index, contrast) in set.contrasts.iter().enumerate() {
-        assert!((contrast.mean_ite - posterior.summaries.mean[index]).abs() < 1e-12);
+        assert_eq!(contrast.mean_ite.to_bits(), points[index].to_bits());
+        let sd = posterior.summaries.sd[index];
+        assert!((contrast.mean_ite - posterior.summaries.mean[index]).abs() < 5.0 * sd / 10.0);
         assert!(contrast.standard_error.is_some_and(|se| se > 1e-5 && se < 0.05));
     }
+    assert_eq!(bayesian.effect().to_bits(), points[0].to_bits());
+}
+
+/// A point-only run (a refit that reads only the point) of a neutral functional takes no
+/// Bayesian draws and no bootstrap replicates, and its point is the full run's bit for bit: the
+/// exact posterior mean and the bootstrap's pooled point are both the value on the empirical law.
+#[test]
+fn a_point_only_run_of_a_neutral_functional_takes_no_resample_and_keeps_the_point() {
+    let (_, data) = front_door();
+    for (inference, replicates) in [
+        (InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(100)), 0),
+        (InferenceMode::Frequentist, 60),
+    ] {
+        let full =
+            study(data.clone(), front_door_admg(), query(2, 0), inference.clone(), replicates)
+                .run(&ctx())
+                .unwrap();
+        let point = study(data.clone(), front_door_admg(), query(2, 0), inference, replicates)
+            .run(&ctx().with_point_only())
+            .unwrap();
+        assert_eq!(point.effect().to_bits(), full.effect().to_bits());
+        assert!(point.posterior.is_none());
+        assert!(has(&point, "estimate.counterfactual.uncertainty_unavailable"));
+        assert!(!has(&full, "estimate.counterfactual.uncertainty_unavailable"));
+    }
+}
+
+/// The counterfactual's Dirichlet posterior is a row-weight bootstrap that reads no prior: a full
+/// validation reports its prior sensitivity as not applicable, with its reason, and runs no
+/// prior-sensitivity refit. The functional-effect estimator's Rubin posterior is covered by the
+/// path-specific mixed-graph route evidence.
+#[test]
+fn prior_sensitivity_of_a_row_weight_posterior_is_not_applicable() {
+    let (_, data) = front_door();
+    let result = Study::tabular(data)
+        .graph(front_door_admg())
+        .query(query(2, 0))
+        .inference(InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(64)))
+        .refute(RefuteSuite::Full)
+        .bootstrap_replicates(0)
+        .build()
+        .unwrap()
+        .run(&ctx())
+        .unwrap();
+    assert!(
+        !result.refutations.iter().any(|r| r.refuter.contains("prior_sensitivity")),
+        "{:?}",
+        result.refutations.iter().map(|r| r.refuter.as_ref()).collect::<Vec<_>>()
+    );
+    let not_applicable = result.diagnostics.iter().any(|d| {
+        d.code.as_ref() == "refute.validator.not_applicable"
+            && d.fields
+                .iter()
+                .any(|(k, v)| k.as_ref() == "reason" && v.as_ref() == "estimator_reads_no_prior")
+    });
+    assert!(not_applicable, "{:?}", result.diagnostics);
 }
 
 /// A joint baseline of simultaneous interventions is refused on a latent-confounded structure

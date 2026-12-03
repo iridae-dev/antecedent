@@ -929,6 +929,7 @@ pub struct antecedent_expr::provider::EmpiricalFactorRow
 pub struct antecedent_expr::provider::EmpiricalFactorTableSnapshot
 pub struct antecedent_expr::provider::EmpiricalProviderSnapshot
 pub trait antecedent_expr::DistributionProvider
+pub trait fn fn antecedent_expr::DistributionProvider::dense_tables(&self) -> core::option::Option<&antecedent_expr::DenseTableProvider> {default}
 pub trait fn fn antecedent_expr::DistributionProvider::n_draws(&self) -> core::option::Option<usize>
 pub trait fn fn antecedent_expr::DistributionProvider::outcome(&self, var: antecedent_core::ids::VariableId, assignment: &antecedent_expr::Assignment, ctx: &antecedent_expr::EvalContext) -> core::result::Result<f64, antecedent_expr::EvalError>
 pub trait fn fn antecedent_expr::DistributionProvider::probability(&self, spec: &antecedent_expr::FactorSpec<'_>, assignment: &antecedent_expr::Assignment, ctx: &antecedent_expr::EvalContext) -> core::result::Result<f64, antecedent_expr::EvalError>

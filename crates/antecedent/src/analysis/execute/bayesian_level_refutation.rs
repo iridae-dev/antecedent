@@ -258,7 +258,7 @@ pub(super) const PRIOR_SENSITIVITY_NO_PRIOR: &str = "estimator_reads_no_prior";
 /// The prior sensitivity check reported as not applicable: the posterior reads no prior
 /// (the Rubin Bayesian bootstrap of a derivative), so every grid point is the same fit and a
 /// pass would assert a robustness the check never tested.
-fn prior_sensitivity_not_applicable() -> Diagnostic {
+pub(crate) fn prior_sensitivity_not_applicable() -> Diagnostic {
     let mut diagnostic = super::validator_not_applicable_diagnostic(
         antecedent_validate::ValidatorId::PriorSensitivity,
         "the estimator's posterior reads no prior, so there is no prior to perturb",

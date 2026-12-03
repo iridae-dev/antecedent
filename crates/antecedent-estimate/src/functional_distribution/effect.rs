@@ -88,6 +88,27 @@ impl PreparedFunctionalEffect {
         variables
     }
 
+    /// The other variables of every factor of the functional that has `variable` in its head,
+    /// ascending: the factors' conditioning variables and the rest of a joint head (a law of
+    /// `variable` together with them is read through them). `None` when no factor of the
+    /// functional has `variable` in its head.
+    #[must_use]
+    pub fn conditioning_of(&self, variable: VariableId) -> Option<Vec<VariableId>> {
+        let mut found = false;
+        let mut read: Vec<VariableId> = Vec::new();
+        for (head, condition) in &self.bootstrap_factors {
+            if head.contains(&variable) {
+                found = true;
+                read.extend(
+                    condition.iter().chain(head.iter()).copied().filter(|&v| v != variable),
+                );
+            }
+        }
+        read.sort_unstable();
+        read.dedup();
+        found.then_some(read)
+    }
+
     /// Export every empirical law needed to independently evaluate this
     /// checked scalar functional, including its free-variable weighting law.
     pub fn factor_snapshot(&self) -> Result<EmpiricalDistributionFactorSnapshot, EstimationError> {
@@ -290,25 +311,89 @@ impl FunctionalEffect {
         let ate = prepared.evaluate(&prepared.provider).map_err(eval_err)?;
         // A point-only refit reads the plug-in value alone, which never reads the resample.
         let replicates = if ctx.point_only() { 0 } else { self.bootstrap_replicates };
-        let boot = if replicates == 0 {
-            None
+        let boot =
+            if replicates == 0 { None } else { self.bootstrap_levels(&[prepared], ctx)?.pop() };
+        Ok(self.finish_estimate(prepared, ate, boot))
+    }
+
+    /// The bootstrap of each prepared functional of one table, level by level.
+    ///
+    /// Independent rows (no block resampling, no adaptive stopping) are drawn as the cell
+    /// counts of the table, once per replicate for every level, when the levels read the same
+    /// table: the same replicate tables the levels' separate bootstraps would draw, built once.
+    /// Anything else resamples rows level by level.
+    fn bootstrap_levels(
+        &self,
+        prepared: &[&PreparedFunctionalEffect],
+        ctx: &ExecutionContext,
+    ) -> Result<Vec<crate::util::BootstrapSeResult>, EstimationError> {
+        let n = prepared.first().map_or(0, |p| p.bootstrap_columns.n());
+        if self.row_resampling.block_length(n).is_none() {
+            crate::util::require_row_draw(self.sampling_design)?;
+            if !ctx.adaptive_bootstrap.enabled
+                && let Some(law) = super::FunctionalCellLaw::new(prepared, None)
+            {
+                let draw = |rng: &mut antecedent_core::CausalRng, out: &mut Vec<u64>| {
+                    law.draw_bootstrap(rng, out);
+                };
+                let evaluate = |counts: &[u64]| law.evaluate_counts(counts);
+                return crate::util::bootstrap_cell_counts(
+                    ctx,
+                    self.bootstrap_replicates,
+                    0xF02D_u64,
+                    (law.cells(), law.levels()),
+                    &draw,
+                    &evaluate,
+                );
+            }
+        }
+        prepared
+            .iter()
+            .map(|p| {
+                self.resample(ctx, 0xF02D_u64, p.bootstrap_columns.n(), |idx| {
+                    let columns = p.bootstrap_columns.gather(idx);
+                    replicate_value(p, &columns, idx.len())
+                })
+            })
+            .collect()
+    }
+
+    /// [`Self::estimate`] for several functionals of one table (the levels of a curve),
+    /// sharing each replicate's resampled table across them.
+    ///
+    /// # Errors
+    ///
+    /// Evaluation / missing CPT entries of any functional's point estimate, or a bootstrap
+    /// the design refuses.
+    pub fn estimate_levels(
+        &self,
+        prepared: &[&PreparedFunctionalEffect],
+        ctx: &ExecutionContext,
+    ) -> Result<Vec<crate::adjustment::EffectEstimate>, EstimationError> {
+        let points = prepared
+            .iter()
+            .map(|p| p.evaluate(&p.provider).map_err(eval_err))
+            .collect::<Result<Vec<_>, _>>()?;
+        let boots: Vec<Option<crate::util::BootstrapSeResult>> = if self.bootstrap_replicates == 0 {
+            vec![None; prepared.len()]
         } else {
-            let n = prepared.bootstrap_columns.n();
-            Some(self.resample(ctx, 0xF02D_u64, n, |idx| {
-                let columns = prepared.bootstrap_columns.gather(idx);
-                let provider = provider_from_columns(
-                    &columns,
-                    idx.len(),
-                    &prepared.bootstrap_factors,
-                    &prepared.bootstrap_signatures,
-                    None,
-                )?;
-                match prepared.evaluate(&provider) {
-                    Ok(v) if v.is_finite() => Ok(Some(v)),
-                    _ => Ok(None),
-                }
-            })?)
+            self.bootstrap_levels(prepared, ctx)?.into_iter().map(Some).collect()
         };
+        Ok(prepared
+            .iter()
+            .zip(points)
+            .zip(boots)
+            .map(|((p, ate), boot)| self.finish_estimate(p, ate, boot))
+            .collect())
+    }
+
+    fn finish_estimate(
+        &self,
+        prepared: &PreparedFunctionalEffect,
+        ate: f64,
+        boot: Option<crate::util::BootstrapSeResult>,
+    ) -> crate::adjustment::EffectEstimate {
+        let boot_present = boot.is_some();
         let estimate = crate::adjustment::EffectEstimate::new(
             ate,
             // Multinomial delta-method analytic SE is out of scope for the discrete plug-in.
@@ -318,14 +403,12 @@ impl FunctionalEffect {
         )
         .with_bootstrap(boot);
         // Blocks of one series' consecutive rows: the SE is a row-block bootstrap SE.
-        Ok(match self.row_resampling {
-            RowResampling::SeriesBlocks | RowResampling::WindowBlocks { .. }
-                if replicates > 0 =>
-            {
+        match self.row_resampling {
+            RowResampling::SeriesBlocks | RowResampling::WindowBlocks { .. } if boot_present => {
                 estimate.with_block_family(crate::temporal_block::CircularBlockFamily::RowBlock)
             }
             _ => estimate,
-        })
+        }
     }
 
     /// Replicate values of several prepared functionals on the same resampled rows.
@@ -356,27 +439,55 @@ impl FunctionalEffect {
             ));
         }
         let draws = std::sync::Mutex::new(Vec::<Vec<f64>>::new());
-        self.resample(ctx, 0xF02D_u64, n, |idx| {
-            let mut row = Vec::with_capacity(prepared.len());
-            for p in prepared {
-                let columns = p.bootstrap_columns.gather(idx);
-                let provider = provider_from_columns(
-                    &columns,
-                    idx.len(),
-                    &p.bootstrap_factors,
-                    &p.bootstrap_signatures,
-                    None,
-                )?;
-                match p.evaluate(&provider) {
-                    Ok(v) if v.is_finite() => row.push(v),
-                    _ => return Ok(None),
-                }
-            }
-            let head = row[0];
+        let store = |row: Vec<f64>| -> Result<(), EstimationError> {
             draws
                 .lock()
                 .map_err(|_| EstimationError::data_msg("shared replicate store poisoned"))?
                 .push(row);
+            Ok(())
+        };
+        // Independent rows with no adaptive stopping are drawn as the cell counts of the one
+        // table the functionals share (the union of the columns they read), at a cost in cells;
+        // a replicate where any functional has no finite value is dropped for all of them.
+        if self.row_resampling.block_length(n).is_none() {
+            crate::util::require_row_draw(self.sampling_design)?;
+            if !ctx.adaptive_bootstrap.enabled
+                && let Some(law) = super::FunctionalCellLaw::over_union(prepared, None)
+            {
+                let draw = |rng: &mut antecedent_core::CausalRng, out: &mut Vec<u64>| {
+                    law.draw_bootstrap(rng, out);
+                };
+                let evaluate = |counts: &[u64]| {
+                    let values = law.evaluate_counts(counts)?;
+                    if let Some(row) = values.iter().copied().collect::<Option<Vec<f64>>>() {
+                        store(row)?;
+                    }
+                    Ok(values)
+                };
+                crate::util::bootstrap_cell_counts(
+                    ctx,
+                    self.bootstrap_replicates,
+                    0xF02D_u64,
+                    (law.cells(), law.levels()),
+                    &draw,
+                    &evaluate,
+                )?;
+                return draws
+                    .into_inner()
+                    .map_err(|_| EstimationError::data_msg("shared replicate store poisoned"));
+            }
+        }
+        self.resample(ctx, 0xF02D_u64, n, |idx| {
+            let mut row = Vec::with_capacity(prepared.len());
+            for p in prepared {
+                let columns = p.bootstrap_columns.gather(idx);
+                match replicate_value(p, &columns, idx.len())? {
+                    Some(v) => row.push(v),
+                    None => return Ok(None),
+                }
+            }
+            let head = row[0];
+            store(row)?;
             Ok(Some(head))
         })?;
         draws.into_inner().map_err(|_| EstimationError::data_msg("shared replicate store poisoned"))
@@ -398,48 +509,117 @@ impl FunctionalEffect {
         identification: antecedent_core::IdentificationStatus,
         ctx: &ExecutionContext,
     ) -> Result<crate::CausalPosterior, EstimationError> {
-        let n = prepared.bootstrap_columns.n();
+        let values = self.bayesian_draws(&[prepared], n_draws, ctx)?.pop().unwrap_or_default();
+        functional_posterior(values, prepared.assumptions.clone(), identification)
+    }
+
+    /// The Bayesian-bootstrap posteriors of several functionals of the same rows, drawn
+    /// together: draw `k` of every posterior is evaluated on the same drawn law of the rows, so
+    /// the posteriors are paired draw by draw. `identification` gives each functional's status.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::estimate_bayesian`]; functionals prepared on different complete rows, or a
+    /// status count that is not the functional count.
+    pub fn estimate_bayesian_paired(
+        &self,
+        prepared: &[&PreparedFunctionalEffect],
+        n_draws: usize,
+        identification: &[antecedent_core::IdentificationStatus],
+        ctx: &ExecutionContext,
+    ) -> Result<Vec<crate::CausalPosterior>, EstimationError> {
+        if prepared.len() != identification.len() {
+            return Err(EstimationError::data_msg(
+                "paired posteriors need one identification status per functional",
+            ));
+        }
+        self.assert_same_rows(prepared)?;
+        let values = self.bayesian_draws(prepared, n_draws, ctx)?;
+        prepared
+            .iter()
+            .zip(identification)
+            .zip(values)
+            .map(|((p, &status), values)| {
+                functional_posterior(values, p.assumptions.clone(), status)
+            })
+            .collect()
+    }
+
+    /// `n_draws` Bayesian-bootstrap draws of every functional in `prepared` (all of the same
+    /// rows), one value vector per functional.
+    ///
+    /// Exchangeable rows (no block length) whose functionals all read one complete discrete
+    /// cell table draw the law as one `Gamma(c, 1)` mass per cell of `c` rows: the Dirichlet
+    /// row weights summed by cell, at a cost in cells. Blocked rows (one weight shared by each
+    /// block of a series), and functionals the cells cannot carry, draw one weight per row (per
+    /// block) and build each functional's tables over the rows.
+    fn bayesian_draws(
+        &self,
+        prepared: &[&PreparedFunctionalEffect],
+        n_draws: usize,
+        ctx: &ExecutionContext,
+    ) -> Result<Vec<Vec<f64>>, EstimationError> {
+        let n = prepared.first().map_or(0, |p| p.bootstrap_columns.n());
         if n == 0 {
             return Err(EstimationError::data_msg(
                 "functional Bayesian requires complete discrete rows",
             ));
         }
         let draws = crate::require_bayesian_n_draws(n_draws)?;
-        let _admitted = crate::util::admit_array::<f64>(ctx, draws, 1)?;
-        let mut values = Vec::with_capacity(draws);
+        let _admitted = crate::util::admit_array::<f64>(ctx, draws, prepared.len())?;
+        let block = self.row_resampling.block_length(n);
+        let law =
+            if block.is_none() { super::FunctionalCellLaw::new(prepared, None) } else { None };
+        let mut values = vec![Vec::with_capacity(draws); prepared.len()];
         let mut rng = ctx.rng.stream_for(StreamDomain::Estimate, 0xF02E_u64);
+        let mut mass = Vec::new();
         for _ in 0..draws {
             if ctx.cancellation.is_cancelled() {
                 return Err(EstimationError::unsupported("functional Bayesian cancelled"));
             }
-            let weights =
-                bayesian_bootstrap_row_weights(n, self.row_resampling.block_length(n), &mut rng);
-            let (columns, factors, signatures) = (
-                &prepared.bootstrap_columns,
-                &prepared.bootstrap_factors,
-                &prepared.bootstrap_signatures,
-            );
-            // The draw's law as dense tables: the same cells as the keyed provider, built in
-            // one pass per factor.
-            let value =
-                match dense_provider_from_columns(columns, n, factors, signatures, Some(&weights))?
-                {
-                    Some(provider) => prepared.evaluate_on(&provider),
-                    None => prepared.evaluate(&provider_from_columns(
-                        columns,
-                        n,
-                        factors,
-                        signatures,
-                        Some(&weights),
-                    )?),
+            let drawn: Vec<Result<f64, EvalError>> = if let Some(law) = &law {
+                law.draw_bayesian(&mut rng, &mut mass);
+                law.evaluate_mass(&mass)?
+            } else {
+                let weights = bayesian_bootstrap_row_weights(n, block, &mut rng);
+                let mut drawn = Vec::with_capacity(prepared.len());
+                for p in prepared {
+                    let (columns, factors, signatures) =
+                        (&p.bootstrap_columns, &p.bootstrap_factors, &p.bootstrap_signatures);
+                    // The draw's law as dense tables: the same cells as the keyed provider,
+                    // built in one pass per factor.
+                    drawn.push(
+                        match dense_provider_from_columns(
+                            columns,
+                            n,
+                            factors,
+                            signatures,
+                            Some(&weights),
+                        )? {
+                            Some(provider) => p.evaluate_on(&provider),
+                            None => p.evaluate(&provider_from_columns(
+                                columns,
+                                n,
+                                factors,
+                                signatures,
+                                Some(&weights),
+                            )?),
+                        },
+                    );
                 }
-                .map_err(eval_err)?;
-            if !value.is_finite() {
-                return Err(EstimationError::stats_msg("functional Bayesian draw was non-finite"));
+                drawn
+            };
+            for (column, value) in values.iter_mut().zip(drawn) {
+                let value = value.map_err(eval_err)?;
+                if !value.is_finite() {
+                    return Err(EstimationError::stats_msg(
+                        "functional Bayesian draw was non-finite",
+                    ));
+                }
+                column.push(value);
             }
-            values.push(value);
         }
-        functional_posterior(values, prepared.assumptions.clone(), identification)
+        Ok(values)
     }
 
     /// Check that several prepared functionals read the same rows, which is what makes their
@@ -465,4 +645,30 @@ impl FunctionalEffect {
         }
         Ok(())
     }
+}
+
+/// The value of `p` on the resampled rows `columns`: the dense tables of their law, or the
+/// keyed provider where the dense tables do not apply; `None` where it has no finite value.
+fn replicate_value(
+    p: &PreparedFunctionalEffect,
+    columns: &EncodedColumns,
+    rows: usize,
+) -> Result<Option<f64>, EstimationError> {
+    let value = match dense_provider_from_columns(
+        columns,
+        rows,
+        &p.bootstrap_factors,
+        &p.bootstrap_signatures,
+        None,
+    )? {
+        Some(provider) => p.evaluate_on(&provider),
+        None => p.evaluate(&provider_from_columns(
+            columns,
+            rows,
+            &p.bootstrap_factors,
+            &p.bootstrap_signatures,
+            None,
+        )?),
+    };
+    Ok(value.ok().filter(|v| v.is_finite()))
 }

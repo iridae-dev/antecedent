@@ -2251,6 +2251,15 @@ pub fn select_claim(
 }
 
 impl EstimatorId {
+    /// Whether this estimator's Bayesian posterior reads a prior. The functional-effect
+    /// estimator's posterior is a Rubin Bayesian bootstrap of the identified functional on the
+    /// empirical law: Dirichlet row weights with no prior over the cells' probabilities.
+    pub(crate) const fn bayesian_reads_prior(self) -> bool {
+        !matches!(self, Self::FunctionalEffect)
+    }
+}
+
+impl EstimatorId {
     /// Restriction under which this estimator's target equals the identified functional, when
     /// it needs one.
     ///

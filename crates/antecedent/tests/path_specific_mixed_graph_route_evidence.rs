@@ -253,6 +253,45 @@ fn verify_coordinate(
     assert_eq!(consumed.body.estimate, Some(refreshed.effect()), "{coordinate} artifact scalar");
 }
 
+/// The posterior-predictive reference law of a discrete outcome conditions on what the
+/// estimator's own outcome fit reads. On the district ADMG the outcome has a parent (`b`) that
+/// is not on the selected path: a reference conditioned on the treatment alone folds that
+/// parent's path into the treatment slope, so the target recomputed on a draw of the reference
+/// law is the total effect (0.25) and the check fails. Conditioned on the fit's cells, the
+/// draws centre on the path-specific effect the data carry.
+#[test]
+fn path_specific_posterior_predictive_reference_keeps_a_non_path_parent_of_the_outcome() {
+    let fixture = pin();
+    let case = scaled(&fixture["district_admg"], 40);
+    let data = expand(&case);
+    let query = query(&case);
+    let ctx = ExecutionContext::for_tests(2_124);
+    let result = Study::tabular(data)
+        .query(CausalQuery::PathSpecific(query))
+        .inference(InferenceMode::Bayesian(
+            BayesianConfig::conjugate().n_draws(100).prior_scale(10.0),
+        ))
+        .refute(RefuteSuite::Full)
+        .bootstrap_replicates(0)
+        .graph(admg(&case))
+        .build()
+        .unwrap()
+        .run(&ctx)
+        .unwrap();
+    let truth = case["truth"]["path_specific_effect"].as_f64().unwrap();
+    let total = case["truth"]["total_effect"].as_f64().unwrap();
+    let report = result
+        .refutations
+        .iter()
+        .find(|report| report.refuter.as_ref() == "target.posterior_predictive")
+        .expect("the full suite runs the posterior-predictive check");
+    assert!(report.passed, "{:?}", report.failure_condition);
+    for value in [report.original_ate, report.refuted_ate] {
+        assert!((value - truth).abs() < 0.02, "{value} is not the path-specific effect {truth}");
+        assert!((value - total).abs() > 0.05, "{value} is the total effect {total}");
+    }
+}
+
 /// Independent check previously cited by the claim of matrix
 /// `PathSpecificEffect/Admg/explicit/Frequentist/none`; kept a scientific row after the per-unit
 /// citation fields were removed.
@@ -484,10 +523,19 @@ fn assert_validation_states(
     }
     let names: Vec<&str> = result.refutations.iter().map(|r| r.refuter.as_ref()).collect();
     assert!(names.contains(&"target.placebo_treatment"), "{coordinate}: {names:?}");
+    // The Bayesian functional-effect posterior is a Rubin bootstrap that reads no prior: its
+    // prior sensitivity is reported not applicable, and its subset stability carries the check.
+    let prior_not_applicable = result.diagnostics.iter().any(|d| {
+        d.code.as_ref() == "refute.validator.not_applicable"
+            && d.fields
+                .iter()
+                .any(|(k, v)| k.as_ref() == "reason" && v.as_ref() == "estimator_reads_no_prior")
+    });
     assert!(
-        names.iter().any(|n| n.ends_with("subset_stability") || n.ends_with("prior_sensitivity")),
+        names.iter().any(|n| n.ends_with("subset_stability")) || prior_not_applicable,
         "{coordinate}: {names:?}"
     );
+    assert!(!names.iter().any(|n| n.ends_with("prior_sensitivity")), "{coordinate}: {names:?}");
     if validation == "full" {
         assert!(names.contains(&"target.placebo_outcome"), "{coordinate}: {names:?}");
     }

@@ -1,4 +1,4 @@
-# ADR 0035: Held-out violation bound of the adaptive policy search
+# ADR 0038: Held-out violation bound of the adaptive policy search
 
 - Status: Accepted
 - Date: 2026-12-03

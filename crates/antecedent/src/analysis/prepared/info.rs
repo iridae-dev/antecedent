@@ -460,13 +460,17 @@ impl PreparedStudy {
         suite: RefuteSuite,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<crate::StudyResult, CausalError> {
-        let DataInput::Tabular(data) = &self.study().data else {
-            return Err(crate::unsupported_reason!(
+        match &self.study().data {
+            DataInput::Tabular(data) => self.refute(result, data, suite, ctx),
+            DataInput::Temporal(data) | DataInput::Event(data) => {
+                self.refute_series(result, data, suite, ctx)
+            }
+            DataInput::Panel(data) => self.refute_panel(result, data, suite, ctx),
+            DataInput::MultiEnv(_) => Err(crate::unsupported_reason!(
                 "option_not_applicable",
-                "retained refutation requires tabular data"
-            ));
-        };
-        self.refute(result, data, suite, ctx)
+                "retained refutation of multi-environment data is not available"
+            )),
+        }
     }
     pub(crate) fn rebind_checked_bayesian_inference(
         &self,

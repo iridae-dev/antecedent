@@ -16,11 +16,20 @@
 //!   requested exposure level; the Horvitz-Thompson weights are its reciprocals, so a
 //!   probability under one in a hundred is flagged (descriptive, not a calibrated test).
 //! * `interference.randomization_unbiasedness` (full; Bernoulli, complete and cluster
-//!   randomization): with the outcomes held fixed the sharp null of no exposure effect makes
-//!   every re-randomized contrast an unbiased draw around zero, whatever the outcomes are. The
-//!   assignment is re-drawn from the declared design and the contrast recomputed; the mean of
-//!   the re-randomized contrasts must be indistinguishable from zero. A mean away from zero
-//!   means the exposure probabilities the estimator uses are not the ones the design implies.
+//!   randomization): with the outcomes held fixed, the sharp null of no exposure effect makes
+//!   the contrast the route publishes unbiased for zero over re-randomizations of the declared
+//!   design, whatever the outcomes are. The published estimator weights each unit realizing a
+//!   level by the reciprocal of a probability: the unit-level Horvitz-Thompson contrast by the
+//!   exposure probabilities the estimator itself used, the cluster-total Neyman contrast by
+//!   its arm fractions. Its re-randomization mean is
+//!   `(1/n) sum_i y_i (pi_i(to) / w_i(to) - pi_i(from) / w_i(from))`, with `pi` the exact
+//!   exposure probabilities of the design and `w` the estimator's; the check computes it
+//!   exactly and passes when it is zero to rounding. A mean away from zero means the
+//!   probabilities the estimator uses are not the ones the design implies. Where the design's
+//!   exposure law is not exact (a real-weighted neighbourhood beyond the exact law's reach),
+//!   the assignment is re-drawn from the design, the published contrast recomputed with the
+//!   estimator's probabilities, and the mean of the re-randomized contrasts tested against
+//!   zero; the count is the study's `rerandomization_replicates`.
 //! * Two-stage saturation: the realized assignment is tested against the realized saturations
 //!   (`interference.assignment_calibration`, a Poisson-binomial z test of the treated count),
 //!   and `interference.saturation_allocation` checks that the saturations are the declared low
@@ -39,10 +48,10 @@ use antecedent_core::{
     AssignmentDesign, ExecutionContext, ExposureLevel, InterferenceFunctional, InterferenceQuery,
     StreamDomain,
 };
-use antecedent_data::NetworkData;
+use antecedent_data::{NetworkData, TableView};
 use antecedent_estimate::{
-    InterferenceEstimate, estimate_interference_with_probabilities,
-    interference_exposure_probabilities,
+    InterferenceEstimate, InterferenceExposureProbabilities, estimate_cluster_interference_total,
+    estimate_interference_with_probabilities, interference_exposure_probabilities,
 };
 use antecedent_kernels::erfc;
 use antecedent_validate::RefutationReport;
@@ -53,22 +62,25 @@ use super::{CausalError, RefuteSuite};
 const SIGNIFICANCE: f64 = 0.05;
 /// Smallest exposure probability that is not flagged.
 const MIN_EXPOSURE_PROBABILITY: f64 = 0.01;
-/// Re-randomizations when the study requested no replicates.
-const DEFAULT_REDRAWS: u32 = 199;
+/// Relative size of the exact re-randomization mean, against the sum of the magnitudes of
+/// its terms, that is rounding rather than a probability mismatch.
+const EXACT_MEAN_TOLERANCE: f64 = 1e-9;
+/// Re-randomizations of the check where the design's exposure law is not exact, unless the
+/// study sets its own count.
+pub(crate) const DEFAULT_RERANDOMIZATIONS: u32 = 199;
 
 /// Admit one complete study operation: the initial probability pair (when
-/// used) plus every pair in its Full-suite re-randomization. Independent API
+/// used) plus every pair in its Full-suite re-randomization, each priced as the
+/// computation that runs on this network: the exact neighbourhood law where the
+/// design has one, the Monte Carlo draws only where it falls back. Independent API
 /// calls receive independent ceilings even when they reuse the same context.
 #[allow(
-    clippy::too_many_lines,
     clippy::too_many_arguments,
-    clippy::type_complexity,
     reason = "the operation keeps its checked inputs and execution context together"
 )]
 pub(super) fn admit_interference_procedure(
     query: &InterferenceQuery,
-    units: usize,
-    edges: usize,
+    network: &NetworkData,
     initial_pair: bool,
     has_estimate: bool,
     suite: RefuteSuite,
@@ -87,15 +99,13 @@ pub(super) fn admit_interference_procedure(
     if !supported {
         return Ok(());
     }
-    let redraws = if has_estimate && suite == RefuteSuite::Full {
-        if replicates == 0 { DEFAULT_REDRAWS } else { replicates.max(2) }
-    } else {
-        0
-    };
-    let levels = 2 * (u64::from(redraws) + u64::from(initial_pair));
-    if levels == 0 {
+    let refutes = has_estimate && suite == RefuteSuite::Full;
+    // The refutation computes the design's exposure probabilities once (one pair).
+    let pairs = u64::from(initial_pair) + u64::from(refutes);
+    if pairs == 0 {
         return Ok(());
     }
+    let units = network.units().row_count();
     let bytes = u64::try_from(units).ok().and_then(|n| n.checked_mul(4)).ok_or_else(|| {
         CausalError::Resource { message: "interference work quote size overflow".into() }
     })?;
@@ -105,15 +115,67 @@ pub(super) fn admit_interference_procedure(
         }
         other => CausalError::Resource { message: format!("interference work quote: {other}") },
     })?;
-    antecedent_stats::interference::admit_exposure_probability_work_for_shape(
+    let incoming = incoming_sources(network, units)
+        .map_err(super::checked_interference::interference_estimation_error)?;
+    let (level_work, exact) = antecedent_stats::interference::exposure_probability_level_work(
         &query.assignment,
-        units,
-        u64::try_from(edges).unwrap_or(u64::MAX),
+        &incoming,
+        &query.exposure,
         query.probability_draws,
-        levels,
+    );
+    // Where the law is not exact the check re-draws `replicates` assignments, each recomputing
+    // the realized exposures and the published contrast.
+    let redraw_work = if refutes && !exact {
+        let n = u64::try_from(units).unwrap_or(u64::MAX);
+        let log_n = u64::from(64 - n.max(1).leading_zeros());
+        let edges: u64 = incoming
+            .iter()
+            .map(|row| u64::try_from(row.len()).unwrap_or(u64::MAX))
+            .fold(0, u64::saturating_add);
+        n.saturating_mul(log_n + 4)
+            .saturating_add(edges.saturating_mul(2))
+            .saturating_mul(u64::from(replicates.max(2)))
+    } else {
+        0
+    };
+    antecedent_stats::interference::admit_exposure_level_work(
+        level_work,
+        2 * pairs,
+        redraw_work,
         ctx.exposure_probability_work_limit(),
     )
     .map_err(|error| super::checked_interference::interference_estimation_error(error.into()))
+}
+
+/// Each unit's incoming sources and edge weights, in row order.
+fn incoming_sources(
+    network: &NetworkData,
+    units: usize,
+) -> Result<Vec<Vec<(usize, f64)>>, antecedent_estimate::EstimationError> {
+    (0..units)
+        .map(|unit| {
+            network
+                .incoming(unit)
+                .map(|edges| {
+                    edges
+                        .iter()
+                        .map(|edge| {
+                            (usize::try_from(edge.from.get()).unwrap_or(usize::MAX), edge.weight)
+                        })
+                        .collect::<Vec<_>>()
+                })
+                .map_err(antecedent_estimate::EstimationError::from)
+        })
+        .collect()
+}
+
+/// The design-based estimator a route publishes.
+#[derive(Clone, Copy)]
+pub(super) enum PublishedEstimator<'a> {
+    /// The unit-level Horvitz-Thompson contrast, with the exposure probabilities it used.
+    HorvitzThompson(&'a InterferenceExposureProbabilities),
+    /// The cluster-total Neyman contrast under complete cluster randomization.
+    ClusterTotalNeyman,
 }
 
 /// Borrowed inputs of one interference refutation.
@@ -123,9 +185,12 @@ pub(super) struct InterferenceRefutationInput<'a> {
     pub(super) assignment: &'a [bool],
     /// The design-based estimate, absent under the model-based Bayesian route.
     pub(super) estimated: Option<&'a InterferenceEstimate>,
+    /// The published design-based estimator, absent where the route publishes none the
+    /// re-randomization check covers.
+    pub(super) published: Option<PublishedEstimator<'a>>,
     pub(super) suite: RefuteSuite,
-    /// The study's replicate count (zero: the default budget).
-    pub(super) replicates: u32,
+    /// The study's re-randomization count, used where the design's exposure law is not exact.
+    pub(super) rerandomizations: u32,
 }
 
 /// The reports of the requested suite; empty for [`RefuteSuite::None`].
@@ -155,7 +220,7 @@ pub(super) fn refute_interference(
     {
         reports.push(exposure_overlap(minimum));
     }
-    if input.estimated.is_some()
+    if let Some(published) = input.published
         && input.suite == RefuteSuite::Full
         && matches!(
             input.query.assignment,
@@ -164,7 +229,7 @@ pub(super) fn refute_interference(
                 | AssignmentDesign::ClusterRandomization { .. }
         )
     {
-        reports.push(randomization_unbiasedness(input, ctx)?);
+        reports.push(randomization_unbiasedness(input, published, ctx)?);
     }
     Ok(reports)
 }
@@ -519,14 +584,98 @@ fn exposure_overlap(minimum: f64) -> RefutationReport {
     )
 }
 
-#[allow(
-    clippy::too_many_lines,
-    clippy::too_many_arguments,
-    clippy::type_complexity,
-    reason = "the operation keeps its checked inputs and execution context together"
-)]
+/// A refusal-shaped report of the re-randomization check.
+fn uninformative_unbiasedness(
+    message: impl Into<std::sync::Arc<str>>,
+    ok: u32,
+) -> RefutationReport {
+    RefutationReport::new(
+        "interference.randomization_unbiasedness",
+        0.0,
+        0.0,
+        0.0,
+        false,
+        false,
+        Some(message.into()),
+        ok,
+    )
+}
+
+/// The probability the published estimator divides a unit realizing the baseline (`from`) or
+/// the active (`to`) level by.
+fn published_weights(
+    query: &InterferenceQuery,
+    published: PublishedEstimator<'_>,
+    units: usize,
+) -> Option<(Vec<f64>, Vec<f64>)> {
+    match published {
+        PublishedEstimator::HorvitzThompson(probabilities) => Some((
+            probabilities.baseline().probabilities.clone(),
+            probabilities.active().probabilities.clone(),
+        )),
+        PublishedEstimator::ClusterTotalNeyman => {
+            // Each arm's mean of the scaled cluster totals is a Horvitz-Thompson mean with the
+            // arm fraction as every unit's probability: treated clusters realize the treated
+            // level (own treatment one), control clusters the untreated one.
+            let AssignmentDesign::ClusterRandomization { clusters, treated_clusters } =
+                &query.assignment
+            else {
+                return None;
+            };
+            let mut ids = clusters.to_vec();
+            ids.sort_unstable();
+            ids.dedup();
+            let treated = *treated_clusters as f64 / ids.len() as f64;
+            let InterferenceFunctional::ExposureContrast { from, to, .. } = query.functional;
+            let arm = |level: ExposureLevel| {
+                if (level.own - 1.0).abs() <= antecedent_core::EXPOSURE_LEVEL_TOLERANCE {
+                    treated
+                } else {
+                    1.0 - treated
+                }
+            };
+            Some((vec![arm(from); units], vec![arm(to); units]))
+        }
+    }
+}
+
+/// The contrast the route publishes for a re-drawn assignment, under the estimator's own
+/// probabilities.
+fn published_contrast(
+    input: &InterferenceRefutationInput<'_>,
+    published: PublishedEstimator<'_>,
+    assignment: &[bool],
+) -> Result<f64, antecedent_estimate::EstimationError> {
+    let estimate = match published {
+        PublishedEstimator::HorvitzThompson(probabilities) => {
+            estimate_interference_with_probabilities(
+                input.query,
+                input.network,
+                assignment,
+                probabilities,
+            )?
+        }
+        PublishedEstimator::ClusterTotalNeyman => {
+            estimate_cluster_interference_total(input.query, input.network, assignment)?
+        }
+    };
+    Ok(estimate.contrast.horvitz_thompson)
+}
+
+fn is_operational(error: &antecedent_estimate::EstimationError) -> bool {
+    matches!(
+        error,
+        antecedent_estimate::EstimationError::Stats(
+            antecedent_stats::StatsError::Cancelled
+                | antecedent_stats::StatsError::ResourceLimit { .. }
+                | antecedent_stats::StatsError::WorkLimit { .. },
+        )
+    )
+}
+
 fn randomization_unbiasedness(
     input: &InterferenceRefutationInput<'_>,
+    published: PublishedEstimator<'_>,
     ctx: &ExecutionContext,
 ) -> Result<RefutationReport, CausalError> {
     let units = input.assignment.len();
@@ -535,23 +684,114 @@ fn randomization_unbiasedness(
         && probabilities.len() != 1
         && probabilities.len() != units
     {
-        return Ok(RefutationReport::new(
-            "interference.randomization_unbiasedness",
-            0.0,
-            0.0,
-            0.0,
-            false,
-            false,
-            Some(std::sync::Arc::from(
-                "the declared Bernoulli probabilities are neither one value nor one per unit",
-            )),
+        return Ok(uninformative_unbiasedness(
+            "the declared Bernoulli probabilities are neither one value nor one per unit",
             0,
         ));
     }
+    // The design's exposure probabilities. Exact, they do not read the seed; otherwise they are
+    // a Monte Carlo estimate and only serve to decide that the exact check is out of reach.
+    let seed =
+        ctx.rng.stream_for(StreamDomain::Resample, 0x1F7E_5EED_u64.wrapping_sub(1)).next_u64();
+    let design_probabilities = match antecedent_core::numerical_admission::with_context(ctx, || {
+        interference_exposure_probabilities(input.query, input.network, seed)
+    }) {
+        Ok(probabilities) => probabilities,
+        Err(error) if is_operational(&error) => {
+            return Err(super::checked_interference::interference_estimation_error(error));
+        }
+        Err(error) => {
+            return Ok(uninformative_unbiasedness(
+                format!("the design's exposure probabilities could not be computed: {error}"),
+                0,
+            ));
+        }
+    };
+    if design_probabilities.is_exact() {
+        return exact_unbiasedness(input, published, &design_probabilities);
+    }
+    rerandomized_unbiasedness(input, published, ctx)
+}
+
+/// The exact re-randomization mean of the published contrast under the sharp null.
+fn exact_unbiasedness(
+    input: &InterferenceRefutationInput<'_>,
+    published: PublishedEstimator<'_>,
+    design: &InterferenceExposureProbabilities,
+) -> Result<RefutationReport, CausalError> {
+    let units = input.assignment.len();
+    let InterferenceFunctional::ExposureContrast { outcome, .. } = input.query.functional;
+    let outcomes =
+        input.network.units().float64_values(outcome).map_err(|error| {
+            CausalError::from(antecedent_estimate::EstimationError::from(error))
+        })?;
+    let Some((weight_from, weight_to)) = published_weights(input.query, published, units) else {
+        return Ok(uninformative_unbiasedness(
+            "the published estimator's probabilities do not match the declared design",
+            0,
+        ));
+    };
+    let (pi_from, pi_to) = (&design.baseline().probabilities, &design.active().probabilities);
+    if [pi_from.len(), pi_to.len(), weight_from.len(), weight_to.len(), outcomes.len()]
+        .iter()
+        .any(|&len| len != units)
+    {
+        return Ok(uninformative_unbiasedness(
+            "the exposure probabilities and the units differ in count",
+            0,
+        ));
+    }
+    // A unit realizing a level with positive design probability that the estimator gives
+    // probability zero has an unbounded weight; one the design never exposes adds nothing.
+    let term = |y: f64, pi: f64, weight: f64| {
+        if pi == 0.0 {
+            0.0
+        } else if weight > 0.0 {
+            y * pi / weight
+        } else {
+            f64::INFINITY
+        }
+    };
+    let (mut mean, mut magnitude) = (0.0, 0.0);
+    for unit in 0..units {
+        let y = outcomes[unit];
+        let to = term(y, pi_to[unit], weight_to[unit]);
+        let from = term(y, pi_from[unit], weight_from[unit]);
+        mean += to - from;
+        magnitude += to.abs() + from.abs();
+    }
+    let n = units as f64;
+    let (mean, magnitude) = (mean / n, magnitude / n);
+    let passed = mean.is_finite() && mean.abs() <= EXACT_MEAN_TOLERANCE * magnitude;
+    Ok(RefutationReport::new(
+        "interference.randomization_unbiasedness",
+        mean,
+        0.0,
+        if passed { 1.0 } else { 0.0 },
+        true,
+        passed,
+        (!passed).then(|| {
+            std::sync::Arc::from(format!(
+                "the exact re-randomization mean of the published contrast is {mean:.6} where \
+                 the sharp null makes it zero; the probabilities the estimator weights by do \
+                 not follow the declared design"
+            ))
+        }),
+        1,
+    ))
+}
+
+/// Monte Carlo re-randomization of the published contrast, where the design's exposure law
+/// is not exact.
+fn rerandomized_unbiasedness(
+    input: &InterferenceRefutationInput<'_>,
+    published: PublishedEstimator<'_>,
+    ctx: &ExecutionContext,
+) -> Result<RefutationReport, CausalError> {
+    let units = input.assignment.len();
+    let design = &input.query.assignment;
     // The request is honoured; a mean test needs two draws, so a smaller request is raised to it.
-    let redraws = if input.replicates == 0 { DEFAULT_REDRAWS } else { input.replicates.max(2) };
-    // Each redraw recomputes both exposure levels. Admit the whole refutation,
-    // not merely one estimator invocation, before allocating or drawing.
+    let redraws = input.rerandomizations.max(2);
     // The prepared re-draw indexes cluster ids once and keeps that index for every redraw.
     let redraw_bytes =
         u64::try_from(units).ok().and_then(|n| n.checked_mul(REDRAW_BYTES_PER_UNIT)).ok_or_else(
@@ -563,36 +803,8 @@ fn randomization_unbiasedness(
         }
         other => CausalError::Resource { message: format!("interference work quote: {other}") },
     })?;
-    antecedent_stats::interference::admit_exposure_probability_work_for_shape(
-        design,
-        units,
-        u64::try_from(input.network.edges().len()).unwrap_or(u64::MAX),
-        input.query.probability_draws,
-        2 * u64::from(redraws),
-        ctx.exposure_probability_work_limit(),
-    )
-    .map_err(|error| super::checked_interference::interference_estimation_error(error.into()))?;
     let _admitted = super::gcm_bootstrap::admit_replicates(ctx, redraws, 1, units)?;
     let redraw = AssignmentRedraw::new(design, units);
-    // The exposure probabilities depend on the design and the network, not on a drawn
-    // assignment: computed once and shared by every redraw (one Monte Carlo seed for all).
-    // Probabilities the design cannot give fail every redraw, as they did when each redraw
-    // computed its own.
-    let seed =
-        ctx.rng.stream_for(StreamDomain::Resample, 0x1F7E_5EED_u64.wrapping_sub(1)).next_u64();
-    let design_probabilities = match antecedent_core::numerical_admission::with_context(ctx, || {
-        interference_exposure_probabilities(input.query, input.network, seed)
-    }) {
-        Ok(probabilities) => Some(probabilities),
-        Err(
-            error @ antecedent_estimate::EstimationError::Stats(
-                antecedent_stats::StatsError::Cancelled
-                | antecedent_stats::StatsError::ResourceLimit { .. }
-                | antecedent_stats::StatsError::WorkLimit { .. },
-            ),
-        ) => return Err(super::checked_interference::interference_estimation_error(error)),
-        Err(_) => None,
-    };
     let mut contrasts = Vec::with_capacity(redraws as usize);
     let mut failed = 0_u32;
     for draw in 0..redraws {
@@ -610,43 +822,26 @@ fn randomization_unbiasedness(
             ),
             _ => redraw.draw(&mut rng),
         };
-        let (Some(assignment), Some(probabilities)) = (assignment, &design_probabilities) else {
+        let Some(assignment) = assignment else {
             failed += 1;
             continue;
         };
         match antecedent_core::numerical_admission::with_context(ctx, || {
-            estimate_interference_with_probabilities(
-                input.query,
-                input.network,
-                &assignment,
-                probabilities,
-            )
+            published_contrast(input, published, &assignment)
         }) {
-            Ok(estimate) if estimate.contrast.horvitz_thompson.is_finite() => {
-                contrasts.push(estimate.contrast.horvitz_thompson);
+            Ok(contrast) if contrast.is_finite() => contrasts.push(contrast),
+            Err(error) if is_operational(&error) => {
+                return Err(super::checked_interference::interference_estimation_error(error));
             }
-            Err(
-                error @ antecedent_estimate::EstimationError::Stats(
-                    antecedent_stats::StatsError::Cancelled
-                    | antecedent_stats::StatsError::ResourceLimit { .. }
-                    | antecedent_stats::StatsError::WorkLimit { .. },
-                ),
-            ) => return Err(super::checked_interference::interference_estimation_error(error)),
             _ => failed += 1,
         }
     }
     let ok = u32::try_from(contrasts.len()).unwrap_or(u32::MAX);
     if contrasts.len() < 2 {
-        return Ok(RefutationReport::new(
-            "interference.randomization_unbiasedness",
-            0.0,
-            0.0,
-            0.0,
-            false,
-            false,
-            Some(std::sync::Arc::from(format!(
+        return Ok(uninformative_unbiasedness(
+            format!(
                 "only {ok} of {redraws} re-randomizations produced a contrast ({failed} failed)"
-            ))),
+            ),
             ok,
         ));
     }
@@ -729,42 +924,128 @@ mod tests {
 
     #[test]
     fn whole_procedure_admits_initial_pair_plus_full_refutations() {
-        let mut q = query(AssignmentDesign::Bernoulli { probabilities: Arc::from([0.5]) });
+        let (network, _, mut q) = ring(0.5);
         q.probability_draws = 100;
-        let needed = match antecedent_stats::interference::admit_exposure_probability_work_for_shape(
+        let incoming = incoming_sources(&network, 12).unwrap();
+        let (level, exact) = antecedent_stats::interference::exposure_probability_level_work(
             &q.assignment,
-            21,
-            0,
+            &incoming,
+            &q.exposure,
             q.probability_draws,
-            6,
-            0,
-        ) {
-            Err(antecedent_stats::StatsError::WorkLimit { required_work, .. }) => required_work,
-            other => panic!("expected a work quote, got {other:?}"),
-        };
+        );
+        assert!(exact);
+        // The initial pair and the refutation's pair, each two levels of the exact law.
+        let needed = 4 * level;
         let base = ExecutionContext::for_tests(3);
         let high = base.with_exposure_probability_work_limit(needed);
         assert!(
-            admit_interference_procedure(&q, 21, 0, true, true, RefuteSuite::Full, 2, &high)
+            admit_interference_procedure(&q, &network, true, true, RefuteSuite::Full, 2, &high)
                 .is_ok()
         );
         let low = base.with_exposure_probability_work_limit(needed - 1);
         assert!(matches!(
-            admit_interference_procedure(&q, 21, 0, true, true, RefuteSuite::Full, 2, &low),
+            admit_interference_procedure(&q, &network, true, true, RefuteSuite::Full, 2, &low),
             Err(CausalError::Resource { .. })
         ));
-        // Redraws alone fit this ceiling: the initial pair must not be free.
+        // The refutation alone fits this ceiling: the initial pair must not be free.
         assert!(
-            antecedent_stats::interference::admit_exposure_probability_work_for_shape(
-                &q.assignment,
-                21,
-                0,
-                q.probability_draws,
-                4,
-                needed - 1,
+            admit_interference_procedure(&q, &network, false, true, RefuteSuite::Full, 2, &low)
+                .is_ok()
+        );
+    }
+
+    /// A network of `units` rows with a unit outcome and the given edges.
+    fn network_of(units: usize, edges: Vec<antecedent_data::NetworkEdge>) -> NetworkData {
+        let outcomes = vec![1.0; units];
+        let table =
+            antecedent_data::TabularData::from_f64_columns([("y", outcomes.as_slice())]).unwrap();
+        NetworkData::try_new(table, edges).unwrap()
+    }
+
+    #[test]
+    fn a_default_full_analysis_at_measurement_size_is_admitted_at_its_exact_cost() {
+        let base = ExecutionContext::for_tests(3);
+        // The Bernoulli ring of 800 units: the initial pair and the refutation's pair, four
+        // levels of the exact law at 17 operations per unit.
+        let n = 800_usize;
+        let ring = network_of(
+            n,
+            (0..n)
+                .flat_map(|unit| {
+                    [
+                        antecedent_data::NetworkEdge::new(
+                            ((unit + 1) % n) as u64,
+                            unit as u64,
+                            1.0,
+                        ),
+                        antecedent_data::NetworkEdge::new(
+                            ((unit + n - 1) % n) as u64,
+                            unit as u64,
+                            1.0,
+                        ),
+                    ]
+                })
+                .collect(),
+        );
+        let bernoulli = query(AssignmentDesign::Bernoulli { probabilities: Arc::from([0.5]) });
+        assert_eq!(bernoulli.probability_draws, 10_000);
+        assert!(
+            admit_interference_procedure(
+                &bernoulli,
+                &ring,
+                true,
+                true,
+                RefuteSuite::Full,
+                DEFAULT_RERANDOMIZATIONS,
+                &base
             )
             .is_ok()
         );
+        let exact = 4 * 17 * n as u64;
+        let at = |limit| base.with_exposure_probability_work_limit(limit);
+        let admit = |q: &InterferenceQuery, network: &NetworkData, initial, limit| {
+            admit_interference_procedure(
+                q,
+                network,
+                initial,
+                true,
+                RefuteSuite::Full,
+                DEFAULT_RERANDOMIZATIONS,
+                &at(limit),
+            )
+        };
+        assert!(admit(&bernoulli, &ring, true, exact).is_ok());
+        assert!(matches!(
+            admit(&bernoulli, &ring, true, exact - 1),
+            Err(CausalError::Resource { .. })
+        ));
+        // Two-unit clusters, half of 400 treated, under the cluster route: no initial pair, the
+        // refutation's two levels of the exact law plus one sort of the cluster ids each.
+        let pairs = network_of(
+            n,
+            (0..n)
+                .map(|unit| antecedent_data::NetworkEdge::new((unit ^ 1) as u64, unit as u64, 1.0))
+                .collect(),
+        );
+        let mut cluster = query(AssignmentDesign::ClusterRandomization {
+            clusters: Arc::from((0..n).map(|unit| (unit / 2) as u32).collect::<Vec<_>>()),
+            treated_clusters: n / 4,
+        });
+        cluster.exposure = ExposureMapping::NeighborFraction;
+        assert!(admit(&cluster, &pairs, false, base.exposure_probability_work_limit()).is_ok());
+        let incoming = incoming_sources(&pairs, n).unwrap();
+        let (level, exact_law) = antecedent_stats::interference::exposure_probability_level_work(
+            &cluster.assignment,
+            &incoming,
+            &cluster.exposure,
+            cluster.probability_draws,
+        );
+        assert!(exact_law);
+        assert!(admit(&cluster, &pairs, false, 2 * level).is_ok());
+        assert!(matches!(
+            admit(&cluster, &pairs, false, 2 * level - 1),
+            Err(CausalError::Resource { .. })
+        ));
     }
 
     #[test]
@@ -968,8 +1249,9 @@ mod tests {
                 network: &network,
                 assignment: &assignment,
                 estimated: None,
+                published: None,
                 suite: RefuteSuite::Cheap,
-                replicates: 0,
+                rerandomizations: DEFAULT_RERANDOMIZATIONS,
             })
         };
         // Sixty baseline-exposed and sixty active-exposed units against one half each.
@@ -1002,8 +1284,9 @@ mod tests {
                 network: &network,
                 assignment: &assignment,
                 estimated: None,
+                published: None,
                 suite: RefuteSuite::Cheap,
-                replicates: 0,
+                rerandomizations: DEFAULT_RERANDOMIZATIONS,
             })
             .is_empty()
         );
@@ -1017,5 +1300,142 @@ mod tests {
         assert!(!thin.passed);
         assert!((thin.comparison - 0.004).abs() < 1e-12);
         assert!(!exposure_overlap(f64::NAN).passed);
+    }
+
+    /// A ring of twelve units, each exposed to its two neighbours, with uneven outcomes.
+    fn ring(probability: f64) -> (antecedent_data::NetworkData, Vec<bool>, InterferenceQuery) {
+        let units = 12_usize;
+        let edges: Vec<antecedent_data::NetworkEdge> = (0..units)
+            .flat_map(|unit| {
+                [
+                    antecedent_data::NetworkEdge::new(
+                        ((unit + 1) % units) as u64,
+                        unit as u64,
+                        1.0,
+                    ),
+                    antecedent_data::NetworkEdge::new(
+                        ((unit + units - 1) % units) as u64,
+                        unit as u64,
+                        1.0,
+                    ),
+                ]
+            })
+            .collect();
+        let outcomes: Vec<f64> = (0..units).map(|unit| 1.0 + (unit as f64).sin()).collect();
+        let table =
+            antecedent_data::TabularData::from_f64_columns([("y", outcomes.as_slice())]).unwrap();
+        let assignment: Vec<bool> = (0..units).map(|unit| unit % 3 == 0).collect();
+        let query = InterferenceQuery::new(
+            AssignmentDesign::Bernoulli { probabilities: Arc::from([probability]) },
+            ExposureMapping::NeighborCount,
+            InterferenceFunctional::ExposureContrast {
+                outcome: VariableId::from_raw(0),
+                from: ExposureLevel { own: 0.0, neighbors: 0.0 },
+                to: ExposureLevel { own: 1.0, neighbors: 0.0 },
+            },
+        );
+        (antecedent_data::NetworkData::try_new(table, edges).unwrap(), assignment, query)
+    }
+
+    fn full_input<'a>(
+        query: &'a InterferenceQuery,
+        network: &'a antecedent_data::NetworkData,
+        assignment: &'a [bool],
+        published: PublishedEstimator<'a>,
+    ) -> InterferenceRefutationInput<'a> {
+        InterferenceRefutationInput {
+            query,
+            network,
+            assignment,
+            estimated: None,
+            published: Some(published),
+            suite: RefuteSuite::Full,
+            rerandomizations: DEFAULT_RERANDOMIZATIONS,
+        }
+    }
+
+    #[test]
+    fn the_exact_check_reads_the_estimators_own_probabilities() {
+        let ctx = ExecutionContext::for_tests(17);
+        let (network, assignment, query) = ring(0.5);
+        let own = interference_exposure_probabilities(&query, &network, 1).unwrap();
+        assert!(own.is_exact());
+        let input =
+            full_input(&query, &network, &assignment, PublishedEstimator::HorvitzThompson(&own));
+        let report = randomization_unbiasedness(&input, input.published.unwrap(), &ctx).unwrap();
+        assert!(report.passed && report.informative, "{report:?}");
+        assert!(report.original_ate.abs() < 1e-12, "{report:?}");
+        assert_eq!(report.replicates, 1);
+        // Probabilities of a Bernoulli(0.3) design, handed to the check of the declared
+        // Bernoulli(0.5) design: the check divides by them, not by its own.
+        let (_, _, other_query) = ring(0.3);
+        let other = interference_exposure_probabilities(&other_query, &network, 1).unwrap();
+        let input =
+            full_input(&query, &network, &assignment, PublishedEstimator::HorvitzThompson(&other));
+        let report = randomization_unbiasedness(&input, input.published.unwrap(), &ctx).unwrap();
+        assert!(!report.passed, "{report:?}");
+        // Both levels need both neighbours untreated: the design gives each 0.5 * 0.25, the
+        // estimator 0.3 * 0.49 (active) and 0.7 * 0.49 (baseline).
+        let mean_outcome = (0..12).map(|unit| 1.0 + (unit as f64).sin()).sum::<f64>() / 12.0;
+        let expected = mean_outcome * (0.125 / 0.147 - 0.125 / 0.343);
+        assert!((report.original_ate - expected).abs() < 1e-12, "{report:?} vs {expected}");
+    }
+
+    /// Eight two-unit clusters with mutual edges, four treated.
+    fn paired_cluster_route() -> (antecedent_data::NetworkData, Vec<bool>, InterferenceQuery) {
+        let clusters = 8_usize;
+        let units = 2 * clusters;
+        let edges: Vec<antecedent_data::NetworkEdge> = (0..units)
+            .map(|unit| antecedent_data::NetworkEdge::new((unit ^ 1) as u64, unit as u64, 1.0))
+            .collect();
+        let assignment: Vec<bool> = (0..units).map(|unit| (unit / 2) % 2 == 0).collect();
+        let outcomes: Vec<f64> = (0..units)
+            .map(|unit| (unit as f64 * 0.7).cos() + 3.0 * f64::from(u8::from(assignment[unit])))
+            .collect();
+        let table =
+            antecedent_data::TabularData::from_f64_columns([("y", outcomes.as_slice())]).unwrap();
+        let query = InterferenceQuery::new(
+            AssignmentDesign::ClusterRandomization {
+                clusters: (0..units).map(|unit| u32::try_from(unit / 2).unwrap()).collect(),
+                treated_clusters: 4,
+            },
+            ExposureMapping::NeighborFraction,
+            InterferenceFunctional::ExposureContrast {
+                outcome: VariableId::from_raw(0),
+                from: ExposureLevel { own: 0.0, neighbors: 0.0 },
+                to: ExposureLevel { own: 1.0, neighbors: 1.0 },
+            },
+        );
+        (antecedent_data::NetworkData::try_new(table, edges).unwrap(), assignment, query)
+    }
+
+    #[test]
+    fn the_cluster_route_is_refuted_against_its_neyman_contrast() {
+        let ctx = ExecutionContext::for_tests(19);
+        let (network, assignment, query) = paired_cluster_route();
+        let input =
+            full_input(&query, &network, &assignment, PublishedEstimator::ClusterTotalNeyman);
+        // The Neyman contrast divides each arm by its arm fraction.
+        let (from, to) =
+            published_weights(&query, PublishedEstimator::ClusterTotalNeyman, 16).unwrap();
+        assert_eq!((from, to), (vec![0.5; 16], vec![0.5; 16]));
+        // The contrast re-computed for an assignment is the published Neyman contrast.
+        let neyman = estimate_cluster_interference_total(&query, &network, &assignment).unwrap();
+        let recomputed =
+            published_contrast(&input, PublishedEstimator::ClusterTotalNeyman, &assignment)
+                .unwrap();
+        assert!((recomputed - neyman.contrast.horvitz_thompson).abs() < 1e-15);
+        // Exact: the design's exposure law is exact, the mean is zero.
+        let exact =
+            randomization_unbiasedness(&input, PublishedEstimator::ClusterTotalNeyman, &ctx)
+                .unwrap();
+        assert!(exact.passed && exact.original_ate.abs() < 1e-12, "{exact:?}");
+        assert_eq!(exact.replicates, 1);
+        // Re-drawn: the Neyman contrast of every re-drawn cluster allocation averages to zero.
+        let redrawn =
+            rerandomized_unbiasedness(&input, PublishedEstimator::ClusterTotalNeyman, &ctx)
+                .unwrap();
+        assert_eq!(redrawn.replicates, DEFAULT_RERANDOMIZATIONS, "{redrawn:?}");
+        assert!(redrawn.passed, "{redrawn:?}");
     }
 }

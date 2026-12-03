@@ -415,6 +415,30 @@ pub fn run_operation<T, E>(
     }
     result
 }
+/// Record `completed` successful and `failed` unsuccessful invocations of `operation` at once,
+/// as that many [`OperationGuard`]s would. For a hot loop that tallies its own invocations;
+/// never for a model fit, whose guard also tracks nesting.
+#[doc(hidden)]
+pub fn record_operations(operation: Operation, completed: u64, failed: u64) {
+    debug_assert!(!matches!(
+        operation,
+        Operation::AdjustedFit
+            | Operation::GlmFit
+            | Operation::LearnerFit
+            | Operation::PosteriorFit
+    ));
+    if completed == 0 && failed == 0 {
+        return;
+    }
+    OBSERVERS.with(|observers| {
+        for counter in observers.borrow().iter() {
+            counter.attempted[operation as usize]
+                .fetch_add(completed.saturating_add(failed), Ordering::Relaxed);
+            counter.completed[operation as usize].fetch_add(completed, Ordering::Relaxed);
+            counter.failed[operation as usize].fetch_add(failed, Ordering::Relaxed);
+        }
+    });
+}
 /// Capture source execution observation for an actual factory dispatched to a worker.
 /// This token carries counters only and cannot provide scientific execution authority.
 // doc(hidden): sibling crates and the python bindings carry it across worker threads; not for downstream code.

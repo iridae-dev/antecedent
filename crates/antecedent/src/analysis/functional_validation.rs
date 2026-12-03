@@ -21,6 +21,11 @@
 //!   treatment, which removes the effect the identified functional reads, and by subset
 //!   stability; `full` adds the outcome placebo and bootstrap stability.
 //!
+//! Where the target is a finite-discrete plug-in of exchangeable rows (a path-specific effect
+//! on a class, for instance), a permutation, subset or bootstrap refit draws the perturbed table
+//! as cell counts and evaluates the program's own functionals on them: the same law as the
+//! row refit, at a cost in cells (see `target_validation::cells`).
+//!
 //! On a table the refits are joined by `functional_sensitivity`: a sensitivity range of a
 //! cross-world functional bound to its dependence parameter (with the break-even), the
 //! cross-world placebo (the mediator permuted), the placebo of an interventional distribution
@@ -529,7 +534,17 @@ fn validate(
     }
     result.refutations.extend(extra_reports);
     result.view.diagnostics.extend(extra_notes);
+    let reads_prior = super::execute::bayesian_posterior_reads_prior(study, &result);
     for refusal in &outcome.run.refused {
+        // Prior sensitivity of a posterior that reads no prior is not applicable, as the
+        // response-level refutation reports it, rather than a refuser that could not run.
+        if !reads_prior
+            && refusal.kind
+                == antecedent_validate::target_native::TargetRefuterKind::PriorSensitivity
+        {
+            result.view.diagnostics.push(super::execute::prior_sensitivity_not_applicable());
+            continue;
+        }
         result.view.diagnostics.push(Diagnostic::new(
             "refute.functional.refuter_refused",
             DiagnosticKind::Scientific,

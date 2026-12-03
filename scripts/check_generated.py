@@ -12,13 +12,23 @@ collected and reported together; the exit status is non-zero when any entry fail
 An entry is a command (a list of arguments run from the repository root with this
 interpreter) or a callable returning the problems it found. A command fails on a
 non-zero exit status; its output is shown only for a failing entry.
+
+Build tools. Set ANTECEDENT_CARGO_WRAPPER to a command prefix (shell-quoted words) and every
+cargo or maturin invocation an entry spawns, directly or through the scripts it runs, goes
+through that prefix, for example a build-slot lock script. The hook is a shim directory placed
+first on the PATH of the child processes; each shim runs the real tool, found before the shim
+directory was added, under the prefix. A tool run by a wrapped tool is not wrapped again.
 """
 
 from __future__ import annotations
 
 import argparse
+import os
+import shlex
+import shutil
 import subprocess
 import sys
+import tempfile
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -56,7 +66,38 @@ GENERATED: dict[str, Check] = {
 }
 
 
-def run_entry(name: str, check: Check, root: Path) -> list[str]:
+WRAPPER_ENV = "ANTECEDENT_CARGO_WRAPPER"
+WRAPPED_TOOLS = ("cargo", "maturin")
+_ACTIVE_ENV = "ANTECEDENT_CARGO_WRAPPER_ACTIVE"
+
+
+def wrapper_environment(shim_dir: Path) -> dict[str, str] | None:
+    """The child environment that sends build tools through `$ANTECEDENT_CARGO_WRAPPER`.
+
+    `None` when the variable is unset or empty. Shims for the tools found on the PATH are
+    written into `shim_dir`; each runs `<prefix> <real tool> args...`.
+    """
+    prefix = shlex.split(os.environ.get(WRAPPER_ENV, ""))
+    if not prefix:
+        return None
+    env = dict(os.environ)
+    for tool in WRAPPED_TOOLS:
+        real = shutil.which(tool)
+        if real is None:
+            continue
+        shim = shim_dir / tool
+        command = " ".join(shlex.quote(word) for word in [*prefix, real])
+        shim.write_text(
+            "#!/bin/sh\n"
+            f'if [ -n "${{{_ACTIVE_ENV}:-}}" ]; then exec {shlex.quote(real)} "$@"; fi\n'
+            f"{_ACTIVE_ENV}=1 exec {command} \"$@\"\n"
+        )
+        shim.chmod(0o755)
+    env["PATH"] = f"{shim_dir}{os.pathsep}{env.get('PATH', '')}"
+    return env
+
+
+def run_entry(name: str, check: Check, root: Path, env: dict[str, str] | None = None) -> list[str]:
     """The problems of one entry; empty when it is current."""
     if callable(check):
         try:
@@ -64,7 +105,7 @@ def run_entry(name: str, check: Check, root: Path) -> list[str]:
         except Exception as exc:  # a generator that cannot run is a failure, not a crash
             return [f"{type(exc).__name__}: {exc}"]
     result = subprocess.run(
-        [sys.executable, *check], cwd=root, capture_output=True, text=True, check=False
+        [sys.executable, *check], cwd=root, capture_output=True, text=True, check=False, env=env
     )
     if result.returncode == 0:
         return []
@@ -77,8 +118,10 @@ def run_all(
 ) -> dict[str, list[str]]:
     """Problems by entry name, for the entries that failed."""
     selected = {n: c for n, c in table.items() if names is None or n in names}
-    with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
-        futures = {n: pool.submit(run_entry, n, c, root) for n, c in selected.items()}
+    with tempfile.TemporaryDirectory(prefix="check-generated-shims-") as shims:
+        env = wrapper_environment(Path(shims))
+        with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
+            futures = {n: pool.submit(run_entry, n, c, root, env) for n, c in selected.items()}
     return {n: f.result() for n, f in futures.items() if f.result()}
 
 

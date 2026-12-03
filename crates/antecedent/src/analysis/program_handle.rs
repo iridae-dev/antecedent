@@ -170,9 +170,23 @@ pub(crate) fn gate_with_decision_unscoped(
     route: &'static str,
     decision: Option<UnitDecision>,
 ) -> Result<ProgramPublication, NotSupported> {
+    gate_entry_with_decision_unscoped(route, route, decision)
+}
+
+/// [`gate_with_decision_unscoped`] for an entry point whose refusal names `entry` while the
+/// publication is recorded under `route`.
+///
+/// # Errors
+/// A release build's refusal of a route whose unit is not supported.
+#[cfg_attr(not(feature = "evidence-trace"), allow(unused_variables))]
+pub(crate) fn gate_entry_with_decision_unscoped(
+    route: &'static str,
+    entry: &'static str,
+    decision: Option<UnitDecision>,
+) -> Result<ProgramPublication, NotSupported> {
     match &decision {
-        Some(decision) => crate::support::unit::require_decided_unscoped(decision, route),
-        None => antecedent_core::support_gate::require_supported_unscoped(route, &[NO_UNIT]),
+        Some(decision) => crate::support::unit::require_decided_unscoped(decision, entry),
+        None => antecedent_core::support_gate::require_supported_unscoped(entry, &[NO_UNIT]),
     }?;
     Ok(ProgramPublication {
         #[cfg(feature = "evidence-trace")]

@@ -164,7 +164,7 @@ impl PreparedMechanismComposition {
     /// latent cause, a degenerate marginal, or cancellation.
     #[deprecated(
         since = "3.1.0",
-        note = "use Study::compile_discretized_composition which calls DiscretizedLinearGaussian::new with the same inputs"
+        note = "use Study::compile_discretized_scm(&composition, plan, ctx)?.execute(ctx) for the DiscretizedLinearGaussianScm route, which calls DiscretizedLinearGaussian::new with the same inputs and returns this value; Python: antecedent.discretized_composition.discretize"
     )]
     pub fn discretize(
         &self,
@@ -259,6 +259,9 @@ impl PreparedDiscretizedComposition {
 
     /// Discretize the refit composition again under the declared plan; see the
     /// module documentation for what is kept, recomputed and refused.
+    ///
+    /// `Study::compile_discretized_scm(refit, self.plan(), ctx)` compiles the same
+    /// discretization as a program whose `execute` returns this value.
     ///
     /// # Errors
     /// As [`PreparedMechanismComposition::discretize`].

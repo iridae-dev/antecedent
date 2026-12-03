@@ -219,6 +219,27 @@ pub struct InterferenceExposureProbabilities {
     to: ExposureProbabilities,
 }
 
+impl InterferenceExposureProbabilities {
+    /// The probabilities of the baseline (`from`) exposure level, in unit order.
+    #[must_use]
+    pub const fn baseline(&self) -> &ExposureProbabilities {
+        &self.from
+    }
+
+    /// The probabilities of the active (`to`) exposure level, in unit order.
+    #[must_use]
+    pub const fn active(&self) -> &ExposureProbabilities {
+        &self.to
+    }
+
+    /// Whether both levels' probabilities are their exact law, not a Monte Carlo estimate.
+    #[must_use]
+    pub fn is_exact(&self) -> bool {
+        self.from.method == ExposureProbabilityMethod::Exact
+            && self.to.method == ExposureProbabilityMethod::Exact
+    }
+}
+
 /// Where the estimator takes its exposure probabilities from.
 #[derive(Clone, Copy)]
 enum ProbabilitySource<'a> {
@@ -257,16 +278,21 @@ pub fn interference_exposure_probabilities(
     }
     query.validate()?;
     let units = data.units().row_count();
-    antecedent_stats::interference::admit_exposure_probability_work_for_shape(
-        &query.assignment,
-        units,
-        u64::try_from(data.edges().len()).unwrap_or(u64::MAX),
-        query.probability_draws,
-        2,
-        antecedent_core::numerical_admission::exposure_probability_work_limit(),
-    )?;
     let InterferenceFunctional::ExposureContrast { from, to, .. } = query.functional;
     let incoming = incoming_edges(data, units)?;
+    // Both levels, each priced as the computation that will run on this network.
+    let (level_work, _) = antecedent_stats::interference::exposure_probability_level_work(
+        &query.assignment,
+        &incoming,
+        &query.exposure,
+        query.probability_draws,
+    );
+    antecedent_stats::interference::admit_exposure_level_work(
+        level_work,
+        2,
+        0,
+        antecedent_core::numerical_admission::exposure_probability_work_limit(),
+    )?;
     let from = exposure_probabilities(
         &query.assignment,
         &incoming,
@@ -399,16 +425,25 @@ fn estimate_interference_admitted(
     source: ProbabilitySource<'_>,
 ) -> Result<InterferenceEstimate, EstimationError> {
     query.validate()?;
-    antecedent_stats::interference::admit_exposure_probability_work_for_shape(
-        &query.assignment,
-        assignment.len(),
-        u64::try_from(data.edges().len()).unwrap_or(u64::MAX),
-        query.probability_draws,
-        2,
-        antecedent_core::numerical_admission::exposure_probability_work_limit(),
-    )?;
     if assignment.len() != data.units().row_count() {
         return Err(EstimationError::data_msg("assignment/network row count mismatch"));
+    }
+    let incoming = incoming_edges(data, assignment.len())?;
+    // Probabilities given for the design are not recomputed; otherwise both levels are priced
+    // as the computation that will run on this network.
+    if let ProbabilitySource::Seeded(_) = source {
+        let (level_work, _) = antecedent_stats::interference::exposure_probability_level_work(
+            &query.assignment,
+            &incoming,
+            &query.exposure,
+            query.probability_draws,
+        );
+        antecedent_stats::interference::admit_exposure_level_work(
+            level_work,
+            2,
+            0,
+            antecedent_core::numerical_admission::exposure_probability_work_limit(),
+        )?;
     }
     match &query.assignment {
         antecedent_core::AssignmentDesign::CompleteRandomization { treated } => {
@@ -443,7 +478,6 @@ fn estimate_interference_admitted(
     }
     let InterferenceFunctional::ExposureContrast { outcome, from, to } = query.functional;
     let outcomes = data.units().float64_values(outcome)?;
-    let incoming = incoming_edges(data, assignment.len())?;
     let observed = exposures(assignment, &incoming, &query.exposure)?;
     let computed;
     let (from_p, to_p) = match source {
@@ -1078,14 +1112,9 @@ mod tests {
         ));
         let success =
             estimate_interference_with_context(&query, &data, &assignment, 7, &base).unwrap();
-        assert_eq!(
-            success.from_probability_method,
-            ExposureProbabilityMethod::MonteCarlo { draws: 100, seed: 7 }
-        );
-        assert_eq!(
-            success.to_probability_method,
-            ExposureProbabilityMethod::MonteCarlo { draws: 100, seed: 8 }
-        );
+        // Own treatment on 21 units has an exact law, admitted at its own cost.
+        assert_eq!(success.from_probability_method, ExposureProbabilityMethod::Exact);
+        assert_eq!(success.to_probability_method, ExposureProbabilityMethod::Exact);
     }
 
     #[test]

@@ -27,7 +27,7 @@ use common::panel_dgp::{
 use common::reported::published_scalar_interval;
 use grid_cell::{
     Cell, PointTolerance, ScalarAccuracy, Target, measure_published_response,
-    measure_published_scalar,
+    measure_published_scalar, run_variant,
 };
 
 const GROUPS: u64 = 64;
@@ -66,7 +66,7 @@ fn measure(
             .bootstrap_replicates(0)
             .build()
             .unwrap();
-        let result = study.run(&ctx).unwrap();
+        let result = run_variant(&study, &ctx).unwrap();
         assert_eq!(result.logical_plan.data_classification, classification);
         let owner = result.unit().expect("the interval has a publishing construction");
         assert_eq!(owner.kind(), "construction");
@@ -237,7 +237,7 @@ fn measure_effect(
             .bootstrap_replicates(0)
             .build()
             .unwrap();
-        let result = study.run(&ExecutionContext::for_tests(seed)).unwrap();
+        let result = run_variant(&study, &ExecutionContext::for_tests(seed)).unwrap();
         (study, result)
     };
     measure_published_scalar(
@@ -318,7 +318,7 @@ fn measure_panel_response(
                 .bootstrap_replicates(0)
                 .build()
                 .unwrap();
-            let result = study.run(&ExecutionContext::for_tests(seed)).unwrap();
+            let result = run_variant(&study, &ExecutionContext::for_tests(seed)).unwrap();
             Some((study, result))
         },
         &(0..targets.len()).collect::<Vec<_>>(),

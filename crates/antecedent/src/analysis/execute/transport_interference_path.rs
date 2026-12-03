@@ -8,8 +8,8 @@ use antecedent_core::{
 use antecedent_data::TableView;
 use antecedent_estimate::transport_design::{RowDependence, TrialToTargetRows};
 use antecedent_estimate::{
-    EffectEstimate, OverlapPolicy, TransportEffectEstimate, estimate_interference,
-    estimate_interference_bayesian, trial_to_target_effect, trial_to_target_ipw_se,
+    EffectEstimate, OverlapPolicy, TransportEffectEstimate, estimate_interference_bayesian,
+    trial_to_target_effect, trial_to_target_ipw_se,
 };
 use antecedent_identify::{
     TransportIdentification, TransportIdentifier, bind_transport_derivation, lower_transport_mean,
@@ -370,24 +370,36 @@ impl super::Study {
         let bayesian_model = self.settings.inference.is_bayesian();
         super::interference_refutation::admit_interference_procedure(
             query,
-            spec.assignment.len(),
-            spec.network.edges().len(),
+            &spec.network,
             !bayesian_model,
             !bayesian_model,
             self.settings.refute,
-            self.settings.bootstrap_replicates,
+            self.settings.rerandomization_replicates,
             ctx,
         )?;
-        let estimated = if bayesian_model {
-            None
+        // The exposure probabilities are computed once: the estimate weights by them and the
+        // refutation checks those same probabilities.
+        let (estimated, probabilities) = if bayesian_model {
+            (None, None)
         } else {
             let seed = ctx.rng.stream_for(StreamDomain::Transport, 0x1F7E).next_u64();
-            Some(
+            let (estimate, probabilities) =
                 antecedent_core::numerical_admission::with_context(ctx, || {
-                    estimate_interference(query, &spec.network, &spec.assignment, seed)
+                    let probabilities = antecedent_estimate::interference_exposure_probabilities(
+                        query,
+                        &spec.network,
+                        seed,
+                    )?;
+                    let estimate = antecedent_estimate::estimate_interference_with_probabilities(
+                        query,
+                        &spec.network,
+                        &spec.assignment,
+                        &probabilities,
+                    )?;
+                    Ok((estimate, probabilities))
                 })
-                .map_err(super::checked_interference::interference_estimation_error)?,
-            )
+                .map_err(super::checked_interference::interference_estimation_error)?;
+            (Some(estimate), Some(probabilities))
         };
         let (identification, estimand) =
             Self::interference_route_identification(query, bayesian_model);
@@ -424,8 +436,11 @@ impl super::Study {
                 network: &spec.network,
                 assignment: &spec.assignment,
                 estimated: estimated.as_ref(),
+                published: probabilities
+                    .as_ref()
+                    .map(super::interference_refutation::PublishedEstimator::HorvitzThompson),
                 suite: self.settings.refute,
-                replicates: self.settings.bootstrap_replicates,
+                rerandomizations: self.settings.rerandomization_replicates,
             },
             ctx,
         )?;

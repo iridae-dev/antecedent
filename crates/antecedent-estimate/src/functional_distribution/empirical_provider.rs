@@ -109,6 +109,50 @@ impl EncodedColumns {
         }
     }
 
+    /// The variables held, ascending.
+    pub(super) fn sorted_ids(&self) -> Vec<VariableId> {
+        let mut ids: Vec<VariableId> = self.columns.keys().copied().collect();
+        ids.sort_unstable();
+        ids
+    }
+
+    /// A sample of `n` rows from explicit columns (row ids are positions).
+    pub(super) fn from_columns(n: usize, columns: HashMap<VariableId, EncodedColumn>) -> Self {
+        Self { n, row_ids: (0..n).collect(), columns, row_keys: RowKeys::default() }
+    }
+
+    /// Every column of `parts` as one sample, or `None` unless the parts hold the same source
+    /// rows and agree on each column they share (codes and levels).
+    pub(super) fn union(parts: &[&Self]) -> Option<Self> {
+        let first = parts.first()?;
+        let mut columns: HashMap<VariableId, EncodedColumn> = HashMap::new();
+        for part in parts {
+            if part.n != first.n || part.row_ids != first.row_ids {
+                return None;
+            }
+            for (&id, column) in &part.columns {
+                match columns.get(&id) {
+                    Some(kept) if kept.codes != column.codes || kept.levels != column.levels => {
+                        return None;
+                    }
+                    Some(_) => {}
+                    None => {
+                        columns.insert(
+                            id,
+                            EncodedColumn::new(column.codes.clone(), Arc::clone(&column.levels)),
+                        );
+                    }
+                }
+            }
+        }
+        Some(Self {
+            n: first.n,
+            row_ids: first.row_ids.clone(),
+            columns,
+            row_keys: RowKeys::default(),
+        })
+    }
+
     pub(super) fn column(&self, id: VariableId) -> Result<&EncodedColumn, EstimationError> {
         self.columns.get(&id).ok_or_else(|| EstimationError::data_msg("missing column"))
     }
@@ -186,12 +230,12 @@ impl EncodedColumns {
 }
 
 impl EncodedColumn {
-    fn new(codes: Vec<u32>, levels: Arc<[Value]>) -> Self {
+    pub(super) fn new(codes: Vec<u32>, levels: Arc<[Value]>) -> Self {
         Self { codes, levels, observed: std::sync::OnceLock::new() }
     }
 
     /// Codes that occur in the sample, in order of first appearance.
-    fn observed_codes(&self) -> Vec<u32> {
+    pub(super) fn observed_codes(&self) -> Vec<u32> {
         self.observed
             .get_or_init(|| {
                 let mut seen = vec![false; self.levels.len()];

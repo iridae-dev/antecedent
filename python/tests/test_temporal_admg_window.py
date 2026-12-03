@@ -145,3 +145,45 @@ def test_a_graph_in_another_variable_order_is_refused() -> None:
     reordered = antecedent.graph.TemporalAdmg.from_lagged_edges(["y", "x", "w"], [("x", 1, "y", 0)])
     with pytest.raises(ValueError, match="variable names must match"):
         _run(antecedent.PulseEffect("x", "y", treatment_lag=1, horizon_steps=1), graph=reordered)
+
+
+def _autoregressive_series(n: int = 4000) -> dict[str, np.ndarray]:
+    """``y(t) = 1`` when a draw on four bins falls below ``r(y(t-1), x(t), w(t))``."""
+    rng = np.random.default_rng(29)
+    threshold = np.array([[[0, 1], [2, 1]], [[2, 3], [4, 3]]])
+    x = rng.integers(0, 2, n)
+    w = rng.integers(0, 2, n)
+    u = rng.integers(0, 4, n)
+    y = np.zeros(n, dtype=int)
+    previous = 0
+    for t in range(n):
+        y[t] = int(u[t] < threshold[previous, x[t], w[t]])
+        previous = y[t]
+    return {"x": x.astype(float), "y": y.astype(float), "w": w.astype(float)}
+
+
+def _autoregressive_graph(latent_w_cause: bool = False) -> antecedent.graph.TemporalAdmg:
+    return antecedent.graph.TemporalAdmg.from_lagged_edges(
+        ["x", "y", "w"],
+        [("y", 1, "y", 0), ("x", 0, "y", 0), ("w", 0, "y", 0)],
+        [("w", 1, "y", 0)] if latent_w_cause else None,
+    )
+
+
+def test_a_licensed_window_reads_each_factor_on_its_window_parents() -> None:
+    # The outcome's history spans eight window coordinates; its parents are three (ADR 0035).
+    pulse = antecedent.PulseEffect("x", "y", treatment_lag=1, horizon_steps=1)
+    for latent, reading in ((False, "window parents"), (True, "does not license")):
+        result = require_success(
+            antecedent.analyze(
+                _autoregressive_series(),
+                graph=_autoregressive_graph(latent),
+                query=pulse,
+                refute=False,
+                inference=antecedent.Frequentist(bootstrap=0),
+                execution=antecedent.Execution(seed=3),
+            )
+        )
+        window = next(str(d) for d in result.diagnostics if DISCLOSURE in str(d))
+        assert reading in window, window
+        assert np.isfinite(result.ate)

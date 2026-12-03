@@ -41,6 +41,48 @@ impl DiscreteColumn {
     }
 }
 
+/// Most levels found by a scan of the levels seen so far before a hash index is built.
+const SCANNED_LEVELS: usize = 16;
+
+/// Distinct values in order of first appearance, with the code of each.
+///
+/// A column of few levels is coded by comparing each cell with the levels seen so far, which
+/// is cheaper than hashing it; past [`SCANNED_LEVELS`] levels a hash index takes over. Both
+/// compare values as [`Value`]'s equality does, so the codes and levels are the same.
+#[derive(Default)]
+struct LevelIndex {
+    levels: Vec<Value>,
+    index: Option<HashMap<Value, u32>>,
+}
+
+impl LevelIndex {
+    fn code(&mut self, value: Value) -> Result<u32, DataError> {
+        let found = match &self.index {
+            None => self
+                .levels
+                .iter()
+                .position(|level| *level == value)
+                .and_then(|at| u32::try_from(at).ok()),
+            Some(index) => index.get(&value).copied(),
+        };
+        if let Some(code) = found {
+            return Ok(code);
+        }
+        let code = u32::try_from(self.levels.len())
+            .ok()
+            .filter(|&c| c != DiscreteColumn::MISSING)
+            .ok_or(DataError::overflow("discrete column level count as u32 codes"))?;
+        if let Some(index) = &mut self.index {
+            index.insert(value.clone(), code);
+        } else if self.levels.len() == SCANNED_LEVELS {
+            self.index =
+                Some(self.levels.iter().cloned().zip(0..).chain([(value.clone(), code)]).collect());
+        }
+        self.levels.push(value);
+        Ok(code)
+    }
+}
+
 impl TabularData {
     /// Read column `id` as a discrete variable: float64, int64 or categorical cells become
     /// level codes; rows that are invalid or outside the analysis mask are
@@ -56,21 +98,9 @@ impl TabularData {
         let validity = view.validity();
         let mask = self.storage().analysis_mask();
         let analyzed = |i: usize| validity.is_valid(i) && mask.is_none_or(|m| m.is_valid(i));
-        let mut index: HashMap<Value, u32> = HashMap::new();
-        let mut levels: Vec<Value> = Vec::new();
+        let mut levels = LevelIndex::default();
         let mut codes = Vec::with_capacity(n);
-        let mut push = |value: Value| -> Result<u32, DataError> {
-            if let Some(&code) = index.get(&value) {
-                return Ok(code);
-            }
-            let code = u32::try_from(levels.len())
-                .ok()
-                .filter(|&c| c != DiscreteColumn::MISSING)
-                .ok_or(DataError::overflow("discrete column level count as u32 codes"))?;
-            index.insert(value.clone(), code);
-            levels.push(value);
-            Ok(code)
-        };
+        let mut push = |value: Value| levels.code(value);
         match view {
             ColumnView::Float64(c) => {
                 for i in 0..n {
@@ -106,7 +136,7 @@ impl TabularData {
                 });
             }
         }
-        Ok(DiscreteColumn { codes, levels })
+        Ok(DiscreteColumn { codes, levels: levels.levels })
     }
 }
 
@@ -132,5 +162,42 @@ mod tests {
         let full = data.discrete_column(VariableId::from_raw(0)).unwrap();
         assert_eq!(full.levels, vec![Value::f64(5.0), Value::f64(2.0), Value::f64(9.0)]);
         assert_eq!(full.codes, vec![0, 1, 2, 0, 1]);
+    }
+
+    /// Past the scanned levels the hash index codes the same values the same way: levels in
+    /// order of first appearance, `-0.0` and `0.0` distinct as `Value` compares them.
+    #[test]
+    fn many_levels_code_as_first_appearance() {
+        let cells: Vec<f64> =
+            (0..200).map(|i| f64::from((i * 7) % 41) - 20.0).chain([-0.0, 0.0]).collect();
+        let data = TabularData::from_f64_columns([("x", cells.as_slice())]).unwrap();
+        let col = data.discrete_column(VariableId::from_raw(0)).unwrap();
+        let mut levels: Vec<Value> = Vec::new();
+        let mut codes = Vec::new();
+        for &x in &cells {
+            let value = Value::f64(x);
+            let at = levels.iter().position(|l| *l == value).unwrap_or_else(|| {
+                levels.push(value);
+                levels.len() - 1
+            });
+            codes.push(u32::try_from(at).unwrap());
+        }
+        assert!(levels.len() > SCANNED_LEVELS);
+        assert_eq!(col.levels, levels);
+        assert_eq!(col.codes, codes);
+    }
+
+    #[test]
+    fn codes_are_first_appearance_past_the_scanned_level_count() {
+        // Levels arrive in descending order and repeat, crossing from the scanned list to the
+        // index: every row's code is its value's first-appearance rank either way.
+        let levels = 2 * SCANNED_LEVELS + 3;
+        let values: Vec<f64> = (0..3 * levels).map(|i| -((i % levels) as f64)).collect();
+        let data = TabularData::from_f64_columns([("x", values.as_slice())]).unwrap();
+        let col = data.discrete_column(VariableId::from_raw(0)).unwrap();
+        let expected: Vec<u32> =
+            (0..3 * levels).map(|i| u32::try_from(i % levels).unwrap()).collect();
+        assert_eq!(col.codes, expected);
+        assert_eq!(col.levels.len(), levels);
     }
 }

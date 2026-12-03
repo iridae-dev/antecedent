@@ -402,12 +402,12 @@ fn a_cluster_randomized_design_is_re_randomized_under_full_validation_on_every_c
         let calibration = report(&full, "interference.assignment_calibration");
         assert!((calibration.original_ate - 4.0).abs() < 1e-12, "{class}");
         assert!(calibration.passed, "{class}");
-        // The sharp-null re-randomization ran: it reports the mean of the re-drawn contrasts,
-        // and the mean of draws from an unbiased estimator on fixed outcomes is near zero
-        // relative to the spread of the outcomes (which is of the order of 4).
+        // The sharp-null re-randomization mean of the published cluster-total contrast is
+        // computed exactly from the design's exposure law: zero to rounding.
         let unbiased = report(&full, "interference.randomization_unbiasedness");
-        assert!(unbiased.replicates >= 100, "{class}: {unbiased:?}");
-        assert!(unbiased.original_ate.abs() < 1.0, "{class}: {unbiased:?}");
+        assert_eq!(unbiased.replicates, 1, "{class}: {unbiased:?}");
+        assert!(unbiased.original_ate.abs() < 1e-12, "{class}: {unbiased:?}");
+        assert!(unbiased.passed, "{class}: {unbiased:?}");
     }
 }
 

@@ -327,7 +327,7 @@ fn held_out_violation_bound(n: usize, seed: u64) -> Option<(f64, f64)> {
 }
 
 /// The held-out Wilson upper bound covers the selected policy's true violation probability.
-#[doc = "antecedent-measurement-group 2500 grid"]
+#[doc = "antecedent-measurement-group 2501 grid"]
 #[doc = "antecedent-measurement-assay capability:planning.adaptive_policy_search design.adaptive_policy_search.held_out_violation_upper cov.adaptive_policy_search.not_applicable.frequentist.wilson_upper.l95.held_out_wilson_bound_covers_the_violation_probability.v2_validation_not_applicable.cumulative_exposure"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]

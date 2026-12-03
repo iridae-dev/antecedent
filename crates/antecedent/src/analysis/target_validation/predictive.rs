@@ -9,7 +9,7 @@ use super::{
     TargetRefutationReport, TargetRefuterKind, TimeSeriesData, ValidationError, admit_target_cells,
     data_failed, gram_cholesky_factor, max_graph_lag, posterior_predictive_target_check,
     prior_sensitivity_target_check, refuter_outcome, sample_gamma, scale_prior_deviations,
-    series_with, target_refuter_stream, unsupported,
+    series_with, shuffle, target_refuter_stream, unsupported,
 };
 
 impl PreparedRefit<'_> {
@@ -25,18 +25,12 @@ impl PreparedRefit<'_> {
                 "prepare the study with Bayesian inference",
             ));
         };
-        // The static response derivative posterior is a Rubin row-weight
-        // bootstrap. Its disclosure is attached by the estimator itself; it
-        // has no coefficient prior whose scale can be perturbed. A successful
-        // rerun at another unused scale is not prior-sensitivity evidence.
-        if self.result.response().is_some_and(|response| {
-            response.assumptions.entries.iter().any(|record| {
-                matches!(&record.source, antecedent_core::AssumptionSource::AlgorithmDefault { algorithm }
-                    if algorithm.as_ref() == "response.bayesian.derivative")
-            })
-        }) {
+        // A posterior that reads no prior (a Rubin or Dirichlet row-weight bootstrap) draws the
+        // same posterior under every alternative prior: a rerun is no prior-sensitivity
+        // evidence, and validation reports the check as not applicable.
+        if !crate::analysis::execute::bayesian_posterior_reads_prior(self.study(), self.result) {
             return Err(unsupported(
-                "the Rubin Bayesian-bootstrap derivative does not use a coefficient prior",
+                "the estimator's posterior reads no prior, so there is no prior to perturb",
                 "use a posterior route with an actually varied coefficient prior",
             ));
         }
@@ -172,9 +166,24 @@ impl PreparedRefit<'_> {
                     "resolve missing values first",
                 ));
             }
+            // The reference law of the outcome conditions on what the program's own outcome
+            // fit reads (the estimator's cells), so the target recomputed on a draw of the law
+            // is the target of the fit; where no fit is recorded, on the reference covariates.
+            let fit_columns: Option<Vec<&[f64]>> =
+                self.outcome_fit_reads(data, ctx).and_then(|reads| {
+                    reads.iter().map(|id| Self::column_of(storage, *id).ok()).collect()
+                });
+            let conditioning: Vec<&[f64]> = fit_columns.unwrap_or_else(|| columns.clone());
+            if conditioning.iter().any(|column| column.iter().any(|v| !v.is_finite())) {
+                return Err(unsupported(
+                    "the discrete reference outcome law needs complete float columns",
+                    "resolve missing values first",
+                ));
+            }
             let reference = DiscreteReference::new(
                 y,
-                (0..n).map(|row| columns.iter().map(|column| level_key(column[row])).collect()),
+                (0..n)
+                    .map(|row| conditioning.iter().map(|column| level_key(column[row])).collect()),
             );
             return self.discrete_predictive_draws(&reference, ctx, |values| run(values.into()));
         }
@@ -604,10 +613,10 @@ struct DiscreteReference {
     levels: Vec<f64>,
     /// Level index of every row's observed outcome.
     level_of: Vec<usize>,
-    /// Cell index of every row.
-    cell_of: Vec<usize>,
     /// Rows of every cell, in row order.
     cell_rows: Vec<Vec<usize>>,
+    /// Observed rows of every cell at every level, cell-major.
+    counts: Vec<u64>,
 }
 
 impl DiscreteReference {
@@ -617,7 +626,7 @@ impl DiscreteReference {
             outcome.iter().map(|&value| f64::from_bits(level_key(value))).collect();
         levels.sort_by(f64::total_cmp);
         levels.dedup_by(|a, b| a.to_bits() == b.to_bits());
-        let level_of = outcome
+        let level_of: Vec<usize> = outcome
             .iter()
             .map(|&value| {
                 let value = f64::from_bits(level_key(value));
@@ -637,7 +646,11 @@ impl DiscreteReference {
             cell_rows[cell].push(row);
             cell_of.push(cell);
         }
-        Self { levels, level_of, cell_of, cell_rows }
+        let mut counts = vec![0_u64; cell_rows.len() * levels.len()];
+        for (&cell, &level) in cell_of.iter().zip(&level_of) {
+            counts[cell * levels.len() + level] += 1;
+        }
+        Self { levels, level_of, cell_rows, counts }
     }
 
     fn rows(&self) -> usize {
@@ -645,14 +658,17 @@ impl DiscreteReference {
     }
 
     /// One Dirichlet draw of every cell's conditional law (cell-major, one entry per level):
-    /// Bayesian-bootstrap row weights summed by cell and level, normalized within the cell.
+    /// the Bayesian-bootstrap row weights summed by cell and level are independent
+    /// `Gamma(count, 1)` masses (Dirichlet aggregation), so one gamma is drawn per observed
+    /// cell and level and normalized within the cell, the law the summed row weights have.
+    #[allow(clippy::cast_precision_loss, reason = "cell counts are far below 2^53")]
     fn draw(&self, rng: &mut CausalRng) -> Vec<f64> {
         let width = self.levels.len();
-        let weights = antecedent_kernels::bayesian_bootstrap_weights(rng, self.rows(), false);
-        let mut law = vec![0.0; self.cell_rows.len() * width];
-        for (row, weight) in weights.iter().enumerate() {
-            law[self.cell_of[row] * width + self.level_of[row]] += weight;
-        }
+        let mut law: Vec<f64> = self
+            .counts
+            .iter()
+            .map(|&count| if count == 0 { 0.0 } else { sample_gamma(count as f64, 1.0, rng) })
+            .collect();
         for cell in law.chunks_mut(width) {
             let total: f64 = cell.iter().sum();
             for probability in cell {
@@ -699,34 +715,91 @@ impl DiscreteReference {
         out
     }
 
-    /// A replicate: every row's level drawn from its cell's `law`.
+    /// A replicate: every row's level drawn independently from its cell's `law`. Each cell's
+    /// level counts are one multinomial draw over the cell's rows (sequential binomials), and
+    /// the drawn levels go to the cell's rows in uniformly random order, which is the law of
+    /// independent draws row by row.
     fn replicate(&self, law: &[f64], rng: &mut CausalRng) -> Vec<f64> {
         let width = self.levels.len();
-        self.cell_of
-            .iter()
-            .map(|&cell| {
-                let shares = &law[cell * width..(cell + 1) * width];
-                let u = rng.next_f64();
-                let mut cumulative = 0.0;
-                let mut pick = None;
-                for (level, &share) in shares.iter().enumerate() {
-                    if share > 0.0 {
-                        cumulative += share;
-                        pick = Some(level);
-                        if u < cumulative {
-                            break;
-                        }
-                    }
+        let mut out = vec![0.0; self.rows()];
+        for (cell, rows) in self.cell_rows.iter().enumerate() {
+            let counts = multinomial(rows.len(), &law[cell * width..(cell + 1) * width], rng);
+            let mut order = rows.clone();
+            shuffle(rng, &mut order);
+            let mut next = order.iter();
+            for (level, &count) in counts.iter().enumerate() {
+                for &row in next.by_ref().take(count) {
+                    out[row] = self.levels[level];
                 }
-                self.levels[pick.unwrap_or(0)]
-            })
-            .collect()
+            }
+        }
+        out
     }
+}
+
+/// One multinomial draw of `trials` over the categories of `shares` (summing to one): a
+/// binomial per category of the trials left, at its share of the mass left; a category of
+/// zero share draws none.
+fn multinomial(trials: usize, shares: &[f64], rng: &mut CausalRng) -> Vec<usize> {
+    let mut counts = vec![0; shares.len()];
+    let mut left = trials;
+    let mut mass = 1.0_f64;
+    let last = shares.iter().rposition(|&share| share > 0.0);
+    for (category, &share) in shares.iter().enumerate() {
+        if left == 0 || share <= 0.0 {
+            continue;
+        }
+        if Some(category) == last {
+            counts[category] = left;
+            break;
+        }
+        let drawn = binomial(left, (share / mass).clamp(0.0, 1.0), rng);
+        counts[category] = drawn;
+        left -= drawn;
+        mass -= share;
+    }
+    counts
+}
+
+/// One `Binomial(trials, p)` draw, exactly: the successes among the trials located by
+/// geometric gaps between them, counting the rarer outcome (`p <= 1/2` by symmetry), so the
+/// work is the expected count of that outcome.
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_precision_loss,
+    reason = "a gap is a non-negative whole number of trials, capped at the trials left"
+)]
+fn binomial(trials: usize, p: f64, rng: &mut CausalRng) -> usize {
+    if p <= 0.0 {
+        return 0;
+    }
+    if p >= 1.0 {
+        return trials;
+    }
+    let (q, flipped) = if p > 0.5 { (1.0 - p, true) } else { (p, false) };
+    let log_miss = (-q).ln_1p();
+    let mut successes = 0;
+    let mut position = 0_usize;
+    loop {
+        // Trials up to and including the next success: Geometric(q) on {1, 2, ...}.
+        let u = rng.next_f64().max(f64::MIN_POSITIVE);
+        let gap = (u.ln() / log_miss).floor();
+        if gap >= (trials - position) as f64 {
+            break;
+        }
+        position += gap as usize + 1;
+        successes += 1;
+        if position >= trials {
+            break;
+        }
+    }
+    if flipped { trials - successes } else { successes }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{DiscreteReference, level_key};
+    use super::{DiscreteReference, binomial, level_key};
     use antecedent_core::{ExecutionContext, StreamDomain};
 
     #[test]
@@ -770,6 +843,119 @@ mod tests {
                     assert!(gap < 1.0, "cell {cell} level {value}: {count} vs {share}");
                 }
             }
+        }
+    }
+
+    /// Mean and variance of a sample.
+    #[allow(clippy::cast_precision_loss, reason = "sample sizes far below 2^53")]
+    fn moments(values: &[f64]) -> (f64, f64) {
+        let n = values.len() as f64;
+        let mean = values.iter().sum::<f64>() / n;
+        (mean, values.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / (n - 1.0))
+    }
+
+    /// The geometric-gap binomial has the binomial mean and variance on both sides of one half.
+    #[test]
+    #[allow(clippy::cast_precision_loss, reason = "counts far below 2^53")]
+    fn binomial_draws_have_the_binomial_moments() {
+        let ctx = ExecutionContext::for_tests(9);
+        for (trials, p) in [(1000_usize, 0.3), (1000, 0.8), (7, 0.5), (40, 0.02)] {
+            let mut rng = ctx.rng.stream_for(StreamDomain::Resample, 1);
+            let draws: Vec<f64> =
+                (0..20_000).map(|_| binomial(trials, p, &mut rng) as f64).collect();
+            assert!(draws.iter().all(|&d| d <= trials as f64));
+            let (mean, variance) = moments(&draws);
+            let n = trials as f64;
+            let expected = n * p * (1.0 - p);
+            assert!((mean - n * p).abs() < 5.0 * (expected / 20_000.0).sqrt(), "{trials} {p}");
+            assert!((variance / expected - 1.0).abs() < 0.06, "{trials} {p}: {variance}");
+        }
+        let mut rng = ctx.rng.stream_for(StreamDomain::Resample, 2);
+        assert_eq!(binomial(12, 0.0, &mut rng), 0);
+        assert_eq!(binomial(12, 1.0, &mut rng), 12);
+    }
+
+    /// A replicate drawn as one multinomial per cell, its levels dealt to the cell's rows in
+    /// random order, is the row-by-row draw in law: every cell's level counts have the
+    /// multinomial mean and variance, and every row takes each level with its cell's share.
+    /// The cell laws drawn as one gamma per observed cell and level have the Dirichlet moments
+    /// of the cell's counts, the law of the summed row weights.
+    #[test]
+    #[allow(clippy::cast_precision_loss, reason = "counts far below 2^53")]
+    fn cell_count_replicates_are_row_by_row_draws_in_law() {
+        const DRAWS: usize = 20_000;
+        // Cell 0: 20 rows over levels {0, 1, 2}; cell 1: 10 rows over {0, 1}.
+        let mut outcome = Vec::new();
+        let mut cells = Vec::new();
+        for row in 0..20 {
+            outcome.push(f64::from(row % 3));
+            cells.push(0_u64);
+        }
+        for row in 0..10 {
+            outcome.push(f64::from(row % 2));
+            cells.push(1);
+        }
+        let reference = DiscreteReference::new(&outcome, cells.iter().map(|&cell| vec![cell]));
+        let law = [0.2, 0.5, 0.3, 0.6, 0.4, 0.0];
+        let ctx = ExecutionContext::for_tests(13);
+        let mut rng = ctx.rng.stream_for(StreamDomain::Resample, 3);
+        let mut counts = vec![Vec::with_capacity(DRAWS); 6];
+        let mut row_three = Vec::with_capacity(DRAWS);
+        let mut row_twenty_five = Vec::with_capacity(DRAWS);
+        for _ in 0..DRAWS {
+            let drawn = reference.replicate(&law, &mut rng);
+            for cell in 0..2 {
+                for (level, &value) in reference.levels.iter().enumerate() {
+                    let count = drawn
+                        .iter()
+                        .zip(&cells)
+                        .filter(|&(&y, &c)| c == cell as u64 && y == value)
+                        .count();
+                    counts[cell * 3 + level].push(count as f64);
+                }
+            }
+            row_three.push(f64::from(u8::from(drawn[3] == 1.0)));
+            row_twenty_five.push(f64::from(u8::from(drawn[25] == 0.0)));
+        }
+        for (index, sample) in counts.iter().enumerate() {
+            let n = if index < 3 { 20.0 } else { 10.0 };
+            let p = law[index];
+            let (mean, variance) = moments(sample);
+            if p == 0.0 {
+                assert!(sample.iter().all(|&c| c == 0.0), "a zero share draws no row");
+                continue;
+            }
+            let expected = n * p * (1.0 - p);
+            assert!((mean - n * p).abs() < 5.0 * (expected / DRAWS as f64).sqrt(), "{index}");
+            assert!((variance / expected - 1.0).abs() < 0.06, "{index}: {variance}");
+        }
+        for (sample, p) in [(&row_three, 0.5), (&row_twenty_five, 0.6)] {
+            let (mean, _) = moments(sample);
+            assert!((mean - p).abs() < 5.0 * (p * (1.0 - p) / DRAWS as f64).sqrt(), "{mean}");
+        }
+        // Dirichlet moments of the cell laws: cell 0 counts (7, 7, 6), cell 1 counts (5, 5, 0).
+        let mut shares = vec![Vec::with_capacity(DRAWS); 6];
+        for _ in 0..DRAWS {
+            for (index, share) in reference.draw(&mut rng).into_iter().enumerate() {
+                shares[index].push(share);
+            }
+        }
+        for (index, (count, total)) in
+            [(7.0, 20.0), (7.0, 20.0), (6.0, 20.0), (5.0, 10.0), (5.0, 10.0), (0.0, 10.0)]
+                .into_iter()
+                .enumerate()
+        {
+            let (mean, variance) = moments(&shares[index]);
+            let expected = count * (total - count) / (total * total * (total + 1.0));
+            if count == 0.0 {
+                assert!(shares[index].iter().all(|&s| s == 0.0));
+                continue;
+            }
+            assert!(
+                (mean - count / total).abs() < 5.0 * (expected / DRAWS as f64).sqrt(),
+                "{index}: {mean}"
+            );
+            assert!((variance / expected - 1.0).abs() < 0.06, "{index}: {variance}");
         }
     }
 }

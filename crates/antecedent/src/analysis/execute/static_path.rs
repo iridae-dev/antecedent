@@ -1092,7 +1092,7 @@ impl super::Study {
         let refutations = if self.settings.refute == RefuteSuite::None {
             Vec::new()
         } else {
-            antecedent_validate::functional::refute_path(
+            super::refute_path_sharing_base(
                 data,
                 query,
                 &identification,
@@ -1100,8 +1100,7 @@ impl super::Study {
                 estimate.ate,
                 self.settings.refute == RefuteSuite::Full,
                 ctx,
-            )
-            .map_err(CausalError::from)?
+            )?
         };
 
         Ok(self.finish_identified_execute(
@@ -1189,13 +1188,26 @@ impl super::Study {
             })?;
 
         let (estimate, posterior) = match retained {
-            Some((fitter, prepared)) => super::run_functional(
-                fitter,
-                prepared,
-                &self.settings.inference,
-                identification.status,
-                ctx,
-            )?,
+            Some((fitter, prepared)) => {
+                let fitted = super::run_functional(
+                    fitter,
+                    prepared,
+                    &self.settings.inference,
+                    identification.status,
+                    ctx,
+                )?;
+                if crate::analysis::target_validation::capturing() {
+                    // A target-native refuter is reading which functionals this program fits.
+                    crate::analysis::target_validation::record_fit(
+                        fitter,
+                        prepared,
+                        fitted.0.ate,
+                        super::functional_bayesian_draws(&self.settings.inference)?,
+                        ctx,
+                    );
+                }
+                fitted
+            }
             None => {
                 self.estimate_functional_effect(data, &estimand, &identification, &roles, ctx)?
             }

@@ -12,9 +12,11 @@ use super::{
     CausalError, Diagnostic, DiagnosticKind, DiagnosticSeverity, ExecutionContext,
     FunctionalEffect, GraphRef, IdentifiedExecuteExtras, IdentifiedExecuteFinish, Instant,
     PhysicalExecutionPlan, RefuteSuite, Strategy, StudyResult, TemporalEffectQuery, TimeSeriesData,
-    VariableId, elapsed_ns, report_identify_compute, run_functional,
+    VariableId, elapsed_ns, report_identify_compute,
 };
-use crate::analysis::temporal_admg_contrast::{used_variables, window_coordinates, window_table};
+use crate::analysis::temporal_admg_contrast::{
+    WindowConditioning, used_variables, window_coordinates, window_plug_in, window_table,
+};
 use crate::planner::RouteDefaults;
 use antecedent_data::TableView;
 use antecedent_estimate::RowResampling;
@@ -97,6 +99,9 @@ impl super::Study {
         let table =
             window_table(series, &window, &used_variables(template, query), &mut budget, ctx)?;
         let coordinates = window_coordinates(&window, &plan, query);
+        // The plug-in reads the parent-only functional when the window graph licenses it; the
+        // result keeps the identification's own claim.
+        let plug_in = window_plug_in(&window, &identification, &estimand);
         let (resampling, design) = self.window_row_resampling(plan.periods)?;
         let fitter = FunctionalEffect {
             bootstrap_replicates: self.settings.bootstrap_replicates,
@@ -106,17 +111,20 @@ impl super::Study {
         let prepared = fitter
             .prepare(
                 &table,
-                &estimand,
-                &identification.arena,
+                &plug_in.estimand,
+                &plug_in.identification.arena,
                 identification.required_assumptions.clone(),
                 &coordinates,
             )
             .map_err(CausalError::from)?;
-        let (estimate, posterior) = run_functional(
+        let (estimate, posterior) = super::run_functional_sharing_base(
+            "temporal_admg.window_contrast",
             &fitter,
             &prepared,
+            &table,
+            (&plug_in.estimand, &plug_in.identification),
+            &coordinates,
             &self.settings.inference,
-            identification.status,
             ctx,
         )?;
         // The window-native suite refits the same plug-in on stretches of the windows, rotates
@@ -131,8 +139,8 @@ impl super::Study {
                 .collect();
             antecedent_validate::functional::refute_window_contrast(
                 &table,
-                &identification,
-                &estimand,
+                &plug_in.identification,
+                &plug_in.estimand,
                 &coordinates,
                 &treatment_columns,
                 plan.periods,
@@ -142,11 +150,14 @@ impl super::Study {
             )
             .map_err(CausalError::from)?
         };
-        let disclosure = window_disclosure(
-            &plan,
-            table.row_count(),
-            fitter.row_resampling.block_length(table.row_count()),
-            query.effect_modifiers.len(),
+        let disclosure = with_window_conditioning(
+            window_disclosure(
+                &plan,
+                table.row_count(),
+                fitter.row_resampling.block_length(table.row_count()),
+                query.effect_modifiers.len(),
+            ),
+            &plug_in.conditioning,
         );
         let bootstrap_ok = estimate.uncertainty.bootstrap.replicates_ok;
         let cancelled = estimate.uncertainty.bootstrap.cancelled;
@@ -243,4 +254,28 @@ pub(super) fn window_disclosure(
         ("outcome_period", plan.outcome_period.to_string()),
         ("modifiers", modifiers.to_string()),
     ])
+}
+
+/// `disclosure` with how the plug-in conditioned the factors of the identified functional: on
+/// their window parents (ADR 0035), or on the history the ID algorithm wrote, with the reason the
+/// window graph refuses the parent-only reading.
+pub(super) fn with_window_conditioning(
+    mut disclosure: Diagnostic,
+    conditioning: &WindowConditioning,
+) -> Diagnostic {
+    let sentence = match conditioning {
+        WindowConditioning::Parents => " Every factor of the functional was read on its \
+             variables' window parents, which the window graph m-separates from the rest of the \
+             history, so the population value is the identified functional's."
+            .to_owned(),
+        WindowConditioning::History(reason) => format!(
+            " Every factor of the functional was read on the history the identification wrote: \
+             the window graph does not license the parent-only reading ({reason})."
+        ),
+    };
+    disclosure.message = format!("{}{sentence}", disclosure.message).into();
+    let mut fields = disclosure.fields.to_vec();
+    fields.push(("conditioning".into(), conditioning.name().into()));
+    disclosure.fields = fields.into();
+    disclosure
 }

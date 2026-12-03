@@ -425,14 +425,15 @@ fn full_study_admits_initial_and_refutation_probability_work_as_one_procedure() 
             .query(CausalQuery::Interference(query.clone()))
             .interference(InterferenceSpec { network, assignment: Arc::from(assignment) })
             .refute(RefuteSuite::Full)
-            .bootstrap_replicates(2)
+            .rerandomization_replicates(2)
             .build()
             .unwrap()
     };
     let base = ExecutionContext::for_tests(7);
-    // 21 units, ceil(log2(21+1))=5, no edges, 100 Monte Carlo draws,
-    // two levels for the initial estimate and for each of two redraws.
-    let aggregate = 21 * (5 + 4) * 100 * 6;
+    // Every unit's exposure law is exact: no neighbours, one operation per unit and level. Two
+    // levels for the initial estimate and two for the refutation's exact check, which re-draws
+    // nothing; the Monte Carlo draws are not priced because they do not run.
+    let aggregate = 21 * 4;
     let low = base.with_exposure_probability_work_limit(aggregate - 1);
     let exact = base.with_exposure_probability_work_limit(aggregate);
     let assignment = (0..21).map(|i| i % 2 == 0).collect();
@@ -441,20 +442,17 @@ fn full_study_admits_initial_and_refutation_probability_work_as_one_procedure() 
     assert!(matches!(prepared.estimate(&data, &low), Err(CausalError::Resource { .. })));
     let result = prepared.estimate(&data, &exact).unwrap();
     let estimate = result.interference().unwrap();
-    assert!(matches!(
-        estimate.from_probability_method,
-        ExposureProbabilityMethod::MonteCarlo { draws: 100, .. }
-    ));
-    assert!(matches!(
-        estimate.to_probability_method,
-        ExposureProbabilityMethod::MonteCarlo { draws: 100, .. }
-    ));
-    let redraw = result
+    // The exposure law of every unit is exact, and its cost is what was admitted.
+    assert_eq!(estimate.from_probability_method, ExposureProbabilityMethod::Exact);
+    assert_eq!(estimate.to_probability_method, ExposureProbabilityMethod::Exact);
+    // With exact probabilities the re-randomization mean is computed, not re-drawn.
+    let unbiased = result
         .refutations
         .iter()
         .find(|r| r.refuter.as_ref() == "interference.randomization_unbiasedness")
         .unwrap();
-    assert_eq!(redraw.replicates, 2);
+    assert_eq!(unbiased.replicates, 1);
+    assert!(unbiased.passed && unbiased.original_ate.abs() < 1e-12, "{unbiased:?}");
 
     // With no treated unit the point estimator cannot evaluate the active
     // exposure. A low ceiling must refuse first; the admitted run reaches
@@ -464,4 +462,19 @@ fn full_study_admits_initial_and_refutation_probability_work_as_one_procedure() 
     assert!(matches!(absent.estimate(&data, &low), Err(CausalError::Resource { .. })));
     let point_error = absent.estimate(&data, &exact).unwrap_err();
     assert!(point_error.to_string().contains("requested exposure is absent"), "{point_error}");
+
+    // The re-randomization count is the check's own, and a mean test needs two.
+    let network = NetworkData::try_new(data.clone(), []).unwrap();
+    let refused = Study::tabular(data.clone())
+        .graph(Dag::with_variables(1))
+        .query(CausalQuery::Interference(query.clone()))
+        .interference(InterferenceSpec {
+            network,
+            assignment: Arc::from((0..21).map(|i| i % 2 == 0).collect::<Vec<_>>()),
+        })
+        .refute(RefuteSuite::Full)
+        .rerandomization_replicates(1)
+        .build()
+        .unwrap_err();
+    assert!(refused.to_string().contains("rerandomization_replicates"), "{refused}");
 }

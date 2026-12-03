@@ -37,6 +37,7 @@
 #[non_exhaustive] pub enum antecedent_stats::measurement_error::MeasurementErrorError
 #[non_exhaustive] pub enum antecedent_stats::synthesis_transport::TransportedSynthesisError
 #[non_exhaustive] pub struct antecedent_stats::Hc2Coefficient
+impl !core::marker::Freeze for antecedent_stats::AdditiveDesign [auto]
 impl !core::marker::Freeze for antecedent_stats::BoxTreeIndex [auto]
 impl !core::marker::Freeze for antecedent_stats::faer_scope::FaerScratch [auto]
 impl antecedent_core::canonical_encode::CanonicalEncode for antecedent_stats::Coefficient
@@ -1309,7 +1310,6 @@ impl core::marker::Copy for antecedent_stats::measurement_error::ObservedClassSu
 impl core::marker::Copy for antecedent_stats::measurement_error::TwoByTwoCounts
 impl core::marker::Copy for antecedent_stats::power::EquicorrelatedComparisons
 impl core::marker::Copy for antecedent_stats::survival::SurvivalEndpoint
-impl core::marker::Freeze for antecedent_stats::AdditiveDesign [auto]
 impl core::marker::Freeze for antecedent_stats::BasisKind [auto]
 impl core::marker::Freeze for antecedent_stats::BayesFactorCi [auto]
 impl core::marker::Freeze for antecedent_stats::BetweenStudyMethod [auto]
@@ -5616,8 +5616,10 @@ pub fn antecedent_stats::identified_set::imbens_manski_influence(points: &[f64],
 pub fn antecedent_stats::identified_set::imbens_manski_posterior_draws(posterior_means: &[f64], draws: &[&[f64]], rows: usize, level: f64) -> core::option::Option<antecedent_stats::IdentifiedSetInterval>
 pub fn antecedent_stats::identified_set::imbens_manski_shared_replicates(points: &[f64], draws: &[alloc::vec::Vec<f64>], se_scale: f64, rows: usize, level: f64) -> core::option::Option<antecedent_stats::IdentifiedSetInterval>
 pub fn antecedent_stats::independent_product_table(columns: &[alloc::vec::Vec<f64>], max_rows: usize) -> core::result::Result<alloc::vec::Vec<alloc::vec::Vec<f64>>, antecedent_stats::ChainError>
+pub fn antecedent_stats::interference::admit_exposure_level_work(level_work: u64, levels: u64, extra: u64, limit: u64) -> core::result::Result<(), antecedent_stats::StatsError>
 pub fn antecedent_stats::interference::admit_exposure_probability_work(design: &antecedent_core::query::interference::AssignmentDesign, incoming: &[alloc::vec::Vec<(usize, f64)>], draws: u32, levels: u64, limit: u64) -> core::result::Result<(), antecedent_stats::StatsError>
 pub fn antecedent_stats::interference::admit_exposure_probability_work_for_shape(design: &antecedent_core::query::interference::AssignmentDesign, units: usize, edges: u64, draws: u32, levels: u64, limit: u64) -> core::result::Result<(), antecedent_stats::StatsError>
+pub fn antecedent_stats::interference::exposure_probability_level_work(design: &antecedent_core::query::interference::AssignmentDesign, incoming: &[alloc::vec::Vec<(usize, f64)>], mapping: &antecedent_core::query::interference::ExposureMapping, draws: u32) -> (u64, bool)
 pub fn antecedent_stats::interference::randomization_contrast(from: antecedent_stats::RandomizationMean, to: antecedent_stats::RandomizationMean) -> antecedent_stats::RandomizationContrast
 pub fn antecedent_stats::interference::randomization_mean(outcomes: &[f64], observed: &[antecedent_core::query::interference::ExposureLevel], probabilities: &[f64], level: antecedent_core::query::interference::ExposureLevel) -> core::result::Result<antecedent_stats::RandomizationMean, antecedent_stats::StatsError>
 pub fn antecedent_stats::joint_law::linear_combination_moments(coefficients: &[f64], means: &[f64], covariance: &[f64]) -> core::result::Result<antecedent_stats::LinearMoments, antecedent_stats::JointLawError>

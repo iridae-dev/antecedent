@@ -235,24 +235,12 @@ impl super::Study {
             }
             let estimand = select_estimand(&case.result, estimator_id)?;
             first_estimand.get_or_insert_with(|| estimand.clone());
-            let (estimate, posterior) = match resampling {
-                Some(resampling) => self.estimate_functional_effect_resampled(
-                    data,
-                    &estimand,
-                    &case.result,
-                    roles,
-                    resampling,
-                    ctx,
-                )?,
-                None => {
-                    self.estimate_functional_effect(data, &estimand, &case.result, roles, ctx)?
-                }
-            };
-            outcomes[index] = ClassAtomOutcome::Evaluated(estimate.ate);
-            if evaluated.is_empty() {
-                assumptions = estimate.provenance.assumptions.clone();
-            }
-            if self.settings.bootstrap_replicates > 0 && !self.settings.inference.is_bayesian() {
+            let (estimate, posterior) = if self.settings.bootstrap_replicates > 0
+                && !self.settings.inference.is_bayesian()
+            {
+                // The interval refits every completion on shared resampled rows, so the
+                // completion is prepared once: its point and its bootstrap preparation are
+                // the same value.
                 let (row_resampling, sampling_design) = match resampling {
                     Some(resampling) => resampling,
                     None => self.functional_row_resampling()?,
@@ -271,7 +259,43 @@ impl super::Study {
                         roles,
                     )
                     .map_err(CausalError::from)?;
+                let fitted = super::run_functional(
+                    &fitter,
+                    &prepared,
+                    &self.settings.inference,
+                    case.result.status,
+                    ctx,
+                )?;
+                if crate::analysis::target_validation::capturing() {
+                    // A target-native refuter is reading which functionals this program fits.
+                    crate::analysis::target_validation::record_fit(
+                        &fitter,
+                        &prepared,
+                        fitted.0.ate,
+                        super::functional_bayesian_draws(&self.settings.inference)?,
+                        ctx,
+                    );
+                }
                 prepared_completions.push((fitter, prepared));
+                fitted
+            } else {
+                match resampling {
+                    Some(resampling) => self.estimate_functional_effect_resampled(
+                        data,
+                        &estimand,
+                        &case.result,
+                        roles,
+                        resampling,
+                        ctx,
+                    )?,
+                    None => {
+                        self.estimate_functional_effect(data, &estimand, &case.result, roles, ctx)?
+                    }
+                }
+            };
+            outcomes[index] = ClassAtomOutcome::Evaluated(estimate.ate);
+            if evaluated.is_empty() {
+                assumptions = estimate.provenance.assumptions.clone();
             }
             evaluated.push((case.weight.0, estimate, posterior));
         }
@@ -335,7 +359,7 @@ impl super::Study {
         clippy::type_complexity,
         reason = "the operation keeps its checked inputs and execution context together"
     )]
-    pub(super) fn finish_class_path_specific<G>(
+    pub(super) fn finish_class_path_specific<G: Clone + 'static>(
         &self,
         data: &TabularData,
         source: PathSpecificMixedSource<'_>,
@@ -384,6 +408,9 @@ impl super::Study {
 
         let class_tag = class.as_str();
         let mut mixture = super::pag_path::static_class_structural_mixture(envelope, &outcomes);
+        if crate::analysis::target_validation::capturing() {
+            record_class_combination(envelope, &outcomes, &evaluated);
+        }
         self.class_path_intervals(
             data.row_count(),
             envelope.truncated_completions > 0,
@@ -458,6 +485,37 @@ impl super::Study {
         );
         Ok(self.attach_certificate(result, certificate))
     }
+}
+
+/// Tell an open target-native capture how this run combines its completions: the first value
+/// where one completion is evaluated or the completions report no identified set (the mixture
+/// of [`super::pag_path::static_class_structural_mixture`] over the same envelope and
+/// outcomes), the enumeration-weighted mean otherwise.
+fn record_class_combination<G: Clone + 'static>(
+    envelope: &IdentificationEnvelope<G>,
+    outcomes: &[ClassAtomOutcome],
+    evaluated: &[(f64, EffectEstimate, Option<super::CausalPosterior>)],
+) {
+    let slots: Vec<usize> = outcomes
+        .iter()
+        .enumerate()
+        .filter(|(_, outcome)| matches!(outcome, ClassAtomOutcome::Evaluated(_)))
+        .map(|(slot, _)| slot)
+        .collect();
+    let (envelope, outcomes) = (envelope.clone(), outcomes.to_vec());
+    let disagree = move |values: &[f64]| {
+        let mut outcomes = outcomes.clone();
+        for (&slot, &value) in slots.iter().zip(values) {
+            outcomes[slot] = ClassAtomOutcome::Evaluated(value);
+        }
+        super::pag_path::static_class_structural_mixture(&envelope, &outcomes).is_some()
+    };
+    crate::analysis::target_validation::record_class(
+        crate::analysis::target_validation::ClassCombination::new(
+            evaluated.iter().map(|(weight, _, _)| *weight).collect(),
+            Box::new(disagree),
+        ),
+    );
 }
 
 /// The class path-specific cells evaluate the identified functional by the finite-discrete

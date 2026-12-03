@@ -345,17 +345,22 @@ impl Table {
         .map_err(invalid_query)
     }
 
-    /// The law the Dirichlet-weighted rows put on the cells.
-    fn weighted_law(
-        &self,
-        row_weights: &[f64],
-        ctx: &ExecutionContext,
-    ) -> Result<ExactDiscreteLaw, CausalError> {
-        self.admit_cells(ctx)?;
+    /// The mass the weighted rows put on each cell, row by row in row order.
+    fn row_mass(&self, row_weights: &[f64]) -> Vec<f64> {
         let mut mass = vec![0.0_f64; self.cell_count];
         for (&cell, &weight) in self.cells.iter().zip(row_weights) {
             mass[cell] += weight;
         }
+        mass
+    }
+
+    /// The law of the unnormalized cell `mass` a posterior draw put on the table.
+    fn weighted_law(
+        &self,
+        mut mass: Vec<f64>,
+        ctx: &ExecutionContext,
+    ) -> Result<ExactDiscreteLaw, CausalError> {
+        self.admit_cells(ctx)?;
         let total: f64 = mass.iter().sum();
         if !(total.is_finite() && total > 0.0) {
             return Err(invalid_query("the posterior draw put no mass on the table"));
@@ -655,6 +660,13 @@ fn ensure_validation_none(refute: RefuteSuite) -> Result<(), CausalError> {
     Ok(())
 }
 
+/// A class counterfactual's result, with whether its published point is the exact posterior
+/// mean of its draws (ADR 0037).
+pub(super) struct ClassCounterfactualAnswer {
+    pub(super) result: StudyResult,
+    pub(super) exact_posterior_mean: bool,
+}
+
 impl super::Study {
     /// Execute a counterfactual query on a structure other than a supplied DAG.
     pub(super) fn execute_counterfactual_class(
@@ -664,11 +676,24 @@ impl super::Study {
         physical: &Arc<PhysicalExecutionPlan>,
         ctx: &ExecutionContext,
     ) -> Result<StudyResult, CausalError> {
+        self.execute_counterfactual_class_answer(data, query, physical, ctx)
+            .map(|answer| answer.result)
+    }
+
+    /// [`Self::execute_counterfactual_class`], with whether the published point is the exact
+    /// posterior mean of its draws (ADR 0037).
+    pub(super) fn execute_counterfactual_class_answer(
+        &self,
+        data: &TabularData,
+        query: &CounterfactualQuery,
+        physical: &Arc<PhysicalExecutionPlan>,
+        ctx: &ExecutionContext,
+    ) -> Result<ClassCounterfactualAnswer, CausalError> {
         ensure_validation_none(self.settings.refute)?;
         match self.graph.graph_ref() {
-            GraphRef::Cpdag(cpdag) => {
-                self.execute_counterfactual_cpdag(data, cpdag, query, physical, ctx)
-            }
+            GraphRef::Cpdag(cpdag) => self
+                .execute_counterfactual_cpdag(data, cpdag, query, physical, ctx)
+                .map(|result| ClassCounterfactualAnswer { result, exact_posterior_mean: false }),
             GraphRef::Admg(_) | GraphRef::TemporalAdmg(_) | GraphRef::Pag(_) => {
                 self.execute_counterfactual_latent(data, query, physical, ctx)
             }
@@ -873,7 +898,7 @@ impl super::Study {
         query: &CounterfactualQuery,
         physical: &PhysicalExecutionPlan,
         ctx: &ExecutionContext,
-    ) -> Result<StudyResult, CausalError> {
+    ) -> Result<ClassCounterfactualAnswer, CausalError> {
         let started = Instant::now();
         let shape = shape_of(query)?;
         let width = shape.outcomes.len();
@@ -899,7 +924,8 @@ impl super::Study {
         let pooled = pool(&values, &cases, width, 0);
         let unidentified = records.iter().any(|record| record.case.is_none());
         let agreeing = columns.iter().all(|column| agree(column));
-        let resampled = self.resample_counterfactual(&table, &cases, ctx)?;
+        let exact = self.exact_posterior_means(&cases, width)?;
+        let resampled = self.resample_counterfactual(&table, &cases, &exact, ctx)?;
 
         let LatentIdentification { envelope, identification, estimand } =
             latent_identification(query, &shape, &cases, &records, &required)?;
@@ -926,6 +952,7 @@ impl super::Study {
             n_draws,
             means,
             standard_errors,
+            exact_posterior_mean,
         } = latent_sampling_uncertainty(
             LatentSamplingInput {
                 shape: &shape,
@@ -935,6 +962,7 @@ impl super::Study {
                 values: &values,
                 columns: &columns,
                 required: &required,
+                exact: &exact,
                 pooled,
                 publishes_own_uncertainty,
                 mixture: &mut mixture,
@@ -1036,7 +1064,7 @@ impl super::Study {
         result.diagnostics.retain(|diagnostic| {
             diagnostic.code.as_ref() != "estimate.functional.free_variables_averaged"
         });
-        Ok(result)
+        Ok(ClassCounterfactualAnswer { result, exact_posterior_mean })
     }
 
     fn fit_counterfactual_completions(
@@ -1360,6 +1388,8 @@ struct LatentSamplingInput<'a> {
     values: &'a [f64],
     columns: &'a [Vec<f64>],
     required: &'a AssumptionSet,
+    /// Per outcome: the posterior mean is exact, the pooled value on the empirical law.
+    exact: &'a [bool],
     pooled: f64,
     publishes_own_uncertainty: bool,
     mixture: &'a mut Option<crate::result::StructuralResponseMixture>,
@@ -1373,6 +1403,8 @@ struct LatentSamplingOutput {
     n_draws: Option<u32>,
     means: Vec<f64>,
     standard_errors: Vec<Option<f64>>,
+    /// Every outcome's published point is its exact posterior mean (ADR 0037).
+    exact_posterior_mean: bool,
 }
 
 #[allow(clippy::too_many_lines, reason = "the three sampling routes share one uncertainty result")]
@@ -1388,11 +1420,16 @@ fn latent_sampling_uncertainty(
         values,
         columns,
         required,
+        exact,
         pooled,
         publishes_own_uncertainty,
         mixture,
     } = input;
     let width = shape.outcomes.len();
+    // The published point of every outcome is its exact posterior mean (ADR 0037) when the
+    // route publishes its own uncertainty and every outcome's functional is neutral.
+    let exact_posterior_mean =
+        publishes_own_uncertainty && !exact.is_empty() && exact.iter().all(|&exact| exact);
     // Sampling uncertainty of the identified functional.
     let mut estimate =
         EffectEstimate::new(pooled, f64::NAN, required.clone(), OverlapPolicy::ExplicitOverride);
@@ -1490,19 +1527,23 @@ fn latent_sampling_uncertainty(
                 let index = draws.effect_column().ok_or_else(|| CausalError::Compile {
                     message: "counterfactual posterior missing effect column".into(),
                 })?;
+                // A neutral outcome's posterior mean is its pooled value on the empirical
+                // law (ADR 0037), already in `means`; another's is the mean of its draws.
+                for (outcome, (mean, standard_error)) in
+                    means.iter_mut().zip(standard_errors.iter_mut()).enumerate()
+                {
+                    if !exact[outcome] {
+                        *mean = draws.summaries.mean[outcome];
+                    }
+                    *standard_error = Some(draws.summaries.sd[outcome]);
+                }
                 estimate = EffectEstimate::new(
-                    draws.summaries.mean[index],
+                    means[index],
                     draws.summaries.sd[index],
                     draws.assumptions.clone(),
                     OverlapPolicy::ExplicitOverride,
                 );
                 estimate.uncertainty.analytic.se = draws.summaries.sd[index];
-                for (outcome, (mean, standard_error)) in
-                    means.iter_mut().zip(standard_errors.iter_mut()).enumerate()
-                {
-                    *mean = draws.summaries.mean[outcome];
-                    *standard_error = Some(draws.summaries.sd[outcome]);
-                }
                 posterior = Some(draws);
             } else {
                 diagnostics.extend(super::envelope_se_omission_diagnostic(cases.len(), f64::NAN));
@@ -1519,16 +1560,34 @@ fn latent_sampling_uncertainty(
                     }
                 }
             }
-            diagnostics.push(Diagnostic::new(
-                "estimate.counterfactual.bayesian_bootstrap",
-                DiagnosticKind::Scientific,
-                DiagnosticSeverity::Info,
-                "Dirichlet(1,...,1) Bayesian bootstrap over the empirical row law: each draw \
-                     reweights the table's rows and evaluates the identified ID* functional on \
-                     the weighted cell law without re-identifying. The posterior is \
-                     conditional on the supplied structure and carries sampling uncertainty \
-                     only; it does not address misspecification of the graph.",
-            ));
+            diagnostics.push(
+                Diagnostic::new(
+                    "estimate.counterfactual.bayesian_bootstrap",
+                    DiagnosticKind::Scientific,
+                    DiagnosticSeverity::Info,
+                    format!(
+                        "Dirichlet(1,...,1) Bayesian bootstrap over the empirical row law: each \
+                         draw reweights the table's rows and evaluates the identified ID* \
+                         functional on the weighted cell law without re-identifying. The \
+                         posterior is conditional on the supplied structure and carries \
+                         sampling uncertainty only; it does not address misspecification of \
+                         the graph. {}",
+                        if exact_posterior_mean {
+                            "The published posterior mean is exact: the draws are \
+                             Dirichlet(counts) on the cells and the identified functional is \
+                             multilinear in independent conditionals of the joint, so its \
+                             posterior mean is its value on the empirical law; the draws give \
+                             the posterior's spread and interval."
+                        } else {
+                            "The published posterior mean is the mean of the draws."
+                        }
+                    ),
+                )
+                .with_fields([(
+                    "posterior_mean",
+                    if exact_posterior_mean { "exact" } else { "draws" }.to_owned(),
+                )]),
+            );
         }
     }
     Ok(LatentSamplingOutput {
@@ -1539,6 +1598,7 @@ fn latent_sampling_uncertainty(
         n_draws,
         means,
         standard_errors,
+        exact_posterior_mean,
     })
 }
 
@@ -1632,5 +1692,121 @@ mod resample_admission_tests {
         assert_eq!(pool.available().bytes(), 256);
         assert!(admit_counterfactual_resamples(&ctx, 10, 3, 4).is_err());
         assert_eq!(pool.available().bytes(), 256);
+    }
+}
+
+#[cfg(test)]
+mod cell_weight_tests {
+    use super::resampling::CellWeights;
+    use super::*;
+
+    /// Two-sample Kolmogorov-Smirnov distance.
+    #[allow(clippy::cast_precision_loss, reason = "sample sizes far below 2^53")]
+    fn ks(mut a: Vec<f64>, mut b: Vec<f64>) -> f64 {
+        a.sort_by(f64::total_cmp);
+        b.sort_by(f64::total_cmp);
+        let (mut i, mut j, mut distance) = (0, 0, 0.0_f64);
+        while i < a.len() && j < b.len() {
+            if a[i] <= b[j] {
+                i += 1;
+            } else {
+                j += 1;
+            }
+            distance = distance.max((i as f64 / a.len() as f64 - j as f64 / b.len() as f64).abs());
+        }
+        distance
+    }
+
+    /// A draw of one gamma per occupied cell and the Dirichlet(1, ..., 1) row weights summed by
+    /// cell are one law: Dirichlet(counts) on the cells. Both samplers match the exact Dirichlet
+    /// means and variances of every cell, leave empty cells empty, and agree in distribution on
+    /// every cell's mass and on a nonlinear functional of the masses.
+    #[test]
+    #[allow(clippy::cast_precision_loss, reason = "counts and draw counts far below 2^53")]
+    fn cell_gamma_draws_are_the_summed_row_weights_in_distribution() {
+        const DRAWS: usize = 20_000;
+        let counts = [5_u64, 0, 1, 12, 3, 0, 7, 2];
+        let rows: u64 = counts.iter().sum();
+        let cells: Vec<usize> = counts
+            .iter()
+            .enumerate()
+            .flat_map(|(cell, &count)| std::iter::repeat_n(cell, usize::try_from(count).unwrap()))
+            .collect();
+        let table = Table { names: Vec::new(), levels: Vec::new(), cells, cell_count: 8 };
+        let ctx = ExecutionContext::for_tests(41);
+        let weights = CellWeights::Cells { counts: counts.to_vec() };
+        let normalized = |mass: Vec<f64>| {
+            let total: f64 = mass.iter().sum();
+            mass.into_iter().map(|m| m / total).collect::<Vec<f64>>()
+        };
+        let mut gamma_rng = ctx.rng.stream_for(antecedent_core::StreamDomain::Test, 1);
+        let mut row_rng = ctx.rng.stream_for(antecedent_core::StreamDomain::Test, 2);
+        let mut by_cells = Vec::with_capacity(DRAWS);
+        let mut by_rows = Vec::with_capacity(DRAWS);
+        for _ in 0..DRAWS {
+            by_cells.push(normalized(weights.draw(&table, &mut gamma_rng)));
+            let row_weights = antecedent_kernels::bayesian_bootstrap_weights(
+                &mut row_rng,
+                table.cells.len(),
+                false,
+            );
+            by_rows.push(normalized(table.row_mass(&row_weights)));
+        }
+        let n = rows as f64;
+        // KS critical distance of two samples of DRAWS at level 0.001.
+        let critical = 1.95 * (2.0 / DRAWS as f64).sqrt();
+        for (cell, &count) in counts.iter().enumerate() {
+            let k = count as f64;
+            let mean = k / n;
+            let variance = k * (n - k) / (n * n * (n + 1.0));
+            for sample in [&by_cells, &by_rows] {
+                let column: Vec<f64> = sample.iter().map(|draw| draw[cell]).collect();
+                if count == 0 {
+                    assert!(column.iter().all(|&m| m == 0.0), "cell {cell} must stay empty");
+                    continue;
+                }
+                let observed = column.iter().sum::<f64>() / DRAWS as f64;
+                let spread = column.iter().map(|m| (m - observed).powi(2)).sum::<f64>()
+                    / (DRAWS as f64 - 1.0);
+                assert!(
+                    (observed - mean).abs() < 6.0 * (variance / DRAWS as f64).sqrt(),
+                    "cell {cell}: mean {observed} against {mean}"
+                );
+                assert!(
+                    (spread / variance - 1.0).abs() < 0.08,
+                    "cell {cell}: variance {spread} against {variance}"
+                );
+            }
+            let column = |sample: &[Vec<f64>]| sample.iter().map(|draw| draw[cell]).collect();
+            if count > 0 {
+                let distance = ks(column(&by_cells), column(&by_rows));
+                assert!(distance < critical, "cell {cell}: KS {distance} >= {critical}");
+            }
+        }
+        let functional = |draw: &Vec<f64>| draw[0] * draw[3] / (draw[0] + draw[6]) - draw[7];
+        let distance =
+            ks(by_cells.iter().map(functional).collect(), by_rows.iter().map(functional).collect());
+        assert!(distance < critical, "functional: KS {distance} >= {critical}");
+    }
+
+    /// Exchangeable rows draw cell masses; blocked rows keep their row weights.
+    #[test]
+    fn the_cell_weighting_follows_the_row_resampling() {
+        let table =
+            Table { names: Vec::new(), levels: Vec::new(), cells: vec![0, 1, 1, 3], cell_count: 4 };
+        let ctx = ExecutionContext::for_tests(3);
+        assert_eq!(
+            CellWeights::of(antecedent_estimate::RowResampling::Rows, &table, &ctx).unwrap(),
+            CellWeights::Cells { counts: vec![1, 2, 0, 1] }
+        );
+        for blocked in [
+            antecedent_estimate::RowResampling::SeriesBlocks,
+            antecedent_estimate::RowResampling::WindowBlocks { span: 2 },
+        ] {
+            assert!(matches!(
+                CellWeights::of(blocked, &table, &ctx).unwrap(),
+                CellWeights::Blocks { .. }
+            ));
+        }
     }
 }

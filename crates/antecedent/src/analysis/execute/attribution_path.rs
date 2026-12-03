@@ -83,6 +83,13 @@ impl CounterfactualProcedure {
         }
     }
 
+    /// Whether the procedure's posterior reads a prior. The Dirichlet row-weight posterior
+    /// reweights the empirical rows and fits nothing under a coefficient prior, so it reads
+    /// none: a refit under another prior scale draws the same posterior.
+    pub(crate) const fn reads_prior(&self) -> bool {
+        !matches!(self, Self::DirichletRowWeights { .. })
+    }
+
     fn matches_inference(&self, inference: &InferenceMode) -> bool {
         match (self, inference) {
             (Self::Point | Self::RowBootstrap { .. }, InferenceMode::Frequentist) => true,
