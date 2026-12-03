@@ -21,7 +21,7 @@ use antecedent_core::{
     RoleHint, SmallRoleSet, Value, ValueType, VariableId,
 };
 use antecedent_data::{
-    Float64Column, OwnedColumn, OwnedColumnarStorage, TabularData, ValidityBitmap,
+    Float64Column, OwnedColumn, OwnedColumnarStorage, TableView, TabularData, ValidityBitmap,
 };
 use antecedent_estimate::{
     FunctionalCellLaw, FunctionalDistribution, FunctionalDistributionWorkspace, FunctionalEffect,

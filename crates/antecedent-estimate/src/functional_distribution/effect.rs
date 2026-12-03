@@ -88,6 +88,27 @@ impl PreparedFunctionalEffect {
         variables
     }
 
+    /// The other variables of every factor of the functional that has `variable` in its head,
+    /// ascending: the factors' conditioning variables and the rest of a joint head (a law of
+    /// `variable` together with them is read through them). `None` when no factor of the
+    /// functional has `variable` in its head.
+    #[must_use]
+    pub fn conditioning_of(&self, variable: VariableId) -> Option<Vec<VariableId>> {
+        let mut found = false;
+        let mut read: Vec<VariableId> = Vec::new();
+        for (head, condition) in &self.bootstrap_factors {
+            if head.contains(&variable) {
+                found = true;
+                read.extend(
+                    condition.iter().chain(head.iter()).copied().filter(|&v| v != variable),
+                );
+            }
+        }
+        read.sort_unstable();
+        read.dedup();
+        found.then_some(read)
+    }
+
     /// Export every empirical law needed to independently evaluate this
     /// checked scalar functional, including its free-variable weighting law.
     pub fn factor_snapshot(&self) -> Result<EmpiricalDistributionFactorSnapshot, EstimationError> {

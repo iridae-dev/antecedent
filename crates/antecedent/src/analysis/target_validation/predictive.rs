@@ -166,9 +166,24 @@ impl PreparedRefit<'_> {
                     "resolve missing values first",
                 ));
             }
+            // The reference law of the outcome conditions on what the program's own outcome
+            // fit reads (the estimator's cells), so the target recomputed on a draw of the law
+            // is the target of the fit; where no fit is recorded, on the reference covariates.
+            let fit_columns: Option<Vec<&[f64]>> =
+                self.outcome_fit_reads(data, ctx).and_then(|reads| {
+                    reads.iter().map(|id| Self::column_of(storage, *id).ok()).collect()
+                });
+            let conditioning: Vec<&[f64]> = fit_columns.unwrap_or_else(|| columns.clone());
+            if conditioning.iter().any(|column| column.iter().any(|v| !v.is_finite())) {
+                return Err(unsupported(
+                    "the discrete reference outcome law needs complete float columns",
+                    "resolve missing values first",
+                ));
+            }
             let reference = DiscreteReference::new(
                 y,
-                (0..n).map(|row| columns.iter().map(|column| level_key(column[row])).collect()),
+                (0..n)
+                    .map(|row| conditioning.iter().map(|column| level_key(column[row])).collect()),
             );
             return self.discrete_predictive_draws(&reference, ctx, |values| run(values.into()));
         }

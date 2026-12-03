@@ -27,7 +27,7 @@
 
 use std::cell::RefCell;
 
-use antecedent_core::{CausalRng, ExecutionContext, StreamDomain};
+use antecedent_core::{CausalRng, ExecutionContext, StreamDomain, VariableId};
 use antecedent_data::{TableView, TabularData};
 use antecedent_estimate::{
     CellCounts, EstimationError, FunctionalCellLaw, FunctionalDistributionWorkspace,
@@ -247,6 +247,31 @@ impl PreparedRefit<'_> {
             _ => return None,
         };
         Some(laws.evaluate(law, &counts, ctx))
+    }
+
+    /// The variables the program's own functional fits read for the outcome, from one run on
+    /// the unperturbed table with the fits recorded: the union, over the fits, of the other
+    /// variables of every factor of the outcome. `None` where no fit was recorded or none of
+    /// them has a factor of the outcome (the caller falls back to the reference covariates).
+    pub(super) fn outcome_fit_reads(
+        &self,
+        data: &TabularData,
+        ctx: &ExecutionContext,
+    ) -> Option<Vec<VariableId>> {
+        let point = ctx.with_point_only();
+        let (result, captured) = capture(|| self.prepared.estimate(data, &point));
+        result.ok()?;
+        let mut read: Vec<VariableId> = Vec::new();
+        let mut found = false;
+        for fit in &captured.fits {
+            if let Some(variables) = fit.prepared.conditioning_of(self.outcome) {
+                found = true;
+                read.extend(variables);
+            }
+        }
+        read.sort_unstable();
+        read.dedup();
+        found.then_some(read)
     }
 
     /// The cell laws of this program's target, when its refits are cell-count refits.
