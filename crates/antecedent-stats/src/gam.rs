@@ -432,6 +432,124 @@ pub struct AdditiveDesign {
     smooths: Vec<RecordedSmooth>,
     coef_offsets: Vec<usize>,
     total_coefs: usize,
+    /// [`RowSupport`] of the bases, found on first use.
+    support: std::sync::OnceLock<RowSupport>,
+}
+
+/// The nonzero basis entries of every row of each smooth: a cubic B-spline row has at most
+/// four, so a Gram over the rows touches those pairs only.
+#[derive(Clone, Debug)]
+struct RowSupport {
+    /// Per smooth: `starts[row]..starts[row + 1]` indexes the row's entries of `basis`.
+    starts: Vec<Vec<usize>>,
+    /// Per smooth: the local basis index of every nonzero entry, ascending within a row.
+    basis: Vec<Vec<u32>>,
+}
+
+impl RowSupport {
+    fn of(nrows: usize, specs: &[SmoothSpec], bases: &[Arc<[f64]>]) -> Self {
+        let mut starts = Vec::with_capacity(specs.len());
+        let mut indices = Vec::with_capacity(specs.len());
+        for (spec, basis) in specs.iter().zip(bases) {
+            let mut row_starts = Vec::with_capacity(nrows + 1);
+            let mut row_basis = Vec::with_capacity(nrows * CUBIC_ORDER);
+            for row in 0..nrows {
+                row_starts.push(row_basis.len());
+                for b in 0..spec.n_basis {
+                    if basis[b * nrows + row] != 0.0 {
+                        row_basis.push(u32::try_from(b).unwrap_or(u32::MAX));
+                    }
+                }
+            }
+            row_starts.push(row_basis.len());
+            starts.push(row_starts);
+            indices.push(row_basis);
+        }
+        Self { starts, basis: indices }
+    }
+
+    /// The nonzero local basis indices of `row` in smooth `smooth`.
+    fn row(&self, smooth: usize, row: usize) -> &[u32] {
+        &self.basis[smooth][self.starts[smooth][row]..self.starts[smooth][row + 1]]
+    }
+}
+
+/// Whether [`form_xtx`] forms an `nrows × ncols` Gram on its reference loop, which sums every
+/// column pair over the rows in row order. A sparse accumulation in the same order skips only
+/// exact zero products, which leave every such sum unchanged, so it is the reference result.
+const fn reference_gram(nrows: usize, ncols: usize) -> bool {
+    !(nrows >= 256 && ncols >= 16 && nrows.saturating_mul(ncols).saturating_mul(ncols) >= 524_288)
+}
+
+/// Add `value_a * value_b` for every pair `a <= b` of a row's `(column, value)` entries (ascending
+/// columns) to the upper triangle of the row-major `ncols × ncols` Gram.
+fn accumulate_row_pairs(entries: &[(usize, f64)], ncols: usize, gram: &mut [f64]) {
+    for (i, &(a, va)) in entries.iter().enumerate() {
+        for &(b, vb) in &entries[i..] {
+            gram[a * ncols + b] += va * vb;
+        }
+    }
+}
+
+/// `XᵀX` of the reduced design `x` (column-major: the intercept, then each smooth's basis
+/// without its last column), row by row over the nonzero entries.
+fn reduced_design_gram(
+    specs: &[SmoothSpec],
+    support: &RowSupport,
+    x: &[f64],
+    n: usize,
+    gram: &mut [f64],
+) {
+    let p = 1 + specs.iter().map(|s| s.n_basis - 1).sum::<usize>();
+    // Each row touches the intercept and at most four columns per smooth.
+    let mut entries = Vec::with_capacity(1 + CUBIC_ORDER * specs.len());
+    for row in 0..n {
+        entries.clear();
+        entries.push((0, x[row]));
+        let mut off = 1;
+        for (j, spec) in specs.iter().enumerate() {
+            for &b in support.row(j, row) {
+                let b = b as usize;
+                if b < spec.n_basis - 1 {
+                    entries.push((off + b, x[(off + b) * n + row]));
+                }
+            }
+            off += spec.n_basis - 1;
+        }
+        accumulate_row_pairs(&entries, p, gram);
+    }
+    mirror_upper(p, gram);
+}
+
+/// `B'B` of smooth `smooth`'s (weighted, column-major) basis, row by row over its nonzeros.
+fn smooth_gram(
+    support: &RowSupport,
+    smooth: usize,
+    basis: &[f64],
+    n: usize,
+    n_basis: usize,
+) -> Vec<f64> {
+    let mut xtx = vec![0.0; n_basis * n_basis];
+    let mut entries = Vec::with_capacity(CUBIC_ORDER);
+    for row in 0..n {
+        entries.clear();
+        entries.extend(support.row(smooth, row).iter().map(|&b| {
+            let b = b as usize;
+            (b, basis[b * n + row])
+        }));
+        accumulate_row_pairs(&entries, n_basis, &mut xtx);
+    }
+    mirror_upper(n_basis, &mut xtx);
+    xtx
+}
+
+/// Copy the upper triangle of a row-major square matrix onto its lower triangle.
+fn mirror_upper(ncols: usize, gram: &mut [f64]) {
+    for a in 0..ncols {
+        for b in a + 1..ncols {
+            gram[b * ncols + a] = gram[a * ncols + b];
+        }
+    }
 }
 
 impl AdditiveDesign {
@@ -491,7 +609,15 @@ impl AdditiveDesign {
             bases.push(Arc::from(basis));
             col_cursor = end;
         }
-        Ok(Self { nrows, specs: resolved, bases, smooths, coef_offsets, total_coefs })
+        Ok(Self {
+            nrows,
+            specs: resolved,
+            bases,
+            smooths,
+            coef_offsets,
+            total_coefs,
+            support: std::sync::OnceLock::new(),
+        })
     }
 
     /// Rows the design was expanded over.
@@ -556,7 +682,13 @@ pub fn fit_gam_fixed_weighted_design(
         penalties.push(roughness_penalty(spec.penalty, spec.knots.as_deref(), spec.n_basis)?);
     }
     let mut gram = vec![0.0; p * p];
-    form_xtx(&x, n, p, &mut gram);
+    let support = reference_gram(n, p)
+        .then(|| design.support.get_or_init(|| RowSupport::of(n, specs, &design.bases)));
+    if let Some(support) = support {
+        reduced_design_gram(specs, support, &x, n, &mut gram);
+    } else {
+        form_xtx(&x, n, p, &mut gram);
+    }
     let mut off = 1;
     for (spec, penalty) in specs.iter().zip(&penalties) {
         for i in 0..spec.n_basis - 1 {
@@ -624,8 +756,16 @@ pub fn fit_gam_fixed_weighted_design(
             .chunks_exact(n)
             .flat_map(|col| col.iter().zip(&roots).map(|(v, root)| v * root))
             .collect();
-        let smoother =
-            PenalizedSmoother::with_penalty(&weighted, n, spec.n_basis, penalties[j].clone());
+        let smoother = match support.filter(|_| reference_gram(n, spec.n_basis)) {
+            Some(support) => PenalizedSmoother::with_gram(
+                smooth_gram(support, j, &weighted, n, spec.n_basis),
+                spec.n_basis,
+                penalties[j].clone(),
+            ),
+            None => {
+                PenalizedSmoother::with_penalty(&weighted, n, spec.n_basis, penalties[j].clone())
+            }
+        };
         let Ok(factor) = smoother.factor(spec.lambda) else { return Ok(None) };
         edf_approx += smoother.edf(&factor) - 1.0;
         off += spec.n_basis - 1;
@@ -1171,6 +1311,11 @@ impl PenalizedSmoother {
     fn with_penalty(basis: &[f64], nrows: usize, n_basis: usize, penalty: Vec<f64>) -> Self {
         let mut xtx = vec![0.0; n_basis * n_basis];
         form_xtx(basis, nrows, n_basis, &mut xtx);
+        Self::with_gram(xtx, n_basis, penalty)
+    }
+
+    /// A smoother over an already formed `B'B`.
+    fn with_gram(xtx: Vec<f64>, n_basis: usize, penalty: Vec<f64>) -> Self {
         Self { n_basis, xtx, penalty, spectrum: std::cell::OnceCell::new() }
     }
 
@@ -2585,6 +2730,47 @@ mod tests {
             let want =
                 centered_smooth_gcv(&smoother, &factor, &scaled_basis, n, &scaled_y, &sqrt_w);
             assert!((got - want).abs() <= 1e-6 * want.abs(), "λ={lambda}: {got} vs {want}");
+        }
+    }
+
+    #[test]
+    fn sparse_row_grams_are_the_reference_grams_bit_for_bit() {
+        let n = 300;
+        let mut state = 5_u64;
+        let mut random = || {
+            state = state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+            (state >> 11) as f64 / (1_u64 << 53) as f64
+        };
+        let x: Vec<_> = (0..n * 3).map(|_| 4.0 * random() - 2.0).collect();
+        let specs: Vec<_> =
+            [6, 9, 12].iter().enumerate().map(|(j, &k)| SmoothSpec::new(j, k, 0.5)).collect();
+        let design = AdditiveDesign::expand(&x, n, 3, &specs).unwrap();
+        let support = RowSupport::of(n, &design.specs, &design.bases);
+        let p = 1 + design.specs.iter().map(|s| s.n_basis - 1).sum::<usize>();
+        // Zero weights leave whole rows of zeros, as a bootstrap draw can.
+        let roots: Vec<f64> =
+            (0..n).map(|i| if i % 7 == 0 { 0.0 } else { (0.1 + 2.0 * random()).sqrt() }).collect();
+        let mut reduced = roots.clone();
+        for (spec, basis) in design.specs.iter().zip(&design.bases) {
+            for column in basis.chunks_exact(n).take(spec.n_basis - 1) {
+                reduced.extend(column.iter().zip(&roots).map(|(v, root)| v * root));
+            }
+        }
+        assert!(reference_gram(n, p));
+        let mut dense = vec![0.0; p * p];
+        form_xtx(&reduced, n, p, &mut dense);
+        let mut sparse = vec![0.0; p * p];
+        reduced_design_gram(&design.specs, &support, &reduced, n, &mut sparse);
+        let bits = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+        assert_eq!(bits(&dense), bits(&sparse));
+        for (j, (spec, basis)) in design.specs.iter().zip(&design.bases).enumerate() {
+            let weighted: Vec<f64> = basis
+                .chunks_exact(n)
+                .flat_map(|col| col.iter().zip(&roots).map(|(v, root)| v * root))
+                .collect();
+            let mut dense = vec![0.0; spec.n_basis * spec.n_basis];
+            form_xtx(&weighted, n, spec.n_basis, &mut dense);
+            assert_eq!(bits(&dense), bits(&smooth_gram(&support, j, &weighted, n, spec.n_basis)));
         }
     }
 
