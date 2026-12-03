@@ -19,7 +19,9 @@ use super::{
     HashMap, PreparedFunctionalEffect, VariableId, dense_provider_from_columns,
     provider_from_columns,
 };
-use antecedent_kernels::{sample_binomial, sample_hypergeometric, sample_multinomial};
+use antecedent_kernels::{
+    sample_binomial, sample_gamma, sample_hypergeometric, sample_multinomial,
+};
 
 /// The distinct joint cells of a complete discrete table with their row counts.
 #[derive(Clone, Debug)]
@@ -148,6 +150,28 @@ impl CellTable {
             left -= row.iter().sum::<u64>();
         }
         Some(out)
+    }
+
+    /// One Bayesian-bootstrap draw of the source rows as cell masses. The Dirichlet(1, ..., 1)
+    /// weights of the rows, summed by cell, are independent `Gamma(c, 1)` masses, one per cell
+    /// of `c` rows (Dirichlet aggregation); normalized they are `Dirichlet(counts)`, the law the
+    /// row weights put on the cells. An empty cell keeps no mass.
+    #[allow(clippy::cast_precision_loss, reason = "cell counts are far below 2^53")]
+    fn bayesian_mass(&self, rng: &mut CausalRng, out: &mut Vec<f64>) {
+        out.clear();
+        out.extend(
+            self.counts
+                .iter()
+                .map(|&count| if count == 0 { 0.0 } else { sample_gamma(count as f64, 1.0, rng) }),
+        );
+    }
+
+    /// The positive-mass cells as a sample with their masses as weights.
+    fn massed(&self, mass: &[f64]) -> (EncodedColumns, Vec<f64>) {
+        let present: Vec<usize> =
+            mass.iter().enumerate().filter(|(_, m)| **m > 0.0).map(|(i, _)| i).collect();
+        let weights = present.iter().map(|&i| mass[i]).collect();
+        (self.cells.gather(&present), weights)
     }
 
     /// The positive-count cells as a sample with their counts as weights.
@@ -288,6 +312,45 @@ impl<'a> FunctionalCellLaw<'a> {
     /// A factor the table cannot build.
     pub fn evaluate(&self, counts: &CellCounts) -> Result<Vec<Option<f64>>, EstimationError> {
         self.evaluate_counts(&counts.0)
+    }
+
+    /// One Bayesian-bootstrap draw of the source rows as the masses of the cells into `out`:
+    /// see [`CellTable::bayesian_mass`].
+    pub(super) fn draw_bayesian(&self, rng: &mut CausalRng, out: &mut Vec<f64>) {
+        self.table.bayesian_mass(rng, out);
+    }
+
+    /// Every functional evaluated on the table whose cells carry `mass`, each with its own
+    /// evaluation outcome.
+    ///
+    /// # Errors
+    ///
+    /// A factor the table cannot build.
+    pub(super) fn evaluate_mass(
+        &self,
+        mass: &[f64],
+    ) -> Result<Vec<Result<f64, antecedent_expr::EvalError>>, EstimationError> {
+        let (columns, weights) = self.table.massed(mass);
+        let rows = columns.n();
+        let values = |provider: &dyn antecedent_expr::DistributionProvider| {
+            self.prepared.iter().map(|p| p.evaluate_on(provider)).collect()
+        };
+        match dense_provider_from_columns(
+            &columns,
+            rows,
+            &self.factors,
+            &self.signatures,
+            Some(&weights),
+        )? {
+            Some(provider) => Ok(values(&provider)),
+            None => Ok(values(&provider_from_columns(
+                &columns,
+                rows,
+                &self.factors,
+                &self.signatures,
+                Some(&weights),
+            )?)),
+        }
     }
 
     pub(super) fn evaluate_counts(
@@ -511,6 +574,90 @@ mod tests {
                 .collect()
         };
         assert_same_law(&pair(&by_cell), &pair(&by_row), "two cells together");
+    }
+
+    /// Two-sample Kolmogorov-Smirnov distance.
+    fn ks(mut a: Vec<f64>, mut b: Vec<f64>) -> f64 {
+        a.sort_by(f64::total_cmp);
+        b.sort_by(f64::total_cmp);
+        let (mut i, mut j, mut distance) = (0, 0, 0.0_f64);
+        while i < a.len() && j < b.len() {
+            let x = a[i].min(b[j]);
+            while i < a.len() && a[i] <= x {
+                i += 1;
+            }
+            while j < b.len() && b[j] <= x {
+                j += 1;
+            }
+            distance = distance.max((i as f64 / a.len() as f64 - j as f64 / b.len() as f64).abs());
+        }
+        distance
+    }
+
+    /// One gamma per cell and the Dirichlet(1, ..., 1) row weights summed by cell are one law,
+    /// Dirichlet(counts) on the cells: both match every cell's exact Dirichlet mean and
+    /// variance, and they agree in distribution on every cell's share and on a nonlinear
+    /// functional of the shares.
+    #[test]
+    #[allow(clippy::cast_precision_loss, reason = "counts and draw counts far below 2^53")]
+    fn cell_gamma_masses_are_the_summed_row_weights_in_distribution() {
+        const DRAWS: usize = 20_000;
+        let rows = table_rows();
+        let table = CellTable::collapse(&columns(&rows), None).unwrap();
+        assert!(table.counts.len() >= 4, "{} cells", table.counts.len());
+        let (mut cell_rng, mut row_rng) =
+            (CausalRng::from_seed(5_003), CausalRng::from_seed(70_001));
+        let share = |mass: &[f64]| {
+            let total: f64 = mass.iter().sum();
+            mass.iter().map(|m| m / total).collect::<Vec<f64>>()
+        };
+        let mut mass = Vec::new();
+        let by_cells: Vec<Vec<f64>> = (0..DRAWS)
+            .map(|_| {
+                table.bayesian_mass(&mut cell_rng, &mut mass);
+                share(&mass)
+            })
+            .collect();
+        let by_rows: Vec<Vec<f64>> = (0..DRAWS)
+            .map(|_| {
+                let weights =
+                    antecedent_kernels::bayesian_bootstrap_weights(&mut row_rng, rows.len(), false);
+                let mut summed = vec![0.0; table.counts.len()];
+                for (&cell, weight) in table.row_cells.iter().zip(weights) {
+                    summed[cell] += weight;
+                }
+                share(&summed)
+            })
+            .collect();
+        let n = rows.len() as f64;
+        // KS critical distance of two samples of DRAWS at level 0.001.
+        let critical = 1.95 * (2.0 / DRAWS as f64).sqrt();
+        let column =
+            |sample: &[Vec<f64>], cell: usize| sample.iter().map(|d| d[cell]).collect::<Vec<f64>>();
+        for (cell, &count) in table.counts.iter().enumerate() {
+            let k = count as f64;
+            let (mean, variance) = (k / n, k * (n - k) / (n * n * (n + 1.0)));
+            for (what, sample) in [("cells", &by_cells), ("rows", &by_rows)] {
+                let values = column(sample, cell);
+                let observed = values.iter().sum::<f64>() / DRAWS as f64;
+                let spread = values.iter().map(|m| (m - observed).powi(2)).sum::<f64>()
+                    / (DRAWS as f64 - 1.0);
+                assert!(
+                    (observed - mean).abs() < 6.0 * (variance / DRAWS as f64).sqrt(),
+                    "{what} cell {cell}: mean {observed} against {mean}"
+                );
+                assert!(
+                    (spread / variance - 1.0).abs() < 0.08,
+                    "{what} cell {cell}: variance {spread} against {variance}"
+                );
+            }
+            let distance = ks(column(&by_cells, cell), column(&by_rows, cell));
+            assert!(distance < critical, "cell {cell}: KS {distance} >= {critical}");
+        }
+        let functional = |d: &Vec<f64>| d[0] * d[1] / (d[0] + d[2]) - d[3];
+        let distance =
+            ks(by_cells.iter().map(functional).collect(), by_rows.iter().map(functional).collect());
+        assert!(distance < critical, "functional: KS {distance} >= {critical}");
     }
 
     #[test]
