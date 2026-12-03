@@ -40,7 +40,10 @@ use antecedent_core::{
     StreamDomain,
 };
 use antecedent_data::NetworkData;
-use antecedent_estimate::{InterferenceEstimate, estimate_interference};
+use antecedent_estimate::{
+    InterferenceEstimate, estimate_interference_with_probabilities,
+    interference_exposure_probabilities,
+};
 use antecedent_kernels::erfc;
 use antecedent_validate::RefutationReport;
 
@@ -571,6 +574,25 @@ fn randomization_unbiasedness(
     .map_err(|error| super::checked_interference::interference_estimation_error(error.into()))?;
     let _admitted = super::gcm_bootstrap::admit_replicates(ctx, redraws, 1, units)?;
     let redraw = AssignmentRedraw::new(design, units);
+    // The exposure probabilities depend on the design and the network, not on a drawn
+    // assignment: computed once and shared by every redraw (one Monte Carlo seed for all).
+    // Probabilities the design cannot give fail every redraw, as they did when each redraw
+    // computed its own.
+    let seed =
+        ctx.rng.stream_for(StreamDomain::Resample, 0x1F7E_5EED_u64.wrapping_sub(1)).next_u64();
+    let design_probabilities = match antecedent_core::numerical_admission::with_context(ctx, || {
+        interference_exposure_probabilities(input.query, input.network, seed)
+    }) {
+        Ok(probabilities) => Some(probabilities),
+        Err(
+            error @ antecedent_estimate::EstimationError::Stats(
+                antecedent_stats::StatsError::Cancelled
+                | antecedent_stats::StatsError::ResourceLimit { .. }
+                | antecedent_stats::StatsError::WorkLimit { .. },
+            ),
+        ) => return Err(super::checked_interference::interference_estimation_error(error)),
+        Err(_) => None,
+    };
     let mut contrasts = Vec::with_capacity(redraws as usize);
     let mut failed = 0_u32;
     for draw in 0..redraws {
@@ -588,13 +610,17 @@ fn randomization_unbiasedness(
             ),
             _ => redraw.draw(&mut rng),
         };
-        let Some(assignment) = assignment else {
+        let (Some(assignment), Some(probabilities)) = (assignment, &design_probabilities) else {
             failed += 1;
             continue;
         };
-        let seed = rng.next_u64();
         match antecedent_core::numerical_admission::with_context(ctx, || {
-            estimate_interference(input.query, input.network, &assignment, seed)
+            estimate_interference_with_probabilities(
+                input.query,
+                input.network,
+                &assignment,
+                probabilities,
+            )
         }) {
             Ok(estimate) if estimate.contrast.horvitz_thompson.is_finite() => {
                 contrasts.push(estimate.contrast.horvitz_thompson);

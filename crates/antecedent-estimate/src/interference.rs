@@ -9,8 +9,8 @@ use antecedent_core::{
 use antecedent_data::{NetworkData, TableView};
 use antecedent_prob::{LaplaceWorkspace, sample_gaussian_mvn};
 use antecedent_stats::{
-    ExposureProbabilityMethod, RandomizationContrast, exposure_probabilities, exposures,
-    randomization_contrast, randomization_mean,
+    ExposureProbabilities, ExposureProbabilityMethod, RandomizationContrast,
+    exposure_probabilities, exposures, randomization_contrast, randomization_mean,
 };
 use std::collections::BTreeMap;
 
@@ -208,6 +208,26 @@ pub fn estimate_interference_bayesian(
     Ok(BayesianInterferenceEstimate { contrast_draws, mean })
 }
 
+/// The exposure probabilities of a query's two contrast levels on a network.
+///
+/// They depend on the assignment design, the network and the exposure mapping, never on a
+/// realized assignment, so one computation serves every assignment drawn from the design
+/// (see [`estimate_interference_with_probabilities`]).
+#[derive(Clone, Debug, PartialEq)]
+pub struct InterferenceExposureProbabilities {
+    from: ExposureProbabilities,
+    to: ExposureProbabilities,
+}
+
+/// Where the estimator takes its exposure probabilities from.
+#[derive(Clone, Copy)]
+enum ProbabilitySource<'a> {
+    /// Computed for this call; Monte Carlo draws seeded by `seed` and `seed + 1`.
+    Seeded(u64),
+    /// Computed once for the design.
+    Given(&'a InterferenceExposureProbabilities),
+}
+
 /// Estimate a randomized exposure contrast on a fixed network.
 ///
 /// The caller supplies the realized binary assignment in unit-row order. Built-in exposure
@@ -218,10 +238,99 @@ pub fn estimate_interference(
     assignment: &[bool],
     seed: u64,
 ) -> Result<InterferenceEstimate, EstimationError> {
+    estimate_interference_from(query, data, assignment, ProbabilitySource::Seeded(seed))
+}
+
+/// Compute the exposure probabilities of both contrast levels of `query` once: the
+/// probabilities [`estimate_interference`] computes on every call with the same `seed`.
+pub fn interference_exposure_probabilities(
+    query: &InterferenceQuery,
+    data: &NetworkData,
+    seed: u64,
+) -> Result<InterferenceExposureProbabilities, EstimationError> {
     if !antecedent_core::numerical_admission::has_context() {
         let ctx = ExecutionContext::production_default(seed)
             .with_memory_limit(Some(2 * 1024 * 1024 * 1024));
-        return estimate_interference_with_context(query, data, assignment, seed, &ctx);
+        return antecedent_core::numerical_admission::with_context(&ctx, || {
+            interference_exposure_probabilities(query, data, seed)
+        });
+    }
+    query.validate()?;
+    let units = data.units().row_count();
+    antecedent_stats::interference::admit_exposure_probability_work_for_shape(
+        &query.assignment,
+        units,
+        u64::try_from(data.edges().len()).unwrap_or(u64::MAX),
+        query.probability_draws,
+        2,
+        antecedent_core::numerical_admission::exposure_probability_work_limit(),
+    )?;
+    let InterferenceFunctional::ExposureContrast { from, to, .. } = query.functional;
+    let incoming = incoming_edges(data, units)?;
+    let from = exposure_probabilities(
+        &query.assignment,
+        &incoming,
+        &query.exposure,
+        from,
+        query.probability_draws,
+        seed,
+    )?;
+    let to = exposure_probabilities(
+        &query.assignment,
+        &incoming,
+        &query.exposure,
+        to,
+        query.probability_draws,
+        seed.wrapping_add(1),
+    )?;
+    Ok(InterferenceExposureProbabilities { from, to })
+}
+
+/// [`estimate_interference`] with exposure probabilities computed once for the design by
+/// [`interference_exposure_probabilities`]: the estimate on a redrawn assignment costs the
+/// observed exposures and two weighted means, not two probability computations.
+pub fn estimate_interference_with_probabilities(
+    query: &InterferenceQuery,
+    data: &NetworkData,
+    assignment: &[bool],
+    probabilities: &InterferenceExposureProbabilities,
+) -> Result<InterferenceEstimate, EstimationError> {
+    estimate_interference_from(query, data, assignment, ProbabilitySource::Given(probabilities))
+}
+
+/// Every unit's incoming `(source row, weight)` edges.
+fn incoming_edges(
+    data: &NetworkData,
+    units: usize,
+) -> Result<Vec<Vec<(usize, f64)>>, EstimationError> {
+    Ok((0..units)
+        .map(|unit| {
+            data.incoming(unit).map(|edges| {
+                edges
+                    .iter()
+                    .map(|edge| (usize::try_from(edge.from.get()).expect("row id"), edge.weight))
+                    .collect::<Vec<_>>()
+            })
+        })
+        .collect::<Result<Vec<_>, _>>()?)
+}
+
+fn estimate_interference_from(
+    query: &InterferenceQuery,
+    data: &NetworkData,
+    assignment: &[bool],
+    source: ProbabilitySource<'_>,
+) -> Result<InterferenceEstimate, EstimationError> {
+    if !antecedent_core::numerical_admission::has_context() {
+        let seed = match source {
+            ProbabilitySource::Seeded(seed) => seed,
+            ProbabilitySource::Given(_) => 0,
+        };
+        let ctx = ExecutionContext::production_default(seed)
+            .with_memory_limit(Some(2 * 1024 * 1024 * 1024));
+        return antecedent_core::numerical_admission::with_context(&ctx, || {
+            estimate_interference_from(query, data, assignment, source)
+        });
     }
     if antecedent_core::numerical_admission::is_cancelled() {
         return Err(antecedent_stats::StatsError::Cancelled.into());
@@ -265,7 +374,7 @@ pub fn estimate_interference(
         }
     };
     antecedent_core::numerical_admission::with_reservation(lease, || {
-        estimate_interference_admitted(query, data, assignment, seed)
+        estimate_interference_admitted(query, data, assignment, source)
     })
 }
 
@@ -287,7 +396,7 @@ fn estimate_interference_admitted(
     query: &InterferenceQuery,
     data: &NetworkData,
     assignment: &[bool],
-    seed: u64,
+    source: ProbabilitySource<'_>,
 ) -> Result<InterferenceEstimate, EstimationError> {
     query.validate()?;
     antecedent_stats::interference::admit_exposure_probability_work_for_shape(
@@ -334,33 +443,42 @@ fn estimate_interference_admitted(
     }
     let InterferenceFunctional::ExposureContrast { outcome, from, to } = query.functional;
     let outcomes = data.units().float64_values(outcome)?;
-    let incoming = (0..assignment.len())
-        .map(|unit| {
-            data.incoming(unit).map(|edges| {
-                edges
-                    .iter()
-                    .map(|edge| (usize::try_from(edge.from.get()).expect("row id"), edge.weight))
-                    .collect::<Vec<_>>()
-            })
-        })
-        .collect::<Result<Vec<_>, _>>()?;
+    let incoming = incoming_edges(data, assignment.len())?;
     let observed = exposures(assignment, &incoming, &query.exposure)?;
-    let from_p = exposure_probabilities(
-        &query.assignment,
-        &incoming,
-        &query.exposure,
-        from,
-        query.probability_draws,
-        seed,
-    )?;
-    let to_p = exposure_probabilities(
-        &query.assignment,
-        &incoming,
-        &query.exposure,
-        to,
-        query.probability_draws,
-        seed.wrapping_add(1),
-    )?;
+    let computed;
+    let (from_p, to_p) = match source {
+        ProbabilitySource::Seeded(seed) => {
+            computed = (
+                exposure_probabilities(
+                    &query.assignment,
+                    &incoming,
+                    &query.exposure,
+                    from,
+                    query.probability_draws,
+                    seed,
+                )?,
+                exposure_probabilities(
+                    &query.assignment,
+                    &incoming,
+                    &query.exposure,
+                    to,
+                    query.probability_draws,
+                    seed.wrapping_add(1),
+                )?,
+            );
+            (&computed.0, &computed.1)
+        }
+        ProbabilitySource::Given(given) => {
+            if given.from.probabilities.len() != assignment.len()
+                || given.to.probabilities.len() != assignment.len()
+            {
+                return Err(EstimationError::data_msg(
+                    "exposure probabilities and assignment differ in unit count",
+                ));
+            }
+            (&given.from, &given.to)
+        }
+    };
     let from_mean = randomization_mean(&outcomes, &observed, &from_p.probabilities, from)?;
     let to_mean = randomization_mean(&outcomes, &observed, &to_p.probabilities, to)?;
     let minimum_exposure_probability = from_p
@@ -967,6 +1085,43 @@ mod tests {
         assert_eq!(
             success.to_probability_method,
             ExposureProbabilityMethod::MonteCarlo { draws: 100, seed: 8 }
+        );
+    }
+
+    #[test]
+    fn probabilities_computed_once_give_the_estimate_of_every_assignment() {
+        let outcomes: Vec<f64> = (0..24).map(|i| f64::from(i % 5) + 0.25 * f64::from(i)).collect();
+        let table = TabularData::from_f64_columns([("y", outcomes.as_slice())]).unwrap();
+        let edges: Vec<antecedent_data::NetworkEdge> = (0..24_u64)
+            .map(|i| antecedent_data::NetworkEdge::new(i, (i + 1) % 24, 1.0))
+            .chain((0..24_u64).map(|i| antecedent_data::NetworkEdge::new(i, (i + 5) % 24, 0.5)))
+            .collect();
+        let data = NetworkData::try_new(table, edges).unwrap();
+        let mut query = InterferenceQuery::new(
+            AssignmentDesign::CompleteRandomization { treated: 12 },
+            ExposureMapping::NeighborFraction,
+            InterferenceFunctional::ExposureContrast {
+                outcome: VariableId::from_raw(0),
+                from: ExposureLevel { own: 0.0, neighbors: 0.0 },
+                to: ExposureLevel { own: 1.0, neighbors: 1.0 },
+            },
+        );
+        query.probability_draws = 4000;
+        let probabilities = interference_exposure_probabilities(&query, &data, 31).unwrap();
+        for shift in 0..6 {
+            let assignment: Vec<bool> = (0..24).map(|i| (i + shift) % 4 < 2).collect();
+            let direct = estimate_interference(&query, &data, &assignment, 31);
+            let shared = estimate_interference_with_probabilities(
+                &query,
+                &data,
+                &assignment,
+                &probabilities,
+            );
+            assert_eq!(direct, shared, "assignment shifted by {shift}");
+        }
+        assert!(
+            estimate_interference_with_probabilities(&query, &data, &[true; 3], &probabilities)
+                .is_err()
         );
     }
 
