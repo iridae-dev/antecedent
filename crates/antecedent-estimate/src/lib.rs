@@ -285,8 +285,8 @@ pub use bayesian::{
     CausalPosterior, CompiledGCompAte, DRAW_CONTROL_NOTE_PREFIX, EndpointMonteCarloError,
     GCompAteEvaluator, HydrateMapping, HydrateSource, HydrateTarget,
     LAPLACE_RANK_INTERVAL_BELOW_DRAWS, MIN_CONTROLLED_DRAWS, PosteriorFunctionalEvaluator,
-    PreparedBayesianProblem, coefficient_covariance_from_draws, endpoint_mcse_from_notes,
-    endpoint_monte_carlo_error, hmc_draw_floor_from_notes, hydrate_prior,
+    PreparedBayesianFit, PreparedBayesianProblem, coefficient_covariance_from_draws,
+    endpoint_mcse_from_notes, endpoint_monte_carlo_error, hmc_draw_floor_from_notes, hydrate_prior,
     hydrate_prior_from_coefficient_moments, nonidentified_with_prior, supported_min_draws,
 };
 pub use causal_forest::CausalForest;
@@ -501,9 +501,10 @@ pub use temporal_response::{
 };
 pub use temporal_response_dispersion::{CellDispersion, RESPONSE_SHORT_SERIES_ROWS};
 pub use temporal_sequential::{
-    SequenceTarget, SequentialContrastDesign, SequentialInference, SequentialMechanismOverlay,
-    SequentialNodeOverlay, SequentialProblem, estimate_sequence_mechanisms,
-    estimate_sequence_overlays, estimate_sustained_window, estimate_sustained_window_gaps_if,
+    SequenceTarget, SequentialContrastDesign, SequentialFitReuse, SequentialInference,
+    SequentialMechanismOverlay, SequentialNodeOverlay, SequentialProblem,
+    estimate_sequence_mechanisms, estimate_sequence_overlays, estimate_sustained_window,
+    estimate_sustained_window_gaps_if, estimate_sustained_window_gaps_if_reusing,
     estimate_sustained_window_with_gaps,
 };
 pub use temporal_sequential_tuples::{
