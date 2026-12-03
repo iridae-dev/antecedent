@@ -13,7 +13,9 @@
 //!   weighted, gapped and both;
 //! * the maximized weighted dense log-likelihood.
 
-use super::{cluster_factor, information_inverse, optimize_target, score};
+use super::{
+    cluster_factor, information_inverse, information_inverse_target, optimize_target, score,
+};
 use crate::joint_panel::likelihood::{self, CompiledPanel};
 use crate::joint_panel::{
     PanelChannel, PanelChannelHistory, PanelChannelProgram, PanelData, PanelDraw, PanelError,
@@ -320,6 +322,30 @@ fn build_joint_panel_weights_are_unit_replication_and_equal_weights_leave_the_fi
             for (u, v) in ga.iter().zip(gb) {
                 assert!((u - v).abs() <= 1e-6 * (1.0 + u.abs()), "{u} vs {v}");
             }
+        }
+    }
+}
+
+#[test]
+fn build_joint_panel_information_inverse_from_the_exact_score_matches_the_double_difference() {
+    // The curvature differences the exact marginal score once per coordinate; the old route
+    // differenced the log likelihood twice (four likelihood passes per pair of coordinates).
+    // The two agree to the truncation error of the inner central difference.
+    let reference = reference();
+    for case in reference["model_cases"].as_array().unwrap() {
+        let name = case["name"].as_str().unwrap();
+        let data = panel(case, true);
+        let compiled = CompiledPanel::new(&data).unwrap();
+        let x = vector(&case["x"]);
+        let new = information_inverse(&compiled, &x, &ctx()).unwrap().expect("curvature");
+        let old = information_inverse_target(&x, &ctx(), &|values| {
+            likelihood::log_likelihood(&compiled, values)
+        })
+        .unwrap()
+        .expect("curvature");
+        let scale = old.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
+        for (index, (a, b)) in new.iter().zip(&old).enumerate() {
+            assert!((a - b).abs() <= 1e-6 * scale, "{name} entry {index}: {a} vs {b}");
         }
     }
 }

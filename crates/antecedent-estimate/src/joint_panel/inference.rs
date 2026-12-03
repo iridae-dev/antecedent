@@ -418,12 +418,23 @@ fn information_inverse(
     x: &[f64],
     ctx: &ExecutionContext,
 ) -> Result<Option<Vec<f64>>, PanelError> {
-    information_inverse_target(x, ctx, &|values| likelihood::log_likelihood(data, values))
+    // The curvature differences the marginal score once per coordinate and side: the exact
+    // score for independent groups, the central-difference score where it has no exact form.
+    information_inverse_from_score(x, ctx, &|values| log_likelihood_score(data, values, ctx))
 }
 pub(super) fn information_inverse_target(
     x: &[f64],
     ctx: &ExecutionContext,
     objective: &impl Fn(&[f64]) -> f64,
+) -> Result<Option<Vec<f64>>, PanelError> {
+    information_inverse_from_score(x, ctx, &|values| numerical_score(values, ctx, objective))
+}
+/// The inverse negative Hessian from central differences (step `1e-3 (1 + |x|)`) of `score`,
+/// or `None` when it is not positive definite or a nearby score is not finite.
+fn information_inverse_from_score(
+    x: &[f64],
+    ctx: &ExecutionContext,
+    score: &impl Fn(&[f64]) -> Result<Vec<f64>, PanelError>,
 ) -> Result<Option<Vec<f64>>, PanelError> {
     let p = x.len();
     let mut matrix = vec![0.0; p * p];
@@ -441,11 +452,11 @@ pub(super) fn information_inverse_target(
             Err(error) => Err(error),
         };
         work[column] = original + step;
-        let Some(high) = finite(numerical_score(&work, ctx, objective))? else {
+        let Some(high) = finite(score(&work))? else {
             return Ok(None);
         };
         work[column] = original - step;
-        let Some(low) = finite(numerical_score(&work, ctx, objective))? else {
+        let Some(low) = finite(score(&work))? else {
             return Ok(None);
         };
         work[column] = original;
