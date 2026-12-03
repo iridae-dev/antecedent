@@ -379,6 +379,91 @@ fn solve_linear(mut a: Vec<f64>, mut b: Vec<f64>, k: usize) -> Option<Vec<f64>> 
     Some(x)
 }
 
+/// The free coefficients `b_ik` (`k -> i`) grouped by the district of `i`: the connected
+/// component of `i` in the bidirected edges. Each group lists indices into `free_b` in
+/// increasing order.
+fn district_groups(graph: &Mixed, free_b: &[(usize, usize)]) -> Vec<Vec<usize>> {
+    let p = graph.p;
+    let mut district: Vec<usize> = (0..p).collect();
+    // Label each node with the smallest node of its component.
+    let mut changed = true;
+    while changed {
+        changed = false;
+        for a in 0..p {
+            for b in 0..p {
+                if graph.bidirected(a, b) && district[b] < district[a] {
+                    district[a] = district[b];
+                    changed = true;
+                }
+            }
+        }
+    }
+    let mut groups: Vec<Vec<usize>> = vec![Vec::new(); p];
+    for (index, &(i, _)) in free_b.iter().enumerate() {
+        groups[district[i]].push(index);
+    }
+    groups.retain(|group| !group.is_empty());
+    groups
+}
+
+/// The generalised-least-squares update of the free coefficients given `lambda = Omega^-1`,
+/// solved one district at a time.
+///
+/// `Omega` has no entry between districts, so neither has `lambda`, and the joint normal
+/// equations are block diagonal by the district of each coefficient's child. Elimination of
+/// the joint system with partial pivoting never pivots or subtracts across a block: every
+/// entry outside the block is an exact zero, so its row updates and its back-substitution
+/// terms change nothing. Solving each block alone therefore gives the joint solution bit for
+/// bit (an exact zero may differ in sign, which `I - B` folds away), and refuses exactly when
+/// the joint solve does, at `O(sum of k^3)` for blocks of `k`
+/// coefficients instead of `O(m^3)`.
+fn gls_coefficients(
+    free_b: &[(usize, usize)],
+    groups: &[Vec<usize>],
+    lambda: &[f64],
+    s: &[f64],
+    p: usize,
+) -> Option<Vec<f64>> {
+    let mut solved = vec![0.0; free_b.len()];
+    for group in groups {
+        let m = group.len();
+        let mut system = vec![0.0; m * m];
+        let mut rhs = vec![0.0; m];
+        for (row, &index) in group.iter().enumerate() {
+            let (i, k) = free_b[index];
+            rhs[row] = (0..p).map(|j| lambda[i * p + j] * s[k * p + j]).sum();
+            for (col, &other) in group.iter().enumerate() {
+                let (j, l) = free_b[other];
+                system[row * m + col] = lambda[i * p + j] * s[k * p + l];
+            }
+        }
+        for (&index, value) in group.iter().zip(solve_linear(system, rhs, m)?) {
+            solved[index] = value;
+        }
+    }
+    Some(solved)
+}
+
+/// The joint solve [`gls_coefficients`] replaced, kept as its test-only oracle.
+#[cfg(test)]
+fn gls_coefficients_joint(
+    free_b: &[(usize, usize)],
+    lambda: &[f64],
+    s: &[f64],
+    p: usize,
+) -> Option<Vec<f64>> {
+    let m = free_b.len();
+    let mut system = vec![0.0; m * m];
+    let mut rhs = vec![0.0; m];
+    for (row, &(i, k)) in free_b.iter().enumerate() {
+        rhs[row] = (0..p).map(|j| lambda[i * p + j] * s[k * p + j]).sum();
+        for (col, &(j, l)) in free_b.iter().enumerate() {
+            system[row * m + col] = lambda[i * p + j] * s[k * p + l];
+        }
+    }
+    solve_linear(system, rhs, m)
+}
+
 /// `(I - B) S (I - B)'` for row-major `p × p` matrices.
 fn residual_covariance(b: &[f64], s: &[f64], p: usize) -> Vec<f64> {
     let mut m = vec![0.0; p * p];
@@ -425,6 +510,7 @@ fn mag_bic(graph: &Mixed, s: &[f64], n: usize) -> Option<f64> {
         .collect();
     let spouses: Vec<Vec<usize>> =
         (0..p).map(|i| (0..p).filter(|&j| graph.bidirected(i, j)).collect()).collect();
+    let groups = district_groups(graph, &free_b);
     let mut b = vec![0.0; p * p];
     let mut omega = vec![0.0; p * p];
     for i in 0..p {
@@ -437,17 +523,8 @@ fn mag_bic(graph: &Mixed, s: &[f64], n: usize) -> Option<f64> {
     let mut log_likelihood = f64::NEG_INFINITY;
     for _ in 0..RICF_SWEEPS {
         let (lambda, _) = invert_spd(&omega, p)?;
-        let m = free_b.len();
-        if m > 0 {
-            let mut system = vec![0.0; m * m];
-            let mut rhs = vec![0.0; m];
-            for (row, &(i, k)) in free_b.iter().enumerate() {
-                rhs[row] = (0..p).map(|j| lambda[i * p + j] * s[k * p + j]).sum();
-                for (col, &(j, l)) in free_b.iter().enumerate() {
-                    system[row * m + col] = lambda[i * p + j] * s[k * p + l];
-                }
-            }
-            let solved = solve_linear(system, rhs, m)?;
+        if !free_b.is_empty() {
+            let solved = gls_coefficients(&free_b, &groups, &lambda, s, p)?;
             for (&(i, k), value) in free_b.iter().zip(solved) {
                 b[i * p + k] = value;
             }
@@ -1239,6 +1316,69 @@ mod tests {
             want.sort();
             assert_eq!(got, want);
         }
+    }
+
+    /// Solving the coefficient update one district at a time gives the joint solve bit for
+    /// bit (up to the sign of an exact zero, which `I - B` folds), refusals included, on every
+    /// MAG over four nodes, with an error covariance that has an entry on every bidirected
+    /// edge and covariances of independent, collinear and zero-variance columns.
+    #[test]
+    fn the_district_solve_matches_the_joint_solve_bit_for_bit() {
+        let p = 4;
+        let mut rng = CausalRng::from_seed(41);
+        let mut covariances = Vec::new();
+        for kind in 0..4 {
+            let rows = 30;
+            let mut columns = vec![vec![0.0; rows]; p];
+            for row in 0..rows {
+                for column in 0..p {
+                    columns[column][row] = normal(&mut rng);
+                }
+                match kind {
+                    1 => columns[3][row] = columns[0][row] - 2.0 * columns[1][row],
+                    2 => columns[2][row] = 0.0,
+                    _ => {}
+                }
+            }
+            let mut s = vec![0.0; p * p];
+            for a in 0..p {
+                for c in 0..p {
+                    s[a * p + c] =
+                        (0..rows).map(|r| columns[a][r] * columns[c][r]).sum::<f64>() / 30.0;
+                }
+            }
+            covariances.push(s);
+        }
+        let mut refused = 0;
+        for graph in enumerate_mags(p) {
+            let free_b: Vec<(usize, usize)> = (0..p)
+                .flat_map(|i| (0..p).filter(move |&k| k != i).map(move |k| (i, k)))
+                .filter(|&(i, k)| graph.directed(k, i))
+                .collect();
+            let groups = district_groups(&graph, &free_b);
+            let mut omega = vec![0.0; p * p];
+            for a in 0..p {
+                omega[a * p + a] = [2.0, 2.25, 2.5, 2.75][a];
+                for c in 0..p {
+                    if graph.bidirected(a, c) {
+                        omega[a * p + c] = 0.3;
+                    }
+                }
+            }
+            let (lambda, _) = invert_spd(&omega, p).unwrap();
+            for s in &covariances {
+                let joint = gls_coefficients_joint(&free_b, &lambda, s, p);
+                let district = gls_coefficients(&free_b, &groups, &lambda, s, p);
+                refused += usize::from(joint.is_none());
+                // `0.0 - x` is how a coefficient enters the fit (`I - B`); it folds the sign
+                // of an exact zero, the one thing a skipped `± 0` term can change.
+                let bits = |v: Option<Vec<f64>>| {
+                    v.map(|v| v.into_iter().map(|x| (0.0 - x).to_bits()).collect::<Vec<_>>())
+                };
+                assert_eq!(bits(district), bits(joint), "{graph:?}");
+            }
+        }
+        assert!(refused > 0, "the collinear and zero columns exercise the refusal");
     }
 
     #[test]
