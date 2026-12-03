@@ -20,7 +20,7 @@ use antecedent_discovery::{
     AdjacencyMask, GraphPosterior, GraphPosteriorAtomKind, SamplingSummary,
 };
 use antecedent_estimate::ContinuousResponseOptions;
-use antecedent_graph::{Dag, DenseNodeId, TemporalDag, ensure_lagged};
+use antecedent_graph::{Admg, Dag, DenseNodeId, TemporalDag, ensure_lagged};
 use antecedent_kernels::standard_normal;
 use antecedent_prob::InferenceDiagnostics;
 
@@ -163,6 +163,13 @@ fn the_posterior_predictive_check_replicates_a_series_under_a_lagged_reference_m
     // (it may fail this graph, which omits the series' own lag, but it must speak to it).
     let ppc = report(&outcome, TargetRefuterKind::PosteriorPredictive);
     assert!(ppc.informative && ppc.replicates == 6, "{ppc:?}");
+    // A continuous outcome keeps the lagged linear-Gaussian reference model: the statistic is
+    // the one it gave before the reference model followed the outcome's type.
+    assert_eq!(
+        (ppc.statistic.value.to_bits(), ppc.statistic.p_value.map(f64::to_bits)),
+        (LAGGED_CONTINUOUS_STATISTIC, LAGGED_CONTINUOUS_P),
+        "{ppc:?}"
+    );
     // The check no longer refuses a series for replicating independent rows.
     assert!(
         !outcome.run.refused.iter().any(|r| r.kind == TargetRefuterKind::PosteriorPredictive
@@ -171,6 +178,9 @@ fn the_posterior_predictive_check_replicates_a_series_under_a_lagged_reference_m
         outcome.run.refused
     );
 }
+
+const LAGGED_CONTINUOUS_STATISTIC: u64 = 4_612_785_141_696_787_537;
+const LAGGED_CONTINUOUS_P: Option<u64> = Some(4_602_678_819_172_646_912);
 
 /// Columns `t, y, z, x`: `z` confounds `t` and `y`; `x` is a child of `z`.
 fn confounded(n: usize, seed: u64) -> TabularData {
@@ -446,4 +456,72 @@ fn a_common_cause_on_a_class_posterior_needs_the_declared_within_class_distribut
     // it was (observed shift 1e-3 on the ate near 2).
     assert!((cause.refuted[0] - cause.original[0]).abs() < 0.02, "{cause:?}");
     assert!(cause.passed, "{:?}", cause.failure);
+}
+
+/// The front-door table `t, m, y` (`t -> m -> y`, `t <-> y`), binary throughout, with every
+/// cell count divided by `scale`.
+fn front_door(scale: u64) -> TabularData {
+    let cells: [([f64; 3], u64); 8] = [
+        ([0.0, 0.0, 0.0], 1008),
+        ([0.0, 0.0, 1.0], 112),
+        ([0.0, 1.0, 0.0], 112),
+        ([0.0, 1.0, 1.0], 168),
+        ([1.0, 0.0, 0.0], 60),
+        ([1.0, 0.0, 1.0], 60),
+        ([1.0, 1.0, 0.0], 48),
+        ([1.0, 1.0, 1.0], 432),
+    ];
+    let mut columns = [Vec::new(), Vec::new(), Vec::new()];
+    for (levels, count) in cells {
+        for (column, level) in columns.iter_mut().zip(levels) {
+            column.extend(std::iter::repeat_n(level, usize::try_from(count / scale).unwrap()));
+        }
+    }
+    TabularData::from_f64_columns([
+        ("t", columns[0].as_slice()),
+        ("m", columns[1].as_slice()),
+        ("y", columns[2].as_slice()),
+    ])
+    .unwrap()
+}
+
+#[test]
+fn the_counterfactual_full_refutation_replicates_a_discrete_outcome_from_its_empirical_law() {
+    let ctx = ExecutionContext::for_tests(64);
+    let mut graph = Admg::with_variables(3);
+    graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+    graph.insert_directed(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();
+    graph.insert_bidirected(DenseNodeId::from_raw(0), DenseNodeId::from_raw(2)).unwrap();
+    let query = antecedent_core::CounterfactualQuery::new(
+        v(2),
+        vec![antecedent_core::Intervention::set(v(0), antecedent_core::Value::f64(1.0))],
+    );
+    let result = Study::tabular(front_door(4))
+        .graph(graph)
+        .query(CausalQuery::Counterfactual(query))
+        .inference(InferenceMode::Bayesian(BayesianConfig::laplace().n_draws(40)))
+        .refute(RefuteSuite::Full)
+        .build()
+        .unwrap()
+        .run(&ctx)
+        .unwrap();
+    // The check ran on the whole target, and said which reference model replicated the
+    // binary outcome: its empirical conditional law, not a Gaussian regression.
+    assert!(
+        result.refutations.iter().any(|report| report.refuter.contains("posterior_predictive")),
+        "no posterior-predictive report: {:?}",
+        result.refutations
+    );
+    let disclosure = result
+        .diagnostics
+        .iter()
+        .find(|diagnostic| {
+            diagnostic.code.as_ref() == "refute.posterior_predictive.reference_model"
+        })
+        .expect("the reference model is disclosed");
+    assert!(
+        disclosure.fields.iter().any(|(key, value)| key.as_ref() == "outcome_model"
+            && value.as_ref() == "discrete_empirical"),
+        "{disclosure:?}"
+    );
 }

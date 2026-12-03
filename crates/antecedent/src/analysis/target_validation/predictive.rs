@@ -5,9 +5,9 @@
 use super::{
     Arc, CausalRng, DenseLinearAlgebra, ExecutionContext, FaerBackend, InferenceMode,
     LeastSquaresWorkspace, Modal, PanelData, PanelUnit, PosteriorPredictiveTarget, PreparedRefit,
-    PreparedTargetData, PriorSensitivityTarget, TargetRefitError, TargetRefutationReport,
-    TargetRefuterKind, TimeSeriesData, ValidationError, admit_target_cells, data_failed,
-    gram_cholesky_factor, max_graph_lag, posterior_predictive_target_check,
+    PreparedTargetData, PriorSensitivityTarget, TableView, TargetRefitError,
+    TargetRefutationReport, TargetRefuterKind, TimeSeriesData, ValidationError, admit_target_cells,
+    data_failed, gram_cholesky_factor, max_graph_lag, posterior_predictive_target_check,
     prior_sensitivity_target_check, refuter_outcome, sample_gamma, scale_prior_deviations,
     series_with, target_refuter_stream, unsupported,
 };
@@ -94,11 +94,23 @@ impl PreparedRefit<'_> {
         .map_err(refuter_outcome)
     }
 
-    /// Posterior-predictive check of the target through the compiler, under the reference
-    /// linear-Gaussian outcome model of the treatment and adjustment set: for each draw
+    /// Posterior-predictive check of the target through the compiler, under a reference outcome
+    /// model of the treatment and adjustment set that follows the outcome's type.
+    ///
+    /// A continuous outcome has the linear-Gaussian reference model: for each draw
     /// `(β_s, σ_s)` of its reference posterior the program is run on the noiseless outcome
-    /// `μ_s = Xβ_s` (the target of the draw) and on a replicated outcome `μ_s + σ_s ε`; the
-    /// observed target is compared with the replicated ones.
+    /// `μ_s = Xβ_s` (the target of the draw) and on a replicated outcome `μ_s + σ_s ε`.
+    ///
+    /// A discrete outcome (declared binary, count, categorical or ordinal, or observed as
+    /// binary or count: [`crate::analysis::execute::discrete_outcome_kind`]) has the empirical
+    /// conditional law of the outcome given each cell of the treatment and adjustment set, its
+    /// cells' posterior drawn by Dirichlet resampling (Bayesian-bootstrap row weights, the law
+    /// the discrete estimators use). For each draw `p_s` the program is run on the outcome
+    /// that gives each cell's rows the levels of `p_s` in proportion (largest remainder, the
+    /// target of the draw) and on a replicate drawing each row's level from `p_s`. Replicates
+    /// take only levels observed in the row's cell.
+    ///
+    /// In both, the observed target is compared with the replicated ones.
     pub(super) fn posterior_predictive(
         &self,
         ctx: &ExecutionContext,
@@ -143,6 +155,29 @@ impl PreparedRefit<'_> {
         }
         let y = Self::column_of(storage, self.outcome)?;
         let n = y.len();
+        let run = |outcome: Arc<[f64]>| -> Result<Vec<f64>, TargetRefitError> {
+            let table = data.with_replaced_float(self.outcome, outcome).map_err(data_failed)?;
+            self.reestimate(&Modal::Tabular(table), ctx).map_err(|error| match error {
+                TargetRefitError::Failed(error) => unsupported(
+                    format!("the program did not run on a reference-model replicate: {error}"),
+                    "a route that admits replicated outcomes",
+                ),
+                other @ TargetRefitError::Unsupported { .. } => other,
+            })
+        };
+        if outcome_is_discrete(&[data as &dyn TableView], self.outcome) {
+            if y.iter().chain(columns.iter().copied().flatten()).any(|v| !v.is_finite()) {
+                return Err(unsupported(
+                    "the discrete reference outcome law needs complete float columns",
+                    "resolve missing values first",
+                ));
+            }
+            let reference = DiscreteReference::new(
+                y,
+                (0..n).map(|row| columns.iter().map(|column| level_key(column[row])).collect()),
+            );
+            return self.discrete_predictive_draws(&reference, ctx, |values| run(values.into()));
+        }
         let p = ids.len() + 1;
         if n <= p + 2 || y.iter().chain(columns.iter().copied().flatten()).any(|v| !v.is_finite()) {
             return Err(unsupported(
@@ -205,16 +240,6 @@ impl PreparedRefit<'_> {
                 .iter()
                 .map(|m| m + sigma * antecedent_kernels::standard_normal(&mut rng))
                 .collect();
-            let run = |outcome: Arc<[f64]>| -> Result<Vec<f64>, TargetRefitError> {
-                let table = data.with_replaced_float(self.outcome, outcome).map_err(data_failed)?;
-                self.reestimate(&Modal::Tabular(table), ctx).map_err(|error| match error {
-                    TargetRefitError::Failed(error) => unsupported(
-                        format!("the program did not run on a reference-model replicate: {error}"),
-                        "a route that admits replicated outcomes",
-                    ),
-                    other @ TargetRefitError::Unsupported { .. } => other,
-                })
-            };
             thetas.extend(run(mean.into())?);
             replicated.extend(run(noisy)?);
         }
@@ -228,6 +253,13 @@ impl PreparedRefit<'_> {
     /// every unit's outcome by the model's recursion with no noise (the target of the draw) and
     /// with simulated noise (a replicate), the first `L` periods of a unit staying as observed,
     /// and the compiled program is re-run on both.
+    ///
+    /// A discrete outcome (as in [`Self::posterior_predictive`]) instead has the empirical
+    /// conditional law of the outcome at each period given the cell of the treatment and
+    /// adjustment covariates at every lag the graph spans and the outcome's own observed `L`
+    /// previous values, pooled over units, its cells' posterior drawn by Dirichlet resampling.
+    /// Each period is replicated one step ahead from its observed history, so every cell a
+    /// replicate is drawn from was observed; the first `L` periods stay as observed.
     #[allow(
         clippy::too_many_lines,
         clippy::needless_range_loop,
@@ -285,6 +317,74 @@ impl PreparedRefit<'_> {
             rows += y.len() - lags;
             outcomes.push(y);
             covariates.push(columns);
+        }
+        let run = |paths: Vec<Arc<[f64]>>| -> Result<Vec<f64>, TargetRefitError> {
+            let mut replaced = Vec::with_capacity(units.len());
+            for (unit, path) in units.iter().zip(paths) {
+                replaced.push(series_with(unit, &[(self.outcome, path)], None, None)?);
+            }
+            let modal = match self.data {
+                PreparedTargetData::Panel(panel) => {
+                    let mut members = Vec::with_capacity(replaced.len());
+                    for (unit, series) in panel.units().iter().zip(replaced) {
+                        members.push(PanelUnit { unit_id: unit.unit_id, series });
+                    }
+                    Modal::Panel(PanelData::try_new(members).map_err(data_failed)?)
+                }
+                PreparedTargetData::MultiEnv(_) => Modal::MultiEnv(
+                    antecedent_data::MultiEnvironmentData::try_new(replaced)
+                        .map_err(data_failed)?,
+                ),
+                _ => Modal::Series(replaced.remove(0)),
+            };
+            self.reestimate(&modal, ctx).map_err(|error| match error {
+                TargetRefitError::Failed(error) => unsupported(
+                    format!("the program did not run on a reference-model replicate: {error}"),
+                    "a route that admits replicated outcomes",
+                ),
+                other @ TargetRefitError::Unsupported { .. } => other,
+            })
+        };
+        let views: Vec<&dyn TableView> = units.iter().map(|unit| *unit as &dyn TableView).collect();
+        if outcome_is_discrete(&views, self.outcome) {
+            // One reference row per lag-aligned period of every unit, in unit then period order.
+            let keys = outcomes.iter().enumerate().flat_map(|(u, y)| {
+                let covariates = &covariates[u];
+                (lags..y.len()).map(move |t| {
+                    let mut key = Vec::with_capacity(covariates.len() * width + lags);
+                    for column in covariates {
+                        key.extend((0..width).map(|k| level_key(column[t - k])));
+                    }
+                    key.extend((1..=lags).map(|j| level_key(y[t - j])));
+                    key
+                })
+            });
+            let observed: Vec<f64> =
+                outcomes.iter().flat_map(|y| y[lags..].iter().copied()).collect();
+            let reference = DiscreteReference::new(&observed, keys);
+            let (thetas, replicated) =
+                self.discrete_predictive_draws(&reference, ctx, |values| {
+                    let mut offset = 0;
+                    let paths = outcomes
+                        .iter()
+                        .map(|y| {
+                            let mut path = y.to_vec();
+                            let periods = y.len() - lags;
+                            path[lags..].copy_from_slice(&values[offset..offset + periods]);
+                            offset += periods;
+                            Arc::from(path)
+                        })
+                        .collect();
+                    run(paths)
+                })?;
+            return posterior_predictive_target_check(&PosteriorPredictiveTarget {
+                target: &self.target,
+                observed: &self.original,
+                draws: &thetas,
+                replicated: &replicated,
+                alpha: self.alpha,
+            })
+            .map_err(refuter_outcome);
         }
         if rows <= p + 2 {
             return Err(unsupported(
@@ -381,33 +481,6 @@ impl PreparedRefit<'_> {
             };
             let mean_paths = simulate(false, &mut rng);
             let noisy_paths = simulate(true, &mut rng);
-            let run = |paths: Vec<Arc<[f64]>>| -> Result<Vec<f64>, TargetRefitError> {
-                let mut replaced = Vec::with_capacity(units.len());
-                for (unit, path) in units.iter().zip(paths) {
-                    replaced.push(series_with(unit, &[(self.outcome, path)], None, None)?);
-                }
-                let modal = match self.data {
-                    PreparedTargetData::Panel(panel) => {
-                        let mut members = Vec::with_capacity(replaced.len());
-                        for (unit, series) in panel.units().iter().zip(replaced) {
-                            members.push(PanelUnit { unit_id: unit.unit_id, series });
-                        }
-                        Modal::Panel(PanelData::try_new(members).map_err(data_failed)?)
-                    }
-                    PreparedTargetData::MultiEnv(_) => Modal::MultiEnv(
-                        antecedent_data::MultiEnvironmentData::try_new(replaced)
-                            .map_err(data_failed)?,
-                    ),
-                    _ => Modal::Series(replaced.remove(0)),
-                };
-                self.reestimate(&modal, ctx).map_err(|error| match error {
-                    TargetRefitError::Failed(error) => unsupported(
-                        format!("the program did not run on a reference-model replicate: {error}"),
-                        "a route that admits replicated outcomes",
-                    ),
-                    other @ TargetRefitError::Unsupported { .. } => other,
-                })
-            };
             thetas.extend(run(mean_paths)?);
             replicated.extend(run(noisy_paths)?);
         }
@@ -419,5 +492,284 @@ impl PreparedRefit<'_> {
             alpha: self.alpha,
         })
         .map_err(refuter_outcome)
+    }
+}
+
+impl PreparedRefit<'_> {
+    /// The target of every draw of the discrete reference law and of its replicate: for draw
+    /// `s`, `run` recomputes the target on the outcome that gives each cell the levels of the
+    /// drawn law in proportion, then on one drawn row by row from it.
+    fn discrete_predictive_draws(
+        &self,
+        reference: &DiscreteReference,
+        ctx: &ExecutionContext,
+        run: impl Fn(Vec<f64>) -> Result<Vec<f64>, TargetRefitError>,
+    ) -> Result<(Vec<f64>, Vec<f64>), TargetRefitError> {
+        let k = self.target.dimension();
+        let draws_wanted = (self.replicates as usize).max(k + 2);
+        let _lease = admit_target_cells(ctx, draws_wanted.saturating_mul(2), reference.rows())?;
+        let mut thetas = Vec::with_capacity(draws_wanted * k);
+        let mut replicated = Vec::with_capacity(draws_wanted * k);
+        for s in 0..draws_wanted {
+            if ctx.cancellation.is_cancelled() {
+                return Err(TargetRefitError::Failed(ValidationError::Cancelled));
+            }
+            let mut rng = target_refuter_stream(
+                TargetRefuterKind::PosteriorPredictive,
+                u32::try_from(s).unwrap_or(u32::MAX),
+                ctx,
+            );
+            let law = reference.draw(&mut rng);
+            let proportional = reference.proportional(&law);
+            let drawn = reference.replicate(&law, &mut rng);
+            thetas.extend(run(proportional)?);
+            replicated.extend(run(drawn)?);
+        }
+        Ok((thetas, replicated))
+    }
+}
+
+/// Whether the posterior-predictive reference model treats the outcome as discrete: declared
+/// categorical or ordinal, or declared or observed binary or count
+/// ([`crate::analysis::execute::discrete_outcome_kind`], the fact the route dispatch reads).
+pub(in crate::analysis) fn outcome_is_discrete(
+    tables: &[&dyn TableView],
+    outcome: antecedent_core::VariableId,
+) -> bool {
+    let categorical = tables.iter().any(|table| {
+        matches!(
+            table.schema().get(outcome).ok().map(|variable| &variable.value_type),
+            Some(antecedent_core::ValueType::Categorical | antecedent_core::ValueType::Ordinal)
+        )
+    });
+    categorical
+        || crate::analysis::execute::discrete_outcome_kind(tables.iter().copied(), outcome)
+            .is_some()
+}
+
+/// The disclosure of the reference outcome model the posterior-predictive check of
+/// `outcome` ran under on `data`.
+pub(in crate::analysis) fn reference_model_disclosure(
+    data: PreparedTargetData<'_>,
+    outcome: antecedent_core::VariableId,
+) -> antecedent_core::Diagnostic {
+    let views: Vec<&dyn TableView> = match data {
+        PreparedTargetData::Tabular(table) => vec![table as &dyn TableView],
+        PreparedTargetData::Series(series) => vec![series as &dyn TableView],
+        PreparedTargetData::Panel(panel) => {
+            panel.units().iter().map(|unit| &unit.series as &dyn TableView).collect()
+        }
+        PreparedTargetData::MultiEnv(environments) => {
+            environments.environments().iter().map(|series| series as &dyn TableView).collect()
+        }
+    };
+    let discrete = outcome_is_discrete(&views, outcome);
+    antecedent_core::Diagnostic::new(
+        "refute.posterior_predictive.reference_model",
+        antecedent_core::DiagnosticKind::Scientific,
+        antecedent_core::DiagnosticSeverity::Info,
+        if discrete {
+            "the posterior-predictive check replicated the discrete outcome from its empirical \
+             conditional law given each cell of the treatment and adjustment set (and, on a \
+             series or panel, the covariates at every lag and the outcome's own observed lags), \
+             the cells' posterior drawn by Dirichlet resampling; replicates take only levels \
+             observed in their cell, and the target of each draw is recomputed on the outcome \
+             that gives each cell the drawn levels in proportion"
+        } else {
+            "the posterior-predictive check replicated the continuous outcome from a \
+             linear-Gaussian regression on the treatment and adjustment set (and, on a series \
+             or panel, an autoregressive distributed-lag regression), the target of each draw \
+             recomputed on the draw's noiseless mean"
+        },
+    )
+    .with_fields([(
+        "outcome_model",
+        if discrete { "discrete_empirical" } else { "linear_gaussian" },
+    )])
+}
+
+/// A float as a level: `-0.0` and `0.0` are one level.
+#[allow(
+    clippy::float_cmp,
+    reason = "signed zeros are the one pair of equal floats with two bit patterns"
+)]
+fn level_key(value: f64) -> u64 {
+    if value == 0.0 { 0.0_f64.to_bits() } else { value.to_bits() }
+}
+
+/// The empirical conditional law of a discrete outcome given its reference cells (distinct
+/// values of the conditioning columns), over the outcome's observed levels.
+struct DiscreteReference {
+    /// Observed outcome levels, ascending.
+    levels: Vec<f64>,
+    /// Level index of every row's observed outcome.
+    level_of: Vec<usize>,
+    /// Cell index of every row.
+    cell_of: Vec<usize>,
+    /// Rows of every cell, in row order.
+    cell_rows: Vec<Vec<usize>>,
+}
+
+impl DiscreteReference {
+    /// The reference law of `outcome`, row `i` in the cell `keys[i]`.
+    fn new(outcome: &[f64], keys: impl IntoIterator<Item = Vec<u64>>) -> Self {
+        let mut levels: Vec<f64> =
+            outcome.iter().map(|&value| f64::from_bits(level_key(value))).collect();
+        levels.sort_by(f64::total_cmp);
+        levels.dedup_by(|a, b| a.to_bits() == b.to_bits());
+        let level_of = outcome
+            .iter()
+            .map(|&value| {
+                let value = f64::from_bits(level_key(value));
+                levels.binary_search_by(|level| level.total_cmp(&value)).unwrap_or(0)
+            })
+            .collect();
+        let mut index: std::collections::HashMap<Vec<u64>, usize> =
+            std::collections::HashMap::new();
+        let mut cell_rows: Vec<Vec<usize>> = Vec::new();
+        let mut cell_of = Vec::with_capacity(outcome.len());
+        for (row, key) in keys.into_iter().enumerate() {
+            let next = cell_rows.len();
+            let cell = *index.entry(key).or_insert(next);
+            if cell == next {
+                cell_rows.push(Vec::new());
+            }
+            cell_rows[cell].push(row);
+            cell_of.push(cell);
+        }
+        Self { levels, level_of, cell_of, cell_rows }
+    }
+
+    fn rows(&self) -> usize {
+        self.level_of.len()
+    }
+
+    /// One Dirichlet draw of every cell's conditional law (cell-major, one entry per level):
+    /// Bayesian-bootstrap row weights summed by cell and level, normalized within the cell.
+    fn draw(&self, rng: &mut CausalRng) -> Vec<f64> {
+        let width = self.levels.len();
+        let weights = antecedent_kernels::bayesian_bootstrap_weights(rng, self.rows(), false);
+        let mut law = vec![0.0; self.cell_rows.len() * width];
+        for (row, weight) in weights.iter().enumerate() {
+            law[self.cell_of[row] * width + self.level_of[row]] += weight;
+        }
+        for cell in law.chunks_mut(width) {
+            let total: f64 = cell.iter().sum();
+            for probability in cell {
+                *probability /= total;
+            }
+        }
+        law
+    }
+
+    /// The outcome giving every cell's rows the levels of `law` in proportion: each level
+    /// gets the floor of its share of the cell's rows, the remaining rows go to the largest
+    /// remainders (ties to the lower level), and levels are laid out in level order over the
+    /// cell's rows in row order.
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        clippy::cast_precision_loss,
+        reason = "a share of a cell's rows is a non-negative count no larger than the cell"
+    )]
+    fn proportional(&self, law: &[f64]) -> Vec<f64> {
+        let width = self.levels.len();
+        let mut out = vec![0.0; self.rows()];
+        for (cell, rows) in self.cell_rows.iter().enumerate() {
+            let shares = &law[cell * width..(cell + 1) * width];
+            let quotas: Vec<f64> = shares.iter().map(|p| p * rows.len() as f64).collect();
+            let mut counts: Vec<usize> = quotas.iter().map(|q| q.floor() as usize).collect();
+            let assigned: usize = counts.iter().sum();
+            let mut order: Vec<usize> = (0..width).filter(|&level| shares[level] > 0.0).collect();
+            order.sort_by(|&a, &b| {
+                (quotas[b] - quotas[b].floor())
+                    .total_cmp(&(quotas[a] - quotas[a].floor()))
+                    .then(a.cmp(&b))
+            });
+            for &level in order.iter().cycle().take(rows.len().saturating_sub(assigned)) {
+                counts[level] += 1;
+            }
+            let mut next = rows.iter();
+            for (level, &count) in counts.iter().enumerate() {
+                for row in next.by_ref().take(count) {
+                    out[*row] = self.levels[level];
+                }
+            }
+        }
+        out
+    }
+
+    /// A replicate: every row's level drawn from its cell's `law`.
+    fn replicate(&self, law: &[f64], rng: &mut CausalRng) -> Vec<f64> {
+        let width = self.levels.len();
+        self.cell_of
+            .iter()
+            .map(|&cell| {
+                let shares = &law[cell * width..(cell + 1) * width];
+                let u = rng.next_f64();
+                let mut cumulative = 0.0;
+                let mut pick = None;
+                for (level, &share) in shares.iter().enumerate() {
+                    if share > 0.0 {
+                        cumulative += share;
+                        pick = Some(level);
+                        if u < cumulative {
+                            break;
+                        }
+                    }
+                }
+                self.levels[pick.unwrap_or(0)]
+            })
+            .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{DiscreteReference, level_key};
+    use antecedent_core::{ExecutionContext, StreamDomain};
+
+    #[test]
+    fn discrete_replicates_take_only_levels_observed_in_their_cell() {
+        // Cell 0 sees levels {0, 1}, cell 1 only {2}, cell 2 {0, 2} (`-0.0` is the level 0).
+        let outcome = [0.0, 1.0, 1.0, 0.0, 2.0, 2.0, 2.0, -0.0, 2.0, 0.0];
+        let cells: [u64; 10] = [0, 0, 0, 0, 1, 1, 1, 2, 2, 2];
+        let reference = DiscreteReference::new(&outcome, cells.iter().map(|&cell| vec![cell]));
+        assert_eq!(reference.levels, vec![0.0, 1.0, 2.0]);
+        let observed = |cell: u64| -> Vec<u64> {
+            outcome
+                .iter()
+                .zip(cells)
+                .filter(|(_, c)| *c == cell)
+                .map(|(&y, _)| level_key(y))
+                .collect()
+        };
+        let ctx = ExecutionContext::for_tests(5);
+        for s in 0..64 {
+            let mut rng = ctx.rng.stream_for(StreamDomain::Resample, s);
+            let law = reference.draw(&mut rng);
+            for shares in law.chunks(3) {
+                assert!((shares.iter().sum::<f64>() - 1.0).abs() < 1e-12, "{law:?}");
+            }
+            let proportional = reference.proportional(&law);
+            let drawn = reference.replicate(&law, &mut rng);
+            for (row, &cell) in cells.iter().enumerate() {
+                for value in [proportional[row], drawn[row]] {
+                    assert!(observed(cell).contains(&level_key(value)), "row {row}: {value}");
+                }
+            }
+            // The proportional outcome gives each level its share of the cell, within one row.
+            for cell in 0..3_u64 {
+                let rows: Vec<usize> = (0..10).filter(|&row| cells[row] == cell).collect();
+                for (level, &value) in reference.levels.iter().enumerate() {
+                    let count = rows.iter().filter(|&&row| proportional[row] == value).count();
+                    #[allow(clippy::cast_precision_loss, reason = "counts of ten rows")]
+                    let share = law[usize::try_from(cell).unwrap() * 3 + level] * rows.len() as f64;
+                    #[allow(clippy::cast_precision_loss, reason = "counts of ten rows")]
+                    let gap = (count as f64 - share).abs();
+                    assert!(gap < 1.0, "cell {cell} level {value}: {count} vs {share}");
+                }
+            }
+        }
     }
 }

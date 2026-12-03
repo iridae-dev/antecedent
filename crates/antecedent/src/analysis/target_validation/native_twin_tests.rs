@@ -208,3 +208,35 @@ fn the_compiled_posterior_predictive_check_is_the_kernel_on_the_studys_own_draws
     .unwrap();
     same_report(&compiled, &direct);
 }
+
+/// FNV-1a over the bit patterns of `values`.
+fn bits_digest(values: &[f64]) -> u64 {
+    values.iter().fold(0xCBF2_9CE4_8422_2325_u64, |hash, value| {
+        value
+            .to_bits()
+            .to_le_bytes()
+            .iter()
+            .fold(hash, |hash, byte| (hash ^ u64::from(*byte)).wrapping_mul(0x0100_0000_01B3))
+    })
+}
+
+/// The continuous outcome keeps the linear-Gaussian reference model: its draws and replicates
+/// are the ones the model produced before the reference model followed the outcome's type.
+#[test]
+fn a_continuous_outcome_keeps_the_linear_gaussian_reference_replicates() {
+    let (data, graph) = fixture(300);
+    let ctx = ExecutionContext::for_tests(71);
+    let prepared = prepared(&data, &graph, &ctx);
+    let result = prepared.estimate(&data, &ctx).unwrap();
+    let config = TargetRefutationConfig { replicates: 6, ..TargetRefutationConfig::default() };
+    let refit = refit(&prepared, &result, &data, &config, &ctx);
+    let (draws, replicated) = refit.tabular_predictive_replicates(&data, &ctx).unwrap();
+    assert_eq!(
+        (bits_digest(&draws), bits_digest(&replicated)),
+        (CONTINUOUS_DRAWS_DIGEST, CONTINUOUS_REPLICATES_DIGEST),
+        "draws {draws:?} replicated {replicated:?}"
+    );
+}
+
+const CONTINUOUS_DRAWS_DIGEST: u64 = 16_772_804_156_492_748_260;
+const CONTINUOUS_REPLICATES_DIGEST: u64 = 9_819_610_197_052_084_271;
