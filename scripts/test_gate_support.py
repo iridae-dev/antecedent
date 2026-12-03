@@ -216,14 +216,21 @@ class CompilerOwnedCapabilities(unittest.TestCase):
                 encoding="utf-8",
             )
             publishers = gate_support.standalone_capability_publishers(root)
-            for relative in (
-                "crates/antecedent/src/strategy_table/ids.rs",
-                gate_support.PROGRAM_FAMILIES_SOURCE,
-                gate_support.PLAN_ROUTE_SOURCE,
+            # What `generate_compiled_units.route_units` reads: one program family whose derived
+            # unit is the same product, so the route is a second way the compiler reaches it.
+            for relative, text in (
+                ("crates/antecedent/src/strategy_table/ids.rs", ""),
+                (gate_support.PROGRAM_FAMILIES_SOURCE,
+                 "macro_rules! program_families {\n    Product => Interval;\n}\n"),
+                (gate_support.PLAN_ROUTE_SOURCE, ""),
+                ("crates/antecedent/src/planner/plan_view.rs",
+                 "impl RouteFamily {\n    pub const fn as_str(self) -> &'static str {\n"
+                 "        match self {\n            Self::Interval => \"interval\",\n"
+                 "        }\n    }\n}\n"),
             ):
                 path = root / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.touch()
+                path.write_text(text, encoding="utf-8")
             with (patch.object(gate_evidence_closure, "load_toml", return_value={}),
                   patch("unit_sources.claim_sources", return_value={}),
                   patch.object(gate_support, "parse_estimators", return_value={}),
@@ -231,6 +238,7 @@ class CompilerOwnedCapabilities(unittest.TestCase):
                   patch.object(unit_index, "construction_units", return_value={})):
                 self.assertEqual(gate_evidence_closure.unit_claim_problems(root), [
                     "standalone capability interval.product: claim is owed",
+                    "route Product: claim is owed",
                 ])
         self.assertEqual(publishers, {"interval.product"})
         metadata = {"support_unit": False}
