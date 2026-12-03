@@ -137,7 +137,7 @@ impl CounterfactualIdEffect {
             estimand: COUNTERFACTUAL_ID_ESTIMAND.into(),
             contract: COUNTERFACTUAL_ID_CONTRACT.into(),
             search: self.prepared.derivation.search,
-            derivation: self.prepared.derivation.canonical_text(),
+            derivation: self.prepared.canonical.to_string(),
             counterfactual_graph: self.prepared.derivation.counterfactual_graph.clone(),
             law: self.law.clone(),
             point: CounterfactualIdPointWire {
@@ -273,7 +273,7 @@ fn consume_inner(
         ));
     }
     let prepared =
-        PreparedCounterfactualId { problem, query, derivation, names: wire.variable_names.clone() };
+        PreparedCounterfactualId::new(problem, query, derivation, wire.variable_names.clone());
     let mut effect = prepared.evaluate_retained(&law, ctx).map_err(|e| {
         CounterfactualIdArtifactError::DerivationMismatch(format!("evaluation refused: {e}"))
     })?;
