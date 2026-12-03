@@ -4,8 +4,8 @@
 //! (`crates/antecedent/src/analysis/lowering/graphless_routes.rs`) name each route's key and
 //! its run-time thresholds. The route table here (`data/graphless_routes.rs`) is generated
 //! from those routes, so artifact verification reads the thresholds the compiler admitted
-//! under, not a hand list. The claim published beside each route (its limitations and the tests
-//! that verify it) is composed from the statement beside its row in the compiler (ADR 0034) and
+//! under, not a hand list. The claim published beside each route (its limitations, the tests
+//! that verify it and the tests that carry it across releases) is composed from the statement beside its row in the compiler (ADR 0034) and
 //! generated into `support_graphless_data.rs` by `scripts/generate_graphless_support.py`; it
 //! never decides support. The facade's checked execution and artifact verification both decide
 //! through [`GraphlessThresholds::admits`], so the two cannot drift apart.
@@ -446,10 +446,9 @@ pub enum GraphlessSupportStatus {
         limitations: &'static str,
         /// The tests that verify the route's unit (`path::test`, separated by `; `).
         known_truth_test: &'static str,
-        /// Empty: no record names a separate retained-route test; the tests that verify the
-        /// route are in `known_truth_test`.
-        #[deprecated(note = "empty: the tests that verify a graphless route are in \
-                             known_truth_test")]
+        /// The tests that keep the route across releases (`path::test`, separated by `; `):
+        /// the release-migration test that carries the previous release's route it extends,
+        /// if any, and the one that carries it into the next release.
         retained_route_test: &'static str,
     },
     /// No exact row or too little independent assignment support.
@@ -753,7 +752,6 @@ fn claim_of(key: GraphlessSupportKey<'_>) -> Option<&'static GraphlessClaimRow> 
 /// Classify a graphless design against the compiler's graphless routes.
 /// This lookup cannot grant a geometric support-matrix cell by analogy.
 #[must_use]
-#[allow(deprecated, reason = "the deprecated field stays in the public variant, empty")]
 pub fn classify_graphless(
     key: GraphlessSupportKey<'_>,
     observed: GraphlessAssignmentSupport,
@@ -763,7 +761,7 @@ pub fn classify_graphless(
         |claim| GraphlessSupportStatus::Supported {
             limitations: claim.limitations,
             known_truth_test: claim.tests,
-            retained_route_test: "",
+            retained_route_test: claim.retained,
         },
     )
 }

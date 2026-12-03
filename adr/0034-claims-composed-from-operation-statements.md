@@ -97,8 +97,10 @@ coordinates, not operations, and a per-coordinate sentence is still a per-row li
   composed graphless claims and the tests that verify each graphless unit
   (`scripts/generate_graphless_support.py --check`).
   `GraphlessSupportStatus::Supported` publishes them as `limitations` and
-  `known_truth_test`. `retained_route_test` stays for semver, empty and deprecated: no
-  record names a separate retained-route test.
+  `known_truth_test`. Its `retained_route_test` names the release-migration tests that
+  carry the route across releases: the one that carries the previous release's route it
+  extends, if any, and the one that carries every current graphless route into the next
+  release.
 - The provenance links that a capability claim used to name are declared once as
   `[[method_provenance]]` entries in `assurance/support/compiled_units.toml`.
 
