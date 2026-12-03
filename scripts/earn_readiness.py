@@ -20,8 +20,9 @@ construction checks). Each producer becomes a probe: one exact libtest name in o
 target, with the features its verification build or measurement group uses. The inventory is
 cached in the output directory and bound to HEAD.
 
-`dry-run` builds the probes of its shard once and runs them in one `cargo nextest run` with the
-exact filter set (`--ignore-default-filter --run-ignored all`, profile `earn-dry-run` in
+`dry-run` builds the test targets of every probe once (the same packages, targets and features
+for every shard, a resumed run and the pilot, so they share one build) and runs its shard's
+probes in one `cargo nextest run` with the exact filter set (`--ignore-default-filter --run-ignored all`, profile `earn-dry-run` in
 `.config/nextest.toml`). Measurement producers run under the harness's smoke mode
 (`ANTECEDENT_MEASUREMENT_SMOKE=1`, `ANTECEDENT_MEASUREMENT_NSIM=K`, the base grid point, one
 worker thread): the full estimator path at a reduced replicate count and smoke inner budgets,
@@ -281,14 +282,18 @@ def filterset(probes: list[dict]) -> str:
     return " or ".join(clauses)
 
 
-def nextest_command(probes: list[dict], *, profile: str, jobs: int, no_run: bool = False) -> list[str]:
-    packages = sorted({p["package"] for p in probes})
-    features = sorted({f"{p['package']}/{f}" for p in probes for f in p["features"]})
-    targets = sorted({p["target"] for p in probes if p["target"] != "lib"})
+def nextest_command(probes: list[dict], *, profile: str, jobs: int, no_run: bool = False,
+                    scope: list[dict] | None = None) -> list[str]:
+    """The nextest command for `probes`. Packages, targets and features come from `scope` (default
+    the probes): one scope for every run keeps one build, whatever subset a run selects."""
+    scope = scope or probes
+    packages = sorted({p["package"] for p in scope})
+    features = sorted({f"{p['package']}/{f}" for p in scope for f in p["features"]})
+    targets = sorted({p["target"] for p in scope if p["target"] != "lib"})
     command = ["cargo", "nextest", "run", "--locked", "--profile", profile, "--color", "never"]
     for package in packages:
         command += ["-p", package]
-    if any(p["target"] == "lib" for p in probes):
+    if any(p["target"] == "lib" for p in scope):
         command.append("--lib")
     for target in targets:
         command += ["--test", target]
@@ -372,14 +377,15 @@ def _append(path: Path, row: dict) -> None:
 
 
 def run_nextest(root: Path, probes: list[dict], *, results: Path, log: Path, profile: str,
-                env: dict[str, str], jobs: int, lock: list[str], tag: dict | None = None) -> int:
-    """Build once, run the probes in one nextest invocation, and append each outcome to
-    `results` as it finishes. Returns 0 when every probe ran (passed or failed)."""
+                env: dict[str, str], jobs: int, lock: list[str], tag: dict | None = None,
+                scope: list[dict] | None = None) -> int:
+    """Build `scope` (default the probes) once, run the probes in one nextest invocation, and
+    append each outcome to `results` as it finishes. Returns 0 when every probe ran."""
     tag = tag or {}
     by_test = {(p["package"] if p["target"] == "lib" else f"{p['package']}::{p['target']}",
                 p["libtest"]): p for p in probes}
     started = time.monotonic()
-    build = subprocess.run(lock + nextest_command(probes, profile=profile, jobs=jobs, no_run=True),
+    build = subprocess.run(lock + nextest_command(probes, profile=profile, jobs=jobs, no_run=True, scope=scope),
                            cwd=root, env=env, capture_output=True, text=True)
     build_seconds = time.monotonic() - started
     with log.open("a", encoding="utf-8") as handle:
@@ -392,7 +398,7 @@ def run_nextest(root: Path, probes: list[dict], *, results: Path, log: Path, pro
             _append(results, {**tag, "probe": _key(probe), "status": CANT_START, "reason": reason})
         print(f"earn-readiness: {reason}", file=sys.stderr)
         return 1
-    command = lock + nextest_command(probes, profile=profile, jobs=jobs)
+    command = lock + nextest_command(probes, profile=profile, jobs=jobs, scope=scope)
     seen: set[str] = set()
     output: dict[tuple[str, str], list[str]] = {}
     failed_seconds: dict[tuple[str, str], float] = {}
@@ -507,7 +513,8 @@ def cmd_dry_run(root: Path, args: argparse.Namespace) -> int:
         "ANTECEDENT_MEASUREMENT_GRID_POINT": "0", "ANTECEDENT_MEASUREMENT_THREADS": "1"})
     return guarded(root, lambda: run_nextest(
         root, probes, results=results, log=directory / "nextest.log", profile=DRY_PROFILE,
-        env=env, jobs=args.jobs, lock=lock_prefix(args.lock)))
+        env=env, jobs=args.jobs, lock=lock_prefix(args.lock),
+        scope=list(inventory["probes"].values())))
 
 
 def merged_results(out: Path) -> dict[str, dict]:
@@ -682,7 +689,8 @@ def cmd_pilot(root: Path, args: argparse.Namespace) -> int:
                   f"{nsim or '-'} replicates", flush=True)
             code = run_nextest(root, todo, results=results, log=directory / "nextest.log",
                                profile=PILOT_PROFILE, env=test_env(args.jobs, extra), jobs=args.jobs,
-                               lock=lock, tag={"point": point, "nsim": nsim})
+                               lock=lock, tag={"point": point, "nsim": nsim},
+                               scope=list(inventory["probes"].values()))
             if code == 130:
                 return code
             worst = worst or code

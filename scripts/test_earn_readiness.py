@@ -116,6 +116,10 @@ class NextestTests(unittest.TestCase):
         features = build[build.index("--features") + 1].split(",")
         self.assertEqual(features, ["antecedent/development", "antecedent/measurement-internal"])
         run = er.nextest_command(self.PROBES, profile="earn-dry-run", jobs=8)
+        # A subset run keeps the whole scope's build arguments and narrows only the filter.
+        subset = er.nextest_command(self.PROBES[:1], profile="earn-dry-run", jobs=8, scope=self.PROBES)
+        self.assertEqual(subset[:subset.index("--no-fail-fast")], run[:run.index("--no-fail-fast")])
+        self.assertNotIn("cover_a", subset[-1])
         for flag in ("--ignore-default-filter", "--no-fail-fast", "-E"):
             self.assertIn(flag, run)
         self.assertEqual(run[run.index("--run-ignored") + 1], "all")
@@ -211,6 +215,7 @@ class ShardRunTests(unittest.TestCase):
 
             def fake_run(root_, todo, **kwargs):
                 seen["keys"] = sorted(er._key(p) for p in todo)
+                seen["scope"] = len(kwargs["scope"])
                 seen["env"] = kwargs["env"]
                 return 0
 
@@ -220,6 +225,7 @@ class ShardRunTests(unittest.TestCase):
                  patch.object(er, "run_nextest", fake_run), patch.object(er, "git_changes", return_value=set()):
                 self.assertEqual(er.cmd_dry_run(root, args), 0)
                 self.assertEqual(seen["keys"], ["antecedent-stats::oracle::t.2"])
+                self.assertEqual(seen["scope"], 3)  # the build covers every probe, not the rest only
                 self.assertEqual(seen["env"]["ANTECEDENT_MEASUREMENT_SMOKE"], "1")
                 self.assertEqual(seen["env"]["ANTECEDENT_MEASUREMENT_NSIM"], "4")
                 args.retry_failed = True
