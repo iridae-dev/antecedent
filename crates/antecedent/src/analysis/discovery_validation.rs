@@ -472,7 +472,7 @@ impl Study {
         if ctx.cancellation.is_cancelled() {
             return Err(CausalError::Cancelled { stage: VALIDATION_STAGE });
         }
-        publication.finish(Ok(DiscoveryValidation { lowered, check, report }))
+        publication.finish_without_interval(Ok(DiscoveryValidation { lowered, check, report }))
     }
 }
 

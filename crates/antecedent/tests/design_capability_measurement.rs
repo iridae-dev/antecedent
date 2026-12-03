@@ -13,7 +13,7 @@ use std::sync::Arc;
 use antecedent::analysis::design_planning_programs::compile_identification_repair;
 use antecedent::analysis::design_ranking::{DesignRankingRequestWire, evaluate};
 use antecedent::analysis::input_decision_programs::{
-    compile_evidence_obligations, compile_prior_signal_adaptation,
+    compile_evidence_obligations, compile_finite_action_decision, compile_prior_signal_adaptation,
 };
 use antecedent::analysis::repair::consume_repair_artifact;
 use antecedent::design::proposal_receipt::{ProposalBundle, verify};
@@ -1251,4 +1251,56 @@ fn adaptive_rank_selects_the_separated_best_design() {
         tally.record_performance(&output[..], *index == 1);
     }
     tally.assert_performance("the_larger_design_has_the_larger_closed_form_evsi");
+}
+
+/// `U(a, theta) = a * theta` over actions `{1, 2}`.
+struct ProportionalUtility;
+
+impl antecedent_design::Utility<f64, f64> for ProportionalUtility {
+    fn evaluate_batch(
+        &self,
+        actions: &[f64],
+        outcomes: &[f64],
+        out: &mut [f64],
+    ) -> Result<(), antecedent_design::DesignError> {
+        for (i, action) in actions.iter().enumerate() {
+            for (j, outcome) in outcomes.iter().enumerate() {
+                out[i * outcomes.len() + j] = action * outcome;
+            }
+        }
+        Ok(())
+    }
+}
+
+#[doc = "antecedent-measurement-group 2499 once"]
+#[doc = "antecedent-measurement-assay capability:design.evsi finite_action_decision.1 cov.finite_action_decision.not_applicable.frequentist.none.l95.finite_action_decision_matches_the_hand_expected_utilities.v2_validation_not_applicable.closed_form"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn finite_action_decision_matches_the_hand_expected_utilities() {
+    // Equally weighted state draws `[-1, 3]`: `E[U(1)] = 1`, `E[U(2)] = 2`, so the Bayes action
+    // is `a = 2` (index 1) and its expected regret is the EVPI
+    // `(max(-1, -2) + max(3, 6)) / 2 - 2 = 0.5`.
+    score(
+        "finite_action_decision_matches_the_hand_expected_utilities",
+        "closed_form",
+        "design.evsi",
+        "finite_action_decision.1",
+        "two_state_draws_linear_utility",
+        "FiniteActionDecision",
+        2,
+        || {
+            let problem =
+                DecisionProblem::new(vec![1.0, 2.0], Arc::new(ProportionalUtility), vec![]);
+            let decision = compile_finite_action_decision(problem, vec![-1.0, 3.0], &ctx())
+                .unwrap()
+                .execute(&ctx())
+                .unwrap();
+            vec![
+                decision.expected_utility,
+                decision.posterior_regret,
+                decision.chosen_action as f64,
+            ]
+        },
+        &[(2.0, 1e-12), (0.5, 1e-12), (1.0, 0.0)],
+    );
 }
