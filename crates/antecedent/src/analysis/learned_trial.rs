@@ -353,7 +353,7 @@ fn fit_with_publication(
         let (_, publication) = enter_family(
             ctx,
             ProgramCell::LearnedTrialAipwBootstrap,
-            "design_based.learned_trial_aipw_bootstrap",
+            "transport.learned_trial_aipw.bootstrap",
             question,
         )
         .map_err(learned_transport_refusal)?;
@@ -368,7 +368,7 @@ fn fit_with_publication(
         let (_, publication) = enter_family(
             ctx,
             ProgramCell::LearnedTrialAipwPoint,
-            "design_based.learned_trial_aipw_point",
+            "transport.learned_trial_aipw.point",
             question,
         )
         .map_err(learned_transport_refusal)?;

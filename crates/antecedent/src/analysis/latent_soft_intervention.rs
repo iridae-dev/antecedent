@@ -19,7 +19,7 @@ mod fit;
 
 pub use artifact::{LatentSoftInterventionExport, ReplayedLatentSoftIntervention, replay_forecast};
 
-pub(crate) const METHOD: &str = "structural.latent_soft_intervention";
+pub(crate) const METHOD: &str = "estimate.latent_soft_intervention";
 
 const MAX_NODES: usize = 16;
 const MAX_ROWS: usize = 100_000;

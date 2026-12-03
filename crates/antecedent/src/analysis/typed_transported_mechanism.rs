@@ -229,7 +229,7 @@ pub fn fit_typed_mechanism(
     let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::TypedMechanismFit,
-        "structural.typed_mechanism_fit",
+        "transport.typed_mechanism_fit",
         crate::analysis::supplied_terminal::rendered_question(
             "antecedent.typed_transported_mechanism.typed_mechanism_fit.v1",
             &[spec, columns, &context, &provenance, &design_from],
@@ -264,7 +264,7 @@ pub fn refit_typed_mechanism_in_target(
     let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::TypedMechanismRefit,
-        "structural.typed_mechanism_refit",
+        "transport.typed_mechanism_refit",
         crate::analysis::supplied_terminal::rendered_question(
             "antecedent.typed_transported_mechanism.typed_mechanism_refit.v1",
             &[source, columns, &context, &provenance],
@@ -347,7 +347,7 @@ pub fn transport_typed_mechanisms(
     let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
         ctx,
         crate::planner::lowered::ProgramCell::TypedMechanismTransport,
-        "structural.typed_mechanism_transport",
+        "transport.typed_mechanism_composition",
         crate::analysis::supplied_terminal::rendered_question(
             "antecedent.typed_transported_mechanism.typed_mechanism_composition.v1",
             &[request],
@@ -462,7 +462,7 @@ impl TypedTransportedComposition {
         let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             crate::planner::lowered::ProgramCell::TypedTransportContrast,
-            "structural.typed_transport_contrast",
+            "transport.typed_mechanism_point",
             crate::analysis::supplied_terminal::rendered_question(
                 "antecedent.typed_transported_mechanism.typed_mechanism_point.v1",
                 &[&self.identity_hex(), contrast, &draws],
@@ -493,7 +493,7 @@ impl TypedTransportedComposition {
         let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             crate::planner::lowered::ProgramCell::TypedTransportUncertainty,
-            "structural.typed_transport_uncertainty",
+            "transport.typed_mechanism_uncertainty",
             crate::analysis::supplied_terminal::rendered_question(
                 "antecedent.typed_transported_mechanism.typed_mechanism_uncertainty.v1",
                 &[&self.identity_hex(), contrast, &draws],
@@ -527,7 +527,7 @@ impl TypedTransportedComposition {
         let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
             ctx,
             crate::planner::lowered::ProgramCell::TypedTransportInterval,
-            "structural.typed_transport_interval",
+            "transport.typed_mechanism_interval",
             crate::analysis::supplied_terminal::rendered_question(
                 "antecedent.typed_transported_mechanism.typed_mechanism_interval.v1",
                 &[&self.identity_hex(), contrast, &draws, &level],
