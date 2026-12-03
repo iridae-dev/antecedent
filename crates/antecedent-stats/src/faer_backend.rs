@@ -169,52 +169,8 @@ impl DenseLinearAlgebra for FaerBackend {
         antecedent_core::execution_attempt::run_operation(
             antecedent_core::execution_attempt::Operation::LeastSquaresSolve,
             || {
-                checked_design_cells(x_colmajor, nrows, ncols, y)?;
-                if row_scale.len() != nrows {
-                    return Err(StatsError::Shape { message: "row scale length != nrows" });
-                }
-                if row_scale.iter().any(|scale| !scale.is_finite()) {
-                    return Err(StatsError::Unsupported {
-                        message: "least squares requires finite row scales",
-                    });
-                }
-                if nrows < ncols {
-                    return Err(StatsError::RankDeficient { rank: nrows, ncols });
-                }
-                // Column scales of the row-scaled design, without building it.
-                let mut scales = vec![0.0; ncols];
-                for (column, scale) in scales.iter_mut().enumerate() {
-                    let mut largest = 0.0_f64;
-                    for (value, row_scale) in
-                        x_colmajor[column * nrows..(column + 1) * nrows].iter().zip(row_scale)
-                    {
-                        let scaled = value * row_scale;
-                        if !scaled.is_finite() {
-                            return Err(StatsError::Unsupported {
-                                message: "least squares requires a finite scaled design",
-                            });
-                        }
-                        largest = largest.max(scaled.abs());
-                    }
-                    *scale = if largest == 0.0 { 1.0 } else { largest };
-                }
-                let scope = serial_scope();
-                let mut scratch = FactorScratch::new();
-                let factored = factor_equilibrated_rows(
-                    x_colmajor,
-                    nrows,
-                    ncols,
-                    Some(row_scale),
-                    &scales,
-                    scope,
-                    &mut scratch,
-                )?;
-                let (rank, rcond) = factored.rank_and_rcond(nrows);
-                if rank < ncols {
-                    return Err(StatsError::RankDeficient { rank, ncols });
-                }
-                let coefficients = solve_equilibrated(&factored, y, &scales, scope, &mut scratch)?;
-                drop(factored);
+                let (coefficients, rank, rcond) =
+                    solve_row_scaled(x_colmajor, nrows, ncols, row_scale, y, workspace)?;
                 prepare_workspace(workspace, nrows, ncols);
                 let residuals = &mut workspace.residuals[..nrows];
                 for row in 0..nrows {
@@ -237,6 +193,90 @@ impl DenseLinearAlgebra for FaerBackend {
             },
         )
     }
+
+    fn row_scaled_coefficients(
+        &self,
+        x_colmajor: &[f64],
+        nrows: usize,
+        ncols: usize,
+        row_scale: &[f64],
+        y: &[f64],
+        workspace: &mut LeastSquaresWorkspace,
+    ) -> Result<Vec<f64>, StatsError> {
+        antecedent_core::execution_attempt::run_operation(
+            antecedent_core::execution_attempt::Operation::LeastSquaresSolve,
+            || {
+                let (coefficients, _, _) =
+                    solve_row_scaled(x_colmajor, nrows, ncols, row_scale, y, workspace)?;
+                // The residual buffer is still sized so the workspace's growth diagnostics
+                // match the full fit; it is just never written or copied out.
+                prepare_workspace(workspace, nrows, ncols);
+                crate::fit_counts::completed_solve();
+                Ok(coefficients)
+            },
+        )
+    }
+}
+
+/// Row-scaled equilibrated QR solve. The `n x p` factor is the workspace's own buffer, refilled
+/// in place on every call of the same shape, so an IRLS loop allocates it once.
+fn solve_row_scaled(
+    x_colmajor: &[f64],
+    nrows: usize,
+    ncols: usize,
+    row_scale: &[f64],
+    y: &[f64],
+    workspace: &mut LeastSquaresWorkspace,
+) -> Result<(Vec<f64>, usize, Option<f64>), StatsError> {
+    checked_design_cells(x_colmajor, nrows, ncols, y)?;
+    if row_scale.len() != nrows {
+        return Err(StatsError::Shape { message: "row scale length != nrows" });
+    }
+    if row_scale.iter().any(|scale| !scale.is_finite()) {
+        return Err(StatsError::Unsupported {
+            message: "least squares requires finite row scales",
+        });
+    }
+    if nrows < ncols {
+        return Err(StatsError::RankDeficient { rank: nrows, ncols });
+    }
+    // Column scales of the row-scaled design, without building it.
+    let mut scales = vec![0.0; ncols];
+    for (column, scale) in scales.iter_mut().enumerate() {
+        let mut largest = 0.0_f64;
+        for (value, row_scale) in
+            x_colmajor[column * nrows..(column + 1) * nrows].iter().zip(row_scale)
+        {
+            let scaled = value * row_scale;
+            if !scaled.is_finite() {
+                return Err(StatsError::Unsupported {
+                    message: "least squares requires a finite scaled design",
+                });
+            }
+            largest = largest.max(scaled.abs());
+        }
+        *scale = if largest == 0.0 { 1.0 } else { largest };
+    }
+    let scope = serial_scope();
+    let mut scratch = FactorScratch::new();
+    let factored = factor_equilibrated_rows(
+        x_colmajor,
+        nrows,
+        ncols,
+        Some(row_scale),
+        &scales,
+        scope,
+        &mut scratch,
+        workspace.factor.take(),
+    )?;
+    let (rank, rcond) = factored.rank_and_rcond(nrows);
+    if rank < ncols {
+        workspace.factor = Some(factored.into_factor_buffer());
+        return Err(StatsError::RankDeficient { rank, ncols });
+    }
+    let coefficients = solve_equilibrated(&factored, y, &scales, scope, &mut scratch)?;
+    workspace.factor = Some(factored.into_factor_buffer());
+    Ok((coefficients, rank, rcond))
 }
 
 impl FaerBackend {
@@ -520,6 +560,11 @@ pub(crate) struct ScopedQr {
 }
 
 impl ScopedQr {
+    /// The `nrows x ncols` basis buffer, kept so the next factor of this shape reuses it.
+    pub(crate) fn into_factor_buffer(self) -> Mat<f64> {
+        self.q_basis
+    }
+
     /// Numerical rank and `min|R_ii| / max|R_ii|` from the leading triangle.
     ///
     /// The tolerance is `sqrt(nrows) · ε · max|R_ii|`, the same rule as
@@ -664,7 +709,7 @@ pub(crate) fn factor_equilibrated(
     scope: FaerScope,
     scratch: &mut FactorScratch,
 ) -> Result<ScopedQr, StatsError> {
-    factor_equilibrated_rows(design, nrows, ncols, None, scales, scope, scratch)
+    factor_equilibrated_rows(design, nrows, ncols, None, scales, scope, scratch, None)
 }
 
 /// [`factor_equilibrated`] with an optional per-row scale folded into the one gather.
@@ -680,14 +725,30 @@ pub(crate) fn factor_equilibrated_rows(
     scales: &[f64],
     scope: FaerScope,
     scratch: &mut FactorScratch,
+    recycled: Option<Mat<f64>>,
 ) -> Result<ScopedQr, StatsError> {
-    let matrix = match row_scale {
-        None => Mat::<f64>::from_fn(nrows, ncols, |row, column| {
-            design[column * nrows + row] / scales[column]
-        }),
-        Some(rows) => Mat::<f64>::from_fn(nrows, ncols, |row, column| {
-            (design[column * nrows + row] * rows[row]) / scales[column]
-        }),
+    // A recycled buffer of the same shape is refilled cell by cell with the values `from_fn`
+    // would produce.
+    let matrix = match recycled {
+        Some(mut matrix) if matrix.shape() == (nrows, ncols) => {
+            for column in 0..ncols {
+                for row in 0..nrows {
+                    matrix[(row, column)] = match row_scale {
+                        None => design[column * nrows + row] / scales[column],
+                        Some(rows) => (design[column * nrows + row] * rows[row]) / scales[column],
+                    };
+                }
+            }
+            matrix
+        }
+        _ => match row_scale {
+            None => Mat::<f64>::from_fn(nrows, ncols, |row, column| {
+                design[column * nrows + row] / scales[column]
+            }),
+            Some(rows) => Mat::<f64>::from_fn(nrows, ncols, |row, column| {
+                (design[column * nrows + row] * rows[row]) / scales[column]
+            }),
+        },
     };
     record_traffic(|traffic| {
         traffic.design_gathers = traffic.design_gathers.saturating_add(1);
