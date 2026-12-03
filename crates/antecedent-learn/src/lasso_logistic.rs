@@ -95,17 +95,31 @@ fn objective(
 
 /// `g = X' (y - p)`: the negative gradient of the negative log likelihood.
 fn score(x: &[f64], n: usize, p: usize, y: &[f64], prob: &[f64], prior: &[f64]) -> Vec<f64> {
-    (0..p)
-        .map(|j| {
-            x[j * n..(j + 1) * n]
-                .iter()
-                .zip(y)
-                .zip(prob)
-                .zip(prior)
-                .map(|(((v, t), q), m)| m * v * (t - q))
-                .sum()
-        })
-        .collect()
+    let mut out = Vec::with_capacity(p);
+    score_into(x, n, p, y, prob, prior, &mut out);
+    out
+}
+
+/// [`score`] into a caller-owned vector, which is emptied first.
+fn score_into(
+    x: &[f64],
+    n: usize,
+    p: usize,
+    y: &[f64],
+    prob: &[f64],
+    prior: &[f64],
+    out: &mut Vec<f64>,
+) {
+    out.clear();
+    out.extend((0..p).map(|j| {
+        x[j * n..(j + 1) * n]
+            .iter()
+            .zip(y)
+            .zip(prob)
+            .zip(prior)
+            .map(|(((v, t), q), m)| m * v * (t - q))
+            .sum::<f64>()
+    }));
 }
 
 /// Largest violation of the exact objective's optimality conditions.
@@ -253,10 +267,16 @@ fn solve(
     let mut curvature = vec![0.0; p];
     let mut delta = vec![0.0; p];
     let mut x_delta = vec![0.0; n];
+    // Per-iteration vectors, refilled in full each Newton step and each line-search trial.
+    let mut prob: Vec<f64> = Vec::with_capacity(n);
+    let mut gradient_score: Vec<f64> = Vec::with_capacity(p);
+    let mut candidate_beta = vec![0.0; p];
+    let mut candidate_eta = vec![0.0; n];
     let mut converged = false;
     for _ in 0..MAX_NEWTON {
-        let prob: Vec<f64> = eta.iter().map(|&e| sigmoid(e)).collect();
-        let gradient_score = score(x, n, p, y, &prob, prior);
+        prob.clear();
+        prob.extend(eta.iter().map(|&e| sigmoid(e)));
+        score_into(x, n, p, y, &prob, prior, &mut gradient_score);
         if gradient_score.iter().any(|g| !g.is_finite()) {
             return Err(LearnError::Backend("logistic lasso score is non-finite".into()));
         }
@@ -306,16 +326,18 @@ fn solve(
         let mut step = 1.0_f64;
         let mut accepted = false;
         for _ in 0..MAX_HALVINGS {
-            let candidate_beta: Vec<f64> =
-                beta.iter().zip(&delta).map(|(b, d)| b + step * d).collect();
-            let candidate_eta: Vec<f64> =
-                eta.iter().zip(&x_delta).map(|(e, d)| e + step * d).collect();
+            for ((slot, b), d) in candidate_beta.iter_mut().zip(&beta).zip(&delta) {
+                *slot = b + step * d;
+            }
+            for ((slot, e), d) in candidate_eta.iter_mut().zip(&eta).zip(&x_delta) {
+                *slot = e + step * d;
+            }
             let value = objective(&candidate_eta, y, prior, &candidate_beta, lambda, pen_start);
             let sufficient = value <= current + SUFFICIENT_DECREASE * step * predicted.min(0.0);
             let unresolvable = -predicted <= resolution && value <= current + resolution;
             if (sufficient && value.is_finite()) || unresolvable {
-                beta = candidate_beta;
-                eta = candidate_eta;
+                std::mem::swap(&mut beta, &mut candidate_beta);
+                std::mem::swap(&mut eta, &mut candidate_eta);
                 accepted = true;
                 break;
             }
