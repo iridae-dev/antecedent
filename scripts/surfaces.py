@@ -182,11 +182,16 @@ def _types(text: str) -> set[str]:
     return {w for w in _TYPE_WORD.findall(text) if w not in _GENERIC_TYPES and not w.endswith("Error")}
 
 
+_STATEMENT = re.compile(r"^(?:\w+::)*statement! \{\n.*?^\}\n", re.M | re.S)
+
+
 def production_text(path: Path) -> str:
-    """A source file without its inline test module."""
+    """A source file without its inline test module and its operation statements, which
+    name an operation without running it (ADR 0034)."""
     text = path.read_text(encoding="utf-8", errors="replace")
     match = _TEST_MODULE.search(text)
-    return text if match is None else text[: match.start()]
+    text = text if match is None else text[: match.start()]
+    return _STATEMENT.sub("", text)
 
 
 @cache
