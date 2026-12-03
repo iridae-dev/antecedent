@@ -16,7 +16,8 @@
 
 use std::cell::RefCell;
 
-use antecedent::{Study, StudyResult};
+use antecedent::{CausalError, PreparedStudy, Study, StudyResult};
+use antecedent_core::ExecutionContext;
 
 use crate::common::measurement::{
     Construction, CoverageTally, GRID_POINTS, RecordKey, ScopeFacts, map_replicates, n_sim,
@@ -155,6 +156,63 @@ pub fn sharing_base(coordinates: impl FnOnce()) {
     coordinates();
     let variants = VARIANT_OFFSET.with(RefCell::take).expect("the coverage scope is open");
     assert!(variants > 0, "the coverage scope measures at least one coordinate");
+}
+
+// Prepared handle of the replicate this worker thread is measuring. Every variant of a replicate
+// runs against it, so variants whose fits are handed identical inputs (the same rows, resolved
+// structure, query and inference settings: the suites of one structure, and structures that
+// resolve to the same one) fit their base estimate once. `None` outside a replicate.
+thread_local! {
+    static REPLICATE: RefCell<Option<SharedReplicate>> = const { RefCell::new(None) };
+}
+
+/// The handle a replicate's first variant prepared, or why none is shared.
+enum SharedReplicate {
+    /// No variant of the replicate has run yet.
+    Open,
+    /// The handle prepared from the first variant's study.
+    Prepared(Box<PreparedStudy>),
+    /// The first variant's study does not prepare; each variant runs on its own.
+    Unprepared,
+}
+
+/// Run `body` as one replicate: the variants it runs through [`run_variant`] share one
+/// prepared handle.
+fn within_replicate<T>(body: impl FnOnce() -> T) -> T {
+    struct Close;
+    impl Drop for Close {
+        fn drop(&mut self) {
+            REPLICATE.with(|slot| slot.borrow_mut().take());
+        }
+    }
+    REPLICATE.with(|slot| *slot.borrow_mut() = Some(SharedReplicate::Open));
+    let _close = Close;
+    body()
+}
+
+/// Execute `study` as `study.run(ctx)` does. Inside a replicate of the grid driver, the study
+/// runs against the replicate's prepared handle ([`PreparedStudy::run_sharing_base`]), so its
+/// base fit is served when another variant of the replicate already fitted the same inputs;
+/// the result is the result of `study.run(ctx)`.
+///
+/// # Errors
+///
+/// As [`Study::run`].
+pub fn run_variant(study: &Study, ctx: &ExecutionContext) -> Result<StudyResult, CausalError> {
+    REPLICATE.with(|slot| {
+        if let Some(shared @ SharedReplicate::Open) = slot.borrow_mut().as_mut() {
+            // Compile and identify only: the handle carries the replicate's fits, and every
+            // variant, the first included, runs its own study against it.
+            *shared = match study.prepare_deferred(ctx) {
+                Ok(prepared) => SharedReplicate::Prepared(Box::new(prepared)),
+                Err(_) => SharedReplicate::Unprepared,
+            };
+        }
+        match slot.borrow().as_ref() {
+            Some(SharedReplicate::Prepared(prepared)) => prepared.run_sharing_base(study, ctx),
+            _ => study.run(ctx),
+        }
+    })
 }
 
 /// Measure `cell` over `n_sim()` replicates and gate every record at nominal.
@@ -420,43 +478,47 @@ fn measure_inner(
     let key = RecordKey { test: cell.test, dgp: cell.dgp, interval: cell.interval };
     let mut tallies = Vec::new();
     let mut boundaries = Vec::new();
-    let mut point_tallies = Vec::new();
-    for variant in first_recorded..cell.variants {
-        let runs = map_replicates(n_sim(), |rep| {
-            let truth = truths(rep);
-            assert_eq!(truth.len(), targets.len(), "{}: one truth per target", cell.test);
-            let (study, result) = run(rep, variant)?;
-            assert_eq!(
-                result.logical_plan.estimator.as_deref(),
-                Some(cell.estimator),
-                "{}: variant {variant} estimator target",
-                cell.test
-            );
-            let intervals = score(&result);
-            assert_eq!(
-                intervals.len(),
-                targets.len(),
-                "{}: one interval pair per target",
-                cell.test
-            );
-            let (construction, scope, validation) = reported(&study, &result)
-                .into_iter()
-                .find(|(construction, _, _)| construction.interval_method == cell.interval)
-                .unwrap_or_else(|| {
-                    panic!("{}: no {} interval was reported", cell.test, cell.interval)
-                });
-            let points = accuracy.as_ref().map(|a| {
-                let points = (a.coordinates)(&result);
-                assert_eq!(
-                    points.len(),
-                    targets.len(),
-                    "{}: one point per declared target",
-                    cell.test
-                );
-                points
-            });
-            Some((construction, scope, validation, intervals, truth, points))
+    let scored_run = |rep: u64, variant: usize, truth: &[f64]| {
+        let truth = truth.to_vec();
+        let (study, result) = run(rep, variant)?;
+        assert_eq!(
+            result.logical_plan.estimator.as_deref(),
+            Some(cell.estimator),
+            "{}: variant {variant} estimator target",
+            cell.test
+        );
+        let intervals = score(&result);
+        assert_eq!(intervals.len(), targets.len(), "{}: one interval pair per target", cell.test);
+        let (construction, scope, validation) = reported(&study, &result)
+            .into_iter()
+            .find(|(construction, _, _)| construction.interval_method == cell.interval)
+            .unwrap_or_else(|| panic!("{}: no {} interval was reported", cell.test, cell.interval));
+        let points = accuracy.as_ref().map(|a| {
+            let points = (a.coordinates)(&result);
+            assert_eq!(points.len(), targets.len(), "{}: one point per declared target", cell.test);
+            points
         });
+        Some((construction, scope, validation, intervals, truth, points))
+    };
+    let mut point_tallies = Vec::new();
+    // Each replicate runs every variant on one worker, against one prepared handle
+    // (`within_replicate`), so variants handed identical fit inputs fit once; the tallies then
+    // read each variant's runs in replicate order, as a variant-by-variant sweep would.
+    let recorded: Vec<usize> = (first_recorded..cell.variants).collect();
+    let by_replicate = map_replicates(n_sim(), |rep| {
+        let truth = truths(rep);
+        assert_eq!(truth.len(), targets.len(), "{}: one truth per target", cell.test);
+        within_replicate(|| {
+            recorded.iter().map(|&variant| scored_run(rep, variant, &truth)).collect::<Vec<_>>()
+        })
+    });
+    let mut by_variant: Vec<Vec<_>> = recorded.iter().map(|_| Vec::new()).collect();
+    for row in by_replicate {
+        for (runs, run) in by_variant.iter_mut().zip(row) {
+            runs.push(run);
+        }
+    }
+    for (variant, runs) in recorded.iter().copied().zip(by_variant) {
         for (index, (target, measured)) in targets.iter().zip(measured).enumerate() {
             for (reading, (level, boundary)) in
                 [REPORTED_LEVEL, GATE_LEVEL].into_iter().zip(measured).enumerate()

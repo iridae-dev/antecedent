@@ -262,6 +262,7 @@ impl Study {
                 score_table,
                 execution,
                 temporal_log: antecedent_state::InvalidationLog::new(),
+                base_fits: Arc::default(),
                 retained: None,
             },
         };

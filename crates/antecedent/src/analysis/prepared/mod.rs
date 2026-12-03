@@ -7,6 +7,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 mod adjusted_retarget;
+pub(crate) mod base_reuse;
 mod cached;
 mod estimate;
 mod execute_checked;
@@ -169,7 +170,8 @@ impl PreparedModality {
 /// re-identify or recompile the logical plan.
 ///
 /// **Refute click:** same frozen identification and estimand; schema-gated
-/// data and suite. Currently [`CausalQuery::AverageEffect`] only.
+/// data and suite. Every query: the estimate's base fit is served from the
+/// handle and only the suite's refuters run ([`Self::run_sharing_base`]).
 ///
 /// **Re-prepare required:** any frozen field change, including schema
 /// mismatch. Changing a frozen field on [`Self::refresh`] is an error, not a
@@ -238,6 +240,9 @@ pub struct SampledPreparedState {
     /// What each refreshed series period invalidated (see
     /// [`antecedent_state::TemporalProduct`]); empty until a period is applied.
     temporal_log: antecedent_state::InvalidationLog,
+    /// Base fits this handle's executions computed, served to its refutes under other suites
+    /// (shared by clones of the handle).
+    base_fits: Arc<base_reuse::BaseFits>,
 }
 
 impl std::ops::Deref for PreparedStudy {

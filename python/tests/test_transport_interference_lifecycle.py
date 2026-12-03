@@ -500,14 +500,18 @@ def test_retarget_refuses_a_design_defined_population(run, rows):
     assert raised.value.reason_code == "population_not_estimable"
 
 
-@pytest.mark.parametrize(
-    "run", [_transport_result, _interference_result], ids=["transport", "interference"]
-)
-def test_second_click_refuter_suite_refuses(run):
-    result = run()
+def test_second_click_refuter_suite_refuses_on_transport():
+    result = _transport_result()
     with pytest.raises(CausalUnsupportedError) as raised:
         require_success(result.study.refute(suite="placebo"))
     assert raised.value.reason_code == "option_not_applicable"
+
+
+def test_second_click_refutes_an_interference_contrast_without_refitting_it():
+    result = _interference_result()
+    refuted = require_success(result.study.refute(suite="full"))
+    assert refuted.estimate.ate == result.estimate.ate
+    assert refuted.refutations
 
 
 def test_bootstrap_refuses_on_the_design_cells():

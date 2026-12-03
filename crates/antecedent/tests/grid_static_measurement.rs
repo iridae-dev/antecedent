@@ -103,7 +103,7 @@ use common::static_dgp::{
 use grid_cell::{
     Cell, IntervalPair, PointTolerance, ScalarAccuracy, Target, measure,
     measure_published_response, measure_published_scalar_at, measure_reported_from,
-    measure_sample_truths,
+    measure_sample_truths, run_variant,
 };
 
 /// Posterior draws of a Bayesian execution.
@@ -1954,8 +1954,7 @@ fn execute(
         builder = builder.bootstrap_replicates(replicates);
     }
     let study = builder.build().unwrap_or_else(|e| panic!("{} {via:?} {suite:?}: {e}", design.dgp));
-    let result = study
-        .run(&ExecutionContext::for_tests(seed))
+    let result = run_variant(&study, &ExecutionContext::for_tests(seed))
         .unwrap_or_else(|e| panic!("{} {via:?} {suite:?}: {e}", design.dgp));
     (study, result)
 }

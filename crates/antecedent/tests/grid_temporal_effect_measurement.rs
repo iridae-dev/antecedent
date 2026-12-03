@@ -103,7 +103,7 @@ use common::measurement::{gaussian, grid_n, stream_seed, uniform};
 use common::reported::{posterior_pair, scalar_normal_pair};
 use grid_cell::{
     Cell, IntervalPair, PointTolerance, ScalarAccuracy, Target, measure, measure_published_scalar,
-    measure_sample_truths,
+    measure_sample_truths, run_variant,
 };
 
 /// Rows dropped from the head of every simulated series, so the lagged terms are populated.
@@ -796,8 +796,7 @@ fn execute(
         .refute(suite)
         .build()
         .unwrap_or_else(|error| panic!("{label}: {error}"));
-    let result = study
-        .run(&ExecutionContext::for_tests(replicate))
+    let result = run_variant(&study, &ExecutionContext::for_tests(replicate))
         .unwrap_or_else(|error| panic!("{label}: {error}"));
     (study, result)
 }
