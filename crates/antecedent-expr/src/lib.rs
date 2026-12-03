@@ -19,6 +19,7 @@ pub(crate) fn test_variable(raw: u32) -> antecedent_core::VariableId {
     antecedent_core::VariableId::from_raw(raw)
 }
 
+mod dense_eval;
 pub mod estimand;
 pub mod eval;
 pub mod exact;
