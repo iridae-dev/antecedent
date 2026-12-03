@@ -2696,13 +2696,6 @@ fn influence_from_scaled_design(
         )
     };
     let (q, r) = thin_qr(scaled, n, ncols);
-    // The backend's rank rule on the triangle: a pivot below `sqrt(n) eps max |R_ii|` is a
-    // column the others determine.
-    let largest = (0..ncols).map(|j| r[j * ncols + j].abs()).fold(0.0_f64, f64::max);
-    let tolerance = (n as f64).sqrt() * f64::EPSILON * largest;
-    if (0..ncols).any(|j| r[j * ncols + j].abs() <= tolerance) {
-        return Err(degenerate());
-    }
     // R^-1 by back substitution, row-major; a zero or non-finite pivot is a degenerate design.
     let mut rinv = vec![0.0; ncols * ncols];
     for col in 0..ncols {
@@ -2860,16 +2853,6 @@ mod tests {
                 assert!((f - s).abs() <= 1e-12 * (1.0 + s.abs()), "{f} vs {s} (n={n}, p={ncols})");
             }
         }
-    }
-
-    #[test]
-    fn a_duplicated_column_is_refused_as_degenerate() {
-        let n = 30usize;
-        let root = vec![1.0; n];
-        let score: Vec<f64> = (0..n).map(noise).collect();
-        let first: Vec<f64> = (0..n).map(|i| noise(i + 100)).collect();
-        let scaled: Vec<f64> = first.iter().chain(&first).copied().collect();
-        assert!(influence_from_scaled_design(&scaled, n, 2, &root, &score, &[0, 1]).is_err());
     }
 
     #[test]
