@@ -148,118 +148,6 @@ ignored = true
 grid = true
 
 [[group]]
-label = "nested_markov_fisher_measurement: nested_fisher_iid_latent_verma_l95"
-package = "antecedent-estimate"
-target = "nested_markov_fisher_measurement"
-tests = ["nested_fisher_iid_latent_verma_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "nested_markov_fisher_measurement: nested_fisher_iid_markov_submodel_l95"
-package = "antecedent-estimate"
-target = "nested_markov_fisher_measurement"
-tests = ["nested_fisher_iid_markov_submodel_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "nested_markov_bayesian_measurement: nested_bayesian_full11d_uniform_l95"
-package = "antecedent-io"
-target = "nested_markov_bayesian_measurement"
-tests = ["nested_bayesian_full11d_uniform_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "nested_markov_bayesian_measurement: nested_bayesian_full11d_beta2_l95"
-package = "antecedent-io"
-target = "nested_markov_bayesian_measurement"
-tests = ["nested_bayesian_full11d_beta2_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "joint_bayesian_transport_measurement: joint_gaussian_one_source_intercept_l95"
-package = "antecedent-estimate"
-target = "joint_bayesian_transport_measurement"
-tests = ["joint_gaussian_one_source_intercept_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "joint_bayesian_transport_measurement: joint_gaussian_two_independent_intercepts_l95"
-package = "antecedent-estimate"
-target = "joint_bayesian_transport_measurement"
-tests = ["joint_gaussian_two_independent_intercepts_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "joint_bayesian_transport_measurement: joint_gaussian_two_shared_intercepts_l95"
-package = "antecedent-estimate"
-target = "joint_bayesian_transport_measurement"
-tests = ["joint_gaussian_two_shared_intercepts_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "joint_bayesian_transport_measurement: joint_gaussian_two_varying_covariates_l95"
-package = "antecedent-estimate"
-target = "joint_bayesian_transport_measurement"
-tests = ["joint_gaussian_two_varying_covariates_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "temporal_unit_measurement: temporal_two_step_units_studentized_l95"
-package = "antecedent-estimate"
-target = "temporal_unit_measurement"
-tests = ["temporal_two_step_units_studentized_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "recovery_whole_method_measurement: binary_missingness_whole_row_recovery_bca_l95"
-package = "antecedent-estimate"
-target = "recovery_whole_method_measurement"
-tests = ["binary_missingness_whole_row_recovery_bca_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "learned_joint_measurement: learned_degree2_gaussian_one_source_intercept_l95"
-package = "antecedent-estimate"
-target = "learned_joint_measurement"
-tests = ["learned_degree2_gaussian_one_source_intercept_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "learned_joint_measurement: learned_degree2_gaussian_two_independent_intercepts_l95"
-package = "antecedent-estimate"
-target = "learned_joint_measurement"
-tests = ["learned_degree2_gaussian_two_independent_intercepts_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "learned_joint_measurement: learned_degree2_gaussian_two_shared_intercepts_l95"
-package = "antecedent-estimate"
-target = "learned_joint_measurement"
-tests = ["learned_degree2_gaussian_two_shared_intercepts_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "learned_joint_measurement: learned_degree2_gaussian_two_varying_covariates_l95"
-package = "antecedent-estimate"
-target = "learned_joint_measurement"
-tests = ["learned_degree2_gaussian_two_varying_covariates_l95"]
-ignored = true
-grid = true
-
-[[group]]
 label = "observational_effects_measurement: survival_difference_covariate_censoring_n1000_l95"
 package = "antecedent-estimate"
 target = "observational_effects_measurement"
@@ -375,33 +263,6 @@ ignored = true
 grid = true
 
 [[group]]
-label = "adaptive_inference_measurement: group_sequential_repeated_interval_null_effect_l95"
-package = "antecedent-estimate"
-target = "adaptive_inference_measurement"
-features = ["measurement-internal"]
-tests = ["group_sequential_repeated_interval_null_effect_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "adaptive_inference_measurement: group_sequential_repeated_interval_moderate_effect_l95"
-package = "antecedent-estimate"
-target = "adaptive_inference_measurement"
-features = ["measurement-internal"]
-tests = ["group_sequential_repeated_interval_moderate_effect_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "adaptive_inference_measurement: group_sequential_repeated_interval_large_effect_l95"
-package = "antecedent-estimate"
-target = "adaptive_inference_measurement"
-features = ["measurement-internal"]
-tests = ["group_sequential_repeated_interval_large_effect_l95"]
-ignored = true
-grid = true
-
-[[group]]
 label = "decision_reliability_measurement: winners_curse_bound_holds_on_average_and_held_out_value_is_unbiased"
 package = "antecedent-design"
 target = "decision_reliability_measurement"
@@ -462,42 +323,6 @@ features = ["measurement-internal"]
 tests = ["conflict_screen_flags_an_exchangeable_source_at_most_one_time_in_ten"]
 ignored = true
 grid = false
-
-[[group]]
-label = "choice_interval_measurement: choice_dirichlet_share_options_2_l95"
-package = "antecedent-estimate"
-target = "choice_interval_measurement"
-features = ["measurement-internal"]
-tests = ["choice_dirichlet_share_options_2_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "choice_interval_measurement: choice_dirichlet_share_options_3_l95"
-package = "antecedent-estimate"
-target = "choice_interval_measurement"
-features = ["measurement-internal"]
-tests = ["choice_dirichlet_share_options_3_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "choice_interval_measurement: choice_dirichlet_share_options_5_l95"
-package = "antecedent-estimate"
-target = "choice_interval_measurement"
-features = ["measurement-internal"]
-tests = ["choice_dirichlet_share_options_5_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "choice_interval_measurement: choice_hierarchical_share_options_3_l95"
-package = "antecedent-estimate"
-target = "choice_interval_measurement"
-features = ["measurement-internal"]
-tests = ["choice_hierarchical_share_options_3_l95"]
-ignored = true
-grid = true
 
 [[group]]
 label = "preference_choice_model_measurement: choice_model_trade_off_one_parameter_l95"
@@ -1713,150 +1538,6 @@ ignored = true
 grid = true
 
 [[group]]
-label = "evidence_synthesis_measurement: pooled_fixed_effect_five_studies"
-package = "antecedent"
-target = "evidence_synthesis_measurement"
-tests = ["pooled_fixed_effect_five_studies"]
-ignored = true
-grid = true
-
-[[group]]
-label = "evidence_synthesis_measurement: pooled_fixed_effect_ten_studies"
-package = "antecedent"
-target = "evidence_synthesis_measurement"
-tests = ["pooled_fixed_effect_ten_studies"]
-ignored = true
-grid = true
-
-[[group]]
-label = "evidence_synthesis_measurement: pooled_fixed_effect_fifteen_studies"
-package = "antecedent"
-target = "evidence_synthesis_measurement"
-tests = ["pooled_fixed_effect_fifteen_studies"]
-ignored = true
-grid = true
-
-[[group]]
-label = "evidence_synthesis_measurement: pooled_fixed_effect_twenty_studies"
-package = "antecedent"
-target = "evidence_synthesis_measurement"
-tests = ["pooled_fixed_effect_twenty_studies"]
-ignored = true
-grid = true
-
-[[group]]
-label = "evidence_synthesis_measurement: pooled_fixed_effect_twenty_five_studies"
-package = "antecedent"
-target = "evidence_synthesis_measurement"
-tests = ["pooled_fixed_effect_twenty_five_studies"]
-ignored = true
-grid = true
-
-[[group]]
-label = "evidence_synthesis_measurement: pooled_fixed_effect_thirty_studies"
-package = "antecedent"
-target = "evidence_synthesis_measurement"
-tests = ["pooled_fixed_effect_thirty_studies"]
-ignored = true
-grid = true
-
-[[group]]
-label = "evidence_synthesis_measurement: pooled_random_effects_five_studies"
-package = "antecedent"
-target = "evidence_synthesis_measurement"
-tests = ["pooled_random_effects_five_studies"]
-ignored = true
-grid = true
-
-[[group]]
-label = "evidence_synthesis_measurement: pooled_random_effects_ten_studies"
-package = "antecedent"
-target = "evidence_synthesis_measurement"
-tests = ["pooled_random_effects_ten_studies"]
-ignored = true
-grid = true
-
-[[group]]
-label = "evidence_synthesis_measurement: pooled_random_effects_fifteen_studies"
-package = "antecedent"
-target = "evidence_synthesis_measurement"
-tests = ["pooled_random_effects_fifteen_studies"]
-ignored = true
-grid = true
-
-[[group]]
-label = "evidence_synthesis_measurement: pooled_random_effects_twenty_studies"
-package = "antecedent"
-target = "evidence_synthesis_measurement"
-tests = ["pooled_random_effects_twenty_studies"]
-ignored = true
-grid = true
-
-[[group]]
-label = "evidence_synthesis_measurement: pooled_random_effects_twenty_five_studies"
-package = "antecedent"
-target = "evidence_synthesis_measurement"
-tests = ["pooled_random_effects_twenty_five_studies"]
-ignored = true
-grid = true
-
-[[group]]
-label = "evidence_synthesis_measurement: pooled_random_effects_thirty_studies"
-package = "antecedent"
-target = "evidence_synthesis_measurement"
-tests = ["pooled_random_effects_thirty_studies"]
-ignored = true
-grid = true
-
-[[group]]
-label = "evidence_synthesis_measurement: pooled_random_effects_strong_heterogeneity_five_studies"
-package = "antecedent"
-target = "evidence_synthesis_measurement"
-tests = ["pooled_random_effects_strong_heterogeneity_five_studies"]
-ignored = true
-grid = true
-
-[[group]]
-label = "evidence_synthesis_measurement: pooled_random_effects_strong_heterogeneity_fifteen_studies"
-package = "antecedent"
-target = "evidence_synthesis_measurement"
-tests = ["pooled_random_effects_strong_heterogeneity_fifteen_studies"]
-ignored = true
-grid = true
-
-[[group]]
-label = "evidence_synthesis_measurement: pooled_random_effects_strong_heterogeneity_thirty_studies"
-package = "antecedent"
-target = "evidence_synthesis_measurement"
-tests = ["pooled_random_effects_strong_heterogeneity_thirty_studies"]
-ignored = true
-grid = true
-
-[[group]]
-label = "evidence_synthesis_measurement: pooled_random_effects_homogeneous_five_studies"
-package = "antecedent"
-target = "evidence_synthesis_measurement"
-tests = ["pooled_random_effects_homogeneous_five_studies"]
-ignored = true
-grid = true
-
-[[group]]
-label = "evidence_synthesis_measurement: pooled_random_effects_homogeneous_fifteen_studies"
-package = "antecedent"
-target = "evidence_synthesis_measurement"
-tests = ["pooled_random_effects_homogeneous_fifteen_studies"]
-ignored = true
-grid = true
-
-[[group]]
-label = "evidence_synthesis_measurement: pooled_random_effects_homogeneous_thirty_studies"
-package = "antecedent"
-target = "evidence_synthesis_measurement"
-tests = ["pooled_random_effects_homogeneous_thirty_studies"]
-ignored = true
-grid = true
-
-[[group]]
 label = "predictive_score_interval_measurement: iid_crps_mean_3200_cases_l95"
 package = "antecedent"
 target = "predictive_score_interval_measurement"
@@ -1925,38 +1606,6 @@ label = "predictive_score_interval_measurement: iid_crps_difference_51200_cases_
 package = "antecedent"
 target = "predictive_score_interval_measurement"
 tests = ["iid_crps_difference_51200_cases_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "scientific_bridge_interval_measurement: surrogate_trial_level_prediction_interval_l95"
-package = "antecedent"
-target = "scientific_bridge_interval_measurement"
-tests = ["surrogate_trial_level_prediction_interval_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "scientific_bridge_interval_measurement: latent_measured_correction_prevalence_0_2_l95"
-package = "antecedent"
-target = "scientific_bridge_interval_measurement"
-tests = ["latent_measured_correction_prevalence_0_2_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "scientific_bridge_interval_measurement: latent_measured_correction_prevalence_0_5_l95"
-package = "antecedent"
-target = "scientific_bridge_interval_measurement"
-tests = ["latent_measured_correction_prevalence_0_5_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "scientific_bridge_interval_measurement: latent_measured_correction_low_prevalence_boundary_l95"
-package = "antecedent"
-target = "scientific_bridge_interval_measurement"
-tests = ["latent_measured_correction_low_prevalence_boundary_l95"]
 ignored = true
 grid = true
 
@@ -2047,30 +1696,6 @@ target = "smoothed_dose_measurement"
 tests = ["smoothed_dose_transport_weak_overlap_boundary"]
 ignored = true
 grid = false
-
-[[group]]
-label = "joint_sensitivity_measurement: z_joint_sensitivity_zero_box"
-package = "antecedent"
-target = "joint_sensitivity_measurement"
-tests = ["z_joint_sensitivity_zero_box"]
-ignored = true
-grid = true
-
-[[group]]
-label = "joint_sensitivity_measurement: z_joint_sensitivity_positive_box"
-package = "antecedent"
-target = "joint_sensitivity_measurement"
-tests = ["z_joint_sensitivity_positive_box"]
-ignored = true
-grid = true
-
-[[group]]
-label = "multilevel_interval_measurement: multilevel_generalized_propensity_interval"
-package = "antecedent"
-target = "multilevel_interval_measurement"
-tests = ["multilevel_generalized_propensity_interval"]
-ignored = true
-grid = true
 
 [[group]]
 label = "weighted_interval_measurement: weighted_linear_adjustment_hc1_interval"
@@ -2841,62 +2466,6 @@ package = "antecedent-estimate"
 target = "bayesian_dose_grid_measurement"
 features = ["measurement-internal"]
 tests = ["bayesian_dose_grid_contrast_credible_interval"]
-ignored = true
-grid = true
-
-[[group]]
-label = "measurement_composition_measurement: measurement_binary_prevalence_wald_l95"
-package = "antecedent"
-target = "measurement_composition_measurement"
-tests = ["measurement_binary_prevalence_wald_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "measurement_composition_measurement: measurement_binary_risk_difference_wald_l95"
-package = "antecedent"
-target = "measurement_composition_measurement"
-tests = ["measurement_binary_risk_difference_wald_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "measurement_composition_measurement: measurement_classical_error_declared_variance_wald_l95"
-package = "antecedent"
-target = "measurement_composition_measurement"
-tests = ["measurement_classical_error_declared_variance_wald_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "measurement_composition_measurement: measurement_classical_error_estimated_variance_wald_l95"
-package = "antecedent"
-target = "measurement_composition_measurement"
-tests = ["measurement_classical_error_estimated_variance_wald_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "measurement_composition_measurement: measurement_repeated_measurements_wald_l95"
-package = "antecedent"
-target = "measurement_composition_measurement"
-tests = ["measurement_repeated_measurements_wald_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "measurement_composition_measurement: measurement_latent_posterior_mean_substitution_wald_l95"
-package = "antecedent"
-target = "measurement_composition_measurement"
-tests = ["measurement_latent_posterior_mean_substitution_wald_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "measurement_composition_measurement: measurement_latent_posterior_multiple_imputation_wald_l95"
-package = "antecedent"
-target = "measurement_composition_measurement"
-tests = ["measurement_latent_posterior_multiple_imputation_wald_l95"]
 ignored = true
 grid = true
 

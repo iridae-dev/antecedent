@@ -368,3 +368,213 @@ fn group_trial() -> AdaptiveDesignDeclaration {
         probability_floor: 0.05,
     }
 }
+
+// -- group-sequential repeated confidence intervals -------------------------------------------
+
+/// The planned three-look schedule of the repeated-interval design.
+const GROUP_FRACTIONS: [f64; 3] = [1.0 / 3.0, 2.0 / 3.0, 1.0];
+
+/// A fixed 1:1 randomized two-arm trial with normal outcomes, truncated at `look`: the units
+/// enrolled by that look, the looks performed so far on the planned three-look schedule, and the
+/// two-sided O'Brien-Fleming alpha-spending rule, `ended_by_rule` when it stopped the trial.
+fn repeated_interval_trial(
+    outcomes: &[f64],
+    sizes: &[usize; 3],
+    look: usize,
+    ended_by_rule: bool,
+) -> AdaptiveDesignDeclaration {
+    let enrolled = sizes[look];
+    let assigned_arm: Vec<u32> = (0..enrolled).map(|unit| u32::from(unit % 2 == 1)).collect();
+    AdaptiveDesignDeclaration {
+        label: "group_sequential_repeated_interval".to_owned(),
+        cell: ProcedureCell {
+            assignment: AssignmentFamily::FixedRandomization,
+            outcome: OutcomeStructure::SingleOutcome,
+            monitoring: MonitoringStrategy::GroupSequential,
+            stopping: StoppingRuleKind::Efficacy,
+        },
+        arm_labels: vec!["control".to_owned(), "treatment".to_owned()],
+        assigned_arm: assigned_arm.clone(),
+        policy_history: Some(vec![PolicyEpoch {
+            first_unit: 0,
+            policy_identity: SemanticDigest::from_bytes([7; 32]),
+        }]),
+        assignment_probabilities: Some(vec![vec![0.5, 0.5]; enrolled]),
+        exposure: Some(assigned_arm),
+        availability: Some(OutcomeAvailability {
+            available_at_look: (0..enrolled)
+                .map(|unit| {
+                    let at = sizes.iter().position(|&size| unit < size).unwrap_or(look);
+                    Some(u32::try_from(at).unwrap())
+                })
+                .collect(),
+            delay: DelayMechanism::Immediate,
+        }),
+        outcomes: outcomes[..enrolled].iter().map(|&value| vec![value]).collect(),
+        interim_analyses: Some(
+            sizes[..=look]
+                .iter()
+                .zip(GROUP_FRACTIONS)
+                .map(|(&size, information_fraction)| InterimAnalysis {
+                    units_enrolled: u32::try_from(size).unwrap(),
+                    information_fraction,
+                })
+                .collect(),
+        ),
+        stopping_rule: Some(StoppingRuleDeclaration {
+            kind: StoppingRuleKind::Efficacy,
+            spec: StoppingSpec::AlphaSpending {
+                spending: SpendingKind::OBrienFlemingType,
+                total_alpha: 0.05,
+                sidedness: BoundarySidedness::TwoSidedSymmetric,
+            },
+            ended_by_rule,
+        }),
+        probability_floor: 0.5,
+    }
+}
+
+/// The published repeated interval of the trial truncated at `look`, with its basis.
+fn published_repeated_interval(
+    outcomes: &[f64],
+    sizes: &[usize; 3],
+    look: usize,
+    ended_by_rule: bool,
+) -> Option<((f64, f64), antecedent_io_core::calibration::CalibrationBasisWire)> {
+    let session = AdaptiveInferenceSession::prepare(repeated_interval_trial(
+        outcomes,
+        sizes,
+        look,
+        ended_by_rule,
+    ))
+    .ok()?;
+    let request = AdaptiveResultSpec::GroupSequential {
+        look: u32::try_from(look).ok()?,
+        control_arm: 0,
+        treatment_arm: 1,
+    };
+    let run = antecedent::Study::compile_adaptive_interval(&session, request, "group_sequential")
+        .ok()?
+        .execute(&ctx())
+        .ok()?;
+    let scalar = run.measured.report().scalars.first()?;
+    Some(((scalar.lower, scalar.upper), scalar.calibration.basis.clone()?))
+}
+
+/// The repeated interval the route publishes at the look the rule stopped at (the last look
+/// when no boundary was crossed). The interval excludes zero exactly when the look's statistic
+/// crosses its boundary, so the first excluding look is the stopping look; the trial is then
+/// declared as stopped there by the rule and read again.
+fn group_sequential_repeated_interval(
+    effect: f64,
+    n: usize,
+    seed: u64,
+) -> Option<((f64, f64), antecedent_io_core::calibration::CalibrationBasisWire)> {
+    let mut normal = common::measurement::gaussian(seed);
+    let outcomes: Vec<f64> =
+        (0..n).map(|unit| if unit % 2 == 0 { normal() } else { effect + normal() }).collect();
+    let sizes = [n / 3, 2 * n / 3, n];
+    for look in 0..sizes.len() {
+        let read = published_repeated_interval(&outcomes, &sizes, look, false)?;
+        let ((lower, upper), _) = read;
+        let crossed = lower >= 0.0 || upper <= 0.0;
+        if look + 1 == sizes.len() {
+            return Some(read);
+        }
+        if crossed {
+            return published_repeated_interval(&outcomes, &sizes, look, true);
+        }
+    }
+    None
+}
+
+fn repeated_interval_design(test: &'static str, dgp: &'static str, effect: f64) {
+    let unit = "adaptive_inference.group_sequential";
+    let n = common::measurement::grid_n(240);
+    let mut tally = CoverageTally::for_record(
+        RecordKey { test, dgp, interval: "repeated_confidence_interval" },
+        LEVEL,
+    )
+    .measures("capability", unit)
+    .for_product("adaptive_inference.group_sequential.repeated_interval");
+    let results = common::measurement::map_replicates(common::measurement::n_sim(), |replicate| {
+        group_sequential_repeated_interval(
+            effect,
+            n,
+            common::measurement::grid_seed(0x7f_0000 + replicate),
+        )
+    });
+    for result in results {
+        let Some((interval, basis)) = result else {
+            tally.skip();
+            continue;
+        };
+        let key = basis.key;
+        tally.bind_validation(
+            &Construction {
+                query: key.query,
+                graph_class: key.graph_class,
+                structure: key.structure,
+                modality: key.modality,
+                inference: key.inference,
+                estimator: key.estimator,
+                interval_method: key.interval_method,
+                se_kind: key.se_kind,
+                dependence: key.dependence,
+                posterior: key.posterior,
+                functional: key.functional,
+                identification: key.identification,
+                reported_level: key.level,
+                unit: Some(format!("capability\t{unit}")),
+            },
+            ScopeFacts {
+                row_count: basis.scope.row_count,
+                replicates_ok: basis.scope.replicates_ok,
+                posterior_draws: basis.scope.posterior_draws,
+                unidentified_mass: basis.scope.unidentified_mass,
+            },
+            if key.validation.is_empty() { "unknown" } else { &key.validation },
+        );
+        tally.record(Some(interval), effect);
+    }
+    tally.assert_one_sided(
+        common::measurement::CoverageSide::Upper,
+        "the true effect covered by the repeated confidence interval read at the stopping look",
+    );
+}
+
+#[doc = "antecedent-measurement-group 54 grid"]
+#[doc = "antecedent-measurement-assay capability:adaptive_inference.group_sequential adaptive_inference.group_sequential.repeated_interval cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_null_effect_l95.v2_validation_not_applicable"]
+#[test]
+#[ignore = "measurement: run only at the final measurement step"]
+fn group_sequential_repeated_interval_null_effect_l95() {
+    repeated_interval_design(
+        "group_sequential_repeated_interval_null_effect_l95",
+        "fixed_randomization_three_looks_obrien_fleming_two_sided_effect_0.0",
+        0.0,
+    );
+}
+
+#[doc = "antecedent-measurement-group 55 grid"]
+#[doc = "antecedent-measurement-assay capability:adaptive_inference.group_sequential adaptive_inference.group_sequential.repeated_interval cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_moderate_effect_l95.v2_validation_not_applicable"]
+#[test]
+#[ignore = "measurement: run only at the final measurement step"]
+fn group_sequential_repeated_interval_moderate_effect_l95() {
+    repeated_interval_design(
+        "group_sequential_repeated_interval_moderate_effect_l95",
+        "fixed_randomization_three_looks_obrien_fleming_two_sided_effect_0.3",
+        0.3,
+    );
+}
+
+#[doc = "antecedent-measurement-group 56 grid"]
+#[doc = "antecedent-measurement-assay capability:adaptive_inference.group_sequential adaptive_inference.group_sequential.repeated_interval cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_large_effect_l95.v2_validation_not_applicable"]
+#[test]
+#[ignore = "measurement: run only at the final measurement step"]
+fn group_sequential_repeated_interval_large_effect_l95() {
+    repeated_interval_design(
+        "group_sequential_repeated_interval_large_effect_l95",
+        "fixed_randomization_three_looks_obrien_fleming_two_sided_effect_0.8",
+        0.8,
+    );
+}

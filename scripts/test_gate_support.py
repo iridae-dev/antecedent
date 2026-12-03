@@ -448,6 +448,21 @@ class EmbeddedStatusFollowsTheLedger(unittest.TestCase):
             ({}, {}, "owed"),
         )
 
+    def test_a_record_does_not_owe_an_assay_another_unit_declares(self):
+        source = {
+            "candidate_coverage_records": ["cov.moved", "cov.kept"],
+            "inference_outputs": [{
+                "id": "interval", "public_producers": ["route"],
+                "allocated_coverage_records": ["cov.moved", "cov.kept"],
+            }],
+        }
+        assays, products, summary = unit_index.performance_states(
+            source, [], set(), set(), True, foreign={"cov.moved"},
+        )
+        self.assertEqual(assays, {"cov.kept": "owed"})
+        self.assertEqual(products, {"interval": {"assays": ["cov.kept"], "state": "owed"}})
+        self.assertEqual(summary, "owed")
+
     def test_performance_currency_is_independent_of_interval_calibration(self):
         indexed = {
             ("capability", "point"): {

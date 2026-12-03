@@ -445,7 +445,9 @@ fn bayesian_sequential_regime_value_posterior_coverage() {
 }
 
 fn run_frequentist_regime(seed: u64) -> Option<Scored> {
-    let (data, query) = regime_trial(grid_n(800), seed);
+    // The two-period interval is published from 500 subjects, so the base puts the smallest grid
+    // point at that floor.
+    let (data, query) = regime_trial(grid_n(1_000), seed);
     let ctx = ExecutionContext::for_tests(seed);
     let prepared = Study::tabular(data.clone())
         .query(CausalQuery::LongitudinalRegime(query))

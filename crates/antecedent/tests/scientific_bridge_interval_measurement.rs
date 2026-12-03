@@ -22,11 +22,10 @@
 //! and the clipped interval is one-sided; and a validation set whose Youden index is
 //! small is outside the measured scope and refused, so is not a coverage cell.
 //!
-//! The trial-level and correction cells score `construct_bridged_claim_interval`, the
-//! unsupported construction, and every replicate is bound under the key it builds, the key the
-//! public `bridged_claim_interval` resolves a record with. The affine cell scores the interval
-//! `ScientificBridgeResult::bridged_interval` publishes, owned by `scientific_bridge.interval`;
-//! the trial-refit percentile cells score the compiled route that
+//! The trial-level, correction and affine cells score the interval
+//! `ScientificBridgeResult::bridged_interval` publishes, owned by `scientific_bridge.interval`,
+//! each replicate bound under the key `construct_bridged_claim_interval` builds for the same
+//! derived claim; the trial-refit percentile cells score the compiled route that
 //! `scientific_bridge.distribution_bridges` publishes.
 //!
 //! Ignored tests run via `assurance/measurement.sh` (release build).
@@ -49,7 +48,6 @@ use antecedent::PreparedScientificBridge;
 use antecedent_contract::bridge::{
     AssumptionKind, BridgeAssumption, BridgeContract, BridgeEndpoint, BridgeKind, BridgeMapping,
     BridgeScope, BridgeSource, QuantityClass, TrialEffectPair, TrialLevelValidation, ValueKind,
-    derive_bridged_claim,
 };
 use antecedent_contract::{
     ClaimDomains, ClaimEnvelope, ClaimKind, DomainStatus, QuantityRole, ReasoningView,
@@ -257,47 +255,6 @@ struct Scored {
     truth: f64,
 }
 
-fn score_contract(
-    contract: &BridgeContract,
-    source_value: f64,
-    source_units: &str,
-    standard_error: f64,
-    truth: f64,
-    functional_suffix: &str,
-) -> Option<Scored> {
-    let envelope = claim(source_value, source_units);
-    let source = BridgeSource { claim: &envelope, quantity: &contract.source.quantity };
-    let bridged = derive_bridged_claim(contract, &source).ok()?;
-    let built = construct_bridged_claim_interval(&bridged, Some(standard_error), LEVEL).ok()?;
-    let key = built.basis.key;
-    Some(Scored {
-        construction: Construction {
-            query: key.query,
-            graph_class: key.graph_class,
-            structure: key.structure,
-            modality: key.modality,
-            inference: key.inference,
-            estimator: key.estimator,
-            interval_method: key.interval_method,
-            se_kind: key.se_kind,
-            dependence: key.dependence,
-            posterior: key.posterior,
-            functional: format!("{}{functional_suffix}", key.functional),
-            identification: key.identification,
-            reported_level: key.level,
-            unit: None,
-        },
-        scope: ScopeFacts {
-            row_count: built.basis.scope.row_count,
-            replicates_ok: None,
-            posterior_draws: None,
-            unidentified_mass: 0.0,
-        },
-        interval: (built.interval.lower, built.interval.upper),
-        truth,
-    })
-}
-
 /// Score the interval the public `ScientificBridgeResult::bridged_interval` publishes.
 ///
 /// The claim is derived through `PreparedScientificBridge` and the scored endpoints are the
@@ -310,6 +267,7 @@ fn score_published_contract(
     source_units: &str,
     standard_error: f64,
     truth: f64,
+    functional_suffix: &str,
 ) -> Option<Scored> {
     let envelope = claim(source_value, source_units);
     let source = BridgeSource { claim: &envelope, quantity: &contract.source.quantity };
@@ -337,7 +295,7 @@ fn score_published_contract(
             se_kind: key.se_kind,
             dependence: key.dependence,
             posterior: key.posterior,
-            functional: key.functional,
+            functional: format!("{}{functional_suffix}", key.functional),
             identification: key.identification,
             reported_level: key.level,
             unit: Some("capability\tscientific_bridge.interval".to_owned()),
@@ -369,7 +327,14 @@ fn trial_level_replicate(trials: usize, seed: u64) -> Option<Scored> {
     let x_true = 0.9 + 0.7 * unit();
     let theta = alpha + beta * x_true + tau * noise();
     let x_hat = x_true + SOURCE_SE_TRIAL * noise();
-    score_contract(&surrogate_contract(pairs), x_hat, "mmol_per_l", SOURCE_SE_TRIAL, theta, "")
+    score_published_contract(
+        &surrogate_contract(pairs),
+        x_hat,
+        "mmol_per_l",
+        SOURCE_SE_TRIAL,
+        theta,
+        "",
+    )
 }
 
 fn binomial(unit: &mut impl FnMut() -> f64, n: usize, p: f64) -> f64 {
@@ -392,7 +357,7 @@ fn correction_replicate(
     if !(source_se > 0.0) {
         return None;
     }
-    score_contract(
+    score_published_contract(
         &correction_contract(sensitivity_hat, specificity_hat, validation_units as u64),
         recorded,
         "probability",
@@ -434,6 +399,8 @@ fn run(
     }
 }
 
+#[doc = "antecedent-measurement-group 689 grid"]
+#[doc = "antecedent-measurement-assay capability:scientific_bridge.interval scientific_bridge.interval.trial_level_prediction cov.bridged_claim_interval.not_applicable.frequentist.student_t_prediction_interval.l95.surrogate_trial_level_prediction_interval_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn surrogate_trial_level_prediction_interval_l95() {
@@ -445,10 +412,12 @@ fn surrogate_trial_level_prediction_interval_l95() {
         0x6b00_0000,
         |seed| trial_level_replicate(trials, seed),
         false,
-        None,
+        Some("scientific_bridge.interval.trial_level_prediction"),
     );
 }
 
+#[doc = "antecedent-measurement-group 690 grid"]
+#[doc = "antecedent-measurement-assay capability:scientific_bridge.interval scientific_bridge.interval.measurement_correction cov.bridged_claim_interval.not_applicable.frequentist.normal_delta_method_clipped.l95.latent_measured_correction_prevalence_0_2_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn latent_measured_correction_prevalence_0_2_l95() {
@@ -460,10 +429,12 @@ fn latent_measured_correction_prevalence_0_2_l95() {
         0x6c00_0000,
         |seed| correction_replicate(units, 0.2, "", seed),
         false,
-        None,
+        Some("scientific_bridge.interval.measurement_correction"),
     );
 }
 
+#[doc = "antecedent-measurement-group 691 grid"]
+#[doc = "antecedent-measurement-assay capability:scientific_bridge.interval scientific_bridge.interval.measurement_correction cov.bridged_claim_interval.not_applicable.frequentist.normal_delta_method_clipped.l95.latent_measured_correction_prevalence_0_5_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn latent_measured_correction_prevalence_0_5_l95() {
@@ -475,10 +446,12 @@ fn latent_measured_correction_prevalence_0_5_l95() {
         0x6d00_0000,
         |seed| correction_replicate(units, 0.5, "", seed),
         false,
-        None,
+        Some("scientific_bridge.interval.measurement_correction"),
     );
 }
 
+#[doc = "antecedent-measurement-group 692 grid"]
+#[doc = "antecedent-measurement-assay capability:scientific_bridge.interval scientific_bridge.interval.named_boundaries cov.bridged_claim_interval.not_applicable.frequentist.normal_delta_method_clipped.l95.latent_measured_correction_low_prevalence_boundary_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn latent_measured_correction_low_prevalence_boundary_l95() {
@@ -490,7 +463,7 @@ fn latent_measured_correction_low_prevalence_boundary_l95() {
         0x6e00_0000,
         |seed| correction_replicate(units, 0.02, ";boundary=low_prevalence", seed),
         true,
-        None,
+        Some("scientific_bridge.interval.named_boundaries"),
     );
 }
 
@@ -567,7 +540,7 @@ fn affine_bridge_interval_contains_the_fixture_value() {
         |seed| {
             let mut noise = gaussian(seed);
             let source = 0.5 + 0.05 * noise();
-            score_published_contract(&affine_contract(), source, "probability", 0.05, 0.4)
+            score_published_contract(&affine_contract(), source, "probability", 0.05, 0.4, "")
         },
         false,
         Some("scientific_bridge.interval.exact_transform"),

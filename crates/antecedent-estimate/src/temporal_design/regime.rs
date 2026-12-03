@@ -265,7 +265,14 @@ pub struct RegimeFit {
     pub periods: usize,
 }
 
+/// Refinement passes that remove the ridge's shrinkage from a well-determined fit.
+const OUTCOME_REFINEMENTS: usize = 3;
+
 /// Weighted least squares with a vanishing ridge.
+///
+/// The ridge keeps the factorization defined; iterated refinement against the unridged normal
+/// equations then removes its shrinkage, so a design the data determine is fit exactly
+/// (each pass shrinks the bias by `ridge / (eigenvalue + ridge)`).
 fn weighted_least_squares(
     x: &[f64],
     p: usize,
@@ -286,6 +293,7 @@ fn weighted_least_squares(
             }
         }
     }
+    let unridged = gram.clone();
     for a in 0..p {
         gram[a * p + a] += OUTCOME_RIDGE;
     }
@@ -294,7 +302,24 @@ fn weighted_least_squares(
             "an outcome regression is singular (collinear history or too few subjects)",
         )
     })?;
-    Ok(cholesky_solve(&factor, p, &xty))
+    let mut coefficients = cholesky_solve(&factor, p, &xty);
+    for _ in 0..OUTCOME_REFINEMENTS {
+        let residual: Vec<f64> = (0..p)
+            .map(|a| {
+                xty[a]
+                    - unridged[a * p..(a + 1) * p]
+                        .iter()
+                        .zip(&coefficients)
+                        .map(|(g, c)| g * c)
+                        .sum::<f64>()
+            })
+            .collect();
+        let step = cholesky_solve(&factor, p, &residual);
+        for (c, d) in coefficients.iter_mut().zip(step) {
+            *c += d;
+        }
+    }
+    Ok(coefficients)
 }
 
 fn positivity_error(arm: f64, floor: f64) -> EstimationError {
@@ -901,7 +926,7 @@ mod tests {
         let weights = [1.0, 2.0, 0.0, 1.0, 3.0, 1.0];
         let coefficients = weighted_least_squares(&x, 3, &y, &weights).unwrap();
         for (found, expected) in coefficients.iter().zip([2.0, -3.0, 0.5]) {
-            assert!((found - expected).abs() < 1e-4, "{coefficients:?}");
+            assert!((found - expected).abs() < 1e-10, "{coefficients:?}");
         }
     }
 }

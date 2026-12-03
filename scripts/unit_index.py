@@ -447,14 +447,17 @@ def measurements_for_unit(
 
 def performance_states(
     source: dict | None, historical: list[str], returned: set[str], current: set[str], publishes: bool,
-    *, source_assays: dict[str, str] | None = None,
+    *, source_assays: dict[str, str] | None = None, foreign: set[str] | frozenset[str] = frozenset(),
 ) -> tuple[dict[str, str], dict[str, dict], str]:
-    """Judge exact recorded assays and declared products without transferring between them."""
+    """Judge exact recorded assays and declared products without transferring between them.
+
+    `foreign` holds the assays whose source declaration names another unit: only that unit
+    can return them, so a record that still lists one does not owe it here."""
     source = source or {}
     if not_a_measured_claim(source):
         publishes = False
     products = {
-        output["id"]: sorted(set(output.get("allocated_coverage_records", [])))
+        output["id"]: sorted(set(output.get("allocated_coverage_records", [])) - foreign)
         for output in source.get("inference_outputs", [])
         if output.get("id") and (output.get("public_producers") or output.get("closed_producers")
                                  or output.get("allocated_coverage_records"))
@@ -466,7 +469,8 @@ def performance_states(
         assays = products.setdefault(product, [])
         if assay not in assays:
             assays.append(assay)
-    declared = set(source.get("coverage_records", [])) | set(source.get("candidate_coverage_records", []))
+    declared = (set(source.get("coverage_records", []))
+                | set(source.get("candidate_coverage_records", []))) - foreign
     declared.update(record for records in products.values() for record in records)
     assays = {
         record: (
@@ -645,6 +649,7 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
         assays, products, measurement_state = performance_states(
             row, sorted(eligible), returned_measurements.get(key, set()) & eligible,
             set(valid_measurements), emits_product, source_assays=registered_assays.get(key),
+            foreign={assay for assay, owner in assay_owners.items() if owner != key},
         )
         interval_records = sorted(
             r for r in eligible if coverage[r].get("interval_method") not in (None, "", "none")
