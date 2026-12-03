@@ -300,7 +300,7 @@ struct FactorKey {
 /// `probability` is the innermost evaluator call; building an owned
 /// `FactorKey` there costs several `Arc` allocations per lookup. The view
 /// borrows the spec slices directly and only needs the caller to assemble the
-/// value row, so a lookup allocates that single row and nothing else.
+/// value row, so a lookup reads the assignment in place and allocates nothing.
 #[derive(Clone, Copy)]
 struct FactorKeyView<'a> {
     variables: &'a [VariableId],
@@ -310,7 +310,68 @@ struct FactorKeyView<'a> {
     population: &'a str,
     regime: Option<RegimeId>,
     /// Concatenation of values for `variables` then `conditioned_on`.
-    values: &'a [Value],
+    values: FactorValues<'a>,
+}
+
+/// The value row of a factor key: stored cells, or the assignment read in place.
+///
+/// A lookup keys on the borrowed assignment, so no row is built per `probability` call. Both
+/// forms hash and compare under the level identity (`-0.0` is the level `0.0`), so a stored
+/// row (already canonical) and a probe over the raw assignment agree exactly as the cloned,
+/// canonicalized row did.
+#[derive(Clone, Copy)]
+enum FactorValues<'a> {
+    Cells(&'a [Value]),
+    Bound {
+        variables: &'a [VariableId],
+        conditioned_on: &'a [VariableId],
+        assignment: &'a Assignment,
+    },
+}
+
+impl<'a> FactorValues<'a> {
+    fn len(&self) -> usize {
+        match self {
+            Self::Cells(cells) => cells.len(),
+            Self::Bound { variables, conditioned_on, .. } => variables.len() + conditioned_on.len(),
+        }
+    }
+
+    /// The `i`-th value; `None` past the row, or for a variable the assignment does not bind
+    /// (which [`bound_values`] refuses before any lookup).
+    fn nth(&self, i: usize) -> Option<&'a Value> {
+        match *self {
+            Self::Cells(cells) => cells.get(i),
+            Self::Bound { variables, conditioned_on, assignment } => {
+                let variable = match variables.get(i) {
+                    Some(&variable) => variable,
+                    None => *conditioned_on.get(i - variables.len())?,
+                };
+                assignment.get(variable)
+            }
+        }
+    }
+}
+
+/// The value row of `spec` read from `assignment` in place.
+///
+/// # Errors
+///
+/// [`EvalError::MissingBinding`] for the first factor variable the assignment does not bind.
+fn bound_values<'a>(
+    spec: &FactorSpec<'a>,
+    assignment: &'a Assignment,
+) -> Result<FactorValues<'a>, EvalError> {
+    for &v in spec.variables.iter().chain(spec.conditioned_on.iter()) {
+        if assignment.get(v).is_none() {
+            return Err(EvalError::MissingBinding(v));
+        }
+    }
+    Ok(FactorValues::Bound {
+        variables: spec.variables,
+        conditioned_on: spec.conditioned_on,
+        assignment,
+    })
 }
 
 /// Unifies owned and borrowed factor keys behind one hash/equality identity,
@@ -329,7 +390,7 @@ impl FactorKeyLookup for FactorKey {
             domain: self.domain,
             population: &self.population,
             regime: self.regime,
-            values: &self.values,
+            values: FactorValues::Cells(&self.values),
         }
     }
 }
@@ -356,8 +417,11 @@ fn hash_factor_view<H: Hasher>(v: &FactorKeyView<'_>, state: &mut H) {
     v.population.hash(state);
     v.regime.hash(state);
     state.write_usize(v.values.len());
-    for value in v.values {
-        hash_level(value, state);
+    for i in 0..v.values.len() {
+        match v.values.nth(i) {
+            Some(value) => hash_level(value, state),
+            None => state.write_u8(2),
+        }
     }
 }
 
@@ -373,7 +437,9 @@ fn hash_level<H: Hasher>(value: &Value, state: &mut H) {
     match value {
         Value::Float64(level) => {
             state.write_u8(0);
-            state.write_u64(level.to_bits().swap_bytes());
+            // `-0.0` is the level `0.0`: the stored rows spell it so.
+            let bits = if *level == 0.0 { 0 } else { level.to_bits() };
+            state.write_u64(bits.swap_bytes());
         }
         other => {
             state.write_u8(1);
@@ -415,11 +481,23 @@ fn factor_views_eq(a: &FactorKeyView<'_>, b: &FactorKeyView<'_>) -> bool {
         && a.domain == b.domain
         && a.population == b.population
         && a.regime == b.regime
-        && a.values == b.values
+        && factor_values_eq(a.values, b.values)
 }
 
-/// Value row for a factor key: `variables` then `conditioned_on`, cloned out
-/// of the assignment. This is the only per-lookup allocation on the hot path.
+/// Row equality under the level identity: `Value` equality, with `-0.0` equal to `0.0`.
+fn factor_values_eq(a: FactorValues<'_>, b: FactorValues<'_>) -> bool {
+    a.len() == b.len()
+        && (0..a.len()).all(|i| match (a.nth(i), b.nth(i)) {
+            (Some(Value::Float64(x)), Some(Value::Float64(y))) => {
+                (*x == 0.0 && *y == 0.0) || x.to_bits() == y.to_bits()
+            }
+            (Some(x), Some(y)) => x == y,
+            _ => false,
+        })
+}
+
+/// Value row for an inserted factor key: `variables` then `conditioned_on`, cloned out
+/// of the assignment (lookups read the assignment in place instead).
 fn factor_values(spec: &FactorSpec<'_>, assignment: &Assignment) -> Result<Vec<Value>, EvalError> {
     let mut values = Vec::with_capacity(spec.variables.len() + spec.conditioned_on.len());
     for &v in spec.variables.iter().chain(spec.conditioned_on.iter()) {
@@ -797,9 +875,27 @@ impl EmpiricalTableProvider {
         };
         let mut rows = Vec::with_capacity(cell_count);
         let mut conditional_sums = HashMap::<Vec<Value>, f64>::new();
-        for values in cartesian_values(level_sets) {
-            let assignment =
-                Assignment::from_pairs(ids.iter().copied().zip(values.iter().cloned()));
+        let split = requirement.variables.len();
+        // One odometer row and one assignment, advanced in place cell by cell (first
+        // variable slowest, as the cartesian product orders them): a cell is copied once,
+        // into its retained row.
+        let mut row: Vec<Value> = level_sets.iter().map(|levels| levels[0].clone()).collect();
+        let mut positions = vec![0usize; level_sets.len()];
+        let mut assignment = Assignment::from_pairs(ids.iter().copied().zip(row.iter().cloned()));
+        for cell in 0..cell_count {
+            if cell > 0 {
+                for k in (0..positions.len()).rev() {
+                    positions[k] += 1;
+                    if positions[k] == level_sets[k].len() {
+                        positions[k] = 0;
+                    }
+                    row[k] = level_sets[k][positions[k]].clone();
+                    assignment.set(ids[k], row[k].clone());
+                    if positions[k] != 0 {
+                        break;
+                    }
+                }
+            }
             let probability = self
                 .probability(&spec, &assignment, &EvalContext::default())
                 .map_err(|_| ProviderSnapshotError::MissingCell { factor: requirement_index })?;
@@ -808,9 +904,13 @@ impl EmpiricalTableProvider {
                     factor: requirement_index,
                 });
             }
-            let split = requirement.variables.len();
-            *conditional_sums.entry(values[split..].to_vec()).or_default() += probability;
-            rows.push(EmpiricalFactorRow { values: Arc::from(values), probability });
+            match conditional_sums.get_mut(&row[split..]) {
+                Some(sum) => *sum += probability,
+                None => {
+                    conditional_sums.insert(row[split..].to_vec(), 0.0 + probability);
+                }
+            }
+            rows.push(EmpiricalFactorRow { values: Arc::from(&row[..]), probability });
         }
         if conditional_sums.values().any(|sum| (sum - 1.0).abs() > 1e-9) {
             return Err(ProviderSnapshotError::NotNormalized { factor: requirement_index });
@@ -829,22 +929,6 @@ impl EmpiricalTableProvider {
             cell_count,
         ))
     }
-}
-
-fn cartesian_values(level_sets: &[Arc<[Value]>]) -> Vec<Vec<Value>> {
-    let mut rows = vec![Vec::new()];
-    for levels in level_sets {
-        let mut next = Vec::with_capacity(rows.len().saturating_mul(levels.len()));
-        for prefix in &rows {
-            for value in levels.iter() {
-                let mut row = prefix.clone();
-                row.push(value.clone());
-                next.push(row);
-            }
-        }
-        rows = next;
-    }
-    rows
 }
 
 impl DistributionProvider for EmpiricalTableProvider {
@@ -867,8 +951,8 @@ impl DistributionProvider for EmpiricalTableProvider {
                     antecedent_core::execution_attempt::Operation::FactorEvaluation,
                 );
                 // Borrowed-key lookup: no owned `FactorKey` (and its per-field `Arc`
-                // allocations) on the hot path — only the value row is assembled.
-                let values = factor_values(spec, assignment)?;
+                // allocations) on the hot path, and no value row either.
+                let values = bound_values(spec, assignment)?;
                 let intervention = canonical_interventions(spec.intervention);
                 let key = FactorKeyView {
                     variables: spec.variables,
@@ -877,7 +961,7 @@ impl DistributionProvider for EmpiricalTableProvider {
                     domain: spec.domain,
                     population: spec.population,
                     regime: spec.regime,
-                    values: &values,
+                    values,
                 };
                 let value = self
                     .tables
@@ -1437,6 +1521,32 @@ mod tests {
         assert_eq!(snapshot.factors[0].rows[0].values.as_ref(), &[f(0.0)]);
         assert!((snapshot.factors[0].rows[0].probability - 0.25).abs() < f64::EPSILON);
         assert!((snapshot.factors[0].rows[1].probability - 0.75).abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn factor_snapshot_enumerates_a_conditional_table_first_variable_slowest() {
+        let mut provider = EmpiricalTableProvider::new();
+        let (y, z) = (v(0), v(1));
+        provider.set_domain(y, [f(0.0), f(1.0), f(2.0)]);
+        provider.set_domain(z, [f(0.0), f(1.0)]);
+        let (ys, zs) = ([y], [z]);
+        let spec = FactorSpec::new(&ys, &zs, &[], DomainRef::Observational);
+        for z_level in [0.0, 1.0] {
+            for (y_level, probability) in [(0.0, 0.25), (1.0, 0.25), (2.0, 0.5)] {
+                let assignment = Assignment::from_pairs([(y, f(y_level)), (z, f(z_level))]);
+                provider.insert_probability(&spec, &assignment, probability).unwrap();
+            }
+        }
+        let snapshot = provider.snapshot_factors(&[requirement(&[y], &[z])]).unwrap();
+        let rows = &snapshot.factors[0].rows;
+        let expected = [(0.0, 0.0), (0.0, 1.0), (1.0, 0.0), (1.0, 1.0), (2.0, 0.0), (2.0, 1.0)];
+        assert_eq!(rows.len(), expected.len());
+        for (row, (y_level, z_level)) in rows.iter().zip(expected) {
+            assert_eq!(row.values.as_ref(), &[f(y_level), f(z_level)]);
+        }
+        for (row, mass) in rows.iter().zip([0.25, 0.25, 0.25, 0.25, 0.5, 0.5]) {
+            assert!((row.probability - mass).abs() < f64::EPSILON);
+        }
     }
 
     #[test]
