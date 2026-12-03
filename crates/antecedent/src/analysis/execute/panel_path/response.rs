@@ -827,6 +827,7 @@ impl super::super::Study {
                 identification: case.result.clone(),
                 estimand: estimand.clone(),
                 indexer: indexer.clone(),
+                window: None,
             };
             // Completions given the same estimand, indexer, status and
             // state.assumptions fit every unit once: the run.panel, the horizon's

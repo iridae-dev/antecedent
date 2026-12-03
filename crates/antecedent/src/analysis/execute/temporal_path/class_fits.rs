@@ -214,6 +214,7 @@ pub(super) fn fit_class_bayesian_response(
         identification: identification.clone(),
         estimand: estimand.clone(),
         indexer: indexer.clone(),
+        window: None,
     };
     let (prior, conflict) = resolve_temporal_response_prior(
         cfg,
