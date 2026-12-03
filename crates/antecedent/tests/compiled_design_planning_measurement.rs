@@ -359,7 +359,7 @@ fn held_out_wilson_bound_covers_the_violation_probability() {
         unit: Some(format!("capability\t{UNIT}")),
     };
     let scope = ScopeFacts {
-        row_count: n,
+        row_count: u64::try_from(n).expect("the row count fits u64"),
         replicates_ok: None,
         posterior_draws: None,
         unidentified_mass: 0.0,
