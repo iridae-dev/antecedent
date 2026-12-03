@@ -7,8 +7,8 @@ mod common;
 mod grid_cell;
 
 use antecedent::{
-    AcceptedGraph, BayesianConfig, EstimatorId, InferenceMode, PublishedScalarUncertainty,
-    RefuteSuite, Study, StudyResult,
+    AcceptedGraph, BayesianConfig, ClassPrior, EstimatorId, InferenceMode,
+    PublishedScalarUncertainty, RefuteSuite, Study, StudyResult,
 };
 use antecedent_contract::DataClassification;
 use antecedent_core::{
@@ -222,8 +222,15 @@ fn measure_effect(
             Study::panel(panel(members))
         };
         let (accepted, suite) = FIXED_STRUCTURES[variant];
-        let study = graph
-            .attach(builder, accepted)
+        let builder = graph.attach(builder, accepted);
+        // A Bayesian effect on a class graph publishes a posterior only as a class-prior
+        // mixture of its completion posteriors; this class has one completion.
+        let builder = if bayesian && !matches!(graph, FixedGraph::Dag) {
+            builder.class_prior(ClassPrior::from_ordered([1.0]).unwrap())
+        } else {
+            builder
+        };
+        let study = builder
             .temporal_query(pulse_query().with_policy(policy.clone()))
             .inference(inference_mode(bayesian))
             .refute(suite)
