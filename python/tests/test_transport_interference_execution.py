@@ -278,8 +278,9 @@ def test_interference_direct_execution_work_memory_and_cancellation() -> None:
     with pytest.raises(antecedent.errors.CausalCancelledError):
         run(Execution(cancel=token))
     result = require_success(run(Execution(seed=7, exposure_probability_work_limit=100_000)))
-    assert result.from_probability_method == "monte_carlo(draws=100,seed=7)"
-    assert result.to_probability_method == "monte_carlo(draws=100,seed=8)"
+    # Own treatment under Bernoulli assignment has an exact law, so the draws are not used.
+    assert result.from_probability_method == "exact"
+    assert result.to_probability_method == "exact"
 
 
 @pytest.mark.usefixtures("raw_native_diagnostics")

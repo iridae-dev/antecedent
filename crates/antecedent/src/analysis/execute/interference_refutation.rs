@@ -70,18 +70,17 @@ const EXACT_MEAN_TOLERANCE: f64 = 1e-9;
 pub(crate) const DEFAULT_RERANDOMIZATIONS: u32 = 199;
 
 /// Admit one complete study operation: the initial probability pair (when
-/// used) plus every pair in its Full-suite re-randomization. Independent API
+/// used) plus every pair in its Full-suite re-randomization, each priced as the
+/// computation that runs on this network: the exact neighbourhood law where the
+/// design has one, the Monte Carlo draws only where it falls back. Independent API
 /// calls receive independent ceilings even when they reuse the same context.
 #[allow(
-    clippy::too_many_lines,
     clippy::too_many_arguments,
-    clippy::type_complexity,
     reason = "the operation keeps its checked inputs and execution context together"
 )]
 pub(super) fn admit_interference_procedure(
     query: &InterferenceQuery,
-    units: usize,
-    edges: usize,
+    network: &NetworkData,
     initial_pair: bool,
     has_estimate: bool,
     suite: RefuteSuite,
@@ -100,14 +99,13 @@ pub(super) fn admit_interference_procedure(
     if !supported {
         return Ok(());
     }
-    // The refutation computes the design's exposure probabilities once (one pair); where they
-    // are not exact it re-draws `replicates` assignments, quoted at a pair each so the quote
-    // stays an upper bound.
-    let redraws = if has_estimate && suite == RefuteSuite::Full { replicates.max(2) } else { 0 };
-    let levels = 2 * (u64::from(redraws) + u64::from(initial_pair));
-    if levels == 0 {
+    let refutes = has_estimate && suite == RefuteSuite::Full;
+    // The refutation computes the design's exposure probabilities once (one pair).
+    let pairs = u64::from(initial_pair) + u64::from(refutes);
+    if pairs == 0 {
         return Ok(());
     }
+    let units = network.units().row_count();
     let bytes = u64::try_from(units).ok().and_then(|n| n.checked_mul(4)).ok_or_else(|| {
         CausalError::Resource { message: "interference work quote size overflow".into() }
     })?;
@@ -117,15 +115,58 @@ pub(super) fn admit_interference_procedure(
         }
         other => CausalError::Resource { message: format!("interference work quote: {other}") },
     })?;
-    antecedent_stats::interference::admit_exposure_probability_work_for_shape(
+    let incoming = incoming_sources(network, units)
+        .map_err(super::checked_interference::interference_estimation_error)?;
+    let (level_work, exact) = antecedent_stats::interference::exposure_probability_level_work(
         &query.assignment,
-        units,
-        u64::try_from(edges).unwrap_or(u64::MAX),
+        &incoming,
+        &query.exposure,
         query.probability_draws,
-        levels,
+    );
+    // Where the law is not exact the check re-draws `replicates` assignments, each recomputing
+    // the realized exposures and the published contrast.
+    let redraw_work = if refutes && !exact {
+        let n = u64::try_from(units).unwrap_or(u64::MAX);
+        let log_n = u64::from(64 - n.max(1).leading_zeros());
+        let edges: u64 = incoming
+            .iter()
+            .map(|row| u64::try_from(row.len()).unwrap_or(u64::MAX))
+            .fold(0, u64::saturating_add);
+        n.saturating_mul(log_n + 4)
+            .saturating_add(edges.saturating_mul(2))
+            .saturating_mul(u64::from(replicates.max(2)))
+    } else {
+        0
+    };
+    antecedent_stats::interference::admit_exposure_level_work(
+        level_work,
+        2 * pairs,
+        redraw_work,
         ctx.exposure_probability_work_limit(),
     )
     .map_err(|error| super::checked_interference::interference_estimation_error(error.into()))
+}
+
+/// Each unit's incoming sources and edge weights, in row order.
+fn incoming_sources(
+    network: &NetworkData,
+    units: usize,
+) -> Result<Vec<Vec<(usize, f64)>>, antecedent_estimate::EstimationError> {
+    (0..units)
+        .map(|unit| {
+            network
+                .incoming(unit)
+                .map(|edges| {
+                    edges
+                        .iter()
+                        .map(|edge| {
+                            (usize::try_from(edge.from.get()).unwrap_or(usize::MAX), edge.weight)
+                        })
+                        .collect::<Vec<_>>()
+                })
+                .map_err(antecedent_estimate::EstimationError::from)
+        })
+        .collect()
 }
 
 /// The design-based estimator a route publishes.
@@ -883,42 +924,128 @@ mod tests {
 
     #[test]
     fn whole_procedure_admits_initial_pair_plus_full_refutations() {
-        let mut q = query(AssignmentDesign::Bernoulli { probabilities: Arc::from([0.5]) });
+        let (network, _, mut q) = ring(0.5);
         q.probability_draws = 100;
-        let needed = match antecedent_stats::interference::admit_exposure_probability_work_for_shape(
+        let incoming = incoming_sources(&network, 12).unwrap();
+        let (level, exact) = antecedent_stats::interference::exposure_probability_level_work(
             &q.assignment,
-            21,
-            0,
+            &incoming,
+            &q.exposure,
             q.probability_draws,
-            6,
-            0,
-        ) {
-            Err(antecedent_stats::StatsError::WorkLimit { required_work, .. }) => required_work,
-            other => panic!("expected a work quote, got {other:?}"),
-        };
+        );
+        assert!(exact);
+        // The initial pair and the refutation's pair, each two levels of the exact law.
+        let needed = 4 * level;
         let base = ExecutionContext::for_tests(3);
         let high = base.with_exposure_probability_work_limit(needed);
         assert!(
-            admit_interference_procedure(&q, 21, 0, true, true, RefuteSuite::Full, 2, &high)
+            admit_interference_procedure(&q, &network, true, true, RefuteSuite::Full, 2, &high)
                 .is_ok()
         );
         let low = base.with_exposure_probability_work_limit(needed - 1);
         assert!(matches!(
-            admit_interference_procedure(&q, 21, 0, true, true, RefuteSuite::Full, 2, &low),
+            admit_interference_procedure(&q, &network, true, true, RefuteSuite::Full, 2, &low),
             Err(CausalError::Resource { .. })
         ));
-        // Redraws alone fit this ceiling: the initial pair must not be free.
+        // The refutation alone fits this ceiling: the initial pair must not be free.
         assert!(
-            antecedent_stats::interference::admit_exposure_probability_work_for_shape(
-                &q.assignment,
-                21,
-                0,
-                q.probability_draws,
-                4,
-                needed - 1,
+            admit_interference_procedure(&q, &network, false, true, RefuteSuite::Full, 2, &low)
+                .is_ok()
+        );
+    }
+
+    /// A network of `units` rows with a unit outcome and the given edges.
+    fn network_of(units: usize, edges: Vec<antecedent_data::NetworkEdge>) -> NetworkData {
+        let outcomes = vec![1.0; units];
+        let table =
+            antecedent_data::TabularData::from_f64_columns([("y", outcomes.as_slice())]).unwrap();
+        NetworkData::try_new(table, edges).unwrap()
+    }
+
+    #[test]
+    fn a_default_full_analysis_at_measurement_size_is_admitted_at_its_exact_cost() {
+        let base = ExecutionContext::for_tests(3);
+        // The Bernoulli ring of 800 units: the initial pair and the refutation's pair, four
+        // levels of the exact law at 17 operations per unit.
+        let n = 800_usize;
+        let ring = network_of(
+            n,
+            (0..n)
+                .flat_map(|unit| {
+                    [
+                        antecedent_data::NetworkEdge::new(
+                            ((unit + 1) % n) as u64,
+                            unit as u64,
+                            1.0,
+                        ),
+                        antecedent_data::NetworkEdge::new(
+                            ((unit + n - 1) % n) as u64,
+                            unit as u64,
+                            1.0,
+                        ),
+                    ]
+                })
+                .collect(),
+        );
+        let bernoulli = query(AssignmentDesign::Bernoulli { probabilities: Arc::from([0.5]) });
+        assert_eq!(bernoulli.probability_draws, 10_000);
+        assert!(
+            admit_interference_procedure(
+                &bernoulli,
+                &ring,
+                true,
+                true,
+                RefuteSuite::Full,
+                DEFAULT_RERANDOMIZATIONS,
+                &base
             )
             .is_ok()
         );
+        let exact = 4 * 17 * n as u64;
+        let at = |limit| base.with_exposure_probability_work_limit(limit);
+        let admit = |q: &InterferenceQuery, network: &NetworkData, initial, limit| {
+            admit_interference_procedure(
+                q,
+                network,
+                initial,
+                true,
+                RefuteSuite::Full,
+                DEFAULT_RERANDOMIZATIONS,
+                &at(limit),
+            )
+        };
+        assert!(admit(&bernoulli, &ring, true, exact).is_ok());
+        assert!(matches!(
+            admit(&bernoulli, &ring, true, exact - 1),
+            Err(CausalError::Resource { .. })
+        ));
+        // Two-unit clusters, half of 400 treated, under the cluster route: no initial pair, the
+        // refutation's two levels of the exact law plus one sort of the cluster ids each.
+        let pairs = network_of(
+            n,
+            (0..n)
+                .map(|unit| antecedent_data::NetworkEdge::new((unit ^ 1) as u64, unit as u64, 1.0))
+                .collect(),
+        );
+        let mut cluster = query(AssignmentDesign::ClusterRandomization {
+            clusters: Arc::from((0..n).map(|unit| (unit / 2) as u32).collect::<Vec<_>>()),
+            treated_clusters: n / 4,
+        });
+        cluster.exposure = ExposureMapping::NeighborFraction;
+        assert!(admit(&cluster, &pairs, false, base.exposure_probability_work_limit()).is_ok());
+        let incoming = incoming_sources(&pairs, n).unwrap();
+        let (level, exact_law) = antecedent_stats::interference::exposure_probability_level_work(
+            &cluster.assignment,
+            &incoming,
+            &cluster.exposure,
+            cluster.probability_draws,
+        );
+        assert!(exact_law);
+        assert!(admit(&cluster, &pairs, false, 2 * level).is_ok());
+        assert!(matches!(
+            admit(&cluster, &pairs, false, 2 * level - 1),
+            Err(CausalError::Resource { .. })
+        ));
     }
 
     #[test]

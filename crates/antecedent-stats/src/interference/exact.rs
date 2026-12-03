@@ -440,10 +440,12 @@ pub(super) fn exact_law_cost(
         // neighbourhood's edges are grouped once.
         let degree = u64::try_from(edges.len()).unwrap_or(u64::MAX);
         let log_states = u64::from(64 - bound.leading_zeros());
+        // One more for the unit's own probability.
         let unit_work = neighbourhood
             .state_updates(exchangeable)
             .saturating_mul(log_states)
-            .saturating_add(degree.saturating_mul(u64::from(64 - degree.max(1).leading_zeros())));
+            .saturating_add(degree.saturating_mul(u64::from(64 - degree.max(1).leading_zeros())))
+            .saturating_add(1);
         work = work.saturating_add(unit_work);
     }
     Ok(Some((largest, work)))

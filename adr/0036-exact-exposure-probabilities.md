@@ -53,7 +53,15 @@ That law has no closed form. A neighbourhood above `2^20` states, or a network s
 the exact law would cost more than the Monte Carlo draws admitted for it, keeps Monte Carlo,
 and the result says so (`ExposureProbabilityMethod::MonteCarlo`). Every network of at most
 twenty units stays under the state cap, so no design that was exact before loses exactness.
-`probability_draws` now sizes only that fallback and the work quote that bounds both paths.
+`probability_draws` now sizes only that fallback.
+
+The work quote prices the computation that runs. Each level is quoted at the exact law's own
+cost where the law is exact: the state updates of the neighbourhood convolution times the
+logarithm of its state bound, the grouping of the unit's edges, and the unit's own
+probability, plus one sort of the cluster ids under cluster randomization. Only a level that
+falls back to Monte Carlo is quoted at its draws. A study's procedure quote adds the initial
+pair and the refuter's pair, and the refuter's re-draws only where the law is not exact,
+because the exact check re-draws nothing.
 
 ### The refuter checks the published estimator with the estimator's probabilities
 

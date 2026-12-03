@@ -370,8 +370,7 @@ impl super::Study {
         let bayesian_model = self.settings.inference.is_bayesian();
         super::interference_refutation::admit_interference_procedure(
             query,
-            spec.assignment.len(),
-            spec.network.edges().len(),
+            &spec.network,
             !bayesian_model,
             !bayesian_model,
             self.settings.refute,

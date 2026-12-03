@@ -1470,20 +1470,8 @@ fn estimate_network_interference(
                     crate::CausalResourceError::new_err(other.to_string())
                 }
             })?;
-        antecedent::inference::interference::admit_exposure_probability_work_for_shape(
-            &query.assignment,
-            assignment.len(),
-            edge_count,
-            query.probability_draws,
-            2,
-            ctx.exposure_probability_work_limit(),
-        )
-        .map_err(|error| match error {
-            antecedent::inference::StatsError::WorkLimit { .. } => {
-                crate::CausalResourceError::new_err(error.to_string())
-            }
-            other => py_err(antecedent::estimate::EstimationError::from(other)),
-        })?;
+        // The estimate admits its exposure probability work as the computation that runs on
+        // this network, exact or Monte Carlo, before it computes any probability.
         let loaded = batch.loaded()?;
         let network_edges = edges
             .into_iter()
