@@ -312,7 +312,15 @@ impl PreparedRefit<'_> {
         let plug_ins: Vec<f64> = captured.fits.iter().map(|fit| fit.plug_in).collect();
         let prepared: Vec<PreparedFunctionalEffect> =
             captured.fits.into_iter().map(|fit| fit.prepared).collect();
-        let rows = FunctionalCellLaw::over_union_owned(prepared.clone(), None)?;
+        // One evaluator set serves the three laws, which hold none of the fits' rows.
+        let [rows, treatment, outcome]: [Option<FunctionalCellLaw<'static>>; 3] =
+            FunctionalCellLaw::union_family(
+                &prepared,
+                &[None, Some(self.treatment), Some(self.outcome)],
+            )
+            .try_into()
+            .ok()?;
+        let rows = rows?;
         if usize::try_from(rows.base().rows()).ok() != Some(data.row_count()) {
             return None;
         }
@@ -325,8 +333,6 @@ impl PreparedRefit<'_> {
         if reproduced.len() != plug_ins.len() || !agrees {
             return None;
         }
-        let treatment = FunctionalCellLaw::over_union_owned(prepared.clone(), Some(self.treatment));
-        let outcome = FunctionalCellLaw::over_union_owned(prepared, Some(self.outcome));
         Some(CellRefit { rows, treatment, outcome, class, n_draws })
     }
 }

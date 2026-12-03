@@ -151,9 +151,39 @@ impl PreparedFunctionalEffect {
         &self,
         provider: &dyn DistributionProvider,
     ) -> Result<f64, EvalError> {
+        FunctionalEvaluator::evaluate_program(
+            &self.program_evaluator,
+            &self.free_variables,
+            provider,
+        )
+    }
+
+    /// What evaluating this functional on a law reads of it: its compiled program and its free
+    /// variables, without the rows, the empirical provider or the factor tables.
+    pub(super) fn evaluator(&self) -> FunctionalEvaluator {
+        FunctionalEvaluator {
+            program_evaluator: self.program_evaluator.clone(),
+            free_variables: Arc::clone(&self.free_variables),
+        }
+    }
+}
+
+/// A functional's evaluation on any provider of a row law, apart from the functional's rows.
+#[derive(Clone, Debug)]
+pub(super) struct FunctionalEvaluator {
+    program_evaluator: ProgramEvaluator,
+    free_variables: Arc<[VariableId]>,
+}
+
+impl FunctionalEvaluator {
+    fn evaluate_program(
+        program_evaluator: &ProgramEvaluator,
+        free_variables: &[VariableId],
+        provider: &dyn DistributionProvider,
+    ) -> Result<f64, EvalError> {
         let ctx = EvalContext::default();
-        average_over_free_variables(provider, &self.free_variables, &Assignment::new(), |env| {
-            self.program_evaluator.evaluate_with(provider, &ctx, env).map(|v| vec![v])
+        average_over_free_variables(provider, free_variables, &Assignment::new(), |env| {
+            program_evaluator.evaluate_with(provider, &ctx, env).map(|v| vec![v])
         })
         .map(|values| {
             antecedent_expr::execution_counts::note_static_work(
@@ -161,6 +191,14 @@ impl PreparedFunctionalEffect {
             );
             values[0]
         })
+    }
+
+    /// The functional on `provider`.
+    pub(super) fn evaluate_on(
+        &self,
+        provider: &dyn DistributionProvider,
+    ) -> Result<f64, EvalError> {
+        Self::evaluate_program(&self.program_evaluator, &self.free_variables, provider)
     }
 }
 
