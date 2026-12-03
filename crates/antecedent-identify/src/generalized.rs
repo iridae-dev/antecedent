@@ -287,9 +287,8 @@ impl GeneralizedAdjustmentIdentifier {
                 validation.equivalence_audit_skipped,
             )),
         }]);
-        // The global class audit is exponential in node count and is skipped when one
-        // signature exceeds the search budget; a budget stop leaves the class only partly
-        // enumerated. Local validity still holds for every case, but "identified in every
+        // A budget stop leaves the class only partly enumerated (the class audit itself is
+        // polynomial and no longer skipped, ADR 0039, but a skipped audit is still honoured). Local validity still holds for every case, but "identified in every
         // member of the equivalence class" is exactly the claim the incomplete audit would
         // have supported, so it is downgraded here rather than asserted.
         if sampler.class_audit_incomplete() {

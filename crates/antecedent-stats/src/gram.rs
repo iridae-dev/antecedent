@@ -269,7 +269,7 @@ pub fn invert_square(a_in: &[f64], ncols: usize) -> Option<Vec<f64>> {
 /// Solve `A x = b` for a small dense matrix without forming the inverse; refuses exactly the
 /// matrices [`invert_square`] refuses, see [`antecedent_kernels::solve_square`].
 #[must_use]
-pub fn solve_square(a_in: &[f64], ncols: usize, b: &[f64]) -> Option<Vec<f64>> {
+pub(crate) fn solve_square(a_in: &[f64], ncols: usize, b: &[f64]) -> Option<Vec<f64>> {
     antecedent_kernels::solve_square(a_in, ncols, b)
 }
 

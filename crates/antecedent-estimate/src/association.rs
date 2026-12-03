@@ -1682,9 +1682,10 @@ impl AssociationEstimator {
     /// in order: `(A^-1 x_t)_c s_t / (1 - h_t)` with `A` the information matrix,
     /// `s_t` the score multiplier and `h_t` the leverage of row `t`.
     ///
-    /// Row `c` of `A^-1 Z'`, `Z` the design scaled by the root Fisher weights, is the residual
-    /// of column `c` of `Z` on the other columns over its squared length, so each coefficient
-    /// takes one least-squares fit and no information matrix is inverted.
+    /// With `Z` the design scaled by the root Fisher weights, `A^-1 Z' = R^-1 Q'` for the thin
+    /// QR `Z = Q R`, and the leverage of row `t` is the squared length of row `t` of `Q`: one
+    /// factorization gives every coefficient's influence and the leverage, and no information
+    /// matrix is inverted.
     fn model_influence(
         fit: &WeightedFit,
         ncols: usize,
@@ -1698,55 +1699,22 @@ impl AssociationEstimator {
         for c in 0..ncols {
             scaled.extend((0..n).map(|row| fit.x[c * n + row] * root[row]));
         }
-        let column = |c: usize| &scaled[c * n..(c + 1) * n];
-        let degenerate = || {
-            EstimationError::refused(
-                reason_code!("design_rank_deficient"),
-                "a coefficient is not separately determined by the rows of the series. Next \
-                 attempt: drop a collinear predictor or a level with no rows",
-            )
-        };
+        // The rank rule is the backend's: a scaled design the pivoted factorization finds rank
+        // deficient has a coefficient that the rows do not separately determine.
         let mut workspace = LeastSquaresWorkspace::default();
-        let mut projector: Vec<Vec<f64>> = Vec::with_capacity(ncols);
-        for c in 0..ncols {
-            let residual = if ncols == 1 {
-                column(c).to_vec()
-            } else {
-                let others: Vec<f64> = (0..ncols)
-                    .filter(|&other| other != c)
-                    .flat_map(|other| column(other).iter().copied())
-                    .collect();
-                let fitted =
-                    FaerBackend.least_squares(&others, n, ncols - 1, column(c), &mut workspace)?;
-                if fitted.rank != ncols - 1 {
-                    return Err(degenerate());
-                }
-                fitted.residuals
-            };
-            let length: f64 = residual.iter().map(|v| v * v).sum();
-            if !(length.is_finite() && length > 0.0) {
-                return Err(degenerate());
-            }
-            projector.push(residual.into_iter().map(|v| v / length).collect());
+        let probe = FaerBackend.least_squares(&scaled, n, ncols, &root, &mut workspace)?;
+        if probe.rank != ncols {
+            return Err(Self::degenerate_influence());
         }
-        let leverage: Vec<f64> = (0..n)
-            .map(|row| (0..ncols).map(|c| column(c)[row] * projector[c][row]).sum::<f64>())
-            .collect();
-        Ok(report
-            .iter()
-            .map(|&c| {
-                (0..n)
-                    .map(|row| {
-                        if root[row] > 0.0 {
-                            projector[c][row] / root[row] * score[row]
-                                / (1.0 - leverage[row]).max(LEVERAGE_FLOOR)
-                        } else {
-                            0.0
-                        }
-                    })
-                    .collect::<Vec<f64>>()
-            })
-            .collect())
+        influence_from_scaled_design(&scaled, n, ncols, &root, &score, report)
+    }
+
+    fn degenerate_influence() -> EstimationError {
+        EstimationError::refused(
+            reason_code!("design_rank_deficient"),
+            "a coefficient is not separately determined by the rows of the series. Next \
+             attempt: drop a collinear predictor or a level with no rows",
+        )
     }
 
     /// Analytic standard errors of the reported quantities, the construction's name and, for a
@@ -2660,6 +2628,126 @@ pub fn descriptive_assumptions(selection: &AssociationSelection) -> Vec<&'static
     premises
 }
 
+/// Thin Householder QR of the column-major `n x p` matrix `z` (`n >= p`): the explicit `Q`
+/// (`n x p`, column-major) and the upper-triangular `R` (`p x p`, row-major).
+fn thin_qr(z: &[f64], n: usize, p: usize) -> (Vec<f64>, Vec<f64>) {
+    let mut a = z.to_vec();
+    let mut reflectors: Vec<Vec<f64>> = Vec::with_capacity(p);
+    for k in 0..p {
+        let mut v: Vec<f64> = a[k * n + k..(k + 1) * n].to_vec();
+        let norm = v.iter().map(|x| x * x).sum::<f64>().sqrt();
+        let alpha = if v[0] >= 0.0 { -norm } else { norm };
+        v[0] -= alpha;
+        let vnorm2: f64 = v.iter().map(|x| x * x).sum();
+        if vnorm2 > 0.0 {
+            for column in k..p {
+                let col = &mut a[column * n + k..(column + 1) * n];
+                let dot: f64 = v.iter().zip(col.iter()).map(|(x, y)| x * y).sum();
+                let factor = 2.0 * dot / vnorm2;
+                for (slot, x) in col.iter_mut().zip(&v) {
+                    *slot -= factor * x;
+                }
+            }
+        }
+        reflectors.push(v);
+    }
+    let mut r = vec![0.0; p * p];
+    for j in 0..p {
+        for i in 0..=j {
+            r[i * p + j] = a[j * n + i];
+        }
+    }
+    // Q = H_0 ... H_{p-1} applied to the first p columns of the identity.
+    let mut q = vec![0.0; n * p];
+    for j in 0..p {
+        q[j * n + j] = 1.0;
+    }
+    for k in (0..p).rev() {
+        let v = &reflectors[k];
+        let vnorm2: f64 = v.iter().map(|x| x * x).sum();
+        if vnorm2 > 0.0 {
+            for column in 0..p {
+                let col = &mut q[column * n + k..(column + 1) * n];
+                let dot: f64 = v.iter().zip(col.iter()).map(|(x, y)| x * y).sum();
+                let factor = 2.0 * dot / vnorm2;
+                for (slot, x) in col.iter_mut().zip(v) {
+                    *slot -= factor * x;
+                }
+            }
+        }
+    }
+    (q, r)
+}
+
+/// Influence values from the root-weight-scaled design (see `Association::model_influence`).
+fn influence_from_scaled_design(
+    scaled: &[f64],
+    n: usize,
+    ncols: usize,
+    root: &[f64],
+    score: &[f64],
+    report: &[usize],
+) -> Result<Vec<Vec<f64>>, EstimationError> {
+    let degenerate = || {
+        EstimationError::refused(
+            reason_code!("design_rank_deficient"),
+            "a coefficient is not separately determined by the rows of the series. Next \
+             attempt: drop a collinear predictor or a level with no rows",
+        )
+    };
+    let (q, r) = thin_qr(scaled, n, ncols);
+    // R^-1 by back substitution, row-major; a zero or non-finite pivot is a degenerate design.
+    let mut rinv = vec![0.0; ncols * ncols];
+    for col in 0..ncols {
+        let pivot = r[col * ncols + col];
+        if !(pivot.is_finite() && pivot != 0.0) {
+            return Err(degenerate());
+        }
+        rinv[col * ncols + col] = 1.0 / pivot;
+        for row in (0..col).rev() {
+            let mut sum = 0.0;
+            for k in row + 1..=col {
+                sum += r[row * ncols + k] * rinv[k * ncols + col];
+            }
+            rinv[row * ncols + col] = -sum / r[row * ncols + row];
+        }
+    }
+    // Row `c` of `(Z'Z)^-1 Z'` is `sum_j Rinv[c][j] Q[:, j]`; its squared length must be positive.
+    let mut projector: Vec<Vec<f64>> = Vec::with_capacity(ncols);
+    for c in 0..ncols {
+        let mut row_c = vec![0.0; n];
+        for j in c..ncols {
+            let weight = rinv[c * ncols + j];
+            for (slot, value) in row_c.iter_mut().zip(&q[j * n..(j + 1) * n]) {
+                *slot += weight * value;
+            }
+        }
+        let length: f64 = (c..ncols).map(|j| rinv[c * ncols + j].powi(2)).sum();
+        if !(length.is_finite() && length > 0.0) {
+            return Err(degenerate());
+        }
+        projector.push(row_c);
+    }
+    let leverage: Vec<f64> = (0..n)
+        .map(|row| (0..ncols).map(|j| q[j * n + row] * q[j * n + row]).sum::<f64>())
+        .collect();
+    Ok(report
+        .iter()
+        .map(|&c| {
+            (0..n)
+                .map(|row| {
+                    if root[row] > 0.0 {
+                        projector[c][row] / root[row] * score[row]
+                            / (1.0 - leverage[row]).max(LEVERAGE_FLOOR)
+                    } else {
+                        0.0
+                    }
+                })
+                .collect::<Vec<f64>>()
+        })
+        .collect())
+}
+
 #[cfg(test)]
 #[allow(
     clippy::cast_possible_truncation,
@@ -2694,6 +2782,77 @@ mod tests {
         let x: Vec<f64> = (0..60).map(|i| f64::from(i) / 6.0).collect();
         let y: Vec<f64> = x.iter().enumerate().map(|(i, x)| 1.0 + 2.0 * x + noise(i)).collect();
         (table(&[("x", x.clone()), ("y", y.clone())]), x, y)
+    }
+
+    /// The per-coefficient least-squares construction the single QR replaces.
+    fn influence_by_least_squares(
+        scaled: &[f64],
+        n: usize,
+        ncols: usize,
+        root: &[f64],
+        score: &[f64],
+        report: &[usize],
+    ) -> Vec<Vec<f64>> {
+        use antecedent_stats::DenseLinearAlgebra as _;
+        let column = |c: usize| &scaled[c * n..(c + 1) * n];
+        let mut workspace = LeastSquaresWorkspace::default();
+        let mut projector: Vec<Vec<f64>> = Vec::new();
+        for c in 0..ncols {
+            let residual = if ncols == 1 {
+                column(c).to_vec()
+            } else {
+                let others: Vec<f64> = (0..ncols)
+                    .filter(|&other| other != c)
+                    .flat_map(|other| column(other).iter().copied())
+                    .collect();
+                FaerBackend
+                    .least_squares(&others, n, ncols - 1, column(c), &mut workspace)
+                    .unwrap()
+                    .residuals
+            };
+            let length: f64 = residual.iter().map(|v| v * v).sum();
+            projector.push(residual.into_iter().map(|v| v / length).collect());
+        }
+        let leverage: Vec<f64> = (0..n)
+            .map(|row| (0..ncols).map(|c| column(c)[row] * projector[c][row]).sum::<f64>())
+            .collect();
+        report
+            .iter()
+            .map(|&c| {
+                (0..n)
+                    .map(|row| {
+                        if root[row] > 0.0 {
+                            projector[c][row] / root[row] * score[row]
+                                / (1.0 - leverage[row]).max(LEVERAGE_FLOOR)
+                        } else {
+                            0.0
+                        }
+                    })
+                    .collect()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn single_qr_influence_matches_the_per_coefficient_least_squares() {
+        for (n, ncols) in [(40usize, 1usize), (60, 3), (120, 5)] {
+            let root: Vec<f64> = (0..n).map(|i| 0.4 + 0.5 * noise(i + 3).abs()).collect();
+            let score: Vec<f64> = (0..n).map(|i| noise(i * 5 + 1)).collect();
+            let mut scaled = Vec::with_capacity(n * ncols);
+            for c in 0..ncols {
+                scaled.extend((0..n).map(|i| {
+                    let base = if c == 0 { 1.0 } else { noise(i * 7 + c * 11) * (c as f64) };
+                    base * root[i]
+                }));
+            }
+            let report: Vec<usize> = (0..ncols).collect();
+            let fast =
+                influence_from_scaled_design(&scaled, n, ncols, &root, &score, &report).unwrap();
+            let slow = influence_by_least_squares(&scaled, n, ncols, &root, &score, &report);
+            for (f, s) in fast.iter().flatten().zip(slow.iter().flatten()) {
+                assert!((f - s).abs() <= 1e-12 * (1.0 + s.abs()), "{f} vs {s} (n={n}, p={ncols})");
+            }
+        }
     }
 
     #[test]

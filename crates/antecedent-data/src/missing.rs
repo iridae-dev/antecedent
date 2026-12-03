@@ -137,12 +137,20 @@ impl RowAccounting {
             missing_by_variable.push((name, missing));
             validities.push(validity);
         }
+        // The requested columns' validity intersected once, so a dropped row tests one bit.
+        let partial: Vec<&ValidityBitmap> =
+            validities.iter().copied().filter(|validity| !validity.is_all_valid()).collect();
+        let observed = if partial.is_empty() {
+            None
+        } else {
+            Some(ValidityBitmap::intersection(n, &partial)?)
+        };
         let mut counts = [0usize; 3];
         let mut dropped_rows = Vec::new();
         for row in keep.iter_invalid() {
             let reason = if analysis_mask.is_some_and(|mask| !mask.is_valid(row)) {
                 DropReason::AnalysisMask
-            } else if validities.iter().any(|validity| !validity.is_valid(row)) {
+            } else if observed.as_ref().is_some_and(|observed| !observed.is_valid(row)) {
                 DropReason::MissingValue
             } else {
                 DropReason::UnitIncomplete

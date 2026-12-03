@@ -576,6 +576,26 @@ impl BayesianGComputationAte {
         workspace: &mut BayesianGCompWorkspace,
         ctx: &ExecutionContext,
     ) -> Result<CausalPosterior, EstimationError> {
+        let prepared = self.prepare_fit(problem, ctx)?;
+        self.fit_prepared(problem, &prepared, identification, workspace, ctx)
+    }
+
+    /// The part of [`Self::fit`] that does not read [`Self::seed`]: the prior in force, the
+    /// declared assumptions, the draw schedule, the serial-dependence tempering of the
+    /// likelihood and the random-intercept whitening of the design.
+    ///
+    /// The result depends on the estimator's settings other than the seed, on `ctx` and on
+    /// the design, outcome, row dependence and unit ids of `problem`, so a second fit of the
+    /// same problem at another seed can reuse it through [`Self::fit_prepared`].
+    ///
+    /// # Errors
+    ///
+    /// Prior, draw-budget, tempering or whitening failures, as [`Self::fit`].
+    pub(crate) fn prepare_fit(
+        &self,
+        problem: &PreparedBayesianProblem,
+        ctx: &ExecutionContext,
+    ) -> Result<PreparedBayesianFit, EstimationError> {
         self.check_sequential_prior(problem)?;
         let prior = self.prior_in_force(problem.design.ncols);
         let mut assumptions = self.prior_assumptions(&prior);
@@ -588,7 +608,50 @@ impl BayesianGComputationAte {
             self.adaptive_schedule(likelihood, &prior, ctx, max_draws)?;
 
         let whitened = whiten_design(problem, likelihood, &mut extra_notes)?;
-        let (x_fit, y_fit) = match &whitened {
+        Ok(PreparedBayesianFit {
+            prior,
+            assumptions,
+            likelihood,
+            max_draws,
+            extra_notes,
+            tempering_weights,
+            laplace_adaptive,
+            initial_draws,
+            whitened,
+        })
+    }
+
+    /// The seeded part of [`Self::fit`]: the backend fit and the draws of the effect, at
+    /// [`Self::seed`], on a [`PreparedBayesianFit`] of the same problem and estimator.
+    ///
+    /// `fit` is `prepare_fit` followed by this, so the posterior is the one `fit` returns.
+    ///
+    /// # Errors
+    ///
+    /// Backend / evaluation failures.
+    pub(crate) fn fit_prepared(
+        &self,
+        problem: &PreparedBayesianProblem,
+        prepared: &PreparedBayesianFit,
+        identification: IdentificationStatus,
+        workspace: &mut BayesianGCompWorkspace,
+        ctx: &ExecutionContext,
+    ) -> Result<CausalPosterior, EstimationError> {
+        let PreparedBayesianFit {
+            prior,
+            assumptions,
+            likelihood,
+            max_draws,
+            extra_notes,
+            tempering_weights,
+            laplace_adaptive,
+            initial_draws,
+            whitened,
+        } = prepared;
+        let (likelihood, max_draws, laplace_adaptive, initial_draws) =
+            (*likelihood, *max_draws, *laplace_adaptive, *initial_draws);
+        let assumptions = assumptions.clone();
+        let (x_fit, y_fit) = match whitened {
             Some((x, y)) => (x.as_slice(), y.as_slice()),
             None => (problem.design.matrix.as_ref(), problem.design.outcome.as_ref()),
         };
@@ -622,16 +685,15 @@ impl BayesianGComputationAte {
             seed: self.seed,
             ..BayesFitOptions::default()
         };
-        let mut fit =
-            BackendInputs { likelihood, design: design_ref, prior: &prior, opts, max_draws }
-                .fit(self.backend, workspace, ctx)
-                .map_err(prob_err)?;
+        let mut fit = BackendInputs { likelihood, design: design_ref, prior, opts, max_draws }
+            .fit(self.backend, workspace, ctx)
+            .map_err(prob_err)?;
         if let Some(error) =
             fit.diagnostics.publication_error("Bayesian fit refused without diagnostics")
         {
             return Err(error.into());
         }
-        fit.diagnostics.notes.extend(extra_notes);
+        fit.diagnostics.notes.extend(extra_notes.iter().cloned());
 
         let glm_family = likelihood_to_glm_family(likelihood);
         let evaluator = gcomp_evaluator(problem, glm_family)?;
@@ -642,7 +704,7 @@ impl BayesianGComputationAte {
             ncols: problem.design.ncols,
         };
 
-        let residual = ResidualVarianceDraws::from_fit(likelihood, &fit.draws, &prior)?;
+        let residual = ResidualVarianceDraws::from_fit(likelihood, &fit.draws, prior)?;
         // Adaptive MVN sampling uses the β-block covariance only; drop residual-variance
         // columns so batch merges match `PosteriorSchema::coefficients`.
         let coef_draws = coefficient_only_draws(&fit.draws)?;
@@ -1650,6 +1712,22 @@ fn center_interactions_on_weights(
         ..design.clone()
     };
     Ok(((widened, Arc::from(all_names)), TargetMoments { weights: Arc::from(weights), covariates }))
+}
+
+/// The seed-free stage of a Bayesian g-computation fit, from
+/// [`BayesianGComputationAte::prepare_fit`] and read by
+/// [`BayesianGComputationAte::fit_prepared`].
+#[derive(Clone, Debug)]
+pub(crate) struct PreparedBayesianFit {
+    prior: PriorSet,
+    assumptions: AssumptionSet,
+    likelihood: BayesLikelihood,
+    max_draws: usize,
+    extra_notes: Vec<Arc<str>>,
+    tempering_weights: Option<Vec<f64>>,
+    laplace_adaptive: bool,
+    initial_draws: usize,
+    whitened: Option<WhitenedDesign>,
 }
 
 /// Prepared Bayesian g-comp problem.

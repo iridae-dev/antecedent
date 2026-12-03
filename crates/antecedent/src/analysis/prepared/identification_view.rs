@@ -824,12 +824,14 @@ mod tests {
                     identification: cache.identification.clone(),
                     estimand: cache.estimand.clone(),
                     indexer: antecedent_core::TemporalIndexer::new(2, 1, 1).unwrap(),
+                    window: None,
                 },
                 CachedTemporalHorizonIdentification {
                     horizon: 3,
                     identification: cache.identification.clone(),
                     estimand: cache.estimand.clone(),
                     indexer: antecedent_core::TemporalIndexer::new(2, 2, 3).unwrap(),
+                    window: None,
                 },
             ]),
         };

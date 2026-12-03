@@ -176,6 +176,7 @@ impl PortablePredictor {
         if out.len() < n_rows {
             return Err(LearnError::Shape { message: "predict out shorter than rows" });
         }
+        let mut row_values = RowValues::new(self.columns);
         for (row, slot) in out.iter_mut().enumerate().take(n_rows) {
             let aggregation = TreeAggregation {
                 base: *base,
@@ -185,7 +186,7 @@ impl PortablePredictor {
             };
             let predicted =
                 tree_ensemble_value(trees, self.columns, aggregation, &mut |feature| {
-                    Ok(value(row, feature))
+                    row_values.get(row, feature, |feature| Ok(value(row, feature)))
                 })?;
             if !predicted.is_finite() {
                 return Err(LearnError::Shape { message: "nonfinite prediction" });
@@ -193,6 +194,33 @@ impl PortablePredictor {
             *slot = predicted;
         }
         Ok(())
+    }
+}
+
+/// The current row's feature values, each read from the design the first time a split asks for
+/// it and reused by every later tree of the ensemble at that row.
+struct RowValues {
+    values: Vec<f64>,
+    /// The row each slot of `values` holds.
+    loaded_for: Vec<usize>,
+}
+
+impl RowValues {
+    fn new(columns: usize) -> Self {
+        Self { values: vec![0.0; columns], loaded_for: vec![usize::MAX; columns] }
+    }
+
+    fn get(
+        &mut self,
+        row: usize,
+        feature: usize,
+        load: impl FnOnce(usize) -> Result<f64, LearnError>,
+    ) -> Result<f64, LearnError> {
+        if self.loaded_for[feature] != row {
+            self.values[feature] = load(feature)?;
+            self.loaded_for[feature] = row;
+        }
+        Ok(self.values[feature])
     }
 }
 
@@ -296,6 +324,7 @@ impl FittedPredictor for PortablePredictor {
                 }
             }
             PredictionMap::Trees { trees, base, average, logistic, probability } => {
+                let mut row_values = RowValues::new(self.columns);
                 for (row, value) in out.iter_mut().enumerate() {
                     if ctx.cancellation.is_cancelled() {
                         return Err(LearnError::Unsupported { message: "prediction cancelled" });
@@ -309,7 +338,7 @@ impl FittedPredictor for PortablePredictor {
                             logistic: *logistic,
                             probability: *probability,
                         },
-                        &mut |feature| x.get(row, feature),
+                        &mut |feature| row_values.get(row, feature, |feature| x.get(row, feature)),
                     )?;
                 }
             }

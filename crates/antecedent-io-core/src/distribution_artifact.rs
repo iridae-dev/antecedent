@@ -983,43 +983,60 @@ fn validate(
     limits: &DistributionIntakeLimits,
 ) -> Result<(), IoError> {
     validate_metadata(meta, limits)?;
-    if draws.len() != meta.shape[0] * meta.shape[1] || draws.iter().any(|value| !value.is_finite())
-    {
-        return Err(IoError::Convert("invalid distribution draw values or length".into()));
+    let invalid_draws = || IoError::Convert("invalid distribution draw values or length".into());
+    if draws.len() != meta.shape[0] * meta.shape[1] {
+        return Err(invalid_draws());
     }
-    if let (Some(legacy), Some(bindings)) = (&meta.legacy_posterior, &meta.legacy_bindings) {
-        let n_draws = meta.shape[0];
-        let width = meta.shape[1];
-        if bindings.len() != width {
-            return Err(IoError::Convert("legacy posterior binding count mismatch".into()));
+    let Some((legacy, bindings)) =
+        meta.legacy_posterior.as_ref().zip(meta.legacy_bindings.as_ref())
+    else {
+        if draws.iter().any(|value| !value.is_finite()) {
+            return Err(invalid_draws());
         }
-        let mut colmajor = vec![0.0; draws.len()];
-        let mut seen = vec![false; width];
-        for (target, quantity) in meta.identity.quantities.iter().enumerate() {
-            let matches: Vec<_> =
-                bindings.iter().filter(|binding| binding.target == *quantity).collect();
-            if matches.len() != 1 {
-                return Err(IoError::Convert(
-                    "legacy posterior target binding missing or ambiguous".into(),
-                ));
-            }
-            let source = &matches[0].source;
-            let columns: Vec<_> =
-                legacy.quantities.iter().enumerate().filter(|(_, q)| *q == source).collect();
-            if columns.len() != 1 || seen[columns[0].0] {
-                return Err(IoError::Convert(
-                    "legacy posterior source binding missing or ambiguous".into(),
-                ));
-            }
-            let source_column = columns[0].0;
-            seen[source_column] = true;
-            for draw in 0..n_draws {
-                colmajor[source_column * n_draws + draw] = draws[draw * width + target];
-            }
+        return Ok(());
+    };
+    // A legacy posterior reads every draw once more to transpose it, so finiteness is checked in
+    // that pass. A binding refusal found before the pass ends still reports a non-finite draw
+    // first, as the standalone check did.
+    let refuse = |message: &str| {
+        if draws.iter().any(|value| !value.is_finite()) {
+            invalid_draws()
+        } else {
+            IoError::Convert(message.into())
         }
-        validate_posterior_meta(legacy, Some(&colmajor))?;
+    };
+    let n_draws = meta.shape[0];
+    let width = meta.shape[1];
+    if bindings.len() != width {
+        return Err(refuse("legacy posterior binding count mismatch"));
     }
-    Ok(())
+    let mut colmajor = vec![0.0; draws.len()];
+    let mut seen = vec![false; width];
+    let mut finite = true;
+    for (target, quantity) in meta.identity.quantities.iter().enumerate() {
+        let matches: Vec<_> =
+            bindings.iter().filter(|binding| binding.target == *quantity).collect();
+        if matches.len() != 1 {
+            return Err(refuse("legacy posterior target binding missing or ambiguous"));
+        }
+        let source = &matches[0].source;
+        let columns: Vec<_> =
+            legacy.quantities.iter().enumerate().filter(|(_, q)| *q == source).collect();
+        if columns.len() != 1 || seen[columns[0].0] {
+            return Err(refuse("legacy posterior source binding missing or ambiguous"));
+        }
+        let source_column = columns[0].0;
+        seen[source_column] = true;
+        for draw in 0..n_draws {
+            let value = draws[draw * width + target];
+            finite &= value.is_finite();
+            colmajor[source_column * n_draws + draw] = value;
+        }
+    }
+    if !finite {
+        return Err(invalid_draws());
+    }
+    validate_posterior_meta(legacy, Some(&colmajor))
 }
 
 #[cfg(test)]

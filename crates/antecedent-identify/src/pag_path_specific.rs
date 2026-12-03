@@ -139,10 +139,74 @@ enum PoolEdge {
     Bidirected(DenseNodeId, DenseNodeId),
 }
 
+/// Which bound of a branch is checked against the target: a child shares one bound with its
+/// parent (including the decided edge leaves the upper bound as it was, excluding it leaves
+/// the lower), and the parent already checked that one.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Bounds {
+    Both,
+    Upper,
+    Lower,
+}
+
+/// Whether every pair of `admg` is consistent with `target`, as the upper bound
+/// (`reachable_from`) or the lower bound (`admits_from_below`). The same decision as
+/// [`pair_infos`] followed by the per-pair check, but each pair reads only what its check
+/// needs (ancestry from one sweep; the m-separation test only where adjacency matters and
+/// no edge decides it) and the scan stops at the first inconsistent pair.
+fn bound_admits(
+    admg: &Admg,
+    upper: bool,
+    target: &[MagPair],
+    ws: &mut DSeparationWorkspace,
+    given: &mut BitSet,
+) -> Result<bool, IdentificationError> {
+    let n = admg.node_count();
+    let ancestors = admg.strict_ancestor_sets();
+    for i in 0..n {
+        let x = DenseNodeId::from_index(i);
+        for j in (i + 1)..n {
+            let y = DenseNodeId::from_index(j);
+            let lo_anc_hi = ancestors[j].contains(x);
+            let hi_anc_lo = ancestors[i].contains(y);
+            let pair = target[i * n + j];
+            let needs_adjacency = match (upper, pair) {
+                (true, MagPair::Absent) => continue,
+                (true, MagPair::Forward) if !lo_anc_hi => return Ok(false),
+                (true, MagPair::Backward) if !hi_anc_lo => return Ok(false),
+                (true, _) | (false, MagPair::Absent) => true,
+                (false, _) => false,
+            };
+            let adjacent = needs_adjacency && {
+                let direct = admg.children(x).contains(&y)
+                    || admg.children(y).contains(&x)
+                    || admg.bidirected_neighbors(x).contains(&y);
+                direct || {
+                    given.clone_from(&ancestors[i]);
+                    given.union_with(&ancestors[j]);
+                    given.remove(x);
+                    given.remove(y);
+                    !admg
+                        .is_m_separated(x, y, &given.to_dense_ids(), ws)
+                        .map_err(IdentificationError::from)?
+                }
+            };
+            let info = PairInfo { adjacent, lo_anc_hi, hi_anc_lo };
+            let consistent =
+                if upper { pair.reachable_from(info) } else { pair.admits_from_below(info) };
+            if !consistent {
+                return Ok(false);
+            }
+        }
+    }
+    Ok(true)
+}
+
 /// Adjacency and ancestry of every pair `i < j` (index `i * n + j`) of `admg`.
 ///
 /// Adjacent means an inducing path exists, which Richardson & Spirtes (Cor. 5.3) decide by
 /// one m-separation test given `(An(a) ∪ An(b)) \ {a, b}`.
+#[cfg(test)]
 fn pair_infos(
     admg: &Admg,
     ws: &mut DSeparationWorkspace,
@@ -190,6 +254,8 @@ struct CandidateSearch<'a> {
     /// Storage leased for each retained member mask, held until the search is dropped.
     member_leases: Vec<antecedent_core::execution::AdmissionLease>,
     ws: DSeparationWorkspace,
+    /// Conditioning-set scratch of the adjacency test, reused across states.
+    given: BitSet,
     context: Option<&'a antecedent_core::ExecutionContext>,
 }
 
@@ -215,8 +281,14 @@ impl CandidateSearch<'_> {
         Ok(admg)
     }
 
-    /// Visit the branch with the first `decided` pool edges fixed. `false` once a bound is hit.
-    fn visit(&mut self, decided: usize, include: &mut [bool]) -> Result<bool, IdentificationError> {
+    /// Visit the branch with the first `decided` pool edges fixed, checking the bounds it does
+    /// not share with its parent. `false` once a bound is hit.
+    fn visit(
+        &mut self,
+        decided: usize,
+        include: &mut [bool],
+        check: Bounds,
+    ) -> Result<bool, IdentificationError> {
         if self.context.is_some_and(|ctx| ctx.cancellation.is_cancelled()) {
             return Err(IdentificationError::Cancelled);
         }
@@ -224,19 +296,16 @@ impl CandidateSearch<'_> {
         if self.states > self.max_states {
             return Ok(false);
         }
-        let upper = self.graph(include, decided, true)?;
-        let upper_info = pair_infos(&upper, &mut self.ws)?;
-        let lower = self.graph(include, decided, false)?;
-        let lower_info = pair_infos(&lower, &mut self.ws)?;
-        let n = self.nodes;
-        for i in 0..n {
-            for j in (i + 1)..n {
-                let target = self.target[i * n + j];
-                if !target.reachable_from(upper_info[i * n + j])
-                    || !target.admits_from_below(lower_info[i * n + j])
-                {
-                    return Ok(true);
-                }
+        if check != Bounds::Lower {
+            let upper = self.graph(include, decided, true)?;
+            if !bound_admits(&upper, true, self.target, &mut self.ws, &mut self.given)? {
+                return Ok(true);
+            }
+        }
+        if check != Bounds::Upper {
+            let lower = self.graph(include, decided, false)?;
+            if !bound_admits(&lower, false, self.target, &mut self.ws, &mut self.given)? {
+                return Ok(true);
             }
         }
         if decided == self.pool.len() {
@@ -257,12 +326,52 @@ impl CandidateSearch<'_> {
             self.members.push(include.to_vec());
             return Ok(true);
         }
+        // Including the decided edge leaves the upper bound unchanged, excluding it the lower.
         include[decided] = true;
-        if !self.visit(decided + 1, include)? {
+        if !self.visit(decided + 1, include, Bounds::Lower)? {
             return Ok(false);
         }
         include[decided] = false;
-        self.visit(decided + 1, include)
+        self.visit(decided + 1, include, Bounds::Upper)
+    }
+
+    /// The visit before it checked one bound per state: both bounds rebuilt and every pair's
+    /// adjacency and ancestry computed at every state. The test-only oracle of [`Self::visit`].
+    #[cfg(test)]
+    fn visit_both_bounds(
+        &mut self,
+        decided: usize,
+        include: &mut [bool],
+    ) -> Result<bool, IdentificationError> {
+        self.states += 1;
+        if self.states > self.max_states {
+            return Ok(false);
+        }
+        let upper = self.graph(include, decided, true)?;
+        let upper_info = pair_infos(&upper, &mut self.ws)?;
+        let lower = self.graph(include, decided, false)?;
+        let lower_info = pair_infos(&lower, &mut self.ws)?;
+        let n = self.nodes;
+        for i in 0..n {
+            for j in (i + 1)..n {
+                let target = self.target[i * n + j];
+                if !target.reachable_from(upper_info[i * n + j])
+                    || !target.admits_from_below(lower_info[i * n + j])
+                {
+                    return Ok(true);
+                }
+            }
+        }
+        if decided == self.pool.len() {
+            self.members.push(include.to_vec());
+            return Ok(true);
+        }
+        include[decided] = true;
+        if !self.visit_both_bounds(decided + 1, include)? {
+            return Ok(false);
+        }
+        include[decided] = false;
+        self.visit_both_bounds(decided + 1, include)
     }
 }
 
@@ -408,10 +517,11 @@ impl GeneralizedAdjustmentIdentifier {
             members: Vec::new(),
             member_leases: Vec::new(),
             ws: DSeparationWorkspace::default(),
+            given: BitSet::with_len(mag.node_count()),
             context: self.config.context.as_ref(),
         };
         let mut include = vec![false; pool.len()];
-        let complete = search.visit(0, &mut include)?;
+        let complete = search.visit(0, &mut include, Bounds::Both)?;
         let _result_retention = self
             .config
             .context
@@ -606,5 +716,68 @@ mod candidate_context_tests {
         assert_eq!(actual.members, baseline.members);
         assert_eq!(actual.bounded, baseline.bounded);
         assert_eq!(funded.admission.available().bytes(), 1 << 24);
+    }
+
+    /// Every MAG over `n` nodes: each pair absent, `a -> b`, `b -> a` or `a <-> b`, kept when
+    /// ancestral and maximal.
+    fn all_mags(n: u32) -> Vec<Pag> {
+        let node = DenseNodeId::from_raw;
+        let pairs: Vec<(u32, u32)> =
+            (0..n).flat_map(|i| ((i + 1)..n).map(move |j| (i, j))).collect();
+        let mut out = Vec::new();
+        for code in 0..4usize.pow(u32::try_from(pairs.len()).unwrap()) {
+            let mut g = Pag::with_variables(n);
+            let mut rest = code;
+            for &(a, b) in &pairs {
+                match rest % 4 {
+                    0 => {}
+                    1 => g.insert_directed(node(a), node(b)).unwrap(),
+                    2 => g.insert_directed(node(b), node(a)).unwrap(),
+                    _ => g.insert_bidirected(node(a), node(b)).unwrap(),
+                }
+                rest /= 4;
+            }
+            if antecedent_graph::is_mag_completion(&g) {
+                out.push(g);
+            }
+        }
+        out
+    }
+
+    /// Checking only the bound a branch does not share with its parent, lazily and pair by
+    /// pair, visits the same states and finds the same members in the same order as checking
+    /// both bounds in full at every state, on every MAG over three and four nodes and under a
+    /// bound that stops the search part-way.
+    #[test]
+    fn one_bound_per_state_matches_both_bounds_on_every_small_mag() {
+        for n in 3..=4 {
+            for mag in all_mags(n) {
+                let (pool, target) = pool_of(&mag).unwrap();
+                let blank = blank_admg(&mag).unwrap();
+                for max_states in [usize::MAX, 7] {
+                    let search = || CandidateSearch {
+                        nodes: mag.node_count(),
+                        pool: &pool,
+                        target: &target,
+                        blank: &blank,
+                        states: 0,
+                        max_states,
+                        members: Vec::new(),
+                        member_leases: Vec::new(),
+                        ws: DSeparationWorkspace::default(),
+                        given: BitSet::with_len(mag.node_count()),
+                        context: None,
+                    };
+                    let (mut new, mut old) = (search(), search());
+                    let mut include = vec![false; pool.len()];
+                    let new_complete = new.visit(0, &mut include, Bounds::Both).unwrap();
+                    let mut include = vec![false; pool.len()];
+                    let old_complete = old.visit_both_bounds(0, &mut include).unwrap();
+                    assert_eq!(new_complete, old_complete, "{n} nodes, cap {max_states}");
+                    assert_eq!(new.states, old.states, "{n} nodes, cap {max_states}");
+                    assert_eq!(new.members, old.members, "{n} nodes, cap {max_states}");
+                }
+            }
+        }
     }
 }

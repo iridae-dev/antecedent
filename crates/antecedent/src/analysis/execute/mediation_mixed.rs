@@ -35,6 +35,8 @@ use crate::planner::RouteDefaults;
 struct ComponentFits {
     prepared: Vec<Option<antecedent_estimate::PreparedFunctionalEffect>>,
     estimates: Vec<Option<(EffectEstimate, Option<CausalPosterior>)>>,
+    /// The shared replicates the component estimates were read from, when they were.
+    shared_draws: Option<Vec<Vec<f64>>>,
 }
 
 /// Stable code of the joint-uncertainty disclosure.
@@ -259,15 +261,19 @@ impl super::Study {
             ..FunctionalEffect::new()
         }
         .with_row_resampling(row_resampling, sampling_design);
-        let ComponentFits { prepared, mut estimates } =
+        let ComponentFits { prepared, mut estimates, shared_draws } =
             self.fit_mediation_components(data, &fitter, &identified, &roles, ctx)?;
 
         // Paired draws: the bootstrap replicates (frequentist) or the Dirichlet draws
         // (Bayesian) of every identified component, evaluated at the same resampled tables.
         let mut diagnostics = extra_diagnostics;
-        diagnostics.extend(
-            self.component_joint_diagnostics(&fitter, &prepared, &estimates, structure, ctx)?,
-        );
+        diagnostics.extend(self.component_joint_diagnostics(
+            &fitter,
+            &prepared,
+            (&estimates, shared_draws),
+            structure,
+            ctx,
+        )?);
 
         // The mediation-native suite refits every identified component together; it reads the
         // proofs before the requested one is taken out below.
@@ -383,7 +389,22 @@ impl super::Study {
                     _ => None,
                 });
             }
-            return Ok(ComponentFits { prepared, estimates });
+            return Ok(ComponentFits { prepared, estimates, shared_draws: None });
+        }
+        // Several components read one shared bootstrap for their standard errors instead of each
+        // being bootstrapped and then bootstrapped again together; one component, or a shared
+        // pass that cannot reproduce a component's own accounting, keeps its own bootstrap.
+        if let Some(shared) =
+            fitter.estimate_shared_pieces(&refs, ctx).map_err(CausalError::from)?
+        {
+            let mut fitted = shared.estimates.into_iter();
+            for (entry, prepared) in identified.iter().zip(&prepared) {
+                estimates.push(match (entry, prepared) {
+                    (Some(_), Some(_)) => fitted.next().map(|estimate| (estimate, None)),
+                    _ => None,
+                });
+            }
+            return Ok(ComponentFits { prepared, estimates, shared_draws: Some(shared.draws) });
         }
         for (entry, prepared) in identified.iter().zip(&prepared) {
             estimates.push(match (entry, prepared) {
@@ -398,7 +419,7 @@ impl super::Study {
             });
         }
 
-        Ok(ComponentFits { prepared, estimates })
+        Ok(ComponentFits { prepared, estimates, shared_draws: None })
     }
 
     /// Publish the paired component law on the same draws or resampled tables.
@@ -406,7 +427,10 @@ impl super::Study {
         &self,
         fitter: &FunctionalEffect,
         prepared: &[Option<antecedent_estimate::PreparedFunctionalEffect>],
-        estimates: &[Option<(EffectEstimate, Option<CausalPosterior>)>],
+        (estimates, shared_draws): (
+            &[Option<(EffectEstimate, Option<CausalPosterior>)>],
+            Option<Vec<Vec<f64>>>,
+        ),
         structure: &str,
         ctx: &ExecutionContext,
     ) -> Result<Vec<Diagnostic>, CausalError> {
@@ -436,7 +460,10 @@ impl super::Study {
         } else if self.settings.bootstrap_replicates > 0 {
             let refs: Vec<&antecedent_estimate::PreparedFunctionalEffect> =
                 present.iter().filter_map(|&i| prepared[i].as_ref()).collect();
-            let rows = fitter.shared_replicate_draws(&refs, ctx).map_err(CausalError::from)?;
+            let rows = match shared_draws {
+                Some(rows) => rows,
+                None => fitter.shared_replicate_draws(&refs, ctx).map_err(CausalError::from)?,
+            };
             if rows.len() > 1 {
                 let columns: Vec<Vec<f64>> =
                     (0..present.len()).map(|c| rows.iter().map(|row| row[c]).collect()).collect();

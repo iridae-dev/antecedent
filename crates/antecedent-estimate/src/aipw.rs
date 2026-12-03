@@ -113,7 +113,9 @@ mod scores;
 
 pub(crate) use bootstrap::select_rows_colmajor;
 pub use checked::{CheckedAipwLowering, CheckedAipwPreparation, CheckedAipwProcedure};
-pub(crate) use nuisance::{fit_outcome_models_weighted, predict_colmajor};
+pub(crate) use nuisance::{
+    fit_outcome_models_over_outcomes, fit_outcome_models_weighted, predict_colmajor,
+};
 
 use bootstrap::select_values;
 #[cfg(test)]

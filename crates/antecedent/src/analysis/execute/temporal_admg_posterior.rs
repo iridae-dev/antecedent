@@ -172,6 +172,19 @@ impl AtomEvalView for WindowAtomEval {
     }
 }
 
+/// One contributing atom prepared on its window table, not yet fitted.
+struct PendingAtom<'a> {
+    weight: f64,
+    proof: &'a CachedGraphPosteriorAtomIdentification,
+    window: &'a AtomWindow,
+    table: &'a TabularData,
+    fitter: FunctionalEffect,
+    prepared: PreparedFunctionalEffect,
+}
+
+/// The estimates of every atom of a slot read from one shared bootstrap, with its replicates.
+type SharedAtomFits = Option<(Vec<EffectEstimate>, Vec<Vec<f64>>)>;
+
 /// One fitted atom kept for the draw-wise mixture standard error.
 struct AtomFit {
     weight: f64,
@@ -619,8 +632,7 @@ impl super::Study {
         ctx: &ExecutionContext,
     ) -> Result<(MixedAtomEvals, Option<MixtureSe>), CausalError> {
         let key_weights = IdentifiedKeyWeights::new(input.graphs);
-        let mut evals = Vec::new();
-        let mut fits = Vec::new();
+        let mut pending = Vec::new();
         for (proof, window) in input.proofs.iter().zip(input.windows) {
             let weight = key_weights.get(proof.key);
             if weight <= 0.0 {
@@ -643,16 +655,30 @@ impl super::Study {
                     &window.roles,
                 )
                 .map_err(CausalError::from)?;
-            let (estimate, posterior) = super::run_functional_sharing_base(
-                "temporal_admg.window_contrast",
-                &fitter,
-                &prepared,
-                table,
-                (estimand, identification),
-                &window.roles,
-                &self.settings.inference,
-                ctx,
-            )?;
+            pending.push(PendingAtom { weight, proof, window, table, fitter, prepared });
+        }
+        // Several contributing atoms read one shared bootstrap for their standard errors; one
+        // atom keeps its own bootstrap.
+        let shared = self.share_window_atoms(&pending, ctx)?;
+        let mut evals = Vec::new();
+        let mut fits = Vec::new();
+        let atoms = pending.len();
+        for (position, atom) in pending.into_iter().enumerate() {
+            let PendingAtom { weight, proof, window, table, fitter, prepared } = atom;
+            let (identification, estimand) = window.plug_in(proof);
+            let (estimate, posterior) = match &shared {
+                Some((estimates, _)) => (estimates[position].clone(), None),
+                None => super::run_functional_sharing_base(
+                    "temporal_admg.window_contrast",
+                    &fitter,
+                    &prepared,
+                    table,
+                    (estimand, identification),
+                    &window.roles,
+                    &self.settings.inference,
+                    ctx,
+                )?,
+            };
             if estimate.ate.is_finite() {
                 fits.push(AtomFit { weight, fitter, prepared, periods: window.periods });
             }
@@ -684,11 +710,65 @@ impl super::Study {
             || "temporal-ADMG graph-posterior envelope: missing estimand".to_string(),
         )?;
         let se = if mixed.mixable_scalar && fits.len() > 1 {
-            self.window_mixture_se(&fits, ctx)?
+            let rows =
+                shared.as_ref().filter(|_| fits.len() == atoms).map(|(_, rows)| rows.as_slice());
+            self.window_mixture_se(&fits, rows, ctx)?
         } else {
             None
         };
         Ok((mixed, se))
+    }
+
+    /// The atoms' estimates from one shared bootstrap pass, or `None` when a single atom
+    /// contributes, the inference is Bayesian or has no replicates, the atoms read windows of
+    /// different lengths, or the shared pass cannot reproduce an atom's own accounting; each atom
+    /// is then fitted on its own.
+    ///
+    /// The group of fits is kept for the prepared handle under one key naming every atom's own
+    /// fit inputs, so a repeated execution is served it. No atom's own fit is read or kept
+    /// here: the entries of the single-window contrast and of a lone atom stay what a full fit
+    /// of that atom returns.
+    fn share_window_atoms(
+        &self,
+        pending: &[PendingAtom<'_>],
+        ctx: &ExecutionContext,
+    ) -> Result<SharedAtomFits, CausalError> {
+        let Some(first) = pending.first() else {
+            return Ok(None);
+        };
+        if pending.len() < 2
+            || self.settings.inference.is_bayesian()
+            || self.settings.bootstrap_replicates == 0
+            || pending.iter().any(|atom| atom.window.periods != first.window.periods)
+        {
+            return Ok(None);
+        }
+        crate::analysis::prepared::base_reuse::reuse(
+            "temporal_admg.window_atoms_shared",
+            |key| {
+                for atom in pending {
+                    let (identification, estimand) = atom.window.plug_in(atom.proof);
+                    super::functional_fit_key(
+                        key,
+                        &atom.fitter,
+                        atom.table,
+                        (estimand, identification),
+                        &atom.window.roles,
+                        &self.settings.inference,
+                    );
+                }
+                key.context(ctx);
+            },
+            || {
+                let refs: Vec<&PreparedFunctionalEffect> =
+                    pending.iter().map(|atom| &atom.prepared).collect();
+                Ok(first
+                    .fitter
+                    .estimate_shared_pieces(&refs, ctx)
+                    .map_err(CausalError::from)?
+                    .map(|shared| (shared.estimates, shared.draws)))
+            },
+        )
     }
 
     /// Spread of the draw-wise mixture of the atoms' bootstrap replicates, all evaluated at the
@@ -701,6 +781,7 @@ impl super::Study {
     fn window_mixture_se(
         &self,
         fits: &[AtomFit],
+        shared_rows: Option<&[Vec<f64>]>,
         ctx: &ExecutionContext,
     ) -> Result<Option<MixtureSe>, CausalError> {
         if self.settings.inference.is_bayesian() || self.settings.bootstrap_replicates == 0 {
@@ -713,8 +794,14 @@ impl super::Study {
         if fits.iter().any(|fit| fit.periods != periods) {
             return Ok(None);
         }
-        let refs: Vec<&PreparedFunctionalEffect> = fits.iter().map(|fit| &fit.prepared).collect();
-        let rows = first.fitter.shared_replicate_draws(&refs, ctx).map_err(CausalError::from)?;
+        // The shared replicates the atoms' own estimates were read from are these atoms' draws.
+        let rows = if let Some(rows) = shared_rows {
+            rows.to_vec()
+        } else {
+            let refs: Vec<&PreparedFunctionalEffect> =
+                fits.iter().map(|fit| &fit.prepared).collect();
+            first.fitter.shared_replicate_draws(&refs, ctx).map_err(CausalError::from)?
+        };
         if ctx.cancellation.is_cancelled() {
             return Err(CausalError::Cancelled { stage: "temporal posterior" });
         }

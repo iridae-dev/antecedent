@@ -24,7 +24,7 @@ use antecedent_stats::{
     FaerBackend, GlmOptions, PropensityWorkspace, fit_propensity, predict_propensity,
 };
 
-use crate::aipw::{AipwWorkspace, fit_outcome_models_weighted, predict_colmajor};
+use crate::aipw::{AipwWorkspace, fit_outcome_models_over_outcomes, predict_colmajor};
 use crate::arm::TreatmentArm;
 use crate::crossfit_plan::{
     CrossfitPlan, FoldRows, FoldSource, SHARED_FOLD_ID_ERRORS, rows_colmajor,
@@ -371,6 +371,28 @@ impl ScoreStage<'_> {
         let FoldRows { train, valid, .. } = rows;
         let FoldNuisance { design_train, design_valid, t_train, raw_e, e_valid } = nuisance;
         let (n, ncols) = (inputs.n, inputs.ncols);
+        // Every threshold not served from the shared cache fits the same two arm designs:
+        // each arm is factored once per fold and the thresholds replace only its outcome.
+        let fitted: Vec<usize> =
+            (0..self.y_sources.len()).filter(|&t| self.shared_mu[t].is_none()).collect();
+        let mut fold_betas = Vec::new().into_iter();
+        if !fitted.is_empty() {
+            let y_trains: Vec<Vec<f64>> =
+                fitted.iter().map(|&t| gather(&self.y_sources[t], train)).collect();
+            let outcomes: Vec<&[f64]> = y_trains.iter().map(Vec::as_slice).collect();
+            let train_weights = inputs.sampling.map(|weights| gather(weights, train));
+            fold_betas = fit_outcome_models_over_outcomes(
+                &design_train,
+                train.len(),
+                ncols,
+                &t_train,
+                &outcomes,
+                train_weights.as_deref(),
+                inputs.backend,
+                &mut self.workspace,
+            )?
+            .into_iter();
+        }
         for t_idx in 0..self.y_sources.len() {
             let y_source = &self.y_sources[t_idx];
             let y_valid = gather(y_source, valid);
@@ -378,18 +400,9 @@ impl ScoreStage<'_> {
                 self.workspace.mu0 = gather(mu0, valid);
                 self.workspace.mu1 = gather(mu1, valid);
             } else {
-                let y_train = gather(y_source, train);
-                let train_weights = inputs.sampling.map(|weights| gather(weights, train));
-                let (beta0, beta1) = fit_outcome_models_weighted(
-                    &design_train,
-                    train.len(),
-                    ncols,
-                    &t_train,
-                    &y_train,
-                    train_weights.as_deref(),
-                    inputs.backend,
-                    &mut self.workspace,
-                )?;
+                let Some((beta0, beta1)) = fold_betas.next() else {
+                    unreachable!("one arm fit per threshold not served from the shared cache")
+                };
                 crate::crossfit_cache::record_completed_fold_fit();
                 predict_colmajor(
                     &design_valid,

@@ -299,13 +299,17 @@ fn grow_tree(data: &Grow<'_>, rng: &mut CausalRng) -> Vec<PredictionNode> {
         }
     }
     let mut nodes = vec![leaf_node(mean_of(&sample, data.y))];
-    let mut stack = vec![Work { index: 0, rows: sample }];
+    let ordered = if data.random_splits { Vec::new() } else { presort(data, &sample) };
+    let mut goes_left = vec![false; if data.random_splits { 0 } else { data.stride }];
+    let mut stack = vec![Work { index: 0, rows: sample, ordered }];
     while let Some(work) = stack.pop() {
-        let Some(split) = find_split(data, &work.rows, rng) else {
+        let Some(split) = find_split(data, &work.rows, &work.ordered, rng) else {
             nodes[work.index] = leaf_node(mean_of(&work.rows, data.y));
             continue;
         };
         let (left_rows, right_rows) = partition_rows(data, &work.rows, &split);
+        let (left_ordered, right_ordered) =
+            partition_ordered(data, &work.ordered, &split, &mut goes_left);
         if left_rows.is_empty() || right_rows.is_empty() {
             nodes[work.index] = leaf_node(mean_of(&work.rows, data.y));
             continue;
@@ -322,8 +326,8 @@ fn grow_tree(data: &Grow<'_>, rng: &mut CausalRng) -> Vec<PredictionNode> {
             right,
             missing: right,
         };
-        stack.push(Work { index: right, rows: right_rows });
-        stack.push(Work { index: left, rows: left_rows });
+        stack.push(Work { index: right, rows: right_rows, ordered: right_ordered });
+        stack.push(Work { index: left, rows: left_rows, ordered: left_ordered });
     }
     nodes
 }
@@ -331,6 +335,52 @@ fn grow_tree(data: &Grow<'_>, rng: &mut CausalRng) -> Vec<PredictionNode> {
 struct Work {
     index: usize,
     rows: Vec<usize>,
+    /// Per feature, the node's rows with a finite value, stably ordered by
+    /// that value. Empty for extra-trees, which never scan a sorted column.
+    ordered: Vec<Vec<usize>>,
+}
+
+/// Sort every column once over the bootstrap sample. The stable sort keeps
+/// tied rows in sample order, which is the order a per-node sort would see.
+fn presort(data: &Grow<'_>, sample: &[usize]) -> Vec<Vec<usize>> {
+    (0..data.ncols)
+        .map(|feature| {
+            let column = data.column(feature);
+            let mut finite: Vec<usize> =
+                sample.iter().copied().filter(|&row| column[row].is_finite()).collect();
+            finite.sort_by(|&a, &b| column[a].total_cmp(&column[b]));
+            finite
+        })
+        .collect()
+}
+
+/// Split every ordered list by the chosen cut. A stable partition keeps each
+/// child's list in the order a fresh stable sort of the child's rows gives.
+fn partition_ordered(
+    data: &Grow<'_>,
+    ordered: &[Vec<usize>],
+    split: &Split,
+    goes_left: &mut [bool],
+) -> (Vec<Vec<usize>>, Vec<Vec<usize>>) {
+    if ordered.is_empty() {
+        return (Vec::new(), Vec::new());
+    }
+    let cut = data.column(split.feature);
+    // Every row in any list belongs to this node; one that is not finite in the
+    // cut column goes right, as in `partition_rows`.
+    for list in ordered {
+        for &row in list {
+            goes_left[row] = cut[row].is_finite() && cut[row] <= split.threshold;
+        }
+    }
+    let mut left = Vec::with_capacity(ordered.len());
+    let mut right = Vec::with_capacity(ordered.len());
+    for list in ordered {
+        let (l, r): (Vec<usize>, Vec<usize>) = list.iter().partition(|&&row| goes_left[row]);
+        left.push(l);
+        right.push(r);
+    }
+    (left, right)
 }
 
 fn leaf_node(value: f64) -> PredictionNode {
@@ -355,15 +405,19 @@ fn sample_rows(nrows: usize, bootstrap: bool, rng: &mut CausalRng) -> Vec<usize>
     (0..nrows).map(|_| (rng.next_u64() as usize) % nrows).collect()
 }
 
-fn find_split(data: &Grow<'_>, rows: &[usize], rng: &mut CausalRng) -> Option<Split> {
+fn find_split(
+    data: &Grow<'_>,
+    rows: &[usize],
+    ordered: &[Vec<usize>],
+    rng: &mut CausalRng,
+) -> Option<Split> {
     if data.min_leaf == 0 || rows.len() < data.min_leaf.saturating_mul(2) || data.ncols == 0 {
         return None;
     }
     let features = choose_features(data.ncols, rng);
     let mut best: Option<(Split, f64)> = None;
-    let mut finite = Vec::with_capacity(rows.len());
     for feature in features {
-        let Some((threshold, score)) = candidate_cut(data, rows, feature, rng, &mut finite) else {
+        let Some((threshold, score)) = candidate_cut(data, rows, ordered, feature, rng) else {
             continue;
         };
         if best.as_ref().is_none_or(|(_, kept)| score > *kept) {
@@ -376,14 +430,14 @@ fn find_split(data: &Grow<'_>, rows: &[usize], rng: &mut CausalRng) -> Option<Sp
 fn candidate_cut(
     data: &Grow<'_>,
     rows: &[usize],
+    ordered: &[Vec<usize>],
     feature: usize,
     rng: &mut CausalRng,
-    finite: &mut Vec<usize>,
 ) -> Option<(f64, f64)> {
     if data.random_splits {
         random_cut(data, rows, feature, rng)
     } else {
-        best_cut(data, rows, feature, finite)
+        best_cut(data, rows, &ordered[feature], feature)
     }
 }
 
@@ -394,13 +448,10 @@ fn candidate_cut(
 fn best_cut(
     data: &Grow<'_>,
     rows: &[usize],
+    finite: &[usize],
     feature: usize,
-    finite: &mut Vec<usize>,
 ) -> Option<(f64, f64)> {
     let column = data.column(feature);
-    finite.clear();
-    finite.extend(rows.iter().copied().filter(|&row| column[row].is_finite()));
-    finite.sort_by(|&a, &b| column[a].total_cmp(&column[b]));
     let n = rows.len();
     let total: f64 = rows.iter().map(|&row| data.y[row]).sum();
     let parent = total * total / n as f64;
@@ -724,12 +775,13 @@ mod tests {
     use std::sync::{Arc, Mutex};
     use std::thread::ThreadId;
 
-    use antecedent_core::ExecutionContext;
+    use antecedent_core::{CausalRng, ExecutionContext, StreamDomain, derive_stream};
 
     use super::{ForestLearner, PER_TREE_FOREST};
     use crate::design::{DesignView, TargetView};
     use crate::error::LearnError;
     use crate::learner::{FittedPredictor, LearnerFactory, PredictionTask};
+    use crate::portable::PredictionNode;
     use crate::spec::ForestSpec;
 
     #[derive(Clone, Default)]
@@ -888,6 +940,77 @@ mod tests {
                 predict(second.as_ref(), &x, n, &second_ctx),
                 "extra_trees={extra}"
             );
+        }
+    }
+
+    /// The growth loop with the pre-sorted lists replaced by a fresh stable sort
+    /// at every node: the per-node search the ordered lists stand in for.
+    fn grow_by_resorting(data: &super::Grow<'_>, rng: &mut CausalRng) -> Vec<PredictionNode> {
+        use super::{Work, find_split, leaf_node, mean_of, partition_rows, presort, sample_rows};
+        let sample = sample_rows(data.nrows, !data.random_splits, rng);
+        let mut nodes = vec![leaf_node(mean_of(&sample, data.y))];
+        let mut stack = vec![Work { index: 0, rows: sample, ordered: Vec::new() }];
+        while let Some(work) = stack.pop() {
+            let ordered = presort(data, &work.rows);
+            let Some(split) = find_split(data, &work.rows, &ordered, rng) else {
+                nodes[work.index] = leaf_node(mean_of(&work.rows, data.y));
+                continue;
+            };
+            let (left_rows, right_rows) = partition_rows(data, &work.rows, &split);
+            let left = nodes.len();
+            nodes.push(leaf_node(0.0));
+            let right = nodes.len();
+            nodes.push(leaf_node(0.0));
+            nodes[work.index] = PredictionNode::Split {
+                feature: split.feature,
+                threshold: split.threshold,
+                inclusive: true,
+                left,
+                right,
+                missing: right,
+            };
+            stack.push(Work { index: right, rows: right_rows, ordered: Vec::new() });
+            stack.push(Work { index: left, rows: left_rows, ordered: Vec::new() });
+        }
+        nodes
+    }
+
+    #[test]
+    fn presorted_split_search_grows_the_trees_a_per_node_sort_grows() {
+        let n = 90usize;
+        let p = 5usize;
+        let mut design = vec![0.0; n * p];
+        let mut y = vec![0.0; n];
+        for i in 0..n {
+            design[i] = (i % 7) as f64;
+            design[n + i] = if i % 11 == 0 { f64::NAN } else { (i * 13 % 17) as f64 - 8.0 };
+            design[2 * n + i] = if i % 2 == 0 { -0.0 } else { 0.0 };
+            design[3 * n + i] = i as f64 * 0.37;
+            design[4 * n + i] = (i % 3) as f64;
+            y[i] = ((i * 5) % 9) as f64 + if i % 4 == 0 { 2.0 } else { 0.0 };
+        }
+        for min_leaf in [1usize, 3] {
+            let data = super::Grow {
+                design: &design,
+                y: &y,
+                stride: n,
+                ids: None,
+                nrows: n,
+                ncols: p,
+                min_leaf,
+                random_splits: false,
+            };
+            for seed in 0..6u64 {
+                let ctx = ExecutionContext::for_tests(seed);
+                let mut fast_rng =
+                    ctx.rng.stream_for(StreamDomain::Learner, derive_stream(1, seed));
+                let mut slow_rng =
+                    ctx.rng.stream_for(StreamDomain::Learner, derive_stream(1, seed));
+                let fast = super::grow_tree(&data, &mut fast_rng);
+                let slow = grow_by_resorting(&data, &mut slow_rng);
+                assert_eq!(fast, slow, "min_leaf={min_leaf} seed={seed}");
+                assert_eq!(fast_rng.next_u64(), slow_rng.next_u64(), "rng stream diverged");
+            }
         }
     }
 

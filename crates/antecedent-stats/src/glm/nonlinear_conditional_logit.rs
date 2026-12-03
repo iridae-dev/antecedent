@@ -65,7 +65,7 @@ use thiserror::Error;
 
 use super::conditional_logit::{
     ConditionalLogitDesign, ConditionalLogitError, ConditionalLogitOptions, fit_conditional_logit,
-    fit_conditional_logit_with_context,
+    fit_conditional_logit_from, fit_conditional_logit_with_context,
 };
 use crate::gram::{invert_square, solve_spd};
 
@@ -399,6 +399,8 @@ struct Fitter<'a> {
     /// Per-option gradient rows (`rows x q`) and linear predictors, rewritten in full by every
     /// evaluation of the score and information.
     buffers: std::cell::RefCell<(Vec<f64>, Vec<f64>)>,
+    /// Coefficients of the latest full-rank profile fit: the Newton start of the next one.
+    warm_start: std::cell::RefCell<Option<Vec<f64>>>,
 }
 
 /// Fit a conditional logit whose option value is nonlinear in the shape parameters; see the
@@ -440,8 +442,7 @@ pub fn fit_nonlinear_conditional_logit(
         });
     }
     let rows = utility.set_starts().last().copied().unwrap_or(0);
-    let fitter =
-        Fitter {
+    let fitter = Fitter {
         utility,
         bounds,
         options,
@@ -449,6 +450,7 @@ pub fn fit_nonlinear_conditional_logit(
         rows,
         evaluations: std::cell::Cell::new(0),
         buffers: std::cell::RefCell::new((Vec::new(), Vec::new())),
+        warm_start: std::cell::RefCell::new(None),
     };
     fitter.run()
 }
@@ -487,6 +489,21 @@ impl Fitter<'_> {
             chosen: self.utility.chosen(),
             clusters: None,
         };
+        let cancellation = self.ctx.map(|ctx| &ctx.cancellation);
+        // Newton from the neighbouring profile's coefficients reaches the same maximum under the
+        // same gradient tolerance. Whatever else goes wrong from that start, the cold fit
+        // decides, so no refusal depends on the start.
+        let warm = self.warm_start.borrow().clone().filter(|start| start.len() == p);
+        if let Some(start) = warm {
+            match fit_conditional_logit_from(&design, self.options.fit, cancellation, &start) {
+                Ok(fit) => return Ok(fit),
+                Err(
+                    error @ (ConditionalLogitError::RankDeficient { .. }
+                    | ConditionalLogitError::Cancelled),
+                ) => return Err(error),
+                Err(_) => {}
+            }
+        }
         match self.ctx {
             Some(ctx) => fit_conditional_logit_with_context(&design, self.options.fit, ctx),
             None => fit_conditional_logit(&design, self.options.fit),
@@ -517,6 +534,7 @@ impl Fitter<'_> {
             .map_err(|_| NonlinearChoiceError::UtilityNotEvaluable { shape: shape.to_vec() })?;
         match self.inner_fit(&features, p) {
             Ok(fit) => {
+                *self.warm_start.borrow_mut() = Some(fit.coefficients.clone());
                 Ok(ProfilePoint { log_likelihood: fit.log_likelihood, beta: fit.coefficients })
             }
             Err(ConditionalLogitError::RankDeficient { columns }) => {

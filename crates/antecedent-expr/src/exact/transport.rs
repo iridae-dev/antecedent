@@ -1,9 +1,8 @@
 //! Bounded exact-law transport and factor evaluation.
 
 use super::{
-    AxisCursor, ExactDiscreteLaw, ExactLawError, LawOrigin, WorldBinding, WorldIndex,
-    ZERO_CONDITIONING_MASS, checked_world_eq, checked_world_key, poll_world, value_key,
-    world_digest,
+    ExactDiscreteLaw, ExactLawError, LawOrigin, WorldBinding, WorldIndex, ZERO_CONDITIONING_MASS,
+    checked_world_eq, checked_world_key, poll_world, value_key, world_digest,
 };
 use crate::{Assignment, DistributionProvider, DomainRef, EvalContext, EvalError, FactorSpec};
 use antecedent_core::{RegimeId, Value, VariableId};
@@ -331,27 +330,9 @@ impl ExactTransportData {
                 crate::execution_counts::note_static_work(
                     crate::execution_counts::StaticWork::FactorEvaluation,
                 );
-                if let Some(counts) = &law.empirical_counts {
-                    let mut cursors: Vec<AxisCursor> =
-                        conditions.iter().map(|(axis, _)| AxisCursor::new(law, *axis)).collect();
-                    let mut observed = false;
-                    for count in counts.iter() {
-                        if *count > 0
-                            && cursors
-                                .iter()
-                                .zip(&conditions)
-                                .all(|(c, (_, level))| c.level == *level)
-                        {
-                            observed = true;
-                            break;
-                        }
-                        for cursor in &mut cursors {
-                            cursor.advance();
-                        }
-                    }
-                    if !observed {
-                        return Err(locate(law.error("sampling_zero")));
-                    }
+                // A conditioning context no counted cell reaches was never observed.
+                if law.observed(&conditions) == Some(false) {
+                    return Err(locate(law.error("sampling_zero")));
                 }
                 let denominator = if conditions.is_empty() { 1.0 } else { law.mass(&conditions) };
                 if denominator == 0.0 {

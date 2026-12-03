@@ -206,6 +206,9 @@ where
     let mut event_index = 0;
     let mut accepted = 0;
     let mut rejected = 0;
+    // First same as last: `f(state)` carried from the previous accepted step's seventh
+    // stage, or from a rejected attempt at the same state, so it is evaluated once.
+    let mut first_stage: Option<Vec<f64>> = None;
     let mut states = Vec::with_capacity(times.len());
     for &target in times {
         loop {
@@ -214,6 +217,8 @@ where
                     clamped[c.variable] = Some(c.value);
                     state[c.variable] = c.value;
                 }
+                // A clamp changes the state and the drift; the carried first stage is stale.
+                first_stage = None;
                 event_index += 1;
             }
             if t >= target {
@@ -235,7 +240,7 @@ where
                 return Err(EquilibriumError::Nonconvergence { residual: h });
             }
             let any_clamped = clamped.iter().any(Option::is_some);
-            let eval = |values: &[f64]| -> Result<Vec<f64>, EquilibriumError> {
+            let mut eval = |values: &[f64]| -> Result<Vec<f64>, EquilibriumError> {
                 let mut d = if any_clamped {
                     clamp_buffer.clear();
                     clamp_buffer.extend_from_slice(values);
@@ -258,7 +263,11 @@ where
                 }
                 Ok(d)
             };
-            let (next, error) = dormand_prince(&state, h, &mut stage, eval)?;
+            let k1 = match first_stage.take() {
+                Some(k1) => k1,
+                None => eval(&state)?,
+            };
+            let (next, error, k1, last) = dormand_prince(&state, h, &mut stage, k1, eval)?;
             let ratio = state
                 .iter()
                 .zip(&next)
@@ -274,10 +283,12 @@ where
             }
             if ratio <= 1.0 {
                 state = next;
+                first_stage = last;
                 // Exact boundary assignment avoids accumulating action-time drift.
                 t = if h >= boundary - t { boundary } else { t + h };
                 accepted += 1;
             } else {
+                first_stage = Some(k1);
                 rejected += 1;
             }
             h *= if ratio == 0.0 { 5.0 } else { (0.9 * ratio.powf(-0.2)).clamp(0.1, 5.0) };
@@ -292,12 +303,17 @@ where
     })
 }
 
+/// One Dormand-Prince 5(4) attempt from `y` with first stage `k1 = f(y)`. Returns the
+/// proposal, the error estimate, `k1` back, and `f(proposal)` when the seventh stage point
+/// is bitwise the proposal (the method's first-same-as-last property), so an accepted step
+/// hands its last evaluation to the next step without changing a bit.
 fn dormand_prince<F>(
     y: &[f64],
     h: f64,
     stage: &mut Vec<f64>,
+    k1: Vec<f64>,
     mut eval: F,
-) -> Result<(Vec<f64>, Vec<f64>), EquilibriumError>
+) -> Result<(Vec<f64>, Vec<f64>, Vec<f64>, Option<Vec<f64>>), EquilibriumError>
 where
     F: FnMut(&[f64]) -> Result<Vec<f64>, EquilibriumError>,
 {
@@ -319,7 +335,8 @@ where
         187.0 / 2100.0,
         1.0 / 40.0,
     ];
-    let mut k = vec![eval(y)?];
+    let mut k = Vec::with_capacity(7);
+    k.push(k1);
     for coefficients in a {
         stage.clear();
         stage.extend((0..y.len()).map(|i| {
@@ -327,7 +344,7 @@ where
         }));
         k.push(eval(stage)?);
     }
-    let next = (0..y.len())
+    let next: Vec<f64> = (0..y.len())
         .map(|i| y[i] + h * b.iter().enumerate().map(|(j, c)| c * k[j][i]).sum::<f64>())
         .collect();
     let error = (0..y.len())
@@ -335,7 +352,15 @@ where
             h * b.iter().zip(low).enumerate().map(|(j, (c, d))| (c - d) * k[j][i]).sum::<f64>()
         })
         .collect();
-    Ok((next, error))
+    // The seventh stage point carries the same weights as the proposal; the trailing zero
+    // weight can only flip the sign of a zero, so reuse needs a bitwise match.
+    let last = if stage.iter().zip(&next).all(|(a, b)| a.to_bits() == b.to_bits()) {
+        k.pop()
+    } else {
+        None
+    };
+    let k1 = k.swap_remove(0);
+    Ok((next, error, k1, last))
 }
 
 /// Admission bytes of one Schur-based Lyapunov solve: about a dozen complex or real `n x n`
@@ -593,6 +618,31 @@ impl OrnsteinUhlenbeck {
 mod tests {
     use super::*;
     use crate::nonlinear_equilibrium::Activation;
+    #[test]
+    fn dormand_prince_evaluates_the_first_stage_once_per_state() {
+        // First same as last: an accepted step hands f(y_{n+1}) to the next step and a
+        // rejected attempt keeps f(y_n), so a run costs one evaluation per clamp change
+        // plus six per attempted step.
+        let calls = std::cell::Cell::new(0_usize);
+        let drift = |x: &[f64]| -> Result<Vec<f64>, EquilibriumError> {
+            calls.set(calls.get() + 1);
+            Ok(vec![-x[1], x[0] - 0.1 * x[1] * x[1] * x[1]])
+        };
+        let policy = OdePolicy { initial_step: 1.0, ..OdePolicy::default() };
+        let ctx = ExecutionContext::for_tests(0);
+        let free = integrate(&[1.0, 0.5], &[0.0, 1.0, 2.0], &[], policy, &ctx, drift).unwrap();
+        assert!(free.rejected_steps > 0, "the oversized first step must be rejected");
+        assert_eq!(calls.get(), 1 + 6 * (free.accepted_steps + free.rejected_steps));
+        calls.set(0);
+        let event = TimedClamp { time: 1.0, clamps: vec![Clamp { variable: 0, value: 2.0 }] };
+        let clamped =
+            integrate(&[1.0, 0.5], &[0.0, 1.0, 2.0], &[event], policy, &ctx, drift).unwrap();
+        assert_eq!(calls.get(), 2 + 6 * (clamped.accepted_steps + clamped.rejected_steps));
+        assert_eq!(clamped.states[0], free.states[0]);
+        // The clamp lands at the first target: the path up to it is unchanged.
+        assert_eq!(clamped.states[1], vec![2.0, free.states[1][1]]);
+        assert_eq!(clamped.states[2][0], 2.0);
+    }
     #[test]
     fn ode_feedback_matches_analytic_rotation_and_exact_action_boundaries() {
         let ode = OdeSystem {

@@ -161,6 +161,7 @@ impl TemporalResponseHorizonEvidence {
             identification: self.identification.clone(),
             estimand: self.estimand.clone(),
             indexer: self.indexer.clone(),
+            window: None,
         }
     }
 }

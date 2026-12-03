@@ -140,6 +140,7 @@ pub(crate) fn identify_temporal_response_horizons(
             identification: id_res.result,
             estimand,
             indexer: id_res.indexer,
+            window: None,
         });
     }
     Ok(CachedTemporalIdentification { by_horizon: Arc::from(by_horizon) })
@@ -198,6 +199,7 @@ pub(crate) fn identify_temporal_mediation_horizons_within(
             identification,
             estimand,
             indexer: temporal.indexer,
+            window: None,
         });
     }
     Ok(CachedTemporalIdentification { by_horizon: Arc::from(by_horizon) })
@@ -510,6 +512,7 @@ impl Study {
             identification: derivative.identification,
             estimand: derivative.estimand,
             indexer: derivative.indexer,
+            window: None,
         })
         .collect::<Vec<_>>();
         Ok(CachedTemporalIdentification { by_horizon: Arc::from(by_horizon) })
@@ -903,6 +906,7 @@ impl Study {
                         identification: found.identification,
                         estimand: found.estimand,
                         indexer: found.indexer,
+                        window: None,
                     }]),
                 }))
             }
@@ -924,6 +928,7 @@ impl Study {
                         identification: id_res.result,
                         estimand,
                         indexer: id_res.indexer,
+                        window: None,
                     }]),
                 }))
             }

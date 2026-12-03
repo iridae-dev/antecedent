@@ -1246,6 +1246,13 @@ impl RegimeLikelihoodFactors {
     }
 }
 
+/// The noise Cholesky factor and the dense Jacobian inverse of one row's free set.
+struct ScoreFactors {
+    free: Vec<usize>,
+    lower: Vec<f64>,
+    inverse: Vec<f64>,
+}
+
 /// Analytic likelihood score for each mechanism, conditional on the declared graph.
 #[derive(Clone, Debug, PartialEq)]
 pub struct MechanismLikelihoodScore {
@@ -1277,6 +1284,9 @@ impl EquilibriumModel {
     /// # Errors
     ///
     /// An index outside `rows` is invalid; otherwise the errors of [`Self::likelihood_score`].
+    ///
+    /// Internal to compiled execution; not a supported entry point.
+    #[doc(hidden)]
     pub fn likelihood_score_selected(
         &self,
         rows: &[RegimeRow],
@@ -1328,6 +1338,15 @@ impl EquilibriumModel {
             .acquire_serial_numerical_admission(bytes)
             .map_err(|e| EquilibriumError::Resource(e.to_string()))?;
         let mut tapes = self.structural_tapes();
+        // For legacy affine equations `I - J` does not depend on the row, so the noise factor
+        // and the Jacobian inverse of one free set are the same numbers at every row of it:
+        // they are reused while the free set is unchanged, as `log_likelihood` reuses its
+        // factors.
+        let affine = self
+            .equations
+            .iter()
+            .all(|eq| eq.expression.is_none() && eq.activation == Activation::Identity);
+        let mut cached: Option<ScoreFactors> = None;
         for row in rows {
             check_cancel(ctx)?;
             let free = self.free_indices(&row.clamps)?;
@@ -1335,12 +1354,12 @@ impl EquilibriumModel {
             if k == 0 {
                 continue;
             }
-            let covariance: Vec<_> = free
-                .iter()
-                .flat_map(|&i| free.iter().map(move |&j| self.noise_covariance[i * n + j]))
-                .collect();
-            let lower = cholesky(&covariance, k)?;
-            let mut noise_score = self.residual_with(&mut tapes, &row.values, &vec![0.0; n], &free);
+            let factors = match cached.take() {
+                Some(factors) if factors.free == free => factors,
+                _ => self.score_factors(row, free, &reads, ctx)?,
+            };
+            let ScoreFactors { free, lower, inverse } = &factors;
+            let mut noise_score = self.residual_with(&mut tapes, &row.values, &vec![0.0; n], free);
             for i in 0..k {
                 for j in 0..i {
                     noise_score[i] -= lower[i * k + j] * noise_score[j];
@@ -1352,20 +1371,6 @@ impl EquilibriumModel {
                     noise_score[i] -= lower[j * k + i] * noise_score[j];
                 }
                 noise_score[i] /= lower[i * k + i];
-            }
-            // Sparse LU of the free Jacobian; the dense row-major inverse is the adjoint
-            // output (one dense row per equation), formed by sparse column solves.
-            let local = local_positions(&free);
-            let jacobian = self.sparse_jacobian(&row.values, &free, &reads, &local)?;
-            let lu = SparseLu::factor(&jacobian, usize::MAX, &mut || check_cancel(ctx))
-                .map_err(|e| factor_failure(e, f64::NAN, usize::MAX))?;
-            let mut inverse = vec![0.0; k * k];
-            for c in 0..k {
-                let mut unit = vec![0.0; k];
-                unit[c] = 1.0;
-                for (r, v) in lu.solve(&unit).into_iter().enumerate() {
-                    inverse[r * k + c] = v;
-                }
             }
             for (local_i, &i) in free.iter().enumerate() {
                 let equation = &self.equations[i];
@@ -1400,6 +1405,9 @@ impl EquilibriumModel {
                     }
                 }
             }
+            if affine {
+                cached = Some(factors);
+            }
         }
         if scores.iter().any(|s| {
             !s.intercept.is_finite()
@@ -1408,6 +1416,40 @@ impl EquilibriumModel {
             return Err(invalid("nonfinite likelihood score"));
         }
         Ok((likelihood, scores))
+    }
+}
+
+impl EquilibriumModel {
+    /// [`ScoreFactors`] of `row` over its free set `free`.
+    fn score_factors(
+        &self,
+        row: &RegimeRow,
+        free: Vec<usize>,
+        reads: &[Vec<usize>],
+        ctx: &ExecutionContext,
+    ) -> Result<ScoreFactors, EquilibriumError> {
+        let n = self.order();
+        let k = free.len();
+        let covariance: Vec<_> = free
+            .iter()
+            .flat_map(|&i| free.iter().map(move |&j| self.noise_covariance[i * n + j]))
+            .collect();
+        let lower = cholesky(&covariance, k)?;
+        // Sparse LU of the free Jacobian; the dense row-major inverse is the adjoint
+        // output (one dense row per equation), formed by sparse column solves.
+        let local = local_positions(&free);
+        let jacobian = self.sparse_jacobian(&row.values, &free, reads, &local)?;
+        let lu = SparseLu::factor(&jacobian, usize::MAX, &mut || check_cancel(ctx))
+            .map_err(|e| factor_failure(e, f64::NAN, usize::MAX))?;
+        let mut inverse = vec![0.0; k * k];
+        for c in 0..k {
+            let mut unit = vec![0.0; k];
+            unit[c] = 1.0;
+            for (r, v) in lu.solve(&unit).into_iter().enumerate() {
+                inverse[r * k + c] = v;
+            }
+        }
+        Ok(ScoreFactors { free, lower, inverse })
     }
 }
 
@@ -1453,6 +1495,66 @@ pub(crate) fn cholesky(a: &[f64], n: usize) -> Result<Vec<f64>, EquilibriumError
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// An affine model's score reuses one free set's noise factor and Jacobian inverse across
+    /// its rows and refactors when the free set changes: the score over interleaved regimes is
+    /// bit-identical to the row-by-row sum of scores that each factor their own row.
+    #[test]
+    fn affine_score_reuses_factors_bit_for_bit() {
+        let equation = |id: &str, intercept: f64, weights: Vec<f64>| Equation {
+            id: id.into(),
+            intercept,
+            weights,
+            activation: Activation::Identity,
+            expression: None,
+            parameters: vec![],
+        };
+        let model = EquilibriumModel {
+            equations: vec![
+                equation("a", 0.3, vec![0.0, 0.5, -0.2]),
+                equation("b", -0.1, vec![-0.4, 0.0, 0.3]),
+                equation("c", 0.2, vec![0.1, 0.6, 0.0]),
+            ],
+            noise_covariance: vec![1.0, 0.2, 0.0, 0.2, 0.8, 0.1, 0.0, 0.1, 1.2],
+        };
+        let clamp = |value| vec![Clamp { variable: 0, value }];
+        let rows = vec![
+            RegimeRow { values: vec![0.2, -0.4, 0.9], clamps: vec![] },
+            RegimeRow { values: vec![0.4, 0.7, -0.3], clamps: vec![] },
+            RegimeRow { values: vec![1.0, 0.3, 0.2], clamps: clamp(1.0) },
+            RegimeRow { values: vec![1.0, 0.5, -0.6], clamps: clamp(1.0) },
+            RegimeRow { values: vec![-0.7, 0.1, 0.4], clamps: vec![] },
+            RegimeRow { values: vec![1.0, -0.2, 0.8], clamps: clamp(1.0) },
+        ];
+        let ctx = ExecutionContext::for_tests(1);
+        let (_, joint) = model.likelihood_score(&rows, &ctx).unwrap();
+        let mut summed: Vec<MechanismLikelihoodScore> = joint
+            .iter()
+            .map(|s| MechanismLikelihoodScore {
+                intercept: 0.0,
+                weights: vec![0.0; s.weights.len()],
+                parameters: vec![],
+            })
+            .collect();
+        for row in &rows {
+            let (_, single) = model.likelihood_score(std::slice::from_ref(row), &ctx).unwrap();
+            for (total, part) in summed.iter_mut().zip(single) {
+                total.intercept += part.intercept;
+                for (t, p) in total.weights.iter_mut().zip(part.weights) {
+                    *t += p;
+                }
+            }
+        }
+        let bits = |s: &MechanismLikelihoodScore| {
+            std::iter::once(s.intercept)
+                .chain(s.weights.iter().copied())
+                .map(f64::to_bits)
+                .collect::<Vec<_>>()
+        };
+        for (a, b) in joint.iter().zip(&summed) {
+            assert_eq!(bits(a), bits(b));
+        }
+    }
 
     #[test]
     fn a_callback_failure_round_trips_through_the_equilibrium_error() {

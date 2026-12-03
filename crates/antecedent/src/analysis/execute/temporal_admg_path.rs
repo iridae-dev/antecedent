@@ -89,19 +89,32 @@ impl super::Study {
             CausalError::Compile { message: "series schema exceeds the variable id range".into() }
         })?;
         // The product compile retained or the prepared handle froze, else a fresh identification.
-        let (identification, estimand, identify_cached) =
+        let (identification, estimand, identify_cached, retained) =
             self.identify_admg_contrast(physical, template, query, variable_count, ctx)?;
         let mut budget =
             antecedent_core::TemporalBudget::new(ctx.temporal_materialization_limits());
         let plan = plan_temporal_admg_window_within(template, query, &mut budget, ctx)?;
-        let window =
-            template.unroll_window_over_within(plan.periods, variable_count, &mut budget, ctx)?;
+        // The window the identification was made on is the window of this plan on this template
+        // when its plan is this plan; otherwise (a handle without one) the template is unrolled.
+        let retained = retained.filter(|found| found.plan == plan);
+        let unrolled;
+        let window = if let Some(found) = &retained {
+            &found.window
+        } else {
+            unrolled = template.unroll_window_over_within(
+                plan.periods,
+                variable_count,
+                &mut budget,
+                ctx,
+            )?;
+            &unrolled
+        };
         let table =
-            window_table(series, &window, &used_variables(template, query), &mut budget, ctx)?;
-        let coordinates = window_coordinates(&window, &plan, query);
+            window_table(series, window, &used_variables(template, query), &mut budget, ctx)?;
+        let coordinates = window_coordinates(window, &plan, query);
         // The plug-in reads the parent-only functional when the window graph licenses it; the
         // result keeps the identification's own claim.
-        let plug_in = window_plug_in(&window, &identification, &estimand);
+        let plug_in = window_plug_in(window, &identification, &estimand);
         let (resampling, design) = self.window_row_resampling(plan.periods)?;
         let fitter = FunctionalEffect {
             bootstrap_replicates: self.settings.bootstrap_replicates,
@@ -196,11 +209,16 @@ impl super::Study {
         query: &TemporalEffectQuery,
         variable_count: u32,
         ctx: &ExecutionContext,
-    ) -> Result<(super::IdentificationResult, super::IdentifiedEstimand, bool), CausalError> {
+    ) -> Result<WindowIdentification, CausalError> {
         let reused = self.reuse_temporal_identification(physical).and_then(|(cache, prepared)| {
-            cache
-                .get(query.horizon_steps)
-                .map(|entry| (entry.identification.clone(), entry.estimand.clone(), prepared))
+            cache.get(query.horizon_steps).map(|entry| {
+                (
+                    entry.identification.clone(),
+                    entry.estimand.clone(),
+                    prepared,
+                    entry.window.clone(),
+                )
+            })
         });
         Ok(if let Some(found) = reused {
             found
@@ -216,10 +234,19 @@ impl super::Study {
                     &mut budget,
                     ctx,
                 )?;
-            (contrast.identification, contrast.estimand, false)
+            (contrast.identification, contrast.estimand, false, Some(contrast.owner))
         })
     }
 }
+
+/// The identification of a window contrast, its estimand, whether it was reused, and the
+/// admitted window it was made on when that is retained.
+type WindowIdentification = (
+    super::IdentificationResult,
+    super::IdentifiedEstimand,
+    bool,
+    Option<antecedent_identify::temporal_admg::AdmittedTemporalAdmgIdentification>,
+);
 
 /// The disclosure of how the window was read: the premises a window contrast adds to the ones
 /// the identification carries, stated where a reader of the result will find them.

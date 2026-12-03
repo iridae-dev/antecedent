@@ -25,6 +25,9 @@ use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_data::TabularData;
 use antecedent_prob::kish_ess;
 
+use antecedent_graph::completion::mags_markov_equivalent;
+use antecedent_graph::{DenseNodeId, Pag};
+
 use crate::adjacency_mask::{AdjacencyMask, set_edge};
 use crate::error::DiscoveryError;
 use crate::graph_posterior::{
@@ -196,7 +199,9 @@ impl Mixed {
     /// The set of m-separation statements, as a 128-bit commutative hash of the statements.
     ///
     /// Two graphs have the same signature exactly when they have the same statements, up to a
-    /// hash collision of probability about 2^-128 per pair of graphs.
+    /// hash collision of probability about 2^-128 per pair of graphs. The test-only oracle of
+    /// [`Self::markov_equivalent`].
+    #[cfg(test)]
     fn signature(&self, reach: &[bool]) -> u128 {
         let p = self.p;
         let (mut high, mut low) = (0u64, 0u64);
@@ -215,6 +220,49 @@ impl Mixed {
             }
         }
         (u128::from(high) << 64) | u128::from(low)
+    }
+
+    /// The graph as a [`Pag`] of directed and bidirected edges.
+    fn to_pag(&self) -> Pag {
+        let node = |index: usize| DenseNodeId::from_index(index);
+        let mut pag = Pag::with_variables(u32::try_from(self.p).unwrap_or(u32::MAX));
+        for a in 0..self.p {
+            for b in a + 1..self.p {
+                let inserted = match self.link(a, b) {
+                    Link::None => Ok(()),
+                    Link::Forward => pag.insert_directed(node(a), node(b)),
+                    Link::Backward => pag.insert_directed(node(b), node(a)),
+                    Link::Both => pag.insert_bidirected(node(a), node(b)),
+                };
+                debug_assert!(inserted.is_ok(), "a MAG has no directed cycle");
+            }
+        }
+        pag
+    }
+
+    /// The adjacencies and the unshielded colliders, one code per pair and per unshielded
+    /// triple. Markov equivalent MAGs share it (ADR 0039), so it buckets the candidates a class
+    /// can hold.
+    fn skeleton_and_colliders(&self) -> Vec<u8> {
+        let p = self.p;
+        let mut key: Vec<u8> =
+            self.links.iter().map(|&link| u8::from(link != Link::None)).collect();
+        for middle in 0..p {
+            for left in 0..p {
+                for right in left + 1..p {
+                    if left == middle
+                        || right == middle
+                        || !self.adjacent(left, middle)
+                        || !self.adjacent(right, middle)
+                        || self.adjacent(left, right)
+                    {
+                        continue;
+                    }
+                    key.push(u8::from(self.arrow_at(left, middle) && self.arrow_at(right, middle)));
+                }
+            }
+        }
+        key
     }
 
     /// The links as one code per pair, a key for caches.
@@ -331,6 +379,91 @@ fn solve_linear(mut a: Vec<f64>, mut b: Vec<f64>, k: usize) -> Option<Vec<f64>> 
     Some(x)
 }
 
+/// The free coefficients `b_ik` (`k -> i`) grouped by the district of `i`: the connected
+/// component of `i` in the bidirected edges. Each group lists indices into `free_b` in
+/// increasing order.
+fn district_groups(graph: &Mixed, free_b: &[(usize, usize)]) -> Vec<Vec<usize>> {
+    let p = graph.p;
+    let mut district: Vec<usize> = (0..p).collect();
+    // Label each node with the smallest node of its component.
+    let mut changed = true;
+    while changed {
+        changed = false;
+        for a in 0..p {
+            for b in 0..p {
+                if graph.bidirected(a, b) && district[b] < district[a] {
+                    district[a] = district[b];
+                    changed = true;
+                }
+            }
+        }
+    }
+    let mut groups: Vec<Vec<usize>> = vec![Vec::new(); p];
+    for (index, &(i, _)) in free_b.iter().enumerate() {
+        groups[district[i]].push(index);
+    }
+    groups.retain(|group| !group.is_empty());
+    groups
+}
+
+/// The generalised-least-squares update of the free coefficients given `lambda = Omega^-1`,
+/// solved one district at a time.
+///
+/// `Omega` has no entry between districts, so neither has `lambda`, and the joint normal
+/// equations are block diagonal by the district of each coefficient's child. Elimination of
+/// the joint system with partial pivoting never pivots or subtracts across a block: every
+/// entry outside the block is an exact zero, so its row updates and its back-substitution
+/// terms change nothing. Solving each block alone therefore gives the joint solution bit for
+/// bit (an exact zero may differ in sign, which `I - B` folds away), and refuses exactly when
+/// the joint solve does, at `O(sum of k^3)` for blocks of `k`
+/// coefficients instead of `O(m^3)`.
+fn gls_coefficients(
+    free_b: &[(usize, usize)],
+    groups: &[Vec<usize>],
+    lambda: &[f64],
+    s: &[f64],
+    p: usize,
+) -> Option<Vec<f64>> {
+    let mut solved = vec![0.0; free_b.len()];
+    for group in groups {
+        let m = group.len();
+        let mut system = vec![0.0; m * m];
+        let mut rhs = vec![0.0; m];
+        for (row, &index) in group.iter().enumerate() {
+            let (i, k) = free_b[index];
+            rhs[row] = (0..p).map(|j| lambda[i * p + j] * s[k * p + j]).sum();
+            for (col, &other) in group.iter().enumerate() {
+                let (j, l) = free_b[other];
+                system[row * m + col] = lambda[i * p + j] * s[k * p + l];
+            }
+        }
+        for (&index, value) in group.iter().zip(solve_linear(system, rhs, m)?) {
+            solved[index] = value;
+        }
+    }
+    Some(solved)
+}
+
+/// The joint solve [`gls_coefficients`] replaced, kept as its test-only oracle.
+#[cfg(test)]
+fn gls_coefficients_joint(
+    free_b: &[(usize, usize)],
+    lambda: &[f64],
+    s: &[f64],
+    p: usize,
+) -> Option<Vec<f64>> {
+    let m = free_b.len();
+    let mut system = vec![0.0; m * m];
+    let mut rhs = vec![0.0; m];
+    for (row, &(i, k)) in free_b.iter().enumerate() {
+        rhs[row] = (0..p).map(|j| lambda[i * p + j] * s[k * p + j]).sum();
+        for (col, &(j, l)) in free_b.iter().enumerate() {
+            system[row * m + col] = lambda[i * p + j] * s[k * p + l];
+        }
+    }
+    solve_linear(system, rhs, m)
+}
+
 /// `(I - B) S (I - B)'` for row-major `p × p` matrices.
 fn residual_covariance(b: &[f64], s: &[f64], p: usize) -> Vec<f64> {
     let mut m = vec![0.0; p * p];
@@ -377,6 +510,7 @@ fn mag_bic(graph: &Mixed, s: &[f64], n: usize) -> Option<f64> {
         .collect();
     let spouses: Vec<Vec<usize>> =
         (0..p).map(|i| (0..p).filter(|&j| graph.bidirected(i, j)).collect()).collect();
+    let groups = district_groups(graph, &free_b);
     let mut b = vec![0.0; p * p];
     let mut omega = vec![0.0; p * p];
     for i in 0..p {
@@ -389,17 +523,8 @@ fn mag_bic(graph: &Mixed, s: &[f64], n: usize) -> Option<f64> {
     let mut log_likelihood = f64::NEG_INFINITY;
     for _ in 0..RICF_SWEEPS {
         let (lambda, _) = invert_spd(&omega, p)?;
-        let m = free_b.len();
-        if m > 0 {
-            let mut system = vec![0.0; m * m];
-            let mut rhs = vec![0.0; m];
-            for (row, &(i, k)) in free_b.iter().enumerate() {
-                rhs[row] = (0..p).map(|j| lambda[i * p + j] * s[k * p + j]).sum();
-                for (col, &(j, l)) in free_b.iter().enumerate() {
-                    system[row * m + col] = lambda[i * p + j] * s[k * p + l];
-                }
-            }
-            let solved = solve_linear(system, rhs, m)?;
+        if !free_b.is_empty() {
+            let solved = gls_coefficients(&free_b, &groups, &lambda, s, p)?;
             for (&(i, k), value) in free_b.iter().zip(solved) {
                 b[i * p + k] = value;
             }
@@ -507,33 +632,39 @@ pub fn exact_pag_posterior(
     }
     let (s, n) = covariance_of(data, variables)?;
     let mags = enumerate_mags(p);
-    let mut kept: Vec<(Mixed, u128, f64)> = Vec::new();
+    let mut kept: Vec<(Mixed, f64)> = Vec::new();
     let mut rejected = 0u64;
     for graph in mags {
         if ctx.cancellation.is_cancelled() {
             return Err(DiscoveryError::Cancelled);
         }
         match mag_bic(&graph, &s, n) {
-            Some(score) => {
-                let signature = graph.signature(&graph.reach());
-                kept.push((graph, signature, score));
-            }
+            Some(score) => kept.push((graph, score)),
             None => rejected += 1,
         }
     }
     if kept.is_empty() {
         return Err(DiscoveryError::unsupported("no maximal ancestral graph has a finite BIC"));
     }
-    let log_w: Vec<f64> = kept.iter().map(|(_, _, score)| *score).collect();
+    let log_w: Vec<f64> = kept.iter().map(|(_, score)| *score).collect();
     let mag_weights = normalize_log_weights(&log_w)?;
-    // Merge Markov-equivalent MAGs into classes, in first-seen order.
-    let mut slot: HashMap<u128, usize> = HashMap::new();
+    // Merge Markov-equivalent MAGs into classes, in first-seen order. Equivalent MAGs share
+    // their adjacencies and unshielded colliders, so a graph is compared, by the graphical
+    // criterion (ADR 0039), only with the first member of each class in its bucket.
+    let pags: Vec<Pag> = kept.iter().map(|(graph, _)| graph.to_pag()).collect();
+    let mut buckets: HashMap<Vec<u8>, Vec<usize>> = HashMap::new();
     let mut members: Vec<Vec<usize>> = Vec::new();
     let mut mass: Vec<f64> = Vec::new();
-    for (index, (_, signature, _)) in kept.iter().enumerate() {
-        let at = *slot.entry(*signature).or_insert_with(|| {
+    for (index, (graph, _)) in kept.iter().enumerate() {
+        let classes = buckets.entry(graph.skeleton_and_colliders()).or_default();
+        let found = classes
+            .iter()
+            .copied()
+            .find(|&class| mags_markov_equivalent(&pags[members[class][0]], &pags[index]));
+        let at = found.unwrap_or_else(|| {
             members.push(Vec::new());
             mass.push(0.0);
+            classes.push(members.len() - 1);
             members.len() - 1
         });
         members[at].push(index);
@@ -772,13 +903,16 @@ fn completion_signature(
     Ok((u128::from(high) << 64) | u128::from(low))
 }
 
-/// Every maximal ancestral graph reachable from `seed` by single-pair moves through graphs of
-/// signature `signature`; `complete` is false when the exploration hit the cap.
+/// Every maximal ancestral graph reachable from `seed` by single-pair moves through graphs
+/// Markov equivalent to it; `complete` is false when the exploration hit the cap.
+///
+/// Equivalence is decided by the graphical criterion (ADR 0039), one charged `p^4` per
+/// candidate, where the m-separation signature it replaced charged every query and path step.
 fn complete_class(
     seed: &Mixed,
-    signature: u128,
     budget: &mut CompletionBudget<'_>,
 ) -> Result<(Vec<Mixed>, bool), DiscoveryError> {
+    let seed_pag = seed.to_pag();
     let mut seen: std::collections::HashSet<Vec<u8>> = std::collections::HashSet::new();
     seen.insert(seed.code());
     let mut members = vec![seed.clone()];
@@ -806,9 +940,11 @@ fn complete_class(
                     continue;
                 }
                 let reach = candidate.reach();
-                if !completion_maximal(&candidate, &reach, budget)?
-                    || completion_signature(&candidate, &reach, budget)? != signature
-                {
+                if !completion_maximal(&candidate, &reach, budget)? {
+                    continue;
+                }
+                budget.charge((candidate.p as u128).pow(4))?;
+                if !mags_markov_equivalent(&seed_pag, &candidate.to_pag()) {
                     continue;
                 }
                 seen.insert(candidate.code());
@@ -984,8 +1120,7 @@ pub fn pag_posterior_mcmc(
     let mut circles = Vec::with_capacity(signatures.len());
     let mut incomplete = 0usize;
     for signature in &signatures {
-        let (members, complete) =
-            complete_class(&representative[signature], *signature, &mut budget)?;
+        let (members, complete) = complete_class(&representative[signature], &mut budget)?;
         if !complete {
             incomplete += 1;
         }
@@ -1120,17 +1255,140 @@ mod tests {
         assert_eq!(completion_signature(&graph, &reach, &mut budget).unwrap(), signature);
         assert_eq!(completion_maximal(&graph, &reach, &mut budget).unwrap(), graph.maximal(&reach));
         let mut exhausted = CompletionBudget { remaining: 0, ctx: &ctx };
-        assert!(matches!(
-            complete_class(&graph, signature, &mut exhausted),
-            Err(DiscoveryError::Resource(_))
-        ));
+        assert!(matches!(complete_class(&graph, &mut exhausted), Err(DiscoveryError::Resource(_))));
         let cancelled = ExecutionContext::for_tests(1);
         cancelled.cancellation.cancel();
         let mut budget = CompletionBudget { remaining: 100_000, ctx: &cancelled };
-        assert!(matches!(
-            complete_class(&graph, signature, &mut budget),
-            Err(DiscoveryError::Cancelled)
-        ));
+        assert!(matches!(complete_class(&graph, &mut budget), Err(DiscoveryError::Cancelled)));
+    }
+
+    /// The graphical criterion and the bucket by adjacencies and unshielded colliders split
+    /// the MAGs on two to four nodes into the same classes as the m-separation signature (on
+    /// four nodes, pairs over one skeleton; every pair below that), and
+    /// completing a class from each three-node seed finds the graphs the signature found.
+    #[test]
+    fn the_markov_equivalence_criterion_partitions_mags_as_the_signature_does() {
+        for p in 2..=4 {
+            let mags = enumerate_mags(p);
+            let pags: Vec<Pag> = mags.iter().map(Mixed::to_pag).collect();
+            let signatures: Vec<u128> = mags.iter().map(|m| m.signature(&m.reach())).collect();
+            let skeleton = |m: &Mixed| -> Vec<bool> {
+                m.links.iter().map(|&link| link != Link::None).collect()
+            };
+            for i in 0..mags.len() {
+                for j in 0..mags.len() {
+                    let same = signatures[i] == signatures[j];
+                    // Different adjacencies never share a signature; the criterion's own
+                    // adjacency check is exercised on every pair up to three nodes.
+                    if p == 4 && skeleton(&mags[i]) != skeleton(&mags[j]) {
+                        assert!(!same);
+                        continue;
+                    }
+                    assert_eq!(mags_markov_equivalent(&pags[i], &pags[j]), same, "p = {p}");
+                    if same {
+                        assert_eq!(
+                            mags[i].skeleton_and_colliders(),
+                            mags[j].skeleton_and_colliders()
+                        );
+                    }
+                }
+            }
+        }
+        let ctx = ExecutionContext::for_tests(1);
+        let mags = enumerate_mags(3);
+        for seed in &mags {
+            let signature = seed.signature(&seed.reach());
+            let mut budget = CompletionBudget { remaining: u128::MAX, ctx: &ctx };
+            let (members, complete) = complete_class(seed, &mut budget).unwrap();
+            assert!(complete);
+            let mut got: Vec<Vec<u8>> = members.iter().map(Mixed::code).collect();
+            // The exploration as it was: the same moves, a candidate kept when its signature
+            // is the seed's.
+            let mut want = vec![seed.code()];
+            let mut frontier = vec![seed.clone()];
+            while let Some(current) = frontier.pop() {
+                for pair in 0..current.links.len() {
+                    for &link in &LINKS {
+                        let mut candidate = current.clone();
+                        candidate.links[pair] = link;
+                        if want.contains(&candidate.code()) || !candidate.ancestral() {
+                            continue;
+                        }
+                        let reach = candidate.reach();
+                        if candidate.maximal(&reach) && candidate.signature(&reach) == signature {
+                            want.push(candidate.code());
+                            frontier.push(candidate);
+                        }
+                    }
+                }
+            }
+            got.sort();
+            want.sort();
+            assert_eq!(got, want);
+        }
+    }
+
+    /// Solving the coefficient update one district at a time gives the joint solve bit for
+    /// bit (up to the sign of an exact zero, which `I - B` folds), refusals included, on every
+    /// MAG over four nodes, with an error covariance that has an entry on every bidirected
+    /// edge and covariances of independent, collinear and zero-variance columns.
+    #[test]
+    fn the_district_solve_matches_the_joint_solve_bit_for_bit() {
+        let p = 4;
+        let mut rng = CausalRng::from_seed(41);
+        let mut covariances = Vec::new();
+        for kind in 0..4 {
+            let rows = 30;
+            let mut columns = vec![vec![0.0; rows]; p];
+            for row in 0..rows {
+                for column in 0..p {
+                    columns[column][row] = normal(&mut rng);
+                }
+                match kind {
+                    1 => columns[3][row] = columns[0][row] - 2.0 * columns[1][row],
+                    2 => columns[2][row] = 0.0,
+                    _ => {}
+                }
+            }
+            let mut s = vec![0.0; p * p];
+            for a in 0..p {
+                for c in 0..p {
+                    s[a * p + c] =
+                        (0..rows).map(|r| columns[a][r] * columns[c][r]).sum::<f64>() / 30.0;
+                }
+            }
+            covariances.push(s);
+        }
+        let mut refused = 0;
+        for graph in enumerate_mags(p) {
+            let free_b: Vec<(usize, usize)> = (0..p)
+                .flat_map(|i| (0..p).filter(move |&k| k != i).map(move |k| (i, k)))
+                .filter(|&(i, k)| graph.directed(k, i))
+                .collect();
+            let groups = district_groups(&graph, &free_b);
+            let mut omega = vec![0.0; p * p];
+            for a in 0..p {
+                omega[a * p + a] = [2.0, 2.25, 2.5, 2.75][a];
+                for c in 0..p {
+                    if graph.bidirected(a, c) {
+                        omega[a * p + c] = 0.3;
+                    }
+                }
+            }
+            let (lambda, _) = invert_spd(&omega, p).unwrap();
+            for s in &covariances {
+                let joint = gls_coefficients_joint(&free_b, &lambda, s, p);
+                let district = gls_coefficients(&free_b, &groups, &lambda, s, p);
+                refused += usize::from(joint.is_none());
+                // `0.0 - x` is how a coefficient enters the fit (`I - B`); it folds the sign
+                // of an exact zero, the one thing a skipped `± 0` term can change.
+                let bits = |v: Option<Vec<f64>>| {
+                    v.map(|v| v.into_iter().map(|x| (0.0 - x).to_bits()).collect::<Vec<_>>())
+                };
+                assert_eq!(bits(district), bits(joint), "{graph:?}");
+            }
+        }
+        assert!(refused > 0, "the collinear and zero columns exercise the refusal");
     }
 
     #[test]

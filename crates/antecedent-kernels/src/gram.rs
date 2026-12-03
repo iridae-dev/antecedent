@@ -220,6 +220,9 @@ pub fn invert_square(a_in: &[f64], n: usize) -> Option<Vec<f64>> {
 /// multiplied by `b`, so it can differ from `invert_square(a) * b` in the last bits. `None` on a
 /// short or non-finite buffer, a zero dimension, a singular pivot, or a solution that is not
 /// finite.
+///
+/// Internal to compiled execution; not a supported entry point.
+#[doc(hidden)]
 #[must_use]
 pub fn solve_square(a_in: &[f64], n: usize, b: &[f64]) -> Option<Vec<f64>> {
     let nn = n.checked_mul(n)?;
@@ -236,7 +239,8 @@ pub fn solve_square(a_in: &[f64], n: usize, b: &[f64]) -> Option<Vec<f64>> {
     }
     let mut a = vec![0.0; nn];
     equilibrate_into(a_in, &scales, n, &mut a);
-    let mut rhs: Vec<f64> = b[..n].iter().zip(&scales).map(|(value, scale)| value / scale).collect();
+    let mut rhs: Vec<f64> =
+        b[..n].iter().zip(&scales).map(|(value, scale)| value / scale).collect();
     if !gauss_jordan_solve(&mut a, &mut rhs, n, 1) {
         return None;
     }
