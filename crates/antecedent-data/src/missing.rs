@@ -382,7 +382,7 @@ pub fn complete_float_columns(
         table.schema().clone(),
         columns,
         storage.analysis_mask().cloned(),
-        storage.weights().map(Arc::from),
+        storage.weights_arc().cloned(),
     )?;
     Ok(crate::dataset::TabularData::new(rebuilt))
 }

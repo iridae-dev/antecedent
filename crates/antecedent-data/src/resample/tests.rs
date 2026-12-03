@@ -451,14 +451,13 @@ fn resample_workers_stay_within_the_pool() {
     let inflight = Arc::new(AtomicUsize::new(0));
     let peak = Arc::new(AtomicUsize::new(0));
     let mut out = vec![0u64; n * replicates];
-    fill_replicate_rows(&ctx, n, replicates, &mut out, |_, scratch| {
-        assert!(scratch.len() <= n);
+    fill_replicate_rows(&ctx, n, replicates, &mut out, |_, row| {
+        assert_eq!(row.len(), n);
         let now = inflight.fetch_add(1, Ordering::SeqCst).saturating_add(1);
         peak.fetch_max(now, Ordering::SeqCst);
         barrier.wait();
         inflight.fetch_sub(1, Ordering::SeqCst);
-        scratch.clear();
-        scratch.resize(n, 0);
+        row.fill(0);
         Ok(())
     })
     .unwrap();
@@ -474,7 +473,7 @@ fn resample_workers_stay_within_the_pool() {
 fn resample_dimension_overflow_is_refused_before_any_allocation_or_work() {
     let width = size_of::<u64>();
     let calls = AtomicUsize::new(0);
-    let fill = |_: usize, _: &mut Vec<u64>| {
+    let fill = |_: usize, _: &mut [u64]| {
         calls.fetch_add(1, Ordering::SeqCst);
         Ok(())
     };
@@ -555,11 +554,10 @@ fn a_concurrent_resample_finds_the_pool_held_and_stays_on_its_caller() {
     std::thread::scope(|scope| {
         let holder = scope.spawn(|| {
             let mut out = vec![0u64; n * 2];
-            fill_replicate_rows(&ctx, n, 2, &mut out, |_, scratch| {
+            fill_replicate_rows(&ctx, n, 2, &mut out, |_, row| {
                 ready.wait();
                 done.wait();
-                scratch.clear();
-                scratch.resize(n, 0);
+                row.fill(0);
                 Ok(())
             })
             .unwrap();
@@ -568,10 +566,9 @@ fn a_concurrent_resample_finds_the_pool_held_and_stays_on_its_caller() {
         ready.wait();
         assert_eq!(shared.available().threads(), 0);
         let mut out = vec![0u64; n * 8];
-        fill_replicate_rows(&ctx, n, 8, &mut out, |_, scratch| {
+        fill_replicate_rows(&ctx, n, 8, &mut out, |_, row| {
             second_threads.lock().unwrap().insert(std::thread::current().id());
-            scratch.clear();
-            scratch.resize(n, 0);
+            row.fill(0);
             Ok(())
         })
         .unwrap();

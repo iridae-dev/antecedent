@@ -14,7 +14,7 @@ use antecedent_core::{KernelPolicy, Lag, VariableId};
 use crate::buffer::F64Buffer;
 use crate::column::{ColumnView, ValidityBitmap};
 use crate::dataset::TimeSeriesData;
-use crate::error::DataError;
+use crate::error::{DataError, ValidityFault};
 use crate::reference::ReferencePointPolicy;
 use crate::sample::LagMap;
 use crate::sample_policy::{MaskPolicy, MissingPolicy};
@@ -258,8 +258,12 @@ impl LaggedFrame {
                 } else {
                     // Lag `lag` reads the contiguous raw rows `base_t - lag ..`.
                     let start = base_t - lag;
-                    let rows: Vec<usize> = (start..start + n_effective).collect();
-                    validity.push(gather_column_validity(src, analysis, options.mask, &rows)?);
+                    validity.push(window_validity(
+                        src,
+                        analysis,
+                        options.mask,
+                        start..start + n_effective,
+                    )?);
                 }
             }
             sources.push(src.values.clone());
@@ -540,27 +544,30 @@ impl LaggedFrame {
     }
 }
 
-fn gather_column_validity(
+/// Validity of the contiguous raw rows `rows`, read in place: no row map is built.
+fn window_validity(
     src: &crate::column::Float64Column,
     analysis: Option<&ValidityBitmap>,
     mask_policy: MaskPolicy,
-    rows: &[usize],
+    rows: std::ops::Range<usize>,
 ) -> Result<ValidityBitmap, DataError> {
-    let col_valid = src.validity.gather_rows(rows)?;
-    match (mask_policy, analysis) {
-        (MaskPolicy::Ignore, _) | (MaskPolicy::Honor, None) => Ok(col_valid),
-        (MaskPolicy::Honor, Some(mask)) => {
-            let mask_valid = mask.gather_rows(rows)?;
-            let n = rows.len();
-            let mut bytes = vec![0u8; n.div_ceil(8)];
-            for i in 0..n {
-                if col_valid.is_valid(i) && mask_valid.is_valid(i) {
-                    bytes[i / 8] |= 1 << (i % 8);
-                }
-            }
-            ValidityBitmap::from_bytes(bytes, n)
+    let hiding = match (mask_policy, analysis) {
+        (MaskPolicy::Ignore, _) | (MaskPolicy::Honor, None) => None,
+        (MaskPolicy::Honor, Some(mask)) => Some(mask),
+    };
+    let beyond = |len: usize| rows.end > len;
+    if beyond(src.validity.len()) || hiding.is_some_and(|mask| beyond(mask.len())) {
+        return Err(DataError::InvalidValidity { fault: ValidityFault::RowMapExceedsBitmap });
+    }
+    let n = rows.len();
+    let mut bytes = vec![0u8; n.div_ceil(8)];
+    for i in 0..n {
+        let row = rows.start + i;
+        if src.validity.is_valid(row) && hiding.is_none_or(|mask| mask.is_valid(row)) {
+            bytes[i / 8] |= 1 << (i % 8);
         }
     }
+    ValidityBitmap::from_bytes(bytes, n)
 }
 
 #[cfg(test)]
