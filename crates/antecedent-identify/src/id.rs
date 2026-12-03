@@ -532,6 +532,9 @@ impl IdIdentifier {
             // does: every grid level gets its own estimand, in grid order, so the result never
             // describes the whole curve with one literal level.
             let mut merged: Option<IdentificationResult> = None;
+            // The recursion reads the levels only as values baked into the factors it emits, so
+            // it runs for the first level and every other level is that result at its value.
+            let mut first: Option<IdentificationResult> = None;
             for &level in &levels {
                 let mut level_query = response.clone();
                 level_query.functional =
@@ -542,7 +545,21 @@ impl IdIdentifier {
                             Value::f64(level),
                         )]),
                     };
-                let mut at_level = self.identify_response(prepared, &level_query, workspace)?;
+                let rebound = first.as_ref().and_then(|first| {
+                    rebind_set_level(
+                        first,
+                        treatment.variable,
+                        &Value::f64(level),
+                        CausalQuery::Response(level_query.clone()),
+                    )
+                });
+                let mut at_level = match rebound {
+                    Some(result) => result,
+                    None => self.identify_response(prepared, &level_query, workspace)?,
+                };
+                if first.is_none() && !at_level.estimands.is_empty() {
+                    first = Some(at_level.clone());
+                }
                 if at_level.estimands.is_empty() {
                     at_level.query = CausalQuery::Response(response.clone());
                     return Ok(at_level);
@@ -1024,6 +1041,27 @@ fn expectation_contrast(
         op: ContrastOp::Difference,
     });
     arena.simplify(contrast).map_err(IdentificationError::expression)
+}
+
+/// The general-ID result of `do(variable = a)` carried to `do(variable = level)` without running
+/// the recursion again: the recursion reads the level only as a value baked into the factors it
+/// emits, so the identified functional, its derivation and its performance record are those of
+/// `result`, with `query` as the query answered. `None` when `result` is not an identified
+/// single-level result or the assignment sets cannot be rebound one to one.
+#[must_use]
+pub fn rebind_set_level(
+    result: &IdentificationResult,
+    variable: VariableId,
+    level: &Value,
+    query: CausalQuery,
+) -> Option<IdentificationResult> {
+    if result.estimands.is_empty() || !result.estimand_claims.is_empty() {
+        return None;
+    }
+    let mut rebound = result.clone();
+    rebound.arena = result.arena.with_intervention_value(variable, level)?;
+    rebound.query = query;
+    Some(rebound)
 }
 
 fn intervention_value(intervention: &Intervention) -> Result<Value, IdentificationError> {
