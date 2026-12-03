@@ -1594,6 +1594,7 @@ impl core::clone::Clone for antecedent::analysis::kernel_programs::counterfactua
 impl core::clone::Clone for antecedent::analysis::kernel_programs::counterfactual_seal::CompiledGeneralTemporalCounterfactual
 impl core::clone::Clone for antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedBridge
 impl core::clone::Clone for antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedMeanContrast
+impl core::clone::Clone for antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedScm
 impl core::clone::Clone for antecedent::analysis::kernel_programs::exposure_measurement::CompiledDetectionDependentPrevalence
 impl core::clone::Clone for antecedent::analysis::kernel_programs::exposure_measurement::CompiledExposureMisclassification
 impl core::clone::Clone for antecedent::analysis::kernel_programs::exposure_measurement::CompiledRepeatCodings
@@ -4474,6 +4475,7 @@ impl core::fmt::Debug for antecedent::analysis::kernel_programs::counterfactual_
 impl core::fmt::Debug for antecedent::analysis::kernel_programs::counterfactual_seal::CompiledGeneralTemporalCounterfactual
 impl core::fmt::Debug for antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedBridge
 impl core::fmt::Debug for antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedMeanContrast
+impl core::fmt::Debug for antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedScm
 impl core::fmt::Debug for antecedent::analysis::kernel_programs::exposure_measurement::CompiledDetectionDependentPrevalence
 impl core::fmt::Debug for antecedent::analysis::kernel_programs::exposure_measurement::CompiledExposureMisclassification
 impl core::fmt::Debug for antecedent::analysis::kernel_programs::exposure_measurement::CompiledRepeatCodings
@@ -6347,6 +6349,7 @@ impl core::marker::Freeze for antecedent::analysis::kernel_programs::counterfact
 impl core::marker::Freeze for antecedent::analysis::kernel_programs::counterfactual_seal::CompiledGeneralTemporalCounterfactual [auto]
 impl core::marker::Freeze for antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedBridge [auto]
 impl core::marker::Freeze for antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedMeanContrast [auto]
+impl core::marker::Freeze for antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedScm [auto]
 impl core::marker::Freeze for antecedent::analysis::kernel_programs::exposure_measurement::CompiledDetectionDependentPrevalence [auto]
 impl core::marker::Freeze for antecedent::analysis::kernel_programs::exposure_measurement::CompiledExposureMisclassification [auto]
 impl core::marker::Freeze for antecedent::analysis::kernel_programs::exposure_measurement::CompiledRepeatCodings [auto]
@@ -7900,6 +7903,7 @@ impl core::marker::Send for antecedent::analysis::kernel_programs::counterfactua
 impl core::marker::Send for antecedent::analysis::kernel_programs::counterfactual_seal::CompiledGeneralTemporalCounterfactual [auto]
 impl core::marker::Send for antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedBridge [auto]
 impl core::marker::Send for antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedMeanContrast [auto]
+impl core::marker::Send for antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedScm [auto]
 impl core::marker::Send for antecedent::analysis::kernel_programs::exposure_measurement::CompiledDetectionDependentPrevalence [auto]
 impl core::marker::Send for antecedent::analysis::kernel_programs::exposure_measurement::CompiledExposureMisclassification [auto]
 impl core::marker::Send for antecedent::analysis::kernel_programs::exposure_measurement::CompiledRepeatCodings [auto]
@@ -10182,6 +10186,7 @@ impl core::marker::Sync for antecedent::analysis::kernel_programs::counterfactua
 impl core::marker::Sync for antecedent::analysis::kernel_programs::counterfactual_seal::CompiledGeneralTemporalCounterfactual [auto]
 impl core::marker::Sync for antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedBridge [auto]
 impl core::marker::Sync for antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedMeanContrast [auto]
+impl core::marker::Sync for antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedScm [auto]
 impl core::marker::Sync for antecedent::analysis::kernel_programs::exposure_measurement::CompiledDetectionDependentPrevalence [auto]
 impl core::marker::Sync for antecedent::analysis::kernel_programs::exposure_measurement::CompiledExposureMisclassification [auto]
 impl core::marker::Sync for antecedent::analysis::kernel_programs::exposure_measurement::CompiledRepeatCodings [auto]
@@ -11742,6 +11747,7 @@ impl core::marker::Unpin for antecedent::analysis::kernel_programs::counterfactu
 impl core::marker::Unpin for antecedent::analysis::kernel_programs::counterfactual_seal::CompiledGeneralTemporalCounterfactual [auto]
 impl core::marker::Unpin for antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedBridge [auto]
 impl core::marker::Unpin for antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedMeanContrast [auto]
+impl core::marker::Unpin for antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedScm [auto]
 impl core::marker::Unpin for antecedent::analysis::kernel_programs::exposure_measurement::CompiledDetectionDependentPrevalence [auto]
 impl core::marker::Unpin for antecedent::analysis::kernel_programs::exposure_measurement::CompiledExposureMisclassification [auto]
 impl core::marker::Unpin for antecedent::analysis::kernel_programs::exposure_measurement::CompiledRepeatCodings [auto]
@@ -13245,6 +13251,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::kernel_pr
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::kernel_programs::counterfactual_seal::CompiledGeneralTemporalCounterfactual [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedBridge [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedMeanContrast [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedScm [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::kernel_programs::exposure_measurement::CompiledDetectionDependentPrevalence [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::kernel_programs::exposure_measurement::CompiledExposureMisclassification [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::kernel_programs::exposure_measurement::CompiledRepeatCodings [auto]
@@ -14713,6 +14720,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::kernel_progr
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::kernel_programs::counterfactual_seal::CompiledGeneralTemporalCounterfactual [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedBridge [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedMeanContrast [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedScm [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::kernel_programs::exposure_measurement::CompiledDetectionDependentPrevalence [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::kernel_programs::exposure_measurement::CompiledExposureMisclassification [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::kernel_programs::exposure_measurement::CompiledRepeatCodings [auto]
@@ -21610,6 +21618,7 @@ pub fn <antecedent::Study>::fn compile_discretized_composition(composition: &ant
 pub fn <antecedent::Study>::fn compile_discretized_linear_gaussian(model: &antecedent_model::compose::gaussian::ComposedLinearGaussian, plan: &antecedent_model::discretized_scm::DiscretizationPlan, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedBridge, antecedent::analysis::discretized_composition::DiscretizationRefusal>
 pub fn <antecedent::Study>::fn compile_discretized_linear_gaussian_from_spec(spec: &antecedent_model::compose::descriptor::ComposedModelSpec, plan: &antecedent_model::discretized_scm::DiscretizationPlan, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedBridge, antecedent::analysis::discretized_composition::DiscretizationRefusal>
 pub fn <antecedent::Study>::fn compile_discretized_mean_contrast(bridge: &antecedent_model::discretized_scm::DiscretizedLinearGaussian, contrast: &antecedent_model::discretized_scm::DiscreteContrast, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedMeanContrast, antecedent::analysis::discretized_composition::DiscretizationRefusal>
+pub fn <antecedent::Study>::fn compile_discretized_scm(composition: &antecedent::PreparedMechanismComposition, plan: &antecedent_model::discretized_scm::DiscretizationPlan, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedScm, antecedent::analysis::discretized_composition::DiscretizationRefusal>
 pub fn <antecedent::Study>::fn compile_dose_grid_bias_aware(request: antecedent::analysis::compiled_dose_grid_bias_aware::DoseGridBiasAwareRequest) -> core::result::Result<antecedent::analysis::compiled_dose_grid_bias_aware::CompiledDoseGridBiasAware, antecedent::CausalError>
 pub fn <antecedent::Study>::fn compile_evaluate_off_policy(model: antecedent_design::sequential_evaluation::model::FiniteSequentialModel, target: antecedent_design::sequential_evaluation::policy::ContingentPolicy, behaviour: antecedent_design::sequential_evaluation::policy::ContingentPolicy, log: alloc::vec::Vec<antecedent_design::sequential_evaluation::offpolicy::LoggedTrajectory>, limits: antecedent_design::sequential_evaluation::gformula::EvaluationLimits, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::kernel_programs::sequential_evaluation::CompiledOffPolicyEvaluation, antecedent::CausalError>
 pub fn <antecedent::Study>::fn compile_evaluate_policy(model: antecedent_design::sequential_evaluation::model::FiniteSequentialModel, policy: antecedent_design::sequential_evaluation::policy::ContingentPolicy, limits: antecedent_design::sequential_evaluation::gformula::EvaluationLimits, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::kernel_programs::sequential_evaluation::CompiledPolicyEvaluation, antecedent::CausalError>
@@ -23362,6 +23371,9 @@ pub fn <antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscr
 pub fn <antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedMeanContrast>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::discretized_scm::DiscretizedContrast, antecedent::analysis::discretized_composition::DiscretizationRefusal>
 pub fn <antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedMeanContrast>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
 pub fn <antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedMeanContrast>::fn plan_view(&self) -> antecedent::planner::PlanView
+pub fn <antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedScm>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::discretized_composition::PreparedDiscretizedComposition, antecedent::analysis::discretized_composition::DiscretizationRefusal>
+pub fn <antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedScm>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedScm>::fn plan_view(&self) -> antecedent::planner::PlanView
 pub fn <antecedent::analysis::kernel_programs::exposure_measurement::CompiledDetectionDependentPrevalence>::fn correct(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::measurement::exposure_routes::DetectionDependentPrevalence, antecedent_estimate::measurement::MeasurementError>
 pub fn <antecedent::analysis::kernel_programs::exposure_measurement::CompiledDetectionDependentPrevalence>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
 pub fn <antecedent::analysis::kernel_programs::exposure_measurement::CompiledDetectionDependentPrevalence>::fn plan_view(&self) -> antecedent::planner::PlanView
@@ -27168,6 +27180,8 @@ pub struct antecedent::analysis::kernel_programs::discretized_bridge::CompiledDi
 pub struct antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedBridge has private fields
 pub struct antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedMeanContrast
 pub struct antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedMeanContrast has private fields
+pub struct antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedScm
+pub struct antecedent::analysis::kernel_programs::discretized_bridge::CompiledDiscretizedScm has private fields
 pub struct antecedent::analysis::kernel_programs::exposure_measurement::CompiledDetectionDependentPrevalence
 pub struct antecedent::analysis::kernel_programs::exposure_measurement::CompiledDetectionDependentPrevalence has private fields
 pub struct antecedent::analysis::kernel_programs::exposure_measurement::CompiledExposureMisclassification

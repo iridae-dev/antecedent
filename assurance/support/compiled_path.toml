@@ -185,7 +185,7 @@ unit = "evidence_ledger.pooled_interval"
 [[row]]
 path = "antecedent::PreparedMechanismComposition::discretize"
 disposition = "forwarder"
-unit = "DiscretizedLinearGaussianBridge"
+unit = "DiscretizedLinearGaussianScm"
 direct = true
 [[row]]
 path = "antecedent::PreparedMechanismComposition::transport_to"
