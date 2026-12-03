@@ -288,7 +288,7 @@ impl FrontDoorFunctional {
         ctx: &ExecutionContext,
         point: EffectEstimate,
     ) -> Result<EffectEstimate, EstimationError> {
-        if self.bootstrap_replicates == 0 {
+        if self.bootstrap_replicates == 0 || ctx.point_only() {
             return Ok(point);
         }
         let model = resolve_model(self.outcome_model, &problem.mediators);

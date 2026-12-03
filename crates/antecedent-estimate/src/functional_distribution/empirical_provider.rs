@@ -316,13 +316,15 @@ pub(super) fn dense_provider_from_columns(
         regime: None,
     };
     provider.insert_table(&empty_spec, vec![1.0]).map_err(eval_err)?;
+    // One pass over the rows for the draw; every factor reads its margins.
+    let joint = WeightedJoint::draw(columns, n, factors, weights)?;
     for (vars, cond) in factors {
         if vars.is_empty() && cond.is_empty() {
             continue;
         }
         let cells: Arc<[f64]> = antecedent_core::execution_attempt::run_operation(
             antecedent_core::execution_attempt::Operation::FactorConstruction,
-            || dense_cpt_cells(columns, n, vars, cond, weights, &declared),
+            || dense_cpt_cells(columns, n, vars, cond, weights, &declared, joint.as_ref()),
         )?;
         let mut insert = |intervention: &[InterventionAssignment], domain: DomainRef| {
             let spec = FactorSpec {
@@ -640,62 +642,180 @@ fn cpt_counts<'c>(
     cond: &[VariableId],
     weights: Option<&[f64]>,
 ) -> Result<CptCounts<'c>, EstimationError> {
-    let var_cols: Vec<&EncodedColumn> =
-        vars.iter().map(|&v| columns.column(v)).collect::<Result<_, _>>()?;
-    let cond_cols: Vec<&EncodedColumn> =
-        cond.iter().map(|&v| columns.column(v)).collect::<Result<_, _>>()?;
-    // Bound the complete table before enumerating either Cartesian domain.
-    // The retained-cache budget cannot protect an uncached allocation.
-    let cells = var_cols.iter().chain(&cond_cols).try_fold(1usize, |cells, column| {
-        cells.checked_mul(column.levels.len()).filter(|&product| product <= 1_000_000)
-    });
-    if cells.is_none() {
-        return Err(EstimationError::refused_detail(
-            antecedent_core::reason_code!("invalid_argument"),
-            "functional.factor_cell_budget",
-            "empirical factor exceeds one million Cartesian cells",
-        ));
-    }
-    let radices = |cols: &[&EncodedColumn]| -> Vec<u64> {
-        cols.iter().map(|c| c.levels.len() as u64).collect()
-    };
-    let (var_radices, cond_radices) = (radices(&var_cols), radices(&cond_cols));
-    let joint_radices: Vec<u64> = var_radices.iter().chain(cond_radices.iter()).copied().collect();
+    let mut counts = CptCounts::empty(columns, vars, cond)?;
     let too_many = || EstimationError::data_msg("too many joint cells to key a CPT");
-
     // Count (vars, cond) joint and cond marginal among complete cases. The table is bounded
     // above, so counts are held densely under the rows' mixed-radix key: every cell
     // accumulates its rows in row order.
-    // Both products are bounded by the million-cell budget checked above.
-    let as_cells = |radix: u64| usize::try_from(radix).unwrap_or(usize::MAX);
-    let cond_cells: usize = cond_radices.iter().map(|&radix| as_cells(radix)).product();
-    let var_cells: usize = var_radices.iter().map(|&radix| as_cells(radix)).product();
-    let mut joint = vec![0.0_f64; var_cells * cond_cells];
-    let mut marg = vec![0.0_f64; cond_cells];
-    let mut total = 0.0;
-    let cond_keys = columns.keys_over(cond, &cond_cols, cond_cells)?;
-    let var_keys = columns.keys_over(vars, &var_cols, var_cells)?;
+    let cond_cells = counts.marg.len();
+    let var_cells = counts.joint.len() / cond_cells.max(1);
+    let cond_keys = columns.keys_over(cond, &counts.cond_cols, cond_cells)?;
+    let var_keys = columns.keys_over(vars, &counts.var_cols, var_cells)?;
     for (row, (&cond_key, &var_key)) in cond_keys.iter().zip(var_keys.iter()).enumerate().take(n) {
         let weight = weights.map_or(1.0, |w| w.get(row).copied().unwrap_or(0.0));
         if weight <= 0.0 || cond_key == NO_KEY || var_key == NO_KEY {
             continue;
         }
         let (cond_key, var_key) = (cond_key as usize, var_key as usize);
-        *marg.get_mut(cond_key).ok_or_else(too_many)? += weight;
-        *joint.get_mut(var_key * cond_cells + cond_key).ok_or_else(too_many)? += weight;
-        total += weight;
+        *counts.marg.get_mut(cond_key).ok_or_else(too_many)? += weight;
+        *counts.joint.get_mut(var_key * cond_cells + cond_key).ok_or_else(too_many)? += weight;
+        counts.total += weight;
     }
-    Ok(CptCounts {
-        var_cols,
-        cond_cols,
-        var_radices,
-        cond_radices,
-        joint_radices,
-        joint,
-        marg,
-        total,
-    })
+    Ok(counts)
 }
+
+impl<'c> CptCounts<'c> {
+    /// The zero table of `P(vars | cond)`, refusing a factor over the million-cell budget
+    /// before either Cartesian domain is enumerated.
+    fn empty(
+        columns: &'c EncodedColumns,
+        vars: &[VariableId],
+        cond: &[VariableId],
+    ) -> Result<Self, EstimationError> {
+        let var_cols: Vec<&EncodedColumn> =
+            vars.iter().map(|&v| columns.column(v)).collect::<Result<_, _>>()?;
+        let cond_cols: Vec<&EncodedColumn> =
+            cond.iter().map(|&v| columns.column(v)).collect::<Result<_, _>>()?;
+        // Bound the complete table before enumerating either Cartesian domain.
+        // The retained-cache budget cannot protect an uncached allocation.
+        let cells = var_cols.iter().chain(&cond_cols).try_fold(1usize, |cells, column| {
+            cells.checked_mul(column.levels.len()).filter(|&product| product <= FACTOR_CELL_BUDGET)
+        });
+        if cells.is_none() {
+            return Err(EstimationError::refused_detail(
+                antecedent_core::reason_code!("invalid_argument"),
+                "functional.factor_cell_budget",
+                "empirical factor exceeds one million Cartesian cells",
+            ));
+        }
+        let radices = |cols: &[&EncodedColumn]| -> Vec<u64> {
+            cols.iter().map(|c| c.levels.len() as u64).collect()
+        };
+        let (var_radices, cond_radices) = (radices(&var_cols), radices(&cond_cols));
+        let joint_radices: Vec<u64> =
+            var_radices.iter().chain(cond_radices.iter()).copied().collect();
+        // Both products are bounded by the million-cell budget checked above.
+        let as_cells = |radix: u64| usize::try_from(radix).unwrap_or(usize::MAX);
+        let cond_cells: usize = cond_radices.iter().map(|&radix| as_cells(radix)).product();
+        let var_cells: usize = var_radices.iter().map(|&radix| as_cells(radix)).product();
+        Ok(Self {
+            var_cols,
+            cond_cols,
+            var_radices,
+            cond_radices,
+            joint_radices,
+            joint: vec![0.0_f64; var_cells * cond_cells],
+            marg: vec![0.0_f64; cond_cells],
+            total: 0.0,
+        })
+    }
+}
+
+/// Most Cartesian cells one empirical factor may hold.
+const FACTOR_CELL_BUDGET: usize = 1_000_000;
+
+/// One draw's weighted counts over every coordinate the functional's factors read.
+///
+/// Each row's cell over the union of the factors' variables is a mixed-radix code over those
+/// variables' level domains (first variable most significant), computed once per sample and
+/// shared by every draw ([`EncodedColumns::keys_over`]). A draw then makes one pass over the
+/// rows, and every factor's counts are the margins of this joint: the same masses as one row
+/// pass per factor, summed cell by cell instead of row by row.
+pub(super) struct WeightedJoint {
+    ids: Vec<VariableId>,
+    /// Stride of each union variable in the cell code.
+    strides: Vec<usize>,
+    radices: Vec<usize>,
+    counts: Vec<f64>,
+}
+
+impl WeightedJoint {
+    /// The draw's joint, or `None` when it would not pay or not hold the same law: a union
+    /// with more cells than rows (beyond a small floor) or past the factor budget, or a row
+    /// missing a level on some union variable (each factor then keeps its own complete cases).
+    pub(super) fn draw(
+        columns: &EncodedColumns,
+        n: usize,
+        factors: &[FactorKey],
+        weights: Option<&[f64]>,
+    ) -> Result<Option<Self>, EstimationError> {
+        let mut ids: Vec<VariableId> = Vec::new();
+        for id in factors.iter().flat_map(|(vars, cond)| vars.iter().chain(cond.iter())) {
+            if !ids.contains(id) {
+                ids.push(*id);
+            }
+        }
+        let cols: Vec<&EncodedColumn> =
+            ids.iter().map(|&v| columns.column(v)).collect::<Result<_, _>>()?;
+        let radices: Vec<usize> = cols.iter().map(|c| c.levels.len()).collect();
+        let cap = n.max(MIN_JOINT_CELL_CAP).min(FACTOR_CELL_BUDGET);
+        let Some(cells) = radices
+            .iter()
+            .try_fold(1usize, |cells, &radix| cells.checked_mul(radix).filter(|&c| c <= cap))
+        else {
+            return Ok(None);
+        };
+        let keys = columns.keys_over(&ids, &cols, cells)?;
+        let mut counts = vec![0.0_f64; cells];
+        for (row, &key) in keys.iter().enumerate().take(n) {
+            let weight = weights.map_or(1.0, |w| w.get(row).copied().unwrap_or(0.0));
+            if weight <= 0.0 {
+                continue;
+            }
+            if key == NO_KEY {
+                return Ok(None);
+            }
+            let cell = counts
+                .get_mut(key as usize)
+                .ok_or_else(|| EstimationError::data_msg("too many joint cells to key a CPT"))?;
+            *cell += weight;
+        }
+        let mut strides = vec![1usize; radices.len()];
+        for k in (0..radices.len().saturating_sub(1)).rev() {
+            strides[k] = strides[k + 1] * radices[k + 1];
+        }
+        Ok(Some(Self { ids, strides, radices, counts }))
+    }
+
+    /// The counts of `P(vars | cond)` as margins of the joint.
+    fn factor_counts<'c>(
+        &self,
+        columns: &'c EncodedColumns,
+        vars: &[VariableId],
+        cond: &[VariableId],
+    ) -> Result<CptCounts<'c>, EstimationError> {
+        let mut counts = CptCounts::empty(columns, vars, cond)?;
+        let position = |id: &VariableId| {
+            self.ids
+                .iter()
+                .position(|u| u == id)
+                .ok_or_else(|| EstimationError::data_msg("missing column"))
+        };
+        let var_at: Vec<usize> = vars.iter().map(position).collect::<Result<_, _>>()?;
+        let cond_at: Vec<usize> = cond.iter().map(position).collect::<Result<_, _>>()?;
+        let cond_cells = counts.marg.len();
+        let key_of = |cell: usize, at: &[usize]| {
+            at.iter().fold(0usize, |key, &k| {
+                key * self.radices[k] + (cell / self.strides[k]) % self.radices[k]
+            })
+        };
+        let too_many = || EstimationError::data_msg("too many joint cells to key a CPT");
+        for (cell, &mass) in self.counts.iter().enumerate() {
+            if mass <= 0.0 {
+                continue;
+            }
+            let (var_key, cond_key) = (key_of(cell, &var_at), key_of(cell, &cond_at));
+            *counts.marg.get_mut(cond_key).ok_or_else(too_many)? += mass;
+            *counts.joint.get_mut(var_key * cond_cells + cond_key).ok_or_else(too_many)? += mass;
+            counts.total += mass;
+        }
+        Ok(counts)
+    }
+}
+
+/// Fewest union cells a [`WeightedJoint`] may hold on a short sample: below this the margins
+/// cost no more than one row pass.
+const MIN_JOINT_CELL_CAP: usize = 1 << 12;
 
 /// The cells of `P(vars | cond)` in row-major order over the declared (observed-code) domains
 /// of `vars` then `cond`, last fastest: [`construct_cpt_entries`]'s probabilities, with an
@@ -707,8 +827,12 @@ fn dense_cpt_cells(
     cond: &[VariableId],
     weights: Option<&[f64]>,
     declared: &HashMap<VariableId, Vec<u32>>,
+    joint: Option<&WeightedJoint>,
 ) -> Result<Arc<[f64]>, EstimationError> {
-    let counts = cpt_counts(columns, n, vars, cond, weights)?;
+    let counts = match joint {
+        Some(joint) => joint.factor_counts(columns, vars, cond)?,
+        None => cpt_counts(columns, n, vars, cond, weights)?,
+    };
     let too_many = || EstimationError::data_msg("too many joint cells to key a CPT");
     let domains: Vec<&[u32]> = vars
         .iter()
@@ -875,4 +999,85 @@ fn insert_cpt(
         provider.insert_probability(&spec, assign, *probability).map_err(eval_err)?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod joint_tests {
+    use super::*;
+
+    /// Nine binary coordinates of a lag-aligned window, every factor conditioned on all the
+    /// coordinates before it (the shape the window functional's ID expression reads).
+    fn window_columns(n: usize, seed: u64) -> (EncodedColumns, Vec<FactorKey>) {
+        let mut rng = CausalRng::from_seed(seed);
+        let ids: Vec<VariableId> = (0..9).map(VariableId::from_raw).collect();
+        let mut values: HashMap<VariableId, Vec<Option<Value>>> = HashMap::new();
+        let mut previous = vec![0i64; n];
+        for &id in &ids {
+            let column: Vec<i64> = (0..n)
+                .map(|row| {
+                    // A coordinate that leans on the one before it, so cells are unequal.
+                    i64::from(rng.next_f64() < if previous[row] == 1 { 0.75 } else { 0.3 })
+                })
+                .collect();
+            previous.clone_from(&column);
+            values.insert(id, column.into_iter().map(|v| Some(Value::Int64(v))).collect());
+        }
+        let factors = (0..ids.len()).map(|k| (Arc::from([ids[k]]), Arc::from(&ids[..k]))).collect();
+        (EncodedColumns::from_values(values), factors)
+    }
+
+    fn declared(columns: &EncodedColumns) -> HashMap<VariableId, Vec<u32>> {
+        columns.columns.iter().map(|(&id, col)| (id, col.observed_codes())).collect()
+    }
+
+    #[test]
+    fn one_joint_pass_gives_every_factor_the_per_factor_tables() {
+        let n = 6000;
+        let (columns, factors) = window_columns(n, 11);
+        let declared = declared(&columns);
+        let mut rng = CausalRng::from_seed(3);
+        let block = antecedent_data::circular_block_length(3, n);
+        for weights in [None, Some(bayesian_bootstrap_row_weights(n, Some(block), &mut rng))] {
+            let weights = weights.as_deref();
+            let joint = WeightedJoint::draw(&columns, n, &factors, weights).unwrap().unwrap();
+            assert_eq!(joint.counts.len(), 512);
+            for (vars, cond) in &factors {
+                let per_factor =
+                    dense_cpt_cells(&columns, n, vars, cond, weights, &declared, None).unwrap();
+                let from_joint =
+                    dense_cpt_cells(&columns, n, vars, cond, weights, &declared, Some(&joint))
+                        .unwrap();
+                assert_eq!(per_factor.len(), from_joint.len());
+                for (a, b) in per_factor.iter().zip(from_joint.iter()) {
+                    if weights.is_none() {
+                        // Unit weights are integer counts: exact in any summation order.
+                        assert_eq!(a.to_bits(), b.to_bits(), "{vars:?} | {cond:?}");
+                    } else if a.is_nan() {
+                        assert!(b.is_nan(), "{vars:?} | {cond:?}");
+                    } else {
+                        // Block weights summed cell by cell instead of row by row.
+                        assert!(
+                            (a - b).abs() <= 1e-11 * a.abs().max(1e-300),
+                            "{vars:?} | {cond:?}: {a} vs {b}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_union_wider_than_the_sample_or_a_missing_level_keeps_the_per_factor_pass() {
+        let (columns, factors) = window_columns(64, 5);
+        // 512 cells over 64 rows is under the small-sample floor: still one pass.
+        assert!(WeightedJoint::draw(&columns, 64, &factors, None).unwrap().is_some());
+        let mut values: HashMap<VariableId, Vec<Option<Value>>> = HashMap::new();
+        let (a, b) = (VariableId::from_raw(0), VariableId::from_raw(1));
+        values.insert(a, vec![Some(Value::Int64(0)), Some(Value::Int64(1)), None]);
+        values.insert(b, vec![Some(Value::Int64(1)), Some(Value::Int64(0)), Some(Value::Int64(1))]);
+        let columns = EncodedColumns::from_values(values);
+        let factors: Vec<FactorKey> =
+            vec![(Arc::from([a]), Arc::from([])), (Arc::from([b]), Arc::from([a]))];
+        assert!(WeightedJoint::draw(&columns, 3, &factors, None).unwrap().is_none());
+    }
 }

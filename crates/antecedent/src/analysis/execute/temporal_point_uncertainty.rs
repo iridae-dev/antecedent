@@ -373,7 +373,8 @@ pub(super) fn point_block_replicates(
 ) -> Result<Option<PointBlockReplicates>, CausalError> {
     let designs: Vec<&TemporalSlopeDesign> =
         atoms.iter().flat_map(|atom| atom.designs.iter()).collect();
-    if plan.replicates == 0 || designs.is_empty() {
+    // A point-only refit reads none of the replicates, so it draws none.
+    if plan.replicates == 0 || ctx.point_only() || designs.is_empty() {
         return Ok(None);
     }
     let gaps = designs.iter().any(|design| design.has_gaps());

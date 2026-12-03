@@ -350,6 +350,8 @@ impl TemporalMediationEstimator {
         ctx: &ExecutionContext,
     ) -> Result<(TemporalMediationEstimate, TemporalMediationBlockSe), EstimationError> {
         let crate::temporal_block::BlockBootstrap { replicates, stream_base } = bootstrap;
+        // A refit read only for its point publishes no interval; the point never reads it.
+        let replicates = if ctx.point_only() { 0 } else { replicates };
         let (mediators, delta) = self.validate(estimand, query)?;
         let design = Self::prepare_design_with_gaps(
             data,

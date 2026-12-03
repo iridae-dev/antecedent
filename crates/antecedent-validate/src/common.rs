@@ -425,6 +425,8 @@ pub(crate) fn refit_effect(
 }
 
 /// [`refit_effect`] on the shareable part of a problem plus its composed-estimator refit.
+///
+/// The refit runs under [`ExecutionContext::with_point_only`]: its callers read the point.
 #[allow(
     clippy::too_many_arguments,
     reason = "the problem's refit travels beside its shared view, which keeps the view Sync"
@@ -439,6 +441,9 @@ pub(crate) fn refit_effect_shared(
     workspace: &mut EstimationWorkspace,
     ctx: &ExecutionContext,
 ) -> Result<EffectEstimate, ValidationError> {
+    // Every refuter reads only the refit's point (`ate`), so a composed refit skips its
+    // Frequentist resampling interval (see `ExecutionContext::with_point_only`).
+    let ctx = &ctx.with_point_only();
     if let Some(refit) = effect_refit {
         return refit.refit(data, extra_contemporaneous, ctx);
     }

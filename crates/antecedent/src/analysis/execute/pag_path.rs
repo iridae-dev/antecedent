@@ -26,10 +26,6 @@ struct AdmgLevelRun<'a> {
     admg: &'a Admg,
     curve: bool,
     bayesian: bool,
-    /// Whether each frequentist level publishes its bootstrap interval. A curve refit reads
-    /// only the level points, which the plug-in evaluates before (and apart from) the
-    /// bootstrap, so its refits skip the interval.
-    interval: bool,
     identifier_id: IdentifierId,
     estimator_id: EstimatorId,
     treatment: VariableId,
@@ -536,7 +532,6 @@ impl super::Study {
             admg,
             curve,
             bayesian: self.settings.inference.is_bayesian(),
-            interval: true,
             identifier_id,
             estimator_id,
             treatment,
@@ -708,7 +703,7 @@ impl super::Study {
         level_queries: &[ResponseQuery],
         identified: &[(IdentificationResult, IdentifiedEstimand, bool)],
     ) -> Result<Option<Vec<Option<CausalResponse>>>, CausalError> {
-        let replicates = if run.interval { self.settings.bootstrap_replicates } else { 0 };
+        let replicates = if run.ctx.point_only() { 0 } else { self.settings.bootstrap_replicates };
         if run.bayesian || !run.curve || level_queries.len() < 2 || replicates == 0 {
             return Ok(None);
         }
@@ -763,11 +758,7 @@ impl super::Study {
                         level_query,
                         level_id,
                         level_est,
-                        self.functional_bootstrap(if run.interval {
-                            self.settings.bootstrap_replicates
-                        } else {
-                            0
-                        })?,
+                        self.functional_bootstrap(self.settings.bootstrap_replicates)?,
                         run.ctx,
                     )?
                     .0
@@ -821,12 +812,14 @@ impl super::Study {
             if !extra.is_empty() {
                 return None;
             }
+            // A curve refit reads only the level points, which the plug-in evaluates apart
+            // from the bootstrap, so it runs without the interval.
+            let rctx = &rctx.with_point_only();
             let refit = AdmgLevelRun {
                 data,
                 admg: run.admg,
                 curve: true,
                 bayesian: run.bayesian,
-                interval: false,
                 identifier_id: run.identifier_id,
                 estimator_id: run.estimator_id,
                 treatment: run.treatment,

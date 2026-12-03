@@ -1504,7 +1504,8 @@ fn prepare_general_id_level(
         outcome,
         &query.outcome_functional,
     )?;
-    let bootstrap_replicates = bootstrap.replicates;
+    // A refit read only for its point skips the interval; the plug-in point never reads it.
+    let bootstrap_replicates = if ctx.point_only() { 0 } else { bootstrap.replicates };
     let est = FunctionalEffect { bootstrap_replicates, ..FunctionalEffect::new() }
         .with_row_resampling(bootstrap.resampling, bootstrap.design);
     let prepared = est
