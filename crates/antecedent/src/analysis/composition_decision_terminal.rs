@@ -431,14 +431,17 @@ impl CompiledDecisionBundleRecomputation {
                 chain_digest: node.chain_digest.clone(),
             })
             .collect();
-        Ok(DecisionBundleRecomputationReceipt {
-            bundle_identity: consumed.identity().to_owned(),
-            terminal_node: self.terminal_node.clone(),
-            terminal_identity: node.identity.clone(),
-            decision_fingerprint: fingerprint,
-            lowered_program_identity: *self.lowered.identity().as_bytes(),
-            dependencies,
-        })
+        super::composition::bundle_receipt(
+            cell,
+            Ok(DecisionBundleRecomputationReceipt {
+                bundle_identity: consumed.identity().to_owned(),
+                terminal_node: self.terminal_node.clone(),
+                terminal_identity: node.identity.clone(),
+                decision_fingerprint: fingerprint,
+                lowered_program_identity: *self.lowered.identity().as_bytes(),
+                dependencies,
+            }),
+        )
     }
 
     /// Embed the full graph and decision receipt for another process.

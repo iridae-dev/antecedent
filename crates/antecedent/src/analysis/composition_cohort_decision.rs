@@ -555,22 +555,25 @@ impl CompiledAffineDecisionBundleRecomputation {
             }
             fingerprint
         };
-        Ok(DecisionBundleRecomputationReceipt {
-            bundle_identity: self.bundle.identity().to_owned(),
-            terminal_node: terminal.id.clone(),
-            terminal_identity: terminal.identity.clone(),
-            decision_fingerprint: fingerprint,
-            lowered_program_identity: *self.lowered.identity().as_bytes(),
-            dependencies: consumed
-                .nodes()
-                .iter()
-                .map(|node| ReplayedBundleDependency {
-                    node_id: node.id.clone(),
-                    artifact_identity: node.identity.clone(),
-                    chain_digest: node.chain_digest.clone(),
-                })
-                .collect(),
-        })
+        super::composition::bundle_receipt(
+            self.carrier.cell(),
+            Ok(DecisionBundleRecomputationReceipt {
+                bundle_identity: self.bundle.identity().to_owned(),
+                terminal_node: terminal.id.clone(),
+                terminal_identity: terminal.identity.clone(),
+                decision_fingerprint: fingerprint,
+                lowered_program_identity: *self.lowered.identity().as_bytes(),
+                dependencies: consumed
+                    .nodes()
+                    .iter()
+                    .map(|node| ReplayedBundleDependency {
+                        node_id: node.id.clone(),
+                        artifact_identity: node.identity.clone(),
+                        chain_digest: node.chain_digest.clone(),
+                    })
+                    .collect(),
+            }),
+        )
     }
 
     fn score_live(&self, ctx: &ExecutionContext) -> Result<(String, DecisionResult), Error> {

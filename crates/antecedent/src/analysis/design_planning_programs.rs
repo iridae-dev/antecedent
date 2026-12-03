@@ -314,7 +314,7 @@ impl CompiledStudyAdditionPlan {
         ctx: &ExecutionContext,
     ) -> Result<StudyPlanResult, TerminalError<StudyPlanError>> {
         let (scoped, publication) = self.enter(ctx)?;
-        publication.finish_without_interval(
+        publication.finish_without_product(
             plan_studies(
                 &self.graph,
                 &self.route,
@@ -388,7 +388,7 @@ impl CompiledZTransportFailureSnapshot {
         ctx: &ExecutionContext,
     ) -> Result<ZTransportFailureSnapshot, TerminalError<ZTransportPlanningError>> {
         let (scoped, publication) = self.enter(ctx)?;
-        publication.finish(
+        publication.finish_without_product(
             snapshot_z_transport_failure(
                 &self.diagram,
                 &self.query,
@@ -453,7 +453,7 @@ impl CompiledZTransportEvidencePlan {
         ctx: &ExecutionContext,
     ) -> Result<ZTransportPlanResult, TerminalError<ZTransportPlanningError>> {
         let (scoped, publication) = self.enter(ctx)?;
-        publication.finish(
+        publication.finish_without_product(
             plan_z_transport_evidence(&self.snapshot, &self.spec, &scoped)
                 .map_err(TerminalError::Kernel),
         )

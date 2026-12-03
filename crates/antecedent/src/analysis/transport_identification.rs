@@ -405,7 +405,7 @@ impl CompiledTransportIdentification {
         let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
         let publication =
             gate_program(&scoped, self).map_err(TransportIdentificationError::NotSupported)?;
-        publication.finish_without_interval(run(&self.request, &scoped))
+        publication.finish_without_product(run(&self.request, &scoped))
     }
 }
 
