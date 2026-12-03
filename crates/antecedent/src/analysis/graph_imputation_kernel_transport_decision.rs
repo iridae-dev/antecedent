@@ -1122,6 +1122,10 @@ mod tests {
         reason = "one linear sequence of steps that reads top to bottom"
     )]
     fn continuous_target_modifier_replays_graph_imputation_and_utility() {
+        crate::evidence_unit!(
+            "capability",
+            "graph_imputation.graph_imputation_kernel_transport_cluster_bootstrap_decision"
+        );
         let mut treatment = Vec::new();
         let mut outcome = Vec::new();
         let mut covariate = Vec::new();
@@ -1358,6 +1362,10 @@ mod tests {
         reason = "one linear sequence of steps that reads top to bottom"
     )]
     fn confounded_binary_continuous_target_replays_both_policies() {
+        crate::evidence_unit!(
+            "capability",
+            "graph_imputation.graph_imputation_confounded_kernel_transport_cluster_bootstrap_decision"
+        );
         let binary: Vec<f64> = (0..80).map(|i| f64::from(u8::from(i % 2 == 1))).collect();
         let continuous: Vec<f64> = (0..80).map(|i| f64::from(i % 20) / 19.0).collect();
         let treatment: Vec<f64> = (0..80)

@@ -422,6 +422,7 @@ fn declared_restriction_checks_are_the_restriction_diagnostics_of_the_fitted_poi
 
 #[test]
 fn temporal_fit_and_law_equal_the_time_varying_route() {
+    antecedent::evidence_unit!("capability", "joint_panel.joint_panel_time_varying");
     let ctx = context();
     let prepared = prepare(true, &ctx);
     let result = prepared.estimate(&ctx).unwrap();

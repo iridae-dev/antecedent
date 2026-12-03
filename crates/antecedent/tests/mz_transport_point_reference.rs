@@ -262,7 +262,7 @@ fn complementary_mz_exact_point_accuracy() {
                 structure: "fixed".into(),
                 modality: "exact_law".into(),
                 inference: "Exact".into(),
-                estimator: "design_based.mz_transport_point".into(),
+                estimator: "transport.mz_exact_point".into(),
                 interval_method: "none".into(),
                 se_kind: String::new(),
                 dependence: "complementary_exact_regimes".into(),

@@ -19775,21 +19775,6 @@ exact_request_verification = "not_applicable_no_external_provider"
 
 [[cell]]
 id = "transport.typed_mechanism_transport"
-route = "antecedent.typed_transported_mechanism.transport_typed_mechanisms"
-algorithm_provenance = ["assurance/verification/provenance/transport.typed_mechanism_transport.toml"]
-parity_registry = "assurance/support/capability_records.toml"
-positive_fixture = "transport.typed_mechanism_transport.dispositions.positive"
-oracle_kind = "closed_form"
-oracle_inputs = "assurance/verification/conformance/transport/typed_mechanism_shift: a source and a target sample (3000 rows each) in which income and price are invariant and six outcome mechanisms (Gaussian, Poisson, Bernoulli, gamma, log-normal, heteroscedastic Gaussian) shift to a quadratic price effect; reference.py fits the target sample with numpy least squares or scipy BFGS polished by a root solve of the score equations and evaluates E[outcome | do(price)] by Gauss-Hermite quadrature over the source-fitted income law, with a finite-difference delta-method standard error; the closed-form truth is the data-generating coefficients."
-expected_values = "The transported response equals the reference within 6 Monte Carlo standard errors plus 1e-6 and the closed-form truth within 4.5 combined standard errors at price 0, 1 and 2 for every family; the delta-method standard error at price 2 is within 8 percent of the reference; the Wald consistency statistics of income and price equal the reference; a shifted mechanism without target evidence, a rejected invariance, a target fit on another design and unknown parameter dependence refuse with their exact detail."
-tolerance = "Monte Carlo: 6 standard errors plus 1e-6 against the independent fit; 4.5 combined standard errors against the truth; 8 percent relative for the standard error; exact detail match for refusals"
-calibration = "exact_or_point_only_no_interval"
-artifact_consumer_fixture = "transport.typed_mechanism_transport.identity_order_free.artifact"
-provider_trust = "native_fitted_typed_mechanisms_only_declared_or_external_mechanisms_refused"
-exact_request_verification = "not_applicable_no_external_provider"
-
-[[cell]]
-id = "transport.typed_mechanism_transport"
 route = "antecedent.typed_transported_mechanism.verify_typed_transport"
 algorithm_provenance = ["assurance/verification/provenance/transport.typed_mechanism_transport.toml"]
 parity_registry = "assurance/support/capability_records.toml"
@@ -19806,21 +19791,6 @@ exact_request_verification = "not_applicable_no_external_provider"
 [[cell]]
 id = "transport.typed_mechanism_transport"
 route = "antecedent.python.typed_mechanism_transport.transport_typed_mechanisms"
-algorithm_provenance = ["assurance/verification/provenance/transport.typed_mechanism_transport.toml"]
-parity_registry = "assurance/support/capability_records.toml"
-positive_fixture = "transport.typed_mechanism_transport.dispositions.positive"
-oracle_kind = "closed_form"
-oracle_inputs = "assurance/verification/conformance/transport/typed_mechanism_shift: a source and a target sample (3000 rows each) in which income and price are invariant and six outcome mechanisms (Gaussian, Poisson, Bernoulli, gamma, log-normal, heteroscedastic Gaussian) shift to a quadratic price effect; reference.py fits the target sample with numpy least squares or scipy BFGS polished by a root solve of the score equations and evaluates E[outcome | do(price)] by Gauss-Hermite quadrature over the source-fitted income law, with a finite-difference delta-method standard error; the closed-form truth is the data-generating coefficients."
-expected_values = "The transported response equals the reference within 6 Monte Carlo standard errors plus 1e-6 and the closed-form truth within 4.5 combined standard errors at price 0, 1 and 2 for every family; the delta-method standard error at price 2 is within 8 percent of the reference; the Wald consistency statistics of income and price equal the reference; a shifted mechanism without target evidence, a rejected invariance, a target fit on another design and unknown parameter dependence refuse with their exact detail."
-tolerance = "Monte Carlo: 6 standard errors plus 1e-6 against the independent fit; 4.5 combined standard errors against the truth; 8 percent relative for the standard error; exact detail match for refusals"
-calibration = "exact_or_point_only_no_interval"
-artifact_consumer_fixture = "transport.typed_mechanism_transport.identity_order_free.artifact"
-provider_trust = "native_fitted_typed_mechanisms_only_declared_or_external_mechanisms_refused"
-exact_request_verification = "not_applicable_no_external_provider"
-
-[[cell]]
-id = "transport.typed_mechanism_transport"
-route = "antecedent.typed_transported_mechanism.interval"
 algorithm_provenance = ["assurance/verification/provenance/transport.typed_mechanism_transport.toml"]
 parity_registry = "assurance/support/capability_records.toml"
 positive_fixture = "transport.typed_mechanism_transport.dispositions.positive"
@@ -20219,96 +20189,6 @@ oracle_inputs = "A lagged DAG y_t <- x_{t-1}, z_{t-1} with autoregressive z and 
 expected_values = "Identified standardization at horizon one; two completions for the free edge and one when a collider would be created; four disagreeing members for the confoundable selected cause."
 tolerance = "exact structural verdicts; exact code and detail match for refusals"
 calibration = "structural_envelope_no_interval; cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1; exact three-variable complete temporal procedure only; static trial and six-variable methods remain separate pending. Capability-level temporal ownership inventory only (these do not support a different route or construction): cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1."
-artifact_consumer_fixture = "transport.cpdag_class_envelope.directed_class_is_still_an_envelope.artifact"
-provider_trust = "native_structural_identifier_over_a_discovered_class_selection_targets_are_declared"
-exact_request_verification = "not_applicable_no_external_provider"
-
-[[cell]]
-id = "design_based.discovered_class_transport"
-route = "antecedent.analysis.discovered_transport_estimate.estimate_discovered_transport"
-algorithm_provenance = ["assurance/verification/provenance/design_based.discovered_class_transport.toml"]
-parity_registry = "assurance/support/capability_records.toml"
-positive_fixture = "transport.cpdag_class_envelope.estimate_pag_truth.positive"
-oracle_kind = "enumerated_finite_law"
-oracle_inputs = "An FCI oracle PAG of a binary structural model with a latent cause of w and y, selection on z, and source and target samples of 30000 rows."
-expected_values = "The contrast and both levels are covered by the smallest and largest member estimate within 0.03 of the enumerated target truth; the exported artifact replays."
-tolerance = "contained within 0.03 of the enumerated truth; exact refusals"
-calibration = "point_only_no_interval_claim; cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1; exact three-variable complete temporal procedure only; static trial and six-variable methods remain separate pending. Capability-level temporal ownership inventory only (these do not support a different route or construction): cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1."
-artifact_consumer_fixture = "transport.cpdag_class_envelope.directed_class_is_still_an_envelope.artifact"
-provider_trust = "native_structural_identifier_over_a_discovered_class_selection_targets_are_declared"
-exact_request_verification = "not_applicable_no_external_provider"
-
-[[cell]]
-id = "structural.discovered_transport_envelope"
-route = "antecedent.analysis.discovered_transport_estimate.estimate_discovered_transport"
-algorithm_provenance = ["assurance/verification/provenance/structural.discovered_transport_envelope.toml"]
-parity_registry = "assurance/support/capability_records.toml"
-positive_fixture = "transport.cpdag_class_envelope.estimate_pag_truth.positive"
-oracle_kind = "enumerated_finite_law"
-oracle_inputs = "An FCI oracle PAG of a binary structural model with a latent cause of w and y, selection on z, and source and target samples of 30000 rows."
-expected_values = "The contrast and both levels are covered by the smallest and largest member estimate within 0.03 of the enumerated target truth; the exported artifact replays."
-tolerance = "contained within 0.03 of the enumerated truth; exact refusals"
-calibration = "point_only_no_interval_claim; cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1; exact three-variable complete temporal procedure only; static trial and six-variable methods remain separate pending. Capability-level temporal ownership inventory only (these do not support a different route or construction): cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1."
-artifact_consumer_fixture = "transport.cpdag_class_envelope.directed_class_is_still_an_envelope.artifact"
-provider_trust = "native_structural_identifier_over_a_discovered_class_selection_targets_are_declared"
-exact_request_verification = "not_applicable_no_external_provider"
-
-[[cell]]
-id = "temporal.discovered_temporal_class_envelope"
-route = "antecedent.analysis.discovered_transport_estimate.estimate_discovered_transport"
-algorithm_provenance = ["assurance/verification/provenance/temporal.discovered_temporal_class_envelope.toml"]
-parity_registry = "assurance/support/capability_records.toml"
-positive_fixture = "transport.cpdag_class_envelope.estimate_pag_truth.positive"
-oracle_kind = "enumerated_finite_law"
-oracle_inputs = "An FCI oracle PAG of a binary structural model with a latent cause of w and y, selection on z, and source and target samples of 30000 rows."
-expected_values = "The contrast and both levels are covered by the smallest and largest member estimate within 0.03 of the enumerated target truth; the exported artifact replays."
-tolerance = "contained within 0.03 of the enumerated truth; exact refusals"
-calibration = "point_only_no_interval_claim; cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1; exact three-variable complete temporal procedure only; static trial and six-variable methods remain separate pending. Capability-level temporal ownership inventory only (these do not support a different route or construction): cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1."
-artifact_consumer_fixture = "transport.cpdag_class_envelope.directed_class_is_still_an_envelope.artifact"
-provider_trust = "native_structural_identifier_over_a_discovered_class_selection_targets_are_declared"
-exact_request_verification = "not_applicable_no_external_provider"
-
-[[cell]]
-id = "design_based.discovered_class_transport"
-route = "antecedent.analysis.discovered_transport_temporal.estimate_discovered_temporal_transport"
-algorithm_provenance = ["assurance/verification/provenance/design_based.discovered_class_transport.toml"]
-parity_registry = "assurance/support/capability_records.toml"
-positive_fixture = "transport.cpdag_class_envelope.estimate_temporal_truth.positive"
-oracle_kind = "enumerated_finite_law"
-oracle_inputs = "A lagged class y_t <- x_{t-1}, z_{t-1} with autoregressive z and series of 40000 steps in each population."
-expected_values = "Both levels within 0.03 of the stationary target truth; a block-bootstrap interval request returns a not_measured interval and the same point."
-tolerance = "contained within 0.03 of the stationary truth; exact refusals"
-calibration = "point_only_no_interval_claim; cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1; exact three-variable complete temporal procedure only; static trial and six-variable methods remain separate pending. Capability-level temporal ownership inventory only (these do not support a different route or construction): cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1."
-artifact_consumer_fixture = "transport.cpdag_class_envelope.directed_class_is_still_an_envelope.artifact"
-provider_trust = "native_structural_identifier_over_a_discovered_class_selection_targets_are_declared"
-exact_request_verification = "not_applicable_no_external_provider"
-
-[[cell]]
-id = "structural.discovered_transport_envelope"
-route = "antecedent.analysis.discovered_transport_temporal.estimate_discovered_temporal_transport"
-algorithm_provenance = ["assurance/verification/provenance/structural.discovered_transport_envelope.toml"]
-parity_registry = "assurance/support/capability_records.toml"
-positive_fixture = "transport.cpdag_class_envelope.estimate_temporal_truth.positive"
-oracle_kind = "enumerated_finite_law"
-oracle_inputs = "A lagged class y_t <- x_{t-1}, z_{t-1} with autoregressive z and series of 40000 steps in each population."
-expected_values = "Both levels within 0.03 of the stationary target truth; a block-bootstrap interval request returns a not_measured interval and the same point."
-tolerance = "contained within 0.03 of the stationary truth; exact refusals"
-calibration = "point_only_no_interval_claim; cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1; exact three-variable complete temporal procedure only; static trial and six-variable methods remain separate pending. Capability-level temporal ownership inventory only (these do not support a different route or construction): cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1."
-artifact_consumer_fixture = "transport.cpdag_class_envelope.directed_class_is_still_an_envelope.artifact"
-provider_trust = "native_structural_identifier_over_a_discovered_class_selection_targets_are_declared"
-exact_request_verification = "not_applicable_no_external_provider"
-
-[[cell]]
-id = "temporal.discovered_temporal_class_envelope"
-route = "antecedent.analysis.discovered_transport_temporal.estimate_discovered_temporal_transport"
-algorithm_provenance = ["assurance/verification/provenance/temporal.discovered_temporal_class_envelope.toml"]
-parity_registry = "assurance/support/capability_records.toml"
-positive_fixture = "transport.cpdag_class_envelope.estimate_temporal_truth.positive"
-oracle_kind = "enumerated_finite_law"
-oracle_inputs = "A lagged class y_t <- x_{t-1}, z_{t-1} with autoregressive z and series of 40000 steps in each population."
-expected_values = "Both levels within 0.03 of the stationary target truth; a block-bootstrap interval request returns a not_measured interval and the same point."
-tolerance = "contained within 0.03 of the stationary truth; exact refusals"
-calibration = "point_only_no_interval_claim; cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1; exact three-variable complete temporal procedure only; static trial and six-variable methods remain separate pending. Capability-level temporal ownership inventory only (these do not support a different route or construction): cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1."
 artifact_consumer_fixture = "transport.cpdag_class_envelope.directed_class_is_still_an_envelope.artifact"
 provider_trust = "native_structural_identifier_over_a_discovered_class_selection_targets_are_declared"
 exact_request_verification = "not_applicable_no_external_provider"
@@ -23449,21 +23329,6 @@ provider_trust = "native_semantic_validation_only; no external provider"
 exact_request_verification = "not_applicable_no_external_provider"
 
 [[cell]]
-id = "propagation_chain.evidence_ledger_pooled_interval"
-route = "antecedent.evidence_ledger.pool_gaussian_studies"
-algorithm_provenance = ["assurance/verification/provenance/propagation_chain.evidence_ledger_pooled_interval.toml"]
-parity_registry = "assurance/support/capability_records.toml"
-positive_fixture = "evidence_ledger.pooled_interval.equal_gaussian.positive"
-oracle_kind = "semantic_contract"
-oracle_inputs = "Independent registered Gaussian study estimates under a common marginal mean, with potentially unequal unknown variances."
-expected_values = "Equal weights 1/k, mean of study estimates, between-study variance divided by k, Student reference with k-1 degrees of freedom; artifact preserves a distinct EqualStudyGaussian method."
-tolerance = "Exact semantic identity and the fixture numerical tolerances; no coverage inference from one fixture."
-calibration = "Legacy exact-method coordinates retained: cov.pooled_effect.no_graph.frequentist.wald_z.l95.pooled_fixed_effect_fifteen_studies.v2_validation_not_applicable; cov.pooled_effect.no_graph.frequentist.wald_z.l95.pooled_fixed_effect_five_studies.v2_validation_not_applicable; cov.pooled_effect.no_graph.frequentist.wald_z.l95.pooled_fixed_effect_ten_studies.v2_validation_not_applicable; cov.pooled_effect.no_graph.frequentist.wald_z.l95.pooled_fixed_effect_thirty_studies.v2_validation_not_applicable; cov.pooled_effect.no_graph.frequentist.wald_z.l95.pooled_fixed_effect_twenty_five_studies.v2_validation_not_applicable; cov.pooled_effect.no_graph.frequentist.wald_z.l95.pooled_fixed_effect_twenty_studies.v2_validation_not_applicable. New independent_gaussian_study_t identity remains formally not_measured and inherits none of these legacy coordinates. Missing moderate-heterogeneity five/ten-study HKSJ rows are not claimed.; cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_fifteen_studies.v2_validation_not_applicable; cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_five_studies.v2_validation_not_applicable; cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_homogeneous_fifteen_studies.v2_validation_not_applicable; cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_homogeneous_five_studies.v2_validation_not_applicable; cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_homogeneous_thirty_studies.v2_validation_not_applicable; cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_strong_heterogeneity_fifteen_studies.v2_validation_not_applicable; cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_strong_heterogeneity_five_studies.v2_validation_not_applicable; cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_strong_heterogeneity_thirty_studies.v2_validation_not_applicable; cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_ten_studies.v2_validation_not_applicable; cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_thirty_studies.v2_validation_not_applicable; cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_twenty_five_studies.v2_validation_not_applicable; cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_twenty_studies.v2_validation_not_applicable; distinct Gaussian study method only, current attestation required."
-artifact_consumer_fixture = "evidence_ledger.pooled_interval.equal_gaussian.artifact"
-provider_trust = "native_semantic_validation_only; no external provider"
-exact_request_verification = "not_applicable_no_external_provider"
-
-[[cell]]
 id = "design_based.discovered_class_transport"
 route = "antecedent.analysis.discovered_transport_trial.verify_trial_compatible_transport_estimate"
 algorithm_provenance = ["assurance/verification/provenance/design_based.discovered_class_transport.toml"]
@@ -26588,111 +26453,6 @@ tolerance = "exact equality of routes and identities and of the fit count"
 calibration = "point_only_no_interval at compilation; the conditioned law has no supported interval and its decision and next-study ranking are point results"
 artifact_consumer_fixture = "joint_response.interval_readings.panel_experiment_replay.artifact"
 provider_trust = "native_computation; the experiment program conditions the retained panel posterior"
-exact_request_verification = "not_applicable_no_external_provider"
-
-[[cell]]
-id = "joint_panel.joint_panel_response"
-route = "antecedent.decision_evidence.condition_panel_jointly_on_retained_evidence"
-algorithm_provenance = ["assurance/verification/provenance/design_based.joint_excursion_panel_bridge.toml"]
-parity_registry = "assurance/support/capability_records.toml"
-positive_fixture = "joint_response.interval_readings.python_joint_excursion_route.positive"
-oracle_kind = "semantic_contract"
-oracle_inputs = "A Bayesian joint panel conditioned on two components of one retained temporal excursion of forty units over three periods with a joint Gaussian sampling assumption."
-expected_values = "The update plan view names JointPanelExperiment and carries the program identity the update reports, distinct from the panel program identity."
-tolerance = "exact equality of routes and identities"
-calibration = "point_only_no_interval; the jointly conditioned law carries no supported interval and reports not_measured"
-artifact_consumer_fixture = "joint_response.interval_readings.joint_excursion_replay.artifact"
-provider_trust = "native_computation; observed contrasts and their covariance come from the retained excursion evidence"
-exact_request_verification = "not_applicable_no_external_provider"
-
-[[cell]]
-id = "joint_panel.joint_panel_time_varying"
-route = "antecedent.decision_evidence.condition_panel_jointly_on_retained_evidence"
-algorithm_provenance = ["assurance/verification/provenance/design_based.joint_excursion_panel_bridge.toml"]
-parity_registry = "assurance/support/capability_records.toml"
-positive_fixture = "joint_response.interval_readings.python_joint_excursion_route.positive"
-oracle_kind = "semantic_contract"
-oracle_inputs = "A Bayesian joint panel conditioned on two components of one retained temporal excursion of forty units over three periods with a joint Gaussian sampling assumption."
-expected_values = "The update plan view names JointPanelExperiment and carries the program identity the update reports, distinct from the panel program identity."
-tolerance = "exact equality of routes and identities"
-calibration = "point_only_no_interval; the jointly conditioned law carries no supported interval and reports not_measured"
-artifact_consumer_fixture = "joint_response.interval_readings.joint_excursion_replay.artifact"
-provider_trust = "native_computation; observed contrasts and their covariance come from the retained excursion evidence"
-exact_request_verification = "not_applicable_no_external_provider"
-
-[[cell]]
-id = "joint_panel.joint_panel_imputation"
-route = "antecedent.decision_evidence.condition_panel_jointly_on_retained_evidence"
-algorithm_provenance = ["assurance/verification/provenance/design_based.joint_excursion_panel_bridge.toml"]
-parity_registry = "assurance/support/capability_records.toml"
-positive_fixture = "joint_response.interval_readings.python_joint_excursion_route.positive"
-oracle_kind = "semantic_contract"
-oracle_inputs = "A Bayesian joint panel conditioned on two components of one retained temporal excursion of forty units over three periods with a joint Gaussian sampling assumption."
-expected_values = "The update plan view names JointPanelExperiment and carries the program identity the update reports, distinct from the panel program identity."
-tolerance = "exact equality of routes and identities"
-calibration = "point_only_no_interval; the jointly conditioned law carries no supported interval and reports not_measured"
-artifact_consumer_fixture = "joint_response.interval_readings.joint_excursion_replay.artifact"
-provider_trust = "native_computation; observed contrasts and their covariance come from the retained excursion evidence"
-exact_request_verification = "not_applicable_no_external_provider"
-
-[[cell]]
-id = "joint_panel.joint_panel_program_search"
-route = "antecedent.decision_evidence.condition_panel_jointly_on_retained_evidence"
-algorithm_provenance = ["assurance/verification/provenance/design_based.joint_excursion_panel_bridge.toml"]
-parity_registry = "assurance/support/capability_records.toml"
-positive_fixture = "joint_response.interval_readings.python_joint_excursion_route.positive"
-oracle_kind = "semantic_contract"
-oracle_inputs = "A Bayesian joint panel conditioned on two components of one retained temporal excursion of forty units over three periods with a joint Gaussian sampling assumption."
-expected_values = "The update plan view names JointPanelExperiment and carries the program identity the update reports, distinct from the panel program identity."
-tolerance = "exact equality of routes and identities"
-calibration = "point_only_no_interval; the jointly conditioned law carries no supported interval and reports not_measured"
-artifact_consumer_fixture = "joint_response.interval_readings.joint_excursion_replay.artifact"
-provider_trust = "native_computation; observed contrasts and their covariance come from the retained excursion evidence"
-exact_request_verification = "not_applicable_no_external_provider"
-
-[[cell]]
-id = "joint_panel.joint_panel_program_selection"
-route = "antecedent.decision_evidence.condition_panel_jointly_on_retained_evidence"
-algorithm_provenance = ["assurance/verification/provenance/design_based.joint_excursion_panel_bridge.toml"]
-parity_registry = "assurance/support/capability_records.toml"
-positive_fixture = "joint_response.interval_readings.python_joint_excursion_route.positive"
-oracle_kind = "semantic_contract"
-oracle_inputs = "A Bayesian joint panel conditioned on two components of one retained temporal excursion of forty units over three periods with a joint Gaussian sampling assumption."
-expected_values = "The update plan view names JointPanelExperiment and carries the program identity the update reports, distinct from the panel program identity."
-tolerance = "exact equality of routes and identities"
-calibration = "point_only_no_interval; the jointly conditioned law carries no supported interval and reports not_measured"
-artifact_consumer_fixture = "joint_response.interval_readings.joint_excursion_replay.artifact"
-provider_trust = "native_computation; observed contrasts and their covariance come from the retained excursion evidence"
-exact_request_verification = "not_applicable_no_external_provider"
-
-[[cell]]
-id = "joint_panel.joint_panel_experiment"
-route = "antecedent.decision_evidence.condition_panel_jointly_on_retained_evidence"
-algorithm_provenance = ["assurance/verification/provenance/design_based.joint_excursion_panel_bridge.toml"]
-parity_registry = "assurance/support/capability_records.toml"
-positive_fixture = "joint_response.interval_readings.python_joint_excursion_route.positive"
-oracle_kind = "semantic_contract"
-oracle_inputs = "A Bayesian joint panel conditioned on two components of one retained temporal excursion of forty units over three periods with a joint Gaussian sampling assumption."
-expected_values = "The update plan view names JointPanelExperiment and carries the program identity the update reports, distinct from the panel program identity."
-tolerance = "exact equality of routes and identities"
-calibration = "point_only_no_interval; the jointly conditioned law carries no supported interval and reports not_measured"
-artifact_consumer_fixture = "joint_response.interval_readings.joint_excursion_replay.artifact"
-provider_trust = "native_computation; observed contrasts and their covariance come from the retained excursion evidence"
-exact_request_verification = "not_applicable_no_external_provider"
-
-[[cell]]
-id = "joint_panel.joint_design"
-route = "antecedent.decision_evidence.condition_panel_jointly_on_retained_evidence"
-algorithm_provenance = ["assurance/verification/provenance/design_based.joint_excursion_panel_bridge.toml"]
-parity_registry = "assurance/support/capability_records.toml"
-positive_fixture = "joint_response.interval_readings.python_joint_excursion_route.positive"
-oracle_kind = "semantic_contract"
-oracle_inputs = "A Bayesian joint panel conditioned on two components of one retained temporal excursion of forty units over three periods with a joint Gaussian sampling assumption."
-expected_values = "The update plan view names JointPanelExperiment and carries the program identity the update reports, distinct from the panel program identity."
-tolerance = "exact equality of routes and identities"
-calibration = "point_only_no_interval; the jointly conditioned law carries no supported interval and reports not_measured"
-artifact_consumer_fixture = "joint_response.interval_readings.joint_excursion_replay.artifact"
-provider_trust = "native_computation; observed contrasts and their covariance come from the retained excursion evidence"
 exact_request_verification = "not_applicable_no_external_provider"
 
 [[cell]]
@@ -30879,3 +30639,183 @@ calibration = "diagnostic_no_nominal_level"
 artifact_consumer_fixture = "discovery.learned_rpcmci_replay.fresh_process.artifact"
 provider_trust = "The seeded native discovery is independently re-executed on the embedded source."
 exact_request_verification = "not_applicable_no_external_provider"
+[[cell]]
+id = "design_based.discovered_class_transport"
+route = "antecedent.analysis.compiled_discovered_temporal_transport.Study.compile_discovered_temporal_class_transport"
+algorithm_provenance = ["assurance/verification/provenance/design_based.discovered_class_transport.toml"]
+parity_registry = "assurance/support/capability_records.toml"
+positive_fixture = "transport.cpdag_class_envelope.compiled_temporal_twin.positive"
+oracle_kind = "enumerated_finite_law"
+oracle_inputs = "A lagged class y_t <- x_{t-1}, z_{t-1} with autoregressive z, searched by the selective temporal discovery of a 20000-step series, with 20000-step source and target series; the target chain's stationary law solves pi = 0.6 - 0.4 pi."
+expected_values = "The compiled envelope stage equals the direct temporal envelope; the program identity binds the horizon, the series and the stage, and a refused temporal request keeps the discovery."
+tolerance = "exact envelope and identity equality; exact refusals"
+calibration = "point_only_no_interval_claim; cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1; exact three-variable complete temporal procedure only; static trial and six-variable methods remain separate pending. Capability-level temporal ownership inventory only (these do not support a different route or construction): cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1."
+artifact_consumer_fixture = "transport.cpdag_class_envelope.compiled_temporal_identity.artifact"
+provider_trust = "native_structural_identifier_over_a_discovered_class_selection_targets_are_declared"
+exact_request_verification = "not_applicable_no_external_provider"
+
+[[cell]]
+id = "design_based.discovered_class_transport"
+route = "antecedent.analysis.compiled_discovered_temporal_transport.CompiledDiscoveredTemporalClassTransport.execute"
+algorithm_provenance = ["assurance/verification/provenance/design_based.discovered_class_transport.toml"]
+parity_registry = "assurance/support/capability_records.toml"
+positive_fixture = "transport.cpdag_class_envelope.compiled_temporal_twin.positive"
+oracle_kind = "enumerated_finite_law"
+oracle_inputs = "A lagged class y_t <- x_{t-1}, z_{t-1} with autoregressive z, searched by the selective temporal discovery of a 20000-step series, with 20000-step source and target series; the target chain's stationary law solves pi = 0.6 - 0.4 pi."
+expected_values = "Both stages return the direct temporal envelope and estimate bit for bit; both levels within 0.02 (five standard errors) of (1 - pi) p(a, 0) + pi p(a, 1)."
+tolerance = "exact equality with the direct entries; 0.02 against the stationary truth; exact refusals"
+calibration = "point_only_no_interval_claim; cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1; exact three-variable complete temporal procedure only; static trial and six-variable methods remain separate pending. Capability-level temporal ownership inventory only (these do not support a different route or construction): cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1."
+artifact_consumer_fixture = "transport.cpdag_class_envelope.compiled_temporal_identity.artifact"
+provider_trust = "native_structural_identifier_over_a_discovered_class_selection_targets_are_declared"
+exact_request_verification = "not_applicable_no_external_provider"
+
+[[cell]]
+id = "design_based.discovered_class_transport"
+route = "antecedent.python.transport.discovered.analyze_discovered_temporal_transport"
+algorithm_provenance = ["assurance/verification/provenance/design_based.discovered_class_transport.toml"]
+parity_registry = "assurance/support/capability_records.toml"
+positive_fixture = "transport.cpdag_class_envelope.python_compiled_temporal_twin.positive"
+oracle_kind = "enumerated_finite_law"
+oracle_inputs = "The same lagged class and series through the Python surface."
+expected_values = "The compiled temporal envelope equals the retained-search envelope; a refused temporal request keeps the discovery that ran."
+tolerance = "exact envelope equality; exact code and detail match for refusals"
+calibration = "structural_envelope_no_interval; cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1; exact three-variable complete temporal procedure only; static trial and six-variable methods remain separate pending. Capability-level temporal ownership inventory only (these do not support a different route or construction): cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1."
+artifact_consumer_fixture = "transport.cpdag_class_envelope.compiled_temporal_identity.artifact"
+provider_trust = "native_structural_identifier_over_a_discovered_class_selection_targets_are_declared"
+exact_request_verification = "not_applicable_no_external_provider"
+
+[[cell]]
+id = "design_based.discovered_class_transport"
+route = "antecedent.python.transport.discovered.analyze_discovered_temporal_transport_estimate"
+algorithm_provenance = ["assurance/verification/provenance/design_based.discovered_class_transport.toml"]
+parity_registry = "assurance/support/capability_records.toml"
+positive_fixture = "transport.cpdag_class_envelope.python_compiled_temporal_twin.positive"
+oracle_kind = "enumerated_finite_law"
+oracle_inputs = "The same lagged class and series through the Python surface."
+expected_values = "The compiled temporal estimate equals the deprecated direct estimate."
+tolerance = "exact equality with the direct estimate"
+calibration = "structural_envelope_no_interval; cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1; exact three-variable complete temporal procedure only; static trial and six-variable methods remain separate pending. Capability-level temporal ownership inventory only (these do not support a different route or construction): cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1."
+artifact_consumer_fixture = "transport.cpdag_class_envelope.compiled_temporal_identity.artifact"
+provider_trust = "native_structural_identifier_over_a_discovered_class_selection_targets_are_declared"
+exact_request_verification = "not_applicable_no_external_provider"
+
+[[cell]]
+id = "structural.discovered_transport_envelope"
+route = "antecedent.analysis.compiled_discovered_temporal_transport.Study.compile_discovered_temporal_class_transport"
+algorithm_provenance = ["assurance/verification/provenance/structural.discovered_transport_envelope.toml"]
+parity_registry = "assurance/support/capability_records.toml"
+positive_fixture = "transport.cpdag_class_envelope.compiled_temporal_twin.positive"
+oracle_kind = "enumerated_finite_law"
+oracle_inputs = "A lagged class y_t <- x_{t-1}, z_{t-1} with autoregressive z, searched by the selective temporal discovery of a 20000-step series, with 20000-step source and target series; the target chain's stationary law solves pi = 0.6 - 0.4 pi."
+expected_values = "The compiled envelope stage equals the direct temporal envelope; the program identity binds the horizon, the series and the stage, and a refused temporal request keeps the discovery."
+tolerance = "exact envelope and identity equality; exact refusals"
+calibration = "point_only_no_interval_claim; cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1; exact three-variable complete temporal procedure only; static trial and six-variable methods remain separate pending. Capability-level temporal ownership inventory only (these do not support a different route or construction): cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1."
+artifact_consumer_fixture = "transport.cpdag_class_envelope.compiled_temporal_identity.artifact"
+provider_trust = "native_structural_identifier_over_a_discovered_class_selection_targets_are_declared"
+exact_request_verification = "not_applicable_no_external_provider"
+
+[[cell]]
+id = "structural.discovered_transport_envelope"
+route = "antecedent.analysis.compiled_discovered_temporal_transport.CompiledDiscoveredTemporalClassTransport.execute"
+algorithm_provenance = ["assurance/verification/provenance/structural.discovered_transport_envelope.toml"]
+parity_registry = "assurance/support/capability_records.toml"
+positive_fixture = "transport.cpdag_class_envelope.compiled_temporal_twin.positive"
+oracle_kind = "enumerated_finite_law"
+oracle_inputs = "A lagged class y_t <- x_{t-1}, z_{t-1} with autoregressive z, searched by the selective temporal discovery of a 20000-step series, with 20000-step source and target series; the target chain's stationary law solves pi = 0.6 - 0.4 pi."
+expected_values = "Both stages return the direct temporal envelope and estimate bit for bit; both levels within 0.02 (five standard errors) of (1 - pi) p(a, 0) + pi p(a, 1)."
+tolerance = "exact equality with the direct entries; 0.02 against the stationary truth; exact refusals"
+calibration = "point_only_no_interval_claim; cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1; exact three-variable complete temporal procedure only; static trial and six-variable methods remain separate pending. Capability-level temporal ownership inventory only (these do not support a different route or construction): cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1."
+artifact_consumer_fixture = "transport.cpdag_class_envelope.compiled_temporal_identity.artifact"
+provider_trust = "native_structural_identifier_over_a_discovered_class_selection_targets_are_declared"
+exact_request_verification = "not_applicable_no_external_provider"
+
+[[cell]]
+id = "structural.discovered_transport_envelope"
+route = "antecedent.python.transport.discovered.analyze_discovered_temporal_transport"
+algorithm_provenance = ["assurance/verification/provenance/structural.discovered_transport_envelope.toml"]
+parity_registry = "assurance/support/capability_records.toml"
+positive_fixture = "transport.cpdag_class_envelope.python_compiled_temporal_twin.positive"
+oracle_kind = "enumerated_finite_law"
+oracle_inputs = "The same lagged class and series through the Python surface."
+expected_values = "The compiled temporal envelope equals the retained-search envelope; a refused temporal request keeps the discovery that ran."
+tolerance = "exact envelope equality; exact code and detail match for refusals"
+calibration = "structural_envelope_no_interval; cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1; exact three-variable complete temporal procedure only; static trial and six-variable methods remain separate pending. Capability-level temporal ownership inventory only (these do not support a different route or construction): cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1."
+artifact_consumer_fixture = "transport.cpdag_class_envelope.compiled_temporal_identity.artifact"
+provider_trust = "native_structural_identifier_over_a_discovered_class_selection_targets_are_declared"
+exact_request_verification = "not_applicable_no_external_provider"
+
+[[cell]]
+id = "structural.discovered_transport_envelope"
+route = "antecedent.python.transport.discovered.analyze_discovered_temporal_transport_estimate"
+algorithm_provenance = ["assurance/verification/provenance/structural.discovered_transport_envelope.toml"]
+parity_registry = "assurance/support/capability_records.toml"
+positive_fixture = "transport.cpdag_class_envelope.python_compiled_temporal_twin.positive"
+oracle_kind = "enumerated_finite_law"
+oracle_inputs = "The same lagged class and series through the Python surface."
+expected_values = "The compiled temporal estimate equals the deprecated direct estimate."
+tolerance = "exact equality with the direct estimate"
+calibration = "structural_envelope_no_interval; cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1; exact three-variable complete temporal procedure only; static trial and six-variable methods remain separate pending. Capability-level temporal ownership inventory only (these do not support a different route or construction): cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1."
+artifact_consumer_fixture = "transport.cpdag_class_envelope.compiled_temporal_identity.artifact"
+provider_trust = "native_structural_identifier_over_a_discovered_class_selection_targets_are_declared"
+exact_request_verification = "not_applicable_no_external_provider"
+
+[[cell]]
+id = "temporal.discovered_temporal_class_envelope"
+route = "antecedent.analysis.compiled_discovered_temporal_transport.Study.compile_discovered_temporal_class_transport"
+algorithm_provenance = ["assurance/verification/provenance/temporal.discovered_temporal_class_envelope.toml"]
+parity_registry = "assurance/support/capability_records.toml"
+positive_fixture = "transport.cpdag_class_envelope.compiled_temporal_twin.positive"
+oracle_kind = "enumerated_finite_law"
+oracle_inputs = "A lagged class y_t <- x_{t-1}, z_{t-1} with autoregressive z, searched by the selective temporal discovery of a 20000-step series, with 20000-step source and target series; the target chain's stationary law solves pi = 0.6 - 0.4 pi."
+expected_values = "The compiled envelope stage equals the direct temporal envelope; the program identity binds the horizon, the series and the stage, and a refused temporal request keeps the discovery."
+tolerance = "exact envelope and identity equality; exact refusals"
+calibration = "point_only_no_interval_claim; cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1; exact three-variable complete temporal procedure only; static trial and six-variable methods remain separate pending. Capability-level temporal ownership inventory only (these do not support a different route or construction): cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1."
+artifact_consumer_fixture = "transport.cpdag_class_envelope.compiled_temporal_identity.artifact"
+provider_trust = "native_structural_identifier_over_a_discovered_class_selection_targets_are_declared"
+exact_request_verification = "not_applicable_no_external_provider"
+
+[[cell]]
+id = "temporal.discovered_temporal_class_envelope"
+route = "antecedent.analysis.compiled_discovered_temporal_transport.CompiledDiscoveredTemporalClassTransport.execute"
+algorithm_provenance = ["assurance/verification/provenance/temporal.discovered_temporal_class_envelope.toml"]
+parity_registry = "assurance/support/capability_records.toml"
+positive_fixture = "transport.cpdag_class_envelope.compiled_temporal_twin.positive"
+oracle_kind = "enumerated_finite_law"
+oracle_inputs = "A lagged class y_t <- x_{t-1}, z_{t-1} with autoregressive z, searched by the selective temporal discovery of a 20000-step series, with 20000-step source and target series; the target chain's stationary law solves pi = 0.6 - 0.4 pi."
+expected_values = "Both stages return the direct temporal envelope and estimate bit for bit; both levels within 0.02 (five standard errors) of (1 - pi) p(a, 0) + pi p(a, 1)."
+tolerance = "exact equality with the direct entries; 0.02 against the stationary truth; exact refusals"
+calibration = "point_only_no_interval_claim; cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1; exact three-variable complete temporal procedure only; static trial and six-variable methods remain separate pending. Capability-level temporal ownership inventory only (these do not support a different route or construction): cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1."
+artifact_consumer_fixture = "transport.cpdag_class_envelope.compiled_temporal_identity.artifact"
+provider_trust = "native_structural_identifier_over_a_discovered_class_selection_targets_are_declared"
+exact_request_verification = "not_applicable_no_external_provider"
+
+[[cell]]
+id = "temporal.discovered_temporal_class_envelope"
+route = "antecedent.python.transport.discovered.analyze_discovered_temporal_transport"
+algorithm_provenance = ["assurance/verification/provenance/temporal.discovered_temporal_class_envelope.toml"]
+parity_registry = "assurance/support/capability_records.toml"
+positive_fixture = "transport.cpdag_class_envelope.python_compiled_temporal_twin.positive"
+oracle_kind = "enumerated_finite_law"
+oracle_inputs = "The same lagged class and series through the Python surface."
+expected_values = "The compiled temporal envelope equals the retained-search envelope; a refused temporal request keeps the discovery that ran."
+tolerance = "exact envelope equality; exact code and detail match for refusals"
+calibration = "structural_envelope_no_interval; cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1; exact three-variable complete temporal procedure only; static trial and six-variable methods remain separate pending. Capability-level temporal ownership inventory only (these do not support a different route or construction): cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1."
+artifact_consumer_fixture = "transport.cpdag_class_envelope.compiled_temporal_identity.artifact"
+provider_trust = "native_structural_identifier_over_a_discovered_class_selection_targets_are_declared"
+exact_request_verification = "not_applicable_no_external_provider"
+
+[[cell]]
+id = "temporal.discovered_temporal_class_envelope"
+route = "antecedent.python.transport.discovered.analyze_discovered_temporal_transport_estimate"
+algorithm_provenance = ["assurance/verification/provenance/temporal.discovered_temporal_class_envelope.toml"]
+parity_registry = "assurance/support/capability_records.toml"
+positive_fixture = "transport.cpdag_class_envelope.python_compiled_temporal_twin.positive"
+oracle_kind = "enumerated_finite_law"
+oracle_inputs = "The same lagged class and series through the Python surface."
+expected_values = "The compiled temporal estimate equals the deprecated direct estimate."
+tolerance = "exact equality with the direct estimate"
+calibration = "structural_envelope_no_interval; cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1; exact three-variable complete temporal procedure only; static trial and six-variable methods remain separate pending. Capability-level temporal ownership inventory only (these do not support a different route or construction): cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1."
+artifact_consumer_fixture = "transport.cpdag_class_envelope.compiled_temporal_identity.artifact"
+provider_trust = "native_structural_identifier_over_a_discovered_class_selection_targets_are_declared"
+exact_request_verification = "not_applicable_no_external_provider"
+

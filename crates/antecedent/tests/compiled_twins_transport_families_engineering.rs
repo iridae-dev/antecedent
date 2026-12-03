@@ -278,6 +278,7 @@ fn premise() -> PopulationErrorStructure {
 
 #[test]
 fn compiled_measurement_transport_carries_the_kernel_receipt_and_correction() {
+    antecedent::evidence_unit!("capability", "structural.measurement_model_transport");
     let ctx = ExecutionContext::for_tests(3);
     let models = vec![model("clinic_a", 0.9, 0.8)];
     let input = MeasurementInput::BinaryPrevalence { events: 520, total: 1000 };
@@ -477,6 +478,7 @@ mod cohort {
 
     #[test]
     fn compiled_cohort_transport_equals_the_direct_route_and_the_hand_mean() {
+        antecedent::evidence_unit!("capability", "structural.transported_cohort_effect");
         let bytes = fit();
         let compiled = Study::compile_transported_cohort(TransportedCohortRequest::new(
             bytes.clone(),

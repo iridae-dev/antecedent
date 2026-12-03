@@ -386,6 +386,7 @@ const Z_95: f64 = 1.959_963_984_540_054;
 
 #[test]
 fn an_aligned_functional_spread_matches_the_enumerated_rows() {
+    antecedent::evidence_unit!("capability", "propagation_chain.joint_law_functional_spread");
     let (x, y) = pair("snap-enum", 1);
     let claim =
         propagate_spread(PropagationOperation::Product, &x, &y, ValueFunctional::Product, &ctx())

@@ -93,6 +93,7 @@ fn the_capability_matrix_is_stated_and_every_closed_row_is_actionable() {
 
 #[test]
 fn natural_direct_effect_seals_replays_and_resumes() {
+    antecedent::evidence_unit!("capability", "temporal.cross_world_finite_scm_resume");
     let sealed = CrossWorldExecution::seal(&request(), &ctx()).unwrap();
     assert!((sealed.result().value - 0.25).abs() < 1e-12, "{}", sealed.result().value);
     assert_eq!(sealed.result().label, "point_only");

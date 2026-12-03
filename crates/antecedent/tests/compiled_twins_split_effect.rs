@@ -119,6 +119,7 @@ fn assert_same_measured(direct: &MeasuredInference, compiled: &MeasuredInference
 
 #[test]
 fn the_compiled_split_effect_measures_the_source_as_the_direct_path_does() {
+    antecedent::evidence_unit!("capability", "structural.sample_split_effect");
     let data = collider_table(4, MEASURED_ROWS);
     let estimate = estimate_effect_on_split(&data, v(2), v(3), SPLIT_SEED, &ctx()).unwrap();
     let compiled = Study::compile_split_effect_source(estimate.source_artifact(), &ctx()).unwrap();

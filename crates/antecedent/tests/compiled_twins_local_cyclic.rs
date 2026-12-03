@@ -139,6 +139,7 @@ fn bits(values: &[f64]) -> Vec<u64> {
 
 #[test]
 fn the_direct_solve_equals_the_compiled_local_cyclic_program_clamped_or_not() {
+    antecedent::evidence_unit!("capability", "cyclic.local_cyclic_callback");
     let ctx = ExecutionContext::for_tests(1);
     let model = direct_model();
     let cases = [

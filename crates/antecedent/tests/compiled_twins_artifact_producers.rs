@@ -209,7 +209,11 @@ fn nested_posterior_candidate_equals_the_compiled_family() {
         &ctx,
     )
     .unwrap();
-    assert_bound(&compiled.plan_view(), "NestedMarkovPosterior", "structural.nested_markov_posterior");
+    assert_bound(
+        &compiled.plan_view(),
+        "NestedMarkovPosterior",
+        "structural.nested_markov_posterior",
+    );
     let direct = NestedPosteriorArtifact::build(
         &input,
         &FitOptions::default(),
@@ -674,6 +678,7 @@ fn external_request() -> ExternalCyclicRequest {
 
 #[test]
 fn external_feedback_report_equals_the_compiled_family() {
+    antecedent::evidence_unit!("capability", "cyclic.external_feedback_equilibrium");
     let ctx = ExecutionContext::for_tests(11);
     let mut registry = MechanismRegistry::new();
     registry.register(Gain::new()).unwrap();

@@ -269,6 +269,7 @@ fn reentry_is_refused_inside_a_dispatch() {
 /// parent itself is refused inside another dispatch.
 #[test]
 fn imputation_runs_its_children_inside_its_own_dispatch() {
+    antecedent::evidence_unit!("capability", "joint_panel.joint_panel_imputation");
     use antecedent_data::{ImputationDomain, ImputationSpec};
     use antecedent_estimate::multiple_imputation::PooledVectorEstimate;
 
@@ -322,6 +323,7 @@ fn imputation_runs_its_children_inside_its_own_dispatch() {
 /// search engine returns when called directly on the retained plan.
 #[test]
 fn finite_search_names_its_route_and_matches_the_search_engine() {
+    antecedent::evidence_unit!("capability", "joint_panel.joint_panel_program_search");
     let ctx = context();
     let prepared = prepare(PanelInference::Frequentist { draws: 0 }, &ctx);
     let result = prepared.estimate(&ctx).unwrap();
@@ -375,6 +377,7 @@ fn finite_search_names_its_route_and_matches_the_search_engine() {
 /// compiled inputs selects the same program with the same held-out value.
 #[test]
 fn randomized_selection_names_its_route_and_is_reproducible() {
+    antecedent::evidence_unit!("capability", "joint_panel.joint_panel_program_selection");
     let ctx = context();
     let compile = || {
         let mut rng = CausalRng::from_seed(41);
@@ -534,6 +537,7 @@ fn experiment_update(
 /// panel's own program; the experiment program has its own identity and route.
 #[test]
 fn experiment_names_its_route_over_the_panel_program() {
+    antecedent::evidence_unit!("capability", "joint_panel.joint_panel_experiment");
     let ctx = context();
     let original = prepare(PanelInference::Frequentist { draws: 8 }, &ctx).estimate(&ctx).unwrap();
     let (update, ledger) = experiment_update(&original);

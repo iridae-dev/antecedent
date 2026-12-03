@@ -176,6 +176,7 @@ fn assert_do_sample_eq(compiled: &DoSampleResult, direct: &DoSampleResult) {
 
 #[test]
 fn arrow_strengths_equal_the_compiled_arrow_strengths_route() {
+    antecedent::evidence_unit!("capability", "structural.fitted_model_attribution");
     on_large_stack(|| {
         let (data, graph) = linear();
         let fitted = fit_gcm(graph.clone(), &data).unwrap();
@@ -364,6 +365,7 @@ fn sample_route(data: &TabularData, graph: &Dag, interventions: Arc<[Interventio
 
 #[test]
 fn sample_interventional_equals_the_compiled_interventional_sample() {
+    antecedent::evidence_unit!("capability", "structural.gcm_simulate_dag");
     on_large_stack(|| {
         let (data, graph) = linear();
         let fitted = fit_gcm(graph.clone(), &data).unwrap();

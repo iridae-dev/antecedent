@@ -671,6 +671,7 @@ fn a_variable_with_more_levels_than_supported_is_refused() {
 
 #[test]
 fn retained_discovered_class_transport_uses_the_callers_pool_and_cancellation() {
+    antecedent::evidence_unit!("capability", "structural.discovered_transport_envelope");
     use antecedent::analysis::discovered_transport::transport_discovered_structure_with_context;
     use antecedent_identify::{IdentificationBudget, IdentificationError};
     let data = table(3, 60, 1);
