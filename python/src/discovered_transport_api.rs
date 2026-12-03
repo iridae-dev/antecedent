@@ -498,7 +498,7 @@ fn lagged_edges_json(
     edges.iter().map(|e| json!([e.from.raw(), e.to.raw(), e.lag])).collect()
 }
 
-fn temporal_envelope_json(report: &DiscoveredTemporalTransportReport) -> Json {
+pub(crate) fn temporal_envelope_json(report: &DiscoveredTemporalTransportReport) -> Json {
     let envelope = report.envelope();
     let members: Vec<Json> = envelope
         .members()

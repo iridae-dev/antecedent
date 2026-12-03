@@ -243,3 +243,109 @@ def test_a_pooled_request_is_the_same_refusal_through_the_compiled_program() -> 
     assert compiled.value.detail == direct.value.detail
     assert compiled.value.detail == reason_details.selective_discovery.POOLED_POPULATION_DATA
     assert driver.report is None
+
+
+# -- temporal classes ----------------------------------------------------------------------------
+
+TEMPORAL_QUERY = {
+    "outcome": "y",
+    "treatment": "x",
+    "grid": [0.0, 1.0],
+    "selection_targets": ["z"],
+    "source_population": "trial",
+    "target_population": "clinic",
+    "horizon_steps": 1,
+}
+
+
+def _lagged_continuous_series(seed: int = 31, n: int = 1500) -> dict[str, np.ndarray]:
+    """``y_t = 0.9 x_{t-1} + 0.9 z_{t-1} + noise`` with an autoregressive ``z``."""
+    rng = np.random.default_rng(seed)
+    x = rng.normal(size=n)
+    z = np.zeros(n)
+    for t in range(1, n):
+        z[t] = 0.6 * z[t - 1] + rng.normal()
+    y = 0.3 * rng.normal(size=n)
+    y[1:] += 0.9 * x[:-1] + 0.9 * z[:-1]
+    return {"x": x, "y": y, "z": z}
+
+
+def _binary_lagged_series(steps: int, target: bool, seed: int) -> dict[str, np.ndarray]:
+    """``y_t ~ Bernoulli(0.1 + 0.4 x + 0.3 z + 0.1 x z)`` at ``t - 1``; ``z`` is selected."""
+    rng = np.random.default_rng(seed)
+    x = np.zeros(steps)
+    y = np.zeros(steps)
+    z = np.zeros(steps)
+    for t in range(1, steps):
+        z_next = 0.6 - 0.4 * z[t - 1] if target else 0.2 + 0.5 * z[t - 1]
+        z[t] = float(rng.random() < z_next)
+        x[t] = float(rng.random() < 0.5)
+        y[t] = float(
+            rng.random() < 0.1 + 0.4 * x[t - 1] + 0.3 * z[t - 1] + 0.1 * x[t - 1] * z[t - 1]
+        )
+    return {"x": x, "y": y, "z": z}
+
+
+def test_the_compiled_temporal_envelope_equals_the_retained_search_envelope() -> None:
+    contract = sd.TemporalContract(variables=("x", "y", "z"), seed=1)
+    series = _lagged_continuous_series()
+    adapter = sd.SelectiveDiscovery("temporal")
+    adapter.run(contract, series)
+    direct = discovered.transport_across_temporal_class(
+        adapter,
+        source_experiments=["x"],
+        **TEMPORAL_QUERY,  # type: ignore[arg-type]
+    )
+    compiled = discovered.analyze_discovered_temporal_transport(
+        contract,
+        series,
+        source_experiments=["x"],
+        **TEMPORAL_QUERY,  # type: ignore[arg-type]
+    )
+    assert compiled.envelope == direct
+    assert compiled.outcome == adapter.outcome
+    # Independent check: both strong lagged links are in every member at horizon one.
+    assert compiled.envelope.horizon_steps == 1
+    for member in compiled.envelope.members:
+        assert ("x", "y", 1) in member.directed_edges
+        assert ("z", "y", 1) in member.directed_edges
+
+
+def test_a_refused_temporal_request_keeps_the_discovery_that_ran() -> None:
+    contract = sd.TemporalContract(variables=("x", "y", "z"), seed=1)
+    with pytest.raises(discovered.DiscoveredTransportRefusal) as refused:
+        discovered.analyze_discovered_temporal_transport(
+            contract,
+            _lagged_continuous_series(),
+            member_bound=0,
+            **TEMPORAL_QUERY,  # type: ignore[arg-type]
+        )
+    assert refused.value.detail == reason_details.discovered_transport.MEMBER_BOUND_ZERO
+    assert refused.value.outcome is not None and refused.value.report is not None
+
+
+def test_the_temporal_estimate_warns_and_equals_the_compiled_estimate() -> None:
+    contract = sd.TemporalContract(variables=("x", "y", "z"), seed=1)
+    source = _binary_lagged_series(30_000, target=False, seed=41)
+    target = _binary_lagged_series(30_000, target=True, seed=42)
+    with pytest.warns(AntecedentDeprecationWarning, match="estimate_discovered_temporal_transport"):
+        direct = discovered.estimate_discovered_temporal_transport(
+            contract,
+            source,
+            target,
+            **TEMPORAL_QUERY,  # type: ignore[arg-type]
+        )
+    compiled = discovered.analyze_discovered_temporal_transport_estimate(
+        contract,
+        source,
+        target,
+        **TEMPORAL_QUERY,  # type: ignore[arg-type]
+    )
+    assert compiled == direct
+    assert bytes(compiled.export()) == bytes(direct.export())
+    # Independent check: the target chain's stationary law solves pi = 0.6 - 0.4 pi, so
+    # E[y | do(x = a)] = (1 - pi) p(a, 0) + pi p(a, 1); 0.012 is four Monte Carlo errors.
+    pi = 0.6 / 1.4
+    for (_, low, _), a in zip(compiled.answer.levels, (0.0, 1.0), strict=True):
+        expected = (1 - pi) * (0.1 + 0.4 * a) + pi * (0.4 + 0.5 * a)
+        assert low == pytest.approx(expected, abs=0.012)

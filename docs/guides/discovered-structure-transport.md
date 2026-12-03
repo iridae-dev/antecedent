@@ -12,7 +12,7 @@ You already have a contract for the search. `analyze_discovered_transport` runs 
 
 Here `x`, `m` and `y` are columns of one table. `m` is the variable whose mechanism may differ between the trial and the clinic.
 
-If your code still calls `discover_and_transport`, switch to `analyze_discovered_transport`. The old call warns and returns the same answer.
+If your code still calls `discover_and_transport`, switch to `analyze_discovered_transport`; for a temporal search, `estimate_discovered_temporal_transport` becomes `analyze_discovered_temporal_transport_estimate`. The old calls warn and return the same answer.
 
 ```python
 from antecedent import selective_discovery as sd
@@ -50,8 +50,8 @@ A refused request raises `DiscoveredTransportRefusal` and names every pair it co
 | You hold | Python entry (`antecedent.transport.discovered` unless noted) | You get |
 | --- | --- | --- |
 | A CPDAG or PAG from discovery | `transport_across_class`, `analyze_discovered_transport` | A structural envelope over the class's members, or a typed refusal |
-| A temporal class (lagged DAG, temporal CPDAG or PAG) and a horizon | `transport_across_temporal_class`, `transport_temporal_graph` | A temporal envelope at that horizon |
-| A class plus a source trial and a target sample | `estimate_discovered_transport`, `verify_discovered_transport_estimate`, `estimate_discovered_temporal_transport` | A point, a structural range or a refusal, with a replayable artifact |
+| A temporal class (lagged DAG, temporal CPDAG or PAG) and a horizon | `transport_across_temporal_class`, `transport_temporal_graph`, `analyze_discovered_temporal_transport` | A temporal envelope at that horizon |
+| A class plus a source trial and a target sample | `analyze_discovered_transport_estimate`, `verify_discovered_transport_estimate`, `analyze_discovered_temporal_transport_estimate` | A point, a structural range or a refusal, with a replayable artifact |
 | A maximally oriented CPDAG and supplied exact laws | `antecedent.transport.advanced.cpdag_completion_scenarios` | Every DAG completion decided with its own evidence |
 | Rows from several populations | `antecedent.selective_discovery.PerPopulationReport` | One structure per population and an edge-by-edge comparison |
 | One table you want to discover on and analyse | `antecedent.selective_discovery.{discover_on_split, sample_split_effect, sample_split_parent_set_effect}` | Disjoint discovery and analysis tables with a receipt |

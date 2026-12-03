@@ -11242,6 +11242,24 @@ def discovered_class_transport_compiled(
     threads: int | None = None,
     cancel: CancellationToken | None = None,
 ) -> tuple[str | None, str | None, str, str, bytes | None]: ...
+def discovered_temporal_class_transport_compiled(
+    stage: str,
+    contract_json: str,
+    names: list[str],
+    columns: list[NDArray[np.float64]],
+    query_json: str,
+    selection_targets: list[int],
+    horizon_steps: int,
+    history: int | None = None,
+    member_bound: int | None = None,
+    *,
+    source_columns: list[NDArray[np.float64]] | None = None,
+    target_columns: list[NDArray[np.float64]] | None = None,
+    bootstrap_replicates: int = 0,
+    block_length: int | None = None,
+    threads: int | None = None,
+    cancel: CancellationToken | None = None,
+) -> tuple[str | None, str | None, str, str, bytes | None]: ...
 def verify_trial_confidence_set_against_inputs(
     receipt: bytes,
     contract_json: str,
