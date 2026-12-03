@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""The claim sources of evidence units and how an execution link credits them (ADR 0031, 0032).
+"""The claim sources of evidence units and how an execution link credits them (ADR 0031, 0032,
+0034).
 
 A unit exists because the compiler lowers it (`derived_units`, the generated unit files). Its
-claim source is that derived row merged with the text of the one claim that selects it
-(`assurance/support/claims.toml`) and, for a capability unit, the engineering fields of its
+claim source is that derived row merged with its claim, composed from the statements of the
+operations it runs (`scripts/check_claims.py`), and, for a capability unit, the engineering fields of its
 `assurance/support/capability_records.toml` row and the native publication it declares in Rust.
 The claim digest of a unit covers that row without its record attachments: execution links, not
 rows, attach records.
@@ -40,7 +41,7 @@ ATTACHMENTS = frozenset({
     "inherited_coverage_records",
     "candidate_coverage_records",
 })
-# The selector of a claim is how it reaches the unit, not part of what the unit states.
+# Keys a claim source never carries as part of what the unit states.
 CLAIM_SELECTORS = frozenset({"units"})
 REACHED = ("executed", "returned", "cited", "declared")
 

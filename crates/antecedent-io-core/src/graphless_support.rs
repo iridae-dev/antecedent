@@ -4,12 +4,11 @@
 //! (`crates/antecedent/src/analysis/lowering/graphless_routes.rs`) name each route's key and
 //! its run-time thresholds. The route table here (`data/graphless_routes.rs`) is generated
 //! from those routes, so artifact verification reads the thresholds the compiler admitted
-//! under, not a hand list. The claim text beside each route (its limitations and the two
-//! tests [`GraphlessSupportStatus::Supported`] names) is generated from the graphless claims of
-//! `assurance/support/claims.toml` by `scripts/generate_graphless_support.py`; it never decides
-//! support. The facade's checked execution and artifact
-//! verification both decide through [`GraphlessThresholds::admits`], so the two cannot drift
-//! apart.
+//! under, not a hand list. The claim published beside each route (its limitations, the tests
+//! that verify it and the tests that carry it across releases) is composed from the statement beside its row in the compiler (ADR 0034) and
+//! generated into `support_graphless_data.rs` by `scripts/generate_graphless_support.py`; it
+//! never decides support. The facade's checked execution and artifact verification both decide
+//! through [`GraphlessThresholds::admits`], so the two cannot drift apart.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -442,11 +441,14 @@ pub fn graphless_route_by_id(id: &str) -> Option<&'static GraphlessRouteRow> {
 pub enum GraphlessSupportStatus {
     /// Exact support and assignment support matched.
     Supported {
-        /// Scope restrictions published with the support.
+        /// Scope restrictions published with the support: the route's claim, composed from
+        /// the statement of its operation.
         limitations: &'static str,
-        /// Known-truth calibration test used for the row.
+        /// The tests that verify the route's unit (`path::test`, separated by `; `).
         known_truth_test: &'static str,
-        /// Retained result/artifact route test used for the row.
+        /// The tests that keep the route across releases (`path::test`, separated by `; `):
+        /// the release-migration test that carries the previous release's route it extends,
+        /// if any, and the one that carries it into the next release.
         retained_route_test: &'static str,
     },
     /// No exact row or too little independent assignment support.
@@ -737,7 +739,7 @@ pub fn graphless_admits(
     find_support(key, observed).is_some()
 }
 
-/// The claim text of the route `key` names.
+/// The claim of the route `key` names.
 fn claim_of(key: GraphlessSupportKey<'_>) -> Option<&'static GraphlessClaimRow> {
     CLAIMS.iter().find(|row| {
         row.family == key.family
@@ -758,8 +760,8 @@ pub fn classify_graphless(
         GraphlessSupportStatus::Refused,
         |claim| GraphlessSupportStatus::Supported {
             limitations: claim.limitations,
-            known_truth_test: claim.known_truth_test,
-            retained_route_test: claim.retained_route_test,
+            known_truth_test: claim.tests,
+            retained_route_test: claim.retained,
         },
     )
 }

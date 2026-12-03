@@ -324,3 +324,73 @@ pub(crate) fn lower(
     }
     .finish())
 }
+
+// What each capability route this family lowers states. A capability unit's claim is composed
+// from the statements of the routes that run under it (ADR 0034).
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::PooledImputationPosterior,
+    states: "Run the declared graph posterior search separately on each completed table and form \
+        the equal-weight mixture over graph atoms, retaining the search and pooling provenance. \
+        Estimand: Run the declared graph posterior search separately on each completed table and \
+        form the equal-weight mixture over graph atoms, retaining the search and pooling \
+        provenance. Graph: An exact, order-MCMC, structure-MCMC or CI-screened graph posterior \
+        search with a fixed variable order. Scope: Population identities are those named in the \
+        retained Rust input. Run the declared graph posterior search separately on each completed \
+        table and form the equal-weight mixture over graph atoms, retaining the search and \
+        pooling provenance.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::GraphImputation,
+    states: "Can original incomplete observations be imputed, graph-scored and evaluated by \
+        retained native graph-specific operations with an independently replayed source identity? \
+        Estimand: Model-conditional binary-treatment mean contrast; no identified population \
+        claim is issued. Graph: Only labeled two- to four-variable DAGs with a direct \
+        treatment-to-outcome edge, treatment either a root or allowed parents as declared; \
+        declared before scoring, with graph identity and proofs retained separately. Scope: Rows \
+        from the declared source population, with missing-at-random chained-equation assumptions \
+        and declared variable domains. The bounded candidate enumerates the predeclared \
+        direct-effect DAG support (treatment root, or treatment with parents) on two to four \
+        variables, combines Gaussian BIC scores with a uniform prior over that support, and mixes \
+        the retained per-graph conjugate effects within each completed table. These stages are \
+        model-conditional and do not assert one joint posterior or measured interval coverage. \
+        The point is the model-conditional pooled posterior mean of the graph mixture and the \
+        interval is the nearest-rank 95% interval of the pooled posterior draws. The interval \
+        carries the calibration slot of its own construction and row count: calibrated exactly \
+        when a current attesting record measured this construction (coverage averaged over a \
+        declared Uniform(-1,1) direct-effect distribution, in randomized and confounded cells on \
+        three and four variables), otherwise annotated with the status that names why. It is \
+        neither pointwise nor uniform coverage, and a graph-imputation realization carries no \
+        decision.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::GraphImputationBernoulliPredictiveClusterBootstrapDecision,
+    states: "Given a graph-selection imputation of incomplete rows, which of a declared set of \
+        actions has the largest posterior expected utility when the utility reads the \
+        model-conditional effect, the paired treatment worlds or the predictive outcome worlds, \
+        at the source or transported to a declared target frame? Estimand: posterior expected \
+        utility of each declared action over the model-conditional average treatment effect, the \
+        paired treatment-world outcome means or the predictive outcome of a target unit. Graph: \
+        The labeled two- to four-variable direct-effect DAG support of the graph-imputation \
+        composite, declared before scoring. Scope: The source population of the rows, or the \
+        declared target population of an independent target frame whose selected covariates may \
+        differ from the source; the target frame, its bandwidths and the missing-at-random design \
+        are assumptions the data cannot test. The decision stage is the expected-utility contract \
+        of the chain decision compiler applied to aligned draws of the graph-imputation mixture: \
+        the expected utility of an action is the sample mean of its declared utility over the \
+        draws, and the chosen action is the one with the largest mean. The draws are the \
+        producer's pooled posterior effect draws, or the control and active outcome-mean worlds \
+        of one shared coefficient draw, or Bernoulli-logit or Gaussian predictive outcomes of a \
+        target unit, each from the conjugate or Laplace child fit of every retained graph on \
+        every completed table. A transported route standardizes the child fit to a declared \
+        target frame (binary strata, a Gaussian-kernel density ratio calibrated to the frame's \
+        covariate means, or a missing-at-random complete-case design with inverse observation \
+        weights); a target resampling contributes one draw per replicate. For utilities linear in \
+        the quantity they read, the expected utility is the generating value of that quantity \
+        less the declared cost. The result is a model-conditional ranking over posterior draws. A \
+        graph-imputation decision reports calibration as not_measured: no interval, coverage or \
+        decision reliability is claimed, and a bootstrap route's replicate draws describe \
+        source-only uncertainty under the declared resampling unit.",
+}

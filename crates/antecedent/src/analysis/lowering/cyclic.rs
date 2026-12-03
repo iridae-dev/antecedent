@@ -390,6 +390,74 @@ const _: () = assert!(matches!(
     Some(CancellationPoint::Solve)
 ));
 
+// What each capability route this family lowers states. A capability unit's claim is composed
+// from the statements of the routes that run under it (ADR 0034).
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::CyclicActionWorldDecision,
+    states: "Can the decision between hard-clamp action worlds of a specified or jointly fitted \
+        cyclic feedback model, optionally standardized over a target baseline frame, be derived \
+        on shared disturbance draws and replayed independently? Estimand: Model-conditional \
+        utility of each hard-clamp action world and the verdict over them; for the posterior and \
+        target-frame routes, predictive over the fitted feedback weights. Graph: Specified cyclic \
+        feedback systems with hard-clamp interventions; the graph and equilibrium assumptions are \
+        those of cyclic.general_systems. Scope: The declared model, its disturbance rows or \
+        posterior predictive law, and for the target-frame route the declared target baseline \
+        rows inside the training support; no transport beyond that frame is implied. Each \
+        action's world is the equilibrium of the specified feedback equations under that action's \
+        hard clamps, solved on the same disturbance row (and, for a fitted model, the same \
+        posterior parameter draw), so shared disturbances and baselines cancel in the paired \
+        difference. The decision compiler evaluates the declared utility over those aligned rows; \
+        the target-frame route averages the same paired worlds over the declared target baseline \
+        rows. The result is conditional on the specified equations, fixed disturbance covariance, \
+        prior and sampler schedule, and a fitted posterior is published only when its diagnostics \
+        pass. No identification beyond the specified model and no calibrated reliability is \
+        implied. Publishes no inferential quantity; nothing beyond the estimand and scope is \
+        claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ExternalFeedbackEquilibrium,
+    states: "Can a fitted feedback system with a caller-registered mechanism be carried to \
+        another process as a portable artifact that records the mechanism's identity and never \
+        its code, and be replayed only with a trusted resolver whose implementation equals the \
+        record? Estimand: none: a specified or fitted model-conditional equilibrium. Graph: Not \
+        applicable. The feedback graph is specified; the check does not identify. Scope: The \
+        system is model-conditional on its specified graph, covariance and mechanism family; no \
+        population is transported. external_cyclic_equilibrium holds the specified system \
+        (built-in equations and, for each external mechanism, its implementation id, version, \
+        BLAKE3 content digest, declared dependencies, input signature, parameter schema, \
+        derivative declaration and Lipschitz bounds), the optional fit request, the worlds, \
+        disturbances and solve policy, and the recomputed report. A consumer recomputes the \
+        request identity, requires a caller-supplied resolver, verifies each resolved \
+        implementation against the record (id, version, content digest, dependencies, \
+        declarations) before running it, then refits and recomputes every answer and compares it \
+        with the stored report; with no resolver, an absent implementation, a failing resolver or \
+        any difference it refuses with a registered reason code and runs nothing. Equilibria use \
+        the shared sparse solver budgets, admission, cancellation and evidence; existence and \
+        uniqueness are marked only from a contraction bound built from the declared Lipschitz \
+        bounds, so the certificate is conditional on those declarations. The determinant term of \
+        the likelihood score is analytic through the inverse of I - J when the mixed derivatives \
+        are declared, otherwise a central difference. The system is verified_external and is \
+        never presented as native. NOT inherited: correctness, purity or safety of the registered \
+        code, truth of the declared bounds and gradients, any interval, identification or \
+        calibration. Publishes no inferential quantity; nothing beyond the estimand and scope is \
+        claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::LocalCyclicCallback,
+    states: "Can a specified cyclic system be evaluated and its retained family independently \
+        replayed? Estimand: Model-conditional equilibrium, response or likelihood for the \
+        declared system. Graph: Specified cyclic systems, with graph and equilibrium assumptions \
+        retained. Scope: The declared model, interventions, disturbances and observed regimes; no \
+        population transport is implied. Specified feedback equations are solved subject to their \
+        recorded existence, uniqueness and numerical certificates; retained family artifacts are \
+        independently re-derived under the recorded contract. General identification and \
+        calibrated uncertainty are not implied. Publishes no inferential quantity; nothing beyond \
+        the estimand and scope is claimed.",
+}
+
 #[cfg(test)]
 #[path = "cyclic_tests.rs"]
 mod tests;

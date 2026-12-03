@@ -9,7 +9,8 @@ A unit is what the compiler lowers (ADR 0032), read from the generated unit file
                                                     matrix, or of a raw native product
   construction    generated/construction_units.toml a construction on a matrix cell
 
-What a unit states is its claim (`assurance/support/claims.toml`); a claim never decides support.
+What a unit states is its claim, composed from the statements of the operations it runs
+(`scripts/check_claims.py`, ADR 0034); a claim never decides support.
 
 One rule decides support for every unit:
 

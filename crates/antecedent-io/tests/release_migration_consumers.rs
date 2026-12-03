@@ -2,8 +2,8 @@
 //!
 //! The consumer here reads the frozen route inventory of the published predecessor
 //! (`tests/fixtures/previous_release_route_inventory.toml`) and the units the compiler lowers
-//! (`assurance/support/generated/*.toml`, with the graphless claims of
-//! `assurance/support/claims.toml`) as plain text, with no use of the inventory parsers elsewhere
+//! (`assurance/support/generated/*.toml`, and the test sources a previous graphless route cites)
+//! as plain text, with no use of the inventory parsers elsewhere
 //! in the workspace. The inventory's `[[route]]` records are the previous-release routes; the
 //! current methods are the units: one per admitted estimator and inference of a coordinate with a
 //! compile recipe, and one per previous route that is an entry point of an admitted estimator, a
@@ -16,8 +16,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 use antecedent_io::release_migration::{
-    added_methods, consume_previous_route_records, migrate_route_record, CurrentMethod,
-    ManifestRouteRecord, PreviousReleaseError, RouteAxis, RouteRecordError, RouteRecordOutcome,
+    CurrentMethod, ManifestRouteRecord, PreviousReleaseError, RouteAxis, RouteRecordError,
+    RouteRecordOutcome, added_methods, consume_previous_route_records, migrate_route_record,
 };
 
 struct Route {
@@ -179,23 +179,21 @@ fn routes_and_methods() -> (Vec<Route>, Vec<CurrentMethod>) {
         })
         .collect();
 
-    // Graphless routes, by the route id they extend or the retained test their claim names.
-    let rows = tables(&read("assurance/support/generated/graphless_units.toml"), "[[unit]]");
-    let claims = tables(&read("assurance/support/claims.toml"), "[[claim]]");
-    let graphless_ids: Vec<String> = rows
-        .iter()
-        .map(|r| {
-            let get = |key: &str| value(r, key).unwrap_or_default();
-            format!("graphless.{}.{}.{}", get("family"), get("design"), get("method"))
-        })
-        .collect();
+    // Graphless routes, by the route id they extend or the retained test that still exists.
+    let graphless_ids = graphless_ids();
     // A retained test moved beside the assertions of its file keeps its name: the previous
-    // inventory cites `<stem>.rs::name`, the current one `<stem>_engineering.rs::name`.
-    let graphless_tests: BTreeSet<String> = claims
-        .iter()
-        .filter_map(|r| value(r, "retained_route_test"))
-        .map(|test| test.replacen("_engineering.rs::", ".rs::", 1))
-        .collect();
+    // inventory cites `<stem>.rs::name`, the tree may hold it in `<stem>_engineering.rs`.
+    let retained_test_exists = |test: &str| -> bool {
+        let Some((path, name)) = test.split_once("::") else {
+            return false;
+        };
+        let engineering = format!("{}_engineering.rs", path.strip_suffix(".rs").unwrap_or(path));
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+        [path, engineering.as_str()].iter().any(|candidate| {
+            std::fs::read_to_string(root.join(candidate))
+                .is_ok_and(|text| text.contains(&format!("fn {name}(")))
+        })
+    };
     // Capability units a compiled route or a raw native product runs under.
     let lowered = read("assurance/support/generated/capability_units.toml");
     let supported_records: BTreeSet<String> = lowered
@@ -223,7 +221,7 @@ fn routes_and_methods() -> (Vec<Route>, Vec<CurrentMethod>) {
                 named.is_some()
             }
             "graphless" => {
-                route.retained_route_test.as_ref().is_some_and(|t| graphless_tests.contains(t))
+                route.retained_route_test.as_deref().is_some_and(retained_test_exists)
                     || graphless_ids
                         .iter()
                         .any(|g| route.id == *g || route.id.starts_with(&format!("{g}.")))
@@ -243,6 +241,45 @@ fn routes_and_methods() -> (Vec<Route>, Vec<CurrentMethod>) {
         }
     }
     (routes, methods)
+}
+
+/// The current graphless routes as `graphless.<family>.<design>.<method>`: a route record
+/// carries one when its id is that id or extends it.
+fn graphless_ids() -> Vec<String> {
+    tables(&read("assurance/support/generated/graphless_units.toml"), "[[unit]]")
+        .iter()
+        .map(|r| {
+            let get = |key: &str| value(r, key).unwrap_or_default();
+            format!("graphless.{}.{}.{}", get("family"), get("design"), get("method"))
+        })
+        .collect()
+}
+
+/// The record the next release freezes for each current graphless route: one per row of
+/// `graphless_units.toml`, its id extending the route's id by its inference claim.
+fn current_graphless_records() -> Vec<Route> {
+    tables(&read("assurance/support/generated/graphless_units.toml"), "[[unit]]")
+        .iter()
+        .map(|r| {
+            let get = |key: &str| value(r, key).unwrap_or_default();
+            Route {
+                id: format!(
+                    "graphless.{}.{}.{}.{}",
+                    get("family"),
+                    get("design"),
+                    get("method"),
+                    get("inference_claim")
+                ),
+                status: "graphless".to_owned(),
+                design_time_model: get("design"),
+                inference: get("inference_claim"),
+                graph_class: String::new(),
+                notes: String::new(),
+                retained_route_test: None,
+                capability_records: Vec::new(),
+            }
+        })
+        .collect()
 }
 
 fn migrate(
@@ -322,6 +359,42 @@ fn every_previous_route_gets_an_explicit_outcome_and_none_is_a_break() {
             occupied.get(&axis).copied().unwrap_or(0) > 0,
             "no migrated method occupies {axis}, so its migration is unverified"
         );
+    }
+}
+
+/// Every current graphless route is carried into the next release: the record the next
+/// release freezes for it migrates, by the rule that carries the previous graphless routes, onto
+/// exactly one graphless method. A route new since the previous release is carried as the
+/// previous ones are.
+#[test]
+fn every_current_graphless_route_is_carried_into_the_next_release() {
+    let (_, mut methods) = routes_and_methods();
+    let records = current_graphless_records();
+    let ids: BTreeSet<&str> = records.iter().map(|r| r.id.as_str()).collect();
+    assert_eq!(ids.len(), records.len(), "one record id names one route");
+    assert!(records.len() > 100, "{}", records.len());
+    let graphless_ids = graphless_ids();
+    for record in &records {
+        if graphless_ids.iter().any(|g| record.id == *g || record.id.starts_with(&format!("{g}.")))
+        {
+            methods.push(CurrentMethod {
+                id: format!("method.{}", record.id),
+                route: record.id.clone(),
+                estimator: "unlisted".to_owned(),
+                design: design_of(&record.graph_class, &record.id).to_owned(),
+                inference: inference_of(&record.inference).to_owned(),
+                status: record.status.clone(),
+            });
+        }
+    }
+    for record in &records {
+        let outcome = migrate(record, &methods)
+            .unwrap_or_else(|error| panic!("{}: not carried: {error}", record.id));
+        let RouteRecordOutcome::OneToOne { method, .. } = outcome else {
+            panic!("{}: one method carries the route", record.id);
+        };
+        assert_eq!(method.method, format!("method.{}", record.id));
+        assert!(method.status == "graphless" && !method.narrowed, "{}", record.id);
     }
 }
 

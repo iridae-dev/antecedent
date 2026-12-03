@@ -1027,6 +1027,89 @@ fn physical_operators(
     linear_gaussian_physical_operators(cx.plan, resample)
 }
 
+// What each capability route this family lowers states. A capability unit's claim is composed
+// from the statements of the routes that run under it (ADR 0034).
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::FiniteDiscreteContrastEstimate,
+    states: "Empirical plug-in and posterior contrast over the checked binary table and supplied \
+        joint draws. Estimand: Empirical plug-in and posterior contrast over the checked binary \
+        table and supplied joint draws. Graph: The checked Rust model, query or source \
+        declaration. Scope: The retained data and target coordinates specified by the checked \
+        request. Empirical plug-in and posterior contrast over the checked binary table and \
+        supplied joint draws.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RankDropEstimate,
+    states: "When a declared adjustment set contains an exact linear dependency, what does the \
+        configured estimator give on the set with the dependent columns removed, and what exactly \
+        was dropped? Estimand: The estimator's average treatment effect on the reduced adjustment \
+        set, equal by the span argument to what the original set's projections define. Graph: \
+        Declared binary-contrast adjustment design (one treatment, one outcome, a declared \
+        adjustment set); the route builds no graph of its own beyond a confounder star over the \
+        retained columns that only carries the set into the estimator, and makes no \
+        identification claim. Scope: All complete-case rows of the declared table; the \
+        estimator's own all-observed ATE. A dropped column is an exact linear combination of the \
+        intercept and the retained columns on the complete-case rows, so [1 | Z_kept] and [1 | Z] \
+        have the same column space V. Ordinary least squares depends on the design only through V \
+        (fitted values are the projection of y onto V, and the coefficient on the treatment is \
+        the same linear functional of those fitted values), and an unpenalized logistic maximum \
+        likelihood depends on the design only through the set {X b} = V, so its fitted \
+        probabilities coincide as well. Penalized and separation-ridge fits are parametrization \
+        dependent: only the linear adjustment (exact) and the cross-fitted AIPW with its \
+        unpenalized logistic propensity (conditional on a non-separating, converged propensity \
+        fit on the reduced design) are supported, every other estimator is refused, and a \
+        fold-level separation that a ridge would regularize is not detected, so the AIPW \
+        invariance is stated as conditional. The original rank-deficient design cannot be fit, so \
+        no original-design estimate exists to compare with; the estimate is the one the original \
+        set's projections define. Point only. The bootstrap is forced to zero and no standard \
+        error, interval, band or covariance is returned or requestable. No calibration is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ResponseGamDerivative,
+    states: "What is the Jacobian or directional derivative of a mean outcome with respect to \
+        continuous treatments, with a pointwise band? Estimand: Average derivative of the mean \
+        outcome in the declared treatment directions, on the identity scale for the band. Graph: \
+        A supplied or accepted Dag whose adjustment set is the declared adjusters; the \
+        multivariate treatment is continuous. Scope: The finite rows are an iid draw; the \
+        derivative is averaged over the empirical covariate distribution. The outcome is fitted \
+        by an additive penalized cubic-spline model whose treatment smooths are unpenalized; each \
+        treatment smooth is differentiated exactly by the degree-drop formula and the plug-in \
+        derivative is the covariate average of the fitted derivative. The Frequentist pointwise \
+        band is the coefficient-sandwich normal band around the plug-in value on the identity \
+        scale. Smoothing bias and model misspecification are excluded. The band is annotated with \
+        calibration status. The frozen derivative_measurement frequentist Jacobian and \
+        directional tests measure the same band for the ResponseJacobian and \
+        DirectionalDerivative Dag matrix cells that run it. Calibration annotates and never \
+        withholds the band.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::TierDiagnosticsReading,
+    states: "For an executed tiered average-effect result, which overlap and E-value diagnostics \
+        does its own design carry, and which are unavailable and why? Estimand: None new: a \
+        statement of which diagnostics the executed design carries. Graph: The tiered backgrounds \
+        the supported cells accept (CoDetermined closure and the Unknown two-scenario envelope); \
+        the cell adds no graph and no identification claim. Scope: The executed result's own \
+        population: the all-observed (or declared) population of the tiered average-effect cell. \
+        No new identification or estimation theorem (docs/guides/tier-diagnostics.md). The \
+        diagnostics are read off the executed result: the CoDetermined tier-closure adjustment \
+        set and the estimator's own overlap report, the tier cell's point E-value RR + \
+        sqrt(RR(RR-1)) with RR = exp(0.91 |effect| / sd(Y)) (VanderWeele and Ding's \
+        approximation; paper-inherited, not read here), or the Unknown cell's two declared \
+        orientation scenarios. Nothing is refit and no graph is built: the tier background \
+        asserts no within-tier edge, so no DAG with an assumed within-tier edge is constructed. \
+        An E-value reported by the E-value refuter is the smaller of a point and a converted \
+        interval-limit value and is therefore not a point E-value. Point only. The point E-value \
+        is a sensitivity summary of the no-latent-path premise, not a test of it and not a \
+        tier-identification certificate. No E-value interval is reported: the converted \
+        effect-interval endpoint is an approximation whose own uncertainty is excluded, so the \
+        interval is a typed unavailable field on every result (diagnostic_not_available). No \
+        calibration is run.",
+}
+
 #[cfg(test)]
 #[path = "static_effect_tests.rs"]
 mod tests;

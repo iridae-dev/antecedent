@@ -13,6 +13,134 @@ schema = 1
 # resolves to none. scripts/generate_method_provenance.py reads this table and requires a
 # disposition for every compiled unit.
 [[method_provenance]]
+unit = "composition.sampling_assumption_union.panel_block"
+records = ["composition.sampling_assumption_union"]
+
+[[method_provenance]]
+unit = "composition.sampling_assumption_union.stratified_cluster"
+records = ["composition.sampling_assumption_union"]
+
+[[method_provenance]]
+unit = "composition.sampling_assumption_union.stratified_moving_block"
+records = ["composition.sampling_assumption_union"]
+
+[[method_provenance]]
+unit = "decision_evidence.cluster"
+records = ["estimate.joint_design"]
+
+[[method_provenance]]
+unit = "decision_evidence.excursion"
+records = ["estimate.joint_design"]
+
+[[method_provenance]]
+unit = "decision_evidence.matched_pairs"
+records = ["estimate.joint_design"]
+
+[[method_provenance]]
+unit = "decision_evidence.static_regime_bootstrap"
+records = ["estimate.joint_design"]
+
+[[method_provenance]]
+unit = "decision_evidence.switchback"
+records = ["estimate.joint_design"]
+
+[[method_provenance]]
+unit = "discovery.learned_rpcmci_replay"
+records = ["discovery.rpcmci"]
+
+[[method_provenance]]
+unit = "estimate.observational_policy_value.subsampling"
+records = ["estimate.observational_policy_value"]
+
+[[method_provenance]]
+unit = "estimate.response_gam_derivative"
+records = ["estimate.response.gam_derivative"]
+
+[[method_provenance]]
+unit = "gcm.model.mechanism_selection"
+records = ["model.registry"]
+
+[[method_provenance]]
+unit = "joint_law.composed_interval_check"
+records = ["joint_law.composed_spread_and_exceedance"]
+
+[[method_provenance]]
+unit = "transport.discovered_trial_compatible_estimate"
+records = ["transport.cpdag_class_envelope"]
+
+[[method_provenance]]
+unit = "transport.discovered_trial_confidence_set"
+records = ["transport.cpdag_class_envelope"]
+
+[[method_provenance]]
+unit = "transport.exact_law"
+records = ["transport.classical_identification"]
+
+[[method_provenance]]
+unit = "transport.learned_continuous_trial.analytic_interval"
+records = ["transport.learned_continuous_trial"]
+
+[[method_provenance]]
+unit = "transport.learned_continuous_trial.bootstrap_interval"
+records = ["transport.learned_continuous_trial"]
+
+[[method_provenance]]
+unit = "transport.learned_trial_aipw.bootstrap"
+records = ["transport.trial_aipw_caller_learners"]
+
+[[method_provenance]]
+unit = "transport.learned_trial_aipw.point"
+records = ["transport.trial_aipw_caller_learners"]
+
+[[method_provenance]]
+unit = "transport.mz_empirical"
+records = ["transport.multi_source_limited_experiment.bayesian"]
+
+[[method_provenance]]
+unit = "transport.mz_exact_point"
+records = ["transport.multi_source_limited_experiment.bayesian"]
+
+[[method_provenance]]
+unit = "transport.temporal_path_continuous"
+records = ["transport.temporal_path_specific"]
+
+[[method_provenance]]
+unit = "transport.temporal_path_sampled"
+records = ["transport.temporal_path_specific"]
+
+[[method_provenance]]
+unit = "transport.typed_mechanism_composition"
+records = ["transport.typed_mechanism_transport"]
+
+[[method_provenance]]
+unit = "transport.typed_mechanism_fit"
+records = ["transport.typed_mechanism_transport"]
+
+[[method_provenance]]
+unit = "transport.typed_mechanism_interval"
+records = ["transport.typed_mechanism_transport"]
+
+[[method_provenance]]
+unit = "transport.typed_mechanism_point"
+records = ["transport.typed_mechanism_transport"]
+
+[[method_provenance]]
+unit = "transport.typed_mechanism_refit"
+records = ["transport.typed_mechanism_transport"]
+
+[[method_provenance]]
+unit = "transport.typed_mechanism_uncertainty"
+records = ["transport.typed_mechanism_transport"]
+
+[[method_provenance]]
+unit = "transport.z_transport.independent_components"
+records = ["transport.single_source_z_transport"]
+
+[[method_provenance]]
+unit = "transport.z_transport.intervention_factorized_components"
+records = ["transport.single_source_z_transport"]
+
+[[method_provenance]]
 unit = "choice_inference.interval_candidates"
 records = ["choice_inference.contract"]
 

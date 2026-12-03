@@ -1437,3 +1437,2550 @@ const fn graph_family_of(class: GraphClass) -> GraphFamily {
         GraphClass::RandomizedTrial => GraphFamily::Graphless,
     }
 }
+
+// What each capability route this family lowers states. A capability unit's claim is composed
+// from the statements of the routes that run under it (ADR 0034).
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::AdaptiveResultInterval,
+    states: "Can an interval, credible interval, error rate or coverage statement be reported for \
+        an adaptive procedure's result? Estimand: The treatment arm's success probability \
+        (Thompson credible interval), the treatment-minus-control contrast (epsilon-greedy \
+        weighted contrast and confidence sequence) or the treatment arm's mean (confidence \
+        sequence), each at 95% for a measured procedure cell; every other request is refused. \
+        Graph: As the adaptive_inference records. Scope: As the adaptive_inference records. \
+        Adjacent interval route of every adaptive_inference record. An interval is read only \
+        through measured_interval, for three measured procedure cells and bound to a currently \
+        attesting whole-procedure coverage record: the Beta credible interval of the second arm \
+        under Thompson sampling with a uniform prior and a posterior-probability stopping rule \
+        (prior-predictive calibration, planned horizon 100 to 400), the Wald interval of the \
+        epsilon-greedy repeated-measures weighted contrast with one final analysis (300 to 1,200 \
+        subjects), and the time-uniform confidence sequence of an arm mean or the contrast, valid \
+        at every look. The fixed-sample interval is not supported by logic \
+        (adaptive_design_ignored), and a fixed-level Wald interval read at a data-dependent \
+        stopping look is not supported by measurement (a named boundary). For every other cell no \
+        guarantee is supported: none has measured whole-procedure coverage under the represented \
+        assignment, outcome structure, monitoring strategy and stopping rule, including delayed \
+        outcomes, stopping boundaries and exploration failure. A fixed-sample interval at the \
+        final n, a component estimator's coverage, or a time-uniform theorem for a component does \
+        not substitute, and a guarantee for two components does not support their pairing. The \
+        request is refused with a typed reason; point values ship with uncalibrated diagnostics. \
+        Publishes an interval; nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ChoiceResultInterval,
+    states: "Can a choice-share posterior interval be reported with a measured coverage claim? \
+        Estimand: First option's population choice share in the declared choice set. Graph: Not \
+        applicable: categorical choice is descriptive. Scope: Respondents are exchangeable draws \
+        from the declared population; repeated choices remain grouped by respondent. The pooled \
+        and hierarchical equal-tailed intervals of the first option's choice share are reported \
+        with the calibration status of the matching whole-method candidate coverage record \
+        (calibrated, outside_measured_scope, measured_below_nominal or not_measured); calibration \
+        annotates the interval and never withholds it. The registered studies evaluate \
+        prior-predictive coverage and do not imply causal or behavioral outcomes. Publishes an \
+        interval; nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::CounterfactualTransportEvaluation,
+    states: "What is a nested or conditional counterfactual probability in a target population, \
+        given labelled observational and interventional laws from the target and from source \
+        populations whose mechanisms may differ at declared variables? Estimand: P*(event | \
+        conditioning) for a conjunction of events over worlds with hard interventions and edge \
+        routes (nested counterfactuals, natural direct and indirect effects, effect of treatment \
+        on the treated), as an exact finite probability of the target population. Graph: Static \
+        finite-discrete acyclic semi-Markovian ADMG over at most 8 observed variables with at \
+        most 4 declared levels each; one selection diagram per source over the shared graph. \
+        Scope: One target population and up to 4 source populations; each source declares the \
+        variables whose mechanism may differ from the target and the variables it can experiment \
+        on. Regimes are labelled by population and intervention set; evidence of one population \
+        never stands in for another. Counterfactual transportability (Correa, Lee and Bareinboim, \
+        ICML 2022, PMLR 162): a counterfactual distribution of the target is expressed through \
+        counterfactual factors that are single-world interventional laws, each either invariant \
+        across populations (no selection node into its variables) or identified from target \
+        evidence. Implemented as a sound, bounded decision procedure of that shape, not the \
+        published algorithm: ID* counterfactual graph and district decomposition (Shpitser and \
+        Pearl 2007, 2008); closure of single-world c-factors under ancestral marginalization and \
+        c-component extraction (Tian and Pearl 2002, Lemma 1 and the product formula) with \
+        transfer of a source factor when no selection target lies in it (Bareinboim and Pearl \
+        2013); the IDC* reduction of a conditioning atom separated from the event; a binary \
+        consistency complement. Soundness holds in the finite-discrete induced-diagram class in \
+        which selection flags mechanisms and exogenous laws are shared; completeness is NOT \
+        claimed. A refusal to derive is not an obstruction. Non-transportability is claimed only \
+        through a two-model witness (response-function mixtures over a bidirected clique, \
+        identical laws on every declared regime, different query value) re-verified by exact \
+        rational enumeration; the witness search is a bounded heuristic, so a non-transportable \
+        query it does not find is not_certified. Exact finite-law arithmetic. No sample interval, \
+        posterior or calibration is supported; sampled counterfactual transport is a separate \
+        route that evaluates this derivation on estimated tables. Consumption by other cells: a \
+        transported counterfactual probability is a point-only result. The inverse-outcome query \
+        and the decision contract do not accept it as a forward source today: REFUSED by absence \
+        (no API takes a CounterfactualTransportResult), with ADAPTER consumption scheduled for \
+        the inverse-query and decision-consumption work, whose first step is a typed adapter that \
+        carries the point-only label and refuses a request that needs a law or an interval.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::AdaptiveRegimeEvidence,
+    states: "Adaptive-regime arm means and joint covariance for the declared experiment or \
+        policy. Estimand: Adaptive-regime arm means and joint covariance. Graph: The checked \
+        native design retained by the decision evidence. Scope: The population, regimes and \
+        horizon from the native design. Adaptive-regime arm means and joint covariance under the \
+        checked Rust design and identification premises.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ClusterEvidence,
+    states: "Cluster-randomized arm means and covariance for the declared experiment or policy. \
+        Estimand: Cluster-randomized arm means and covariance. Graph: The checked native design \
+        retained by the decision evidence. Scope: The population, regimes and horizon from the \
+        native design. Cluster-randomized arm means and covariance under the checked Rust design \
+        and identification premises.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::JointExcursionEvidence,
+    states: "Joint lagged excursion means and covariance for the declared experiment or policy. \
+        Estimand: Joint lagged excursion means and covariance. Graph: The checked native design \
+        retained by the decision evidence. Scope: The population, regimes and horizon from the \
+        native design. Joint lagged excursion means and covariance under the checked Rust design \
+        and identification premises.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ExcursionPanelBridge,
+    states: "Model-conditional scalar panel update using one retained excursion component. \
+        Estimand: Model-conditional scalar panel update using one retained excursion component. \
+        Graph: A retained panel posterior and a checked experiment-to-panel translation. Scope: \
+        The exact panel quantities and retained experiment population declared in the bridge. \
+        Model-conditional scalar panel update using one retained excursion component under an \
+        explicit likelihood assumption with verified source and ledger bindings.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::JointExcursionPanelBridge,
+    states: "Model-conditional joint panel update using the retained experiment covariance. \
+        Estimand: Model-conditional joint panel update using the retained experiment covariance. \
+        Graph: A retained panel posterior and a checked experiment-to-panel translation. Scope: \
+        The exact panel quantities and retained experiment population declared in the bridge. \
+        Model-conditional joint panel update using the retained experiment covariance under an \
+        explicit likelihood assumption with verified source and ledger bindings.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::MatchedPairEvidence,
+    states: "Matched-pair arm means and joint covariance for the declared experiment or policy. \
+        Estimand: Matched-pair arm means and joint covariance. Graph: The checked native design \
+        retained by the decision evidence. Scope: The population, regimes and horizon from the \
+        native design. Matched-pair arm means and joint covariance under the checked Rust design \
+        and identification premises.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::JointStaticRegimeEvidence,
+    states: "Whole-history static-regime arm means for the declared experiment or policy. \
+        Estimand: Whole-history static-regime arm means. Graph: The checked native design \
+        retained by the decision evidence. Scope: The population, regimes and horizon from the \
+        native design. Whole-history static-regime arm means under the checked Rust design and \
+        identification premises.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::JointStaticRegimeBootstrapEvidence,
+    states: "Whole-subject bootstrap joint decision evidence for the declared experiment or \
+        policy. Estimand: Whole-subject bootstrap joint decision evidence. Graph: The checked \
+        native design retained by the decision evidence. Scope: The population, regimes and \
+        horizon from the native design. Whole-subject bootstrap joint decision evidence under the \
+        checked Rust design and identification premises.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SwitchbackEvidence,
+    states: "Switchback arm means and sequence-cluster covariance for the declared experiment or \
+        policy. Estimand: Switchback arm means and sequence-cluster covariance. Graph: The \
+        checked native design retained by the decision evidence. Scope: The population, regimes \
+        and horizon from the native design. Switchback arm means and sequence-cluster covariance \
+        under the checked Rust design and identification premises.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DecisionReliabilityAssessment,
+    states: "How reliable is the numerical value of a decision computed from draws of a supplied \
+        law: what are the Monte Carlo standard error and effective sample size of a utility, a \
+        utility difference, a threshold probability or a risk measure, and what is the spread of \
+        the utility under the source law, reported separately? Estimand: standard error and \
+        effective sample size of E[U], P(U > t), the p-quantile and CVaR_alpha of a candidate, \
+        and of their difference to the decided candidate; spread of U under the supplied law. \
+        Graph: No graph. A finite candidate set of per-draw utilities supplied by a producer that \
+        declares the draws source, coupling and serial dependence. Scope: Whatever population and \
+        horizon the producer computed the utilities for; this record reasons about the draws and \
+        their stream identities, never about the population. Standard Monte Carlo output analysis \
+        over a supplied finite carrier. Means and indicator means use the sample variance \
+        (serially independent draws), non-overlapping batch means (dependent streams) or the \
+        self-normalized delta method with Kish's effective sample size (importance weights). A \
+        quantile uses the exact bootstrap variance of the order statistic x_(ceil(n p)) from \
+        incomplete-beta weights (Maritz-Jarrett). Conditional value at risk uses the variance of \
+        its influence function min(u, q)/alpha at the sample quantile. A difference under common \
+        random numbers uses the variance of the paired influence series; independent streams add \
+        variances. Source spread is the standard deviation of the utility under the supplied law \
+        and is not a precision. The three components are never summed. Standard errors are \
+        labelled uncalibrated numerical diagnostics under the supplied law. No interval, \
+        posterior or coverage statement is made, and a Monte Carlo standard error does not cover \
+        the selected decision.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DecisionReliabilitySelectionAwareEvaluation,
+    states: "When the reported decision was chosen among many noisy candidates, how far does its \
+        in-sample value overstate its value, and what does an independent re-evaluation of the \
+        selected decision give? Estimand: upper bound on the expected overstatement of the \
+        in-sample maximum; held-out value of the selected candidate and the realized optimism. \
+        Graph: No graph. A finite candidate set of per-draw utilities supplied by a producer that \
+        declares the draws source, coupling and serial dependence. Scope: Whatever population and \
+        horizon the producer computed the utilities for; this record reasons about the draws and \
+        their stream identities, never about the population. For Gaussian Monte Carlo errors e_j \
+        with standard errors s_j, the selected candidate's error satisfies e_selected <= max_j \
+        e_j, so the expected upward bias is at most E[max_j e_j], evaluated by exact quadrature \
+        for independent errors (or nonnegatively correlated ones, by the Sudakov-Fernique \
+        comparison) and bounded for any dependence by s_max sqrt(2 ln N). A re-evaluation of the \
+        selected candidate on draws independent of every selection draw is unbiased for its \
+        value; a split selects on one segment and validates on a disjoint one separated by a gap. \
+        The unadjusted value is labelled in_sample; streams that selected and validated are \
+        recorded by semantic coordinates. The bound is an expectation over repetitions of the \
+        selection under Gaussian-error assumptions, not an interval for the realized decision; \
+        the held-out value is a point estimate with its numerical standard error. No \
+        selection-corrected interval is published.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::CallerRepairRanking,
+    states: "Which bounded subsets did the supplied repair checker classify as sufficient and in \
+        what order? Estimand: Conditional classifications and ranking for evaluated candidate \
+        subsets, together with the search receipt. Graph: The facade accepts a caller-supplied \
+        repair family. Scope: Population, regime and evidence obligations are interpreted by the \
+        caller's family checker. The bounded search evaluates subsets with the caller's family \
+        and ranks its accepted subsets by the declared objective. Sufficiency is conditional on \
+        the caller's checker.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ProposalArrival,
+    states: "Can an actual independent finite study arrival, tied to the planned sample size and \
+        original physical/proof coordinates, execute the original checked transport/z-transport \
+        evaluator and independently replay from original artifacts and complete raw count \
+        providers? Estimand: target interventional finite empirical atom law and scalar mean on \
+        actual arrived counts. Graph: Original failed classical catalog transport or checked \
+        missing-evidence z-transport selection ADMG; no new graph identifier or arbitrary \
+        analysis callback. Scope: Original source/target, intervention worlds and full measured \
+        joint domain preserved, real source snapshot bound and actual count total reconciled to \
+        original planned independent study size. Actual-arrival coordinate: one independent \
+        unweighted joint delivered study, with counts for disjoint intervention worlds summing to \
+        the original planned sample size. Original repair and ranking consumers reconstruct the \
+        proposal; descriptor-only on_arrival remains a structural check. Actual Available catalog \
+        bindings and complete empirically reconciled count tables then bind the original checked \
+        SID or frozen z-transport proof and compile/evaluate its original expression through \
+        ExactEvaluationPlan. Full atom probabilities and scalar mean are empirical_point_only, \
+        calibration not_measured, with no interval. The artifact retains every original \
+        artifact/provider/count/world/snapshot plus proof/program/full law and measured executing \
+        work; a fresh consumer reruns all original consumers and numerical engines against \
+        separately retained proposal identity. Independent SCM Y=I(U<.2+.6X), selection \
+        onlyrootX, gives arm means .2/.8 and contrast .6; the z coordinate has additional X↔Y so \
+        its frozen proof actually requires the delivered source experiment. Clustered, selected, \
+        weighted, conditioned, marginal, unsupported family or multiple-study arrival shapes \
+        remain explicit refusals. These metadata declarations do not authenticate physical data \
+        collection or grant new provider/native-execution authority. \
+        Empirical_point_only/not_measured; no exact-population, posterior, interval, coverage, \
+        rank or provider/native-execution authentication support is created.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RepairSearchReceipt,
+    states: "Can a stored repair search receipt be replayed by a fresh consumer under its own \
+        bounds? Estimand: repair search receipt replay. Graph: A back-door or classical transport \
+        contract over a graph on dense static variables 0..n; other graphs are not exportable. \
+        Scope: Populations, regimes and candidate identities are stored and replayed unchanged. A \
+        repair_search_receipt_v1 artifact stores the contract family, the candidates with their \
+        semantic ids, the obligations, per-subset hypothetical evidence deltas, the checker \
+        derivation, the classification and the SearchReceipt. A consumer trusts nothing stored: \
+        it rebuilds the family, re-runs the family's own checker on each stored delta and accepts \
+        only an identical classification, derivation, obligation set and receipt. A truncated \
+        search is stored as unevaluated and a beyond-depth region as not examined, never as \
+        impossible. This record alone grants no causal or interval support. Publishes no \
+        inferential quantity; nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SampleSplitEffectCluster,
+    states: "Estimand: Split analysis effect point and grouped-score cluster covariance. Graph: \
+        The graph and outcome domain declared by the validated request. Scope: Conditional on the \
+        population and interpretation declared by the input. Estimate the declared linear \
+        contrast using only the bound analysis partition, and calculate grouped-score cluster \
+        covariance on its retained observations.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SampleSplitEffectHc1,
+    states: "Estimand: Split analysis effect point and historical HC1 degrees-of-freedom \
+        covariance. Graph: The graph and outcome domain declared by the validated request. Scope: \
+        Conditional on the population and interpretation declared by the input. Estimate the \
+        declared linear contrast using only the bound analysis partition, and calculate \
+        historical HC1 degrees-of-freedom covariance on its retained observations.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SampleSplitEffectHc3,
+    states: "Estimand: Split analysis effect point and HC3 leverage-corrected covariance. Graph: \
+        The graph and outcome domain declared by the validated request. Scope: Conditional on the \
+        population and interpretation declared by the input. Estimate the declared linear \
+        contrast using only the bound analysis partition, and calculate HC3 leverage-corrected \
+        covariance on its retained observations.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::BatchJointFamilyInference,
+    states: "Which joint summaries does a batch of fitted claims support? Estimand: The jointly \
+        evaluated level or contrast family. Graph: The structures of the contributing compiled \
+        claims. Scope: The declared batch family and its common row universe. Embed centered \
+        influences on the common rows, compute the cross-claim covariance, and construct \
+        simultaneous intervals and multiplicity adjustments for the declared family. Joint level \
+        and contrast covariance, simultaneous intervals, adjusted p-values and posterior families \
+        require independent evidence for their exact constructions.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::BatchRetargetCovariance,
+    states: "For a family of retargeted claims over one data snapshot (the same plan reweighted \
+        to several declared populations, or several plans), what are the points, their joint \
+        covariance, and named contrasts such as route A minus route B, and what may be said about \
+        the family as a whole? Estimand: theta_k = E_Q[mu_a(X)] contrasts of retargeted claims \
+        and their linear combinations, with the joint plug-in covariance of the claims. Graph: \
+        The back-door adjustment DAG of each plan's cross-fitted AIPW or cell-AIPW score table; \
+        the cell adds no graph class and takes each plan's identification as prepared. Scope: The \
+        caller-declared target populations of the claims, each a fixed row weighting of one \
+        common complete-case row snapshot; claims on different complete-case rows are refused as \
+        a mixed snapshot. AllObserved iid or declared cluster-DML score tables only. Claim k \
+        reweights a cross-fitted score table phi_k under fixed declared row weights w_k: theta_k \
+        = sum_r w_kr phi_kr / sum_r w_kr. With a_kr = w_kr / sum_s w_ks, the weighted influence \
+        value is xi_kr = sqrt(n/(n-1)) a_kr (phi_kr - theta_k) and the family covariance is the \
+        Gram matrix Sigma_kl = sum_r xi_kr xi_lr. Its diagonal is exactly the plug-in variance of \
+        a single-claim retarget; the cross-claim terms exist only because every claim's scores \
+        are indexed by the same rows, so the claims must share one row snapshot. The iid Sigma is \
+        symmetric and positive semidefinite (a Gram matrix); the cluster-summed and two-way \
+        covariance is computed by its own sandwich rule and must pass the correlation check \
+        before a band. A contrast sum_k c_k theta_k has value c'theta and plug-in variance \
+        c'Sigma c. Validity as a sampling covariance needs iid rows or the declared independent \
+        cluster units, fixed weights that are functions of certified covariates, positivity and \
+        nuisance convergence (the single-claim retarget contract); selection and \
+        weight-estimation uncertainty are excluded. A family-level simultaneous (max-t) band \
+        point_j +- c se_j, with c = q_level(max_j |Z_j|) for Z ~ N(0, R) and R the correlation of \
+        Sigma, is implemented as a public evaluator (antecedent::max_t_critical_value, a \
+        Monte-Carlo quantile on the library's one max-t sampler, deterministic in the seed, draws \
+        at least level / (1 - level) and within the context memory budget, cancellation polled \
+        every 1024 draws). Its critical value is checked against oracles that need no simulation \
+        to state: one claim is the two-sided normal quantile, k independent claims solve (2 \
+        Phi(c) - 1)^k = level, perfectly correlated claims reduce to one claim, c is monotone in \
+        k and level. For cluster-DML claims the Gaussian vector has one shared Student-t scale \
+        with the declared cluster reference degrees of freedom, giving the two-sided Student-t \
+        critical for one claim. The max-t coverage record has been measured; the complete-family \
+        95% interval route is supported at its measured iid coordinate . Points and a plug-in \
+        score covariance alone are not an interval. For a complete family \
+        BatchRetargetReport::simultaneous_interval (Python BatchRetarget.simultaneous_interval) \
+        returns the asymptotic max-t band point +- c * se on that covariance (Monte-Carlo \
+        critical value, deterministic in seed and draws); a partial or point-only family refuses \
+        not_supported. It is a test, not a coverage record. The public band is supported for \
+        complete families at the measured coordinate; other coordinates remain \
+        scope_not_assessed. A penalized-propensity table retains the plug-in score covariance and \
+        can join a complete family. A partial family (any failed or point-only member) lists \
+        every member and is never a complete-family claim.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::BatchRetargetCovarianceBayesian,
+    states: "Can the posterior mean of the cross-fitted score a batch retarget reads be consumed \
+        as a point? Estimand: posterior mean of the cross-fitted score contrast the batch reads. \
+        Graph: The back-door adjustment DAG of the score table the batch reads. Scope: One common \
+        complete-case row snapshot. Independent normal prior on the mean of the cross-fitted \
+        score contrast the retarget reads, with the plug-in score variance. A wide scale stays at \
+        that score mean. The frequentist covariance interval is not reused. No coverage is \
+        claimed. Publishes a point only; nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::CategoricalTreatmentDeclared,
+    states: "Can level-versus-reference and pairwise contrasts of a categorical (ordered or \
+        unordered) treatment, with an omnibus test and a declared monotonicity test, be consumed \
+        under a checked semantic contract? Estimand: level-versus-reference and pairwise \
+        contrasts of a categorical treatment, an omnibus Wald test and an ordered monotonicity \
+        test. Graph: No graph is identified or checked: the caller owns that the declared \
+        adjustment set is valid for the categorical treatment. Scope: One row snapshot, one \
+        declared level set (ordered or unordered, with a declared reference) and one shared \
+        adjustment block. The level scale (ordered versus unordered) and the reference are part \
+        of the estimand and of the identity. Dummy-coded regression of the outcome on a declared \
+        categorical treatment (optionally with a shared adjustment block) built on the joint \
+        vector-treatment fit. With reference level a the level coefficients are group-mean \
+        differences and their covariance is the dummy block of sigma^2 (X'X)^-1; contrasts take \
+        variances w'Vw from the full covariance and Holm adjustment is applied across the \
+        declared family. Hand-derived anchor: a = [1,3], b = [4,6,5], c = [9,7,11,9] give b_b = \
+        3, b_c = 7, sigma^2 = 2 and V = [[5/3, 1],[1, 3/2]]. For ordered levels the declared \
+        monotonicity test has null that the effect is non-decreasing (or non-increasing) in the \
+        declared order, rejected conservatively only when every adjacent step is in the opposite \
+        direction beyond its one-sided test (a union-intersection / intersection-union \
+        construction); a constant effect is never rejected (p = 1). A declared level with no rows \
+        or fewer than the declared minimum rows refuses by name; nothing is dropped or merged. \
+        Unordered levels give identical contrasts under level permutation. This record grants no \
+        causal or interval support. Claim policy: the supported claim is the POINT level \
+        coefficients and contrast estimates. Every standard error, Wald, raw and Holm p-value and \
+        the monotonicity statistic and p-value is a reported diagnostic labelled calibration \
+        'not_measured'; Type I error and power are not collected. The monotonicity p-value is a \
+        conservative bound, stated as such.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::CategoricalTreatmentBayesian,
+    states: "Can the posterior mean of the dummy-coded categorical coefficients be consumed \
+        without an interval? Estimand: posterior mean of the non-reference level coefficients. \
+        Graph: No graph is identified. Scope: One declared categorical treatment and one shared \
+        adjustment block. Independent normal priors on the dummy-coded level coefficients, \
+        plug-in residual variance. The wide-prior mean stays at the group-mean differences (3, \
+        7). A mapped prior, an external power prior, and a not_measured band refuse. Publishes a \
+        point only; nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ClusteredDmlAipw,
+    states: "When rows come in independent clusters (sites, households, patients), what \
+        cross-fitted AIPW point estimate follows from whole-cluster folds, and with what \
+        cluster-sandwich standard error of the scores, without calling an IID cross-fit with a \
+        cluster standard error 'clustered DML'? Estimand: theta = E[mu1(X) - mu0(X)], the average \
+        treatment effect over the observed population, estimated by the cross-fitted AIPW score \
+        mean under whole-cluster folds. Graph: Back-door adjustment DAG: the adjustment set of \
+        one identified AllObserved mean ATE with binary treatment; the route takes the \
+        identification the AIPW route already holds and adds no graph class. Scope: All observed \
+        complete-case rows; the untrimmed AllObserved population only, with the caller declaring \
+        the cluster label of every row. Trimmed fits, ATT/ATC, predicate and custom-weight \
+        populations, and non-mean functionals are refused. A dyadic declaration additionally \
+        needs a second endpoint label per row in a namespace disjoint from the first; an entity \
+        in both endpoint roles and one giant connected component are not described. Folds own \
+        whole clusters, so for fold k the held-out clusters are independent of nuisances eta_k \
+        fit on the other clusters when clusters are independent. theta_hat - theta0 = n^-1 sum_g \
+        S_g + R with S_g = sum_{i in g}(psi_i(eta0) - theta0) independent and mean zero across \
+        clusters, so Var(n^-1 sum_g S_g) = n^-2 sum_g v_g, estimated by (G/(G-1)) n^-2 sum_g \
+        S_hat_g^2 with S_hat_g the cluster sum of psi_i - theta_hat; the G/(G-1) factor is a \
+        stated convention (exactly unbiased only for exchangeable equal-size clusters). Two-way \
+        (dyadic) declaration: rows carry two endpoint labels in separate namespaces, folds own \
+        whole connected components of the endpoint graph (so no endpoint is shared across folds), \
+        and with cluster sums S_a (first endpoint), S_b (second endpoint) and S_ab (endpoint \
+        pair) of the centered scores the Cameron-Gelbach-Miller construction gives V = c_a sum \
+        S_a^2 + c_b sum S_b^2 - c_ab sum S_ab^2 over n^2 with c_G = G/(G-1) per term (the pair \
+        sum removes the double count of rows sharing both endpoints); a materially negative V is \
+        an error, never truncated to zero, and min(G_a,G_b)-1 is the reference degrees-of-freedom \
+        convention (the published candidate interval uses this reference; coverage is not yet \
+        measured). The remainder R is negligible only under a rate condition on nuisances fit on \
+        dependent clusters (effective sample size nearer G than n) and a no-dominant-cluster \
+        condition, neither certified by the data, and the one-way interval is supported at its \
+        measured coordinate; the dyadic interval has no matching record. The point and standard \
+        error are available; the one-way 95% t interval is supported at its measured cluster \
+        coordinate (300–800 rows), and other coordinates make no coverage claim. The \
+        cluster-sandwich standard error of the scores is published as se_analytic (se_kind \
+        cluster, or multiway for a dyadic unit) and as the named ClusterDmlReceipt value; the iid \
+        row-level covariance and influence values stay withheld; a retarget reports the \
+        cluster-summed covariance and its declared Student-t reference. A requested bootstrap or \
+        other SE kind is refused with cluster_interval_not_supported. The standard error is a \
+        variance of the stored scores under the declared independence unit. The Wald interval \
+        estimate +- t_(G-1) se (t_(min(G_a,G_b)-1) two-way; EffectEstimate.se_reference_df, \
+        PublishedScalarUncertainty::interval) is published, and a retarget (single or batch) \
+        carries the cluster-summed covariance and the same reference. The one-way interval route \
+        is supported at the measured coordinate; the dyadic interval has no matching coverage \
+        record. A row bootstrap would split clusters, so that alternative method is not \
+        supported. The two-way receipt carries n_clusters, n_clusters_second, n_components and \
+        reference_df = min(G_a,G_b)-1. The measured coverage construction is one-way cluster; the \
+        dyadic interval has a different multiway coordinate and cannot inherit that coverage \
+        record.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ClusteredDmlAipwBayesian,
+    states: "Can the posterior mean of a clustered DML score contrast be consumed as a point? \
+        Estimand: posterior mean of the clustered cross-fitted score contrast. Graph: The \
+        back-door adjustment DAG of the frequentist clustered DML route. Scope: The observed \
+        complete-case rows under whole-cluster folds. Independent normal prior on the mean of the \
+        cross-fitted score contrast from the cluster-DML table, with the plug-in score variance. \
+        A wide scale stays at the score mean. The frequentist interval is not reused. No coverage \
+        is claimed. Publishes a point only; nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::CompactExportEvaluation,
+    states: "Can a fitted linear-in-coefficients effect model be exported as a compact, \
+        identity-bound runtime object that evaluates a point prediction only inside its declared \
+        support and outside its refusal mask? Estimand: point prediction b'phi(x) of a declared \
+        linear-in-coefficients basis with its model-based standard error. Graph: No graph is \
+        identified: the export carries whatever coefficients and covariance it is given and only \
+        checks their shape, finiteness and positive semidefiniteness. Scope: The response and \
+        every input are quantities with units, population, regime and horizon; support and mask \
+        are declared per input and are part of the identity. A query outside them is never \
+        extrapolated. A compact export stores a finite basis phi (intercept, linear, polynomial \
+        and one-hot terms of named quantities), a coefficient vector b, a covariance V, the \
+        declared support of every input and a refusal mask. Evaluation returns the point \
+        prediction f(x) = b'phi(x) and the model-based standard error sqrt(phi'V phi), refuses a \
+        query outside the support or inside a mask region, and nothing else. Hand-derived anchor: \
+        y = 1 + 2x - 0.5 x^2 on [0,10] with V = [[0.04,0,-0.002],[0,0.01,0],[-0.002,0,0.0004]] \
+        gives f(2) = 3 with se = 0.08 sqrt(11), f(0) = 1 with se 0.2 and f(10) = -29 with se \
+        sqrt(4.64). A consumer verifies one BLAKE3 identity over every semantic field even when \
+        the container is resealed. This record grants no causal or interval support. Claim \
+        policy: the supported claim is the POINT prediction. The model-based standard error \
+        sqrt(phi'V phi) is a reported diagnostic labelled calibration 'not_measured'; it is not \
+        an interval, not a coverage claim, and carries no extrapolation or misspecification \
+        uncertainty.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DescriptiveComparison,
+    states: "How far is the unadjusted treated-versus-control contrast from an adjusted estimate \
+        of the same estimand coding, and what are a mean-outcome pair's risk difference, log risk \
+        ratio and log odds ratio with their first-order covariance when the source carries the \
+        pair's joint covariance? Estimand: Descriptive: raw minus adjusted difference of means; \
+        and the declared transforms (mean_difference, risk_difference, log_risk_ratio, \
+        log_odds_ratio) of a mean-outcome pair. Not a causal decomposition. Graph: None: the cell \
+        takes no causal graph and adds no identification claim. It reports on estimates the \
+        caller already holds. Scope: The raw contrast averages over all complete observed rows; \
+        the adjusted estimate must target the all-observed population with a 1-versus-0 \
+        difference-of-means coding, else the comparison is refused. A transform is of the mean \
+        pair as supplied. Descriptive arithmetic plus the delta method, derived in-repo \
+        (docs/guides/descriptive-comparison.md). The raw contrast is mean(Y | T=1) - mean(Y | \
+        T=0) with Welch variance s1^2/n1 + s0^2/n0 for disjoint arms of one sample. The gap raw - \
+        adjusted is a difference of two numbers computed on the same rows: it mixes confounding, \
+        the adjustment model's form, estimator differences and sampling noise, and has no causal \
+        reading. For theta = g(mu) with mu the pair of arm means, Sigma its covariance and J the \
+        k x 2 Jacobian of a family g_1..g_k, the first-order covariance is J Sigma J'; the \
+        gradients are (1, -1) for the mean and risk difference, (1/mu1, -1/mu0) for ln(mu1/mu0) \
+        and (1/(mu1(1-mu1)), -1/(mu0(1-mu0))) for the log odds ratio. The adjusted estimate is \
+        not an additive function of the adjustment columns, so a leave-one-out difference depends \
+        on order and form and is refused. The delta-method covariance is exact algebra of a \
+        first-order approximation and is published only when the source carries Sigma. A level \
+        adds the equal-tailed delta-method Wald interval of each transformed scale; it rests on \
+        asymptotic normality and a linearization away from the boundary of the scale, is reported \
+        with its calibration annotation and is not withheld, and is checked against the \
+        hand-derived gradient in the construction fixture. The raw-minus-adjusted gap carries no \
+        interval: the covariance of the raw and the adjusted estimate is not carried and not \
+        assumed zero.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DmlScoreCovariance,
+    states: "For a DML, DR-Learner or CausalForest average effect, what are the row-identified \
+        cross-fitted scores behind the reported ATE, and what point and plug-in score covariance \
+        do declared retargeted populations of that estimate have? Estimand: theta_k = weighted \
+        mean of mu1 - mu0 under declared row weights, with the joint plug-in covariance of the \
+        retargeted claims; uniform weights return the estimator's own ATE. Graph: Back-door \
+        adjustment DAG of the identified AllObserved mean ATE with binary treatment; the route \
+        takes the identification the estimator already holds. Scope: All observed complete-case \
+        rows of the untrimmed AllObserved mean ATE; claims retarget that table to caller-declared \
+        fixed row weightings over one row snapshot. With out-of-fold mu_a(x) and e(x) the per-arm \
+        scores phi1_i = mu1_i + T_i (Y_i - mu1_i)/e_i and phi0_i = mu0_i + (1 - T_i)(Y_i - \
+        mu0_i)/(1 - e_i) are the formulas of the supported AIPW table, so phi1 - phi0 is the DML \
+        AIPW score mu1 - mu0 + T(Y - mu1)/e - (1 - T)(Y - mu0)/(1 - e) row by row and the mean of \
+        the contrast is the fitted untrimmed ATE. A retargeted claim is the weighted mean of the \
+        contrast under fixed declared weights; its plug-in covariance is the Gram matrix of \
+        weighted influence values. The covariance is a sampling covariance only under iid rows, \
+        positivity, cross-fitting with each row scored by nuisances fit on other folds, an \
+        outcome-propensity error product o_p(n^-1/2) and fixed weights; flexible learners are not \
+        shown to meet the rate, so the claim is point only. The partially linear (Robinson) score \
+        has no per-arm score and trimming redefines the population, so those fits keep no table. \
+        No score is derived from a CATE prediction. Point only: values and a plug-in score \
+        covariance (a standard error is not an interval). No interval is published. A DML fit \
+        with the partially linear score or with trimming keeps no table and refuses retarget with \
+        score_table_unavailable; DR-Learner CATE profiles and CausalForest CATE intervals are \
+        separate cells and are not extended.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DoseGridBiasAware,
+    states: "Under a declared bound on the absolute third derivative of a randomized-dose \
+        response, what are the level, derivative or contrast of the response at named doses, with \
+        pointwise intervals and a simultaneous band over the grid that both account for the \
+        worst-case smoothing bias? Estimand: The dose response m(d), its derivative m'(d) at each \
+        grid dose, or m(to) - m(from), with the worst-case smoothing bias of each coordinate \
+        under the declared bound. Graph: A randomized dose, attested by the caller; an \
+        observational dose is refused (dose_grid.graph_not_certified). No graph is re-derived. \
+        Scope: One population and one snapshot of (dose, outcome) rows, independent or with \
+        declared sampling weights, one-way clusters or a serial lag. For a randomized continuous \
+        dose (E[Y(d)] = E[Y | D = d]), the Gaussian-kernel local quadratic at a fixed declared \
+        bandwidth is a linear smoother with weights l_i; its error at d is the sum of l_i times \
+        the third-order Taylor remainder at the rows, bounded in absolute value by M/6 times the \
+        sum of |l_i| |D_i - d|^3 when |m^(3)| <= M (for a contrast, the sum of the two doses' \
+        bounds). Each pointwise interval is the bias-aware interval of Armstrong and Kolesar at \
+        that worst-case bias (folded-normal critical value at bias/se), and the band adds the \
+        bias to a Gaussian multiplier sup-t half-width. On a noise-free cubic (M = 6) every \
+        coordinate's error is within the bound, so every interval and the band contain the truth; \
+        a quadratic (M = 0) is reproduced exactly. Bias-aware pointwise intervals and a Gaussian \
+        multiplier sup-t band, both widened by the worst-case smoothing bias; nominal level 0.95. \
+        It never withholds them.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DoseGridFunctionalEstimate,
+    states: "What are the level, derivative or contrast of a randomized-dose response curve at \
+        named doses, and where is the data too thin to say? Estimand: The smoother's \
+        dose-response level m_h(d), derivative m_h'(d) or contrast m_h(to) - m_h(from), at named \
+        doses, with a per-dose support label (Supported, WeakOverlap, OutsideEmpiricalSupport). \
+        Graph: A randomized dose, attested by the caller: the dose is independent of the \
+        potential-outcome process, so no adjustment is needed. An observational dose is refused \
+        (dose_grid.graph_not_certified); this row does not adjust and re-derives no graph. Scope: \
+        One population and one row snapshot of independent (dose, outcome) rows; clustered, \
+        serial or linked rows are outside the row. Support is judged per requested dose. For a \
+        randomized continuous dose D (the empty adjustment set is valid, so E[Y(d)] = E[Y | D = \
+        d]), the Gaussian-kernel local quadratic smoother at a caller-declared fixed bandwidth h \
+        reproduces a quadratic response exactly on noise-free rows, so its level, first \
+        derivative and contrast equal the closed form (m(d) = 1 + d/2 + d^2/4, m'(d) = 1/2 + d/2, \
+        m(3) - m(1) = 3). Exactly one named functional (Level, Derivative or Contrast between two \
+        named doses) is evaluated per call, each with its own typed claim; the simultaneous band \
+        is a different claim and is not supported. The smoothing bias m_h - m is neither \
+        estimated nor included in any interval. This is the smoother's value, not an inherited \
+        asymptotic theorem. Point values and HC0 residual sandwich estimates are reported; \
+        nominal pointwise normal candidates do not include smoothing bias and imply no coverage. \
+        A general smooth-mean bias-aware inference construction and its exact targets/design must \
+        be implemented before a coverage allocation. The restricted exact-quadratic row has its \
+        own frozen candidate harness. A simultaneous band is a separate unimplemented method with \
+        an existing typed refusal.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DoseGridFunctionalBayesian,
+    states: "Can the posterior mean of a dose-grid local quadratic be consumed as a point? \
+        Estimand: posterior mean of the dose-grid level and derivative. Graph: No graph is \
+        identified. Scope: The observed dose sample at the requested grid point. The same \
+        local-quadratic posterior mean as the quadratic-dose sibling, evaluated on the dose \
+        grid's point. No interval. A mapped prior, an external power prior, and a not_measured \
+        band refuse. Publishes a point only; nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DoseGridPosteriorRow,
+    states: "What is the joint posterior of a randomized-dose response level, derivative or \
+        contrast under a declared polynomial mean and prior, and what pointwise 95% credible \
+        interval does it publish? Estimand: The dose response m(d) = E[Y(d)] at each grid dose, \
+        its derivative, or the contrast m(to) - m(from), under the declared polynomial mean; \
+        pointwise equal-tailed 95% posterior interval of each. Graph: A randomized dose, attested \
+        by the caller; an observational dose is refused (dose_grid.graph_not_certified). No graph \
+        is derived. Scope: One population and one snapshot of independent (dose, outcome) rows. A \
+        dose outside the observed dose range is refused, never extrapolated. Caller attests a \
+        randomized dose (independent of the potential-outcome process) and independent Gaussian \
+        rows y = m(d) + e with m a polynomial of the declared degree in the dose rescaled to [-1, \
+        1] on the declared support. With independent Gaussian coefficient priors N(0, sigma^2 \
+        s_j^2) and a known or inverse-gamma residual variance, the coefficient posterior is the \
+        conjugate Normal or Normal-Inverse-Gamma law, and a level, a derivative or a two-dose \
+        contrast is a linear map of it, so every draw gives the whole grid at once and the joint \
+        covariance is kept. The equal-tailed interval of the draws is a posterior statement under \
+        the declared prior and likelihood. The prior supplies no identifying premise: \
+        identification is the randomization the caller attests. The interval is the equal-tailed \
+        0.025 and 0.975 quantiles of the retained joint draws, pointwise per grid dose; no \
+        simultaneous band over the grid is claimed. The coverage harness (three groups, one per \
+        functional) uses a degree-two polynomial on an exactly quadratic mean, prior scale 10 on \
+        every rescaled coefficient, an inverse-gamma(1, 1) residual prior, 2,000 draws, \
+        Uniform[0, 4] doses with unit Gaussian errors and 250, 500 and 1,000 rows. The three \
+        coverage ids are allocated and not yet measured. A polynomial that does not contain the \
+        true mean, tighter priors, fewer draws or rows, non-Gaussian or dependent errors and \
+        other levels are outside the claim. The result and its artifact label calibration \
+        not_measured and supported false whatever the request: the record is the unit, and \
+        nothing at run time states this scope.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::FactorizedJointCells,
+    states: "For up to three jointly intervened binary treatment components, what is the mean \
+        outcome under each joint cell, which cells does the data support, how sensitive is the \
+        family to the declared factorization order, and does a derived-treatment construction \
+        leak its own constituents into the adjustment set? Estimand: mu_c = E[Y^do(T = c)] for \
+        each supported joint cell c by cross-fitted AIPW; point contrasts cell-minus-control and, \
+        for two components with four supported cells, the 2x2 interaction mu_00 - mu_10 - mu_01 + \
+        mu_11. Graph: A caller-certified static adjustment set for a joint set-intervention on \
+        discrete binary components; the cell takes no graph of its own and does not certify the \
+        adjustment set. The derived-treatment declaration checks only role classification, \
+        measurement-time consistency, leakage by name and by exact copy, tracking, legal values \
+        and numerical rank. Scope: The complete-case rows as an empirical population; mu_c = \
+        E[Y^do(T=c)] for each cell c averaged over the empirical adjustment-set distribution. \
+        Positivity is reported per cell (in-cell weight ESS, propensity range, clipped share) and \
+        enforced only as a declared minimum ESS, never assumed. For any ordering o of k \
+        components the chain rule gives P(T = c | Z) = prod_j P(T_oj = c_oj | earlier components, \
+        Z), an identity for every ordering; the ordering matters only through how each binary \
+        conditional is estimated. Each conditional is a ridge-logistic model in Z fit inside each \
+        observed prefix stratum on cross-fit training rows (penalty chosen on those rows only), \
+        so the cell propensity of a row is the product of out-of-fold conditionals and the \
+        enumerated cell propensities of a row sum to one up to rounding because each conditional \
+        is a probability and its complement. With per-cell OLS outcome models the cell score \
+        mu_c(Z) + 1{T = c} (Y - mu_c(Z)) / max(e_c, clip) has conditional mean mu_c(Z) when \
+        either e_c is correct or mu_c is correct and the clip is not active (the standard AIPW \
+        identity); the cell estimate is the mean score. A prefix stratum whose training rows are \
+        one class has a constant conditional (0 or 1), counted and reported. No variance or \
+        interval is derived: the nuisance remainder of a penalized propensity is not shown \
+        negligible (docs/guides/penalized-aipw.md), so the route publishes points and an aligned \
+        score table only. A declared antecedent-learn learner (random forest or gradient-boosted \
+        trees) replaces the ridge conditionals and the OLS outcome models under the same folds; \
+        each of its predictions is out of fold because a fold's model is fit on the training rows \
+        and predicts that fold's rows only (the fold plan partitions the rows), so the cell score \
+        keeps the same AIPW identity with learned mu_c and e_c. Its remainder (the product of \
+        nuisance errors) is not shown negligible, so the learner route is point-only too: an \
+        interval or covariance is refused with ml_nuisance_not_supported. The factorization \
+        identity is verified independently by direct counting on hand-built 2- and 3-component \
+        laws (docs/guides/joint-cells.md). Point only. No interval or covariance: the conditional \
+        propensities are ridge-penalized and no coverage record measures them, so a requested \
+        interval is refused with penalized_interval_not_supported. A declared learner nuisance \
+        (random_forest, gradient_boosted_trees) runs under its own cross-fitting contract \
+        (out-of-fold predictions only, per-fold failure refuses the cells that need it, no ridge \
+        fallback, identity and seeds on the score-table provenance) and is point-only: an \
+        interval or covariance over it is refused with ml_nuisance_not_supported because a \
+        flexible nuisance needs its own remainder and coverage support. Lasso is refused with \
+        selection_inference_not_supported and an undeclared machine-learning name with \
+        ml_nuisance_not_supported. Ordering disagreement and cell positivity are receipts about \
+        this table, never verdicts. No calibration is run.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::GeneralizedPropensityAipw,
+    states: "Can the contrast between two levels of a multi-level observational treatment be \
+        consumed with the population it speaks for stated, either the whole population \
+        (generalized-propensity standardization) or the subpopulation at the two levels \
+        (pairwise)? Estimand: active-minus-control contrast of a multi-level treatment over the \
+        declared target population, with the standardized mean of every declared level for the \
+        full-population target. Graph: No graph is identified or checked: the caller owns that \
+        the declared adjustment columns are a valid adjustment set for the multi-level treatment. \
+        Scope: The target is declared and never inferred. Pairwise subpopulation: rows at the \
+        active or the control level, with rows at other levels excluded and counted. Full \
+        population: all complete-case rows, every one at a declared level. With T taking K \
+        declared levels and a valid adjustment set Z, the full-population target standardizes \
+        every level over the whole complete-case population: the cross-fitted score phi_k = \
+        m_k(Z) + 1{T = k}(Y - m_k(Z)) / e_k(Z), with e_k the multinomial-logit generalized \
+        propensity and m_k the level-k outcome regression fitted on training folds, has mean \
+        E[Y(k)] when either nuisance is consistent (Imbens 2000; Cattaneo 2010), so any two \
+        levels contrast over the same population. The pairwise target is binary cross-fitted AIPW \
+        on the rows with T in {a, b} and estimates E[Y(a) - Y(b) | T in {a, b}]. When the effect \
+        varies with Z the two targets are different numbers; in the three-level simulation E[Y(k) \
+        | z] = (0, 1, 3)_k + (1, 1, 2)_k z with multinomial logits (0, 0.4 + 0.8z, -0.3 - 0.6z) \
+        the full-population effect of level 2 against level 0 is exactly 3 and the pairwise one \
+        is 3 + E[z | T in {0, 2}] about 2.60 by numerical integration. Causal identification \
+        still depends on the declared adjustment set. A 95% normal interval is available only \
+        when the full-population contrast construction is covered by a currently attesting \
+        record. The facade always reports the interval estimate +/- z * se and annotates it with \
+        calibration status: calibrated when the exact construction and scope are covered by a \
+        currently attesting record, otherwise outside_measured_scope or not_measured. Pairwise \
+        contrasts, other level/fold configurations and separate level-mean intervals have no \
+        inherited coverage. Reported standard errors outside the measured contrast remain \
+        diagnostics.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::JointCellsLearnerFit,
+    states: "For a few jointly intervened binary treatment components under a declared adjustment \
+        set, what is the mean outcome under each joint cell when the cell outcome models and the \
+        factorized propensity conditionals are fitted by the caller's own learners? Estimand: \
+        mu_c = E[Y^do(T = c)] for each supported joint cell by cross-fitted AIPW, with each \
+        cell's in-cell ESS, propensity range and clipped share, the normalization checks, the \
+        ordering sensitivity and the aligned scores. Graph: A caller-declared static adjustment \
+        set for a joint set-intervention on binary components; the route takes no graph and does \
+        not certify the adjustment set (as estimate.factorized_joint_cells). Scope: The \
+        complete-case rows as an empirical population; mu_c = E[Y^do(T=c)] for each supported \
+        cell c averaged over the empirical adjustment-set distribution, as \
+        estimate.factorized_joint_cells. The chain-rule factorized cross-fitted AIPW cell means \
+        of estimate.factorized_joint_cells (docs/guides/joint-cells.md): P(T = c | Z) = prod_j \
+        P(T_oj = c_oj | earlier components, Z) for every ordering, each binary conditional and \
+        each per-cell outcome regression fitted out of fold by the caller's factories in place of \
+        the library learners. With the library learners handed over as caller factories the route \
+        reproduces the built-in declared-learner route; with other learners it evaluates the same \
+        score on their predictions, which the library does not verify. Point-only, as every \
+        factorized joint-cell fit: no interval or covariance; calibration is reported as \
+        not_measured and the run carries the calibration label of the declared learners \
+        (learners=caller_factory:<digest>).",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::LatentClassEffects,
+    states: "Can per-class treatment effects of a K-class finite mixture of linear outcome models \
+        be consumed under a checked semantic contract? Estimand: per-latent-class treatment \
+        effects and their mixture-weighted average. Graph: Treatment is as-if randomized within \
+        each latent class given the measured covariates; this is a declared premise, recorded as \
+        declared and never verified. No graph is identified. Scope: One row snapshot of a single \
+        population; class membership is latent and estimated and the number of classes K is \
+        declared, never selected; rows per class and design support bound estimability. Effects \
+        are per class and for the weighted mixture. A K-class Gaussian mixture of linear outcome \
+        models y = alpha_k + tau_k a + x'beta_k + e_k, e_k ~ N(0, s_k^2), fitted by seeded \
+        multi-restart EM with a non-decreasing likelihood. Classes are put in canonical order by \
+        (tau, alpha, weight); the mixture-average effect is sum_k pi_k tau_k. Hand-derived \
+        anchor: class P (24 rows, y = a + 0.5x + e) and class Q (16 rows, y = 20 - 2a - 0.5x + e) \
+        with noise points {+0.5,-0.5,+0.25,-0.25} are so far apart that every responsibility is \
+        exactly 0 or 1, so EM returns the within-class regressions: canonical order Q then P, tau \
+        = (-2, 1), weights (0.4, 0.6), mixture-average effect -0.2, residual variance 0.15625. \
+        Treatment must be declared as-if randomized within class given the covariates; a class \
+        below the minimum weight, a degenerate or single-class fit, a constant treatment or \
+        outcome, or a non-monotone likelihood refuses. A per-class effect is a mixture-model \
+        quantity, not an individual treatment effect. This record grants no interval support. \
+        Claim policy: the supported claim is the POINT per-class effects, weights and \
+        mixture-average effect. Class and mixture-average standard errors and any bootstrap SE \
+        are reported diagnostics labelled calibration 'not_measured'; no interval is produced. EM \
+        finds a local maximum from seeded restarts, not a certified global one.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::LatentClassEffectsBayesian,
+    states: "Can the posterior mean of each latent class's treatment effect be consumed as a \
+        point? Estimand: posterior mean of each class treatment coefficient. Graph: The same \
+        two-class mixture as the frequentist record. No new graph. Scope: One row snapshot. \
+        Responsibilities are the weights of the class design. A normal posterior mean of each \
+        class effect from the weighted design the EM fit already computed. The treatment \
+        coefficient is the first slope. The published numbers are those posterior means. Draws \
+        are not an interval. A wide prior stays at the class effects -2 and 1. A mapped \
+        coefficient prior, an external power prior, and a request for a not_measured band refuse. \
+        Not calibrated. Not TemporalAdmg. Publishes a point only; nothing beyond the estimand and \
+        scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::MatchedCaseControl,
+    states: "From matched case-control sets sampled on the outcome, what is the conditional odds \
+        ratio of a binary exposure, and which sets informed it? Estimand: theta = exp(beta), the \
+        conditional odds ratio of exposure between cases and controls within matched sets, by \
+        conditional maximum likelihood. Graph: None: the cell takes no causal graph. It states a \
+        conditional association parameter among declared matched sets; no confounding beyond the \
+        declared matching is identified and none is claimed. Scope: The population the matched \
+        sets were drawn from, under outcome-dependent sampling; the odds ratio is common across \
+        sets and invariant to the sampling. Absolute risks, risk differences and risk ratios are \
+        not defined here: the case fraction is fixed by design and no prevalence or selection \
+        information is taken. Under logit P(case | set i, x) = alpha_i + beta x with unrestricted \
+        alpha_i, conditioning each set on (size n, cases k, exposed total t) removes alpha_i: the \
+        exposed-case count A is noncentral hypergeometric, P(A = a) proportional to C(k, a) \
+        C(n-k, t-a) e^(beta a). The conditional log likelihood is strictly concave with score \
+        sum(a_i - E_i) and information sum V_i; sets with no case, no control or one exposure \
+        value have a single possible A and contribute zero. The MLE exists iff the exposed-case \
+        total lies strictly inside the sets bounds. With 1:1 matching it is the discordant-pair \
+        ratio b/c (Breslow and Day, Statistical Methods in Cancer Research Vol. 1, 1980: \
+        paper-inherited, not read here; the closed form is re-derived and tested in-repo). \
+        Outcome-dependent sampling changes only alpha_i, so beta is invariant to it. \
+        Conditional-likelihood odds ratio with an optional Wald interval on the log scale from \
+        the observed information over the informative sets (level strictly between 0 and 1, \
+        otherwise invalid_level). The interval relies on asymptotic conditions (informative sets \
+        growing with bounded set size, a fixed beta, independent sets given the matching); it is \
+        reported with its calibration annotation, not_measured here, and is not withheld. The \
+        one-to-one case is checked against the closed form 1/b + 1/c. The information is used \
+        inside the solver and is not reported as a standard error.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ObservationalPolicy,
+    states: "Can the value of a treatment policy be estimated from observational data over a \
+        declared treatment support, with the policy evaluated on rows independent of its \
+        learning, or by cross-fitted learning when it is learned on the same data? Estimand: mean \
+        outcome if every unit were given the action a declared or learned policy picks from its \
+        covariates, with the value of each declared action given to everyone and an optional \
+        paired reference comparison. Graph: No graph is identified or checked: the caller owns \
+        that the declared adjustment columns are a valid adjustment set for the treatment. Scope: \
+        The complete-case rows that are scored: all rows for a prespecified policy and \
+        cross-fitted learning, the seeded held-out rows (stratified by treatment level) for a \
+        held-out evaluation. Rows with a missing cell are dropped and counted. With actions A in \
+        a declared support, covariates Z that make A conditionally exchangeable, positive \
+        propensities e_a(Z), consistency and no interference, the value V(pi) = E[Y(pi(Z))] of a \
+        policy pi fixed independently of the scored rows is identified, and the cross-fitted \
+        doubly robust scores psi = m_pi(Z) + 1{A = pi(Z)}(Y - m_pi(Z))/e_pi(Z) have mean V(pi) \
+        when either the per-action outcome regressions m_a or the multinomial propensities e_a \
+        are consistent. For a policy learned on a held-out learning part the same score on the \
+        independent scored rows is unbiased for the value of the learned rule conditional on it; \
+        for a policy learned fold by fold on the other folds each score uses a policy that never \
+        saw its row, so the mean is the value of the learning procedure. A policy chosen on the \
+        scored rows has an upward-biased value, which the route refuses. This record grants no \
+        causal or interval support. Claim policy: the supported claim is the POINT estimate. The \
+        influence-function standard error is a reported diagnostic labelled calibration \
+        not_measured; no interval is produced.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::PolicySubsampling,
+    states: "Measure the cross-fitted value of an observational policy using its declared \
+        subsample schedule. Estimand: Measure the cross-fitted value of an observational policy \
+        using its declared subsample schedule. Graph: A checked binary-treatment policy graph \
+        with declared observed adjustment and information sets. Scope: The target and source \
+        populations are as declared by the checked transport request. Measure the cross-fitted \
+        value of an observational policy using its declared subsample schedule. Publishes an \
+        interval; nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ObservationalSurvivalEffect,
+    states: "Can the effect of an observed binary treatment on a right-censored event time, as a \
+        survival-probability difference and a restricted-mean-survival-time difference at a \
+        declared horizon, be consumed with its censoring assumption and positivity stated? \
+        Estimand: survival probability difference S_active(t*) - S_control(t*) and restricted \
+        mean survival time difference through t*, at a caller-declared horizon, with arm-level \
+        standardized values. Graph: No graph is identified or checked: the caller owns that the \
+        declared adjustment columns are a valid adjustment set for the binary treatment. Scope: \
+        All complete-case rows, standardized over the declared covariates; both arms must have \
+        positive propensity and follow-up reaching the horizon. Rows with a missing cell are \
+        dropped and counted. With a binary treatment A, declared covariates Z that make A \
+        conditionally exchangeable, positive propensities, and coarsening at random (the \
+        censoring hazard given the arm and Z does not depend on the event time), the survival \
+        probability S_a(t*) = E[S(t* | a, Z)] and the restricted mean R_a(t*) = integral_0^{t*} \
+        S_a(u) du are identified. The cross-fitted scores psi_S = S(t*|a,Z) - 1{A = a}/e_a(Z) \
+        S(t*|a,Z) integral_0^{t*} dM(u)/(S(u|a,Z) G(u-|a,Z)) and psi_R = R(a,Z) - 1{A = a}/e_a(Z) \
+        integral_0^{t*} [integral_u^{t*} S(s|a,Z) ds] dM(u)/(S(u|a,Z) G(u-|a,Z)) have means \
+        S_a(t*) and R_a(t*) when either the Cox event model, or the multinomial propensity and \
+        the censoring model, are consistent (Westling et al. 2023). With no censoring psi_R \
+        reduces to R + 1{A = a}/e_a (min(T, t*) - R), the doubly robust restricted-mean score, \
+        and psi_S to the doubly robust indicator score. This record grants no causal or interval \
+        support. Claim policy: the supported claim is the POINT estimate. The influence-function \
+        standard error is a reported diagnostic labelled calibration not_measured; no interval is \
+        produced.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::OutcomeNuisancePrior,
+    states: "Can a fitted posterior regularize the outcome-regression nuisance of the \
+        cross-fitted AIPW score, shaping efficiency while the doubly robust correction and the \
+        influence-function interval keep their form and identification is untouched? Estimand: \
+        theta = E[mu1(X) - mu0(X)], the average treatment effect over the observed population, \
+        estimated by the cross-fitted AIPW score mean. Graph: Back-door adjustment DAG: the \
+        adjustment set of one identified AllObserved mean ATE with binary treatment; a prior \
+        never upgrades identification. Scope: All observed complete-case rows; the untrimmed \
+        AllObserved mean ATE under IID analytic inference. ATT/ATC, trimmed fits, predicate and \
+        custom-weight populations, quantile and exceedance functionals, the partially linear \
+        score, whole-cluster cross-fitting and bootstrap are refused. DRLearner and CausalForest \
+        take no prior. Under the Gaussian linear model with conjugate coefficient prior beta ~ \
+        N(m, sigma^2 V0), the posterior mode on a fold's training rows of an arm is (X'WX + \
+        V0^-1)^-1 (X'Wy + V0^-1 m); an absolute-scale prior is converted with the training rows' \
+        unpenalized residual variance. The cross-fitted AIPW score psi = mu1 - mu0 + T(Y - mu1)/e \
+        - (1 - T)(Y - mu0)/(1 - e) uses these out-of-fold mu_a, so the estimator is consistent \
+        whenever the propensity e is, whatever the prior; the prior has fixed strength, so it \
+        shapes efficiency only, and the influence-function standard error is that of the scores. \
+        Coverage records for the exact constructions are earned by the \
+        dml_outcome_prior_measurement groups. The prior-regularized fit keeps no score table, so \
+        a retarget refuses score_table_unavailable.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::PenalizedPropensityAipw,
+    states: "With adjustment covariates and a propensity the plain logistic cannot fit \
+        (separation, collinearity) or fits badly, what cross-fitted AIPW estimate and standard \
+        error does an explicit ridge- or lasso-logistic propensity give, with the score table \
+        kept for retargeting, and what does a failed GLM propensity fit fall back to? Estimand: \
+        theta = E[mu1(X) - mu0(X)], the average treatment effect over the observed population, \
+        estimated by the cross-fitted AIPW score mean. Graph: Back-door adjustment DAG: the \
+        adjustment set of one identified AllObserved mean ATE with binary treatment; the route \
+        takes the identification the AIPW route already holds and adds no graph class. Scope: All \
+        observed complete-case rows; the untrimmed AllObserved population only. Trimmed fits, \
+        ATT/ATC, predicate and custom-weight populations, and non-mean functionals are refused (a \
+        lasso there with selection_inference_not_supported). With nuisances eta_k fit without \
+        fold k (the penalty, and for a lasso the support, chosen on that complement), theta_hat - \
+        theta0 = n^-1 sum psi(W; eta0) - theta0 plus a remainder; conditional on the complement \
+        the held-out rows are independent of eta_k, which training-only tuning and selection \
+        protect. The conditional-mean part of the remainder equals E[(e_hat - e0) ((mu1_hat - \
+        mu1)/e_hat + (mu0_hat - mu0)/(1 - e_hat))], so under the remainder condition ||e_k - e0|| \
+        ||mu_k - mu|| = o_p(n^-1/2) (assumed, not checked: ridge with a fixed grid when p = \
+        o(n^1/2); lasso when s p log p = o(n) under compatibility) the influence-function \
+        variance applies and its plug-in, the sample variance of the stored scores, is the \
+        published SE; the refit bootstrap repeats the fold plan, penalty and support selection \
+        and every nuisance fit on each resample and rests on the same condition. Neither recovers \
+        a penalty bias that violates the condition. The point is the mean of the stored \
+        out-of-fold scores exactly. Two interval constructions on the cross-fitted scores, both \
+        conditional on the stated remainder condition: the cross-fitted influence-function SE \
+        (se_analytic, iid joint covariance, influence values and the retarget covariance as for \
+        the unpenalized route) and, with bootstrap > 0, a refit bootstrap whose every replicate \
+        repeats the fold plan, penalty (and lasso support) selection and nuisance fits, recorded \
+        per replicate. Other coordinates are scope_not_assessed. A declared GLM-to-ridge/lasso \
+        fallback re-runs the whole route with the destination and records the failed fit, but its \
+        distinct calibration key has no coverage record, so its interval remains \
+        scope_not_assessed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::PenalizedPropensityAipwBayesian,
+    states: "Can the posterior mean of a penalized AIPW score contrast be consumed as a point? \
+        Estimand: posterior mean of the cross-fitted AIPW score contrast. Graph: The back-door \
+        adjustment DAG of the frequentist penalized AIPW route. Scope: The observed complete-case \
+        rows of that route. Independent normal prior on the mean of the cross-fitted score \
+        contrast, with the plug-in score variance. A wide scale stays at the score mean, which is \
+        the AIPW point. The frequentist interval is not reused. No coverage is claimed. Publishes \
+        a point only; nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::QuadraticDoseEstimate,
+    states: "What is the randomized-dose level, derivative or contrast under a declared exact \
+        quadratic conditional mean, with zero smoothing bias at fixed bandwidth, and what \
+        pointwise 95% interval surrounds it? Estimand: Conditional quadratic mean level, \
+        derivative or named-dose contrast under caller-attested randomized design. Graph: A \
+        randomized dose, attested by the caller: the dose is independent of the potential-outcome \
+        process, so no adjustment is needed. An observational dose is refused \
+        (dose_grid.graph_not_certified); this row does not adjust and re-derives no graph. Scope: \
+        One population and one row snapshot of independent (dose, outcome) rows; clustered, \
+        serial or linked rows are outside the row. Support is judged per requested dose. Caller \
+        attests randomized IID dose rows and E[Y|D]=beta0+beta1 D+beta2 D^2. For any admissible \
+        fixed Gaussian bandwidth and full-rank local quadratic design, weighted least squares \
+        reproduces the conditional mean polynomial and its derivative exactly in conditional \
+        expectation. Contrasts inherit this zero smoothing bias. This is a structural mean-model \
+        assumption, not authenticated by residuals or by a successful fit. With the smoothing \
+        bias zero under that premise, the pointwise interval is the estimate plus or minus the \
+        normal quantile times the HC0 residual sandwich standard error of the linear smoother \
+        (the contrast uses the shared-row influence covariance). Under any other mean function \
+        the interval leaves the smoothing bias out and is outside this record. Zero smoothing \
+        bias is a declared exact-quadratic model premise, and the interval claim holds only under \
+        it. The pointwise 95% HC0 normal intervals of the level, the derivative and the \
+        covariance-aware contrast are three distinct claims, each with a measured coverage record \
+        on randomized independent rows: Uniform[0, 4] dose, unit Gaussian errors, fixed bandwidth \
+        0.6, 250 to 1,000 rows, evaluated at dose 2 and for the contrast from 1 to 3. Fewer rows, \
+        other levels, heteroskedastic or dependent rows, a bandwidth chosen from the data and a \
+        mean that is not exactly quadratic are outside the claim. The result itself still labels \
+        its calibration not_measured: the record is the unit, and nothing at run time checks the \
+        row count or the premise beyond the caller's declaration. A simultaneous band remains an \
+        unimplemented adjacent method.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::QuadraticDoseBayesian,
+    states: "Can the posterior mean of a local quadratic dose response be consumed as a point? \
+        Estimand: posterior mean of the local quadratic level and derivative. Graph: No graph is \
+        identified. Scope: The observed dose sample at one evaluation point. Independent normal \
+        priors on the local linear and quadratic coefficients, intercept unpenalized, plug-in \
+        weighted residual variance. On a line the wide-prior level and derivative stay at the \
+        line. A mapped prior, an external power prior, and a not_measured band refuse. Publishes \
+        a point only; nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RandomizedMissingOutcomesItt,
+    states: "Can the intention-to-treat contrast of a randomized trial, a panel \
+        difference-in-differences, a lagged temporal effect or a NOTEARS graph be consumed when \
+        some values are missing, with the policy that handled them, the assumption it needs and \
+        the rows it dropped or reweighted stated? Estimand: arm-wise mean outcomes and their \
+        contrast among all assigned participants, or the change-score contrast of the retained \
+        units, or the lagged regression effect on intact windows, under the declared missing-data \
+        policy. Graph: No graph is identified or checked for the randomized and panel designs; \
+        the caller owns the declared observation covariates and, for temporal estimation, the \
+        lagged graph. Scope: Inverse-probability weighting speaks for the whole randomized \
+        population including non-responders. Complete case, balanced panel and available case \
+        speak for the retained rows and for the full population only under the stated assumption; \
+        the retained rows are always counted and identified by a digest. In a two-arm randomized \
+        trial with outcome Y, arm A, baseline covariates X and response indicator R, if P(R = 1 | \
+        A, X, Y(a)) = pi_a(X) > 0 (missing at random given arm and the declared covariates) then \
+        within arm a the Hajek ratio sum_i R_i Y_i / pi_a(X_i) over sum_i R_i / pi_a(X_i) \
+        estimates E[Y(a)] consistently, since E[R Y / pi_a(X) | A = a] = E[Y(a)] and E[R / \
+        pi_a(X) | A = a] = 1 (Robins, Rotnitzky and Zhao 1994). With pi_a fitted by logistic \
+        regression the estimator is an M-estimator in (mu_a, theta_a) and its influence function \
+        is phi_i = (R_i (Y_i - mu_a) / pi_i - h' I^{-1} s_i) / mean(R / pi), with score s_i = \
+        (R_i - pi_i) x_i, information I = mean(pi (1 - pi) x x') and h = mean(R (Y - mu)(1 - pi) \
+        / pi x), so the variance of mu_a is estimated by sum(phi^2) / (n_a (n_a - 1)) with every \
+        assigned participant in the denominator. With X empty and pi_a constant this reduces to \
+        the responder mean, which needs outcomes missing completely at random within arm. A panel \
+        restricted to units observed in every period, or a contrast restricted to units observed \
+        in its own two periods, estimates the same change-score contrast when a unit's chance of \
+        being observed is independent of its outcome change within cohort; a lag window that \
+        reads a missing time point carries no information about the regression of the outcome on \
+        its lagged regressors, so the regression on intact windows at their own times is \
+        consistent when missingness is independent of the outcome innovation given the \
+        regressors; NOTEARS on complete rows learns the structure of the complete-row \
+        distribution. This declaration and point-route record owns missingness assumptions and \
+        row accounting. Complete-case MCAR and responder-weighted MAR normal endpoint \
+        constructions have their own collected records under estimate.uncertainty, with exact \
+        scope and current attestation required. These records do not support other missingness \
+        assumptions, arbitrary variance fields or the policy declaration helper as an interval \
+        producer.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RandomizedQuantileGrid,
+    states: "What is the effect of an unconfounded randomized binary treatment on a quantile of \
+        the outcome, and how uncertain is it? Estimand: tau-quantile of the treated outcome law \
+        minus the tau-quantile of the control outcome law. Graph: A supplied or accepted Dag with \
+        the treatment and outcome and an empty adjustment set; a confounded treatment is refused \
+        and answered by the cross-fitted quantile route. Scope: The finite rows are an iid draw \
+        from the population the randomized trial speaks for; the effect is the difference of the \
+        arm quantiles of that population. With an empty adjustment set and a binary treatment \
+        independent of the potential outcomes, each arm's distribution function is estimated by \
+        its empirical distribution function on a strictly increasing grid and the quantile at \
+        level tau by piecewise-linear inversion; the quantile treatment effect is the difference \
+        of the arm quantiles. Its influence function is minus the arm distribution-function \
+        influence over the local finite-difference density, so the standard error is the iid \
+        standard error of the row difference of the two quantile influences and the interval is \
+        the normal interval around the difference. Inference conditions on the grid; grid \
+        selection and interpolation bias are excluded. The interval is the first-order normal \
+        interval and is annotated with calibration status. Calibration annotates and never \
+        withholds the interval.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RecipeLogisticStandardization,
+    states: "Logistic plug-in contrast under the declared covariate standardization. Estimand: \
+        Logistic plug-in contrast under the declared covariate standardization. Graph: The \
+        checked Rust model, query or source declaration. Scope: The retained data and target \
+        coordinates specified by the checked request. Logistic plug-in contrast under the \
+        declared covariate standardization.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SamplingWeightsEstimate,
+    states: "Can an effect be estimated in the population that declared sampling weights \
+        represent, with the estimand, the normalization, the uncertainty construction and the \
+        effective sample size stated, for the linear, propensity, augmented, matching, \
+        randomized-trial, panel difference-in-differences and temporal routes? Estimand: average \
+        treatment effect (or intention-to-treat, or panel change contrast) in the weighted \
+        population the declared sampling weights represent. Graph: No graph is identified or \
+        checked beyond what each route already requires: the caller owns that the declared \
+        adjustment columns are a valid adjustment set, that a randomized assignment mechanism is \
+        as declared and that parallel untreated trends hold for a panel. Scope: The weighted \
+        population the declared weights represent, never the sampled units: with informative \
+        sampling the two differ. A target-population declaration multiplies the sampling weights \
+        row by row, so its law is reweighted within the weighted population. Weights belong to \
+        the original rows; a row dropped as incomplete or outside the population takes its weight \
+        with it. The sum of the weights is never read as a population size and no \
+        finite-population correction is made. With rows i = 1..n carrying sampling weights s_i >= \
+        0 (inverse inclusion probabilities) the weighted-population mean functional is sum s_i \
+        phi_i / sum s_i, and each route estimates its effect as the root of the s-weighted \
+        estimating equation: weighted least squares (sum s_i x_i (y_i - x_i'b) = 0), a weighted \
+        logistic propensity (sum s_i x_i (t_i - e_i) = 0) composed with Hajek means whose row \
+        weights carry s_i, weighted arm means of a randomized trial with row weight s_i / \
+        P(arm_i), weighted group means of subject change scores, and weighted least squares on \
+        lag windows. Under the with-replacement design the Taylor linearization has per-unit \
+        contributions u_i = s_i * d(estimator)/d(mass_i), so the variance is the sum of squared \
+        u_i (summed within a declared cluster before squaring, with the G/(G-1) factor; Binder \
+        1983; Lumley and Scott 2017). The estimates and standard errors depend on the weights \
+        only through their ratios, rows of weight zero contribute nothing, and the Kish size (sum \
+        s)^2 / sum s^2 states the information the unequal weights leave. When the effect varies \
+        with the covariates and inclusion depends on them, the weighted and unweighted estimands \
+        differ: in the tested super-population (unit effect 1 + z/2, inclusion probability rising \
+        with z) the population effect is exactly 1 and the unweighted estimators of the same \
+        routes estimate about 1.3. This record owns weighted point estimates, declared \
+        populations, raw variance diagnostics and input validation. Exact collected normal \
+        endpoint constructions are owned by estimate.uncertainty and require their own currently \
+        attesting records; this helper record grants no blanket interval support. Changed Student \
+        and explicit Gaussian population-score methods require distinct method identities and \
+        formal evidence.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::TrajectorySurvivalBootstrap,
+    states: "What is the weighted survival and restricted-mean difference between two prescribed \
+        treatment trajectories, and what variation does resampling whole subjects imply when \
+        their supplied weights are retained? Estimand: Active minus control horizon survival and \
+        unit-period restricted mean under the supplied weights. Graph: Caller-supplied \
+        longitudinal adjustment and positivity premises. No graph is derived. Scope: Independent \
+        subjects with aligned discrete-time treatment, event, at-risk and weight trajectories. \
+        The weighted product-limit multiplies the period survivor shares among subjects who \
+        follow each regime. Each period's weight is the product of supplied censoring factors and \
+        inverse observed treatment probabilities along the history. Whole-subject resampling \
+        preserves the joint trajectory and yields conditional percentile intervals. The pointwise \
+        95% percentile intervals condition on the supplied treatment and censoring weights.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::VectorTreatmentFit,
+    states: "Can the joint coefficients of several treatments estimated together on one \
+        adjustment set and one row snapshot be consumed with their full covariance under a \
+        checked semantic contract? Estimand: joint treatment coefficients b of one \
+        shared-adjustment regression and declared linear contrasts of them. Graph: No graph is \
+        identified or checked: the caller owns that the shared adjustment set is valid for every \
+        treatment. The route reports regression coefficients of the declared design. Scope: One \
+        row snapshot and one shared adjustment set bind every treatment; a treatment declaring a \
+        different snapshot, adjustment set or row count refuses. Population, regime and horizon \
+        remain the caller's declared estimand context. One ordinary-least-squares regression y = \
+        b0 + A g + T b + e over k >= 2 treatment columns T with ONE shared adjustment block A and \
+        ONE row snapshot. The reported vector is b in the declared order, with the full k x k \
+        covariance V taken from the (X'X)^-1 block (model-based sigma^2 (X'X)^-1 with sigma^2 = \
+        RSS/(n-p), or the HC0 to HC3 sandwiches), a declared contrast w has variance w'Vw using \
+        the off-diagonals, the joint Wald statistic tests that every treatment coefficient is \
+        zero, and raw contrast p-values get a Holm step-down adjustment across the declared \
+        family. Hand-derived anchor: n = 6, t1 = [1,0,1,0,0,1], t2 = [1,1,1,0,0,0], y = \
+        [3,2,5,1,0,4] give b = (2.75, 0.75), RSS = 3.25 and a treatment covariance (3.25/36) \
+        [[9,-3],[-3,9]]; the contrast b1 - b2 = 2 has variance 24 s against the naive independent \
+        18 s (s = 3.25/36). A treatment that declares a different adjustment set, row snapshot or \
+        row count, a constant or collinear treatment, or a rank-deficient adjustment block \
+        refuses. This record grants no causal or interval support: it is a regression-coefficient \
+        estimate, not an identification statement. Claim policy: the supported claim is the POINT \
+        coefficients and contrast estimates. Every standard error, covariance entry, Wald \
+        statistic, raw and Holm p-value is a reported diagnostic labelled calibration \
+        'not_measured'; its coverage, Type I error and power are not collected.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::VectorTreatmentBayesian,
+    states: "Can the posterior mean of the joint treatment coefficients be consumed without \
+        treating draws as an interval? Estimand: posterior mean of the joint treatment \
+        coefficients. Graph: No graph is identified. The caller owns the shared adjustment set. \
+        Scope: One row snapshot and one shared adjustment set, as the frequentist joint fit. \
+        Independent normal priors on every non-intercept column of the joint treatment \
+        regression, with the ordinary-least-squares residual variance plugged in. The published \
+        coefficients are the ridge posterior mean. A wide prior stays at the hand-solved pin \
+        (2.75, 0.75). A mapped coefficient prior, an external power prior, and a request for a \
+        not_measured band refuse. No interval is produced. Publishes a point only; nothing beyond \
+        the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::WeightedTargetEffect,
+    states: "For a target population given as row weights or as a kernel neighbourhood over a \
+        covariate distance (not a population tag), what is the average effect for that \
+        population, how much of the analysed rows does the target actually rest on, and when must \
+        the answer be refused? Estimand: theta_Q = E_Q[mu_1(X) - mu_0(X)] with Q the declared \
+        weighted target, as a point with the influence-function standard error. Graph: The \
+        back-door adjustment DAG or ADMG of the AverageEffect AIPW (or propensity-weighting) \
+        study; the weighted target adds no graph class and takes the study's identification as \
+        prepared. Scope: A target declared as a weighting of the analysed rows: explicit per-row \
+        weights, or a declared kernel (gaussian, epanechnikov or tricube, with its bandwidth) \
+        over the scaled distance of declared covariates to a declared centre. The target is a \
+        reweighting of the source rows, so it differs from them only through the declared \
+        covariates; a target needing rows the source lacks is refused by the overlap check. \
+        Tag-defined targets keep their own path. With target weights w = w(X) a function of the \
+        certified adjustment covariates, the effect for the target is E_Q[tau(X)] = E[w(X) \
+        tau(X)] / E[w(X)], tau(X) = mu_1(X) - mu_0(X); the cross-fitted AIPW score contrast phi \
+        is an unbiased score for tau, so theta = sum_r w_r phi_r / sum_r w_r estimates it, with \
+        the weighted influence variance of the batch-retarget theorem. The weights must depend \
+        only on the certified adjustment set (never the treatment or its descendants), which the \
+        engine checks from the declared depends_on. Validity needs iid rows, fixed declared \
+        weights, positivity of the weighted target on both arms and nuisance convergence; \
+        weight-estimation uncertainty and a target outside the source support are excluded and \
+        refused. The interval is the cross-fitted influence-function Wald interval of the \
+        weighted score contrast under fixed declared weights (the single-claim retarget \
+        contract); selection of the weights or their estimation from the data is excluded. A \
+        weighting without support, below the Kish ESS floor of 20 effective rows or the declared \
+        ESS fraction, or failing the per-arm weighted overlap gate is refused with a next \
+        attempt, never reported with an interval.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::PreparedPolicyValue,
+    states: "Monte Carlo policy outcome mean under the retained compiled policy and model \
+        binding. Estimand: Monte Carlo policy outcome mean under the retained compiled policy and \
+        model binding. Graph: The checked Rust model, query or source declaration. Scope: The \
+        retained data and target coordinates specified by the checked request. Monte Carlo policy \
+        outcome mean under the retained compiled policy and model binding.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::MixedSourceIdentification,
+    states: "Can complementary distributions from different studies of one population identify a \
+        query that no named theorem route covers, and which leaf is missing when they cannot? \
+        Estimand: Target interventional distribution P(outcomes | do(treatments)) of the target \
+        population. Graph: Finite discrete ADMG over observed variables (the generic search \
+        encodes up to 63 in its variable mask); inputs are the target population's \
+        whole-population, available, measured, unconditioned joint laws of catalog regimes \
+        (observational, or experimental families that supply every level of their intervention \
+        set). A regime restricted to named levels is excluded as restricted_levels: the search \
+        states identification for every level of the treatments. Scope: Every catalog entry names \
+        its study, population, selection/sampling context and snapshot. The generic search uses \
+        only target-population, whole-population studies; regimes of other populations, selected \
+        samples, model artifacts, conditioned projections, unavailable evidence and \
+        value-restricted (per-level) experiments are excluded and listed with their reason. Other \
+        populations are the business of the theorem-scoped z/mz routes that run first. Bounded \
+        do-calculus (rules 1-3) and probability-rule (marginalize, condition, product) forward \
+        chaining over an explicit set of input distributions (do-search style), theorem-scoped \
+        sID, z, mz and (for unrestricted declared sources) meta routes first, each candidate \
+        replayed by an independent proof checker. The frozen rule set mixed_source_proof_rules.v1 \
+        contains the two deletion rules and the checker accepts them, but the search does not \
+        attempt them: they cannot add a quantity within this rule set (measured over 1479 random \
+        closures, none did). Sound; incomplete under the frozen rule set and the bound: \
+        identifies 100% of ID-identifiable single-study queries on 3-node ADMGs (612/612, every \
+        ADMG), 99.9993% on 4-node (142,826/142,827, every ADMG) and 97.4% on 5-node \
+        (16,238/16,676, seeded sample), never identifying a query complete ID refutes (230,468 \
+        queries). These figures describe the benchmark under its original search budget and rule \
+        widths. Live search widens the intervention and move sets within the caller’s budget. \
+        Exact laws only; no interval, no counted-law plug-in (prepare_empirical refuses with \
+        not_supported). The estimator_grid_not_measured status is never used. No multi-study \
+        completeness figure exists because no complete oracle for several studies (generalized \
+        ID) is implemented.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::PatientSurrogateIdentification,
+    states: "What probability of terminal benefit is compatible with a randomized trial among \
+        patients whose binary surrogate would improve with treatment? Estimand: P(Y(1)>Y(0) | \
+        S(1)>S(0)) for a positive monotone surrogate-improver stratum. Graph: Parallel \
+        individually randomized trial with complete joint observations of the ordered endpoints. \
+        Scope: The same declared patient population under the two fixed treatment interventions. \
+        Exact arm masses describe population laws, while finite randomized patient records supply \
+        empirical plug-in frequencies. For consistency, positive randomized exchangeability, \
+        complete joint endpoint follow-up and monotone binary surrogate response, the observed \
+        joint arm margins fix the mass d of the surrogate-improver stratum. The joint cell for \
+        terminal benefit and surrogate improvement has sharp extrema max(0, r00+c11-1) and \
+        min(r00,c11,d). Divide those extrema by d when it is positive. The exact population \
+        interval is an identified set. Plug-in sample endpoints are descriptive and carry no \
+        sampling coverage or population-decision authority.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ContinuousOutcomeError,
+    states: "Return the ordinary slope for declared additive error in the outcome under a linear \
+        link. Estimand: Return the ordinary slope for declared additive error in the outcome \
+        under a linear link. Graph: Continuous nondifferential additive outcome error with a \
+        linear outcome model. Scope: Population identities are those named in the retained Rust \
+        input. Return the ordinary slope for declared additive error in the outcome under a \
+        linear link.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ContinuousRegressionCalibration,
+    states: "Correct the coefficient of interest by replacing a treatment or covariate measured \
+        with classical additive error with its calibrated conditional expectation. Estimand: \
+        Correct the coefficient of interest by replacing a treatment or covariate measured with \
+        classical additive error with its calibrated conditional expectation. Graph: Declared \
+        classical or replicate-identified continuous error with a linear or logistic outcome \
+        model. Scope: Population identities are those named in the retained Rust input. Correct \
+        the coefficient of interest by replacing a treatment or covariate measured with classical \
+        additive error with its calibrated conditional expectation.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ContinuousSimex,
+    states: "Estimate the continuous-error coefficient by fitting at multiple added error levels \
+        and extrapolating to the declared zero-error limit. Estimand: Estimate the \
+        continuous-error coefficient by fitting at multiple added error levels and extrapolating \
+        to the declared zero-error limit. Graph: Declared classical or replicate-identified \
+        continuous regressor error and a declared SIMEX extrapolant. Scope: Population identities \
+        are those named in the retained Rust input. Estimate the continuous-error coefficient by \
+        fitting at multiple added error levels and extrapolating to the declared zero-error limit.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::MeasuredExposureStructureEffect,
+    states: "Run the declared study with the pooled structure posterior on each completed \
+        exposure table and combine the results using Rubin pooling. Estimand: Run the declared \
+        study with the pooled structure posterior on each completed exposure table and combine \
+        the results using Rubin pooling. Graph: A retained measured-exposure imputation problem, \
+        a declared structure search and per-table effect procedure. Scope: Population identities \
+        are those named in the retained Rust input. Run the declared study with the pooled \
+        structure posterior on each completed exposure table and combine the results using Rubin \
+        pooling.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::MnarFixedShift,
+    states: "Can a fixed-shift MNAR computation be compiled and replayed from its original \
+        source? Estimand: Model-conditional average effect at treated-arm missing-pattern shift \
+        one. Graph: Design-based; no graph is inferred from the rows. Scope: The caller-declared \
+        population and independent randomized-arm sampling premise. Declared independent \
+        randomized arms and a fixed treated-arm missing-pattern shift yield a model-conditional \
+        point construction. The declared sampling and missingness assumptions are untested. \
+        Publishes an interval; nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::PredictiveCalibrationDiagnostics,
+    states: "How did a predictive law behave on the realized observations: is its PIT uniform, \
+        are its forecasts reliable, do its prediction intervals cover at their level, and how \
+        sharp is it? Estimand: PIT histogram, reliability table, empirical interval coverage and \
+        sharpness of each predictor. Graph: No graph. Predictive laws and realized observations; \
+        the assessment is model-independent. Scope: The diagnostics describe the assessed \
+        observations only; they say nothing about other populations or horizons. Probabilistic \
+        calibration is uniformity of the probability integral transform F(Y) of the realized \
+        outcome under its predictive law (Dawid 1984; Gneiting, Balabdaoui and Raftery 2007). For \
+        discrete and ensemble laws the transform is the interval [F(y-), F(y)] and the histogram \
+        spreads each case's unit mass over it (the non-randomized PIT of Czado, Gneiting and Held \
+        2009), so no randomness enters. Reliability is binned forecast probability against \
+        observed frequency of a binary event; coverage is the fraction of outcomes inside the \
+        central prediction interval at a declared level; sharpness is the mean predictive \
+        standard deviation and mean interval width. These describe how a law behaved on these \
+        observations. No coordinate of this route has measured calibration, so every output is \
+        labelled diagnostic with calibration not_measured; no test, significance level or \
+        guarantee is attached. Publishes a point only; nothing beyond the estimand and scope is \
+        claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::PredictiveDistributionDrift,
+    states: "Did the distribution of a law's probabilistic errors move between two windows of the \
+        assessed observations? Estimand: KS distance and population stability index of the PIT \
+        between two windows. Graph: No graph. Predictive laws and realized observations; the \
+        assessment is model-independent. Scope: The two windows are declared by the caller; the \
+        route compares them and does not choose them. A separate labelled route that compares the \
+        PIT values of two windows: the two-sample Kolmogorov-Smirnov distance sup |F_a - F_b| of \
+        the mid-PIT values and the population stability index sum (p_b - p_a) ln(p_b/p_a) of \
+        their equal-width histograms with a half-count pseudocount per bin. It says whether the \
+        distribution of the law's probabilistic errors moved, not by how much a decision should \
+        change. The PSI is an industry convention with no introducing paper; no significance \
+        level, p-value or threshold is attached. Publishes a point only; nothing beyond the \
+        estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::PredictiveProperScores,
+    states: "What do the log score, the CRPS, the Brier score and the energy score of a \
+        predictive law say about realized observations, with exact values for known laws and a \
+        recomputing consumer? Estimand: mean log score, CRPS, Brier score and energy score of \
+        each predictor over the assessed observations. Graph: No graph. Predictive laws and \
+        realized observations; the assessment is model-independent. Scope: The population is the \
+        one the observations and the laws declare; a law and the observations naming different \
+        quantity, horizon, population or units are refused, never converted. Strictly proper \
+        scoring rules (Gneiting and Raftery 2007; Brier 1950; Matheson and Winkler 1976): a loss \
+        S(F, y) is proper when the true law minimizes E S(F, Y) and strictly proper when it is \
+        the unique minimizer. The log score -ln p(y), the CRPS integral of (F(t) - 1{t >= y})^2, \
+        the Brier score sum_k (p_k - 1{y = k})^2 and the energy score E|X - y| - E|X - X'|/2 are \
+        strictly proper on the laws they are defined for. Closed forms used as oracles: the \
+        Gaussian CRPS sigma (z (2 Phi(z) - 1) + 2 phi(z) - 1/sqrt(pi)); the Bernoulli Brier (p - \
+        y)^2, equal to its CRPS; the exact finite-law CRPS as a sum of non-negative terms between \
+        breakpoints. A sample is scored as the empirical law it is (proper for that law); the \
+        fair ensemble form (Ferro 2014) is offered as an estimator of the generating law's CRPS \
+        and is not proper for the empirical law. Scores are means over cases formed in a \
+        canonical case order. The result is a point value: no interval or calibration is claimed, \
+        and exact finite-law expected scores have no sampling interval. Publishes a point only; \
+        nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::PredictiveScoreDifferences,
+    states: "Does one named predictor score better than another on the same realized \
+        observations, with the dependence from the shared observations and the cases stated and \
+        not assumed independent? Estimand: mean paired score difference between named predictors \
+        and its dependence-aware standard error. Graph: No graph. Predictive laws and realized \
+        observations; the assessment is model-independent. Scope: Cases are the realized \
+        observations common to both predictors; a predictor missing a case is refused, never \
+        imputed. For predictors A and B scored on the same cases, the object of interest is the \
+        mean of the per-case differences d_i = S_A,i - S_B,i; its variance is formed from the \
+        differences (the predictors' errors share the observations and are correlated), not from \
+        the two predictors' separate variances. The standard error uses the declared dependence: \
+        iid s^2/n; serial the Bartlett-kernel long-run variance with the declared truncation lag \
+        (Newey and West 1987), the Diebold-Mariano (1995) statistic with a positive semidefinite \
+        kernel; cluster the cluster-robust variance G/(G-1) sum_g (S_g - n_g mean)^2/n^2. \
+        Independence is never a default: an iid declaration is refused for rolling-origin and \
+        blocked designs, a truncation lag shorter than horizon minus one is refused, one cluster \
+        has no variance, and with no declaration the standard error is withheld. The statistic is \
+        a labelled diagnostic: no p-value, interval or coverage statement is made. Publishes a \
+        point only; nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::PredictiveScoreInterval,
+    states: "Can an interval or significance level be reported for a score or a score difference? \
+        Estimand: The expected score of one predictor's fixed law (or the expected difference of \
+        two predictors' scores) under the declared sampling design, as a 95% Student-t interval. \
+        Graph: No graph. Predictive laws and realized observations; the assessment is \
+        model-independent. Scope: Not applicable. Adjacent variant of the proper_scores, \
+        score_differences and calibration_diagnostics records. The report states point scores, \
+        paired differences and a labelled Diebold-Mariano style statistic and carries no \
+        interval. The interval of one predictor's expected score (or of the expected difference \
+        of two) is a different, scoped statement: for a fixed law that was verified held out of \
+        the cases (or never fitted), a declared dependence (iid, serial with its truncation lag, \
+        or cluster) makes the mean case score a mean with a variance, and its Student-t interval \
+        is published only where a current attesting coverage record measured that construction at \
+        the design, score, law family, level and number of cases; the record is resolved from the \
+        shipped coverage table, never declared by a caller. The interval is about the expected \
+        score under the declared sampling design, not about the assessed cases alone, and is not \
+        causal validity. An unscoped request (no predictor, score or level), an in-sample or \
+        unverified predictor, an undeclared dependence and any design outside a measured record \
+        are refused with a typed reason; exact finite-law scoring supplies no sampling interval \
+        at all. Measured against closed-form expected scores of fixed Gaussian forecasts: iid \
+        outcomes (400 to 1600 cases), clusters of five (800 to 3200 cases) and a stationary AR(1) \
+        series with phi 0.5 (1600 to 6400 cases, Bartlett lag floor(n^(1/3)), Student-t with \
+        n/(L+1)-1 degrees of freedom). A heavy-tailed truth (Student-t with 3 degrees of freedom) \
+        is a named boundary of the iid log score. Any other design, law family, score, level or \
+        number of cases resolves to no record and refuses.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::PredictiveAssessmentSealedReport,
+    states: "Checked predictive scores and diagnostics under the declared law and validation \
+        evidence. Estimand: Checked predictive scores and diagnostics under the declared law and \
+        validation evidence. Graph: The checked Rust model, query or source declaration. Scope: \
+        The retained data and target coordinates specified by the checked request. Checked \
+        predictive scores and diagnostics under the declared law and validation evidence.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::PreparedAdjustedRecalculation,
+    states: "Can a compatible retained adjusted fit standardize the same frozen rows through \
+        common prepared retargeting without refitting? Estimand: Fixed-target \
+        active-minus-control standardized mean contrast. Graph: Explicit or accepted Dag with \
+        certified adjustment roles. Scope: AllObserved source complete-case rows, reweighted by a \
+        fixed declared target law. Additive OLS contrasts are constant across rows. Unpenalized \
+        GLM mean contrasts are averaged under the declared fixed target weights; their delta \
+        covariance uses the original fitted coefficient covariance and the weighted contrast \
+        gradient. This is conditional standardization, not doubly robust estimation. Original \
+        estimator-specific delta standard error and existing normal-interval construction are \
+        retained, conditional on fixed Q. Nonconstant target weights select the row_weights.mean \
+        calibration coordinate, which has no coverage record.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::PreparedScoreRetarget,
+    states: "What effect does the prepared frozen-score operation return under a declared \
+        replacement target? Estimand: The declared weighted average of the retained row contrast \
+        scores. Graph: The graph and the retained identification of the prepared score operation. \
+        Scope: Weights change the retained-row target. The separately validated prerequisite is \
+        the prepared input and its score construction. Reweight the retained row scores, \
+        normalize by the observed weight total, and report the weighted contrast with the \
+        uncertainty reference of the exact score construction. An original estimate does not \
+        establish the retargeted product. The live per-estimator transformed results and their \
+        distinct uncertainty constructions still owe independently scoped science and performance \
+        evidence.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ObservationRecoveryEstimate,
+    states: "When some binary variables are item-missing (explicit response indicators and \
+        proxies), can the full law of the complete data P(X(1), O) be recovered from one named \
+        observed pattern law, and then feed an ordinary identifier for a causal effect? Estimand: \
+        The recovered full law P(X(1), O), and optionally a downstream interventional \
+        distribution P(y | do(t)) identified by the ordinary target ID stage of sID on the causal \
+        restriction of the m-graph. Graph: Binary DAG m-graph over fully observed O and partially \
+        observed X(1), with role counts governed by the shared search budget, one response \
+        indicator R_i and one proxy X*_i (domain {0, 1, ?}) per partially observed variable. R_i \
+        parents are substantive variables (X, O) only; X*_i has exactly the parents X_i and R_i \
+        and no children; substantive variables have substantive parents only. Selection nodes, \
+        bidirected edges, non-binary variables and R -> R edges are refused as unsupported \
+        mechanisms. Scope: One population. The observed pattern law is the population's law of \
+        (R, X*, O) under item non-response (no unit is absent); selected-sample laws are refused. \
+        The recovered law is a derived law of the same population: its catalog descriptor carries \
+        LawOrigin::Recovered provenance and its exact table's snapshot identity is \
+        recovered:<derivation identity> (never the observed snapshot, so it is refused if offered \
+        back as the observed law); the table keeps the observed regime id it was derived from and \
+        the SuppliedExact provider tag, which antecedent_expr has no derived-law alternative for. \
+        Full-law identification in missing-data DAGs (Nabi, Bhattacharya and Shpitser, ICML \
+        2020): no self-censoring edge X_i -> R_i and no colluder X_j -> R_i <- R_j is necessary \
+        and sufficient under positivity. PAPER-INHERITED: only the abstract was read; theorem \
+        numbers, the colluder definition and the odds-ratio formula are unverified. This cell \
+        does not rely on the paper for its own claims: within its bounded class (binary DAG \
+        m-graph, response indicators with parents among the substantive variables only, no R -> R \
+        edges, deterministic proxies) the recovery formula P(x, o) = P(R = 1, X* = x, O = o) / \
+        prod_i p(R_i = 1 | pa(R_i)), each propensity a ratio of observed pattern margins P(R_i = \
+        1, R_S = 1, X*_S = x_S, O_pa) / P(R_S = 1, X*_S = x_S, O_pa) with S the partially \
+        observed parents of R_i, is derived in-repo from the m-graph factorization and local \
+        Markov property and checked against enumerated SCM truth (soundness), and every \
+        self-censoring graph gets an exact-arithmetic self-certifying witness (two positive \
+        models Markov to the graph that agree on the observed law and differ on the target), so \
+        the in-class decision is complete by in-repo proof over every model Markov to the \
+        m-graph. The witness models are degenerate (every other mechanism an independent fair \
+        coin, not faithful to the graph), so a nonrecoverable verdict means not recoverable for \
+        every model Markov to the m-graph; it claims nothing under faithful or generic \
+        parameters, where some self-censoring graphs (for example a shadow-variable graph Z -> X \
+        -> R_X with Z not a parent of R_X) are generically identified, an assumption this cell \
+        does not make. The colluder obstruction concerns the full law including the response \
+        mechanism; for the target P(X(1), O) the colluder archetype is not an obstruction (the \
+        target is recoverable there), so R -> R edges are refused as an unsupported mechanism, \
+        never as nonrecoverable. Exact laws only; no interval. A sampled or empirical provider is \
+        refused as route_not_supported (recovery.empirical_not_supported).",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::BinaryObservationRecoveryBayesian,
+    states: "Can binary observation recovery of a Dirichlet posterior mean be consumed as a \
+        point? Estimand: exact binary recovery of the Dirichlet posterior mean. Graph: The \
+        observation graph the frequentist recovery already uses. Scope: One observed pattern \
+        table. The exact recovery formula applied to the Dirichlet posterior mean of the observed \
+        pattern table, with structural zeros held at zero. A tiny concentration stays at the \
+        frequentist recovery. A sampled provider that is not this update still refuses. No \
+        interval. Publishes a point only; nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ChainObservationRecovery,
+    states: "Is the full law P(X1, X2) of two binary variables recoverable from the observed \
+        pattern law when one response indicator causes the other, and if self-censoring forbids \
+        it, is there an exact witness? Estimand: The recovered law P(X1, X2) on the four cells, \
+        or a verified witness that it is not recoverable. Graph: A two-variable binary m-graph: \
+        optional X1-X2 edge, proxy wiring X_i -> X*_i <- R_i, exactly one response edge R_h -> \
+        R_t and optionally X_h -> R_t; no bidirected edge and no other edge. A self-censoring \
+        edge is nonrecoverable with a witness; every other graph is route_not_supported. The \
+        existing row, which refuses every R -> R edge, is unchanged. Scope: One population and \
+        one exact observed pattern law over the nine proxy cells; a fabricated observed law \
+        supplied consistently is not detected, and the m-graph's untestable premises are \
+        declared, not verified. In an m-graph over binary X1, X2, response indicators R1, R2 and \
+        deterministic proxies with exactly one response edge R_h -> R_t (optionally X_h -> R_t), \
+        the factorization p(x) p(r_h) p(r_t | r_h, [x_h]) gives P(R_h=1, R_t=1, X*_h=x_h, \
+        X*_t=x_t) = p(x_h, x_t) P(R_h=1) q(x_h), with q a ratio of observed pattern margins, so \
+        p(x) is the complete-case cell divided by P(R_h=1) q(x_h); positivity of those cells is \
+        required. A self-censoring edge X_i -> R_i is refused with a two-model witness (every \
+        mechanism a fair coin except X_i ~ Bern(1/2), P(R_i=1|X_i) = (2/5, 3/5) against X_i ~ \
+        Bern(2/5), (1/3, 3/4)) that agree on all nine observed cells and differ on P(X_i), \
+        verified by exact integer enumeration over 60^4. Graphs outside the class are \
+        route_not_supported, never nonrecoverable. This is an exact-law evaluation; it is not \
+        complete-case analysis. Recovered cells are exact-law point values, with no sampling \
+        interval. The named chain-law route has no sampled-row/law-level uncertainty workflow. A \
+        checked row-sampling binding and law-level joint uncertainty construction are \
+        implementation prerequisites before an owning whole-method calibration design; existing \
+        scalar recovered-effect bootstrap does not itself support this joint-law route.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ChainObservationRecoveryBayesian,
+    states: "Can chain observation recovery of a Dirichlet posterior mean be consumed as a point? \
+        Estimand: exact chain recovery of the Dirichlet posterior mean. Graph: The observation \
+        graph the frequentist chain recovery already uses. Scope: One observed chain pattern \
+        table. The chain recovery formula applied to the Dirichlet posterior mean of the observed \
+        pattern table. A tiny concentration stays at the frequentist recovery. No interval. \
+        Publishes a point only; nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::FixedGraphConditionalMechanismSensitivity,
+    states: "How far can this finite-population transported contrast move under bounded \
+        contamination of the declared mechanism? Estimand: Finite target mean contrast, its \
+        assumption-range endpoints, and a tipping fraction when one exists. Graph: Fixed fully \
+        observed DAG with discrete outcome and its measured parents. Scope: Source kernel and \
+        target parent laws under explicitly bound populations, regimes and snapshots. Only a \
+        checked categorical conditional parent mechanism is perturbed, separately for each of its \
+        parent strata. The finite linear functional attains each allowed extremum at a \
+        replacement-law vertex. The exact Rust publisher and known-answer protocol are \
+        implemented. Current release evidence has not been earned.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::FixedGraphOutcomeKernelSensitivity,
+    states: "How far can this finite-population transported contrast move under bounded \
+        contamination of the declared mechanism? Estimand: Finite target mean contrast, its \
+        assumption-range endpoints, and a tipping fraction when one exists. Graph: Fixed fully \
+        observed DAG with discrete outcome and its measured parents. Scope: Source kernel and \
+        target parent laws under explicitly bound populations, regimes and snapshots. Shared \
+        outcome-kernel contamination applies one replacement kernel per parent stratum to both \
+        treatment arms. The finite linear functional attains each allowed extremum at a \
+        replacement-law vertex. The exact Rust publisher and known-answer protocol are \
+        implemented. Current release evidence has not been earned.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::FixedGraphRootMechanismSensitivity,
+    states: "How far can this finite-population transported contrast move under bounded \
+        contamination of the declared mechanism? Estimand: Finite target mean contrast, its \
+        assumption-range endpoints, and a tipping fraction when one exists. Graph: Fixed fully \
+        observed DAG with discrete outcome and its measured parents. Scope: Source kernel and \
+        target parent laws under explicitly bound populations, regimes and snapshots. An isolated \
+        non-treatment root parent is perturbed through its target marginal. Dependent outcome \
+        parents are refused. The finite linear functional attains each allowed extremum at a \
+        replacement-law vertex. The exact Rust publisher and known-answer protocol are \
+        implemented. Current release evidence has not been earned.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::FixedGraphTreatmentLevelKernelSensitivity,
+    states: "How far can this finite-population transported contrast move under bounded \
+        contamination of the declared mechanism? Estimand: Finite target mean contrast, its \
+        assumption-range endpoints, and a tipping fraction when one exists. Graph: Fixed fully \
+        observed DAG with discrete outcome and its measured parents. Scope: Source kernel and \
+        target parent laws under explicitly bound populations, regimes and snapshots. Only the \
+        declared treatment-level slice is contaminated. The other treatment arm is held fixed. \
+        The finite linear functional attains each allowed extremum at a replacement-law vertex. \
+        The exact Rust publisher and known-answer protocol are implemented. Current release \
+        evidence has not been earned.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::MsmBoundsEstimate,
+    states: "How far can the stratified average treatment effect move if unmeasured confounding \
+        shifts the odds of treatment by a factor within [1/Lambda, Lambda], at which Lambda does \
+        it cross a decision threshold, and which action does the sensitivity decision composition \
+        choose over the declared Lambda range, with the sampling interval kept withheld? \
+        Estimand: sharp assumption range of the stratified average treatment effect under the \
+        marginal sensitivity model over a Lambda grid, with a bisection tipping Lambda against a \
+        declared threshold. Graph: No graph is identified: the caller supplies an adjustment set \
+        as finite strata with exact masses, propensities and outcome laws, and the sensitivity \
+        model perturbs the treatment odds given the strata and the potential outcome. Scope: The \
+        strata are exact population quantities of one target population; the ATE is averaged over \
+        the supplied strata. One Lambda is shared by every stratum and both arms, and the \
+        unobserved laws of the two arms are separate free parameters. The effect and any point \
+        quantities carry declared coordinates (units, population, regime, horizon). The \
+        from_analysis/ResultAPI.msm_sensitivity convenience workflow instead accepts an explicit \
+        supplemental finite-stratum sample, labels input_basis empirical_plugin and separately \
+        hashes it; it does not certify equality with the original analyzed snapshot. The same \
+        finite optimizer yields sharp bounds for that empirical distribution, not supported \
+        population confidence bounds. Binary treatment T, finite strata x with exact masses P(x) \
+        summing to one, propensities e(x) strictly inside (0,1) and exact finite outcome laws \
+        f1(.|x) and f0(.|x); nothing is estimated. Under the marginal sensitivity model with \
+        scale Lambda >= 1 the odds of treatment given (x, Y(t)) differ from the odds given x by a \
+        factor in [1/Lambda, Lambda]. Per stratum and arm the feasible set is {rho : 1/Lambda <= \
+        rho <= Lambda, E_f[rho] = 1} with the EXACT population normalization (not the Hajek \
+        renormalization, which drops the constraint and gives weakly wider, non-sharp population \
+        bounds), and E[Y(1)|x] = e m1 + (1 - e) E_{rho f1}[y]. The optimum of this linear program \
+        is a fractional knapsack solved greedily: rho = Lambda on the top (bottom) probability \
+        mass tau = 1/(Lambda + 1) of the outcome law and 1/Lambda elsewhere, giving U = m + h \
+        (Lambda - 1/Lambda)(T_top - tau m) with h = 1 - e for the treated arm and e for the \
+        control arm; the ATE bounds are sum_x P(x)(L1 - U0) and sum_x P(x)(U1 - L0), sharp for \
+        the declared set because the arm and stratum parameters are free independently, and \
+        nested in Lambda, so the bounds widen monotonically and Lambda = 1 reproduces the \
+        identified stratified ATE. Anchors (hand-derived): strata (mass 0.5, e 0.5, r1 0.8, r0 \
+        0.4) and (mass 0.5, e 0.25, r1 0.5, r0 0.3) give identified ATE 0.3 and bounds [0.04375, \
+        0.4875] at Lambda 2; one stratum with e 1/2 and both laws on {0,1,2} with probabilities \
+        {1/4,1/2,1/4} gives [-0.375, 0.375] at Lambda 2 and [-2/3, 2/3] at Lambda 3; the tipping \
+        Lambda of the lower bound against threshold 0 is (2 + sqrt(193))/7 = 2.27035, found by \
+        bisection with a certified bracket (not reached at its lower end, reached at its upper \
+        end) and a status (bracketed, reached at origin, not reached in the box). The grid range \
+        is an ASSUMPTION RANGE, never a confidence interval. The sampling interval has no method \
+        (sampling interval: not reported; route_not_supported / \
+        msm_sensitivity.no_interval_method) and a requested composition of a sampling interval \
+        with the range refuses (route_not_supported / msm_sensitivity.composition_not_supported). \
+        The adapter turns a result into the SensitivityArtifact over the Lambda coordinate (scale \
+        odds_ratio_bound, range [1, lambda_max]) so that the sensitivity decision composition \
+        classifies the actions as an invariant action, an assumption-dependent switch or no \
+        robust action. Calibration is not_measured and no coverage is claimed. Claim policy: the \
+        supported claim is the exact population-level assumption range and the identified value \
+        at Lambda = 1; nothing is estimated, so no standard error, p-value or power is produced. \
+        The range is never a confidence interval, no sampling interval is produced because the \
+        inputs are exact population quantities, and any sampling uncertainty carried by a \
+        caller's strata estimates is outside this record. In the separately labeled \
+        empirical-plugin workflow, masses, propensities and finite outcome laws are sample \
+        estimates; the output estimates population bounds and withholds sampling uncertainty. \
+        Exact population guarantees above never transfer to those estimates.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::MarginalStructuralModelBayesian,
+    states: "Can a Dirichlet posterior mean of the finite stratum laws, pushed through the \
+        marginal structural model at Lambda 1, be consumed as a point? Estimand: identified \
+        average treatment effect of the Dirichlet posterior mean at Lambda 1. Graph: No graph is \
+        identified. The caller supplies the same finite strata as the frequentist record. Scope: \
+        Exact finite stratum laws of one target population. A Dirichlet posterior mean of the \
+        stratum masses and of each arm's finite outcome law, pushed through the existing \
+        marginal-structural-model engine at Lambda 1. The published number is that identified \
+        posterior mean. Draws are not an interval. A tiny concentration stays at the identified \
+        average treatment effect 0.3. Structural zeros stay zero. A mapped coefficient prior, an \
+        external power prior, and a request for a not_measured band refuse. Not calibrated. Not \
+        TemporalAdmg. Publishes a point only; nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::MatchedDesignSensitivity,
+    states: "For a matched design I supply (matched-pair differences, one design per coordinate \
+        of a vector target, or matched sets with several controls), how large may hidden bias \
+        Gamma in the odds of treatment within a matched set be before the randomization test no \
+        longer rejects, and what is the upper-bound p-value at each Gamma? Estimand: The \
+        upper-bound one-sided p-value of the randomization test at each Gamma of the grid and the \
+        break-even Gamma, as an assumption range over Gamma bound to the caller's target. Graph: \
+        None: the program reads no graph. The caller supplies a matched design; the matching, the \
+        claim it supports and the assumption that within-set assignment is as if randomized up to \
+        Gamma are the caller's. Scope: The supplied matched pairs or matched sets, each treated \
+        as one stratum of the randomization; a vector target has one matched design per \
+        coordinate. Rosenbaum's sensitivity model (Rosenbaum 1987; Rosenbaum 2002, Observational \
+        Studies, ch. 4): within a matched set the odds of treatment of two units differ by at \
+        most a factor Gamma >= 1. For matched pairs the Wilcoxon signed-rank statistic T+ (ranks \
+        of |d| over the non-zero differences, average ranks for ties) is then stochastically at \
+        most sum_i rank_i B_i with independent B_i ~ Bernoulli(Gamma / (1 + Gamma)), so the upper \
+        tail of that law bounds the one-sided p-value under every assignment law the model \
+        allows; at Gamma = 1 it is the exact randomization (sign-flip) p-value. The break-even \
+        Gamma is the largest Gamma whose bound is at most alpha. For matched sets with several \
+        controls the separable approximation of Gastwirth, Krieger and Rosenbaum (2000) puts odds \
+        Gamma on the a highest scores of each set (a maximizing the set's expectation, then its \
+        variance) and refers the sum statistic to the normal law with the summed worst-case \
+        moments. A vector target is read at its weakest coordinate (largest bound, smallest \
+        break-even Gamma; repository-defined). An assumption range of the supplied design: the \
+        bound is exact for matched pairs while the dynamic program fits its work limit (reported \
+        as exact) and the tie-corrected normal approximation beyond it; the matched-set bound is \
+        the separable normal approximation. No interval, posterior or calibration is computed or \
+        claimed. The program reads the execution context's cancellation and the admission of the \
+        exact table.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::MechanismDiscrepancyBayesian,
+    states: "Can the posterior mean of a population's mechanism coefficients be consumed as a \
+        point? Estimand: posterior mean of the mechanism coefficients. Graph: The same comparable \
+        linear mechanism as the frequentist record. No new graph. Scope: One source population's \
+        normal equations. A normal posterior mean of the coefficients from the mechanism summary \
+        the discrepancy fit already stored. The published vector includes the intercept. It is \
+        not a posterior of the Wald statistic. Draws are not an interval. A wide prior stays at \
+        the hand coefficients 1.3 and 0.8. A mapped coefficient prior, an external power prior, \
+        and a request for a not_measured band refuse. Not calibrated. Not TemporalAdmg. Publishes \
+        a point only; nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::MissingOutcomeDepartureSensitivity,
+    states: "How does the average treatment effect, and the decision resting on it, move if the \
+        missing outcomes depart from missing at random by a declared bounded amount, where does \
+        the conclusion tip, and which declared decisions change? Estimand: average treatment \
+        effect on the full assigned population re-run by the declared estimator across a bounded \
+        grid of an outcome-missingness departure from missing at random, with tipping points of \
+        its sign and of declared point-based decisions; interval-derived conclusions are \
+        withheld. Graph: No graph is identified: the study's treatment assignment is taken as \
+        ignorable (randomized or given the declared adjustment set) and only the \
+        outcome-missingness mechanism is varied. Scope: The estimand is the contrast of the arms' \
+        full-population mean outcomes over every assigned unit, observed or not. The departure is \
+        declared per arm by a loading in [-1, 1] on one shared parameter; the range must be \
+        finite and contain zero. Binary treatment, an outcome with missing entries and, for the \
+        adjusted estimators, covariates. Pattern-mixture shift: E[Y | R=0, arm a] = E[Y | R=1, \
+        arm a] + l_a delta, so the full-population arm mean is ybar_a + l_a delta f_a with f_a \
+        the missing fraction, the effect is linear in delta with slope l_1 f_1 - l_0 f_0 and \
+        delta = 0 is the missing-at-random estimate. Selection model: logit P(R=1 | y, a) = alpha \
+        - l_a theta y gives f(y | R=0, a) proportional to f_obs(y | a) exp(l_a theta y) by Bayes \
+        on the selection mechanism, with alpha dropping out; on the empirical observed outcomes \
+        the missing-pattern mean is sum w y / sum w with w = exp(l_a theta y). Sampling variance \
+        of the difference in means conditional on the parameter: (ybar - g)^2 pi (1 - pi) / n + \
+        Var_obs(pi y_i + (1 - pi) psi_i) / n_obs per arm. Adjusted estimators complete the table \
+        by the arm outcome regression plus the shift (or the tilted-weight mean residual) and \
+        re-run regression adjustment, Hajek inverse-propensity weighting or augmented weighting; \
+        with a saturated covariate model all three equal the stratified contrast. Anchors \
+        (hand-derived): treated outcomes 1..6 observed and 4 missing against control 0..4 \
+        observed and 5 missing give MAR effect 1.5, effect(delta) = 1.5 + delta (l1 0.4 - l0 \
+        0.5), sign tipping 15 (common) and -3.75 (treated only), decision tipping -1.25; binary \
+        tilt effect 0.05 + 0.4 expit(theta) with decision tipping ln(5/3); the stratified example \
+        gives 1.5 + 0.25 delta for all three adjusted estimators. The range over the declared \
+        parameters is an ASSUMPTION RANGE, never a confidence interval and never empirically \
+        established; the departure is an untestable assumption; the per-point sampling interval \
+        is conditional on the parameter and never combined with the range (route_not_supported / \
+        mnar_sensitivity.composition_not_supported). Claim policy: the supported claim is the \
+        assumption range of the effect over the declared departure; it is never a confidence \
+        interval and never empirically established. Per-point sampling intervals and \
+        interval-derived tipping are reported conditional on the sensitivity parameter and \
+        annotated by calibration, never withheld by it; the fixed-shift delta-method coverage \
+        candidate is registered. A sampling interval is never composed with the assumption range.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RetainedSensitivityEmpiricalMsm,
+    states: "Extrema of the binary-treatment stratified marginal-sensitivity model on empirical \
+        adjustment strata from the checked retained observations. Estimand: Extrema of the \
+        binary-treatment stratified marginal-sensitivity model on empirical adjustment strata \
+        from the checked retained observations. Graph: The checked retained model and target \
+        selected for the request. Scope: The retained table and the matching compiled results, \
+        with one bound target per requested coordinate. Extrema of the binary-treatment \
+        stratified marginal-sensitivity model on empirical adjustment strata from the checked \
+        retained observations. The reported range is conditional on its declared sensitivity \
+        model and data.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RetainedEValueRange,
+    states: "E-values and confounding strength of continuous retained effect coordinates \
+        standardized by their residual outcome scales. Estimand: E-values and confounding \
+        strength of continuous retained effect coordinates standardized by their residual outcome \
+        scales. Graph: The checked retained model and target selected for the request. Scope: The \
+        retained table and the matching compiled results, with one bound target per requested \
+        coordinate. E-values and confounding strength of continuous retained effect coordinates \
+        standardized by their residual outcome scales. The reported range is conditional on its \
+        declared sensitivity model and data.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RetainedSensitivityEValuePosterior,
+    states: "E-value sensitivity of Gaussian fitted-effect posterior draws using the residual \
+        outcome scale from the same draw. Estimand: E-value sensitivity of Gaussian fitted-effect \
+        posterior draws using the residual outcome scale from the same draw. Graph: The checked \
+        retained model and target selected for the request. Scope: The retained table and the \
+        matching compiled results, with one bound target per requested coordinate. E-value \
+        sensitivity of Gaussian fitted-effect posterior draws using the residual outcome scale \
+        from the same draw. The reported range is conditional on its declared sensitivity model \
+        and data.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RetainedSensitivityMediationComponentEValuePosterior,
+    states: "E-values of a mediation component standardized on aligned draws from the retained \
+        linear working model's reference posterior. Estimand: E-values of a mediation component \
+        standardized on aligned draws from the retained linear working model's reference \
+        posterior. Graph: The checked retained model and target selected for the request. Scope: \
+        The retained table and the matching compiled results, with one bound target per requested \
+        coordinate. E-values of a mediation component standardized on aligned draws from the \
+        retained linear working model's reference posterior. The reported range is conditional on \
+        its declared sensitivity model and data.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RetainedSensitivityMediationComponentOvbPosterior,
+    states: "Partial-R² sensitivity of mediator–outcome coefficient draws from the retained \
+        linear working model's reference posterior. Estimand: Partial-R² sensitivity of \
+        mediator–outcome coefficient draws from the retained linear working model's reference \
+        posterior. Graph: The checked retained model and target selected for the request. Scope: \
+        The retained table and the matching compiled results, with one bound target per requested \
+        coordinate. Partial-R² sensitivity of mediator–outcome coefficient draws from the \
+        retained linear working model's reference posterior. The reported range is conditional on \
+        its declared sensitivity model and data.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RetainedMediationCorrelationRange,
+    states: "Indirect and direct mediation components under declared mediator–outcome residual \
+        correlation in the retained linear working model. Estimand: Indirect and direct mediation \
+        components under declared mediator–outcome residual correlation in the retained linear \
+        working model. Graph: The checked retained model and target selected for the request. \
+        Scope: The retained table and the matching compiled results, with one bound target per \
+        requested coordinate. Indirect and direct mediation components under declared \
+        mediator–outcome residual correlation in the retained linear working model. The reported \
+        range is conditional on its declared sensitivity model and data.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RetainedSensitivityMediationCorrelationPosterior,
+    states: "Mediation sensitivity to mediator–outcome residual correlation under the retained \
+        linear working model's reference posterior. Estimand: Mediation sensitivity to \
+        mediator–outcome residual correlation under the retained linear working model's reference \
+        posterior. Graph: The checked retained model and target selected for the request. Scope: \
+        The retained table and the matching compiled results, with one bound target per requested \
+        coordinate. Mediation sensitivity to mediator–outcome residual correlation under the \
+        retained linear working model's reference posterior. The reported range is conditional on \
+        its declared sensitivity model and data.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RetainedMediationPathBiasRange,
+    states: "Partial-R² sensitivity of a named path of the retained linear mediation fits. \
+        Estimand: Partial-R² sensitivity of a named path of the retained linear mediation fits. \
+        Graph: The checked retained model and target selected for the request. Scope: The \
+        retained table and the matching compiled results, with one bound target per requested \
+        coordinate. Partial-R² sensitivity of a named path of the retained linear mediation fits. \
+        The reported range is conditional on its declared sensitivity model and data.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RetainedSensitivityMsmParametersEValue,
+    states: "E-values of longitudinal model period parameters standardized by the fitted weighted \
+        residual scale. Estimand: E-values of longitudinal model period parameters standardized \
+        by the fitted weighted residual scale. Graph: The checked retained model and target \
+        selected for the request. Scope: The retained table and the matching compiled results, \
+        with one bound target per requested coordinate. E-values of longitudinal model period \
+        parameters standardized by the fitted weighted residual scale. The reported range is \
+        conditional on its declared sensitivity model and data.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RetainedSensitivityMsmParametersEValuePosterior,
+    states: "E-values of aligned posterior draws of stabilized-weight longitudinal period \
+        parameters and residual scales. Estimand: E-values of aligned posterior draws of \
+        stabilized-weight longitudinal period parameters and residual scales. Graph: The checked \
+        retained model and target selected for the request. Scope: The retained table and the \
+        matching compiled results, with one bound target per requested coordinate. E-values of \
+        aligned posterior draws of stabilized-weight longitudinal period parameters and residual \
+        scales. The reported range is conditional on its declared sensitivity model and data.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RetainedSensitivityMsmParametersOvb,
+    states: "Partial-R² sensitivity of longitudinal model period parameters under its retained \
+        stabilized weights. Estimand: Partial-R² sensitivity of longitudinal model period \
+        parameters under its retained stabilized weights. Graph: The checked retained model and \
+        target selected for the request. Scope: The retained table and the matching compiled \
+        results, with one bound target per requested coordinate. Partial-R² sensitivity of \
+        longitudinal model period parameters under its retained stabilized weights. The reported \
+        range is conditional on its declared sensitivity model and data.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RetainedSensitivityMsmParametersOvbPosterior,
+    states: "Partial-R² sensitivity of longitudinal period parameter draws and their treatment \
+        and outcome residual scales. Estimand: Partial-R² sensitivity of longitudinal period \
+        parameter draws and their treatment and outcome residual scales. Graph: The checked \
+        retained model and target selected for the request. Scope: The retained table and the \
+        matching compiled results, with one bound target per requested coordinate. Partial-R² \
+        sensitivity of longitudinal period parameter draws and their treatment and outcome \
+        residual scales. The reported range is conditional on its declared sensitivity model and \
+        data.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RetainedSensitivityMsmParametersRefitOvb,
+    states: "Partial-R² sensitivity of the longitudinal period parameters with unit bootstrap \
+        refits of the stabilized-weight models. Estimand: Partial-R² sensitivity of the \
+        longitudinal period parameters with unit bootstrap refits of the stabilized-weight \
+        models. Graph: The checked retained model and target selected for the request. Scope: The \
+        retained table and the matching compiled results, with one bound target per requested \
+        coordinate. Partial-R² sensitivity of the longitudinal period parameters with unit \
+        bootstrap refits of the stabilized-weight models. The reported range is conditional on \
+        its declared sensitivity model and data.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RetainedOmittedVariableBiasRange,
+    states: "Partial-R² sensitivity of treatment coefficients in checked retained \
+        linear-adjustment fits, with benchmarks on the scalar route. Estimand: Partial-R² \
+        sensitivity of treatment coefficients in checked retained linear-adjustment fits, with \
+        benchmarks on the scalar route. Graph: The checked retained model and target selected for \
+        the request. Scope: The retained table and the matching compiled results, with one bound \
+        target per requested coordinate. Partial-R² sensitivity of treatment coefficients in \
+        checked retained linear-adjustment fits, with benchmarks on the scalar route. The \
+        reported range is conditional on its declared sensitivity model and data.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::RetainedSensitivityOmittedVariableBiasPosterior,
+    states: "Partial-R² sensitivity of retained Gaussian fitted-effect draws with their \
+        draw-specific outcome scale and checked residual treatment scale. Estimand: Partial-R² \
+        sensitivity of retained Gaussian fitted-effect draws with their draw-specific outcome \
+        scale and checked residual treatment scale. Graph: The checked retained model and target \
+        selected for the request. Scope: The retained table and the matching compiled results, \
+        with one bound target per requested coordinate. Partial-R² sensitivity of retained \
+        Gaussian fitted-effect draws with their draw-specific outcome scale and checked residual \
+        treatment scale. The reported range is conditional on its declared sensitivity model and \
+        data.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::AdmgConditionalTransport,
+    states: "Is the target population's conditional interventional distribution P*(y | do(x), w) \
+        transportable from a source that can run every experiment, over a latent-confounded \
+        selection ADMG, and what is its value? Estimand: Target conditional interventional \
+        distribution P*(y | do(x), w) of the outcomes at requested treatment and conditioning \
+        levels, and its outcome means. Graph: Finite discrete selection ADMG (directed and \
+        bidirected edges over static observed variables) with no decision-time variable-count \
+        ceiling; one parentless selection node per selection target (population-difference \
+        semantics of MutilatedSelection); outcomes, treatments and conditioned variables are \
+        pairwise disjoint. Stored artifacts retain their separate parsing bounds. Selection-bias \
+        (S = 1 sampling) semantics, soft interventions and gID/g-transportability with surrogate \
+        or heterogeneous experiments are excluded; gID is not supportedA. Scope: One source \
+        population that holds the complete experimental family (its law under do(Z) for every \
+        subset Z of the observed variables) and one target population that holds its \
+        observational law; both share the causal graph and differ only in the mechanisms of the \
+        selection targets. The query is about the target population. Conditional transport by \
+        reduction to the supported classical sID row; no new completeness is claimed. Step 1 (IDC \
+        line 1 of Shpitser and Pearl 2006, re-implemented under the shared budget): while some w \
+        in W has Y independent of w given X and W minus w in G with edges into X and out of w \
+        removed, w moves into the intervention set. Do-calculus rule 2 applied in the target \
+        population, whose SCM has the causal graph G (a selection node is a parentless cause that \
+        is conditioned in the target, so it opens no path), gives P*(y | do(x), w) = P*(y | do(x, \
+        w'), w''). Step 2: the joint P*(y, w'' | do(x, w')) is decided by the classical sID \
+        engine (Bareinboim and Pearl 2013, Fig. 5) over the complete source experimental family \
+        and the target observational law, and the conditional is that joint normalized over y at \
+        the requested w''. Soundness: every decision re-checks its own reduction before returning \
+        any outcome (each move's rule-2 premise and the maximality of the moved set, by an \
+        independent augmented-graph separation test distinct from the search's path test, each \
+        test charged to the one budget), the joint is built only through the sID engine's \
+        verified-derivation path, a stored record re-runs both checks at preparation and at \
+        artifact consumption, and the conditional truth is enumerated from latent SCMs. The moved \
+        set is selection-independent (selection nodes are parentless and conditioned on in the \
+        target, so they neither open nor keep open a path). Obstruction (no completeness theorem \
+        used): when sID does not certify the reduced joint, a bounded deterministic search looks \
+        for two finite latent models compatible with the selection diagram (binary observed \
+        variables, one discrete latent per bidirected edge, source and target sharing every \
+        latent law and every mechanism except those of the selection targets, every parameter an \
+        exact rational strictly inside (0, 1)) that agree on EVERY source experimental law P(v \\ \
+        z | do(z)) and on the target observational law P*(v) but give different values of P*(y | \
+        do(x), w) at a level whose conditioning event has positive mass; \
+        verify_conditional_witness checks all of this by exact enumeration. Such a pair refutes \
+        every formula over those laws, i.e. the query is not transportable by definition (Lee, \
+        Correa and Bareinboim, General Transportability, AAAI 2020, Definition 3 and Lemma 2, \
+        text read in causalai.net r53), so a verified pair is proven_non_transportable. The \
+        search perturbs one mechanism block of a seeded positive base model inside the null space \
+        of that block's (linear) law map, found modulo a prime and lifted by rational \
+        reconstruction; only the exact verifier certifies. It is incomplete: no verified pair, or \
+        a diagram above its work bound, stays not_certified with the inspection-only candidate \
+        (the reduced joint's verified s-hedge). The paper's Theorem 1 (under conditional \
+        minimality, P*_x(y | w) is g-transportable iff P*_x(y, w) is; proof via Theorem 2 and \
+        appendix Proposition 4, an XOR construction, read but not verified here) is the \
+        completeness statement for this class; it is NOT used, so the row stays sound_incomplete. \
+        Measured: on every three-node selection ADMG and query every reduced-joint s-hedge (984 \
+        of 12288 decisions) carries a verified witness. Exact laws only: a point, no interval. \
+        Counted laws (an empirical plug-in and any interval around it) are refused as \
+        not_supported; no coverage record exists or is allocated.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ClassicalTransportIdentification,
+    states: "Is the target population's interventional distribution transportable from the \
+        declared source experiments, a finite evidence catalog or a collection of source \
+        populations, and by which checked formula or which obstruction? Estimand: The target \
+        interventional distribution P*(outcomes | do(treatments)) as a checked functional of \
+        source and target laws. Graph: Selection ADMG over finite discrete variables; \
+        meta-transport: one ADMG with a selection set per declared source. Scope: A target \
+        population and source populations whose mechanisms may differ exactly at the declared \
+        selection targets. Classical sID (Bareinboim and Pearl 2013, Figure 5) on a selection \
+        diagram, complete in the paper experimental-information family, with ordinary target ID \
+        attempted first; a finite evidence catalog is searched by deterministic bounded \
+        alternatives and a derivation is bound to the catalog it cites (sound, incomplete); \
+        meta-transport (Bareinboim and Pearl 2013, AISTATS, Figure 5) over a collection of source \
+        populations with negative claims as a common s-hedge checked against every declared \
+        source. A positive verdict carries a checked derivation, a negative verdict an s-hedge \
+        verified independently of the search; a budget stop or a catalog gap is inconclusive, \
+        never a witness. Identification only; the functional is evaluated by the route that \
+        consumes it. No uncertainty is claimed. The search is bounded by SidLimits (operations \
+        and depth), the execution memory limit and cancellation; a stop is inconclusive, never a \
+        verdict.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DiscoveredClassTransport,
+    states: "Is a transport query identified in every member of the Markov equivalence class a \
+        discovery run returned, and by which expressions? Estimand: The structural transport \
+        verdict and expression of the query in each member of the class, summarized as a \
+        structural envelope; and the target mean response at each treatment level estimated in \
+        each member, summarized as a point or a labelled structural range. Graph: A static CPDAG \
+        with causal sufficiency, a static PAG, or a lagged DAG, temporal CPDAG or temporal PAG at \
+        a declared horizon, with at most the declared member bound of enumerated members and a \
+        completion walk under its operation budget. Scope: One source and one target population \
+        named by the transport query, with selection targets declared by the caller; no \
+        population is inferred from the discovery run. A CPDAG with causal sufficiency stands for \
+        a finite set of DAGs (its Markov equivalence class). For a declared set of selection \
+        targets each member is a DAG, so the structural transport identifier's verdict on it is \
+        an exact structural statement. The envelope is the per-member verdict and expression, \
+        with the status every / none / disagree / partial over the enumerated members; no member \
+        is preferred, weighted or averaged and no point or interval is produced. The members of a \
+        PAG's class are maximal ancestral graphs: each is read as the most-confounded ADMG it is \
+        compatible with (every directed and bidirected edge kept, and a bidirected edge beside \
+        every directed edge that is not visible), so a circle endpoint is enumerated and never \
+        read as the absence of confounding, and a functional derived on that graph holds in every \
+        causal model the member represents. A temporal class is unrolled over the window of a \
+        declared horizon with the process before the window projected to bidirected edges among \
+        the window nodes it reaches. A estimate over the class summarises the members: a point \
+        when every member is identified and they agree, a labelled structural range (smallest and \
+        largest member estimate, no probability, no interval) when they differ, and a refusal \
+        naming the members that are not identified or cannot be estimated. When the expressions \
+        differ across members the class does not determine the estimand's expression, and that is \
+        reported. A class that cannot be enumerated within the member bound is a partial \
+        statement only; an exhausted search bound, an orientation conflict, an unknown selection \
+        target, an over-large class, an empty class, a zero member bound, marks that admit more \
+        than one Markov class and a selection-bias edge are refused with the unresolved pairs \
+        named. The structural envelope and raw conditional intervals do not establish graph \
+        recovery or whole-procedure coverage. The original point/refusal trial-compatible API is \
+        preserved; its failed whole-procedure candidate is superseded by the distinct \
+        bounded-outcome confidence-set method. Three- and six-variable temporal procedures own \
+        their exact collected full-family Holm/block-bootstrap records and require current \
+        attestation. The static bounded-outcome confidence set owns its distinct collected \
+        complete-procedure record at source 70f19b82ccb1d18cf94c1e288e0d802fc447e4c4 and requires \
+        current attestation; logical support is a caller potential-outcome assumption, not an \
+        empirically learned bound.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DiscoveredStaticTransportEstimate,
+    states: "Evaluate each member of a checked static equivalence class against source and target \
+        tables, reporting an agreed mean or a structural range. A returned bootstrap interval is \
+        conditional on the discovered class. Estimand: Evaluate each member of a checked static \
+        equivalence class against source and target tables, reporting an agreed mean or a \
+        structural range. A returned bootstrap interval is conditional on the discovered class. \
+        Graph: Checked static CPDAG or PAG completion envelope under declared population \
+        selection. Scope: Population identities are those named in the retained Rust input. \
+        Evaluate each member of a checked static equivalence class against source and target \
+        tables, reporting an agreed mean or a structural range. A returned bootstrap interval is \
+        conditional on the discovered class.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DiscoveredTrialCompatibleEstimate,
+    states: "Evaluate the target effect refined by randomized trial outcomes across the \
+        admissible class routes. Estimand: Evaluate the target effect refined by randomized trial \
+        outcomes across the admissible class routes. Graph: A finite class of compatible, checked \
+        selection graphs under the declared randomized trial. Scope: The target and source \
+        populations are as declared by the checked transport request. Evaluate the target effect \
+        refined by randomized trial outcomes across the admissible class routes. Publishes an \
+        interval; nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DiscoveredTrialConfidenceSet,
+    states: "Report a trial-sampling confidence set across verified class branches or the logical \
+        bounds when a branch cannot be resolved. Estimand: Report a trial-sampling confidence set \
+        across verified class branches or the logical bounds when a branch cannot be resolved. \
+        Graph: A finite class of compatible, checked selection graphs under the declared \
+        randomized trial. Scope: The target and source populations are as declared by the checked \
+        transport request. Report a trial-sampling confidence set across verified class branches \
+        or the logical bounds when a branch cannot be resolved. Publishes an interval; nothing \
+        beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::TransportGridEmpirical,
+    states: "Fit empirical finite laws for the retained transport grid and evaluate every \
+        executable coordinate in request order, retaining joint replicate indices where inference \
+        is requested. Estimand: Fit empirical finite laws for the retained transport grid and \
+        evaluate every executable coordinate in request order, retaining joint replicate indices \
+        where inference is requested. Graph: Checked transport proof and declared source and \
+        target providers on a finite grid. Scope: Population identities are those named in the \
+        retained Rust input. Fit empirical finite laws for the retained transport grid and \
+        evaluate every executable coordinate in request order, retaining joint replicate indices \
+        where inference is requested.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::TransportGridExact,
+    states: "Evaluate the retained transport formula at each requested intervention using \
+        supplied exact laws, preserving the position and reason of unsupported coordinates. \
+        Estimand: Evaluate the retained transport formula at each requested intervention using \
+        supplied exact laws, preserving the position and reason of unsupported coordinates. \
+        Graph: Checked transport proof and supplied source and target laws on a finite grid. \
+        Scope: Population identities are those named in the retained Rust input. Evaluate the \
+        retained transport formula at each requested intervention using supplied exact laws, \
+        preserving the position and reason of unsupported coordinates.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::LearnedContinuousTrialPoint,
+    states: "What is the mean effect of a randomized binary treatment on a continuous outcome in \
+        an overlap-supported target population, and which graph-specific estimators are eligible? \
+        Estimand: psi = E_target[ E(Y | X, A=1, S=1) - E(Y | X, A=0, S=1) ]. Graph: Certified \
+        direct or baseline-standardization transport derivation (existing prepare_trial graph \
+        contract). Scope: Target is the overlap-supported target population; nested-cohort (trial \
+        participants plus nonparticipants from one IID cohort, target = nonparticipants) and \
+        independent-samples (separate IID trial and representative target samples) are distinct \
+        declared designs. Trial-to-target transport of the conditional-mean functional under mean \
+        exchangeability over the certified standardizers and positivity of trial participation; \
+        augmented inverse-odds estimator is model doubly robust (outcome regression or \
+        participation model correct) with known randomization probabilities. No efficiency claim. \
+        The pointwise analytic influence Wald interval passed the six-point 95% coverage grid for \
+        IID nested cohort and independent fixed-size samples (2000 datasets per point). It treats \
+        nuisance estimation as second order under cross-fitting product-rate conditions and \
+        requires the declared support. No CATE-wide or simultaneous claim. \
+        PreparedLearnedContinuous.interval computes it when bootstrap=0; version 2 artifacts \
+        replay its standard error and limits from stored predictions. The old percentile \
+        bootstrap failed coverage and is not supported. The existing prepare_trial nominal \
+        interval keeps its existing status.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::LearnedContinuousTrialAnalytic,
+    states: "Report the learned continuous contrast interval from the influence variance of the \
+        declared trial sampling design. Estimand: Report the learned continuous contrast interval \
+        from the influence variance of the declared trial sampling design. Graph: A causally \
+        certified direct or baseline-standardization graph with IID source and target sampling. \
+        Scope: The target and source populations are as declared by the checked transport \
+        request. Report the learned continuous contrast interval from the influence variance of \
+        the declared trial sampling design. Publishes an interval; nothing beyond the estimand \
+        and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::LearnedContinuousTrialBootstrap,
+    states: "Report empirical quantiles of the retained joint outer-refit replicates. Estimand: \
+        Report empirical quantiles of the retained joint outer-refit replicates. Graph: A \
+        causally certified direct or baseline-standardization graph with IID source and target \
+        sampling. Scope: The target and source populations are as declared by the checked \
+        transport request. Report empirical quantiles of the retained joint outer-refit \
+        replicates. Publishes an interval; nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::LearnedTrialAipwBootstrap,
+    states: "Refit learned trial nuisances on the declared resamples and score the percentile \
+        endpoints of the contrast. Estimand: Refit learned trial nuisances on the declared \
+        resamples and score the percentile endpoints of the contrast. Graph: A causally certified \
+        direct or baseline-standardization graph with IID source and target sampling. Scope: The \
+        target and source populations are as declared by the checked transport request. Refit \
+        learned trial nuisances on the declared resamples and score the percentile endpoints of \
+        the contrast. Publishes an interval; nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::LearnedTrialAipwPoint,
+    states: "Fit and return the learned trial mean contrast with no resampled interval. Estimand: \
+        Fit and return the learned trial mean contrast with no resampled interval. Graph: A \
+        causally certified direct or baseline-standardization graph with IID source and target \
+        sampling. Scope: The target and source populations are as declared by the checked \
+        transport request. Fit and return the learned trial mean contrast with no resampled \
+        interval. Publishes a point only; nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::MzTransportIdentification,
+    states: "Can a catalog of limited experiments spread across several source populations \
+        identify the target effect when no single source can? Estimand: Target interventional \
+        outcome distribution P*(y | do(x)) and its numeric means/contrasts. Graph: Finite \
+        discrete selection ADMG shared by target and sources; one selection diagram per source \
+        over the same named observed variables. Scope: One target population with observational \
+        evidence only; each source is a separate population with its own selection targets, \
+        controllable set, and supplied catalog. Theoretical experimental availability \
+        (controllable set) is kept distinct from the regimes actually supplied. \
+        mz-transportability: TR^mz (Bareinboim, Lee, Honavar and Pearl, NeurIPS 2013; pseudocode \
+        is Fig. 3 of R-443). Checked against R-443 (Bareinboim and Pearl, NeurIPS 2014, \
+        Completeness Results): Theorem 4 says a TR^mz failure at line 12 yields C-forests F, F' \
+        spanning an mz*-shedge for some P_x'(y'); Theorem 5 says TR^mz is complete; Corollary 1 \
+        says P_x(y) is mz-transportable iff there is no mz*-shedge for any X' in X, Y' in Y \
+        (Theorem 3: an mz*-shedge precludes mz-transportability). The completeness claim is over \
+        the power-set information family of Def. 2 (per source P(v|do(z')) for every Z' in Z_i \
+        with all of V measured, a distinct Z_i per source, passive target) for all models \
+        inducing the selection diagrams, so it covers this bounded slice as a special case; the \
+        implementation requires at least two sources and nonempty controllable sets and bounds \
+        search with shared operation, depth and memory limits; these implementation limits are \
+        not restrictions the theorem needs. Inherited: the obstruction is certified only at a \
+        line-12 failure reached with no active experiment (I empty) at which no source can \
+        exchange (line-10 test: S_i separated from Y given X in D_Xbar and Z_i meets X), a strict \
+        subset of the paper's FAILs, so it is sound under Theorems 3-5. NOT inherited: the search \
+        is incomplete as an obstruction decider, because failures reached after an exchange (I \
+        nonempty; e.g. R-443 Fig. 1(e,f) with Z2 in one source and Z1 in another, which the paper \
+        states is not transportable) are reported not_certified, as are catalog-bound formulas \
+        with an unsupplied regime and budget stops. Departures from Fig. 3, each pinned by an \
+        executed test: (1) R-443 Fig. 1(e,f) split across two sources, which the paper states is \
+        not transportable, is deliberately not certified (not_certified, \
+        mz_transport.fabricated_joint, never an obstruction: \
+        fig_1ef_split_is_non_transportable_in_the_paper_but_deliberately_not_certified_here); (2) \
+        R-443 Fig. 2(a,b) exactly (X -> Y <- Z with X <-> Y and Z <-> Y; S_a into Z with an \
+        X-experiment in a, S_b into Y with a Z-experiment in b), which the paper states is not \
+        mz-transportable, is a forced line-11 terminal replayed as a checked obstruction in \
+        either source order, and the paper's own two models M1, M2 (its Eqs. 3-4, fair coins \
+        U1..U6) agree on every supplied law while giving P*(y | do(x)) = 1/2 and 1/4 \
+        (fig_2_with_an_x_experiment_and_a_z_experiment_is_a_replayed_obstruction, \
+        fig_2_obstruction_is_real_the_papers_two_models_agree_on_every_experiment); the \
+        three-node analogue Z -> X -> Y with X <-> Y (S_a into Y, S_b into X) is kept as a second \
+        obstruction with its own two-model witness \
+        (fig_2_analogue_with_an_x_experiment_and_a_z_experiment_is_a_replayed_obstruction, \
+        fig_2_analogue_obstruction_is_real_two_models_agree_on_every_experiment); (3) Fig. 3 line \
+        10 fires only when I is empty (one exchange per branch) whereas this search may exchange \
+        the active source's remaining controllables again, but a differential test against a \
+        literal one-exchange reference of TR^mz over R-443 Fig. 1 variants and 6000 seeded \
+        two-source ADMGs finds the extension structurally unreachable: at a line-10 state V minus \
+        X is one c-component inside An(Y) in D_Xbar, an exchange removes only treatments, so \
+        lines 3 and 4 cannot add a controllable of the active source to X afterwards, the search \
+        never identifies where the literal reference fails and agrees with it on every fixture, \
+        and do(Z_cum) is always the single joint of one exchange \
+        (the_search_never_identifies_where_the_one_exchange_reference_fails, \
+        an_exchange_of_two_controllables_cites_the_one_cumulative_joint_regime); (4) a paper FAIL \
+        reached after an exchange with every candidate branch failing is not_certified with \
+        mz_transport.search_incomplete, never an obstruction \
+        (a_paper_fail_after_exchanges_is_search_incomplete_never_an_obstruction); (5) Fig. 3 line \
+        11 returns a weighted combination of all certifying sources whereas this search returns \
+        the first in canonical source order without retaining the others, and both sources give \
+        the enumerated truth and the same number in either declaration order \
+        (two_sources_certifying_one_factor_yield_the_first_canonical_source_in_any_order, \
+        two_sources_certifying_one_factor_give_the_same_truth_either_way); (6) the line-10 \
+        separation is tested in the graph with edges into X removed and needs Z_i to meet X, with \
+        fixtures separated only after the mutilation, into a non-ancestor of Y, not separated, \
+        and separated without a treatment to exchange \
+        (the_line_10_separation_is_tested_in_the_graph_with_edges_into_x_removed); (7) target \
+        experiments (Z* nonempty) are supported by the paper and refused here by design as \
+        mz_transport.invalid_catalog before any search \
+        (target_experiments_are_refused_by_design_though_the_paper_supports_them). Exact laws are \
+        point_only; counted laws give the empirical plug-in point and a nominal pointwise joint \
+        percentile-bootstrap interval (independent studies resampled independently under one \
+        replicate id; regimes of one forwarded dataset resampled as one table, margins projected \
+        from it within each replicate), seeded by the execution. Calibration annotates the \
+        interval with calibrated / outside_measured_scope / measured_below_nominal / not_measured \
+        and never withholds it; undeclared or unsupported sampling dependence reports the point \
+        with the no interval method for the stated dependence_reason. The artifact carries the \
+        interval and every consumer (io consume, facade, Python) recomputes it bit for bit before \
+        accepting it.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::MzTransportEmpirical,
+    states: "Evaluate the target point from empirical laws and report the nominal joint \
+        percentile bootstrap when sampling dependence supports it. Estimand: Evaluate the target \
+        point from empirical laws and report the nominal joint percentile bootstrap when sampling \
+        dependence supports it. Graph: Finite selection ADMG and nonempty catalog of limited \
+        experiments from complementary sources. Scope: The target and source populations are as \
+        declared by the checked transport request. Evaluate the target point from empirical laws \
+        and report the nominal joint percentile bootstrap when sampling dependence supports it. \
+        Publishes an interval; nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::MzTransportPoint,
+    states: "Evaluate both exact target intervention laws and their contrast against the \
+        enumerated complementary-source SCM. Estimand: Evaluate both exact target intervention \
+        laws and their contrast against the enumerated complementary-source SCM. Graph: Finite \
+        selection ADMG and nonempty catalog of limited experiments from complementary sources. \
+        Scope: The target and source populations are as declared by the checked transport \
+        request. Evaluate both exact target intervention laws and their contrast against the \
+        enumerated complementary-source SCM. Publishes a point only; nothing beyond the estimand \
+        and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ZTransportEstimate,
+    states: "Given a selection diagram, a source population's experiments on a set of \
+        controllable variables and the target's observational law, what is the target \
+        interventional outcome law P*(y | do(x)) when a checked single-source z-transport formula \
+        identifies it, evaluated exactly or as an empirical plug-in over counted tables? \
+        Estimand: The target interventional outcome distribution P*(y | do(x)) at the requested \
+        treatment levels. Graph: Finite discrete selection ADMG shared by the source and the \
+        target, within the z-transport contract's bounds (at most 4 controllable variables, the \
+        search budget). Scope: The target population named by the query; the source population \
+        supplies experimental joints under the declared interventions on the controllable \
+        variables, and the target's observational joint where the formula cites it. Bareinboim \
+        and Pearl (2013) call P*(y | do(x)) z-transportable from a source with experiments on Z \
+        when it is computable from the source's interventional laws P(v | do(z')) and the \
+        target's observational law, and give the sound procedure TRz. The bounded derivation of \
+        antecedent-identify returns a checked formula (the registered surrogate factorization \
+        sum_w P(y | w, x, do(z)) P(w | do(z)), a direct source joint, or a recursive TRz formula \
+        of cited source and target factors) bound to the catalog regimes it cites; this route \
+        evaluates the formula exactly over the cited finite laws, so the result is the target \
+        interventional law whenever the cited laws are those of the source and the target. Sound \
+        and incomplete; a failure to derive is not a proof of non-transportability. Exact laws \
+        are point-only. No coverage is claimed and no interval support is granted.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SmoothedDoseLearnerTransport,
+    states: "What is the kernel-smoothed transported mean response of a randomized continuous \
+        dose at a few declared doses when the outcome curve and source membership are fitted by \
+        the caller's own learners? Estimand: psi_h(a) at each declared grid dose, for the \
+        declared bandwidth and kernel, with the plug-in, augmentation, influence standard error \
+        diagnostic, local support and membership overlap of each point. Graph: Certified direct \
+        or baseline-standardization transport derivation with one continuous dose variable as the \
+        single source experiment (as transport.smoothed_dose_response). Scope: Nested-cohort or \
+        independent-samples trial and target rows, as transport.smoothed_dose_response; \
+        time-ordered rows are refused for caller learners. The cross-fitted smoothed transport \
+        score of transport.smoothed_dose_response, psi_h(a) = E_target[ integral K_h(a - t) mu(t, \
+        X) dt ] augmented by the odds-weighted kernel residual with the known dose density, \
+        evaluated with caller-fitted out-of-fold outcome and membership models in place of the \
+        library learners. With the library learners handed over as caller factories the route \
+        reproduces the 50-digit reference of the library route; with other learners it evaluates \
+        the same score on their predictions, which the library does not verify. Point-only: \
+        caller learners run no bootstrap; the influence standard error is a diagnostic, and \
+        calibration is reported as not_measured.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SmoothedDoseResponse,
+    states: "What is the kernel-smoothed mean response of a randomized continuous dose, at each \
+        of a few declared doses and one declared bandwidth, in an overlap-supported target \
+        population? Estimand: psi_h(a) = E_target[ integral K_h(a - t) mu(t, X) dt ], mu(t, x) = \
+        E(Y | X=x, A=t, S=1), K_h(u) = K(u/h)/h, K(u) = 0.75 (1 - u^2) on [-1, 1], for each \
+        declared grid dose a with [a - h, a + h] inside the declared dose support. psi_h is a \
+        distinct estimand for each h; smoothing bias psi_h - psi_0 is a separate diagnostic \
+        (plug-in psi_h - psi_{h/2}), never added to the estimate or an interval. Graph: Certified \
+        direct or baseline-standardization transport derivation (the existing prepare_trial graph \
+        contract) with one continuous dose variable as the single source experiment. Scope: \
+        Target is the overlap-supported target population; nested-cohort (trial participants plus \
+        nonparticipants from one IID cohort, target = nonparticipants) and independent-samples \
+        (separate IID trial and representative target samples) are distinct declared designs. \
+        Trial-to-target transport of the fixed-bandwidth kernel-smoothed dose-response functional \
+        psi_h(a) = E_target[ integral K_h(a - t) E(Y | X, A=t, S=1) dt ] under mean \
+        exchangeability over the certified standardizers, positivity of trial participation and a \
+        randomized source dose with a known conditional density pi(t | x) positive on the \
+        declared dose support; the composed augmented inverse-odds, inverse-density score is \
+        model doubly robust (outcome regression or participation model correct, pi known). and \
+        Colangelo and Lee, whose theorem text was not read; their unsmoothed-curve pseudo-outcome \
+        needs the marginal dose density m(A), which the known-pi smoothed target does not). No \
+        efficiency, rate, asymptotic-normality or bandwidth-selection claim. Exactly one interval \
+        method: the pointwise joint outer refit percentile bootstrap of the whole cross-fitted \
+        composed estimator (antecedent_estimate::smoothed_dose_interval_internal, \
+        measurement-internal feature only), grouped per design, replicate floor 199, cap 2000; \
+        pointwise for psi_h at each grid dose; no simultaneous band. Smoothing bias is excluded \
+        from the claim; the smoothing-bias diagnostic is a plug-in from the fitted curve only \
+        (zero for a fit linear in the dose whatever the true curvature). Quadrature (numerical) \
+        error is kept apart from sampling error: windows are split at the basis knots so a \
+        linear-family fit is integrated exactly, and for any other fit the largest target-row \
+        Q-vs-2Q difference is recorded and gated as an estimate, not a bound. The analytic \
+        influence-function standard error is a diagnostic only, never a supported claim. The \
+        interval route reports the bootstrap interval for a request of at least 199 replicates, \
+        or the stated reason none was produced, and annotates it with calibration (calibrated / \
+        outside_measured_scope / measured_below_nominal / not_measured) without ever withholding \
+        it; the point result records the request and carries no interval, and the artifact has no \
+        interval field.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SmoothedDoseClustered,
+    states: "What is the smoothed transported dose response for unweighted rows with declared \
+        whole clusters? Estimand: The Epanechnikov-smoothed target mean at each declared grid \
+        dose under the declared populations, weights and dependence. Graph: Certified direct or \
+        baseline-standardization transport with one continuous source dose and known density. \
+        Scope: Trial and target populations under a nested-cohort or independent-samples design \
+        using unweighted rows with declared whole clusters. The fixed-bandwidth known-density \
+        augmented score uses cluster-preserving cross-fitting, cluster-robust score diagnostic \
+        and whole-cluster resampling. Pointwise percentile endpoints where the declared design \
+        can produce them.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SmoothedDoseClusteredWeighted,
+    states: "What is the smoothed transported dose response for weighted rows with declared whole \
+        clusters? Estimand: The Epanechnikov-smoothed target mean at each declared grid dose \
+        under the declared populations, weights and dependence. Graph: Certified direct or \
+        baseline-standardization transport with one continuous source dose and known density. \
+        Scope: Trial and target populations under a nested-cohort or independent-samples design \
+        using weighted rows with declared whole clusters. The fixed-bandwidth known-density \
+        augmented score uses weighted targets and learners with cluster-preserving cross-fitting \
+        and whole-cluster resampling. Pointwise percentile endpoints where the declared design \
+        can produce them.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SmoothedDoseOutcomePosterior,
+    states: "What joint posterior does a declared Gaussian source outcome model imply for the \
+        kernel-smoothed target mean at the requested doses? Estimand: Joint model-conditional \
+        posterior of the fixed-bandwidth Epanechnikov-smoothed outcome mean standardized over the \
+        observed target covariates. Graph: Certified direct trial-to-target transport or baseline \
+        standardization, with one continuous randomized source dose. Scope: Independent source \
+        and target samples or the supported nested cohort design, with target standardization \
+        over the supplied target rows. Under the certified transport premises and the declared \
+        Gaussian source outcome model, the source outcome fit has a conjugate coefficient \
+        posterior. The target-sample average of each kernel-integrated dose basis is a linear \
+        contrast in those coefficients. Each joint coefficient draw therefore gives the whole \
+        grid, with pointwise equal-tailed credible intervals and exact conjugate moments. \
+        Pointwise equal-tailed 95% posterior draw quantiles under the fitted model.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SmoothedDoseSerial,
+    states: "What is the smoothed transported dose response for unweighted ordered rows with a \
+        declared lag? Estimand: The Epanechnikov-smoothed target mean at each declared grid dose \
+        under the declared populations, weights and dependence. Graph: Certified direct or \
+        baseline-standardization transport with one continuous source dose and known density. \
+        Scope: Trial and target populations under a nested-cohort or independent-samples design \
+        using unweighted ordered rows with a declared lag. The fixed-bandwidth known-density \
+        augmented score uses contiguous block folds, the declared Newey–West score diagnostic and \
+        block resampling. Pointwise percentile endpoints where the declared design can produce \
+        them.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SmoothedDoseSerialWeighted,
+    states: "What is the smoothed transported dose response for weighted ordered rows with a \
+        declared lag? Estimand: The Epanechnikov-smoothed target mean at each declared grid dose \
+        under the declared populations, weights and dependence. Graph: Certified direct or \
+        baseline-standardization transport with one continuous source dose and known density. \
+        Scope: Trial and target populations under a nested-cohort or independent-samples design \
+        using weighted ordered rows with a declared lag. The fixed-bandwidth known-density \
+        augmented score uses weighted targets and learners with contiguous block folds and block \
+        resampling. Pointwise percentile endpoints where the declared design can produce them.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SmoothedDoseWeighted,
+    states: "What is the smoothed transported dose response for a table with declared row weights \
+        and independent rows? Estimand: The Epanechnikov-smoothed target mean at each declared \
+        grid dose under the declared populations, weights and dependence. Graph: Certified direct \
+        or baseline-standardization transport with one continuous source dose and known density. \
+        Scope: Trial and target populations under a nested-cohort or independent-samples design \
+        using a table with declared row weights and independent rows. The fixed-bandwidth \
+        known-density augmented score uses weighted target mean, weighted learner fits and \
+        resampling within the requested sampling design. Pointwise percentile endpoints where the \
+        declared design can produce them.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::TrialAipwLearnerTransport,
+    states: "What is the binary treatment contrast of a randomized source trial transported to \
+        the target nonparticipants when the source outcome regression and the source membership \
+        probability are fitted by the caller's own learners? Estimand: The target nonparticipant \
+        contrast E_target[Y(1) - Y(0)] with its per-row scores, out-of-fold nuisances, held-out \
+        losses and overlap diagnostics. Graph: Certified direct or baseline-standardization \
+        transport derivation of a binary [0, 1] mean contrast with the randomized source trial as \
+        the single source experiment (as the learned trial transport). Scope: Nested-cohort or \
+        independent-samples trial and representative target rows; the estimand is the target \
+        nonparticipant contrast. The cross-fitted augmented inverse-odds score of \
+        transport.learned_continuous_trial (Dahabreh et al. 2020, DR1) for the target \
+        nonparticipant contrast E_target[mu1(X) - mu0(X)], evaluated with caller-fitted \
+        out-of-fold source outcome and membership models in place of the library learners, with \
+        the known randomization probabilities. With the library learners handed over as caller \
+        factories the route reproduces the library route; with other learners it evaluates the \
+        same score on their predictions, which the library does not verify. Point-only: caller \
+        learners run no joint outer bootstrap; calibration is reported as not_measured and the \
+        run carries the calibration label of the declared learners \
+        (learners=caller_factory:<digest>), so the learned_trial_aipw coverage records never \
+        annotate it.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ZTransportIdentification,
+    states: "Is the target population's interventional distribution transportable from a source \
+        that can run experiments only on a declared set of controllable variables, or from two \
+        such sources combined, and by which checked formula or which obstruction? Estimand: The \
+        target interventional distribution P*(outcomes | do(treatments)) as a checked functional \
+        of the cited source experimental laws. Graph: Selection ADMG over finite discrete \
+        variables with at most four controllable variables; two-source: one ADMG with a selection \
+        diagram per source. Scope: A target population and one or two source populations whose \
+        mechanisms may differ at the declared selection targets; each source experiments only on \
+        its controllable variables. TRz (Bareinboim and Pearl, Causal Transportability with \
+        Limited Experiments, R-408) on a selection diagram with experiments restricted to the \
+        declared controllable set, sound and incomplete within the bounded search; a line-11 \
+        obstruction is structural in the declared controllable set. Two sources are each searched \
+        separately and combined only under two factorizations (disconnected graph components, \
+        intervention-separated outcome groups); a factor needing one joint law over both sources' \
+        interventions is refused, never fabricated. A derivation binds only to cited joint laws \
+        of its own source. Identification only; the functional is evaluated by the route that \
+        consumes it. No uncertainty is claimed. The search is bounded by SidLimits (operations \
+        and depth), the execution memory limit and cancellation; a stop is inconclusive, never a \
+        verdict.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::TargetRefutation,
+    states: "What stability results and diagnostics do refits of the supplied result's exact \
+        target produce? Estimand: Completed target-native diagnostic reports, typed unavailable \
+        checks and target certificate. Graph: The original prepared program's declared graph and \
+        supported target and modality. Scope: The retained execution target or specified \
+        transport population under its original scope. Binds the actual execution snapshot and \
+        lowered program to the target and refits the producing target over the declared \
+        perturbations. Certifies only completed checks against that same target. Diagnostic \
+        statements under the declared perturbations, target and exact producing data.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::TargetRefutationRetained,
+    states: "What target-native diagnostic reports follow from refitting the original retained \
+        study and executed result? Estimand: Completed retained-data diagnostic reports with \
+        bound target identity and typed unavailable checks. Graph: The original prepared \
+        program's declared graph and supported target and modality. Scope: The retained execution \
+        target or specified transport population under its original scope. Reads the exact \
+        retained data modality and executes checked target refits and certification against the \
+        verified producing program. Diagnostic statements under the declared perturbations, \
+        target and exact producing data.",
+}

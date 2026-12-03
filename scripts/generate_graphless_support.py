@@ -1,11 +1,18 @@
-"""Generate the graphless claim table for Rust and the graphless support documentation.
+"""Generate the graphless support documentation.
 
-The graphless claims of `assurance/support/claims.toml` (each one's limitations and the two
-tests the public `GraphlessSupportStatus::Supported` names) become
-`crates/antecedent-io-core/src/support_graphless_data.rs`. The claims are text: support is the
-route's recipe and a current verification pass. The routes, their route cells and their run-time
-thresholds are the compiler's: `assurance/support/generated/graphless_units.toml`, written by
-`crates/antecedent/tests/matrix_recipes.rs`, is read for the documentation.
+The routes, their route cells and their run-time thresholds are the compiler's:
+`assurance/support/generated/graphless_units.toml`, written by
+`crates/antecedent/tests/matrix_recipes.rs`. A route's limitations are its claim, composed from
+its operation statement (`scripts/check_claims.py`, ADR 0034), and its evidence is the tests that
+verify its unit (`scripts/producer_closure.py`: the tests that declare it with `evidence_unit!`
+or that the evidence trace records returning it), and the release-migration tests that carry it
+across releases. They are written to the documentation and to
+`crates/antecedent-io-core/src/support_graphless_data.rs`, which the graphless classifier
+publishes beside a supported route. The claims are text: support is the route's recipe and a
+current verification pass.
+
+    python3 scripts/generate_graphless_support.py           # write both
+    python3 scripts/generate_graphless_support.py --check   # fail when either is stale
 """
 
 from __future__ import annotations
@@ -26,10 +33,16 @@ import json
 from _repo import REPO_ROOT as ROOT
 from _repo import load_toml, source_url
 
-SOURCE = ROOT / "assurance/support/claims.toml"
 ROUTES = ROOT / "assurance/support/generated/graphless_units.toml"
-RUST = ROOT / "crates/antecedent-io-core/src/support_graphless_data.rs"
 DOC = ROOT / "docs/graphless-support-matrix.md"
+RUST = ROOT / "crates/antecedent-io-core/src/support_graphless_data.rs"
+INVENTORY = ROOT / "crates/antecedent-io/tests/fixtures/previous_release_route_inventory.toml"
+MIGRATION = "crates/antecedent-io/tests/release_migration_consumers.rs"
+# The migration test that carries every graphless route of the previous release's inventory
+# onto the route that extends it, and the one that carries every current graphless route into
+# the next release.
+CARRIES_PREVIOUS = "every_previous_route_gets_an_explicit_outcome_and_none_is_a_break"
+CARRIES_CURRENT = "every_current_graphless_route_is_carried_into_the_next_release"
 KEYS = ("family", "design", "method", "inference_claim")
 INTEGER_LIMITS = (
     "min_rows",
@@ -57,7 +70,6 @@ FLOAT_LOWER_LIMITS = (
     "min_first_stage_t",
 )
 FLOAT_UPPER_LIMITS = ("max_normalized_weight",)
-TEXT = ("known_truth_test", "retained_route_test", "limitations")
 BOOLEAN_REQUIREMENTS = (
     "requires_uncoupled_constraints",
     "requires_disjoint_nuisance_training",
@@ -69,23 +81,48 @@ BOOLEAN_REQUIREMENTS = (
 
 
 def load_rows() -> list[dict]:
-    """One row per graphless claim: its route key and its text."""
+    """One row per graphless route: its key, its composed limitations and the tests that
+    verify its unit."""
+    import check_claims
+    import producer_closure
+
+    claims = check_claims.claim_of(ROOT)
+    units = {("graphless", ":".join(unit[field] for field in KEYS))
+             for unit in load_toml(ROUTES).get("unit", [])}
+    verification = producer_closure.gather(ROOT).verification
     rows = []
-    seen: set[tuple[str, ...]] = set()
-    for claim in load_toml(SOURCE).get("claim", []):
-        for selector in claim.get("units") or []:
-            if selector.get("kind") != "graphless":
-                continue
-            key = tuple(selector[field] for field in KEYS)
-            if key in seen:
-                raise ValueError(f"duplicate graphless claim key: {key}")
-            seen.add(key)
-            row = {**dict(zip(KEYS, key)), **{field: claim.get(field) for field in TEXT}}
-            for field in TEXT:
-                if not isinstance(row[field], str) or not row[field].strip():
-                    raise ValueError(f"{key}: graphless claim has no {field}")
-            rows.append(row)
+    for _, ident in sorted(units):
+        claim = claims.get(("graphless", ident))
+        if claim is None or not claim.get("limitations"):
+            raise ValueError(f"{ident}: the graphless route has no composed claim")
+        tests = sorted({p.test for p in verification.get(("graphless", ident), [])
+                        if not p.unrunnable})
+        rows.append({**dict(zip(KEYS, ident.split(":"))), "limitations": claim["limitations"],
+                     "tests": tests})
+    retained = retained_tests(rows)
+    for row in rows:
+        row["retained"] = retained[tuple(row[field] for field in KEYS)]
     return sorted(rows, key=lambda row: tuple(row[field] for field in KEYS))
+
+
+def retained_tests(rows: list[dict]) -> dict[tuple[str, ...], list[str]]:
+    """Route key -> the migration tests that keep it across releases: the test that carries the
+    previous release's routes, for a route one of them extends (by the consumer's rule: the
+    previous id is the route's `graphless.<family>.<design>.<method>` or extends it), and the
+    test that carries every current route into the next release."""
+    source = (ROOT / MIGRATION).read_text(encoding="utf-8")
+    for name in (CARRIES_PREVIOUS, CARRIES_CURRENT):
+        if f"fn {name}(" not in source:
+            raise ValueError(f"{MIGRATION}: no test {name}")
+    previous = [route["id"] for route in load_toml(INVENTORY).get("route", [])
+                if route.get("status") == "graphless"]
+    out = {}
+    for row in rows:
+        route = f"graphless.{row['family']}.{row['design']}.{row['method']}"
+        carried = any(p == route or p.startswith(route + ".") for p in previous)
+        names = [CARRIES_PREVIOUS] * carried + [CARRIES_CURRENT]
+        out[tuple(row[field] for field in KEYS)] = [f"{MIGRATION}::{name}" for name in names]
+    return out
 
 
 def load_routes() -> dict[tuple[str, ...], dict]:
@@ -97,19 +134,23 @@ def load_routes() -> dict[tuple[str, ...], dict]:
 
 
 def rust(rows: list[dict]) -> str:
-    fields = (*KEYS, "known_truth_test", "retained_route_test", "limitations")
+    """The claim of each graphless route as the classifier publishes it."""
     lines = [
-        "//! Generated from the graphless claims of `assurance/support/claims.toml`; do not edit by hand.",
+        "//! The claim of each graphless route: its limitations, composed from its operation",
+        "//! statement (ADR 0034), the tests that verify its unit and the release-migration tests that",
+        "//! carry it across releases. Generated by",
+        "//! `scripts/generate_graphless_support.py`; do not edit.",
         "pub(crate) struct GraphlessClaimRow {",
-        *(f"    pub(crate) {field}: &'static str," for field in fields),
+        *(f"    pub(crate) {field}: &'static str,"
+          for field in (*KEYS, "limitations", "tests", "retained")),
         "}",
         "pub(crate) const CLAIMS: &[GraphlessClaimRow] = &[",
     ]
     for row in rows:
         lines.append("    GraphlessClaimRow {")
-        lines.extend(
-            f"        {field}: {json.dumps(row[field], ensure_ascii=False)}," for field in fields
-        )
+        values = {**row, "tests": "; ".join(row["tests"]), "retained": "; ".join(row["retained"])}
+        lines.extend(f"        {field}: {json.dumps(values[field], ensure_ascii=False)},"
+                     for field in (*KEYS, "limitations", "tests", "retained"))
         lines.append("    },")
     return "\n".join([*lines, "];", ""])
 
@@ -136,9 +177,9 @@ def docs(rows: list[dict]) -> str:
     for claim in rows:
         row = {**claim, **routes.get(tuple(claim[field] for field in KEYS), {})}
         evidence = ", ".join(
-            f"[`{row[field].split('::')[-1]}`]({source_url(row[field].split('::')[0])})"
-            for field in ("known_truth_test", "retained_route_test")
-        )
+            f"[`{test.split('::')[-1]}`]({source_url(test.split('::')[0])})"
+            for test in row["tests"]
+        ) or "none declared"
         lines.append(
             "| "
             + " | ".join(
@@ -198,14 +239,16 @@ def main() -> None:
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     rows = load_rows()
-    for target, expected in ((RUST, rust(rows)), (DOC, docs(rows))):
-        if args.check:
-            if not target.exists() or target.read_text(encoding="utf-8") != expected:
-                raise SystemExit(
-                    f"{target.relative_to(ROOT)} is stale; regenerate graphless support"
-                )
-        else:
-            target.write_text(expected, encoding="utf-8", newline="\n")
+    outputs = {DOC: docs(rows), RUST: rust(rows)}
+    if args.check:
+        stale = [path for path, text in outputs.items()
+                 if not path.exists() or path.read_text(encoding="utf-8") != text]
+        if stale:
+            raise SystemExit(", ".join(str(path.relative_to(ROOT)) for path in stale)
+                             + " stale; regenerate graphless support")
+        return
+    for path, text in outputs.items():
+        path.write_text(text, encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

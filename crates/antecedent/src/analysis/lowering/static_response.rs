@@ -616,6 +616,18 @@ pub(super) fn target_error(error: ScientificTargetError) -> CausalError {
     CausalError::Compile { message: format!("scientific target: {error}") }
 }
 
+// What each capability route this family lowers states. A capability unit's claim is composed
+// from the statements of the routes that run under it (ADR 0034).
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::JointLinearResponseWorlds,
+    states: "Joint linear response of the compiled worlds with shared covariance. Estimand: Joint \
+        linear response of the compiled worlds with shared covariance. Graph: The checked Rust \
+        model, query or source declaration. Scope: The retained data and target coordinates \
+        specified by the checked request. Joint linear response of the compiled worlds with \
+        shared covariance.",
+}
+
 #[cfg(test)]
 #[path = "static_response_tests.rs"]
 mod tests;

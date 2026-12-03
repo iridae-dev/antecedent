@@ -40,7 +40,6 @@ from route_behaviour import route_status
 
 ROOT = Path(os.environ.get("RELEASE_CLAIMS_ROOT", REPO))
 RECORDS = "assurance/support/capability_records.toml"
-CLAIMS = "assurance/support/claims.toml"
 COVERAGE = "assurance/measurement/records.toml"
 SNAPSHOT_DIR = "release/release_snapshots"
 CELLS_BEGIN = "<!-- generated:release-claims:cells:begin -->"
@@ -193,19 +192,21 @@ def snapshot_ids(root: Path, skip: str | None = None) -> set[str]:
 
 
 def capability_claims(root: Path) -> dict[str, dict]:
-    """Capability unit id -> the text of its claim (`assurance/support/claims.toml`)."""
-    path = root / CLAIMS
-    if not path.is_file():
-        return {}
+    """Capability unit id -> the question, scope and guarantee of its claim composed from the
+    statements of the operations it runs (`scripts/check_claims.py`, ADR 0034): the question
+    is the claim's opening sentence, the scope the routes that lower the unit, and the
+    guarantee the unit id."""
+    import operation_statements
+
     out = {}
-    for claim in _repo.load_toml(path).get("claim", []):
-        for selector in claim.get("units") or []:
-            if selector.get("kind") == "capability":
-                out[selector["id"]] = {
-                    "consumer_question": claim.get("question", ""),
-                    "graph_class": claim.get("graph_class", ""),
-                    "guarantee": claim.get("guarantee", ""),
-                }
+    for ident in operation_statements.stated_capabilities(root):
+        claim, _ = operation_statements.capability_claim(ident, root)
+        opening = operation_statements.sentences(claim["limitations"])
+        out[ident] = {
+            "consumer_question": opening[0] if opening else "",
+            "graph_class": claim["scope"],
+            "guarantee": claim["guarantee"],
+        }
     return out
 
 

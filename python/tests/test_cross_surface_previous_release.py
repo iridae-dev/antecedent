@@ -195,10 +195,20 @@ def manifest_methods() -> list[rm.CurrentMethod]:
     ]
     rows = load_toml(generated / "graphless_units.toml")["unit"]
     supported_records = set(load_toml(generated / "capability_units.toml")["units"])
-    claims = load_toml(REPO_ROOT / "assurance" / "support" / "claims.toml")["claim"]
-    graphless_tests = {
-        claim["retained_route_test"] for claim in claims if "retained_route_test" in claim
-    }
+
+    def retained_test_exists(test: object) -> bool:
+        """A previous graphless route's retained test still exists in the tree, under its own
+        file or, moved beside the assertions of its file, under `<stem>_engineering.rs`."""
+        if not isinstance(test, str) or "::" not in test:
+            return False
+        path, name = test.split("::", 1)
+        stem = path.removesuffix(".rs")
+        return any(
+            (REPO_ROOT / candidate).is_file()
+            and f"fn {name}(" in (REPO_ROOT / candidate).read_text(encoding="utf-8")
+            for candidate in (path, f"{stem}_engineering.rs")
+        )
+
     graphless_ids = [f"graphless.{r['family']}.{r['design']}.{r['method']}" for r in rows]
     estimators = {e for c in cells for e in c["estimators"]}
 
@@ -233,7 +243,7 @@ def manifest_methods() -> list[rm.CurrentMethod]:
             )
             carried = bool(estimator)
         elif status == "graphless":
-            carried = route.get("retained_route_test") in graphless_tests or any(
+            carried = retained_test_exists(route.get("retained_route_test")) or any(
                 rid == g or rid.startswith(g + ".") for g in graphless_ids
             )
         elif status == "capability":
