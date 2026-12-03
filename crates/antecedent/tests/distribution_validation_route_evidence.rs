@@ -199,7 +199,7 @@ fn assert_refuter_state(
     assert!(!names.contains(&"target.placebo_treatment"), "{coordinate}: {names:?}");
     assert!(names.contains(&"target.distribution_placebo"), "{coordinate}: {names:?}");
     assert!(
-        names.iter().any(|n| n.ends_with("subset_stability") || n.contains("prior_sensitivity")),
+        names.iter().any(|n| n.ends_with("subset_stability")) || prior_not_applicable(result),
         "{coordinate}: {names:?}"
     );
     if validation == "full" && !bayesian {
@@ -789,4 +789,15 @@ fn distribution_pag_accepted_bayesian_full() {
         bayesian: true,
         validation: "full",
     });
+}
+
+/// Whether the run reported prior sensitivity not applicable because the posterior reads no
+/// prior (the Rubin Bayesian bootstrap of the functional-effect estimator).
+fn prior_not_applicable(result: &antecedent::StudyResult) -> bool {
+    result.diagnostics.iter().any(|d| {
+        d.code.as_ref() == "refute.validator.not_applicable"
+            && d.fields
+                .iter()
+                .any(|(k, v)| k.as_ref() == "reason" && v.as_ref() == "estimator_reads_no_prior")
+    })
 }

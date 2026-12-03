@@ -529,7 +529,17 @@ fn validate(
     }
     result.refutations.extend(extra_reports);
     result.view.diagnostics.extend(extra_notes);
+    let reads_prior = super::execute::bayesian_posterior_reads_prior(study, &result);
     for refusal in &outcome.run.refused {
+        // Prior sensitivity of a posterior that reads no prior is not applicable, as the
+        // response-level refutation reports it, rather than a refuser that could not run.
+        if !reads_prior
+            && refusal.kind
+                == antecedent_validate::target_native::TargetRefuterKind::PriorSensitivity
+        {
+            result.view.diagnostics.push(super::execute::prior_sensitivity_not_applicable());
+            continue;
+        }
         result.view.diagnostics.push(Diagnostic::new(
             "refute.functional.refuter_refused",
             DiagnosticKind::Scientific,
