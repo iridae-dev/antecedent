@@ -810,6 +810,7 @@ fn multinomial_propensity(
                 Ok(gradient)
             };
             let mut ws = antecedent_stats::LeastSquaresWorkspace::default();
+            let mut products = vec![0.0; p * p];
             for iteration in 0..100 {
                 multinomial_poll()?;
                 let prob = probabilities(train, n, &beta)?;
@@ -819,6 +820,15 @@ fn multinomial_propensity(
                 for r in 0..n {
                     if r % 64 == 0 {
                         multinomial_poll()?;
+                    }
+                    // The row's weighted design products `w·x_j·x_l` are shared by every
+                    // `(c, e)` block, so they are formed once per row. The product rounds in
+                    // the same order as the full expression, so the Hessian is unchanged.
+                    for j in 0..p {
+                        for l in 0..p {
+                            products[j * p + l] =
+                                row_weight(r) * train[j * n + r] * train[l * n + r];
+                        }
                     }
                     for c in 0..k - 1 {
                         for j in 0..p {
@@ -830,9 +840,7 @@ fn multinomial_propensity(
                                     }
                                     work = work.wrapping_add(1);
                                     let b = e * p + l;
-                                    hessian[b * d + a] += row_weight(r)
-                                        * train[j * n + r]
-                                        * train[l * n + r]
+                                    hessian[b * d + a] += products[j * p + l]
                                         * prob[c * n + r]
                                         * (f64::from(c == e) - prob[e * n + r])
                                         / weight_total;
