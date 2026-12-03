@@ -905,6 +905,7 @@ impl super::Study {
         let unidentified = records.iter().any(|record| record.case.is_none());
         let agreeing = columns.iter().all(|column| agree(column));
         let resampled = self.resample_counterfactual(&table, &cases, ctx)?;
+        let exact = self.exact_posterior_means(&cases, width)?;
 
         let LatentIdentification { envelope, identification, estimand } =
             latent_identification(query, &shape, &cases, &records, &required)?;
@@ -940,6 +941,7 @@ impl super::Study {
                 values: &values,
                 columns: &columns,
                 required: &required,
+                exact: &exact,
                 pooled,
                 publishes_own_uncertainty,
                 mixture: &mut mixture,
@@ -1365,6 +1367,8 @@ struct LatentSamplingInput<'a> {
     values: &'a [f64],
     columns: &'a [Vec<f64>],
     required: &'a AssumptionSet,
+    /// Per outcome: the posterior mean is exact, the pooled value on the empirical law.
+    exact: &'a [bool],
     pooled: f64,
     publishes_own_uncertainty: bool,
     mixture: &'a mut Option<crate::result::StructuralResponseMixture>,
@@ -1393,6 +1397,7 @@ fn latent_sampling_uncertainty(
         values,
         columns,
         required,
+        exact,
         pooled,
         publishes_own_uncertainty,
         mixture,
@@ -1495,19 +1500,23 @@ fn latent_sampling_uncertainty(
                 let index = draws.effect_column().ok_or_else(|| CausalError::Compile {
                     message: "counterfactual posterior missing effect column".into(),
                 })?;
+                // A neutral outcome's posterior mean is its pooled value on the empirical
+                // law (ADR 0037), already in `means`; another's is the mean of its draws.
+                for (outcome, (mean, standard_error)) in
+                    means.iter_mut().zip(standard_errors.iter_mut()).enumerate()
+                {
+                    if !exact[outcome] {
+                        *mean = draws.summaries.mean[outcome];
+                    }
+                    *standard_error = Some(draws.summaries.sd[outcome]);
+                }
                 estimate = EffectEstimate::new(
-                    draws.summaries.mean[index],
+                    means[index],
                     draws.summaries.sd[index],
                     draws.assumptions.clone(),
                     OverlapPolicy::ExplicitOverride,
                 );
                 estimate.uncertainty.analytic.se = draws.summaries.sd[index];
-                for (outcome, (mean, standard_error)) in
-                    means.iter_mut().zip(standard_errors.iter_mut()).enumerate()
-                {
-                    *mean = draws.summaries.mean[outcome];
-                    *standard_error = Some(draws.summaries.sd[outcome]);
-                }
                 posterior = Some(draws);
             } else {
                 diagnostics.extend(super::envelope_se_omission_diagnostic(cases.len(), f64::NAN));
@@ -1524,16 +1533,35 @@ fn latent_sampling_uncertainty(
                     }
                 }
             }
-            diagnostics.push(Diagnostic::new(
-                "estimate.counterfactual.bayesian_bootstrap",
-                DiagnosticKind::Scientific,
-                DiagnosticSeverity::Info,
-                "Dirichlet(1,...,1) Bayesian bootstrap over the empirical row law: each draw \
-                     reweights the table's rows and evaluates the identified ID* functional on \
-                     the weighted cell law without re-identifying. The posterior is \
-                     conditional on the supplied structure and carries sampling uncertainty \
-                     only; it does not address misspecification of the graph.",
-            ));
+            let exact_mean = publishes_own_uncertainty && exact.iter().all(|&exact| exact);
+            diagnostics.push(
+                Diagnostic::new(
+                    "estimate.counterfactual.bayesian_bootstrap",
+                    DiagnosticKind::Scientific,
+                    DiagnosticSeverity::Info,
+                    format!(
+                        "Dirichlet(1,...,1) Bayesian bootstrap over the empirical row law: each \
+                         draw reweights the table's rows and evaluates the identified ID* \
+                         functional on the weighted cell law without re-identifying. The \
+                         posterior is conditional on the supplied structure and carries \
+                         sampling uncertainty only; it does not address misspecification of \
+                         the graph. {}",
+                        if exact_mean {
+                            "The published posterior mean is exact: the draws are \
+                             Dirichlet(counts) on the cells and the identified functional is \
+                             multilinear in independent conditionals of the joint, so its \
+                             posterior mean is its value on the empirical law; the draws give \
+                             the posterior's spread and interval."
+                        } else {
+                            "The published posterior mean is the mean of the draws."
+                        }
+                    ),
+                )
+                .with_fields([(
+                    "posterior_mean",
+                    if exact_mean { "exact" } else { "draws" }.to_owned(),
+                )]),
+            );
         }
     }
     Ok(LatentSamplingOutput {

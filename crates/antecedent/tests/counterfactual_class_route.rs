@@ -464,7 +464,8 @@ fn two_outcomes_on_an_admg_are_each_the_enumerated_effect_on_the_treated() {
 }
 
 /// The resampled cells carry one uncertainty per outcome: a standard error for each outcome of a
-/// row bootstrap, and one posterior column per outcome of the Bayesian bootstrap.
+/// row bootstrap, and one posterior column per outcome of the Bayesian bootstrap, whose published
+/// mean is the exact posterior mean.
 #[test]
 fn two_outcomes_on_an_admg_carry_their_own_uncertainty() {
     let (_, data) = front_door();
@@ -482,6 +483,7 @@ fn two_outcomes_on_an_admg_carry_their_own_uncertainty() {
         assert!(contrast.standard_error.is_some_and(|se| se > 1e-5 && se < 0.05));
     }
     assert!(!has(&bootstrapped, "estimate.counterfactual.uncertainty_unavailable"));
+    let points: Vec<f64> = set.contrasts.iter().map(|contrast| contrast.mean_ite).collect();
 
     let inference = InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(100));
     let bayesian = study(data, front_door_admg(), outcomes_query(&[2, 1], 0), inference, 0)
@@ -489,11 +491,28 @@ fn two_outcomes_on_an_admg_carry_their_own_uncertainty() {
         .unwrap();
     let posterior = bayesian.posterior.as_ref().expect("a posterior");
     assert_eq!(posterior.summaries.mean.len(), 2, "one effect column per outcome");
+    // The front-door effect on the treated is neutral under Dirichlet(counts) (ADR 0037): each
+    // outcome publishes its exact posterior mean, the point on the empirical law, which the
+    // mean of the draws estimates within its Monte Carlo error.
+    let disclosed = bayesian
+        .diagnostics
+        .iter()
+        .find(|d| d.code.as_ref() == "estimate.counterfactual.bayesian_bootstrap")
+        .expect("the Bayesian bootstrap is disclosed");
+    assert!(
+        disclosed
+            .fields
+            .iter()
+            .any(|(k, v)| k.as_ref() == "posterior_mean" && v.as_ref() == "exact")
+    );
     let set = bayesian.counterfactual_contrasts().unwrap();
     for (index, contrast) in set.contrasts.iter().enumerate() {
-        assert!((contrast.mean_ite - posterior.summaries.mean[index]).abs() < 1e-12);
+        assert_eq!(contrast.mean_ite.to_bits(), points[index].to_bits());
+        let sd = posterior.summaries.sd[index];
+        assert!((contrast.mean_ite - posterior.summaries.mean[index]).abs() < 5.0 * sd / 10.0);
         assert!(contrast.standard_error.is_some_and(|se| se > 1e-5 && se < 0.05));
     }
+    assert_eq!(bayesian.effect().to_bits(), points[0].to_bits());
 }
 
 /// A joint baseline of simultaneous interventions is refused on a latent-confounded structure

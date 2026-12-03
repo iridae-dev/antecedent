@@ -1051,6 +1051,7 @@ mod functional;
 pub use functional::{CfSymbol, CfTerm, CfValue, CounterfactualFunctional};
 
 mod evaluation;
+mod neutrality;
 pub use evaluation::CounterfactualIdPoint;
 #[doc(hidden)]
 pub use evaluation::{CompiledCounterfactualDerivation, evaluate_counterfactual_functional};

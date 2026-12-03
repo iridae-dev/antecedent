@@ -518,3 +518,105 @@ fn a_derivation_compiled_once_evaluates_every_law_bit_for_bit() {
     assert!(refused > 0, "a law with no untreated mass is refused by both");
     assert!(nulls > 0, "a law with a zero-mass treated mediator cell is evaluated by both");
 }
+
+/// ADR 0037: the front-door effect on the treated is neutral under `Dirichlet(counts)`, so its
+/// posterior mean is its value on the empirical law. A large-draw Monte Carlo mean of the
+/// effect over `Dirichlet(counts)` draws agrees with that plug-in within its Monte Carlo error,
+/// while a product reading one conditional twice is not neutral: the analysis rejects it, and
+/// the posterior mean of a squared conditional differs from its plug-in by more than the Monte
+/// Carlo error.
+#[test]
+#[allow(clippy::cast_precision_loss, reason = "counts and draw counts far below 2^53")]
+fn a_neutral_contrast_has_its_plug_in_as_its_dirichlet_posterior_mean() {
+    use antecedent_core::RegimeId;
+    use antecedent_expr::{DiscreteAxis, LawTolerance};
+    const DRAWS: usize = 40_000;
+    let problem =
+        CounterfactualIdProblem::new(vec![vec![0.0, 1.0]; 3], &[(0, 1), (1, 2)], &[(0, 2)])
+            .unwrap();
+    let ctx = ExecutionContext::for_tests(5);
+    let query = CounterfactualEventQuery::effect_on_treated(
+        VariableId::from_raw(0),
+        1.0,
+        0.0,
+        VariableId::from_raw(2),
+        1.0,
+    )
+    .unwrap();
+    let derivation = decide_counterfactual_id(
+        &problem,
+        &query,
+        COUNTERFACTUAL_ID_DEFAULT_LIMITS,
+        COUNTERFACTUAL_ID_MEMORY_BYTES,
+        &ctx,
+    )
+    .unwrap();
+    assert!(derivation.neutral_under_dirichlet(), "{}", derivation.canonical_text());
+    // A product that reads every conditional twice is not neutral.
+    let mut squared = derivation.clone();
+    for (_, functional) in &mut squared.numerators {
+        *functional = CounterfactualFunctional::Sum {
+            symbols: Vec::new(),
+            factors: vec![functional.clone(), functional.clone()],
+        };
+    }
+    assert!(!squared.neutral_under_dirichlet());
+
+    // Cells (x, m, y), row-major.
+    let counts = [30_u32, 12, 9, 25, 14, 31, 8, 21];
+    let axes: Vec<DiscreteAxis> = (0..3_u32)
+        .map(|v| DiscreteAxis {
+            variable: VariableId::from_raw(v),
+            values: vec![Value::f64(0.0), Value::f64(1.0)].into(),
+        })
+        .collect();
+    let law_of = |mass: &[f64]| {
+        let total: f64 = mass.iter().sum();
+        ExactDiscreteLaw::try_new(
+            "target",
+            RegimeId::from_raw(0),
+            [],
+            axes.clone(),
+            mass.iter().map(|m| m / total).collect::<Vec<_>>(),
+            "dirichlet",
+            LawTolerance::default(),
+        )
+        .unwrap()
+    };
+    let compiled = CompiledCounterfactualDerivation::new(&problem, &derivation);
+    let empirical: Vec<f64> = counts.iter().map(|&c| f64::from(c)).collect();
+    let plug_in = compiled.evaluate(&law_of(&empirical), &ctx).unwrap().effect.unwrap();
+    // P(m = 1 | x = 1), whose square is not neutral.
+    let conditional = |mass: &[f64]| (mass[6] + mass[7]) / (mass[4] + mass[5] + mass[6] + mass[7]);
+    let square_plug_in = conditional(&empirical).powi(2);
+
+    let mut state = 0x9e37_79b9_7f4a_7c15_u64;
+    let mut uniform = || {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        ((state >> 11) as f64 + 1.0) / (1_u64 << 53) as f64
+    };
+    let (mut sum, mut sum_sq, mut square_sum, mut square_sum_sq) = (0.0, 0.0, 0.0, 0.0);
+    for _ in 0..DRAWS {
+        // Gamma(count, 1) as a sum of `count` unit exponentials, one per row.
+        let mass: Vec<f64> =
+            counts.iter().map(|&c| (0..c).map(|_| -uniform().ln()).sum::<f64>()).collect();
+        let effect = compiled.evaluate(&law_of(&mass), &ctx).unwrap().effect.unwrap();
+        sum += effect;
+        sum_sq += effect * effect;
+        let square = conditional(&mass).powi(2);
+        square_sum += square;
+        square_sum_sq += square * square;
+    }
+    let n = DRAWS as f64;
+    let mean = sum / n;
+    let error = ((sum_sq / n - mean * mean) / n).sqrt();
+    assert!((mean - plug_in).abs() < 4.0 * error, "mean {mean} plug-in {plug_in} (mc se {error})");
+    let square_mean = square_sum / n;
+    let square_error = ((square_sum_sq / n - square_mean * square_mean) / n).sqrt();
+    assert!(
+        (square_mean - square_plug_in).abs() > 4.0 * square_error,
+        "the square's mean {square_mean} should differ from its plug-in {square_plug_in}"
+    );
+}

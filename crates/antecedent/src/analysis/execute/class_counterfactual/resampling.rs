@@ -162,6 +162,32 @@ impl<'c> CompiledCases<'c> {
 }
 
 impl super::super::Study {
+    /// Which outcomes publish the exact posterior mean (ADR 0037): the draws are
+    /// `Dirichlet(counts)` on the cells (Bayesian inference over exchangeable rows) and every
+    /// case's derivation of the outcome is neutral under it, so the posterior mean is the
+    /// pooled value on the empirical law. One flag per outcome, in the query's order.
+    pub(super) fn exact_posterior_means(
+        &self,
+        cases: &[Case],
+        width: usize,
+    ) -> Result<Vec<bool>, CausalError> {
+        let dirichlet_cells =
+            matches!(
+                CounterfactualProcedure::for_inference(&self.settings.inference)?,
+                CounterfactualProcedure::DirichletRowWeights { .. }
+            ) && matches!(self.functional_row_resampling()?.0, RowResampling::Rows);
+        Ok((0..width)
+            .map(|outcome| {
+                dirichlet_cells
+                    && cases.iter().all(|case| {
+                        case.prepared
+                            .get(outcome)
+                            .is_some_and(|prepared| prepared.derivation().neutral_under_dirichlet())
+                    })
+            })
+            .collect())
+    }
+
     /// Resample the identified functionals: a row bootstrap or a Dirichlet-weighted bootstrap.
     ///
     /// Every resample evaluates the functionals compiled once, under one publication of the
