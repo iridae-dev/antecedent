@@ -434,6 +434,32 @@ const STUDENT_T_NORMAL_SERIES_FROM_DF: f64 = 1.0e7;
 /// variance) want an unbounded — not NaN — critical multiplier out of `INFINITY * INFINITY`.
 #[must_use]
 pub fn student_t_ppf(p: f64, df: f64) -> f64 {
+    // Callers ask for a handful of (level, df) pairs over and over (a critical value per
+    // replicate, per component, per window), and each answer is a full bisection. The
+    // function is pure, so a small per-thread table of recent answers returns the same bits.
+    const REMEMBERED: usize = 64;
+    thread_local! {
+        static RECENT: std::cell::RefCell<Vec<((u64, u64), f64)>> =
+            const { std::cell::RefCell::new(Vec::new()) };
+    }
+    let key = (p.to_bits(), df.to_bits());
+    if let Some(found) = RECENT.with(|recent| {
+        recent.borrow().iter().find(|(seen, _)| *seen == key).map(|(_, value)| *value)
+    }) {
+        return found;
+    }
+    let value = student_t_ppf_uncached(p, df);
+    RECENT.with(|recent| {
+        let mut recent = recent.borrow_mut();
+        if recent.len() == REMEMBERED {
+            recent.clear();
+        }
+        recent.push((key, value));
+    });
+    value
+}
+
+fn student_t_ppf_uncached(p: f64, df: f64) -> f64 {
     if !(p.is_finite() && p > 0.0 && p < 1.0) {
         return f64::NAN;
     }
@@ -484,6 +510,13 @@ pub fn student_t_ppf(p: f64, df: f64) -> f64 {
     }
     for _ in 0..200 {
         let mid = 0.5 * (lo + hi);
+        // `root_is_above(lo)` holds and `root_is_above(hi)` does not, so once the midpoint
+        // rounds onto an end the bracket can no longer move: the remaining steps would leave
+        // `lo` and `hi` exactly as they are.
+        #[allow(clippy::float_cmp, reason = "a bracket end is reached exactly or not at all")]
+        if mid == lo || mid == hi {
+            break;
+        }
         if root_is_above(mid) {
             lo = mid;
         } else {
