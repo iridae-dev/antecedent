@@ -962,16 +962,27 @@ fn mix_dbn_posterior_atoms(
     )?;
     let first = &weighted[0].2;
     identification.status = status;
+    let mut support = mix_support_reports(
+        &weighted.iter().map(|(_, _, response)| &response.support).collect::<Vec<_>>(),
+    );
     let uncertainty = if weighted.len() == 1 {
         let base = first.uncertainty.clone();
         // A single-atom, single-coordinate InterventionResponse is a scalar
         // estimand: surface its per-atom credible band as a Scalar so the
         // facade publishes scalar uncertainty (a MeanCurve stays a band).
-        if matches!(query.functional, ResponseFunctional::InterventionResponse { .. }) {
-            collapse_single_coordinate_band_to_scalar(base)
-        } else {
-            base
+        let published =
+            if matches!(query.functional, ResponseFunctional::InterventionResponse { .. }) {
+                collapse_single_coordinate_band_to_scalar(base)
+            } else {
+                base
+            };
+        // One atom carries the whole posterior mass, so the published surface is
+        // that atom's surface and its simultaneous band still describes it. A
+        // surface collapsed to a scalar has no band to carry.
+        if !matches!(published, ResponseUncertainty::Scalar { .. }) {
+            support = first.support.clone();
         }
+        published
     } else {
         ResponseUncertainty::None
     };
@@ -984,9 +995,7 @@ fn mix_dbn_posterior_atoms(
         identification_status: identification.status,
         estimate,
         uncertainty,
-        support: mix_support_reports(
-            &weighted.iter().map(|(_, _, response)| &response.support).collect::<Vec<_>>(),
-        ),
+        support,
         assumptions,
         provenance_id: Arc::from("estimate.response.dbn_posterior"),
         horizon_identification: first.horizon_identification.as_ref().map(|horizons| {

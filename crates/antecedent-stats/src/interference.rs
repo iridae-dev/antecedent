@@ -105,48 +105,83 @@ fn exposures_into(
     out: &mut Vec<ExposureLevel>,
 ) -> Result<(), StatsError> {
     out.clear();
-    for (unit, edges) in incoming.iter().enumerate() {
-        let own = f64::from(assignment[unit]);
-        let neighbors = match mapping {
-            ExposureMapping::OwnTreatment => 0.0,
-            ExposureMapping::NeighborCount => edges
-                .iter()
-                .map(|&(source, _)| assignment.get(source).copied().map_or(0.0, f64::from))
-                .sum(),
-            ExposureMapping::NeighborFraction => {
-                if edges.is_empty() {
-                    0.0
-                } else {
-                    edges
-                        .iter()
-                        .map(|&(source, _)| assignment.get(source).copied().map_or(0.0, f64::from))
-                        .sum::<f64>()
-                        / edges.len() as f64
-                }
-            }
-            ExposureMapping::WeightedNeighborExposure => {
-                let weight: f64 = edges.iter().map(|edge| edge.1).sum();
-                if weight == 0.0 {
-                    0.0
-                } else {
-                    edges
-                        .iter()
-                        .map(|&(source, w)| {
-                            w * assignment.get(source).copied().map_or(0.0, f64::from)
-                        })
-                        .sum::<f64>()
-                        / weight
-                }
-            }
-            ExposureMapping::Custom(_) => {
-                return Err(StatsError::Backend(
-                    "custom exposure mappings require a caller registry".into(),
-                ));
-            }
-        };
+    for edges in incoming {
+        let own = f64::from(assignment[out.len()]);
+        let neighbors = neighbor_exposure(assignment, edges, mapping)?;
         out.push(ExposureLevel { own, neighbors });
     }
     Ok(())
+}
+
+/// Whether each unit's exposure under `assignment` is `level`, accumulated into `counts`.
+/// The same values as [`exposures_into`] followed by a level comparison; a unit whose own
+/// treatment already differs from the level's is not counted, so its neighbors are not read.
+fn count_level_into(
+    assignment: &[bool],
+    incoming: &[Vec<(usize, f64)>],
+    mapping: &ExposureMapping,
+    level: ExposureLevel,
+    counts: &mut [u32],
+) -> Result<(), StatsError> {
+    if let ExposureMapping::Custom(_) = mapping {
+        return Err(StatsError::Backend(
+            "custom exposure mappings require a caller registry".into(),
+        ));
+    }
+    for (unit, (edges, count)) in incoming.iter().zip(counts.iter_mut()).enumerate() {
+        let own = f64::from(assignment[unit]);
+        if (own - level.own).abs() > EXPOSURE_LEVEL_TOLERANCE {
+            continue;
+        }
+        let neighbors = neighbor_exposure(assignment, edges, mapping)?;
+        if same_exposure(ExposureLevel { own, neighbors }, level) {
+            *count = count.saturating_add(1);
+        }
+    }
+    Ok(())
+}
+
+/// One unit's neighbor exposure summary under `assignment`; inputs must be pre-validated.
+fn neighbor_exposure(
+    assignment: &[bool],
+    edges: &[(usize, f64)],
+    mapping: &ExposureMapping,
+) -> Result<f64, StatsError> {
+    Ok(match mapping {
+        ExposureMapping::OwnTreatment => 0.0,
+        ExposureMapping::NeighborCount => edges
+            .iter()
+            .map(|&(source, _)| assignment.get(source).copied().map_or(0.0, f64::from))
+            .sum(),
+        ExposureMapping::NeighborFraction => {
+            if edges.is_empty() {
+                0.0
+            } else {
+                edges
+                    .iter()
+                    .map(|&(source, _)| assignment.get(source).copied().map_or(0.0, f64::from))
+                    .sum::<f64>()
+                    / edges.len() as f64
+            }
+        }
+        ExposureMapping::WeightedNeighborExposure => {
+            let weight: f64 = edges.iter().map(|edge| edge.1).sum();
+            if weight == 0.0 {
+                0.0
+            } else {
+                edges
+                    .iter()
+                    .map(|&(source, w)| w * assignment.get(source).copied().map_or(0.0, f64::from))
+                    .sum::<f64>()
+                    / weight
+            }
+        }
+        ExposureMapping::Custom(_) => {
+            return Err(StatsError::Backend(
+                "custom exposure mappings require a caller registry".into(),
+            ));
+        }
+    })
 }
 
 /// Default maximum logical operations for one exposure-probability procedure. This is the
@@ -343,16 +378,10 @@ pub fn exposure_probabilities(
     let mut counts = vec![0_u32; n];
     let mut sampler = AssignmentSampler::new(design, n)?;
     let mut assignment = vec![false; n];
-    let mut levels = Vec::with_capacity(n);
     for _ in 0..monte_carlo_draws {
         check_exposure_cancelled()?;
         sampler.sample_into(design, &mut assignment, &mut rng)?;
-        exposures_into(&assignment, incoming, mapping, &mut levels)?;
-        for (i, actual) in levels.iter().enumerate() {
-            if same_exposure(*actual, level) {
-                counts[i] = counts[i].saturating_add(1);
-            }
-        }
+        count_level_into(&assignment, incoming, mapping, level, &mut counts)?;
     }
     Ok(ExposureProbabilities {
         probabilities: counts

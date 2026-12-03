@@ -464,7 +464,8 @@ fn published_repeated_interval(
 /// The repeated interval the route publishes at the look the rule stopped at (the last look
 /// when no boundary was crossed). The interval excludes zero exactly when the look's statistic
 /// crosses its boundary, so the first excluding look is the stopping look; the trial is then
-/// declared as stopped there by the rule and read again.
+/// declared as stopped there by the rule and read again. A one-look trial that was not stopped
+/// is not a valid group-sequential declaration, so the first look is read as stopped there.
 fn group_sequential_repeated_interval(
     effect: f64,
     n: usize,
@@ -475,10 +476,11 @@ fn group_sequential_repeated_interval(
         (0..n).map(|unit| if unit % 2 == 0 { normal() } else { effect + normal() }).collect();
     let sizes = [n / 3, 2 * n / 3, n];
     for look in 0..sizes.len() {
-        let read = published_repeated_interval(&outcomes, &sizes, look, false)?;
+        let first = look == 0;
+        let read = published_repeated_interval(&outcomes, &sizes, look, first)?;
         let ((lower, upper), _) = read;
         let crossed = lower >= 0.0 || upper <= 0.0;
-        if look + 1 == sizes.len() {
+        if look + 1 == sizes.len() || (first && crossed) {
             return Some(read);
         }
         if crossed {
