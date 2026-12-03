@@ -614,6 +614,7 @@ fn compiled_scenario_covariance_matches_the_multinomial() {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn declared_scenario_covariance_matches_the_multinomial() {
+    antecedent::evidence_unit!("capability", "structural.declared_scenario_covariance");
     let out = StudyBuilder::scenario_shared_covariance(&covariance_spec(), &ctx())
         .unwrap_or_else(|err| panic!("scenario covariance refused: {err:?}"));
     score_published_covariance(

@@ -166,6 +166,7 @@ fn assert_runs_under(lowered: &antecedent::planner::lowered::LoweredProgram, rou
 
 #[test]
 fn compiled_supplied_claims_equal_the_direct_adapters_and_evaluation() {
+    antecedent::evidence_unit!("capability", "propagation_chain.supplied_claim_decision");
     let ctx = ExecutionContext::for_tests(7);
     let policy = StructuralPolicy::RequireInvariantBestAction;
     let contract = ab_contract(DecisionCriterion::PosteriorExpectedUtility, policy);

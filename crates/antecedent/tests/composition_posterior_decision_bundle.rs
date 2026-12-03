@@ -91,6 +91,10 @@ fn contract() -> DecisionContract {
 
 #[test]
 fn parameter_posterior_decision_replays_without_becoming_predictive() {
+    antecedent::evidence_unit!(
+        "capability",
+        "propagation_chain.posterior_decision_bundle_recomputation"
+    );
     let ctx = ExecutionContext::for_tests(77);
     let source = source();
     let contract = contract();

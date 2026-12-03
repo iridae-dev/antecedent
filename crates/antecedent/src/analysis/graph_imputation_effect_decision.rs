@@ -1896,6 +1896,10 @@ mod paired_world_tests {
     #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
     #[allow(clippy::float_cmp, reason = "the predictive worlds are exactly zero or one")]
     fn bernoulli_predictive_worlds_replay_and_bind_model() {
+        crate::evidence_unit!(
+            "capability",
+            "graph_imputation.graph_imputation_bernoulli_predictive_cluster_bootstrap_decision"
+        );
         let t: Vec<_> = (0..96).map(|i| f64::from(u8::from(i % 2 == 0))).collect();
         let x: Vec<_> = (0..96).map(|i| f64::from(u8::from(i % 4 < 2))).collect();
         let y: Vec<_> = (0..96)
@@ -2074,6 +2078,10 @@ mod paired_world_tests {
     #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
     #[allow(clippy::float_cmp, reason = "the paired worlds are compared for any exact difference")]
     fn paired_world_decision_replays() {
+        crate::evidence_unit!(
+            "capability",
+            "graph_imputation.graph_imputation_gaussian_predictive_cluster_bootstrap_decision"
+        );
         let treatment: Vec<_> =
             (0..80).map(|i| f64::from(u8::from(i % 4 == 0 || i % 4 == 3))).collect();
         let covariate: Vec<_> = (0..80).map(|i| f64::from(u8::from(i % 2 == 0))).collect();

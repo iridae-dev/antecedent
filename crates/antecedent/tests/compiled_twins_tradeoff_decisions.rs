@@ -508,6 +508,10 @@ fn structures() -> Vec<SuppliedClaim> {
 
 #[test]
 fn compiled_structural_decisions_equal_the_adapter_and_the_direct_kernel() {
+    antecedent::evidence_unit!(
+        "capability",
+        "propagation_chain.tradeoff_certified_structural_decision"
+    );
     let ctx = ExecutionContext::for_tests(17);
     let mut declared =
         contract(0.0, 1.0, "outcome", eu(), PreferencePolicy::RequireInvariantBestAction);

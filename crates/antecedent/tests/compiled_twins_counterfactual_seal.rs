@@ -15,6 +15,10 @@ use antecedent::analysis::cross_world_execution::{
     FactualUnit, FiniteExecutionRequest, FiniteQuantity, FiniteScm, FiniteVariable, FiniteWorld,
     NoiseCoupling, WorldRoute,
 };
+use antecedent::analysis::temporal_counterfactual::{
+    GeneralFactualUnitWire, GeneralFitWire, GeneralMechanismWire, GeneralTemporalCounterfactual,
+    GeneralTemporalRequestWire, GeneralWorldWire,
+};
 use antecedent::planner::PlanRoute;
 use antecedent::prelude::ExecutionContext;
 use antecedent::scientific::RequestedReading;
@@ -105,4 +109,61 @@ fn the_compiled_seal_reproduces_the_direct_seal() {
     assert_eq!(sealed.result().label, direct.result().label);
     assert_eq!(sealed.identity(), direct.identity());
     assert_eq!(sealed.to_bytes("twin").unwrap(), direct.to_bytes("twin").unwrap());
+}
+
+/// The two-slice chain `L0 -> A0 -> L1 -> A1 -> Y` with `L0 = 1 + U_L0`,
+/// `L1 = 0.5 A0 + U_L1` and `Y = L1 + 2 A1 + U_Y`. Unit `u0` was observed at
+/// `(1, 0, 0.5, 1, 3)`, so `U_L1 = 0.5` and `U_Y = 0.5`; unit `u1` at `(2, 1, 1, 0, 1)`, so
+/// `U_L1 = 0.5` and `U_Y = 0`. Under the actions `(1, 1)` both units have `L1 = 1`, and
+/// `Y` is `3.5` and `3`; under `(0, 0)` both have `L1 = 0.5`, and `Y` is `1` and `0.5`. The world
+/// means are `3.25` and `0.75`.
+fn general_request() -> GeneralTemporalRequestWire {
+    let mechanism = |node: u32, intercept: f64, parents: Vec<(u32, f64)>| GeneralMechanismWire {
+        node,
+        intercept,
+        parent_coefficients: parents,
+        noise_halfwidth: None,
+    };
+    let unit = |unit: &str, values: [f64; 5]| GeneralFactualUnitWire {
+        unit: unit.to_owned(),
+        history: format!("{unit}-history"),
+        times: vec![0, 1],
+        values: values.to_vec(),
+    };
+    let units = vec!["u0".to_owned(), "u1".to_owned()];
+    let world = |name: &str, actions: [f64; 2]| GeneralWorldWire {
+        name: name.to_owned(),
+        times: vec![0, 1],
+        actions: actions.to_vec(),
+        units: units.clone(),
+    };
+    GeneralTemporalRequestWire {
+        horizon: 2,
+        latent_confounding: false,
+        fit: GeneralFitWire {
+            fit_id: "two-slice-chain".to_owned(),
+            mechanisms: vec![
+                mechanism(0, 1.0, vec![]),
+                mechanism(2, 0.0, vec![(1, 0.5)]),
+                mechanism(4, 0.0, vec![(2, 1.0), (3, 2.0)]),
+            ],
+        },
+        snapshot: "two-slice-snapshot".to_owned(),
+        factual: vec![unit("u0", [1.0, 0.0, 0.5, 1.0, 3.0]), unit("u1", [2.0, 1.0, 1.0, 0.0, 1.0])],
+        worlds: vec![world("always", [1.0, 1.0]), world("never", [0.0, 0.0])],
+    }
+}
+
+#[test]
+fn the_compiled_general_temporal_counterfactual_reproduces_the_direct_evaluation() {
+    antecedent::evidence_unit!("capability", "temporal.general_temporal_counterfactual");
+    let request = general_request();
+    let direct = GeneralTemporalCounterfactual::evaluate(&request, &ctx()).unwrap();
+    let compiled = Study::compile_general_temporal_counterfactual(request, &ctx()).unwrap();
+    assert_eq!(compiled.plan_view().route(), PlanRoute::GeneralTemporalCounterfactual);
+    let evaluated = compiled.evaluate(&ctx()).unwrap();
+    assert_eq!(evaluated.result().world_means, vec![3.25, 0.75]);
+    assert_eq!(evaluated.result().world_means, direct.result().world_means);
+    assert_eq!(evaluated.identity(), direct.identity());
+    assert_eq!(evaluated.export("twin").unwrap(), direct.export("twin").unwrap());
 }

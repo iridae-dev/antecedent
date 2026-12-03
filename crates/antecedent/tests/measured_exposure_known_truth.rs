@@ -109,6 +109,7 @@ fn shared_misclassification_recovers_the_planted_effect() {
 
 #[test]
 fn outcome_differential_misclassification_recovers_the_planted_risk_difference() {
+    antecedent::evidence_unit!("capability", "design_based.exposure_misclassification_draws");
     on_large_stack(|| {
         let planted = plant(Scenario::Differential, 6000, 21);
         let study = prepared(&planted, 77);
@@ -127,15 +128,18 @@ fn outcome_differential_misclassification_recovers_the_planted_risk_difference()
 
 #[test]
 fn per_unit_exposure_probabilities_recover_the_planted_effect() {
+    antecedent::evidence_unit!("capability", "design_based.soft_exposure_draws");
     on_large_stack(|| recovers(Scenario::Soft, 3000, 41, None));
 }
 
 #[test]
 fn covariate_dependent_detection_recovers_the_planted_effect() {
+    antecedent::evidence_unit!("capability", "design_based.detection_dependent_prevalence_draws");
     on_large_stack(|| recovers(Scenario::Detected, 3000, 51, Some(0.3)));
 }
 
 #[test]
 fn repeat_codings_recover_the_planted_effect_of_the_latent_facet() {
+    antecedent::evidence_unit!("capability", "design_based.repeat_coded_exposure_draws");
     on_large_stack(|| recovers(Scenario::Repeat, 3000, 61, None));
 }

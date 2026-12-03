@@ -664,10 +664,16 @@ fn problem() -> DecisionProblem<f64, f64> {
 
 #[test]
 fn compiled_finite_action_decision_equals_evaluate_decision() {
+    antecedent::evidence_unit!("capability", "propagation_chain.finite_action_decision");
     let ctx = ctx();
     let direct = evaluate_decision(&problem(), &[-1.0, 3.0]).unwrap();
     let program = compile_finite_action_decision(problem(), vec![-1.0, 3.0], &ctx).unwrap();
-    routed("FiniteActionDecision", "propagation_chain.finite_action_decision", program.lowered().route(), &program.plan_view());
+    routed(
+        "FiniteActionDecision",
+        "propagation_chain.finite_action_decision",
+        program.lowered().route(),
+        &program.plan_view(),
+    );
     let compiled = program.execute(&ctx).unwrap();
     assert_eq!(compiled, direct);
     same(&compiled, &direct);

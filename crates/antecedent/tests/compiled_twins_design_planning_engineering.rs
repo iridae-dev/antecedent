@@ -326,6 +326,7 @@ fn measure(base: &EvidenceCatalog, id: &str, population: &str) -> TransportEvide
 
 #[test]
 fn compiled_z_transport_snapshot_and_plan_equal_the_direct_planner_and_measure_the_target() {
+    antecedent::evidence_unit!("capability", "planning.z_transport_evidence_planning");
     let ctx = ExecutionContext::for_tests(0);
     let (diagram, base) = z_fixture();
     let direct_snapshot =
@@ -339,7 +340,11 @@ fn compiled_z_transport_snapshot_and_plan_equal_the_direct_planner_and_measure_t
         &ctx,
     )
     .unwrap();
-    assert_route!(snapshot_plan, "ZTransportEvidencePlanning", "planning.z_transport_evidence_planning");
+    assert_route!(
+        snapshot_plan,
+        "ZTransportEvidencePlanning",
+        "planning.z_transport_evidence_planning"
+    );
     let snapshot = snapshot_plan.execute(&ctx).unwrap();
     // The wire form is the snapshot in canonical order; the in-memory arena keys a hash map.
     assert_eq!(snapshot.to_wire().unwrap(), direct_snapshot.to_wire().unwrap());
@@ -382,6 +387,7 @@ fn samples() -> Vec<GraphPosteriorSample> {
 
 #[test]
 fn compiled_choice_study_ranking_equals_the_pooled_ranker_and_the_binomial_evsi() {
+    antecedent::evidence_unit!("capability", "planning.choice_study_ranking");
     let ctx = ExecutionContext::for_tests(5);
     let candidates = vec![
         ChoiceStudyCandidate { label: "one".into(), observations: 1, cost: 0.0 },

@@ -721,6 +721,10 @@ fn independent_target_posterior_and_source_innovation_replay_together() {
     };
     crate::evidence_unit!("capability", "structural.assessed_bridge_posterior_decision");
     crate::evidence_unit!("capability", "propagation_chain.bundle_recomputation");
+    crate::evidence_unit!(
+        "capability",
+        "propagation_chain.assessed_bridge_posterior_node_decision_bundle_recomputation"
+    );
     let trials = |offset: f64| TrialLevelValidation {
         trials: (0..20)
             .map(|index| {
@@ -955,6 +959,7 @@ fn compiled_sampling_bridge_maps_every_replicate_and_obeys_resource_controls() {
 
 #[test]
 fn compiled_identified_set_bridge_reopens_the_sharp_target_interval() {
+    crate::evidence_unit!("capability", "propagation_chain.identified_set_bridge");
     use crate::analysis::kernel_programs::bridge_images::{
         BridgeImageRequest, BridgeImageResult, consume_bridge_image,
     };
@@ -995,8 +1000,161 @@ fn compiled_identified_set_bridge_reopens_the_sharp_target_interval() {
     );
 }
 
+/// A weighted joint table over `quantities`, one row per entry of `rows`.
+fn weighted_joint_table(
+    semantic: DistributionMeaningWire,
+    quantities: &[ScientificQuantity],
+    rows: &[&[f64]],
+    weights: Vec<f64>,
+) -> DistributionArtifact {
+    let identity = DistributionIdentity::new(
+        semantic,
+        quantities,
+        DrawAlignment::Joint,
+        DistributionProvenance {
+            source_id: "study-1".into(),
+            provider_id: "posterior.provider".into(),
+            rng_id: "seed:11".into(),
+            snapshot_id: "snapshot-1".into(),
+            causal_contract_id: "contract-1".into(),
+        },
+    )
+    .expect("identity");
+    DistributionArtifact::new(
+        DistributionMetadata {
+            version: 1,
+            identity,
+            axes: ["draw".into(), "quantity".into()],
+            shape: [rows.len(), quantities.len()],
+            weights: Some(weights),
+            supported: None,
+            calibration: DistributionCalibration::NotMeasured,
+            trust: DistributionTrust::Unverified,
+            legacy_posterior: None,
+            legacy_bindings: None,
+        },
+        rows.concat(),
+    )
+    .expect("table")
+}
+
+/// The compiled vector image of a weighted outcome table maps every row by its declared affine
+/// terms: with rows `(x0, x1)` of `(1, 3)`, `(2, 2)` and `(4, 1)` at weights `2, 1, 3`,
+/// `total = (1 + x0) + 2 x1` is `8, 7, 7` and `difference = x0 - x1` is `-2, 0, 3`, whose
+/// weighted mean is `(-4 + 0 + 9) / 6 = 5/6`. The rows keep their weights, and the stored image
+/// replays to the same identity.
+#[test]
+fn compiled_joint_outcome_bridge_maps_each_weighted_row_by_its_affine_terms() {
+    crate::evidence_unit!("capability", "propagation_chain.joint_outcome_bridge");
+    use crate::analysis::kernel_programs::bridge_images::{
+        BridgeImageRequest, BridgeImageResult, JointOutcomeMap, JointOutcomeTerm,
+        consume_bridge_image,
+    };
+    use antecedent_contract::bridge::{FixedBridgeDomain, ValueInterval};
+    let inputs = [quantity("trial:biomarker", "mmol_per_l"), quantity("trial:cost", "usd")];
+    let source = weighted_joint_table(
+        DistributionMeaningWire::EmpiricalOutcome,
+        &inputs,
+        &[&[1., 3.], &[2., 2.], &[4., 1.]],
+        vec![2., 1., 3.],
+    );
+    let term = |input: usize, output: &str, intercept: f64, slope: f64| {
+        let mut declaration = contract(BridgeMapping::Affine { intercept, slope }, None, None);
+        declaration.source_value = ValueKind::JointOutcomeLaw;
+        declaration.target_value = ValueKind::JointOutcomeLaw;
+        declaration.source.quantity = inputs[input].clone();
+        declaration.target.quantity = quantity(output, "log_hazard");
+        JointOutcomeTerm {
+            contract: declaration,
+            domain: FixedBridgeDomain(ValueInterval { low: 0., high: 5. }),
+        }
+    };
+    let map = JointOutcomeMap {
+        outputs: vec![
+            vec![term(1, "total", 0., 2.), term(0, "total", 1., 1.)],
+            vec![term(0, "difference", 0., 1.), term(1, "difference", 0., -1.)],
+        ],
+    };
+    let ctx = ExecutionContext::for_tests(91);
+    let plan = crate::Study::compile_bridge_image(
+        BridgeImageRequest::JointOutcomes { map, source: source.clone() },
+        &ctx,
+    )
+    .unwrap();
+    assert_eq!(plan.plan_view().route().as_str(), "JointOutcomeBridge");
+    let direct = plan.execute(&ctx).unwrap();
+    let BridgeImageResult::JointOutcomes(image) = &direct else {
+        panic!("expected the joint outcome image")
+    };
+    assert_eq!(image.distribution.draws(), &[8., -2., 7., 0., 7., 3.]);
+    assert_eq!(image.distribution.metadata().weights, Some(vec![2., 1., 3.]));
+    assert!((image.distribution.mean(1).unwrap() - 5. / 6.).abs() < 1e-12);
+    let program = plan.lowered().identity();
+    let bytes = plan.export("joint-outcomes", &ctx).unwrap();
+    let replay = consume_bridge_image(&bytes, program, direct.identity(), &ctx).unwrap();
+    assert_eq!(replay.identity(), direct.identity());
+}
+
+/// The compiled joint posterior image evaluates the source and both coefficient shifts on the
+/// same row: the reference line `y = x` shifted by `(a, b)` maps rows `(x, a, b)` of `(0, 0, 0)`,
+/// `(1, 1, 2)`, `(2, 0, -1)` and `(3, 0, 3)` at weights `1, 2, 3, 2` to `a + (1 + b) x`, that is
+/// atoms `0` (mass 4/8), `4` (2/8) and `12` (2/8). The equal-tailed half-mass interval is the
+/// 1/4 and 3/4 quantiles `[0, 4]`, which hold mass 3/4. Recoupling the slope shifts of the second
+/// and fourth rows moves the atoms to `5` and `9`, so the interval becomes `[0, 5]`.
+#[test]
+#[allow(clippy::float_cmp, reason = "the hand atoms are exact in binary")]
+fn compiled_posterior_affine_bridge_takes_the_joint_weighted_quantiles() {
+    crate::evidence_unit!("capability", "propagation_chain.posterior_affine_bridge");
+    use crate::analysis::kernel_programs::bridge_images::{
+        BridgeImageRequest, BridgeImageResult, PosteriorAffineBridge, consume_bridge_image,
+    };
+    use antecedent_contract::bridge::{FixedBridgeDomain, ValueInterval};
+    let bridge = contract(BridgeMapping::Affine { intercept: 0., slope: 1. }, None, None);
+    let intercept_shift = quantity("intercept-shift", "log_hazard");
+    let slope_shift = quantity("slope-shift", "log_hazard/mmol_per_l");
+    let columns = [bridge.source.quantity.clone(), intercept_shift.clone(), slope_shift.clone()];
+    let map = PosteriorAffineBridge {
+        contract: bridge,
+        intercept_shift,
+        slope_shift,
+        domain: FixedBridgeDomain(ValueInterval { low: 0., high: 3. }),
+    };
+    let ctx = ExecutionContext::for_tests(87);
+    let interval = |rows: &[&[f64]]| {
+        let source = weighted_joint_table(
+            DistributionMeaningWire::CausalFunctionalPosterior,
+            &columns,
+            rows,
+            vec![1., 2., 3., 2.],
+        );
+        let plan = crate::Study::compile_bridge_image(
+            BridgeImageRequest::JointPosterior { map: map.clone(), source, level: 0.5 },
+            &ctx,
+        )
+        .unwrap();
+        assert_eq!(plan.plan_view().route().as_str(), "PosteriorAffineBridge");
+        let direct = plan.execute(&ctx).unwrap();
+        let program = plan.lowered().identity();
+        let bytes = plan.export("joint-posterior", &ctx).unwrap();
+        let replay = consume_bridge_image(&bytes, program, direct.identity(), &ctx).unwrap();
+        assert_eq!(replay.identity(), direct.identity());
+        let BridgeImageResult::JointPosterior(value) = direct else {
+            panic!("expected the posterior interval")
+        };
+        value
+    };
+    let paired = interval(&[&[0., 0., 0.], &[1., 1., 2.], &[2., 0., -1.], &[3., 0., 3.]]);
+    assert_eq!(paired.endpoints, [0., 4.]);
+    assert_eq!(paired.attained_mass, 0.75);
+    let recoupled = interval(&[&[0., 0., 0.], &[1., 1., 3.], &[2., 0., -1.], &[3., 0., 2.]]);
+    assert_eq!(recoupled.endpoints, [0., 5.]);
+    assert_ne!(recoupled.identity, paired.identity);
+}
+
 #[test]
 fn stored_trial_images_replay_numerically_without_current_coverage_and_preserve_resource_stops() {
+    crate::evidence_unit!("capability", "propagation_chain.trial_bridge_percentile_interval");
+    crate::evidence_unit!("capability", "propagation_chain.bridge_interval_threshold");
     use crate::Study;
     use crate::analysis::composition::{
         BundleLimits, BundleStage, NodeStatus, SuppliedSources, export_bundle,

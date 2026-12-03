@@ -216,6 +216,7 @@ fn measured(model: Option<MeasurementModel>, recorded: &str) -> ObservedSlot {
 
 #[test]
 fn joint_measured_query_compiles_and_replays_two_indicators() {
+    antecedent::evidence_unit!("capability", "structural.joint_measured_observation");
     let prepared = construct_model();
     let first = measured(Some(assay_model("pop")), "1");
     let mut second_model = assay_model("pop");
@@ -253,6 +254,7 @@ fn joint_measured_query_compiles_and_replays_two_indicators() {
 
 #[test]
 fn dependent_indicator_errors_use_the_joint_table_and_replay() {
+    antecedent::evidence_unit!("capability", "structural.dependent_measured_observation");
     let prepared = construct_model();
     let request = DependentMeasuredObservationRequest {
         outcome: "Y".into(),
@@ -305,6 +307,7 @@ fn refusal_details(refusal: &ObservationQueryRefusal) -> Vec<&str> {
 
 #[test]
 fn conditioning_and_intervention_disagree_and_stay_distinct_in_identity_and_value() {
+    antecedent::evidence_unit!("capability", "structural.declared_observation");
     let prepared = confounded();
     let conditioning = prepared.condition_on("Y", &[direct("S", "1")], &ctx()).unwrap();
     let intervention = prepared.intervene_on("Y", &[pair("S", "1")], &ctx()).unwrap();

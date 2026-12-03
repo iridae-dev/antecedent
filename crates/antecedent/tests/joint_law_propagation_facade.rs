@@ -248,6 +248,7 @@ fn published_aligned_draw_moments_equal_the_enumerated_law() {
 /// tails 1/4 and 3/4 of the sorted draws `0..4`, which sit at positions 1 and 3: `[1, 3]`.
 #[test]
 fn published_causal_functional_posterior_interval_is_the_hand_type_7_quantiles() {
+    antecedent::evidence_unit!("capability", "propagation_chain.posterior_interval_aligned_draws");
     antecedent::evidence_unit!("capability", "propagation_chain.aligned_draw_moments");
     let posterior = single_coordinate(
         DistributionMeaningWire::CausalFunctionalPosterior,
@@ -268,6 +269,7 @@ fn published_causal_functional_posterior_interval_is_the_hand_type_7_quantiles()
 /// `P(X > -1) = 1`; a parameter posterior's interval is the same hand quantile construction.
 #[test]
 fn published_meanings_answer_their_hand_thresholds_and_intervals() {
+    antecedent::evidence_unit!("capability", "propagation_chain.posterior_interval_meaning");
     use antecedent::analysis::joint_law_propagation::{
         published_interventional_probability_above, published_posterior_interval,
     };

@@ -194,6 +194,7 @@ fn assert_same_sampled(direct: &SampledRecoveryResult, compiled: &SampledRecover
 
 #[test]
 fn compiled_sampled_recovery_equals_the_direct_estimate_and_its_measured_replay() {
+    antecedent::evidence_unit!("capability", "structural.measured_sampled_observation_recovery");
     let model = model();
     let catalog = model.catalog();
     let effect = effect_query(&model);
@@ -611,7 +612,10 @@ fn compiled_detection_prevalence_equals_the_direct_point_and_bounds() {
             &ctx(),
         )
         .unwrap();
-        assert_unit(&compiled.plan_view(), "associational.detection_dependent_prevalence_correction");
+        assert_unit(
+            &compiled.plan_view(),
+            "associational.detection_dependent_prevalence_correction",
+        );
         let twin = compiled.correct(&ctx()).unwrap();
         match (&direct.estimate, &twin.estimate) {
             (Some(d), Some(c)) => assert_same_estimate(d, c, "detection"),
@@ -715,6 +719,8 @@ fn planted(n: usize, seed: u64) -> Planted {
 
 #[test]
 fn compiled_imputation_and_pooling_equal_the_direct_draws_and_pooled_effect() {
+    antecedent::evidence_unit!("capability", "propagation_chain.measured_exposure_imputation");
+    antecedent::evidence_unit!("capability", "propagation_chain.measured_exposure_pooling");
     let p = planted(200, 0x4D45_0001);
     let (se, sp) = (0.85, 0.9);
     let recorded: Vec<bool> =
@@ -746,7 +752,7 @@ fn compiled_imputation_and_pooling_equal_the_direct_draws_and_pooled_effect() {
             &ctx,
         )
         .unwrap();
-        assert_unit(&compiled.plan_view(), "design_based.measured_exposure_effect");
+        assert_unit(&compiled.plan_view(), "propagation_chain.measured_exposure_imputation");
         let twin = compiled.impute(&ctx).unwrap();
         same_all(&direct.draws, &twin.draws, "draws");
         same_all(&direct.probability, &twin.probability, "probability");
@@ -769,7 +775,7 @@ fn compiled_imputation_and_pooling_equal_the_direct_draws_and_pooled_effect() {
         let naive = Some(points[0] - 0.1);
         let direct = pool_measured_effect(&points, &variances, naive).unwrap();
         let compiled = Study::compile_measured_effect_pool(points, variances, naive, &ctx).unwrap();
-        assert_unit(&compiled.plan_view(), "design_based.measured_exposure_effect");
+        assert_unit(&compiled.plan_view(), "propagation_chain.measured_exposure_pooling");
         let twin = compiled.pool(&ctx).unwrap();
         same(direct.pooled.point, twin.pooled.point, "pooled point");
         same(direct.standard_error(), twin.standard_error(), "pooled standard error");

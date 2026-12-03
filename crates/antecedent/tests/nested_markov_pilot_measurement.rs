@@ -74,6 +74,7 @@ fn truth_mean(x2: usize) -> f64 {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn fitted_law_matches_the_latent_sum() {
+    antecedent::evidence_unit!("capability", "discovery.binary_nested_markov_pilot");
     let ctx = ExecutionContext::for_tests(1);
     let law = scm_law();
     let input = NestedMarkovInput {

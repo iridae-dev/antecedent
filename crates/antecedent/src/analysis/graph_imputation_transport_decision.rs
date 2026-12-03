@@ -1551,6 +1551,14 @@ mod tests {
     #[test]
     #[allow(clippy::too_many_lines, reason = "one scenario walked from compile through replay")]
     fn missing_source_graph_mixture_transports_to_target_and_replays() {
+        crate::evidence_unit!(
+            "capability",
+            "graph_imputation.graph_imputation_transport_cluster_bootstrap_decision"
+        );
+        crate::evidence_unit!(
+            "capability",
+            "graph_imputation.graph_imputation_confounded_transport_cluster_bootstrap_decision"
+        );
         let mut treatment = Vec::new();
         let mut outcome = Vec::new();
         let mut covariate = Vec::new();

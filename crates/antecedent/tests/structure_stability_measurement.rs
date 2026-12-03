@@ -45,6 +45,7 @@ fn static_node(v: u32) -> StructureNode {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn frequencies_match_the_hand_counts() {
+    antecedent::evidence_unit!("capability", "discovery.structure_stability_frequencies");
     let ctx = ExecutionContext::for_tests(3);
     let chain = cpdag(&[(0, 1, false), (1, 2, false)]);
     let collider = cpdag(&[(0, 1, true), (2, 1, true)]);

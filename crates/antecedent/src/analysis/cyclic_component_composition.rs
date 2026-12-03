@@ -3036,6 +3036,10 @@ mod tests {
     #[test]
     #[allow(clippy::too_many_lines, reason = "one scenario walked from fit through execution")]
     fn bounded_component_worlds_replay_after_joint_fit() {
+        crate::evidence_unit!(
+            "capability",
+            "propagation_chain.bounded_component_posterior_decision"
+        );
         let BoundedFixture {
             ctx,
             vector,
@@ -3086,6 +3090,10 @@ mod tests {
 
     #[test]
     fn the_bounded_component_artifact_replays_and_refuses_what_changed() {
+        crate::evidence_unit!(
+            "capability",
+            "propagation_chain.bounded_component_posterior_decision"
+        );
         let fixture = bounded_fixture();
         let (ctx, bounded) = (fixture.ctx, fixture.bounded);
         let mut result = bounded.execute(&ctx).unwrap();

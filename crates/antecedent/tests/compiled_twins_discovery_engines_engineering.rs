@@ -907,6 +907,7 @@ mod temporal {
 
     #[test]
     fn the_compiled_temporal_route_is_the_direct_envelope_and_estimate() {
+        antecedent::evidence_unit!("capability", "temporal.discovered_temporal_class_envelope");
         on_large_stack(|| {
             let (series, source) = lagged(20_000, false, 41);
             let (_, target) = lagged(20_000, true, 42);

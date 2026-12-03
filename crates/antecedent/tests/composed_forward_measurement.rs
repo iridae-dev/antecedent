@@ -259,6 +259,7 @@ fn values_of(result: &antecedent::analysis::inverse_sources::SourcedInverseResul
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn composed_forward_matches_the_enumerated_laws() {
+    antecedent::evidence_unit!("capability", "propagation_chain.composed_source_inverse");
     score(|| {
         let ctx = ExecutionContext::for_tests(1);
         let finite = request_of(
