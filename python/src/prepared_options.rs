@@ -21,6 +21,7 @@ const KEYS: &[&str] = &[
     "data_diagnostics",
     "refute",
     "bootstrap",
+    "curve_refutation_replicates",
     "stability_replicates",
     "latency",
     "validators",
@@ -202,6 +203,8 @@ pub(crate) struct PrepareOptions {
     pub data_diagnostics: Option<Option<antecedent::DataDiagnostics>>,
     pub refute: Option<RefuteSuite>,
     pub bootstrap: Option<u32>,
+    /// Replicates of each curve-refuter perturbation, when set.
+    pub curve_refutation_replicates: Option<u32>,
     /// Replicates of the full suite's whole-procedure stability check, when set.
     pub stability_replicates: Option<u32>,
     pub latency: Option<LatencyMode>,
@@ -301,6 +304,8 @@ impl PrepareOptions {
         let refute =
             item("refute")?.map(|value| crate::suite_from_refute(Some(&value))).transpose()?;
         let bootstrap = item("bootstrap")?.map(|value| value.extract::<u32>()).transpose()?;
+        let curve_refutation_replicates =
+            item("curve_refutation_replicates")?.map(|value| value.extract::<u32>()).transpose()?;
         let stability_replicates =
             item("stability_replicates")?.map(|value| value.extract::<u32>()).transpose()?;
         let latency = item("latency")?
@@ -424,6 +429,7 @@ impl PrepareOptions {
                 .transpose()?,
             refute,
             bootstrap,
+            curve_refutation_replicates,
             stability_replicates,
             latency,
             validators,
@@ -587,6 +593,8 @@ impl PrepareOptions {
         if let Some(replicates) = self.bootstrap {
             builder = builder.bootstrap_replicates(replicates);
         }
+        if let Some(replicates) = self.curve_refutation_replicates {
+            builder = builder.curve_refutation_replicates(replicates);
         if let Some(replicates) = self.stability_replicates {
             builder = builder.stability_replicates(replicates);
         }
@@ -630,6 +638,7 @@ impl PrepareOptions {
             data_diagnostics: self.data_diagnostics.clone(),
             refute: self.refute,
             bootstrap: None,
+            curve_refutation_replicates: self.curve_refutation_replicates,
             stability_replicates: self.stability_replicates,
             latency: self.latency,
             validators: self.validators.clone(),

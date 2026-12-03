@@ -115,6 +115,9 @@ pub(super) struct InferenceSettings {
     pub(super) bootstrap_explicit: bool,
     /// Whether the temporal response retains its joint horizon replicates.
     pub(super) retain_joint_horizons: bool,
+    /// Replicates per curve-refuter perturbation, apart from the interval's
+    /// [`Self::bootstrap_replicates`] (zero: the suite default).
+    pub(super) curve_replicates: u32,
     /// Replicates of the whole-procedure stability check of the full suite, apart from the
     /// interval's [`Self::bootstrap_replicates`].
     pub(super) stability_replicates: u32,
@@ -132,6 +135,7 @@ impl InferenceSettings {
             bootstrap_replicates,
             bootstrap_explicit: false,
             retain_joint_horizons: false,
+            curve_replicates: 0,
             stability_replicates: crate::analysis::execute::DEFAULT_STABILITY_REPLICATES,
         }
     }

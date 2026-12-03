@@ -97,6 +97,21 @@ def test_response_nuisance_options_reach_the_static_curve() -> None:
     assert _curve(other) != _curve(base)
 
 
+def test_curve_refuter_takes_its_own_replicate_count() -> None:
+    data = _continuous()
+    graph = [("z", "t"), ("z", "y"), ("t", "y")]
+    query = ant.ResponseCurve("t", "y", grid=[-1.0, 0.0, 1.0])
+
+    def placebo(**options: Any) -> Any:
+        result = require_success(
+            ant.analyze(data, graph=graph, query=query, refute="full", bootstrap=60, **options)
+        )
+        return next(r for r in result.validation.reports if r.refuter == "curve.placebo_treatment")
+
+    assert placebo().replicates == 48
+    assert placebo(curve_refutation_replicates=12).replicates == 12
+
+
 def test_response_options_reach_a_class_envelope_and_a_graph_posterior() -> None:
     data = _continuous()
     query = ant.ResponseCurve("t", "y", grid=[-1.0, 0.0, 1.0])

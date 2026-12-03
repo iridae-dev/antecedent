@@ -21,6 +21,7 @@ use crate::adaptive_resample_waves::{DriveError, StopReason, WaveStoppingRule, r
 use crate::bootstrap_wave::retained_index_slots;
 use crate::error::EstimationError;
 
+pub(crate) mod cells;
 pub(crate) mod rows;
 #[cfg(test)]
 mod tests;
@@ -669,13 +670,23 @@ where
     // carries one row per subject and the subject rule is that draw. A declared design
     // never allows a row-level draw: a trajectory design needs subject labels, a panel
     // cluster labels, and a series a block length.
+    require_row_draw(declared)?;
+    bootstrap_se_with_scratch(replicates, ctx, stream_base, n, make_scratch, estimate)
+}
+
+/// Whether the sampling design allows each row to be its own draw unit.
+///
+/// # Errors
+///
+/// A declared design that never allows a row-level draw.
+pub(crate) fn require_row_draw(declared: SamplingDeclaration) -> Result<(), EstimationError> {
     match declared {
         SamplingDeclaration::Undeclared => DeclaredSamplingDesign::IndependentSubjectTrajectories
             .apply_resampling(ResamplingRule::RowSubjectIid),
         SamplingDeclaration::Declared(design) => design.apply_resampling(ResamplingRule::RowIid),
     }
-    .map_err(design_err)?;
-    bootstrap_se_with_scratch(replicates, ctx, stream_base, n, make_scratch, estimate)
+    .map(|_| ())
+    .map_err(design_err)
 }
 
 #[allow(

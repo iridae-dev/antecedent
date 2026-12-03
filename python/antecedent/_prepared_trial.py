@@ -45,6 +45,7 @@ def _settings(
         "sampling_design",
         "outcome_units",
         "dose_units",
+        "curve_refutation_replicates",
         "stability_replicates",
     ):
         if declarations.get(name) is not None:

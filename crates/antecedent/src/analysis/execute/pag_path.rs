@@ -622,8 +622,9 @@ impl super::Study {
             support: None,
             extra_diagnostics: Vec::new(),
         };
+        let mut identified = Vec::with_capacity(level_queries.len());
         for (i, level_query) in level_queries.iter().enumerate() {
-            let (level_id, level_est, cached) = if i == 0 {
+            identified.push(if i == 0 {
                 let reused = self.reuse_static_identification_if(run.physical, |_| {
                     run.physical.binding().resolves_to(
                         RouteDefaults::STATIC_ATE,
@@ -648,12 +649,21 @@ impl super::Study {
                 )?;
                 let estimand = select_estimand(&identification, run.estimator_id)?;
                 (identification, estimand, false)
-            };
+            });
+        }
+        let mut shared = self.estimate_admg_levels_together(run, level_queries, &identified)?;
+        for (i, (level_query, (level_id, level_est, cached))) in
+            level_queries.iter().zip(identified).enumerate()
+        {
             if i == 0 {
                 fits.identify_cached = cached;
             }
-            let (mean, posterior, level_support) =
-                self.fit_admg_response_level(run, level_query, &level_id, &level_est, &mut fits)?;
+            let (mean, posterior, level_support) = self.fit_admg_response_level(
+                run,
+                (level_query, &level_id, &level_est),
+                shared.as_mut().and_then(|responses| responses[i].take()),
+                &mut fits,
+            )?;
             if let ResponseFunctional::InterventionResponse { interventions, .. } =
                 &level_query.functional
                 && let Some(Intervention::Set { value, .. }) = interventions.first()
@@ -684,13 +694,41 @@ impl super::Study {
         Ok(fits)
     }
 
+    /// The frequentist levels of an ADMG curve estimated as one set, sharing the bootstrap
+    /// replicate tables their intervals read; `None` when the levels are estimated one by one
+    /// (a Bayesian or point-only run, or a single level).
+    fn estimate_admg_levels_together(
+        &self,
+        run: &AdmgLevelRun<'_>,
+        level_queries: &[ResponseQuery],
+        identified: &[(IdentificationResult, IdentifiedEstimand, bool)],
+    ) -> Result<Option<Vec<Option<CausalResponse>>>, CausalError> {
+        let replicates = if run.ctx.point_only() { 0 } else { self.settings.bootstrap_replicates };
+        if run.bayesian || !run.curve || level_queries.len() < 2 || replicates == 0 {
+            return Ok(None);
+        }
+        let levels: Vec<_> = level_queries
+            .iter()
+            .zip(identified)
+            .map(|(query, (identification, estimand, _))| (query, identification, estimand))
+            .collect();
+        let responses = super::response_path::estimate_general_id_responses(
+            run.data,
+            &levels,
+            self.functional_bootstrap(replicates)?,
+            run.ctx,
+        )?;
+        Ok(Some(responses.into_iter().map(Some).collect()))
+    }
+
     /// Estimates one ADMG response level, Bayesian or as a frequentist plug-in.
+    ///
+    /// `together` is the level's response when the levels were estimated as one set.
     fn fit_admg_response_level(
         &self,
         run: &AdmgLevelRun<'_>,
-        level_query: &ResponseQuery,
-        level_id: &IdentificationResult,
-        level_est: &IdentifiedEstimand,
+        (level_query, level_id, level_est): (&ResponseQuery, &IdentificationResult, &IdentifiedEstimand),
+        together: Option<CausalResponse>,
         fits: &mut AdmgLevelFits,
     ) -> Result<
         (f64, Option<antecedent_estimate::CausalPosterior>, antecedent_core::SupportReport),
@@ -712,14 +750,20 @@ impl super::Study {
                 })?,
             ))
         } else {
-            let (response, _) = super::response_path::estimate_general_id_response(
-                run.data,
-                level_query,
-                level_id,
-                level_est,
-                self.functional_bootstrap(self.settings.bootstrap_replicates)?,
-                run.ctx,
-            )?;
+            let response = match together {
+                Some(response) => response,
+                None => {
+                    super::response_path::estimate_general_id_response(
+                        run.data,
+                        level_query,
+                        level_id,
+                        level_est,
+                        self.functional_bootstrap(self.settings.bootstrap_replicates)?,
+                        run.ctx,
+                    )?
+                    .0
+                }
+            };
             fits.extra_diagnostics.extend(response.support.warnings.iter().cloned());
             if let ResponseUncertainty::Scalar { lower, upper, .. } = &response.uncertainty {
                 if run.curve {
@@ -753,6 +797,14 @@ impl super::Study {
             .map(|level| admg_response_at_level(query, run.treatment, run.outcome, *level))
             .collect();
         let width = grid.len();
+        let published = super::curve_refutation::published_curve(response)
+            .map(|(_, mean)| mean)
+            .unwrap_or_default();
+        if let Some(output) =
+            self.refute_admg_curve_by_cells(run, query, response, &level_queries, &published)?
+        {
+            return Ok(output);
+        }
         let fit = |data: &TabularData,
                    extra: &[VariableId],
                    rctx: &ExecutionContext|
@@ -785,9 +837,6 @@ impl super::Study {
                     .all(|(a, b)| (a - b).abs() <= 1e-9 * b.abs().max(1.0));
             (same && curve.iter().all(|value| value.is_finite())).then_some(curve)
         };
-        let published = super::curve_refutation::published_curve(response)
-            .map(|(_, mean)| mean)
-            .unwrap_or_default();
         let placebo = super::curve_refutation::tabular_placebo(run.treatment, run.ctx);
         let subset = super::curve_refutation::tabular_subset(run.ctx);
         super::curve_refutation::refute_curve_run(
@@ -796,7 +845,7 @@ impl super::Study {
                 response,
                 published: &published,
                 suite: self.settings.refute,
-                replicates: self.settings.bootstrap_replicates,
+                replicates: self.settings.curve_replicates,
                 fit: &fit,
                 placebo: &placebo,
                 subset: &subset,
@@ -808,6 +857,109 @@ impl super::Study {
             },
             run.ctx,
         )
+    }
+
+    /// The curve refuter state of an ADMG curve with each perturbed table drawn as cell counts
+    /// instead of rows, or `None` when the data are not a complete discrete table of iid rows
+    /// the levels read alike (then the refits run on perturbed rows).
+    ///
+    /// The plug-in reads its rows only through the counts of rows in each joint cell of the
+    /// variables it uses. A permuted placebo treatment is then a hypergeometric table (the
+    /// treatment margin and the other variables' joint margin fixed) and the Bernoulli 80% subset
+    /// is a binomial thinning of each cell, the exact laws of the row perturbations. Every
+    /// level's plug-in is evaluated on each perturbed table, which is the refit of the whole
+    /// curve on that perturbed table.
+    fn refute_admg_curve_by_cells(
+        &self,
+        run: &AdmgLevelRun<'_>,
+        query: &ResponseQuery,
+        response: &CausalResponse,
+        level_queries: &[ResponseQuery],
+        published: &[f64],
+    ) -> Result<Option<(Vec<antecedent_validate::RefutationReport>, Vec<Diagnostic>)>, CausalError>
+    {
+        use antecedent_data::TableView as _;
+        if run.bayesian
+            || !matches!(query.outcome_functional, antecedent_core::OutcomeFunctional::Mean)
+            || run.data.float64_values(run.treatment).is_err()
+        {
+            return Ok(None);
+        }
+        let Ok(data) = super::super::helpers::apply_scalar_outcome_functional(
+            run.data,
+            run.outcome,
+            &query.outcome_functional,
+        ) else {
+            return Ok(None);
+        };
+        let effect = antecedent_estimate::FunctionalEffect::new();
+        let mut prepared = Vec::with_capacity(level_queries.len());
+        for level_query in level_queries {
+            let Ok(identification) = identify_admg_query(
+                run.identifier_id,
+                run.admg,
+                &CausalQuery::Response(level_query.clone()),
+            ) else {
+                return Ok(None);
+            };
+            let Ok(estimand) = select_estimand(&identification, run.estimator_id) else {
+                return Ok(None);
+            };
+            let Ok(level) = effect.prepare(
+                &data,
+                &estimand,
+                &identification.arena,
+                identification.required_assumptions.clone(),
+                &[run.treatment, run.outcome],
+            ) else {
+                return Ok(None);
+            };
+            prepared.push(level);
+        }
+        let refs: Vec<&antecedent_estimate::PreparedFunctionalEffect> = prepared.iter().collect();
+        let Some(law) = antecedent_estimate::FunctionalCellLaw::new(&refs, Some(run.treatment))
+        else {
+            return Ok(None);
+        };
+        let base = law.base();
+        if usize::try_from(base.rows()).ok() != Some(run.data.row_count()) {
+            return Ok(None);
+        }
+        let stream = |seed: u64| run.ctx.rng.stream_for(antecedent_core::StreamDomain::Resample, seed);
+        let fit = |counts: &antecedent_estimate::CellCounts,
+                   extra: &[VariableId],
+                   _rctx: &ExecutionContext|
+         -> Option<Vec<f64>> {
+            if !extra.is_empty() {
+                return None;
+            }
+            law.evaluate(counts).ok()?.into_iter().collect()
+        };
+        let placebo = |counts: &antecedent_estimate::CellCounts, seed: u64| {
+            law.permute(counts, &mut stream(seed))
+        };
+        let subset = |counts: &antecedent_estimate::CellCounts, seed: u64| {
+            Some(law.thin(counts, super::curve_refutation::SUBSET_FRACTION, &mut stream(seed)))
+        };
+        super::curve_refutation::refute_curve_run(
+            &super::curve_refutation::CurveRun {
+                data: &base,
+                response,
+                published,
+                suite: self.settings.refute,
+                replicates: self.settings.curve_replicates,
+                fit: &fit,
+                placebo: &placebo,
+                subset: &subset,
+                common_cause: Err(
+                    "the ADMG curve is the ID-algorithm plug-in over the graph's discrete \
+                     variables, so there is no adjustment set to which an independent \
+                     covariate could be added",
+                ),
+            },
+            run.ctx,
+        )
+        .map(Some)
     }
 
     fn refute_admg_response_level(
