@@ -605,7 +605,7 @@ mod standing_tests {
         assert_eq!(
             standing,
             library_transported_standing(TYPED_TRANSPORT_SUPPORT, &[])
-                .with_unsupported(vec!["transport.typed_mechanism_composition".into()])
+                .with_unsupported(vec!["structural.typed_mechanism_transport".into()])
         );
         assert!(matches!(
             library_transported_standing("outside_empirical_support", &[]).support,

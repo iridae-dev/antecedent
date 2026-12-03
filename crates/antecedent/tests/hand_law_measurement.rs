@@ -102,7 +102,7 @@ fn weighted_coefficients(x1: &[f64], x2: &[f64], w: &[f64], y: &[f64]) -> [f64; 
 }
 
 #[doc = "antecedent-measurement-group 2116 once"]
-#[doc = "antecedent-measurement-assay capability:data.file_weighted_gaussian data.file_weighted_gaussian.point.1 cov.weighted_gaussian.not_applicable.frequentist.none.l95.weighted_gaussian_matches_the_normal_equations.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:associational.file_weighted_gaussian data.file_weighted_gaussian.point.1 cov.weighted_gaussian.not_applicable.frequentist.none.l95.weighted_gaussian_matches_the_normal_equations.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_gaussian_matches_the_normal_equations() {
@@ -138,7 +138,7 @@ fn weighted_gaussian_matches_the_normal_equations() {
     let got = [streamed.coefficients[0], streamed.coefficients[1], streamed.coefficients[2]];
     assert!(got.iter().zip(want).all(|(a, b)| (a - b).abs() < 1e-8), "{got:?} vs {want:?}");
     score(
-        "data.file_weighted_gaussian",
+        "associational.file_weighted_gaussian",
         "weighted_gaussian_matches_the_normal_equations",
         "data.file_weighted_gaussian.point.1",
         "WeightedGaussian",
@@ -192,7 +192,7 @@ fn linear(variable: &str, intercept: f64, sigma: f64, parents: &[(&str, f64)]) -
 }
 
 #[doc = "antecedent-measurement-group 2117 once"]
-#[doc = "antecedent-measurement-assay capability:transport.fitted_mechanism_query transport.fitted_mechanism_query.values.1 cov.fitted_mechanism.not_applicable.frequentist.none.l95.fitted_mechanism_matches_the_transported_law.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.fitted_mechanism_query transport.fitted_mechanism_query.values.1 cov.fitted_mechanism.not_applicable.frequentist.none.l95.fitted_mechanism_matches_the_transported_law.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn fitted_mechanism_matches_the_transported_law() {
@@ -270,7 +270,7 @@ fn fitted_mechanism_matches_the_transported_law() {
     let want_variance = 3.0 * 3.0 * (2.0 * 2.0) + 0.5 * 0.5;
     assert!((mean - want_mean).abs() < 1e-9 && (variance - want_variance).abs() < 1e-9);
     score(
-        "transport.fitted_mechanism_query",
+        "structural.fitted_mechanism_query",
         "fitted_mechanism_matches_the_transported_law",
         "transport.fitted_mechanism_query.values.1",
         "FittedMechanism",

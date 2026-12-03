@@ -20,7 +20,7 @@
 //! for the request through [`Study::compile_evsi_program`] first, which refuses a study whose
 //! statistical program publishes no parameter posterior and a Monte Carlo store the
 //! admission pool cannot hold, and the evaluation carries that program's identity. The
-//! request's own program passes its support gate (`design.evsi`) before the engine runs.
+//! request's own program passes its support gate (`propagation_chain.evsi_attached_decision`) before the engine runs.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -771,7 +771,7 @@ pub(super) fn evaluate_for_evidence_plan(
 ) -> Result<DesignRankingEvaluation, DesignRankingError> {
     require_program(
         ctx,
-        &SupportKey::Unit(UnitId::new("design.ranking_artifact")),
+        &SupportKey::Unit(UnitId::new("planning.design_ranking_evaluation")),
         "evidence_plan ranking dependency",
     )?;
     evaluate_prepared(&Prepared::try_from(wire)?, ctx, None)

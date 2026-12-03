@@ -418,18 +418,32 @@ fn period_masses(
     regime: &[bool],
 ) -> Result<Vec<PeriodMass>, &'static str> {
     let mut masses = Vec::with_capacity(rows.periods);
+    // A subject is followed at a period when it was at risk on the regime at every period up
+    // to it, and its cumulative weight is the product of the per-period factors up to it. Both
+    // are prefixes, so they are carried from period to period instead of rescanned.
+    let mut followed = vec![true; rows.subjects];
+    let mut cumulative = vec![1.0_f64; rows.subjects];
     for period in 0..rows.periods {
         let mut risk = 0.0;
         let mut event = 0.0;
         let mut nonevent = 0.0;
         let mut maximum_weight = 0.0_f64;
         for subject in 0..rows.subjects {
-            if !followed(rows, regime, subject, period) {
+            if !followed[subject] {
                 continue;
             }
-            let weight = cumulative_weight(rows, subject, period)?;
+            let j = subject * rows.periods + period;
+            if !(rows.at_risk[j] && rows.treatment[j] == regime[period]) {
+                followed[subject] = false;
+                continue;
+            }
+            cumulative[subject] *= rows.censoring_weight[j] / rows.treatment_probability[j];
+            let weight = cumulative[subject];
+            if !(weight.is_finite() && weight > 0.0) {
+                return Err("a cumulative trajectory weight must be finite and positive");
+            }
             risk += weight;
-            if rows.event[subject * rows.periods + period] {
+            if rows.event[j] {
                 event += weight;
             } else {
                 nonevent += weight;
@@ -445,30 +459,6 @@ fn period_masses(
         masses.push(PeriodMass { risk, event, nonevent, maximum_weight });
     }
     Ok(masses)
-}
-
-fn followed(rows: &TrajectoryRows<'_>, regime: &[bool], subject: usize, period: usize) -> bool {
-    (0..=period).all(|k| {
-        let j = subject * rows.periods + k;
-        rows.at_risk[j] && rows.treatment[j] == regime[k]
-    })
-}
-
-fn cumulative_weight(
-    rows: &TrajectoryRows<'_>,
-    subject: usize,
-    period: usize,
-) -> Result<f64, &'static str> {
-    let mut weight = 1.0;
-    for k in 0..=period {
-        let j = subject * rows.periods + k;
-        weight *= rows.censoring_weight[j] / rows.treatment_probability[j];
-    }
-    if weight.is_finite() && weight > 0.0 {
-        Ok(weight)
-    } else {
-        Err("a cumulative trajectory weight must be finite and positive")
-    }
 }
 
 fn product_limit(masses: &[PeriodMass]) -> TrajectorySurvival {
@@ -537,6 +527,72 @@ mod tests {
 
     const ACTIVE: [bool; 2] = [true, true];
     const CONTROL: [bool; 2] = [false, false];
+
+    /// The per-period rescan of the whole prefix, kept as the reference for the running prefix.
+    fn rescanned_masses(rows: &TrajectoryRows<'_>, regime: &[bool]) -> Vec<[f64; 4]> {
+        (0..rows.periods)
+            .map(|period| {
+                let (mut risk, mut event, mut nonevent, mut maximum) = (0.0, 0.0, 0.0, 0.0_f64);
+                for subject in 0..rows.subjects {
+                    let followed = (0..=period).all(|k| {
+                        let j = subject * rows.periods + k;
+                        rows.at_risk[j] && rows.treatment[j] == regime[k]
+                    });
+                    if !followed {
+                        continue;
+                    }
+                    let mut weight = 1.0;
+                    for k in 0..=period {
+                        let j = subject * rows.periods + k;
+                        weight *= rows.censoring_weight[j] / rows.treatment_probability[j];
+                    }
+                    risk += weight;
+                    if rows.event[subject * rows.periods + period] {
+                        event += weight;
+                    } else {
+                        nonevent += weight;
+                    }
+                    maximum = maximum.max(weight);
+                }
+                [risk, event, nonevent, maximum]
+            })
+            .collect()
+    }
+
+    #[test]
+    fn running_prefix_period_masses_equal_the_rescanned_masses_bit_for_bit() {
+        let (subjects, periods) = (80, 9);
+        let mut stream = crate::splitmix::FixtureRng::new(20_261_203_u64);
+        let mut next = move || stream.uniform();
+        let n = subjects * periods;
+        let treatment: Vec<bool> = (0..n).map(|_| next() < 0.7).collect();
+        let event: Vec<bool> = (0..n).map(|_| next() < 0.1).collect();
+        let at_risk: Vec<bool> = (0..n).map(|_| next() < 0.97).collect();
+        let probability: Vec<f64> = (0..n).map(|_| 0.3 + 0.6 * next()).collect();
+        let censoring: Vec<f64> = (0..n).map(|_| 1.0 + next()).collect();
+        let data = TrajectoryRows {
+            subjects,
+            periods,
+            treatment: &treatment,
+            event: &event,
+            at_risk: &at_risk,
+            treatment_probability: &probability,
+            censoring_weight: &censoring,
+            minimum_probability: 0.2,
+        };
+        for regime in
+            [vec![true; periods], vec![false; periods], (0..periods).map(|k| k % 2 == 0).collect()]
+        {
+            let got = period_masses(&data, &regime).unwrap();
+            let want = rescanned_masses(&data, &regime);
+            for (got, want) in got.iter().zip(&want) {
+                let got = [got.risk, got.event, got.nonevent, got.maximum_weight];
+                for (a, b) in got.iter().zip(want) {
+                    assert_eq!(a.to_bits(), b.to_bits(), "{got:?} vs {want:?}");
+                }
+            }
+        }
+    }
 
     #[test]
     fn weighted_product_limit_recovers_the_hand_computed_contrast() {

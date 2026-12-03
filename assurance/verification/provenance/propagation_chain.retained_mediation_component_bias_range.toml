@@ -1,0 +1,10 @@
+feature_id = "propagation_chain.retained_mediation_component_bias_range"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = ["Vector partial-R\u00b2 sensitivity of the retained mediator\u2013outcome coefficients, read as mediation components.", "crates/antecedent/src/analysis/sensitivity_range/vector.rs"]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/tests/compiled_twins_sensitivity_vectors.rs"]

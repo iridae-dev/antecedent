@@ -4,7 +4,7 @@
 //! `ChainRecoveryDecision::Recovered` plan) is evaluated on an exact nine-cell observed pattern
 //! law by `antecedent_estimate::evaluate_chain_recovery`, the call `RecoveryChain::recover`
 //! makes. Compiling the plan and the law binds their digest into a six-layer program under the
-//! `ChainObservationRecovery` route, bound to the `recovery.chain_observation` unit. Evaluating
+//! `ChainObservationRecovery` route, bound to the `structural.chain_observation_recovery` unit. Evaluating
 //! passes the support gate of that unit and then calls `evaluate_chain_recovery` with the same
 //! arguments, so the recovered law is the direct path's bit for bit.
 //!

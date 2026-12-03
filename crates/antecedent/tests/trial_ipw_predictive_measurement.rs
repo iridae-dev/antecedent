@@ -26,7 +26,7 @@ use common::measurement::{
 };
 
 /// The capability unit the compiled route runs under, and the product this test scores.
-const UNIT: &str = "transport.trial_ipw_decision";
+const UNIT: &str = "structural.trial_ipw_predictive_decision";
 const PRODUCT: &str = "transport.trial_ipw_decision.predictive_interval";
 const TEST: &str = "trial_ipw_predictive_treated_outcome_l95";
 const DGP: &str = "known_randomization_shared_gaussian_outcomes";
@@ -135,7 +135,7 @@ fn replicate(seed: u64, n: usize) -> Option<Observation> {
 }
 
 #[doc = "antecedent-measurement-group 1812 grid whole"]
-#[doc = "antecedent-measurement-assay capability:transport.trial_ipw_decision transport.trial_ipw_decision.predictive_interval cov.outcome_prediction.dag.bayesian.nearest_rank_95.l95.trial_ipw_predictive_treated_outcome_l95.v2_validation_none"]
+#[doc = "antecedent-measurement-assay capability:structural.trial_ipw_predictive_decision transport.trial_ipw_decision.predictive_interval cov.outcome_prediction.dag.bayesian.nearest_rank_95.l95.trial_ipw_predictive_treated_outcome_l95.v2_validation_none"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn trial_ipw_predictive_treated_outcome_l95() {

@@ -72,14 +72,24 @@ enum Op {
 pub struct MechanismTape {
     nodes: Vec<Op>,
     reads: Vec<usize>,
+    /// Compact derivative column of every endogenous coordinate: its position in `reads`, or
+    /// the one shared column after them for a coordinate the expression never reads.
+    columns: Vec<usize>,
     variables: usize,
     parameters: usize,
 }
 /// Values and forward endogenous derivatives retained for a reverse score pass.
+///
+/// Derivatives are held per node in compact columns: one per read coordinate, and one shared
+/// by every unread coordinate. An unread coordinate's derivative is computed by the same
+/// operations on the same values whichever it is, so one column holds all of their bits.
 #[derive(Clone, Debug)]
 pub struct MechanismEvaluation {
     values: Vec<f64>,
     gradients: Vec<f64>,
+    /// The final node's derivatives in original coordinate order.
+    gradient: Vec<f64>,
+    width: usize,
     variables: usize,
 }
 
@@ -189,7 +199,12 @@ impl MechanismExpression {
             return Err(crate::sparse_equilibrium::SolverBudgetCode::Memory
                 .refusal(gradient_bytes as u64, MAX_TAPE_GRADIENT_BYTES as u64));
         }
-        Ok(MechanismTape { nodes, reads: reads.into_iter().collect(), variables, parameters })
+        let reads: Vec<usize> = reads.into_iter().collect();
+        let mut columns = vec![reads.len(); variables];
+        for (column, &variable) in reads.iter().enumerate() {
+            columns[variable] = column;
+        }
+        Ok(MechanismTape { nodes, reads, columns, variables, parameters })
     }
 }
 impl MechanismTape {
@@ -203,21 +218,44 @@ impl MechanismTape {
     pub fn nodes(&self) -> usize {
         self.nodes.len()
     }
+    /// Compact derivative columns: the read coordinates, then one shared by every unread
+    /// coordinate when there is one.
+    fn width(&self) -> usize {
+        self.reads.len() + usize::from(self.reads.len() < self.variables)
+    }
     /// Evaluate value and exact analytic input derivatives in one forward pass.
     pub fn evaluate(
         &self,
         state: &[f64],
         parameters: &[f64],
     ) -> Result<MechanismEvaluation, EquilibriumError> {
+        let mut evaluation = MechanismEvaluation::empty();
+        self.evaluate_into(state, parameters, &mut evaluation)?;
+        Ok(evaluation)
+    }
+    /// [`Self::evaluate`] into a caller-owned evaluation, whose buffers are reused. Every entry
+    /// is written before it is read, so a recycled evaluation gives the same bits.
+    pub(crate) fn evaluate_into(
+        &self,
+        state: &[f64],
+        parameters: &[f64],
+        evaluation: &mut MechanismEvaluation,
+    ) -> Result<(), EquilibriumError> {
         if state.len() != self.variables
             || parameters.len() != self.parameters
             || state.iter().chain(parameters).any(|v| !v.is_finite())
         {
             return Err(invalid("expression evaluation bindings"));
         }
-        let n = self.variables;
-        let mut values = vec![0.0; self.nodes.len()];
-        let mut gradients = vec![0.0; self.nodes.len() * n];
+        // Derivatives are propagated over the compact columns only: work per node scales with
+        // the coordinates the expression reads, not with the model order.
+        let n = self.width();
+        evaluation.values.resize(self.nodes.len(), 0.0);
+        evaluation.gradients.resize(self.nodes.len() * n, 0.0);
+        evaluation.width = n;
+        evaluation.variables = self.variables;
+        let values = &mut evaluation.values;
+        let gradients = &mut evaluation.gradients;
         for (i, op) in self.nodes.iter().enumerate() {
             values[i] = match *op {
                 Op::Constant(v) => v,
@@ -233,11 +271,9 @@ impl MechanismTape {
                 gradients[i * n + j] = match *op {
                     Op::Constant(_) | Op::Parameter(_) => 0.0,
                     Op::Variable(v) => {
-                        if v == j {
-                            1.0
-                        } else {
-                            0.0
-                        }
+                        // Only a read coordinate's own column is one; the shared unread column
+                        // is zero, as every unread coordinate's would be.
+                        if self.columns[v] == j { 1.0 } else { 0.0 }
                     }
                     Op::Add(a, b) => gradients[a * n + j] + gradients[b * n + j],
                     Op::Multiply(a, b) => {
@@ -249,10 +285,13 @@ impl MechanismTape {
                 };
             }
         }
-        if values.iter().chain(&gradients).any(|v| !v.is_finite()) {
+        if values.iter().chain(gradients.iter()).any(|v| !v.is_finite()) {
             return Err(invalid("nonfinite mechanism expression/derivative"));
         }
-        Ok(MechanismEvaluation { values, gradients, variables: n })
+        let last = (self.nodes.len() - 1) * n;
+        evaluation.gradient.clear();
+        evaluation.gradient.extend(self.columns.iter().map(|&column| gradients[last + column]));
+        Ok(())
     }
     /// Differentiate `value_adjoint*f + sum_j gradient_adjoint[j]*df/dx_j`
     /// with respect to local parameters. This includes the mixed derivatives
@@ -265,7 +304,9 @@ impl MechanismTape {
     ) -> Result<Vec<f64>, EquilibriumError> {
         let n = self.variables;
         let count = self.nodes.len();
+        let width = self.width();
         if evaluation.variables != n
+            || evaluation.width != width
             || evaluation.values.len() != count
             || gradient_adjoint.len() != n
             || !value_adjoint.is_finite()
@@ -295,8 +336,8 @@ impl MechanismTape {
                     value_score[b] += value_score[i] * evaluation.values[a];
                     for j in 0..n {
                         let adj = gradient_score[i * n + j];
-                        value_score[a] += adj * evaluation.gradients[b * n + j];
-                        value_score[b] += adj * evaluation.gradients[a * n + j];
+                        value_score[a] += adj * evaluation.gradients[b * width + self.columns[j]];
+                        value_score[b] += adj * evaluation.gradients[a * width + self.columns[j]];
                         gradient_score[a * n + j] += adj * evaluation.values[b];
                         gradient_score[b * n + j] += adj * evaluation.values[a];
                     }
@@ -317,7 +358,8 @@ impl MechanismTape {
                     value_score[a] += value_score[i] * first;
                     for j in 0..n {
                         let adj = gradient_score[i * n + j];
-                        value_score[a] += second * adj * evaluation.gradients[a * n + j];
+                        value_score[a] +=
+                            second * adj * evaluation.gradients[a * width + self.columns[j]];
                         gradient_score[a * n + j] += first * adj;
                     }
                 }
@@ -384,6 +426,15 @@ fn next_up(value: f64) -> f64 {
     if value.is_infinite() { value } else { f64::from_bits(value.to_bits() + 1) }
 }
 impl MechanismEvaluation {
+    pub(crate) const fn empty() -> Self {
+        Self {
+            values: Vec::new(),
+            gradients: Vec::new(),
+            gradient: Vec::new(),
+            width: 0,
+            variables: 0,
+        }
+    }
     /// Final mechanism value.
     #[must_use]
     pub fn value(&self) -> f64 {
@@ -392,7 +443,7 @@ impl MechanismEvaluation {
     /// Derivatives with respect to endogenous coordinates.
     #[must_use]
     pub fn gradient(&self) -> &[f64] {
-        &self.gradients[(self.values.len() - 1) * self.variables..]
+        &self.gradient
     }
 }
 #[cfg(test)]
@@ -447,6 +498,174 @@ mod tests {
             minus[j] -= h;
             assert!((score[j] - (objective(&plus) - objective(&minus)) / (2.0 * h)).abs() < 1e-9);
         }
+    }
+    /// The full-width forward pass and score the compact columns replaced: one derivative
+    /// column per model coordinate on every node.
+    fn dense_evaluate(
+        tape: &MechanismTape,
+        state: &[f64],
+        parameters: &[f64],
+    ) -> Result<(Vec<f64>, Vec<f64>), EquilibriumError> {
+        let n = tape.variables;
+        let mut values = vec![0.0; tape.nodes.len()];
+        let mut gradients = vec![0.0; tape.nodes.len() * n];
+        for (i, op) in tape.nodes.iter().enumerate() {
+            values[i] = match *op {
+                Op::Constant(v) => v,
+                Op::Variable(v) => state[v],
+                Op::Parameter(p) => parameters[p],
+                Op::Add(a, b) => values[a] + values[b],
+                Op::Multiply(a, b) => values[a] * values[b],
+                Op::Tanh(a) => values[a].tanh(),
+                Op::Sin(a) => values[a].sin(),
+                Op::Softplus(a) => softplus(values[a]),
+            };
+            for j in 0..n {
+                gradients[i * n + j] = match *op {
+                    Op::Constant(_) | Op::Parameter(_) => 0.0,
+                    Op::Variable(v) => f64::from(u8::from(v == j)),
+                    Op::Add(a, b) => gradients[a * n + j] + gradients[b * n + j],
+                    Op::Multiply(a, b) => {
+                        gradients[a * n + j] * values[b] + values[a] * gradients[b * n + j]
+                    }
+                    Op::Tanh(a) => (1.0 - values[i] * values[i]) * gradients[a * n + j],
+                    Op::Sin(a) => values[a].cos() * gradients[a * n + j],
+                    Op::Softplus(a) => logistic(values[a]) * gradients[a * n + j],
+                };
+            }
+        }
+        if values.iter().chain(gradients.iter()).any(|v| !v.is_finite()) {
+            return Err(invalid("nonfinite mechanism expression/derivative"));
+        }
+        Ok((values, gradients))
+    }
+    fn dense_score(
+        tape: &MechanismTape,
+        values: &[f64],
+        gradients: &[f64],
+        value_adjoint: f64,
+        gradient_adjoint: &[f64],
+    ) -> Result<Vec<f64>, EquilibriumError> {
+        let n = tape.variables;
+        let count = tape.nodes.len();
+        let mut value_score = vec![0.0; count];
+        let mut gradient_score = vec![0.0; count * n];
+        let mut parameters = vec![0.0; tape.parameters];
+        value_score[count - 1] = value_adjoint;
+        gradient_score[(count - 1) * n..count * n].copy_from_slice(gradient_adjoint);
+        for (i, operation) in tape.nodes.iter().copied().enumerate().rev() {
+            match operation {
+                Op::Constant(_) | Op::Variable(_) => {}
+                Op::Parameter(p) => parameters[p] += value_score[i],
+                Op::Add(a, b) => {
+                    value_score[a] += value_score[i];
+                    value_score[b] += value_score[i];
+                    for j in 0..n {
+                        gradient_score[a * n + j] += gradient_score[i * n + j];
+                        gradient_score[b * n + j] += gradient_score[i * n + j];
+                    }
+                }
+                Op::Multiply(a, b) => {
+                    value_score[a] += value_score[i] * values[b];
+                    value_score[b] += value_score[i] * values[a];
+                    for j in 0..n {
+                        let adj = gradient_score[i * n + j];
+                        value_score[a] += adj * gradients[b * n + j];
+                        value_score[b] += adj * gradients[a * n + j];
+                        gradient_score[a * n + j] += adj * values[b];
+                        gradient_score[b * n + j] += adj * values[a];
+                    }
+                }
+                op @ (Op::Tanh(_) | Op::Sin(_) | Op::Softplus(_)) => {
+                    let (a, first, second) = match op {
+                        Op::Tanh(a) => {
+                            let d = 1.0 - values[i].powi(2);
+                            (a, d, -2.0 * values[i] * d)
+                        }
+                        Op::Sin(a) => (a, values[a].cos(), -values[i]),
+                        Op::Softplus(a) => {
+                            let d = logistic(values[a]);
+                            (a, d, d * (1.0 - d))
+                        }
+                        _ => unreachable!(),
+                    };
+                    value_score[a] += value_score[i] * first;
+                    for j in 0..n {
+                        let adj = gradient_score[i * n + j];
+                        value_score[a] += second * adj * gradients[a * n + j];
+                        gradient_score[a * n + j] += first * adj;
+                    }
+                }
+            }
+        }
+        if parameters.iter().any(|v| !v.is_finite()) {
+            return Err(invalid("nonfinite expression score"));
+        }
+        Ok(parameters)
+    }
+    /// Compact derivative columns give the bits, and the refusals, of the full-width pass:
+    /// values, input gradients and parameter scores of random expressions reading a few of
+    /// eight coordinates, at ordinary states and at states that overflow a derivative while
+    /// every value stays finite.
+    #[test]
+    fn compact_derivative_columns_equal_the_full_width_pass_bit_for_bit() {
+        fn build(next: &mut dyn FnMut() -> u64, depth: usize) -> MechanismExpression {
+            let leaf = depth == 0 || next() % 3 == 0;
+            match next() % if leaf { 3 } else { 5 } {
+                0 => MechanismExpression::Constant { value: -0.0 },
+                1 if !leaf => {
+                    MechanismExpression::Tanh { argument: Box::new(build(next, depth - 1)) }
+                }
+                1 => variable(usize::try_from(next() % 8).unwrap() / 3),
+                2 if !leaf => {
+                    MechanismExpression::Sin { argument: Box::new(build(next, depth - 1)) }
+                }
+                2 => parameter(usize::try_from(next() % 3).unwrap()),
+                3 => MechanismExpression::Add {
+                    terms: vec![build(next, depth - 1), build(next, depth - 1)],
+                },
+                _ => product(build(next, depth - 1), build(next, depth - 1)),
+            }
+        }
+        let mut seed = 0x9e37_79b9_7f4a_7c15_u64;
+        let mut next = move || {
+            seed = seed
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            seed >> 11
+        };
+        let (mut compared, mut refused) = (0, 0);
+        for _ in 0..300 {
+            let expression = build(&mut next, 4);
+            let tape = expression.compile(8, 3).unwrap();
+            for scale in [1.0, 1e-300, 1e300] {
+                let state: Vec<f64> =
+                    (0..8).map(|_| scale * ((next() % 2001) as f64 / 1000.0 - 1.0)).collect();
+                let parameters: Vec<f64> =
+                    (0..3).map(|_| (next() % 2001) as f64 / 500.0 - 2.0).collect();
+                let parameters = if scale > 1.0 { vec![1e300; 3] } else { parameters };
+                let compact = tape.evaluate(&state, &parameters);
+                let dense = dense_evaluate(&tape, &state, &parameters);
+                let (Ok(compact), Ok((values, gradients))) = (&compact, &dense) else {
+                    assert_eq!(compact.is_err(), dense.is_err(), "{expression:?}");
+                    refused += 1;
+                    continue;
+                };
+                let last = (tape.nodes.len() - 1) * 8;
+                assert_eq!(compact.value().to_bits(), values.last().unwrap().to_bits());
+                let bits = |x: &[f64]| x.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
+                assert_eq!(bits(compact.gradient()), bits(&gradients[last..]), "{expression:?}");
+                let adjoint: Vec<f64> = (0..8).map(|j| f64::from(j) - 3.5).collect();
+                let score = tape.parameter_score(compact, 0.7, &adjoint);
+                let expected = dense_score(&tape, values, gradients, 0.7, &adjoint);
+                match (score, expected) {
+                    (Ok(a), Ok(b)) => assert_eq!(bits(&a), bits(&b), "{expression:?}"),
+                    (a, b) => assert_eq!(a.is_err(), b.is_err(), "{expression:?}"),
+                }
+                compared += 1;
+            }
+        }
+        assert!(compared > 300 && refused > 0, "{compared} compared, {refused} refused");
     }
     #[test]
     fn global_bounds_do_not_turn_sampled_derivatives_into_certificates() {

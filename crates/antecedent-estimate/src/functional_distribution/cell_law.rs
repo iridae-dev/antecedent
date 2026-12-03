@@ -79,17 +79,45 @@ impl CellTable {
         let slot_of: HashMap<u32, usize> =
             slot_codes.iter().enumerate().map(|(slot, &code)| (code, slot)).collect();
         let slots = if split_at.is_some() { slot_codes.len() } else { 1 };
-        let mut rest_index: HashMap<Vec<u32>, usize> = HashMap::new();
+        // Each distinct tuple of the other columns is keyed by its mixed-radix code (first column
+        // most significant) while the product of the level counts fits a u64, and by a reused
+        // buffer of codes beyond it; no row allocates a key.
+        let radices: Vec<u64> =
+            others.iter().map(|&j| cols[j].levels.len().max(1) as u64).collect();
+        let packable =
+            radices.iter().try_fold(1_u64, |product, &r| product.checked_mul(r)).is_some();
+        let mut packed_index: HashMap<u64, usize> = HashMap::new();
+        let mut wide_index: HashMap<Vec<u32>, usize> = HashMap::new();
+        let mut buffer: Vec<u32> = Vec::with_capacity(others.len());
         let mut rest_rows: Vec<Vec<u32>> = Vec::new();
         let mut counts: Vec<u64> = Vec::new();
         let mut row_cells: Vec<usize> = Vec::with_capacity(if with_rows { n } else { 0 });
         for row in 0..n {
-            let key: Vec<u32> = others.iter().map(|&j| cols[j].codes[row]).collect();
-            let rest = *rest_index.entry(key).or_insert_with_key(|key| {
-                rest_rows.push(key.clone());
+            let mut packed = 0_u64;
+            let found = if packable {
+                packed = others
+                    .iter()
+                    .zip(&radices)
+                    .fold(0_u64, |key, (&j, &r)| key * r + u64::from(cols[j].codes[row]));
+                packed_index.get(&packed).copied()
+            } else {
+                buffer.clear();
+                buffer.extend(others.iter().map(|&j| cols[j].codes[row]));
+                wide_index.get(buffer.as_slice()).copied()
+            };
+            let rest = if let Some(rest) = found {
+                rest
+            } else {
+                let rest = rest_rows.len();
+                rest_rows.push(others.iter().map(|&j| cols[j].codes[row]).collect());
                 counts.extend(std::iter::repeat_n(0, slots));
-                rest_rows.len() - 1
-            });
+                if packable {
+                    packed_index.insert(packed, rest);
+                } else {
+                    wide_index.insert(buffer.clone(), rest);
+                }
+                rest
+            };
             let slot = split_at.map_or(0, |s| slot_of[&cols[s].codes[row]]);
             counts[rest * slots + slot] += 1;
             if with_rows {
@@ -227,9 +255,23 @@ impl CellTable {
 /// The cells holding rows of a table, gathered once for a run of Bayesian draws: every draw
 /// gives each of them a positive mass, so the sample and its cached keys are the draw's, and
 /// only the weights change.
+#[derive(Debug)]
 pub(super) struct PresentCells {
     cells: Vec<usize>,
     columns: EncodedColumns,
+}
+
+impl PresentCells {
+    /// Whether the cells holding rows in `counts` are exactly these.
+    fn holds_exactly(&self, counts: &[u64]) -> bool {
+        let mut held = self.cells.iter();
+        for (cell, &count) in counts.iter().enumerate() {
+            if count > 0 && held.next() != Some(&cell) {
+                return false;
+            }
+        }
+        held.next().is_none()
+    }
 }
 
 /// Row counts of the cells of a [`FunctionalCellLaw`].
@@ -254,6 +296,8 @@ pub struct FunctionalCellLaw<'a> {
     base_weights: Vec<f64>,
     factors: Vec<FactorKey>,
     signatures: Vec<FactorSignature>,
+    /// The cells of the source table that hold rows, gathered on first use.
+    present: std::sync::OnceLock<PresentCells>,
 }
 
 /// The functionals a law evaluates: borrowed from the caller, or their evaluators shared by every
@@ -395,7 +439,14 @@ impl<'a> FunctionalCellLaw<'a> {
         signatures: Vec<FactorSignature>,
     ) -> Self {
         let base_weights = table.counts.iter().map(|&c| c as f64).collect();
-        Self { prepared, table, base_weights, factors, signatures }
+        Self {
+            prepared,
+            table,
+            base_weights,
+            factors,
+            signatures,
+            present: std::sync::OnceLock::new(),
+        }
     }
 
     /// Functionals evaluated on each drawn table.
@@ -542,8 +593,8 @@ impl<'a> FunctionalCellLaw<'a> {
     }
 
     /// The cells of the source table that hold rows, for [`Self::evaluate_mass_present`].
-    pub(super) fn present_base(&self) -> PresentCells {
-        self.table.present(&self.table.counts)
+    pub(super) fn present_base(&self) -> &PresentCells {
+        self.present.get_or_init(|| self.table.present(&self.table.counts))
     }
 
     /// [`Self::evaluate_mass`] for a draw whose `mass` is positive on every cell of `present`
@@ -610,6 +661,19 @@ impl<'a> FunctionalCellLaw<'a> {
         &self,
         counts: &[u64],
     ) -> Result<Vec<Option<f64>>, EstimationError> {
+        // A replicate holding rows in exactly the cells the source table holds (most of them,
+        // for cells of a few rows or more) reads the sample gathered once for the source: the
+        // domains a level of the table declares depend on which cells hold rows, so a replicate
+        // that empties a cell gathers its own.
+        let base = self.present_base();
+        if base.holds_exactly(counts) {
+            let weights: Vec<f64> = base.cells.iter().map(|&cell| counts[cell] as f64).collect();
+            return Ok(self
+                .evaluate_gathered(&base.columns, &weights)?
+                .into_iter()
+                .map(|value| value.ok().filter(|v| v.is_finite()))
+                .collect());
+        }
         let (columns, weights) = self.table.weighted(counts);
         let rows = columns.n();
         if rows == 0 {

@@ -589,7 +589,7 @@ impl ScientificBridgeResult {
     /// standard error carried through the mapping together with the mapping's own
     /// estimation uncertainty.
     ///
-    /// Published as `scientific_bridge.interval`. Its calibration slot says whether a
+    /// Published as `propagation_chain.scientific_bridge_interval`. Its calibration slot says whether a
     /// current attesting coverage record measured this construction at this bridge kind,
     /// mapping and direction (and validated trial count); a design no record measured is
     /// reported `not_measured` or `outside_measured_scope`, never refused for that.
@@ -785,7 +785,7 @@ impl PreparedScientificBridgeDistribution {
     /// `seed` selects the random stream of the mapping's coefficients, so the
     /// result is a function of the contract, the table and the seed.
     ///
-    /// Published as `scientific_bridge.distribution_bridges`.
+    /// Published as `propagation_chain.sampling_distribution_bridge`.
     ///
     /// # Errors
     /// `not_supported` with `scientific_bridge.publication_not_supported` when the unit is

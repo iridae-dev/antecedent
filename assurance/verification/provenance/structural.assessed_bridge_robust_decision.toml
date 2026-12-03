@@ -1,0 +1,21 @@
+feature_id = "structural.assessed_bridge_robust_decision"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+# The maximin decision uses the discrepancy envelope from the registered
+# matched premise assessment and the registered robust chain decision.
+papers = []
+
+implementation_deviations = [
+  "The lowest lower and highest upper discrepancy bounds from the declared assessment grid define the shifts of the transported draws. The robust decision scores the declared utility across the evaluated shift scenarios and chooses the action with the largest minimum utility.",
+  "The Gaussian Wald discrepancy envelope is model-conditional. Calibration of the utility bounds is reported as not_measured.",
+]
+
+upstream_implementations_observed = []
+
+test_sources = [
+  "crates/antecedent/src/analysis/bridge_transport_decision.rs::the_robust_bounds_shift_the_fitted_line_mean_by_the_hand_written_bands (independent ordinary least squares and Bonferroni Wald bands, utility endpoints and exact replay)",
+]

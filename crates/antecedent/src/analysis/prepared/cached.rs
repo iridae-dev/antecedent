@@ -88,6 +88,10 @@ pub struct CachedTemporalHorizonIdentification {
     pub estimand: IdentifiedEstimand,
     /// Finite-unfolding indexer paired with [`Self::identification`].
     pub indexer: TemporalIndexer,
+    /// The admitted window and plan a temporal-ADMG contrast was identified on, so the run
+    /// reads them instead of unrolling the template again.
+    pub(crate) window:
+        Option<antecedent_identify::temporal_admg::AdmittedTemporalAdmgIdentification>,
 }
 
 /// Prepare-time temporal-backdoor identification (ADR 0021).

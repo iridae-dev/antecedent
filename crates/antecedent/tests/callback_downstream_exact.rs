@@ -152,7 +152,7 @@ fn law_of(outcome: &CallbackOutcome) -> ForecastLaw {
 /// consumed artifact and a resumed answer, none of which runs the provider again.
 #[test]
 fn a_portable_result_is_scored_by_the_hand_crps_of_its_stored_draws() {
-    antecedent::evidence_unit!("capability", "provider_callback.portable_result");
+    antecedent::evidence_unit!("capability", "propagation_chain.provider_callback_portable_result");
     const DRAWS: &[f64] = &[0.0, 1.0, 1.0, 4.0];
     let calls = Rc::new(Cell::new(0));
     let mut provider = fixed_provider("1.0", DRAWS, Rc::clone(&calls));
@@ -214,7 +214,7 @@ fn a_portable_result_is_scored_by_the_hand_crps_of_its_stored_draws() {
 /// three trust levels with confirmation on and off: 48 cases, of which 6 are offered.
 #[test]
 fn a_callback_law_is_offered_exactly_when_replayable_complete_and_attested_or_confirmed() {
-    antecedent::evidence_unit!("capability", "provider_callback.consumers");
+    antecedent::evidence_unit!("capability", "propagation_chain.provider_callback_consumers");
     let replays = [
         ("pure", ReplayContract::DeterministicPure),
         ("seeded", ReplayContract::SeededStochastic { stream_id: "s".into() }),

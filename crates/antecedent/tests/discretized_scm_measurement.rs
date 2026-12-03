@@ -127,11 +127,11 @@ fn cell_means() -> [f64; 4] {
 }
 
 #[doc = "antecedent-measurement-group 2101 once"]
-#[doc = "antecedent-measurement-assay capability:model.discretized_linear_gaussian_scm model.discretized_linear_gaussian_scm.values.1 cov.discretized_scm.not_applicable.frequentist.none.l95.discretized_contrast_matches_the_cell_means.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.discretized_linear_gaussian_bridge model.discretized_linear_gaussian_scm.values.1 cov.discretized_scm.not_applicable.frequentist.none.l95.discretized_contrast_matches_the_cell_means.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn discretized_contrast_matches_the_cell_means() {
-    let unit = "model.discretized_linear_gaussian_scm";
+    let unit = "structural.discretized_linear_gaussian_bridge";
     let mut tally = CoverageTally::for_record(
         RecordKey {
             test: "discretized_contrast_matches_the_cell_means",

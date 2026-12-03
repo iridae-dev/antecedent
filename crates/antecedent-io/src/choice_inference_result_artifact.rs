@@ -49,7 +49,7 @@ pub const CHOICE_INFERENCE_RESULT_ARTIFACT_FEATURE: &str = "choice_inference_res
 /// The calibration state of the choice-inference unit.
 #[must_use]
 pub fn choice_inference_calibration() -> &'static str {
-    antecedent_io_core::unit_calibration::capability("choice_inference.interval_candidates")
+    antecedent_io_core::unit_calibration::capability("design_based.choice_result_interval")
 }
 /// Most bytes an artifact may occupy.
 pub const MAX_CHOICE_INFERENCE_RESULT_BYTES: usize = 256 * 1024 * 1024;
@@ -309,10 +309,12 @@ fn require_matching_outcome(
 
 fn live_result_unit(spec: &ChoiceResultSpec) -> &'static str {
     match spec {
-        ChoiceResultSpec::Posterior { .. } => "choice_inference.pooled_posterior",
-        ChoiceResultSpec::Stopping { .. } => "choice_inference.pooled_stopping",
-        ChoiceResultSpec::Hierarchical { .. } => "choice_inference.hierarchical_posterior",
-        ChoiceResultSpec::HierarchicalStopping { .. } => "choice_inference.hierarchical_stopping",
+        ChoiceResultSpec::Posterior { .. } => "propagation_chain.choice_pooled_posterior",
+        ChoiceResultSpec::Stopping { .. } => "propagation_chain.choice_pooled_stopping",
+        ChoiceResultSpec::Hierarchical { .. } => "propagation_chain.choice_hierarchical_posterior",
+        ChoiceResultSpec::HierarchicalStopping { .. } => {
+            "propagation_chain.choice_hierarchical_stopping"
+        }
     }
 }
 
@@ -1088,7 +1090,7 @@ impl ChoiceInferenceResultArtifact {
         let seal = || {
             antecedent_io_core::unit_support::require_capability(
                 ctx,
-                "choice_inference.interval_candidates",
+                "design_based.choice_result_interval",
                 antecedent_core::reason_details::choice_inference::RESULT_EVIDENCE_OWED,
             )
             .map_err(|error| {

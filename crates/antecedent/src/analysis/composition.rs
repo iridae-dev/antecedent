@@ -1013,11 +1013,10 @@ pub fn consume_portable_chain_bundle_recomputation(
     Ok(live)
 }
 
-// The capability unit whose support the native-fit bundle routes below run under. A route has no
-// support status of its own: while the unit is not supported, a release build refuses each entry
-// point by its route id (`assurance/support/capability_records.toml`) and a development build runs it and
-// records the refusal in its context.
-const BUNDLE_UNIT: UnitId = units_generated::COMPOSITION_BUNDLE;
+// Each native-fit bundle entry point below runs under the capability unit of the bundle route it
+// compiles or consumes ([`bundle_unit`]). While that unit is not supported, a release build refuses
+// the entry point by its route id and a development build runs it and records the refusal in its
+// context. A consumer that verifies every native node kind runs under the generic bundle route.
 const BRIDGE_COMPILE_ROUTE: &str = "antecedent.composition.compile_bridge_bundle_recomputation";
 const BRIDGE_CONSUME_ROUTE: &str =
     "antecedent.composition.consume_portable_bridge_bundle_recomputation";
@@ -1044,17 +1043,27 @@ const JOINT_EFFECT_NODE_CONSUME_ROUTE: &str =
 const PREDICTIVE_CONSUME_ROUTE: &str =
     "antecedent.composition.consume_portable_predictive_fit_decision_bundle";
 
-/// Refuse a native-fit bundle entry point while the bundle unit is not supported.
+/// The capability unit of the bundle route `cell`, derived from the route (ADR 0032).
+pub(crate) fn bundle_unit(cell: ProgramCell) -> UnitId {
+    units_generated::unit_of(cell.as_str())
+        .expect("every bundle program family runs under a capability unit")
+}
+
+/// Refuse a native-fit bundle entry point while the unit of its bundle route is not supported.
 fn require_bundle_route(
     ctx: &ExecutionContext,
+    cell: ProgramCell,
     route: &'static str,
 ) -> Result<(), antecedent_core::NotSupported> {
-    require_program(ctx, &SupportKey::Unit(BUNDLE_UNIT), route)
+    require_program(ctx, &SupportKey::Unit(bundle_unit(cell)), route)
 }
 
 /// [`require_bundle_route`] for a compile entry point that takes no execution context.
-fn require_bundle_route_unscoped(route: &'static str) -> Result<(), antecedent_core::NotSupported> {
-    require_program_unscoped(&SupportKey::Unit(BUNDLE_UNIT), route)
+fn require_bundle_route_unscoped(
+    cell: ProgramCell,
+    route: &'static str,
+) -> Result<(), antecedent_core::NotSupported> {
+    require_program_unscoped(&SupportKey::Unit(bundle_unit(cell)), route)
 }
 
 const BRIDGE_BUNDLE_FEATURE: &str = "bridge_bundle_recomputation_portable_v1";
@@ -1134,7 +1143,7 @@ pub fn compile_bridge_bundle_recomputation(
     source: DistributionArtifact,
     seed: u64,
 ) -> Result<CompiledBridgeBundleRecomputation, BridgeBundleRecomputeError> {
-    require_bundle_route_unscoped(BRIDGE_COMPILE_ROUTE)?;
+    require_bundle_route_unscoped(ProgramCell::BridgeBundleRecomputation, BRIDGE_COMPILE_ROUTE)?;
     let node = bundle
         .nodes()
         .iter()
@@ -1331,7 +1340,11 @@ impl CompiledBridgeBundleRecomputation {
         ctx: &ExecutionContext,
     ) -> Result<BridgeBundleRecomputationReceipt, BridgeBundleRecomputeError> {
         let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
-        require_bundle_route(&scoped, BRIDGE_COMPILE_ROUTE)?;
+        require_bundle_route(
+            &scoped,
+            ProgramCell::BridgeBundleRecomputation,
+            BRIDGE_COMPILE_ROUTE,
+        )?;
         if scoped.cancellation.is_cancelled() {
             return Err(BridgeBundleRecomputeError::Invalid(
                 "bridge bundle execution was cancelled",
@@ -1449,7 +1462,7 @@ pub fn consume_portable_bridge_bundle_recomputation(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<BridgeBundleRecomputationReceipt, BridgeBundleRecomputeError> {
-    require_bundle_route(ctx, BRIDGE_CONSUME_ROUTE)?;
+    require_bundle_route(ctx, ProgramCell::BridgeBundleRecomputation, BRIDGE_CONSUME_ROUTE)?;
     if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
         return Err(BridgeBundleRecomputeError::Invalid(
             "portable bridge bundle exceeds its byte bound",
@@ -1653,14 +1666,18 @@ impl NodeVerifier for CyclicPosteriorFitVerifier {
 /// Other embedded artifacts retain their usual independent verifiers.
 #[must_use]
 pub fn cyclic_posterior_bundle_consumer(ctx: &ExecutionContext) -> BundleConsumer {
-    gated_native_fit_consumer(ctx, CYCLIC_NODE_CONSUME_ROUTE)
+    gated_native_fit_consumer(
+        ctx,
+        ProgramCell::CyclicPosteriorNodeBundleRecomputation,
+        CYCLIC_NODE_CONSUME_ROUTE,
+    )
 }
 
 /// Consumer with the current native fitted-node verifiers. Each verifier
 /// recompiles from the embedded portable evidence under the supplied context.
 #[must_use]
 pub fn native_fit_bundle_consumer(ctx: &ExecutionContext) -> BundleConsumer {
-    gated_native_fit_consumer(ctx, PREDICTIVE_CONSUME_ROUTE)
+    gated_native_fit_consumer(ctx, ProgramCell::BundleRecomputation, PREDICTIVE_CONSUME_ROUTE)
 }
 
 /// Every verifier that recompiles a native node from its embedded portable evidence under `ctx`.
@@ -1699,8 +1716,12 @@ fn native_fit_consumer(ctx: &ExecutionContext) -> BundleConsumer {
 /// The native-fit consumer handed out by the public entry point `route`. While the bundle unit
 /// is not supported, a release build registers in place of each native verifier one that fails
 /// its node with the `not_supported` refusal, so no native node is refitted or verified.
-fn gated_native_fit_consumer(ctx: &ExecutionContext, route: &'static str) -> BundleConsumer {
-    let Err(refusal) = require_bundle_route(ctx, route) else {
+fn gated_native_fit_consumer(
+    ctx: &ExecutionContext,
+    cell: ProgramCell,
+    route: &'static str,
+) -> BundleConsumer {
+    let Err(refusal) = require_bundle_route(ctx, cell, route) else {
         return native_fit_consumer(ctx);
     };
     native_fit_verifiers(ctx).into_iter().fold(standard_consumer(), |consumer, verifier| {
@@ -1800,7 +1821,11 @@ pub fn compile_cyclic_posterior_bundle_recomputation(
     producer_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<CompiledCyclicPosteriorBundleRecomputation, CyclicPosteriorBundleError> {
-    require_bundle_route(ctx, CYCLIC_COMPILE_ROUTE)?;
+    require_bundle_route(
+        ctx,
+        ProgramCell::CyclicPosteriorBundleRecomputation,
+        CYCLIC_COMPILE_ROUTE,
+    )?;
     if producer_artifact.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
         return Err(CyclicPosteriorBundleError::Invalid("producer artifact exceeds its bound"));
     }
@@ -1963,7 +1988,11 @@ pub fn consume_portable_cyclic_posterior_bundle_recomputation(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<CyclicPosteriorBundleReceipt, CyclicPosteriorBundleError> {
-    require_bundle_route(ctx, CYCLIC_CONSUME_ROUTE)?;
+    require_bundle_route(
+        ctx,
+        ProgramCell::CyclicPosteriorBundleRecomputation,
+        CYCLIC_CONSUME_ROUTE,
+    )?;
     if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
         return Err(CyclicPosteriorBundleError::Invalid("portable bundle exceeds its bound"));
     }
@@ -2035,7 +2064,11 @@ pub fn compile_cyclic_posterior_node_bundle_recomputation(
     terminal_node: &str,
     ctx: &ExecutionContext,
 ) -> Result<CompiledCyclicPosteriorNodeBundle, CyclicPosteriorBundleError> {
-    require_bundle_route(ctx, CYCLIC_NODE_COMPILE_ROUTE)?;
+    require_bundle_route(
+        ctx,
+        ProgramCell::CyclicPosteriorNodeBundleRecomputation,
+        CYCLIC_NODE_COMPILE_ROUTE,
+    )?;
     if !bundle.edges().iter().any(|edge| edge.from == producer_node && edge.to == terminal_node) {
         return Err(CyclicPosteriorBundleError::Invalid(
             "fit must be a direct terminal dependency",
@@ -2233,7 +2266,11 @@ pub fn consume_portable_cyclic_posterior_node_bundle_recomputation(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<CyclicPosteriorBundleReceipt, CyclicPosteriorBundleError> {
-    require_bundle_route(ctx, CYCLIC_NODE_CONSUME_ROUTE)?;
+    require_bundle_route(
+        ctx,
+        ProgramCell::CyclicPosteriorNodeBundleRecomputation,
+        CYCLIC_NODE_CONSUME_ROUTE,
+    )?;
     if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
         return Err(CyclicPosteriorBundleError::Invalid("portable node bundle exceeds its bound"));
     }
@@ -2343,7 +2380,11 @@ impl NodeVerifier for TrialIpwFitVerifier {
 /// It requires a runtime context; the generic consumer does not replay these nodes.
 #[must_use]
 pub fn trial_ipw_bundle_consumer(ctx: &ExecutionContext) -> BundleConsumer {
-    gated_native_fit_consumer(ctx, TRIAL_IPW_NODE_CONSUME_ROUTE)
+    gated_native_fit_consumer(
+        ctx,
+        ProgramCell::TrialIpwNodeBundleRecomputation,
+        TRIAL_IPW_NODE_CONSUME_ROUTE,
+    )
 }
 
 /// Refusal of a trial-IPW fit node or compiler-owned bundle terminal.
@@ -2405,7 +2446,11 @@ pub fn compile_trial_ipw_node_bundle_recomputation(
     terminal_node: &str,
     ctx: &ExecutionContext,
 ) -> Result<CompiledTrialIpwNodeBundle, TrialIpwBundleError> {
-    require_bundle_route(ctx, TRIAL_IPW_NODE_COMPILE_ROUTE)?;
+    require_bundle_route(
+        ctx,
+        ProgramCell::TrialIpwNodeBundleRecomputation,
+        TRIAL_IPW_NODE_COMPILE_ROUTE,
+    )?;
     if !bundle.edges().iter().any(|edge| edge.from == producer_node && edge.to == terminal_node) {
         return Err(TrialIpwBundleError::Invalid("trial fit must be a direct terminal dependency"));
     }
@@ -2631,7 +2676,11 @@ pub fn consume_portable_trial_ipw_node_bundle_recomputation(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<TrialIpwNodeBundleReceipt, TrialIpwBundleError> {
-    require_bundle_route(ctx, TRIAL_IPW_NODE_CONSUME_ROUTE)?;
+    require_bundle_route(
+        ctx,
+        ProgramCell::TrialIpwNodeBundleRecomputation,
+        TRIAL_IPW_NODE_CONSUME_ROUTE,
+    )?;
     if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
         return Err(TrialIpwBundleError::Invalid("portable trial bundle exceeds its bound"));
     }
@@ -2746,7 +2795,11 @@ impl NodeVerifier for GraphImputationTransportFitVerifier {
 /// It requires a runtime context; the generic consumer does not replay these nodes.
 #[must_use]
 pub fn graph_imputation_transport_bundle_consumer(ctx: &ExecutionContext) -> BundleConsumer {
-    gated_native_fit_consumer(ctx, GRAPH_TRANSPORT_NODE_CONSUME_ROUTE)
+    gated_native_fit_consumer(
+        ctx,
+        ProgramCell::GraphImputationTransportNodeBundleRecomputation,
+        GRAPH_TRANSPORT_NODE_CONSUME_ROUTE,
+    )
 }
 
 /// Refusal of a graph-imputation transport fit node or compiler-owned bundle terminal.
@@ -2809,7 +2862,11 @@ pub fn compile_graph_imputation_transport_node_bundle_recomputation(
     terminal_node: &str,
     ctx: &ExecutionContext,
 ) -> Result<CompiledGraphImputationTransportNodeBundle, GraphImputationTransportBundleError> {
-    require_bundle_route(ctx, GRAPH_TRANSPORT_NODE_COMPILE_ROUTE)?;
+    require_bundle_route(
+        ctx,
+        ProgramCell::GraphImputationTransportNodeBundleRecomputation,
+        GRAPH_TRANSPORT_NODE_COMPILE_ROUTE,
+    )?;
     if !bundle.edges().iter().any(|edge| edge.from == producer_node && edge.to == terminal_node) {
         return Err(GraphImputationTransportBundleError::Invalid(
             "graph transport fit must be a direct terminal dependency",
@@ -3058,7 +3115,11 @@ pub fn consume_portable_graph_imputation_transport_node_bundle_recomputation(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<GraphImputationTransportNodeBundleReceipt, GraphImputationTransportBundleError> {
-    require_bundle_route(ctx, GRAPH_TRANSPORT_NODE_CONSUME_ROUTE)?;
+    require_bundle_route(
+        ctx,
+        ProgramCell::GraphImputationTransportNodeBundleRecomputation,
+        GRAPH_TRANSPORT_NODE_CONSUME_ROUTE,
+    )?;
     if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
         return Err(GraphImputationTransportBundleError::Invalid(
             "portable graph transport bundle exceeds its bound",
@@ -3181,7 +3242,11 @@ impl NodeVerifier for JointTransportEffectFitVerifier {
 /// It requires a runtime context; the generic consumer does not replay these nodes.
 #[must_use]
 pub fn joint_transport_effect_bundle_consumer(ctx: &ExecutionContext) -> BundleConsumer {
-    gated_native_fit_consumer(ctx, JOINT_EFFECT_NODE_CONSUME_ROUTE)
+    gated_native_fit_consumer(
+        ctx,
+        ProgramCell::JointTransportEffectNodeBundleRecomputation,
+        JOINT_EFFECT_NODE_CONSUME_ROUTE,
+    )
 }
 
 /// Refusal of a joint transport effect fit node or compiler-owned bundle terminal.
@@ -3244,7 +3309,11 @@ pub fn compile_joint_transport_effect_node_bundle_recomputation(
     terminal_node: &str,
     ctx: &ExecutionContext,
 ) -> Result<CompiledJointTransportEffectNodeBundle, JointTransportEffectBundleError> {
-    require_bundle_route(ctx, JOINT_EFFECT_NODE_COMPILE_ROUTE)?;
+    require_bundle_route(
+        ctx,
+        ProgramCell::JointTransportEffectNodeBundleRecomputation,
+        JOINT_EFFECT_NODE_COMPILE_ROUTE,
+    )?;
     if !bundle.edges().iter().any(|edge| edge.from == producer_node && edge.to == terminal_node) {
         return Err(JointTransportEffectBundleError::Invalid(
             "joint transport effect fit must be a direct terminal dependency",
@@ -3494,7 +3563,11 @@ pub fn consume_portable_joint_transport_effect_node_bundle_recomputation(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<JointTransportEffectNodeBundleReceipt, JointTransportEffectBundleError> {
-    require_bundle_route(ctx, JOINT_EFFECT_NODE_CONSUME_ROUTE)?;
+    require_bundle_route(
+        ctx,
+        ProgramCell::JointTransportEffectNodeBundleRecomputation,
+        JOINT_EFFECT_NODE_CONSUME_ROUTE,
+    )?;
     if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
         return Err(JointTransportEffectBundleError::Invalid(
             "portable joint transport effect bundle exceeds its bound",
@@ -3931,7 +4004,7 @@ fn compile_predictive_fit_decision_bundle(
     ctx: &ExecutionContext,
     kind: PredictiveFitKind,
 ) -> Result<CompiledPredictiveFitDecisionBundle, PredictiveFitDecisionBundleError> {
-    require_bundle_route(ctx, kind.route())?;
+    require_bundle_route(ctx, kind.cell(), kind.route())?;
     for (from, to) in [(producer, chain_id), (chain_id, terminal)] {
         if !bundle.edges().iter().any(|edge| edge.from == from && edge.to == to) {
             return Err(PredictiveFitDecisionBundleError::Invalid(
@@ -4309,7 +4382,7 @@ pub fn consume_portable_predictive_fit_decision_bundle(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<PredictiveFitDecisionBundleReceipt, PredictiveFitDecisionBundleError> {
-    require_bundle_route(ctx, PREDICTIVE_CONSUME_ROUTE)?;
+    require_bundle_route(ctx, ProgramCell::BundleRecomputation, PREDICTIVE_CONSUME_ROUTE)?;
     if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
         return Err(PredictiveFitDecisionBundleError::Invalid("portable bundle exceeds bound"));
     }

@@ -33,7 +33,7 @@ use crate::planner::lowered::ProgramCell;
 /// survival unit.
 #[must_use]
 fn observational_survival_measurement() -> &'static str {
-    crate::support::capability_calibration("estimate.observational_survival_effect")
+    crate::support::capability_calibration("design_based.observational_survival_effect")
 }
 
 /// The declared horizon, levels and censoring assumption.

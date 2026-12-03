@@ -125,7 +125,10 @@ fn run(
 
 #[test]
 fn a_posterior_update_matches_the_conjugate_normal_posterior() {
-    antecedent::evidence_unit!("capability", "provider_callback.law_posterior_protocol");
+    antecedent::evidence_unit!(
+        "capability",
+        "propagation_chain.provider_callback_law_posterior_protocol"
+    );
     // Prior N(0, 4), noise variance 1, observation y = 2:
     // precision = 1/4 + 1 = 1.25, posterior mean = 2 / 1.25 = 1.6, variance = 0.8.
     let mut declaration = seeded();
@@ -268,7 +271,7 @@ fn pure_mean() -> CallbackDeclaration {
 /// the retained result with no invocation, and both carry the hand value `mu = 2`.
 #[test]
 fn a_deterministic_pure_callback_is_reused_without_invoking_the_provider() {
-    antecedent::evidence_unit!("capability", "provider_callback.replay_policy");
+    antecedent::evidence_unit!("capability", "propagation_chain.provider_callback_replay_policy");
     let calls = std::rc::Rc::new(std::cell::Cell::new(0));
     let mut provider = reference_provider("1.0", 2.0, std::rc::Rc::clone(&calls));
     let declaration = pure_mean();
@@ -307,7 +310,7 @@ fn consumer_of(population: &str) -> InterfaceContract {
 /// another population is refused with the population mismatch before the provider runs.
 #[test]
 fn a_callback_output_connects_to_a_consumer_only_for_the_declared_population() {
-    antecedent::evidence_unit!("capability", "provider_callback.consumers");
+    antecedent::evidence_unit!("capability", "propagation_chain.provider_callback_consumers");
     let calls = std::rc::Rc::new(std::cell::Cell::new(0));
     let mut provider = reference_provider("1.0", 2.0, std::rc::Rc::clone(&calls));
     let declaration = seeded();
@@ -361,7 +364,7 @@ fn a_callback_output_connects_to_a_consumer_only_for_the_declared_population() {
 /// the declared object is refused, never substituted.
 #[test]
 fn an_exported_callback_result_resumes_by_reuse_with_the_compatible_provider_only() {
-    antecedent::evidence_unit!("capability", "provider_callback.portable_result");
+    antecedent::evidence_unit!("capability", "propagation_chain.provider_callback_portable_result");
     let calls = std::rc::Rc::new(std::cell::Cell::new(0));
     let mut provider = reference_provider("1.0", 2.0, std::rc::Rc::clone(&calls));
     let declaration = pure_mean();

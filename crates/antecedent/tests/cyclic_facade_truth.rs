@@ -62,7 +62,7 @@ fn close(values: &[f64], expected: [f64; 2], what: &str) {
 
 #[test]
 fn family_action_worlds_reproduce_the_linear_equilibrium_clamp_and_shared_noise_truth() {
-    antecedent::evidence_unit!("capability", "cyclic.general_systems");
+    antecedent::evidence_unit!("capability", "cyclic.cyclic_family");
     let ctx = ExecutionContext::for_tests(1);
     let request = CyclicFamilyRequest::EquilibriumActions {
         model: model(),
@@ -185,7 +185,7 @@ mod external_mechanism {
     /// (paired noise cancels)
     #[test]
     fn the_compiled_external_fit_recovers_the_least_squares_gain() {
-        antecedent::evidence_unit!("capability", "cyclic.external_mechanisms");
+        antecedent::evidence_unit!("capability", "cyclic.external_feedback_fit");
         let implementation = Saturating::new();
         let rows = rows();
         let closed = {

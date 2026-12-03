@@ -17,7 +17,7 @@ const TEST: &str = "exact_transport_binary_law_accuracy";
 const LEVEL: f64 = 0.99;
 
 #[doc = "antecedent-measurement-group 1845 once"]
-#[doc = "antecedent-measurement-assay capability:transport.exact_law target_probability_mass cov.exact_transport.dag.exact.none.l99.exact_transport_binary_law_accuracy.v2_validation_none"]
+#[doc = "antecedent-measurement-assay capability:structural.exact_law_transport target_probability_mass cov.exact_transport.dag.exact.none.l99.exact_transport_binary_law_accuracy.v2_validation_none"]
 #[test]
 #[ignore = "performance: measure with assurance/measurement.sh"]
 fn exact_transport_binary_law_accuracy() {
@@ -55,7 +55,7 @@ fn exact_transport_binary_law_accuracy() {
                 assert_eq!(atom.as_ref(), &[Value::Int64(i64::try_from(state).unwrap())]);
                 output[arm][state] = *mass;
             }
-            assert_eq!(result.publication_unit(), Some("transport.exact_law"));
+            assert_eq!(result.publication_unit(), Some("structural.exact_law_transport"));
         }
         let success = output
             .iter()
@@ -83,7 +83,7 @@ fn exact_transport_binary_law_accuracy() {
                 functional: "target_probability_mass".into(),
                 identification: "point".into(),
                 reported_level: LEVEL,
-                unit: Some("capability\ttransport.exact_law".into()),
+                unit: Some("capability\tstructural.exact_law_transport".into()),
             },
             ScopeFacts {
                 row_count: 2,
@@ -103,7 +103,7 @@ fn exact_transport_binary_law_accuracy() {
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_exact_transport_publishes_the_analytic_target_law() {
-    antecedent::evidence_unit!("capability", "transport.exact_law");
+    antecedent::evidence_unit!("capability", "structural.exact_law_transport");
     // Y_x = [U < p_x] with U uniform and equal mechanisms in both populations, so the target
     // law at do(X = x) is (1 - p_x, p_x) by hand.
     let ctx = ExecutionContext::for_tests(0);
@@ -129,6 +129,6 @@ fn the_exact_transport_publishes_the_analytic_target_law() {
             assert_eq!(atom.as_ref(), &[Value::Int64(i64::try_from(state).unwrap())]);
             assert!((mass - expected[arm][state]).abs() <= 1e-12, "{mass} vs {expected:?}");
         }
-        assert_eq!(result.publication_unit(), Some("transport.exact_law"));
+        assert_eq!(result.publication_unit(), Some("structural.exact_law_transport"));
     }
 }

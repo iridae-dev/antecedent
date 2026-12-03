@@ -26,7 +26,7 @@ use common::measurement::{
 const TEST: &str = "graph_narrow_cross_fitted_subsampling_policy_l95";
 const DGP: &str = "binary_near_tie_fold_policies_known_assignment_wider_nuisance";
 const INTERVAL: &str = "cross_fitted_policy_subsampling_basic_v2";
-const UNIT: &str = "estimate.observational_policy_value.subsampling";
+const UNIT: &str = "design_based.policy_subsampling";
 const FOLDS: usize = 3;
 
 struct ScoredReplicate {
@@ -172,7 +172,7 @@ fn replicate(seed: u64, n: usize) -> Option<ScoredReplicate> {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 1822 grid whole"]
-#[doc = "antecedent-measurement-assay capability:estimate.observational_policy_value.subsampling empirical_frame_fold_policy_average_value.known_row_assignment.08cee8964188fff1cd099a4e4778ba79ce05ec6196c92583bea6084db6732503.subsample_fraction_1_of_2.replicates_100 cov.cross_fitted_learned_policy_value.declared_dag_checked_backdoor.frequentist.cross_fitted_policy_subsampling_basic_v2.l95.graph_narrow_cross_fitted_subsampling_policy_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.policy_subsampling empirical_frame_fold_policy_average_value.known_row_assignment.08cee8964188fff1cd099a4e4778ba79ce05ec6196c92583bea6084db6732503.subsample_fraction_1_of_2.replicates_100 cov.cross_fitted_learned_policy_value.declared_dag_checked_backdoor.frequentist.cross_fitted_policy_subsampling_basic_v2.l95.graph_narrow_cross_fitted_subsampling_policy_l95.v2_validation_not_applicable"]
 fn graph_narrow_cross_fitted_subsampling_policy_l95() {
     let n = grid_n(1000);
     let mut tally = CoverageTally::for_record(

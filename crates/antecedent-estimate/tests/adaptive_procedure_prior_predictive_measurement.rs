@@ -123,7 +123,7 @@ fn prior_predictive_design(test: &'static str, dgp: &'static str, stop_probabili
     let n = grid_n(200);
     let mut tally =
         CoverageTally::for_record(RecordKey { test, dgp, interval: "posterior_quantile" }, 0.95)
-            .measures("capability", "adaptive_inference.unsupported_guarantees");
+            .measures("capability", "design_based.adaptive_result_interval");
     let results = map_replicates(n_sim(), |replicate| {
         let seed = measurement::grid_seed(0x7b_0000 + replicate);
         // The truth stream is its own tagged stream: it never shares a coordinate with the

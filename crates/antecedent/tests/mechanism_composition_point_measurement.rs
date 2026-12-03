@@ -41,7 +41,7 @@ fn score(
     compute: impl Fn() -> Vec<f64> + Sync,
     truth: &[(f64, f64)],
 ) {
-    let unit = "mechanism_composition.acyclic_joint_model";
+    let unit = "structural.mechanism_composition_acyclic_joint_model";
     let mut tally = CoverageTally::for_record(RecordKey { test, dgp, interval: "none" }, LEVEL)
         .labelled(label)
         .measures("capability", unit)
@@ -171,7 +171,7 @@ fn difference() -> MeanContrast {
 }
 
 #[doc = "antecedent-measurement-group 2009 once"]
-#[doc = "antecedent-measurement-assay capability:mechanism_composition.acyclic_joint_model mechanism_composition.acyclic_joint_model.point.1 cov.composed_gaussian.not_applicable.frequentist.none.l95.composed_gaussian_matches_the_fixture.v2_validation_not_applicable.gaussian"]
+#[doc = "antecedent-measurement-assay capability:structural.mechanism_composition_acyclic_joint_model mechanism_composition.acyclic_joint_model.point.1 cov.composed_gaussian.not_applicable.frequentist.none.l95.composed_gaussian_matches_the_fixture.v2_validation_not_applicable.gaussian"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn composed_gaussian_matches_the_fixture() {
@@ -278,7 +278,7 @@ fn cross_blocks() -> Vec<CrossCovarianceBlock> {
 }
 
 #[doc = "antecedent-measurement-group 2010 once"]
-#[doc = "antecedent-measurement-assay capability:mechanism_composition.acyclic_joint_model mechanism_composition.acyclic_joint_model.delta_variance.1 cov.composed_delta.not_applicable.frequentist.none.l95.composed_delta_matches_the_fixture.v2_validation_not_applicable.delta"]
+#[doc = "antecedent-measurement-assay capability:structural.mechanism_composition_acyclic_joint_model mechanism_composition.acyclic_joint_model.delta_variance.1 cov.composed_delta.not_applicable.frequentist.none.l95.composed_delta_matches_the_fixture.v2_validation_not_applicable.delta"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn composed_delta_matches_the_fixture() {

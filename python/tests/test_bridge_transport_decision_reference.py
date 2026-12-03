@@ -187,7 +187,7 @@ def test_the_compiled_routes_report_the_support_unit_of_their_records() -> None:
     conditional = btd.compile_bridge_transport_decision(
         premise_contract(), draws(1.0, 0.3), choice(), stream=9, execution=execution
     )
-    _consistent(conditional.unit_support(), "transport.bridge_decision")
+    _consistent(conditional.unit_support(), "structural.bridge_transport_decision")
     assessed = btd.compile_bridge_transport_decision(
         trial_contract(),
         draws(0.4, 0.2),
@@ -196,7 +196,7 @@ def test_the_compiled_routes_report_the_support_unit_of_their_records() -> None:
         assessment=assess(),
         execution=execution,
     )
-    _consistent(assessed.unit_support(), "transport.bridge_decision.assessed")
-    _consistent(assess().unit_support(), "transport.bridge_premise_assessment")
+    _consistent(assessed.unit_support(), "structural.assessed_bridge_transport_decision")
+    _consistent(assess().unit_support(), "structural.bridge_transport_premise_assessment")
     # Reading the decision changes no identity.
     assert conditional.plan_view()["identity"] == conditional.program_identity

@@ -94,7 +94,7 @@ fn close(actual: f64, expected: f64, tolerance: f64) {
 
 #[test]
 fn a_model_established_for_the_target_borrows_nothing() {
-    antecedent::evidence_unit!("capability", "transport.measurement_model");
+    antecedent::evidence_unit!("capability", "structural.measurement_model_transport_estimate");
     let models = [model("clinic_a", 0.9, 0.8), model("clinic_b", 0.7, 0.95)];
     let differential = PopulationErrorStructure::Differential { declarer: "analyst".into() };
     let result = transport_measurement_estimate(

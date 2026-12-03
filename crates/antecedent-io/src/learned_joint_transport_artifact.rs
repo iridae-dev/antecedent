@@ -66,7 +66,7 @@ pub const LEARNED_JOINT_ARTIFACT_FEATURE: &str = "learned_joint_transport_conjug
 /// The calibration state of the learned joint transport unit.
 #[must_use]
 pub fn learned_joint_calibration() -> &'static str {
-    antecedent_io_core::unit_calibration::capability("transport.learned_joint")
+    antecedent_io_core::unit_calibration::capability("structural.learned_joint_transport")
 }
 
 /// Why a learned joint transport artifact was refused.

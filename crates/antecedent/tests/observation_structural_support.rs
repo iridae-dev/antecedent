@@ -165,7 +165,7 @@ fn beta_weights(alpha: f64, beta: f64, points: usize) -> Vec<f64> {
 
 #[test]
 fn fitted_joint_error_table_draws_match_the_dirichlet_posterior_quadrature() {
-    antecedent::evidence_unit!("capability", "observation_query.finite_law_conditioning");
+    antecedent::evidence_unit!("capability", "structural.fitted_dependent_measured_observation");
     // Validation counts in construct-row order; cells in `[00, 01, 10, 11]` order. With the
     // symmetric Dirichlet(1) prior each row's posterior is Dirichlet(count + 1), so the "11"
     // cell of row 0 is Beta(10 + 1, 100 + 4 - 11) and of row 1 is Beta(85 + 1, 100 + 4 - 86).

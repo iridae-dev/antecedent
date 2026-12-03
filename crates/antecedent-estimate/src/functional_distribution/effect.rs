@@ -354,6 +354,66 @@ impl FunctionalEffect {
         Ok(self.finish_estimate(prepared, ate, boot))
     }
 
+    /// [`Self::estimate`] of several functionals of one table whose bootstrap standard errors
+    /// all read one shared pass of [`Self::shared_replicate_draws`], so the pieces are not each
+    /// bootstrapped and then bootstrapped again together.
+    ///
+    /// Each piece's standard error is the sample standard deviation (`n - 1`) of its column of
+    /// the shared replicates, the estimator its own bootstrap applies, with every requested
+    /// replicate counted as evaluated. `None` when the shared pass cannot reproduce what a
+    /// piece's own bootstrap reports: fewer than two pieces, no replicates requested, a
+    /// point-only or adaptive context, a cancelled pass, or a replicate where some piece had no
+    /// finite value (a piece's own bootstrap would drop only its own failures). The caller then
+    /// fits each piece on its own.
+    ///
+    /// Internal to compiled execution; not a supported entry point.
+    ///
+    /// # Errors
+    ///
+    /// Evaluation / missing CPT entries of any point estimate, or a resampling the design
+    /// refuses.
+    #[doc(hidden)]
+    pub fn estimate_shared_pieces(
+        &self,
+        prepared: &[&PreparedFunctionalEffect],
+        ctx: &ExecutionContext,
+    ) -> Result<Option<SharedPieceFits>, EstimationError> {
+        if prepared.len() < 2
+            || self.bootstrap_replicates == 0
+            || ctx.point_only()
+            || ctx.adaptive_bootstrap.enabled
+        {
+            return Ok(None);
+        }
+        let points = prepared
+            .iter()
+            .map(|p| p.evaluate(&p.provider).map_err(eval_err))
+            .collect::<Result<Vec<_>, _>>()?;
+        let draws = self.shared_replicate_draws(prepared, ctx)?;
+        if ctx.cancellation.is_cancelled()
+            || draws.len() != self.bootstrap_replicates as usize
+            || draws.iter().flatten().any(|v| !v.is_finite())
+        {
+            return Ok(None);
+        }
+        let estimates = prepared
+            .iter()
+            .zip(points)
+            .enumerate()
+            .map(|(column, (p, ate))| {
+                let values: Vec<f64> = draws.iter().map(|row| row[column]).collect();
+                let boot = crate::util::finalize_bootstrap_se_ex(
+                    &values,
+                    self.bootstrap_replicates,
+                    false,
+                    false,
+                );
+                self.finish_estimate(p, ate, Some(boot))
+            })
+            .collect();
+        Ok(Some(SharedPieceFits { estimates, draws }))
+    }
+
     /// The bootstrap of each prepared functional of one table, level by level.
     ///
     /// Independent rows (no block resampling, no adaptive stopping) are drawn as the cell
@@ -366,7 +426,8 @@ impl FunctionalEffect {
         ctx: &ExecutionContext,
     ) -> Result<Vec<crate::util::BootstrapSeResult>, EstimationError> {
         let n = prepared.first().map_or(0, |p| p.bootstrap_columns.n());
-        if self.row_resampling.block_length(n).is_none() {
+        let independent = self.row_resampling.block_length(n).is_none();
+        if independent {
             crate::util::require_row_draw(self.sampling_design)?;
             if !ctx.adaptive_bootstrap.enabled
                 && let Some(law) = super::FunctionalCellLaw::new(prepared, None)
@@ -389,8 +450,7 @@ impl FunctionalEffect {
             .iter()
             .map(|p| {
                 self.resample(ctx, 0xF02D_u64, p.bootstrap_columns.n(), |idx| {
-                    let columns = p.bootstrap_columns.gather(idx);
-                    replicate_value(p, &columns, idx.len())
+                    drawn_rows_value(p, idx, independent)
                 })
             })
             .collect()
@@ -487,7 +547,8 @@ impl FunctionalEffect {
         // Independent rows with no adaptive stopping are drawn as the cell counts of the one
         // table the functionals share (the union of the columns they read), at a cost in cells;
         // a replicate where any functional has no finite value is dropped for all of them.
-        if self.row_resampling.block_length(n).is_none() {
+        let independent = self.row_resampling.block_length(n).is_none();
+        if independent {
             crate::util::require_row_draw(self.sampling_design)?;
             if !ctx.adaptive_bootstrap.enabled
                 && let Some(law) = super::FunctionalCellLaw::over_union(prepared, None)
@@ -518,8 +579,7 @@ impl FunctionalEffect {
         self.resample(ctx, 0xF02D_u64, n, |idx| {
             let mut row = Vec::with_capacity(prepared.len());
             for p in prepared {
-                let columns = p.bootstrap_columns.gather(idx);
-                match replicate_value(p, &columns, idx.len())? {
+                match drawn_rows_value(p, idx, independent)? {
                     Some(v) => row.push(v),
                     None => return Ok(None),
                 }
@@ -688,19 +748,21 @@ impl FunctionalEffect {
     }
 }
 
-/// The value of `p` on the resampled rows `columns`: the dense tables of their law, or the
-/// keyed provider where the dense tables do not apply; `None` where it has no finite value.
+/// The value of `p` on the resampled rows `columns` (weighted by `weights` where given): the
+/// dense tables of their law, or the keyed provider where the dense tables do not apply; `None`
+/// where it has no finite value.
 fn replicate_value(
     p: &PreparedFunctionalEffect,
     columns: &EncodedColumns,
     rows: usize,
+    weights: Option<&[f64]>,
 ) -> Result<Option<f64>, EstimationError> {
     let value = match dense_provider_from_columns(
         columns,
         rows,
         &p.bootstrap_factors,
         &p.bootstrap_signatures,
-        None,
+        weights,
     )? {
         Some(provider) => p.evaluate_on(&provider),
         None => p.evaluate(&provider_from_columns(
@@ -708,8 +770,41 @@ fn replicate_value(
             rows,
             &p.bootstrap_factors,
             &p.bootstrap_signatures,
-            None,
+            weights,
         )?),
     };
     Ok(value.ok().filter(|v| v.is_finite()))
+}
+
+/// The value of `p` on the rows `idx` of its own table. Independent row draws (`weighted`)
+/// are read as multiplicities on the original columns, which keep their cached keys, when
+/// every level of every column survives in the draw; any other draw gathers its rows.
+fn drawn_rows_value(
+    p: &PreparedFunctionalEffect,
+    idx: &[usize],
+    weighted: bool,
+) -> Result<Option<f64>, EstimationError> {
+    let n = p.bootstrap_columns.n();
+    if weighted && idx.iter().all(|&i| i < n) {
+        let mut weights = vec![0.0_f64; n];
+        for &i in idx {
+            weights[i] += 1.0;
+        }
+        if p.bootstrap_columns.support_survives(&weights) {
+            return replicate_value(p, &p.bootstrap_columns, n, Some(&weights));
+        }
+    }
+    replicate_value(p, &p.bootstrap_columns.gather(idx), idx.len(), None)
+}
+
+/// The estimates of several pieces read from one shared bootstrap, with the replicates they read.
+///
+/// Internal to compiled execution; not a supported entry point.
+#[doc(hidden)]
+#[derive(Clone, Debug)]
+pub struct SharedPieceFits {
+    /// One estimate per piece, in input order.
+    pub estimates: Vec<crate::adjustment::EffectEstimate>,
+    /// Row `b` holds each piece's value on replicate `b`, as [`FunctionalEffect::shared_replicate_draws`].
+    pub draws: Vec<Vec<f64>>,
 }

@@ -502,7 +502,7 @@ fn panel_for_excursion_bridge(
 
 #[test]
 fn compiled_excursion_bridge_preserves_source_and_current_authority() {
-    antecedent::evidence_unit!("capability", "decision_evidence.excursion_panel_bridge");
+    antecedent::evidence_unit!("capability", "design_based.excursion_panel_bridge");
     let ctx = cached_context(20_261_029);
     let prepared = panel_for_excursion_bridge(&ctx);
     let result = prepared.estimate(&ctx).unwrap();
@@ -513,7 +513,7 @@ fn compiled_excursion_bridge_preserves_source_and_current_authority() {
 
 #[test]
 fn retained_excursion_bridge_matches_the_independent_bivariate_likelihood() {
-    antecedent::evidence_unit!("capability", "decision_evidence.joint_excursion_panel_bridge");
+    antecedent::evidence_unit!("capability", "design_based.joint_excursion_panel_bridge");
     let ctx = cached_context(20_261_029);
     let result = panel_for_excursion_bridge(&ctx).estimate(&ctx).unwrap();
     experiment_chain::verify_joint_excursion_update(&result, &ctx);

@@ -156,7 +156,7 @@ _ENTRIES = {
             ('crates/antecedent/src/analysis/supplied_terminal.rs', None, 'enter_family', '4e6b8ba4a20ba362e36067f22fcb187d6cb35cb25dfbc49802bd5355376c45ff'),
             ('crates/antecedent/src/analysis/supplied_terminal.rs', 'FamilyPublication', 'finish', 'efe0ebf6bf5b6977b475e8f3da0cefb9cf8b6494512e0cf0de6ceee6cb128ae0'),
             ('discovered_transport.rs', None, 'evaluate_discovered_envelope', 'e2d0eed5d8c9eac1a41fe5dc5a430f68220c14c3d55b75408dbacf601d6f82b3'),
-        ), (('lowering/program_families.rs', 'DiscoveredTransportEnvelope => Structural, unit "transport.cpdag_class_envelope";'),), 'computed',
+        ), (('lowering/program_families.rs', 'DiscoveredTransportEnvelope => Structural;'),), 'computed',
         'Admits and publishes the checked static structural envelope; compiled callers use the same neutral evaluator.',
     ),
     ('discovered_transport_temporal.rs', None, 'transport_discovered_temporal_structure_with_context'): (
@@ -164,7 +164,7 @@ _ENTRIES = {
             ('crates/antecedent/src/analysis/supplied_terminal.rs', None, 'enter_family', '4e6b8ba4a20ba362e36067f22fcb187d6cb35cb25dfbc49802bd5355376c45ff'),
             ('crates/antecedent/src/analysis/supplied_terminal.rs', 'FamilyPublication', 'finish', 'efe0ebf6bf5b6977b475e8f3da0cefb9cf8b6494512e0cf0de6ceee6cb128ae0'),
             ('discovered_transport_temporal.rs', None, 'across', 'f00c80930b7611799d92a8445913e6b5f867fae69ecab4a7d8ce53bda714447a'),
-        ), (('lowering/program_families.rs', 'DiscoveredTransportEnvelope => Structural, unit "transport.cpdag_class_envelope";'),), 'computed',
+        ), (('lowering/program_families.rs', 'DiscoveredTransportEnvelope => Structural;'),), 'computed',
         'Admits the identity-bound structural envelope over the discovered temporal class.',
     ),
     ('discovered_transport_temporal.rs', None, 'transport_temporal_class_with_context'): (
@@ -172,7 +172,7 @@ _ENTRIES = {
             ('crates/antecedent/src/analysis/supplied_terminal.rs', None, 'enter_family', '4e6b8ba4a20ba362e36067f22fcb187d6cb35cb25dfbc49802bd5355376c45ff'),
             ('crates/antecedent/src/analysis/supplied_terminal.rs', 'FamilyPublication', 'finish', 'efe0ebf6bf5b6977b475e8f3da0cefb9cf8b6494512e0cf0de6ceee6cb128ae0'),
             ('discovered_transport_temporal.rs', None, 'across', 'f00c80930b7611799d92a8445913e6b5f867fae69ecab4a7d8ce53bda714447a'),
-        ), (('lowering/program_families.rs', 'DiscoveredTransportEnvelope => Structural, unit "transport.cpdag_class_envelope";'),), 'computed',
+        ), (('lowering/program_families.rs', 'DiscoveredTransportEnvelope => Structural;'),), 'computed',
         'Admits the directly declared temporal graph class and publishes its evaluated structural envelope.',
     ),
     ('discovered_transport_estimate.rs', None, 'estimate_discovered_transport'): (
@@ -201,14 +201,14 @@ _ENTRIES = {
             ('crates/antecedent/src/analysis/supplied_terminal.rs', None, 'enter_family', '4e6b8ba4a20ba362e36067f22fcb187d6cb35cb25dfbc49802bd5355376c45ff'),
             ('crates/antecedent/src/analysis/supplied_terminal.rs', 'FamilyPublication', 'finish', 'efe0ebf6bf5b6977b475e8f3da0cefb9cf8b6494512e0cf0de6ceee6cb128ae0'),
             ('transported_cohort.rs', None, 'evaluate_cohort_transport', '23dc71a201eb498a815662936a8b25f174203896e59658484fd77bb71606bfcb'),
-        ), (('transported_cohort.rs', 'const COHORT_TRANSPORT_UNIT: UnitId = UnitId::new("transport.covariate_shift_cohort_effect");'),), 'computed',
+        ), (('transported_cohort.rs', 'const COHORT_TRANSPORT_UNIT: UnitId = UnitId::new("design_based.cohort_transport_from_result");'),), 'computed',
         'Publishes the new transported weighted mean only after the parent artifact and all shift premises pass.',
     ),
     ('transported_cohort.rs', 'antecedent::analysis::transported_cohort::TransportedCohort', 'decision_source'): (
         '866304e209e73eca05d6424bf811a69681200fce0a0af07f45936bf5b51320a0', (
             ('crates/antecedent/src/support/unit.rs', None, 'require_program', '77a3d977b9066abf0013fa70dccf83b397fe49ac8f87f91dae4001a85ca48cf4'),
             ('crates/antecedent-io-core/src/cohort_decision.rs', 'CohortDecisionSource', 'build', 'a8db3c2969e1e990a343a16d963af6ea3267ad68d756cb683075d1d3d5d74f96'),
-        ), (('transported_cohort.rs', 'const COHORT_TRANSPORT_UNIT: UnitId = UnitId::new("transport.covariate_shift_cohort_effect");'),), 'consumer',
+        ), (('transported_cohort.rs', 'const COHORT_TRANSPORT_UNIT: UnitId = UnitId::new("design_based.cohort_transport_from_result");'),), 'consumer',
         'Rechecks the parent transport admission and requires the extrapolative decision source to preserve the held weighted mean.',
     ),
     ('measured_exposure.rs', 'antecedent::StudyBuilder', 'measured_exposure'): (

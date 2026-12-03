@@ -125,7 +125,7 @@ def test_excitation_and_marked_plans_run_under_their_own_units():
             "horizon": 1.0,
         }
     )
-    assert offspring.unit_support()["unit"] == "forecast.hawkes_excitation"
+    assert offspring.unit_support()["unit"] == "structural.hawkes_excitation"
     assert offspring.inspect()["route"] == "HawkesExcitation"
     marked = events.prepare(
         {
@@ -143,7 +143,7 @@ def test_excitation_and_marked_plans_run_under_their_own_units():
             "parameters": {"baseline": [1.0], "excitation": [0.2], "decay": [1.0]},
         }
     )
-    assert marked.unit_support()["unit"] == "forecast.marked_event_process"
+    assert marked.unit_support()["unit"] == "structural.marked_event_process"
 
 
 def _pair_history() -> dict:

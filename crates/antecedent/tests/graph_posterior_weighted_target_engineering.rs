@@ -129,7 +129,7 @@ fn the_route_names_the_target_and_the_mixture_in_its_record() {
     let unit = result.unit().expect("the weighted posterior has an exact owner");
     assert_eq!(
         (unit.kind(), unit.record_id().as_str()),
-        ("capability", "estimate.weighted_target_effect")
+        ("capability", "design_based.weighted_target_effect")
     );
     let effect = result.estimate().as_effect().unwrap();
     let ids: Vec<String> = effect

@@ -165,7 +165,7 @@ impl NonSeparable {
 /// (conditional-mean) plug-in that separable mechanisms could not tell apart.
 #[test]
 fn per_unit_shared_abduction_is_observable_under_a_non_separable_mechanism() {
-    antecedent::evidence_unit!("capability", "counterfactual.dag_edge_effect");
+    antecedent::evidence_unit!("capability", "structural.cross_world_edge_contrast");
     let fixture = NonSeparable::new(600);
     let data = fixture.table();
     let (control, active) = (-1.0, 2.0);
@@ -202,7 +202,7 @@ fn per_unit_shared_abduction_is_observable_under_a_non_separable_mechanism() {
 /// effect; and under an interaction the natural effects do not add to the total.
 #[test]
 fn edge_answer_differs_from_the_node_level_intervention() {
-    antecedent::evidence_unit!("capability", "counterfactual.dag_edge_effect");
+    antecedent::evidence_unit!("capability", "structural.cross_world_edge_contrast");
     let (control, active) = (-1.0, 2.0);
     let delta = active - control;
     let default = CrossWorldOptions::default();
@@ -319,7 +319,7 @@ fn the_outcome_noise_is_shared_per_unit_across_worlds() {
 /// contrast.
 #[test]
 fn the_outcome_noise_is_shared_per_unit_under_the_non_separable_mechanism() {
-    antecedent::evidence_unit!("capability", "counterfactual.dag_edge_effect");
+    antecedent::evidence_unit!("capability", "structural.cross_world_edge_contrast");
     let fixture = NonSeparable::with_outcome_noise(2000, 1.0);
     let n = fixture.u.len();
     assert!(
@@ -375,7 +375,7 @@ fn engine_with(
 /// baseline reads its own, so mismatched (unshared) disturbances would show here.
 #[test]
 fn per_unit_effects_use_one_shared_exogenous_term_across_worlds() {
-    antecedent::evidence_unit!("capability", "counterfactual.dag_edge_effect");
+    antecedent::evidence_unit!("capability", "structural.cross_world_edge_contrast");
     let fixture = NonSeparable::new(600);
     let data = fixture.table();
     let (control, active) = (-1.0, 2.0);

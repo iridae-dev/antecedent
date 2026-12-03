@@ -48,7 +48,7 @@ fn mediation_columns(noisy: bool) -> Vec<Vec<f64>> {
 /// 4 * 0.8 * 3.
 #[test]
 fn the_closed_form_recomputation_matches_the_structural_truth() {
-    crate::evidence_unit!("capability", "counterfactual.dag_edge_effect");
+    crate::evidence_unit!("capability", "structural.cross_world_edge_contrast");
     let edges = [(0, 1), (0, 2), (1, 2)];
     let v = VariableId::from_raw;
     let all = edges.map(|(a, b)| (v(a), v(b)));

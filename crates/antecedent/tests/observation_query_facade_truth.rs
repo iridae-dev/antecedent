@@ -61,7 +61,7 @@ fn satisfied_flag(claim: &antecedent::analysis::observation_query::ObservationCl
 
 #[test]
 fn facade_required_bayes_factors_equal_the_exact_odds_ratio() {
-    antecedent::evidence_unit!("capability", "observation_query.evidence_requirement");
+    antecedent::evidence_unit!("capability", "structural.observation_evidence_requirement");
     let reference = reference();
     for case in reference["bayes_factor"].as_array().expect("cases") {
         let claim = required_bayes_factor(
@@ -85,7 +85,7 @@ fn facade_required_bayes_factors_equal_the_exact_odds_ratio() {
 
 #[test]
 fn facade_binary_signal_counts_match_exact_arithmetic() {
-    antecedent::evidence_unit!("capability", "observation_query.evidence_requirement");
+    antecedent::evidence_unit!("capability", "structural.observation_evidence_requirement");
     let reference = reference();
     for case in reference["signal"].as_array().expect("cases") {
         let result = required_observations_binary_signal(
@@ -134,7 +134,7 @@ fn facade_binary_signal_counts_match_exact_arithmetic() {
 
 #[test]
 fn facade_conjugate_counts_are_the_exact_rational_ceiling() {
-    antecedent::evidence_unit!("capability", "observation_query.evidence_requirement");
+    antecedent::evidence_unit!("capability", "structural.observation_evidence_requirement");
     let reference = reference();
     for case in reference["conjugate"].as_array().expect("cases") {
         let claim = required_observations_conjugate(
@@ -165,7 +165,7 @@ fn facade_conjugate_counts_are_the_exact_rational_ceiling() {
     reason = "the fixture uses bounded dimensions and indices"
 )]
 fn facade_finite_bayes_posteriors_match_the_exact_reference() {
-    antecedent::evidence_unit!("capability", "observation_query.posterior_update");
+    antecedent::evidence_unit!("capability", "structural.observation_posterior_update");
     let reference = reference();
     let mut replayed = 0;
     for case in reference["bayes_models"].as_array().expect("models") {
@@ -224,7 +224,7 @@ fn facade_finite_bayes_posteriors_match_the_exact_reference() {
 
 #[test]
 fn facade_conjugate_updates_are_exact() {
-    antecedent::evidence_unit!("capability", "observation_query.posterior_update");
+    antecedent::evidence_unit!("capability", "structural.observation_posterior_update");
     let reference = reference();
     for case in reference["beta"].as_array().expect("cases") {
         let (a, b) = (number(&case["a"]), number(&case["b"]));

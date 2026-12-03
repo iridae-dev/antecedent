@@ -387,7 +387,7 @@ fn the_decision_program_twins_the_released_entry_under_its_own_unit() {
     let parent = compiled.plan_view();
     assert_eq!(parent.program().route(), "ContractAttachedDecision");
     let unit = parent.unit_support().expect("the decision's route is bound to its unit");
-    assert_eq!(unit.unit(), "decision.contract");
+    assert_eq!(unit.unit(), "propagation_chain.contract_attached_decision");
     let children: Vec<Option<[u8; 32]>> = parent
         .evidence()
         .sources()

@@ -99,11 +99,11 @@ fn radius(count: f64, alpha: f64, tuning: f64) -> f64 {
 }
 
 #[doc = "antecedent-measurement-group 1998 once"]
-#[doc = "antecedent-measurement-assay capability:adaptive_inference.procedure_bayesian_martingale_gap adaptive_inference.procedure_bayesian_martingale_gap.values.1 cov.martingale_gap.not_applicable.frequentist.none.l95.adaptive_procedure_matches_the_fixture.v2_validation_not_applicable.gap"]
-#[doc = "antecedent-measurement-assay capability:adaptive_inference.procedure_decision_report adaptive_inference.procedure_decision_report.values.1 cov.decision_report.not_applicable.frequentist.none.l95.adaptive_procedure_matches_the_fixture.v2_validation_not_applicable.decision"]
-#[doc = "antecedent-measurement-assay capability:adaptive_inference.procedure_anytime_exclusion adaptive_inference.procedure_anytime_exclusion.values.1 cov.anytime_exclusion.not_applicable.frequentist.none.l95.adaptive_procedure_matches_the_fixture.v2_validation_not_applicable.exclusion"]
-#[doc = "antecedent-measurement-assay capability:adaptive_inference.procedure_ordered_p_value adaptive_inference.procedure_ordered_p_value.values.1 cov.ordered_p_value.not_applicable.frequentist.none.l95.adaptive_procedure_matches_the_fixture.v2_validation_not_applicable.ordering"]
-#[doc = "antecedent-measurement-assay capability:adaptive_inference.procedure_weighting_simulation adaptive_inference.procedure_weighting_simulation.values.1 cov.weighting_simulation.not_applicable.frequentist.none.l95.adaptive_procedure_matches_the_fixture.v2_validation_not_applicable.weighting"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.adaptive_bayesian_martingale_gap adaptive_inference.procedure_bayesian_martingale_gap.values.1 cov.martingale_gap.not_applicable.frequentist.none.l95.adaptive_procedure_matches_the_fixture.v2_validation_not_applicable.gap"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.adaptive_decision_report adaptive_inference.procedure_decision_report.values.1 cov.decision_report.not_applicable.frequentist.none.l95.adaptive_procedure_matches_the_fixture.v2_validation_not_applicable.decision"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.adaptive_anytime_exclusion adaptive_inference.procedure_anytime_exclusion.values.1 cov.anytime_exclusion.not_applicable.frequentist.none.l95.adaptive_procedure_matches_the_fixture.v2_validation_not_applicable.exclusion"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.adaptive_ordered_p_value adaptive_inference.procedure_ordered_p_value.values.1 cov.ordered_p_value.not_applicable.frequentist.none.l95.adaptive_procedure_matches_the_fixture.v2_validation_not_applicable.ordering"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.adaptive_weighting_simulation adaptive_inference.procedure_weighting_simulation.values.1 cov.weighting_simulation.not_applicable.frequentist.none.l95.adaptive_procedure_matches_the_fixture.v2_validation_not_applicable.weighting"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn adaptive_procedure_matches_the_fixture() {
@@ -116,7 +116,7 @@ fn adaptive_procedure_matches_the_fixture() {
     );
     score(
         "gap",
-        "adaptive_inference.procedure_bayesian_martingale_gap",
+        "propagation_chain.adaptive_bayesian_martingale_gap",
         "adaptive_inference.procedure_bayesian_martingale_gap.values.1",
         "ignorable_loss_and_delay",
         "MartingaleGap",
@@ -149,7 +149,7 @@ fn adaptive_procedure_matches_the_fixture() {
     let decide_zero = 0.5 * 0.4 + 0.5 * (1.0 - 0.7);
     score(
         "decision",
-        "adaptive_inference.procedure_decision_report",
+        "propagation_chain.adaptive_decision_report",
         "adaptive_inference.procedure_decision_report.values.1",
         "expected_loss_threshold_0_1_truth_0_4_0_7",
         "DecisionReport",
@@ -208,7 +208,7 @@ fn adaptive_procedure_matches_the_fixture() {
     }
     score(
         "exclusion",
-        "adaptive_inference.procedure_anytime_exclusion",
+        "propagation_chain.adaptive_anytime_exclusion",
         "adaptive_inference.procedure_anytime_exclusion.values.1",
         "four_units_fixed_half_alpha_0_5",
         "AnytimeExclusion",
@@ -277,7 +277,7 @@ fn adaptive_procedure_matches_the_fixture() {
     }
     score(
         "ordering",
-        "adaptive_inference.procedure_ordered_p_value",
+        "propagation_chain.adaptive_ordered_p_value",
         "adaptive_inference.procedure_ordered_p_value.values.1",
         "four_units_contrast_0_2",
         "OrderedPValue",
@@ -325,7 +325,7 @@ fn adaptive_procedure_matches_the_fixture() {
     };
     score(
         "weighting",
-        "adaptive_inference.procedure_weighting_simulation",
+        "propagation_chain.adaptive_weighting_simulation",
         "adaptive_inference.procedure_weighting_simulation.values.1",
         "epsilon_greedy_0_4_contrast_0_2_seed_5eed0001",
         "WeightingSimulation",
@@ -443,7 +443,7 @@ fn thompson_declaration(
 fn prior_predictive_design(test: &'static str, dgp: &'static str, stop_probability: f64) {
     use antecedent::Study;
     use antecedent::analysis::adaptive_inference::{AdaptiveInferenceSession, AdaptiveRequest};
-    let unit = "adaptive_inference.unsupported_guarantees";
+    let unit = "design_based.adaptive_result_interval";
     let n = common::measurement::grid_n(200);
     let mut tally =
         CoverageTally::for_record(RecordKey { test, dgp, interval: "posterior_quantile" }, LEVEL)
@@ -506,7 +506,7 @@ fn prior_predictive_design(test: &'static str, dgp: &'static str, stop_probabili
 }
 
 #[doc = "antecedent-measurement-group 2354 grid"]
-#[doc = "antecedent-measurement-assay capability:adaptive_inference.unsupported_guarantees adaptive_inference.unsupported_guarantees.thompson_credible_interval cov.adaptive_experiment_contrast.not_applicable.bayesian.posterior_quantile.l95.thompson_posterior_prior_predictive_stop_090_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.adaptive_result_interval adaptive_inference.unsupported_guarantees.thompson_credible_interval cov.adaptive_experiment_contrast.not_applicable.bayesian.posterior_quantile.l95.thompson_posterior_prior_predictive_stop_090_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn thompson_posterior_prior_predictive_stop_090_l95() {
@@ -518,7 +518,7 @@ fn thompson_posterior_prior_predictive_stop_090_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2355 grid"]
-#[doc = "antecedent-measurement-assay capability:adaptive_inference.unsupported_guarantees adaptive_inference.unsupported_guarantees.thompson_credible_interval cov.adaptive_experiment_contrast.not_applicable.bayesian.posterior_quantile.l95.thompson_posterior_prior_predictive_stop_095_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.adaptive_result_interval adaptive_inference.unsupported_guarantees.thompson_credible_interval cov.adaptive_experiment_contrast.not_applicable.bayesian.posterior_quantile.l95.thompson_posterior_prior_predictive_stop_095_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn thompson_posterior_prior_predictive_stop_095_l95() {
@@ -530,7 +530,7 @@ fn thompson_posterior_prior_predictive_stop_095_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2356 grid"]
-#[doc = "antecedent-measurement-assay capability:adaptive_inference.unsupported_guarantees adaptive_inference.unsupported_guarantees.thompson_credible_interval cov.adaptive_experiment_contrast.not_applicable.bayesian.posterior_quantile.l95.thompson_posterior_prior_predictive_stop_099_boundary_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.adaptive_result_interval adaptive_inference.unsupported_guarantees.thompson_credible_interval cov.adaptive_experiment_contrast.not_applicable.bayesian.posterior_quantile.l95.thompson_posterior_prior_predictive_stop_099_boundary_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn thompson_posterior_prior_predictive_stop_099_boundary_l95() {
@@ -561,7 +561,7 @@ use antecedent::analysis::adaptive_inference::{
     StoppingRuleKind as FixedRuleKind, StoppingSpec as FixedSpec,
 };
 
-const FIXED_TRUTH_UNIT: &str = "adaptive_inference.unsupported_guarantees";
+const FIXED_TRUTH_UNIT: &str = "design_based.adaptive_result_interval";
 const STOP_PROBABILITY: f64 = 0.95;
 const WEIGHTED_FLOOR: f64 = 0.01;
 const THOMPSON_ESTIMATOR: &str = "adaptive.thompson_beta_bernoulli.posterior";
@@ -824,7 +824,7 @@ fn thompson_fixed_truth_design(
 }
 
 #[doc = "antecedent-measurement-group 2369 grid"]
-#[doc = "antecedent-measurement-assay capability:adaptive_inference.unsupported_guarantees adaptive_inference.unsupported_guarantees.thompson_credible_interval cov.adaptive_experiment_contrast.not_applicable.bayesian.posterior_quantile.l95.thompson_posterior_whole_procedure_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.adaptive_result_interval adaptive_inference.unsupported_guarantees.thompson_credible_interval cov.adaptive_experiment_contrast.not_applicable.bayesian.posterior_quantile.l95.thompson_posterior_whole_procedure_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn thompson_posterior_whole_procedure_l95() {
@@ -837,7 +837,7 @@ fn thompson_posterior_whole_procedure_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2370 grid"]
-#[doc = "antecedent-measurement-assay capability:adaptive_inference.unsupported_guarantees adaptive_inference.unsupported_guarantees.thompson_credible_interval cov.adaptive_experiment_contrast.not_applicable.bayesian.posterior_quantile.l95.thompson_posterior_equal_arms_boundary_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.adaptive_result_interval adaptive_inference.unsupported_guarantees.thompson_credible_interval cov.adaptive_experiment_contrast.not_applicable.bayesian.posterior_quantile.l95.thompson_posterior_equal_arms_boundary_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn thompson_posterior_equal_arms_boundary_l95() {
@@ -853,7 +853,7 @@ fn thompson_posterior_equal_arms_boundary_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2371 grid"]
-#[doc = "antecedent-measurement-assay capability:adaptive_inference.unsupported_guarantees adaptive_inference.unsupported_guarantees.thompson_credible_interval cov.adaptive_experiment_contrast.not_applicable.bayesian.posterior_quantile.l95.thompson_posterior_large_gap_boundary_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.adaptive_result_interval adaptive_inference.unsupported_guarantees.thompson_credible_interval cov.adaptive_experiment_contrast.not_applicable.bayesian.posterior_quantile.l95.thompson_posterior_large_gap_boundary_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn thompson_posterior_large_gap_boundary_l95() {
@@ -937,7 +937,7 @@ fn weighted_fixed_truth_design(
 }
 
 #[doc = "antecedent-measurement-group 2372 grid"]
-#[doc = "antecedent-measurement-assay capability:adaptive_inference.unsupported_guarantees adaptive_inference.unsupported_guarantees.stopped_wald_interval cov.adaptive_experiment_contrast.not_applicable.frequentist.analytic_se.l95.epsilon_greedy_weighted_contrast_whole_procedure_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.adaptive_result_interval adaptive_inference.unsupported_guarantees.stopped_wald_interval cov.adaptive_experiment_contrast.not_applicable.frequentist.analytic_se.l95.epsilon_greedy_weighted_contrast_whole_procedure_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn epsilon_greedy_weighted_contrast_whole_procedure_l95() {
@@ -955,7 +955,7 @@ fn epsilon_greedy_weighted_contrast_whole_procedure_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2373 grid"]
-#[doc = "antecedent-measurement-assay capability:adaptive_inference.unsupported_guarantees adaptive_inference.unsupported_guarantees.stopped_wald_interval cov.adaptive_experiment_contrast.not_applicable.frequentist.analytic_se.l95.epsilon_greedy_weighted_contrast_thin_exploration_boundary_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.adaptive_result_interval adaptive_inference.unsupported_guarantees.stopped_wald_interval cov.adaptive_experiment_contrast.not_applicable.frequentist.analytic_se.l95.epsilon_greedy_weighted_contrast_thin_exploration_boundary_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn epsilon_greedy_weighted_contrast_thin_exploration_boundary_l95() {
@@ -973,7 +973,7 @@ fn epsilon_greedy_weighted_contrast_thin_exploration_boundary_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2374 grid"]
-#[doc = "antecedent-measurement-assay capability:adaptive_inference.unsupported_guarantees adaptive_inference.unsupported_guarantees.stopped_wald_interval cov.adaptive_experiment_contrast.not_applicable.frequentist.analytic_se.l95.epsilon_greedy_weighted_contrast_delayed_outcomes_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.adaptive_result_interval adaptive_inference.unsupported_guarantees.stopped_wald_interval cov.adaptive_experiment_contrast.not_applicable.frequentist.analytic_se.l95.epsilon_greedy_weighted_contrast_delayed_outcomes_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn epsilon_greedy_weighted_contrast_delayed_outcomes_l95() {
@@ -990,7 +990,7 @@ fn epsilon_greedy_weighted_contrast_delayed_outcomes_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2375 grid"]
-#[doc = "antecedent-measurement-assay capability:adaptive_inference.unsupported_guarantees adaptive_inference.unsupported_guarantees.weighted_contrast cov.adaptive_experiment_contrast.not_applicable.frequentist.analytic_se.l95.epsilon_greedy_repeated_measures_weighted_contrast_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.adaptive_result_interval adaptive_inference.unsupported_guarantees.weighted_contrast cov.adaptive_experiment_contrast.not_applicable.frequentist.analytic_se.l95.epsilon_greedy_repeated_measures_weighted_contrast_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn epsilon_greedy_repeated_measures_weighted_contrast_l95() {
@@ -1081,7 +1081,7 @@ fn sequence_fixed_truth_design(test: &'static str, dgp: &'static str, contrast: 
 }
 
 #[doc = "antecedent-measurement-group 2376 grid"]
-#[doc = "antecedent-measurement-assay capability:adaptive_inference.unsupported_guarantees adaptive_inference.unsupported_guarantees.confidence_sequence cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.anytime_valid_sequence_arm_mean_record_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.adaptive_result_interval adaptive_inference.unsupported_guarantees.confidence_sequence cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.anytime_valid_sequence_arm_mean_record_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn anytime_valid_sequence_arm_mean_record_l95() {
@@ -1093,7 +1093,7 @@ fn anytime_valid_sequence_arm_mean_record_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2377 grid"]
-#[doc = "antecedent-measurement-assay capability:adaptive_inference.unsupported_guarantees adaptive_inference.unsupported_guarantees.confidence_sequence cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.anytime_valid_sequence_contrast_record_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.adaptive_result_interval adaptive_inference.unsupported_guarantees.confidence_sequence cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.anytime_valid_sequence_contrast_record_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn anytime_valid_sequence_contrast_record_l95() {

@@ -71,7 +71,7 @@ class GraphFalsification:
     @property
     def provenance_id(self) -> str:
         """The provenance record (``assurance/verification/provenance/<id>.toml``) the test is defined in."""
-        return "gcm.model.graph_falsification"
+        return "structural.graph_falsification"
 
 
 def evaluate_graph(
@@ -156,7 +156,7 @@ def falsify_study_graph(
     ``study`` is an :class:`antecedent.PreparedAnalysis` prepared on a supplied static DAG over a
     table (``antecedent.prepare(data, graph=edges, query=...)``). The test is the one
     :func:`evaluate_graph` describes, run through the study's compiled ``GraphFalsification``
-    program: the run is gated on the support unit ``gcm.model.graph_falsification`` and the
+    program: the run is gated on the support unit ``structural.graph_falsification`` and the
     report is the same, number for number, as ``evaluate_graph`` on the same rows, edges,
     settings and execution seed. ``execution`` defaults to the study's own.
 

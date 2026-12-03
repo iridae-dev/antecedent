@@ -180,6 +180,15 @@ fn replicate(seed: u64, n: usize, binary: bool, world: usize) -> Option<Observat
     Some((candidate.world_intervals[world], truth, basis, candidate.action_choice_basis, correct))
 }
 
+/// The unit of the predictive cluster-bootstrap route a design runs.
+fn predictive_cluster_unit(binary: bool) -> &'static str {
+    if binary {
+        "graph_imputation.graph_imputation_bernoulli_predictive_cluster_bootstrap_decision"
+    } else {
+        "graph_imputation.graph_imputation_gaussian_predictive_cluster_bootstrap_decision"
+    }
+}
+
 fn run_grid(test: &'static str, binary: bool, world: usize) {
     let n = grid_n(120);
     let interval =
@@ -221,7 +230,7 @@ fn run_grid(test: &'static str, binary: bool, world: usize) {
                 functional: basis.functional.to_string(),
                 identification: basis.identification.to_string(),
                 reported_level: basis.level,
-                unit: Some("capability\tgraph_imputation.compiled_decision".to_owned()),
+                unit: Some(format!("capability\t{}", predictive_cluster_unit(binary))),
             };
             tally.bind_validation(
                 &construction,
@@ -243,28 +252,28 @@ fn run_grid(test: &'static str, binary: bool, world: usize) {
 }
 
 #[doc = "antecedent-measurement-group 1816 grid whole"]
-#[doc = "antecedent-measurement-assay capability:graph_imputation.compiled_decision binary_target_predictive_worlds:construction=34068b6c430b0235f24e96040e8f796733cbc849fc04eb3bafad75890460c768:world=0 cov.predictive_outcome.dag.bayesian.predictive_binary_success_probability.l95.graph_imputation_bernoulli_predictive_cluster_control_l95.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay capability:graph_imputation.graph_imputation_bernoulli_predictive_cluster_bootstrap_decision binary_target_predictive_worlds:construction=34068b6c430b0235f24e96040e8f796733cbc849fc04eb3bafad75890460c768:world=0 cov.predictive_outcome.dag.bayesian.predictive_binary_success_probability.l95.graph_imputation_bernoulli_predictive_cluster_control_l95.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graph_imputation_bernoulli_predictive_cluster_control_l95() {
     run_grid("graph_imputation_bernoulli_predictive_cluster_control_l95", true, 0);
 }
 #[doc = "antecedent-measurement-group 1817 grid whole"]
-#[doc = "antecedent-measurement-assay capability:graph_imputation.compiled_decision binary_target_predictive_worlds:construction=34068b6c430b0235f24e96040e8f796733cbc849fc04eb3bafad75890460c768:world=1 cov.predictive_outcome.dag.bayesian.predictive_binary_success_probability.l95.graph_imputation_bernoulli_predictive_cluster_active_l95.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay capability:graph_imputation.graph_imputation_bernoulli_predictive_cluster_bootstrap_decision binary_target_predictive_worlds:construction=34068b6c430b0235f24e96040e8f796733cbc849fc04eb3bafad75890460c768:world=1 cov.predictive_outcome.dag.bayesian.predictive_binary_success_probability.l95.graph_imputation_bernoulli_predictive_cluster_active_l95.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graph_imputation_bernoulli_predictive_cluster_active_l95() {
     run_grid("graph_imputation_bernoulli_predictive_cluster_active_l95", true, 1);
 }
 #[doc = "antecedent-measurement-group 1818 grid whole"]
-#[doc = "antecedent-measurement-assay capability:graph_imputation.compiled_decision gaussian_target_predictive_worlds:construction=f3fa2699d64fc65b329272fe800892202ae356ff4f1def450271ab1c68f88818:world=0 cov.predictive_outcome.dag.bayesian.predictive_gaussian_worlds.l95.graph_imputation_gaussian_predictive_cluster_control_l95.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay capability:graph_imputation.graph_imputation_gaussian_predictive_cluster_bootstrap_decision gaussian_target_predictive_worlds:construction=f3fa2699d64fc65b329272fe800892202ae356ff4f1def450271ab1c68f88818:world=0 cov.predictive_outcome.dag.bayesian.predictive_gaussian_worlds.l95.graph_imputation_gaussian_predictive_cluster_control_l95.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graph_imputation_gaussian_predictive_cluster_control_l95() {
     run_grid("graph_imputation_gaussian_predictive_cluster_control_l95", false, 0);
 }
 #[doc = "antecedent-measurement-group 1819 grid whole"]
-#[doc = "antecedent-measurement-assay capability:graph_imputation.compiled_decision gaussian_target_predictive_worlds:construction=f3fa2699d64fc65b329272fe800892202ae356ff4f1def450271ab1c68f88818:world=1 cov.predictive_outcome.dag.bayesian.predictive_gaussian_worlds.l95.graph_imputation_gaussian_predictive_cluster_active_l95.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay capability:graph_imputation.graph_imputation_gaussian_predictive_cluster_bootstrap_decision gaussian_target_predictive_worlds:construction=f3fa2699d64fc65b329272fe800892202ae356ff4f1def450271ab1c68f88818:world=1 cov.predictive_outcome.dag.bayesian.predictive_gaussian_worlds.l95.graph_imputation_gaussian_predictive_cluster_active_l95.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graph_imputation_gaussian_predictive_cluster_active_l95() {

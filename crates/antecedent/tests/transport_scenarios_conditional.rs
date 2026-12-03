@@ -111,7 +111,7 @@ fn row<'a>(
 
 #[test]
 fn each_identified_scenario_matches_its_own_enumerated_truth() {
-    antecedent::evidence_unit!("capability", "transport.finite_scenario_envelope");
+    antecedent::evidence_unit!("capability", "structural.scenario_envelope_estimate");
     // Laws enumerated from a scenario's own SCM: that scenario's point is its
     // truth, by normalization (`chain`, `unconfounded`) or by a moved w (`parent`).
     for name in ["chain", "parent", "unconfounded"] {

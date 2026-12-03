@@ -1,0 +1,13 @@
+feature_id = "design_based.discovered_static_transport_estimate"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = [
+  "The identified target response is shared across checked static class members or stated as a structural range. Bootstrap intervals are conditional on the class that discovery returned.",
+  "Standalone Rust publication boundary: crates/antecedent/src/analysis/discovered_transport_estimate.rs.",
+]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/tests/discovered_transport_facade.rs (an_identified_pag_class_is_estimated_and_covers_the_enumerated_truth)"]

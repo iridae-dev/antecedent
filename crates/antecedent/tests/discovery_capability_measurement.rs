@@ -1,4 +1,5 @@
-//! Measurement assays for the `discovery.structure_posterior` products that had no source assay,
+//! Measurement assays for the structure-posterior products of the `DiscoverStatic` and
+//! `DiscoverTemporal` routes that had no source assay,
 //! and for the pooled structure posterior over completed tables.
 //!
 //! * The decision rule of a frequentist search, on a full-factorial table where `x` and `y` are
@@ -9,7 +10,7 @@
 //!   whether its smallest set of at least the stated mass holds the class of the chain.
 //! * The bounded-lag template posterior of `x_t` iid, `y_t = 2 x_{t-1} + e / 2`, scored by
 //!   whether its smallest set of at least the stated mass holds the single-lagged-edge template.
-//! * The `discovery.pooled_imputation_posterior` weights over four completed chain tables,
+//! * The `graph_imputation.pooled_imputation_posterior` weights over four completed chain tables,
 //!   compared with the equal-weight mixture of each table's separately enumerated exact
 //!   posterior.
 //!
@@ -39,7 +40,15 @@ use common::measurement::{
 use common::reported::{GATE_LEVEL, REPORTED_LEVEL};
 
 const LEVEL: f64 = 0.95;
-const UNIT: &str = "discovery.structure_posterior";
+/// Unit of the static structure search and posterior routes (`DiscoverStatic`).
+const STATIC_UNIT: &str = "discovery.discover_static";
+/// Unit of the temporal structure posterior route (`DiscoverTemporal`).
+const TEMPORAL_UNIT: &str = "discovery.discover_temporal";
+
+/// The unit of the discovery route a design of this modality runs.
+fn unit_of(modality: &str) -> &'static str {
+    if modality == "series" { TEMPORAL_UNIT } else { STATIC_UNIT }
+}
 /// Interval method of a structure posterior scored as a credible set.
 const STRUCTURE_SET: &str = "structure_credible_set";
 /// Rows of a static structure-posterior design.
@@ -95,7 +104,7 @@ fn construction(
         functional: String::new(),
         identification: "point".into(),
         reported_level: REPORTED_LEVEL,
-        unit: Some(format!("capability\t{UNIT}")),
+        unit: Some(format!("capability\t{}", unit_of(modality))),
     }
 }
 
@@ -127,11 +136,16 @@ fn credible_set_holds(weights: &[f64], hit: impl Fn(usize) -> bool, level: f64) 
 }
 
 /// Tallies of a structure credible set at the reported and the gate level.
-fn set_tallies(test: &'static str, dgp: &'static str, product: &'static str) -> [CoverageTally; 2] {
+fn set_tallies(
+    test: &'static str,
+    dgp: &'static str,
+    product: &'static str,
+    unit: &'static str,
+) -> [CoverageTally; 2] {
     [REPORTED_LEVEL, GATE_LEVEL].map(|level| {
         CoverageTally::for_record(RecordKey { test, dgp, interval: STRUCTURE_SET }, level)
             .labelled("true_structure")
-            .measures("capability", UNIT)
+            .measures("capability", unit)
             .for_product(product)
     })
 }
@@ -177,7 +191,7 @@ fn score_sets(
 }
 
 #[doc = "antecedent-measurement-group 2300 once"]
-#[doc = "antecedent-measurement-assay capability:discovery.structure_posterior discovery.structure_posterior.decision_rule cov.discover.cpdag.frequentist.none.l95.pc_decision_rule_orients_the_exact_collider.v2_validation_not_applicable.closed_form_collider"]
+#[doc = "antecedent-measurement-assay capability:discovery.discover_static discovery.structure_posterior.decision_rule cov.discover.cpdag.frequentist.none.l95.pc_decision_rule_orients_the_exact_collider.v2_validation_not_applicable.closed_form_collider"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn pc_decision_rule_orients_the_exact_collider() {
@@ -233,7 +247,7 @@ fn pc_decision_rule_orients_the_exact_collider() {
         LEVEL,
     )
     .labelled("closed_form_collider")
-    .measures("capability", UNIT)
+    .measures("capability", STATIC_UNIT)
     .for_product("discovery.structure_posterior.decision_rule");
     tally.bind_validation(
         &Construction {
@@ -264,7 +278,7 @@ fn pure_chain_rows(rows: usize, seed: u64) -> TabularData {
 }
 
 #[doc = "antecedent-measurement-group 2301 grid"]
-#[doc = "antecedent-measurement-assay capability:discovery.structure_posterior discovery.structure_posterior.static_class_credible_set cov.discover.cpdag.bayesian.structure_credible_set.l95.class_posterior_set_holds_the_chain_class.v2_validation_not_applicable.true_structure"]
+#[doc = "antecedent-measurement-assay capability:discovery.discover_static discovery.structure_posterior.static_class_credible_set cov.discover.cpdag.bayesian.structure_credible_set.l95.class_posterior_set_holds_the_chain_class.v2_validation_not_applicable.true_structure"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn class_posterior_set_holds_the_chain_class() {
@@ -306,6 +320,7 @@ fn class_posterior_set_holds_the_chain_class() {
         test,
         "pure_chain_rows",
         "discovery.structure_posterior.static_class_credible_set",
+        STATIC_UNIT,
     );
     score_sets(
         &mut tallies,
@@ -336,7 +351,7 @@ fn lag_chain_rows(rows: usize, seed: u64) -> TimeSeriesData {
 }
 
 #[doc = "antecedent-measurement-group 2302 grid"]
-#[doc = "antecedent-measurement-assay capability:discovery.structure_posterior discovery.structure_posterior.temporal_dbn_credible_set cov.discover.temporal_dag.bayesian.structure_credible_set.l95.dbn_posterior_set_holds_the_lagged_template.v2_validation_not_applicable.true_structure"]
+#[doc = "antecedent-measurement-assay capability:discovery.discover_temporal discovery.structure_posterior.temporal_dbn_credible_set cov.discover.temporal_dag.bayesian.structure_credible_set.l95.dbn_posterior_set_holds_the_lagged_template.v2_validation_not_applicable.true_structure"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn dbn_posterior_set_holds_the_lagged_template() {
@@ -375,6 +390,7 @@ fn dbn_posterior_set_holds_the_lagged_template() {
         test,
         "lag_chain_rows",
         "discovery.structure_posterior.temporal_dbn_credible_set",
+        TEMPORAL_UNIT,
     );
     score_sets(
         &mut tallies,
@@ -392,7 +408,7 @@ fn dbn_posterior_set_holds_the_lagged_template() {
 
 /// The unit of the pooled structure posterior over completed tables.
 #[cfg(feature = "development")]
-const POOLED_UNIT: &str = "discovery.pooled_imputation_posterior";
+const POOLED_UNIT: &str = "graph_imputation.pooled_imputation_posterior";
 /// Completed tables the pooled posterior reads.
 #[cfg(feature = "development")]
 const POOLED_TABLES: u64 = 4;
@@ -410,7 +426,7 @@ fn mass_by_atom(atoms: &[AdjacencyMask], weights: &[f64]) -> Option<BTreeMap<u64
 /// The pooling route is closed outside a development build, as the measured-exposure chain is.
 #[cfg(feature = "development")]
 #[doc = "antecedent-measurement-group 2328 once"]
-#[doc = "antecedent-measurement-assay capability:discovery.pooled_imputation_posterior discovery.pooled_imputation_posterior.pooled_weights cov.discover.dag.bayesian.none.l95.pooled_posterior_matches_the_equal_weight_mixture.v2_validation_not_applicable.enumerated_mixture"]
+#[doc = "antecedent-measurement-assay capability:graph_imputation.pooled_imputation_posterior discovery.pooled_imputation_posterior.pooled_weights cov.discover.dag.bayesian.none.l95.pooled_posterior_matches_the_equal_weight_mixture.v2_validation_not_applicable.enumerated_mixture"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn pooled_posterior_matches_the_equal_weight_mixture() {

@@ -58,8 +58,7 @@ use crate::planner::lowered::{
 use crate::planner::statistical::{
     Realization, ResampleUnit, ResamplingMethod, ResamplingPlan, StatisticalProgram,
 };
-use crate::support::capability_calibration;
-use crate::support::units_generated::GRAPH_IMPUTATION_COMPILED_DECISION;
+use crate::support::route_calibration;
 
 const FEATURE: &str = "graph_imputation_effect_decision_v1";
 const MAX_ARTIFACT_BYTES: usize = 80 * 1024 * 1024;
@@ -483,7 +482,7 @@ pub fn consume_graph_imputation_effect_decision(
         producer: point,
         decision,
         lowered_program_identity: lowered.identity(),
-        calibration: capability_calibration(GRAPH_IMPUTATION_COMPILED_DECISION.as_str()),
+        calibration: route_calibration(lowered.route()),
     }))
 }
 
@@ -1874,7 +1873,7 @@ pub fn consume_graph_imputation_world_decision(
         producer: reading,
         decision,
         lowered_program_identity: expected,
-        calibration: capability_calibration(GRAPH_IMPUTATION_COMPILED_DECISION.as_str()),
+        calibration: route_calibration(lowered.route()),
     }))
 }
 
@@ -1897,6 +1896,10 @@ mod paired_world_tests {
     #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
     #[allow(clippy::float_cmp, reason = "the predictive worlds are exactly zero or one")]
     fn bernoulli_predictive_worlds_replay_and_bind_model() {
+        crate::evidence_unit!(
+            "capability",
+            "graph_imputation.graph_imputation_bernoulli_predictive_cluster_bootstrap_decision"
+        );
         let t: Vec<_> = (0..96).map(|i| f64::from(u8::from(i % 2 == 0))).collect();
         let x: Vec<_> = (0..96).map(|i| f64::from(u8::from(i % 4 < 2))).collect();
         let y: Vec<_> = (0..96)
@@ -2075,6 +2078,10 @@ mod paired_world_tests {
     #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
     #[allow(clippy::float_cmp, reason = "the paired worlds are compared for any exact difference")]
     fn paired_world_decision_replays() {
+        crate::evidence_unit!(
+            "capability",
+            "graph_imputation.graph_imputation_gaussian_predictive_cluster_bootstrap_decision"
+        );
         let treatment: Vec<_> =
             (0..80).map(|i| f64::from(u8::from(i % 4 == 0 || i % 4 == 3))).collect();
         let covariate: Vec<_> = (0..80).map(|i| f64::from(u8::from(i % 2 == 0))).collect();

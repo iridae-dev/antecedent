@@ -605,7 +605,7 @@ pub fn fit_conditional_logit(
     design: &ConditionalLogitDesign<'_>,
     options: ConditionalLogitOptions,
 ) -> Result<ConditionalLogitFit, ConditionalLogitError> {
-    fit(design, options, None)
+    fit(design, options, None, None)
 }
 
 /// [`fit_conditional_logit`] under an execution context: the context's cancellation token is
@@ -619,13 +619,33 @@ pub fn fit_conditional_logit_with_context(
     options: ConditionalLogitOptions,
     ctx: &ExecutionContext,
 ) -> Result<ConditionalLogitFit, ConditionalLogitError> {
-    fit(design, options, Some(&ctx.cancellation))
+    fit(design, options, Some(&ctx.cancellation), None)
+}
+
+/// [`fit_conditional_logit`] with Newton started from `start` instead of zero.
+///
+/// The stopping rule is the cold fit's, so a converged warm fit is the same maximum to the
+/// same gradient tolerance; the iterate path, and so the last bits of the coefficients, differ.
+/// A `start` of the wrong length or with a non-finite entry is the cold start.
+///
+/// # Errors
+///
+/// As [`fit_conditional_logit`]. A warm start that fails to converge can still be refused where
+/// the cold start would succeed; callers fall back to the cold fit.
+pub(super) fn fit_conditional_logit_from(
+    design: &ConditionalLogitDesign<'_>,
+    options: ConditionalLogitOptions,
+    cancellation: Option<&CancellationToken>,
+    start: &[f64],
+) -> Result<ConditionalLogitFit, ConditionalLogitError> {
+    fit(design, options, cancellation, Some(start))
 }
 
 fn fit(
     design: &ConditionalLogitDesign<'_>,
     options: ConditionalLogitOptions,
     cancellation: Option<&CancellationToken>,
+    start: Option<&[f64]>,
 ) -> Result<ConditionalLogitFit, ConditionalLogitError> {
     let cancelled = || cancellation.is_some_and(CancellationToken::is_cancelled);
     if cancelled() {
@@ -645,9 +665,15 @@ fn fit(
     }
     let p = prep.p;
     let threshold = options.gradient_tolerance * gradient_scale(&prep);
-    let mut beta = vec![0.0; p];
+    let warm = start.filter(|start| start.len() == p && start.iter().all(|b| b.is_finite()));
+    let mut beta = warm.map_or_else(|| vec![0.0; p], <[f64]>::to_vec);
     let mut current = evaluate(&prep, &beta, true, false);
-    let null_log_likelihood = current.log_likelihood;
+    // The null log-likelihood is the value at zero, whatever the start.
+    let null_log_likelihood = if warm.is_some() {
+        evaluate(&prep, &vec![0.0; p], false, false).log_likelihood
+    } else {
+        current.log_likelihood
+    };
     let mut iterations = 0;
     loop {
         let gradient_norm = max_abs(&current.gradient);
@@ -758,6 +784,57 @@ mod tests {
             clusters: None,
         };
         prepare(&design).unwrap_or_else(|e| unreachable!("valid fixture refused: {e}"))
+    }
+
+    #[test]
+    fn a_warm_start_reaches_the_cold_fits_maximum_and_reports_the_same_null() {
+        // 40 sets of 3 options, two features, a noisy choice rule so the maximum is finite.
+        let mut state = 0x2545_F491_4F6C_DD1D_u64;
+        let mut next = || {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state >> 11) as f64 / (1_u64 << 53) as f64
+        };
+        let (sets, options) = (40usize, 3usize);
+        let mut features = Vec::new();
+        let mut chosen = Vec::new();
+        for _ in 0..sets {
+            let rows: Vec<[f64; 2]> =
+                (0..options).map(|_| [next() * 2.0 - 1.0, next() * 2.0 - 1.0]).collect();
+            let utilities: Vec<f64> =
+                rows.iter().map(|z| 0.8 * z[0] - 0.5 * z[1] + (next() - 0.5) * 2.0).collect();
+            let best =
+                (0..options).max_by(|&a, &b| utilities[a].total_cmp(&utilities[b])).unwrap_or(0);
+            chosen.push(best);
+            for z in rows {
+                features.extend_from_slice(&z);
+            }
+        }
+        let starts: Vec<usize> = (0..=sets).map(|s| s * options).collect();
+        let design = ConditionalLogitDesign {
+            features: &features,
+            n_features: 2,
+            set_starts: &starts,
+            chosen: &chosen,
+            clusters: None,
+        };
+        let options = ConditionalLogitOptions::default();
+        let cold = fit_conditional_logit(&design, options).unwrap();
+        for start in [[0.7, -0.4], [-2.0, 3.0], [0.0, 0.0]] {
+            let warm = fit_conditional_logit_from(&design, options, None, &start).unwrap();
+            assert_eq!(warm.null_log_likelihood.to_bits(), cold.null_log_likelihood.to_bits());
+            assert!(
+                (warm.log_likelihood - cold.log_likelihood).abs()
+                    <= 1e-11 * (1.0 + cold.log_likelihood.abs())
+            );
+            for (w, c) in warm.coefficients.iter().zip(&cold.coefficients) {
+                assert!((w - c).abs() <= 1e-6 * (1.0 + c.abs()), "{w} vs {c}");
+            }
+        }
+        // A start of the wrong length is the cold start, bit for bit.
+        let fallback = fit_conditional_logit_from(&design, options, None, &[1.0]).unwrap();
+        assert_eq!(fallback, cold);
     }
 
     #[test]

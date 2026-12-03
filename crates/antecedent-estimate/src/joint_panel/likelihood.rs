@@ -643,6 +643,7 @@ impl ScenarioColumns {
         Self { program: columns, history, class }
     }
 }
+#[cfg(test)]
 pub(super) fn program_response(
     data: &CompiledPanel<'_>,
     p: &PanelParameters,
@@ -652,6 +653,7 @@ pub(super) fn program_response(
 ) -> f64 {
     program_response_memo(data, p, program, scenario, time, &mut MechanismMemo::default())
 }
+#[cfg(test)]
 pub(super) fn program_response_memo(
     data: &CompiledPanel<'_>,
     p: &PanelParameters,

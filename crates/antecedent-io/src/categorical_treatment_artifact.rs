@@ -113,7 +113,7 @@ pub const CATEGORICAL_TREATMENT_ARTIFACT_FEATURE: &str = "categorical_treatment_
 /// The calibration state of the categorical-treatment unit: Type I error, coverage and power.
 #[must_use]
 pub fn categorical_treatment_calibration() -> &'static str {
-    antecedent_io_core::unit_calibration::capability("estimate.categorical_treatment")
+    antecedent_io_core::unit_calibration::capability("design_based.categorical_treatment_declared")
 }
 /// Most bytes an artifact may occupy: the largest export budget, enforced on consumption.
 pub const MAX_CATEGORICAL_TREATMENT_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;

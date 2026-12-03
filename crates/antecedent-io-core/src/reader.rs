@@ -124,7 +124,7 @@ impl SectionAccess {
     pub fn into_shared(self) -> Arc<[u8]> {
         match self {
             Self::Shared(a) => a,
-            Self::Mapped(m) => Arc::from(m.as_bytes().to_vec()),
+            Self::Mapped(m) => Arc::from(m.as_bytes()),
         }
     }
 }
@@ -278,18 +278,9 @@ impl<R: Read + Seek> ArtifactReader<R> {
             self.stats.sections_loaded += 1;
             return Ok(SectionAccess::Shared(Arc::clone(cached)));
         }
-        let SectionIndexEntry { file_offset, on_wire_len, .. } = self.index[pos];
-        self.inner.seek(SeekFrom::Start(file_offset)).map_err(IoError::from)?;
-        let len = usize::try_from(on_wire_len).map_err(|_| IoError::TooLarge)?;
-        if len > self.limits.max_section_bytes {
-            return Err(IoError::TooLarge);
-        }
-        let on_wire = crate::container::read_exact_len(&mut self.inner, len)?;
+        let on_wire_len = self.index[pos].on_wire_len;
+        let on_wire = self.read_verified_on_wire(pos, id)?;
         let desc = &self.manifest.sections[pos];
-        let hash = blake3::hash(&on_wire);
-        if hash.as_bytes() != &desc.blake3 {
-            return Err(IoError::ChecksumMismatch { section: id.into() });
-        }
         let (logical, decompressed) = decode_on_wire_arc_owned(
             on_wire,
             desc.compression.as_deref(),
@@ -302,6 +293,38 @@ impl<R: Read + Seek> ArtifactReader<R> {
         }
         note_loaded(&mut self.stats, &mut self.loaded[pos], on_wire_len, decompressed);
         Ok(SectionAccess::Shared(logical))
+    }
+
+    /// Read and checksum section `pos`'s on-wire bytes into a fresh buffer.
+    fn read_verified_on_wire(&mut self, pos: usize, id: &str) -> Result<Vec<u8>, IoError> {
+        let SectionIndexEntry { file_offset, on_wire_len, .. } = self.index[pos];
+        self.inner.seek(SeekFrom::Start(file_offset)).map_err(IoError::from)?;
+        let len = usize::try_from(on_wire_len).map_err(|_| IoError::TooLarge)?;
+        if len > self.limits.max_section_bytes {
+            return Err(IoError::TooLarge);
+        }
+        let on_wire = crate::container::read_exact_len(&mut self.inner, len)?;
+        let hash = blake3::hash(&on_wire);
+        if hash.as_bytes() != &self.manifest.sections[pos].blake3 {
+            return Err(IoError::ChecksumMismatch { section: id.into() });
+        }
+        Ok(on_wire)
+    }
+
+    /// Load one section's logical bytes as an owned buffer.
+    ///
+    /// An uncompressed section hands over the buffer it was read into, so the bytes are
+    /// copied once (out of the source) rather than again into a shared `Arc`
+    /// (`Arc::<[u8]>::from(Vec)` allocates and copies) and again out of that.
+    pub(crate) fn load_section_owned(&mut self, id: &str) -> Result<Vec<u8>, IoError> {
+        let pos = self.lookup_pos(id)?;
+        if self.manifest.sections[pos].compression.is_some() || self.decoded[pos].is_some() {
+            return Ok(self.load_section(id)?.as_bytes().to_vec());
+        }
+        let on_wire_len = self.index[pos].on_wire_len;
+        let on_wire = self.read_verified_on_wire(pos, id)?;
+        note_loaded(&mut self.stats, &mut self.loaded[pos], on_wire_len, false);
+        Ok(on_wire)
     }
 
     /// Load several sections by id; others remain skipped.

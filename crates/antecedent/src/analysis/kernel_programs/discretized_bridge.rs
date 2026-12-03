@@ -2,7 +2,7 @@
 //!
 //! `DiscretizedLinearGaussian::new`, `from_spec` and `mean_contrast` are the kernels.
 //! Compiling binds the model (or the specification) and the plan, or a bridge and a contrast.
-//! Executing passes the `model.discretized_linear_gaussian_scm` support gate and calls the same
+//! Executing passes the `structural.discretized_linear_gaussian_bridge` support gate and calls the same
 //! kernel with those inputs. The value stays a point with its computed mean-error bound.
 //!
 //! [`Study::compile_discretized_scm`] compiles the discretization of a prepared composition as

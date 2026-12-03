@@ -129,8 +129,8 @@ fn contract() -> DecisionContract {
 /// is refused. This source assertion is unearned.
 #[test]
 fn cyclic_fit_reproduces_the_bundle_terminal_from_raw_evidence() {
-    crate::evidence_unit!("capability", "composition.bundle");
-    crate::evidence_unit!("capability", "cyclic.action_world_decisions");
+    crate::evidence_unit!("capability", "propagation_chain.cyclic_posterior_bundle_recomputation");
+    crate::evidence_unit!("capability", "cyclic.cyclic_posterior_action_decision");
     let ctx = ExecutionContext::for_tests(47);
     let producer = compile_cyclic_posterior_action_decision(request(), outputs(), contract(), &ctx)
         .expect("compile producer");
@@ -196,8 +196,8 @@ fn cyclic_fit_reproduces_the_bundle_terminal_from_raw_evidence() {
 /// identity are refused. This source assertion is unearned.
 #[test]
 fn embedded_fit_node_is_refitted_by_the_bundle_consumer() {
-    crate::evidence_unit!("capability", "composition.bundle");
-    crate::evidence_unit!("capability", "cyclic.action_world_decisions");
+    crate::evidence_unit!("capability", "propagation_chain.cyclic_posterior_node_bundle_recomputation");
+    crate::evidence_unit!("capability", "cyclic.cyclic_posterior_action_decision");
     let ctx = ExecutionContext::for_tests(47);
     let producer = compile_cyclic_posterior_action_decision(request(), outputs(), contract(), &ctx)
         .expect("compile producer");
@@ -285,8 +285,8 @@ fn embedded_trial_fit_is_refitted_and_matches_the_live_chain() {
         ContinuousDomain, GridSpec, ResponseFunctional, ResponseQuery, TransportQuery, VariableId,
     };
     use antecedent_graph::SelectionDiagram;
-    crate::evidence_unit!("capability", "composition.bundle");
-    crate::evidence_unit!("capability", "transport.trial_ipw_decision");
+    crate::evidence_unit!("capability", "propagation_chain.trial_ipw_node_bundle_recomputation");
+    crate::evidence_unit!("capability", "structural.trial_ipw_transport_decision");
     let treatment = VariableId::from_raw(0);
     let outcome = VariableId::from_raw(2);
     let mut graph = antecedent_graph::Admg::with_variables(3);
@@ -431,8 +431,8 @@ fn embedded_graph_transport_fit_replays_raw_evidence_and_chain() {
     use antecedent_core::{VariableId, graph_imputation_contract::GraphSupport};
     use antecedent_data::{ImputationSpec, TabularData};
     use antecedent_io::measured_inference::graph_candidate::TransportStandardization;
-    crate::evidence_unit!("capability", "composition.bundle");
-    crate::evidence_unit!("capability", "graph_imputation.compiled_decision");
+    crate::evidence_unit!("capability", "propagation_chain.graph_imputation_transport_node_bundle_recomputation");
+    crate::evidence_unit!("capability", "graph_imputation.graph_imputation_transport_decision");
     let mut treatment = Vec::new();
     let mut outcome = Vec::new();
     let mut covariate = Vec::new();
@@ -603,7 +603,7 @@ fn embedded_graph_transport_fit_replays_raw_evidence_and_chain() {
 /// cancelled context fails the node at `execution_cancelled`. This source assertion is unearned.
 #[test]
 fn native_fit_consumer_replays_each_bound_seed_and_preserves_cancellation() {
-    crate::evidence_unit!("capability", "cyclic.action_world_decisions");
+    crate::evidence_unit!("capability", "cyclic.cyclic_posterior_action_decision");
     let mut builder = BundleBuilder::new();
     let mut artifacts = Vec::new();
     for seed in [47_u64, 48] {

@@ -305,7 +305,7 @@ pub fn decision_interval_calibration_slot(
 ) -> Result<antecedent_io_core::contract_section::CalibrationSlotWire, EvidenceRefusal> {
     let basis = decision_interval_calibration_basis(evidence, request, quantity)?;
     Ok(antecedent_io_core::calibration::capability_interval_slot(
-        "decision.experimental_margin.interval_candidates",
+        "planning.decision_margin_interval_candidates",
         &antecedent_io_core::calibration::CalibrationBasisWire::from(&basis),
     ))
 }

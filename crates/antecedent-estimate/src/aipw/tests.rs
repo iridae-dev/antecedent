@@ -1225,3 +1225,61 @@ fn the_count_weighted_replicate_matches_the_gathered_resample() {
         }
     }
 }
+
+#[test]
+fn arm_fits_over_a_threshold_grid_equal_per_threshold_fits_bit_for_bit() {
+    let (nrows, ncols) = (90usize, 3usize);
+    let mut design = vec![0.0; nrows * ncols];
+    let mut treatment = vec![0.0; nrows];
+    let mut outcome = vec![0.0; nrows];
+    let mut weights = vec![0.0; nrows];
+    for r in 0..nrows {
+        let x = ((r as f64 + 1.0) * 0.37).sin();
+        let z = ((r as f64 + 2.0) * 0.61).cos();
+        design[r] = 1.0;
+        design[nrows + r] = x;
+        design[2 * nrows + r] = z;
+        treatment[r] = f64::from(u8::from((r * 7) % 5 < 2));
+        outcome[r] = 0.4 * x - 0.3 * z + treatment[r] + 0.1 * ((r as f64) * 1.3).sin();
+        weights[r] = 0.5 + ((r as f64) * 0.17).cos().abs();
+    }
+    let mut sorted = outcome.clone();
+    sorted.sort_by(f64::total_cmp);
+    let grid: Vec<Vec<f64>> = (1..20)
+        .map(|k| {
+            let cut = sorted[k * (nrows - 1) / 20];
+            outcome.iter().map(|&y| f64::from(y > cut)).collect()
+        })
+        .collect();
+    let outcomes: Vec<&[f64]> = grid.iter().map(Vec::as_slice).collect();
+    for row_weights in [None, Some(weights.as_slice())] {
+        let shared = fit_outcome_models_over_outcomes(
+            &design,
+            nrows,
+            ncols,
+            &treatment,
+            &outcomes,
+            row_weights,
+            FaerBackend,
+            &mut AipwWorkspace::default(),
+        )
+        .unwrap();
+        assert_eq!(shared.len(), outcomes.len());
+        for (y, (beta0, beta1)) in outcomes.iter().zip(&shared) {
+            let (fresh0, fresh1) = fit_outcome_models_weighted(
+                &design,
+                nrows,
+                ncols,
+                &treatment,
+                y,
+                row_weights,
+                FaerBackend,
+                &mut AipwWorkspace::default(),
+            )
+            .unwrap();
+            let bits = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+            assert_eq!(bits(beta0), bits(&fresh0));
+            assert_eq!(bits(beta1), bits(&fresh1));
+        }
+    }
+}

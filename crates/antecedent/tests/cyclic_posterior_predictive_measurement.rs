@@ -144,7 +144,7 @@ fn replicate(seed: u64, n: usize) -> Option<((f64, f64), f64, CalibrationBasis)>
 }
 
 #[doc = "antecedent-measurement-group 1796 grid whole"]
-#[doc = "antecedent-measurement-assay capability:cyclic.action_world_decisions population_outcome:world=0:scope=a31803346faf8aa4946d1276b029354745035675276c3a2569d95032c70ea7df cov.outcome_prediction.cyclic.bayesian.nearest_rank_95.l95.cyclic_posterior_population_outcome_l95.v2_validation_none"]
+#[doc = "antecedent-measurement-assay capability:cyclic.cyclic_posterior_action_decision population_outcome:world=0:scope=a31803346faf8aa4946d1276b029354745035675276c3a2569d95032c70ea7df cov.outcome_prediction.cyclic.bayesian.nearest_rank_95.l95.cyclic_posterior_population_outcome_l95.v2_validation_none"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn cyclic_posterior_population_outcome_l95() {
@@ -153,7 +153,7 @@ fn cyclic_posterior_population_outcome_l95() {
         RecordKey { test: TEST, dgp: DGP, interval: INTERVAL },
         REPORTED_LEVEL,
     )
-    .measures("capability", "cyclic.action_world_decisions");
+    .measures("capability", "cyclic.cyclic_posterior_action_decision");
     for result in map_replicates(n_sim(), |rep| replicate(0xC1C1_7001 + rep, n)) {
         if let Some((interval, truth, basis)) = result {
             let construction = Construction {
@@ -170,7 +170,7 @@ fn cyclic_posterior_population_outcome_l95() {
                 functional: basis.functional.to_string(),
                 identification: basis.identification.to_string(),
                 reported_level: basis.level,
-                unit: Some("capability\tcyclic.action_world_decisions".into()),
+                unit: Some("capability\tcyclic.cyclic_posterior_action_decision".into()),
             };
             tally.bind_validation(
                 &construction,

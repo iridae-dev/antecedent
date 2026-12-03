@@ -1,0 +1,60 @@
+feature_id = "planning.prior_signal_adaptation"
+implementation_crate = "antecedent-design"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+# A checked adapter from historical posterior sources held in a PriorCatalog to the
+# (prior draws, future-signal provider) pair that the EVSI evaluation consumes. The
+# adapter maps each source draw set to the target decision coordinate, weights sources
+# by weight times prior strength, shrinks each toward the pooled weighted mean by its
+# conflict shrinkage, and resamples by deterministic stratified quantiles into equally
+# weighted draws (largest-remainder allocation of the draws across sources). It refuses
+# incompatible artifacts, a changed population without a declared transport policy,
+# observation reuse between a source and the candidate or between two sources, and a
+# coefficient prior or structural unlock list standing alone as a signal.
+#
+# No primary paper is cited on purpose. The pooling rule is original engineering for
+# this planner (a quota-allocated, shrunk resampling of supplied posterior draws), not an
+# implementation of a published combination method, and a topically nearby paper (power
+# priors, meta-analytic predictive priors) would imply a theorem the code does not earn.
+# The decision-value side of the pipeline cites its own sources in design.evsi.toml.
+papers = []
+
+implementation_deviations = [
+  "Not a Bayesian combination with a proven estimand. Sources are pooled by a fixed quota rule over their supplied posterior draws; 'prior strength' is named after the power-prior exponent but here only scales the pooling weight (weight times strength), it is not the power-prior likelihood a0 exponent and no power-prior theorem is inherited.",
+  "Conflict shrinkage moves each source's mapped draws linearly toward the pooled weighted mean; it is a declared tuning input, not an estimated between-source heterogeneity, and no heterogeneity or conflict statistic is produced.",
+  "The Rust primitive accepts explicit caller draws with catalog compatibility. The typed Python bridge instead decodes original catalog posterior bytes, requires complete converged identified effect/scalar draws, checks any original population tag and retains original source digests. Legacy posterior population/observation lineage absent from the artifact remains an explicit caller declaration, not authenticated provenance. Source-to-target maps are identity or affine with a nonzero finite slope.",
+  "The result is a prior of at most 1,000,000 equally weighted draws, not the source posteriors themselves; the integration error of the later EVSI is reported there, and nothing here is a coverage or interval claim. Observation reuse is detected only by the declared observation identities: undeclared reuse cannot be seen, and a source with no observation identities is refused.",
+  "A transport policy is a declared identity that permits a source population different from the target; the adapter does not check the policy's scientific validity or identify any transport.",
+]
+
+upstream_implementations_observed = []
+
+test_sources = [
+  "python/tests/test_prior_signal_bridge.py",
+  "crates/antecedent-design/tests/prior_signal.rs",
+  "crates/antecedent-design/tests/design_ranking.rs",
+  "crates/antecedent-design/tests/evsi.rs",
+]
+
+[non_algorithm_review]
+status = "justified_non_algorithm"
+kind = "wrapper"
+rationale = "Checked adapter from posterior sources of a prior catalog to a future candidate-signal likelihood; it pairs compatible sources and refuses otherwise."
+no_independent_algorithm = "One adapter whose single square root converts a supplied variance to a standard deviation; the value-of-information computation is design.evsi."
+covered_by = ["propagation_chain.finite_action_decision", "planning.choice_study_ranking", "propagation_chain.evsi_attached_decision", "planning.design_external_signal"]
+record_sha256 = "49d70b200e4ec5048b46c427709ddf490417cacd9798b90095e21934799cfee7"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-design/src/prior_signal.rs"
+items = ["const MAX_PRIOR_RESOLUTION", "enum CandidateSignalSource", "enum NativeSignalFamily", "enum PriorSignalError", "enum SourceToTarget", "fn adapt_prior_to_signal", "fn allocate", "fn apply", "fn check_catalog", "fn check_overlap", "fn check_source", "fn combine", "fn resolve_signal", "fn to_refusal", "fn valid", "struct CandidateSignalPrior", "struct PriorSignalDiagnostics", "struct PriorSignalRequest", "struct PriorSourceInput", "struct TransportPolicyDecl"]
+sha256 = "50810359cbda6ad78960776c661e6d37703a1722d88a307fcd7477541f96e4cb"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent-design/tests/prior_signal.rs"
+items = ["fn a_coefficient_prior_or_unlock_list_alone_is_not_a_signal", "fn a_provider_can_supply_the_future_signal", "fn catalog", "fn close_all", "fn conflict_shrinkage_pulls_a_source_to_the_pooled_mean", "fn draws_of", "fn equal_weight_sources_pool_into_the_enumerated_draws_and_a_signal", "fn incompatible_or_unknown_artifacts_refuse", "fn invalid_parameters_and_resolution_refuse", "fn meta", "fn population_change_needs_a_declared_transport_policy", "fn prior_data_overlap_refuses", "fn prior_strength_inflates_the_spread_about_the_source_mean", "fn refusal_detail", "fn request", "fn shrinkage_preserves_within_source_spread", "fn source", "fn source_order_does_not_change_the_prior_or_its_digest", "fn source_to_target_map_is_applied_before_pooling", "fn target", "fn two_sources", "fn weights_set_the_allocation"]
+sha256 = "79baaac70a2b225dce1f84da18ae889a44dc5c3f7f7d3395da0df4add2e9d900"

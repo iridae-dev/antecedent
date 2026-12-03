@@ -2372,7 +2372,7 @@ mod tests {
         use antecedent_estimate::cyclic_likelihood::CyclicParameter;
         use antecedent_io::quantity_wire::ScientificQuantityWire;
         use antecedent_model::nonlinear_equilibrium::RegimeRow;
-        crate::evidence_unit!("capability", "cyclic.component_posterior_decisions");
+        crate::evidence_unit!("capability", "propagation_chain.joint_component_posterior_decision");
         let mut components = request();
         components.noise_covariance = vec![0.04, 0.0, 0.0, 0.04];
         components.worlds = vec![
@@ -2668,7 +2668,7 @@ mod tests {
         use antecedent_estimate::cyclic_likelihood::CyclicParameter;
         use antecedent_io::quantity_wire::ScientificQuantityWire;
         use antecedent_model::nonlinear_equilibrium::RegimeRow;
-        crate::evidence_unit!("capability", "cyclic.component_posterior_decisions");
+        crate::evidence_unit!("capability", "propagation_chain.joint_component_posterior_decision");
         let original = request();
         let mut traffic = original.components[1].clone();
         traffic.interface.produces[0].name = "traffic".into();
@@ -3036,6 +3036,10 @@ mod tests {
     #[test]
     #[allow(clippy::too_many_lines, reason = "one scenario walked from fit through execution")]
     fn bounded_component_worlds_replay_after_joint_fit() {
+        crate::evidence_unit!(
+            "capability",
+            "propagation_chain.bounded_component_posterior_decision"
+        );
         let BoundedFixture {
             ctx,
             vector,
@@ -3086,6 +3090,10 @@ mod tests {
 
     #[test]
     fn the_bounded_component_artifact_replays_and_refuses_what_changed() {
+        crate::evidence_unit!(
+            "capability",
+            "propagation_chain.bounded_component_posterior_decision"
+        );
         let fixture = bounded_fixture();
         let (ctx, bounded) = (fixture.ctx, fixture.bounded);
         let mut result = bounded.execute(&ctx).unwrap();

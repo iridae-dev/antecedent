@@ -71,7 +71,7 @@ fn exceedance_table() -> (TabularData, [(u64, u64); 2]) {
 
 #[test]
 fn the_exceedance_of_each_cell_is_the_beta_binomial_posterior_in_closed_form() {
-    antecedent::evidence_unit!("capability", "association.conjugate_count_posterior");
+    antecedent::evidence_unit!("capability", "associational.power_prior_beta_selection");
     let (data, cells) = exceedance_table();
     let query =
         AssociationQuery::new(v(1), [v(0)]).with_functional(AssociationFunctional::exceedance(0.5));
@@ -122,7 +122,7 @@ fn the_exceedance_of_each_cell_is_the_beta_binomial_posterior_in_closed_form() {
 
 #[test]
 fn a_binary_outcomes_conditional_probability_is_the_same_posterior() {
-    antecedent::evidence_unit!("capability", "association.conjugate_count_posterior");
+    antecedent::evidence_unit!("capability", "associational.power_prior_beta_selection");
     let (mut x, mut y) = (Vec::new(), Vec::new());
     for (level, rows, ones) in [(0.0, 50, 10), (1.0, 50, 30)] {
         for i in 0..rows {
@@ -152,7 +152,7 @@ fn a_binary_outcomes_conditional_probability_is_the_same_posterior() {
 
 #[test]
 fn the_rate_of_a_count_outcome_in_each_cell_is_the_gamma_poisson_posterior_in_closed_form() {
-    antecedent::evidence_unit!("capability", "association.conjugate_count_posterior");
+    antecedent::evidence_unit!("capability", "associational.power_prior_gamma_selection");
     let cell_counts: [Vec<u64>; 2] =
         [vec![0, 1, 1, 2, 0, 3, 1, 0, 2, 1], vec![4, 2, 5, 3, 6, 4, 3, 5, 2, 4, 3, 5]];
     let (mut x, mut y) = (Vec::new(), Vec::new());
@@ -235,7 +235,7 @@ fn first_best(scores: &[f64]) -> usize {
 
 #[test]
 fn the_compiled_beta_power_prior_selection_follows_the_hand_marginal_likelihood() {
-    antecedent::evidence_unit!("capability", "association.conjugate_count_posterior");
+    antecedent::evidence_unit!("capability", "associational.power_prior_beta_selection");
     // A matching source (30 of 100 against 9 of 30) is taken at face value; a discrepant source
     // (90 of 100 against 12 of 60) is discounted.
     for (source, successes, trials) in [((30_u64, 100_u64), 9_u64, 30_u64), ((90, 100), 12, 60)] {
@@ -277,7 +277,7 @@ fn the_compiled_beta_power_prior_selection_follows_the_hand_marginal_likelihood(
 /// index, estimate and score differences
 #[test]
 fn the_compiled_gamma_power_prior_selection_follows_the_hand_marginal_likelihood() {
-    antecedent::evidence_unit!("capability", "association.conjugate_count_posterior");
+    antecedent::evidence_unit!("capability", "associational.power_prior_gamma_selection");
     let counts = [2_u64, 1, 3, 2, 2, 1];
     let (n, total) = (counts.len() as f64, counts.iter().sum::<u64>() as f64);
     // A matching source (rate 2) and a discrepant one (rate 8) against the target rate 11 / 6.

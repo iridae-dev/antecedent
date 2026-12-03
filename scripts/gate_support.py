@@ -803,13 +803,9 @@ def capability_product(record: dict, compiled_publishers: set[str]) -> bool:
 
 
 def program_family_rows(families_text: str) -> dict[str, str]:
-    """Each program-family variant of `program_families.rs` with its `unit "..."` key."""
-    return {
-        name: unit
-        for name, unit in re.findall(
-            r'^\s+([A-Z][A-Za-z0-9]*) => [A-Za-z0-9]+, unit "([^"]*)";', families_text, re.M
-        )
-    }
+    """Each program-family variant of `program_families.rs` with the `RouteFamily` that lowers it
+    (its unit is derived from the two, `generate_compiled_units.route_units`)."""
+    return dict(re.findall(r"^\s+([A-Z][A-Za-z0-9]*) => ([A-Z][A-Za-z0-9]*);", families_text, re.M))
 
 
 def plan_route_variants(registry_text: str, families_text: str) -> set[str]:
@@ -817,7 +813,7 @@ def plan_route_variants(registry_text: str, families_text: str) -> set[str]:
     registry, the program families of `program_families.rs`, and the string-carrying variants."""
     start = registry_text.find("route_lowerings! {")
     cells = re.findall(
-        r'^\s+([A-Z][A-Za-z0-9]*) => [a-z_0-9]+ as [A-Za-z0-9]+(?:\s+in\s+"[^"]+")?,',
+        r"^\s+([A-Z][A-Za-z0-9]*) => [a-z_0-9]+ as [A-Za-z0-9]+(?:\s+in\s+capability)?,",
         registry_text[start:] if start >= 0 else "",
         re.M,
     )

@@ -63,7 +63,7 @@ pub const JOINT_BAYESIAN_ARTIFACT_FEATURE: &str = "joint_bayesian_transport_conj
 /// states it.
 #[must_use]
 pub fn joint_bayesian_calibration() -> &'static str {
-    antecedent_io_core::unit_calibration::capability("transport.joint_bayesian")
+    antecedent_io_core::unit_calibration::capability("structural.joint_bayesian_transport")
 }
 
 /// Why a joint Bayesian transport artifact was refused.

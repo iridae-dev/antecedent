@@ -1261,7 +1261,8 @@ mod compiled_tests {
         };
         crate::evidence_unit!(
             "capability",
-            crate::support::units_generated::GRAPH_IMPUTATION_COMPILED_DECISION.as_str()
+            crate::support::units_generated::GRAPH_IMPUTATION_GRAPH_IMPUTATION_EFFECT_DECISION
+                .as_str()
         );
 
         let ctx = ExecutionContext::for_tests(19);
@@ -1330,7 +1331,7 @@ mod compiled_tests {
         assert_eq!(plan.lowered().route(), "GraphImputation");
         assert_eq!(
             view.unit(),
-            crate::support::units_generated::GRAPH_IMPUTATION_COMPILED_CANDIDATE.as_str()
+            crate::support::units_generated::GRAPH_IMPUTATION_GRAPH_IMPUTATION.as_str()
         );
         assert_eq!(view.status(), decision.status);
         assert_eq!(plan.support().map(|d| d.status), Some(decision.status));

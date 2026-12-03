@@ -194,6 +194,7 @@ fn assert_same_sampled(direct: &SampledRecoveryResult, compiled: &SampledRecover
 
 #[test]
 fn compiled_sampled_recovery_equals_the_direct_estimate_and_its_measured_replay() {
+    antecedent::evidence_unit!("capability", "structural.measured_sampled_observation_recovery");
     let model = model();
     let catalog = model.catalog();
     let effect = effect_query(&model);
@@ -220,7 +221,7 @@ fn compiled_sampled_recovery_equals_the_direct_estimate_and_its_measured_replay(
         &ctx(),
     )
     .unwrap();
-    assert_unit(&compiled.plan_view(), "recovery.sampled_observation");
+    assert_unit(&compiled.plan_view(), "structural.sampled_observation_recovery");
     let twin = compiled.estimate(&ctx()).unwrap();
     assert_same_sampled(&direct, &twin);
 
@@ -259,7 +260,7 @@ fn compiled_sampled_recovery_equals_the_direct_estimate_and_its_measured_replay(
         &ctx(),
     )
     .unwrap();
-    assert_unit(&compiled.plan_view(), "recovery.sampled_observation");
+    assert_unit(&compiled.plan_view(), "structural.measured_sampled_observation_recovery");
     let twin = compiled.measure(&ctx()).unwrap();
     assert_eq!(measured.report(), twin.report());
     assert_eq!(measured.export(), twin.export());
@@ -353,7 +354,7 @@ fn compiled_chain_recovery_equals_the_direct_evaluation_on_every_reference_case(
         let direct = evaluate_chain_recovery(&plan, &law).unwrap();
         let compiled: CompiledChainObservationRecovery =
             Study::compile_chain_observation_recovery(plan, law, &ctx()).unwrap();
-        assert_unit(&compiled.plan_view(), "recovery.chain_observation");
+        assert_unit(&compiled.plan_view(), "structural.chain_observation_recovery");
         let twin = compiled.evaluate(&ctx()).unwrap();
         for (d, c) in direct.cells().iter().zip(twin.cells()) {
             same_all(d, c, name);
@@ -459,7 +460,7 @@ fn compiled_exposure_misclassification_equals_the_direct_correction() {
         let direct = correct_exposure_misclassification(&counts, &structure, 0.1, &ctx()).unwrap();
         let compiled =
             Study::compile_exposure_misclassification(counts, structure, 0.1, &ctx()).unwrap();
-        assert_unit(&compiled.plan_view(), "measurement.exposure_misclassification");
+        assert_unit(&compiled.plan_view(), "associational.exposure_misclassification_correction");
         let twin = compiled.correct(&ctx()).unwrap();
         same(direct.association.log_odds_ratio, twin.association.log_odds_ratio, name);
         same(direct.association.variance, twin.association.variance, name);
@@ -534,7 +535,7 @@ fn compiled_soft_exposure_equals_the_direct_effect_for_every_combination() {
         let direct = correct_soft_exposure_effect(&data, &combination, &ctx()).unwrap();
         let compiled =
             Study::compile_soft_exposure_effect(columns.clone(), method, &ctx()).unwrap();
-        assert_unit(&compiled.plan_view(), "measurement.soft_exposure");
+        assert_unit(&compiled.plan_view(), "associational.soft_exposure_correction");
         let twin = compiled.correct(&ctx()).unwrap();
         same_all(&direct.coefficients, &twin.coefficients, "coefficients");
         same_all(&direct.covariance, &twin.covariance, "covariance");
@@ -611,7 +612,10 @@ fn compiled_detection_prevalence_equals_the_direct_point_and_bounds() {
             &ctx(),
         )
         .unwrap();
-        assert_unit(&compiled.plan_view(), "measurement.detection_dependent_prevalence");
+        assert_unit(
+            &compiled.plan_view(),
+            "associational.detection_dependent_prevalence_correction",
+        );
         let twin = compiled.correct(&ctx()).unwrap();
         match (&direct.estimate, &twin.estimate) {
             (Some(d), Some(c)) => assert_same_estimate(d, c, "detection"),
@@ -666,7 +670,7 @@ fn compiled_repeat_codings_equal_the_direct_latent_class_fit() {
             &ctx(),
         )
         .unwrap();
-        assert_unit(&compiled.plan_view(), "measurement.repeat_codings_latent_class");
+        assert_unit(&compiled.plan_view(), "associational.repeat_codings_latent_class");
         let twin = compiled.fit(&ctx()).unwrap();
         same_all(&direct.prevalence, &twin.prevalence, "prevalence");
         same_all(&direct.response, &twin.response, "response");
@@ -715,6 +719,8 @@ fn planted(n: usize, seed: u64) -> Planted {
 
 #[test]
 fn compiled_imputation_and_pooling_equal_the_direct_draws_and_pooled_effect() {
+    antecedent::evidence_unit!("capability", "propagation_chain.measured_exposure_imputation");
+    antecedent::evidence_unit!("capability", "propagation_chain.measured_exposure_pooling");
     let p = planted(200, 0x4D45_0001);
     let (se, sp) = (0.85, 0.9);
     let recorded: Vec<bool> =
@@ -746,7 +752,7 @@ fn compiled_imputation_and_pooling_equal_the_direct_draws_and_pooled_effect() {
             &ctx,
         )
         .unwrap();
-        assert_unit(&compiled.plan_view(), "measurement.measured_exposure_effect");
+        assert_unit(&compiled.plan_view(), "propagation_chain.measured_exposure_imputation");
         let twin = compiled.impute(&ctx).unwrap();
         same_all(&direct.draws, &twin.draws, "draws");
         same_all(&direct.probability, &twin.probability, "probability");
@@ -769,7 +775,7 @@ fn compiled_imputation_and_pooling_equal_the_direct_draws_and_pooled_effect() {
         let naive = Some(points[0] - 0.1);
         let direct = pool_measured_effect(&points, &variances, naive).unwrap();
         let compiled = Study::compile_measured_effect_pool(points, variances, naive, &ctx).unwrap();
-        assert_unit(&compiled.plan_view(), "measurement.measured_exposure_effect");
+        assert_unit(&compiled.plan_view(), "propagation_chain.measured_exposure_pooling");
         let twin = compiled.pool(&ctx).unwrap();
         same(direct.pooled.point, twin.pooled.point, "pooled point");
         same(direct.standard_error(), twin.standard_error(), "pooled standard error");

@@ -83,8 +83,8 @@ sequence of prepared studies (one outcome each), or a compiled design of several
 (`joint_panel.prepare_native_joint_design`). Nothing is fitted until `execute()`.
 
 The decision is its own program composed over the analysis's programs. It is supported by its
-own unit (`preference_decision.exact` or `preference_decision.certified`, whichever engine the
-contract takes; `decision.contract` for an ordinary contract), and each study keeps the support
+own unit (`propagation_chain.preference_attached_decision` or `propagation_chain.certified_preference_attached_decision`, whichever engine the
+contract takes; `propagation_chain.contract_attached_decision` for an ordinary contract), and each study keeps the support
 of its own route. A decision runs only when both the decision and every estimate it reads are
 supported.
 

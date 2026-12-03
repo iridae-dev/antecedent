@@ -66,7 +66,7 @@ fn run_survival(
 /// declared horizon, censoring assumption and population.
 #[test]
 fn survival_report_states_its_estimands_assumptions_and_standing() {
-    antecedent::evidence_unit!("capability", "estimate.observational_survival_effect");
+    antecedent::evidence_unit!("capability", "design_based.observational_survival_effect");
     let request = survival_request(1500, survival_spec());
     let report = run_survival(&request).unwrap();
     assert!((report.horizon - 2.0).abs() < f64::EPSILON);
@@ -230,7 +230,7 @@ fn cross_fitted_policy_subsampling_compiles_its_schedule_and_independently_repla
         .expect("the subsampling schedule compiles before any row is drawn");
     assert_eq!(plan.plan_view().route().as_str(), "PolicySubsampling");
     let unit = plan.plan_view().unit_support().expect("the interval route has a support unit");
-    assert_eq!(unit.unit(), "estimate.observational_policy_value.subsampling");
+    assert_eq!(unit.unit(), "design_based.policy_subsampling");
     if !unit.supported() && !cfg!(feature = "development") {
         assert!(plan.execute(&ctx).is_err());
         return;
@@ -263,7 +263,7 @@ fn cross_fitted_policy_subsampling_compiles_its_schedule_and_independently_repla
 
 #[test]
 fn cross_fitted_policy_subsampling_matches_hand_percentiles() {
-    antecedent::evidence_unit!("capability", "estimate.observational_policy_value.subsampling");
+    antecedent::evidence_unit!("capability", "design_based.policy_subsampling");
     let mut request = graph_checked_policy_for_subsampling();
     let active: Vec<_> = request.adjustment[0].values.iter().copied().map(sigmoid).collect();
     let control = active.iter().map(|p| 1.0 - p).collect();
@@ -320,7 +320,7 @@ fn cross_fitted_policy_subsampling_matches_hand_percentiles() {
     let result = plan.execute(&ctx).expect("the live subsampling interval");
     assert_eq!(
         result.publication_unit().map(|unit| unit.as_str()),
-        Some("estimate.observational_policy_value.subsampling")
+        Some("design_based.policy_subsampling")
     );
     assert_eq!(result.basis.scope.replicates_ok, Some(100));
     assert!((result.report.value - point).abs() < 1e-12);

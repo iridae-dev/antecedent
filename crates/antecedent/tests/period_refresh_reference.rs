@@ -103,7 +103,7 @@ fn check(refresh: &PeriodRefresh, step: &Value, tolerance: Tolerance, what: &str
 
 #[test]
 fn every_period_outcome_matches_the_exact_replay() {
-    antecedent::evidence_unit!("capability", "temporal.new_period_refresh.bayesian");
+    antecedent::evidence_unit!("capability", "temporal.new_period_refresh_bayesian");
     let frozen: Value =
         serde_json::from_str(include_str!("oracle_data/period_refresh_reference.json")).unwrap();
     for case in frozen["cases"].as_array().unwrap() {

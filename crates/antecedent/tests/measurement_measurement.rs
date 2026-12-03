@@ -187,12 +187,12 @@ fn rates(se: f64, sp: f64, se_var: f64, sp_var: f64) -> BinaryErrorRates {
 }
 
 #[doc = "antecedent-measurement-group 1988 grid"]
-#[doc = "antecedent-measurement-assay capability:measurement.binary_misclassification measurement.binary_misclassification.point.1 cov.binary_prevalence.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.binary"]
-#[doc = "antecedent-measurement-assay capability:measurement.probabilistic_categorical measurement.probabilistic_categorical.point.1 cov.categorical_proportion.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.categorical"]
-#[doc = "antecedent-measurement-assay capability:measurement.exposure_misclassification measurement.exposure_misclassification.point.1 cov.exposure_log_odds.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.exposure"]
-#[doc = "antecedent-measurement-assay capability:measurement.soft_exposure measurement.soft_exposure.point.1 cov.soft_exposure.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.soft"]
-#[doc = "antecedent-measurement-assay capability:measurement.detection_dependent_prevalence measurement.detection_dependent_prevalence.point.1 cov.detection_prevalence.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.detection"]
-#[doc = "antecedent-measurement-assay capability:measurement.repeat_codings_latent_class measurement.repeat_codings_latent_class.point.1 cov.latent_coding.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.latent_class"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.binary_misclassification measurement.binary_misclassification.point.1 cov.binary_prevalence.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.binary"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.probabilistic_categorical_measurement measurement.probabilistic_categorical.point.1 cov.categorical_proportion.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.categorical"]
+#[doc = "antecedent-measurement-assay capability:associational.exposure_misclassification_correction measurement.exposure_misclassification.point.1 cov.exposure_log_odds.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.exposure"]
+#[doc = "antecedent-measurement-assay capability:associational.soft_exposure_correction measurement.soft_exposure.point.1 cov.soft_exposure.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.soft"]
+#[doc = "antecedent-measurement-assay capability:associational.detection_dependent_prevalence_correction measurement.detection_dependent_prevalence.point.1 cov.detection_prevalence.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.detection"]
+#[doc = "antecedent-measurement-assay capability:associational.repeat_codings_latent_class measurement.repeat_codings_latent_class.point.1 cov.latent_coding.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.latent_class"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_point_matches_the_fixture() {
@@ -226,7 +226,7 @@ fn measurement_point_matches_the_fixture() {
     };
     score_components(
         "binary",
-        "measurement.binary_misclassification",
+        "propagation_chain.binary_misclassification",
         "measurement.binary_misclassification.point.1",
         "prevalence_0_3_and_risk_difference_0_2",
         "BinaryPrevalence",
@@ -279,7 +279,7 @@ fn measurement_point_matches_the_fixture() {
         .collect();
     score_components(
         "categorical",
-        "measurement.probabilistic_categorical",
+        "propagation_chain.probabilistic_categorical_measurement",
         "measurement.probabilistic_categorical.point.1",
         "confusion_inversion_10_000",
         "CategoricalProportion",
@@ -313,7 +313,7 @@ fn measurement_point_matches_the_fixture() {
     }
     score_components(
         "exposure",
-        "measurement.exposure_misclassification",
+        "associational.exposure_misclassification_correction",
         "measurement.exposure_misclassification.point.1",
         "exposure_oracle_cases",
         "ExposureLogOdds",
@@ -384,7 +384,7 @@ fn measurement_point_matches_the_fixture() {
     truth.push((hc0, abs_tol(hc0, 1e-9)));
     score_components(
         "soft",
-        "measurement.soft_exposure",
+        "associational.soft_exposure_correction",
         "measurement.soft_exposure.point.1",
         "soft_exposure_oracle",
         "SoftExposure",
@@ -436,7 +436,7 @@ fn measurement_point_matches_the_fixture() {
     };
     score_components(
         "detection",
-        "measurement.detection_dependent_prevalence",
+        "associational.detection_dependent_prevalence_correction",
         "measurement.detection_dependent_prevalence.point.1",
         "logistic_detection_oracle",
         "DetectionPrevalence",
@@ -472,7 +472,7 @@ fn measurement_point_matches_the_fixture() {
     }
     score_components(
         "latent_class",
-        "measurement.repeat_codings_latent_class",
+        "associational.repeat_codings_latent_class",
         "measurement.repeat_codings_latent_class.point.1",
         "latent_class_oracle",
         "LatentCoding",
@@ -532,7 +532,7 @@ fn measurement_point_matches_the_fixture() {
 /// calibration returns the slope 3 (`closed_form_attenuation_is_removed_exactly`).
 /// The product is that corrected point. It allocates no sample-size grid.
 #[doc = "antecedent-measurement-group 2002 once"]
-#[doc = "antecedent-measurement-assay capability:measurement.classical_continuous_error measurement.classical_continuous_error.point.1 cov.classical_slope.not_applicable.frequentist.none.l95.classical_point_matches_the_fixture.v2_validation_not_applicable.classical"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.classical_measurement_error measurement.classical_continuous_error.point.1 cov.classical_slope.not_applicable.frequentist.none.l95.classical_point_matches_the_fixture.v2_validation_not_applicable.classical"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn classical_point_matches_the_fixture() {
@@ -560,7 +560,7 @@ fn classical_point_matches_the_fixture() {
     score_named(
         "classical_point_matches_the_fixture",
         "classical",
-        "measurement.classical_continuous_error",
+        "propagation_chain.classical_measurement_error",
         "measurement.classical_continuous_error.point.1",
         "eight_row_factorial_attenuation",
         "ClassicalSlope",
@@ -633,7 +633,7 @@ fn repeated_hand(pairs: &[(f64, f64)], y: &[f64]) -> [f64; 5] {
 }
 
 #[doc = "antecedent-measurement-group 2003 once"]
-#[doc = "antecedent-measurement-assay capability:measurement.repeated_measurements measurement.repeated_measurements.point.1 cov.repeated_slope.not_applicable.frequentist.none.l95.repeated_point_matches_the_fixture.v2_validation_not_applicable.repeated"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.repeated_measurement_error measurement.repeated_measurements.point.1 cov.repeated_slope.not_applicable.frequentist.none.l95.repeated_point_matches_the_fixture.v2_validation_not_applicable.repeated"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn repeated_point_matches_the_fixture() {
@@ -651,7 +651,7 @@ fn repeated_point_matches_the_fixture() {
     score_named(
         "repeated_point_matches_the_fixture",
         "repeated",
-        "measurement.repeated_measurements",
+        "propagation_chain.repeated_measurement_error",
         "measurement.repeated_measurements.point.1",
         "six_hand_pairs",
         "RepeatedSlope",
@@ -788,7 +788,7 @@ fn posterior_estimate(conditioned: bool, y: &[f64], draws: &[f64]) -> Measuremen
 }
 
 #[doc = "antecedent-measurement-group 2004 once"]
-#[doc = "antecedent-measurement-assay capability:measurement.external_latent_posterior measurement.external_latent_posterior.point.1 cov.posterior_slope.not_applicable.frequentist.none.l95.latent_posterior_point_matches_the_fixture.v2_validation_not_applicable.posterior"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.external_latent_posterior_measurement measurement.external_latent_posterior.point.1 cov.posterior_slope.not_applicable.frequentist.none.l95.latent_posterior_point_matches_the_fixture.v2_validation_not_applicable.posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn latent_posterior_point_matches_the_fixture() {
@@ -803,7 +803,7 @@ fn latent_posterior_point_matches_the_fixture() {
     score_named(
         "latent_posterior_point_matches_the_fixture",
         "posterior",
-        "measurement.external_latent_posterior",
+        "propagation_chain.external_latent_posterior_measurement",
         "measurement.external_latent_posterior.point.1",
         "three_hand_imputations",
         "PosteriorSlope",

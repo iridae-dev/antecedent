@@ -35,15 +35,15 @@ fn close(actual: f64, expected: f64, tolerance: f64, what: &str) {
 
 // -- retained adaptive declarations ------------------------------------------------------------
 
-// -- adaptive_inference.bayesian_posterior ------------------------------------------------------
+// -- propagation_chain.adaptive_live_bayesian_posterior ------------------------------------------------------
 
-// -- adaptive_inference.decision_theoretic_stopping ---------------------------------------------
+// -- propagation_chain.adaptive_live_stopping ---------------------------------------------
 
-// -- adaptive_inference.adaptive_weighting ------------------------------------------------------
+// -- propagation_chain.adaptive_live_weighting ------------------------------------------------------
 
-// -- adaptive_inference.repeated_measures_weighting ---------------------------------------------
+// -- propagation_chain.adaptive_live_repeated_measures_weighting ---------------------------------------------
 
-// -- adaptive_inference.anytime_valid_sequence --------------------------------------------------
+// -- propagation_chain.adaptive_live_confidence_sequence --------------------------------------------------
 
 /// The mixture-Hoeffding radius of the `[0, 1]` mean, `0.5 sqrt((m + n0) ln((m + n0) /
 /// (n0 alpha^2))) / m`.
@@ -51,7 +51,7 @@ fn radius(count: f64, alpha: f64, tuning: f64) -> f64 {
     0.5 * ((count + tuning) * ((count + tuning) / (tuning * alpha * alpha)).ln()).sqrt() / count
 }
 
-// -- adaptive_inference.group_sequential --------------------------------------------------------
+// -- propagation_chain.adaptive_live_group_sequential --------------------------------------------------------
 
 // -- adaptive procedures ------------------------------------------------------------------------
 
@@ -79,13 +79,13 @@ fn thompson_rule() -> AssignmentRule {
     AssignmentRule::ThompsonBeta { prior: BetaPrior::UNIFORM }
 }
 
-// -- adaptive_inference.procedure_law -----------------------------------------------------------
+// -- propagation_chain.adaptive_procedure_law -----------------------------------------------------------
 
-// -- adaptive_inference.procedure_decision_report -----------------------------------------------
+// -- propagation_chain.adaptive_decision_report -----------------------------------------------
 
-// -- adaptive_inference.procedure_bayesian_martingale_gap ---------------------------------------
+// -- propagation_chain.adaptive_bayesian_martingale_gap ---------------------------------------
 
-// -- adaptive_inference.procedure_anytime_exclusion ---------------------------------------------
+// -- propagation_chain.adaptive_anytime_exclusion ---------------------------------------------
 
 #[test]
 fn the_published_anytime_bound_holds_at_the_stopping_time_and_has_the_closed_form_radius() {
@@ -111,7 +111,7 @@ fn the_published_anytime_bound_holds_at_the_stopping_time_and_has_the_closed_for
                 &ctx(),
             )
             .expect("the anytime report is published");
-        antecedent::evidence_unit!("capability", "adaptive_inference.procedure_anytime_exclusion");
+        antecedent::evidence_unit!("capability", "propagation_chain.adaptive_anytime_exclusion");
         let ProcedureReportBody::AnytimeValid { report: bounds, exclusion_probability } =
             &report.body
         else {
@@ -126,10 +126,10 @@ fn the_published_anytime_bound_holds_at_the_stopping_time_and_has_the_closed_for
     }
 }
 
-// -- adaptive_inference.procedure_ordered_p_value -----------------------------------------------
+// -- propagation_chain.adaptive_ordered_p_value -----------------------------------------------
 
-// -- adaptive_inference.procedure_weighting_simulation ------------------------------------------
+// -- propagation_chain.adaptive_weighting_simulation ------------------------------------------
 
-// -- adaptive_inference.procedure_repeated_measures ---------------------------------------------
+// -- propagation_chain.adaptive_repeated_measures ---------------------------------------------
 
-// -- adaptive_inference.participant_family ------------------------------------------------------
+// -- propagation_chain.adaptive_participant_procedure ------------------------------------------------------

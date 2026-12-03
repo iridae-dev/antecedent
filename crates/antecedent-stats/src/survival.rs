@@ -251,15 +251,25 @@ pub fn randomized_survival_bootstrap_difference_band_with_observation(
     let mut rng = seed ^ 0x7D0C_0B41_5752_5A3D;
     let mut suprema = Vec::with_capacity(replicates as usize);
     let width = known_censoring.map_or(0, |known| known.times.len());
+    // One set of resample buffers serves every replicate; each is emptied before it is refilled.
+    let mut d = Vec::with_capacity(duration.len());
+    let mut e = Vec::with_capacity(duration.len());
+    let mut a = Vec::with_capacity(duration.len());
+    let mut left = delayed_entry.map(|_| Vec::with_capacity(duration.len()));
+    let mut g = known_censoring.map(|known| Vec::with_capacity(known.survival.len()));
     for _ in 0..replicates {
         if cancelled() {
             return Err("survival simultaneous band was cancelled");
         }
-        let mut d = Vec::with_capacity(duration.len());
-        let mut e = Vec::with_capacity(duration.len());
-        let mut a = Vec::with_capacity(duration.len());
-        let mut left = delayed_entry.map(|_| Vec::with_capacity(duration.len()));
-        let mut g = known_censoring.map(|known| Vec::with_capacity(known.survival.len()));
+        d.clear();
+        e.clear();
+        a.clear();
+        if let Some(out) = &mut left {
+            out.clear();
+        }
+        if let Some(out) = &mut g {
+            out.clear();
+        }
         for_each_resampled_subject(&arms, &mut rng, |i, arm| {
             d.push(duration[i]);
             e.push(event_code[i]);
@@ -456,15 +466,25 @@ pub fn randomized_survival_bootstrap_intervals_controlled(
     let mut rng = seed ^ 0x8BB8_E832_F975_6D5D;
     let mut draws_rmst = Vec::with_capacity(replicates as usize);
     let mut draws_tau = Vec::with_capacity(replicates as usize);
+    // One set of resample buffers serves every replicate; each is emptied before it is refilled.
+    let mut d = Vec::with_capacity(duration.len());
+    let mut e = Vec::with_capacity(duration.len());
+    let mut a = Vec::with_capacity(duration.len());
+    let mut left = delayed_entry.map(|_| Vec::with_capacity(duration.len()));
+    let mut g = known_censoring.map(|_| Vec::with_capacity(duration.len() * grid_width));
     for _ in 0..replicates {
         if cancelled() {
             return Err("survival subject bootstrap was cancelled");
         }
-        let mut d = Vec::with_capacity(duration.len());
-        let mut e = Vec::with_capacity(duration.len());
-        let mut a = Vec::with_capacity(duration.len());
-        let mut left = delayed_entry.map(|_| Vec::with_capacity(duration.len()));
-        let mut g = known_censoring.map(|_| Vec::with_capacity(duration.len() * grid_width));
+        d.clear();
+        e.clear();
+        a.clear();
+        if let Some(out) = &mut left {
+            out.clear();
+        }
+        if let Some(out) = &mut g {
+            out.clear();
+        }
         for_each_resampled_subject(&arms, &mut rng, |i, arm| {
             d.push(duration[i]);
             e.push(event_code[i]);
@@ -771,24 +791,42 @@ pub fn randomized_survival_ipcw_summary(
         let mut survival = 1.0;
         let mut incidence = 0.0;
         let mut previous_time = 0.0;
+        // The arm's rows once, and its event rows sorted by exit time (ties by row, so every
+        // tie group is in ascending row order, the order the sums below were always taken in).
+        // A cursor walks the event times along the increasing grid; the risk set is formed only
+        // at a grid time that has an event.
+        let arm_rows: Vec<usize> = (0..n).filter(|&i| treated[i] == arm).collect();
+        let mut event_order: Vec<usize> =
+            arm_rows.iter().copied().filter(|&i| event_code[i] > 0).collect();
+        event_order.sort_by(|&x, &y| {
+            (duration[x] + 0.0).total_cmp(&(duration[y] + 0.0)).then_with(|| x.cmp(&y))
+        });
+        let mut cursor = 0;
+        let mut at_risk: Vec<usize> = Vec::new();
+        let mut event_rows: Vec<usize> = Vec::new();
         for (j, &time) in times.iter().enumerate() {
             restricted_means[arm_index] += (time - previous_time) * survival;
-            let at_risk = (0..n)
-                .filter(|&i| {
-                    treated[i] == arm
-                        && duration[i] >= time
-                        && delayed_entry.is_none_or(|entry| entry[i] < time)
-                })
-                .collect::<Vec<_>>();
+            while cursor < event_order.len() && duration[event_order[cursor]] < time {
+                cursor += 1;
+            }
+            event_rows.clear();
             #[allow(
                 clippy::float_cmp,
                 reason = "matches rows whose recorded event time equals this exact grid time"
             )]
-            let event_rows = at_risk
-                .iter()
-                .copied()
-                .filter(|&i| event_code[i] > 0 && duration[i] == time)
-                .collect::<Vec<_>>();
+            event_rows.extend(
+                event_order[cursor..]
+                    .iter()
+                    .copied()
+                    .take_while(|&i| duration[i] == time)
+                    .filter(|&i| delayed_entry.is_none_or(|entry| entry[i] < time)),
+            );
+            if !event_rows.is_empty() {
+                at_risk.clear();
+                at_risk.extend(arm_rows.iter().copied().filter(|&i| {
+                    duration[i] >= time && delayed_entry.is_none_or(|entry| entry[i] < time)
+                }));
+            }
             if !event_rows.is_empty() {
                 let weight = |i: usize| 1.0 / censoring_survival[i * m + j];
                 let risk_weight = at_risk.iter().map(|&i| weight(i)).sum::<f64>();
@@ -850,15 +888,33 @@ fn arm_curve(
     tau: f64,
     endpoint: SurvivalEndpoint,
 ) -> Result<ArmCurve, &'static str> {
-    let mut times: Vec<f64> = duration
-        .iter()
-        .zip(event_code)
-        .zip(treated)
-        .filter_map(|((&time, &cause), &assignment)| {
-            (assignment == arm && cause > 0 && time <= tau).then_some(time)
-        })
-        .collect();
-    times.sort_by(f64::total_cmp);
+    // The arm's exits and entries are sorted once and the event rows by exit; two pointers then
+    // read the risk-set and event counts at each increasing event time. The counts are exact
+    // integers, so the curve is bit-identical to a rescan of every row per event time. Entries
+    // are strictly earlier than exits here, so a row with exit before `time` also entered
+    // before it, and the risk set is `#(entry < time) - #(exit < time)`.
+    let mut exits: Vec<f64> = Vec::new();
+    let mut entries: Vec<f64> = Vec::new();
+    let mut events: Vec<(f64, i64)> = Vec::new();
+    for (index, ((&exit, &cause), &assignment)) in
+        duration.iter().zip(event_code).zip(treated).enumerate()
+    {
+        if assignment != arm {
+            continue;
+        }
+        exits.push(exit);
+        if let Some(entry) = delayed_entry {
+            entries.push(entry[index]);
+        }
+        if cause > 0 && exit <= tau {
+            events.push((exit, cause));
+        }
+    }
+    exits.sort_by(f64::total_cmp);
+    entries.sort_by(f64::total_cmp);
+    events.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let arm_size = exits.len();
+    let mut times: Vec<f64> = events.iter().map(|&(time, _)| time).collect();
     times.dedup();
     let mut curve_times = vec![0.0];
     let initial = if endpoint == SurvivalEndpoint::Survival { 1.0 } else { 0.0 };
@@ -868,18 +924,18 @@ fn arm_curve(
     let mut previous = 0.0;
     let mut rmst = 0.0;
     let mut minimum_risk_set: Option<usize> = None;
+    let mut exited = 0usize;
+    let mut entered = 0usize;
+    let mut cursor = 0usize;
     for time in times {
         rmst += (time - previous) * survival;
-        let at_risk = duration
-            .iter()
-            .zip(treated)
-            .enumerate()
-            .filter(|&(index, (exit, assignment))| {
-                *assignment == arm
-                    && *exit >= time
-                    && delayed_entry.is_none_or(|entry| entry[index] < time)
-            })
-            .count();
+        while exited < arm_size && exits[exited] < time {
+            exited += 1;
+        }
+        while entered < entries.len() && entries[entered] < time {
+            entered += 1;
+        }
+        let at_risk = if delayed_entry.is_some() { entered - exited } else { arm_size - exited };
         if at_risk == 0 {
             return Err("observed event has an empty risk set");
         }
@@ -889,15 +945,15 @@ fn arm_curve(
             clippy::float_cmp,
             reason = "counts rows whose recorded exit time equals this exact event time"
         )]
-        for ((&exit, &cause), &assignment) in duration.iter().zip(event_code).zip(treated) {
-            if assignment == arm && exit == time && cause > 0 {
-                all_events += 1;
-                if endpoint == SurvivalEndpoint::Survival
-                    || matches!(endpoint, SurvivalEndpoint::CumulativeIncidence { target_cause } if cause == target_cause)
-                {
-                    target_events += 1;
-                }
+        while cursor < events.len() && events[cursor].0 == time {
+            let cause = events[cursor].1;
+            all_events += 1;
+            if endpoint == SurvivalEndpoint::Survival
+                || matches!(endpoint, SurvivalEndpoint::CumulativeIncidence { target_cause } if cause == target_cause)
+            {
+                target_events += 1;
             }
+            cursor += 1;
         }
         if all_events > at_risk {
             return Err("event count exceeds the risk set");
@@ -921,4 +977,133 @@ fn arm_curve(
         (endpoint == SurvivalEndpoint::Survival).then_some(rmst),
         minimum_risk_set,
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ArmCurve, SurvivalEndpoint, arm_curve};
+
+    /// The per-event-time rescan of every row that the pointer sweep replaces.
+    fn rescanning_arm_curve(
+        duration: &[f64],
+        event_code: &[i64],
+        treated: &[bool],
+        arm: bool,
+        delayed_entry: Option<&[f64]>,
+        tau: f64,
+        endpoint: SurvivalEndpoint,
+    ) -> Result<ArmCurve, &'static str> {
+        let mut times: Vec<f64> = duration
+            .iter()
+            .zip(event_code)
+            .zip(treated)
+            .filter_map(|((&time, &cause), &assignment)| {
+                (assignment == arm && cause > 0 && time <= tau).then_some(time)
+            })
+            .collect();
+        times.sort_by(f64::total_cmp);
+        times.dedup();
+        let mut curve_times = vec![0.0];
+        let mut values = vec![if endpoint == SurvivalEndpoint::Survival { 1.0 } else { 0.0 }];
+        let (mut survival, mut incidence, mut previous, mut rmst) = (1.0, 0.0, 0.0, 0.0);
+        let mut minimum_risk_set: Option<usize> = None;
+        for time in times {
+            rmst += (time - previous) * survival;
+            let at_risk = duration
+                .iter()
+                .zip(treated)
+                .enumerate()
+                .filter(|&(index, (exit, assignment))| {
+                    *assignment == arm
+                        && *exit >= time
+                        && delayed_entry.is_none_or(|entry| entry[index] < time)
+                })
+                .count();
+            if at_risk == 0 {
+                return Err("observed event has an empty risk set");
+            }
+            let (mut all_events, mut target_events) = (0, 0);
+            for ((&exit, &cause), &assignment) in duration.iter().zip(event_code).zip(treated) {
+                if assignment == arm && exit == time && cause > 0 {
+                    all_events += 1;
+                    if endpoint == SurvivalEndpoint::Survival
+                        || matches!(endpoint, SurvivalEndpoint::CumulativeIncidence { target_cause } if cause == target_cause)
+                    {
+                        target_events += 1;
+                    }
+                }
+            }
+            if all_events > at_risk {
+                return Err("event count exceeds the risk set");
+            }
+            if endpoint == SurvivalEndpoint::Survival {
+                survival *= 1.0 - all_events as f64 / at_risk as f64;
+                values.push(survival);
+            } else {
+                incidence += survival * f64::from(target_events) / at_risk as f64;
+                survival *= 1.0 - all_events as f64 / at_risk as f64;
+                values.push(incidence);
+            }
+            curve_times.push(time);
+            previous = time;
+            minimum_risk_set = Some(minimum_risk_set.map_or(at_risk, |prior| prior.min(at_risk)));
+        }
+        rmst += (tau - previous) * survival;
+        Ok((
+            curve_times,
+            values,
+            (endpoint == SurvivalEndpoint::Survival).then_some(rmst),
+            minimum_risk_set,
+        ))
+    }
+
+    #[test]
+    fn the_pointer_sweep_arm_curve_equals_the_rescan_bit_for_bit() {
+        let n = 400usize;
+        let mut state = 0x9E37_79B9_7F4A_7C15_u64;
+        let mut next = || {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            (state >> 33) as usize
+        };
+        let mut duration = Vec::new();
+        let mut entry = Vec::new();
+        let mut event_code = Vec::new();
+        let mut treated = Vec::new();
+        for _ in 0..n {
+            let exit = 1.0 + (next() % 40) as f64 * 0.5;
+            duration.push(exit);
+            entry.push(if next() % 3 == 0 { 0.0 } else { (next() % 30) as f64 * 0.5 * 0.9 });
+            event_code.push((next() % 4) as i64 % 3);
+            treated.push(next() % 2 == 0);
+        }
+        for (e, x) in entry.iter_mut().zip(&duration) {
+            if *e >= *x {
+                *e = 0.0;
+            }
+        }
+        for tau in [10.0, 20.0, 21.5] {
+            for endpoint in [
+                SurvivalEndpoint::Survival,
+                SurvivalEndpoint::CumulativeIncidence { target_cause: 1 },
+            ] {
+                let codes: Vec<i64> = if endpoint == SurvivalEndpoint::Survival {
+                    event_code.iter().map(|&c| i64::from(c > 0)).collect()
+                } else {
+                    event_code.clone()
+                };
+                for arm in [false, true] {
+                    for entries in [None, Some(entry.as_slice())] {
+                        let fast =
+                            arm_curve(&duration, &codes, &treated, arm, entries, tau, endpoint);
+                        let slow = rescanning_arm_curve(
+                            &duration, &codes, &treated, arm, entries, tau, endpoint,
+                        );
+                        assert_eq!(fast, slow, "tau {tau} arm {arm} entry {}", entries.is_some());
+                    }
+                }
+            }
+        }
+    }
 }

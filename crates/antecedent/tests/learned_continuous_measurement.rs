@@ -170,7 +170,7 @@ fn sizes() -> (usize, usize) {
 }
 
 #[doc = "antecedent-measurement-group 702 grid"]
-#[doc = "antecedent-measurement-assay capability:transport.learned_continuous_trial.analytic_interval target_mean_contrast cov.classical_transport.admg.frequentist.analytic_se.l95.learned_trial_aipw_nested_cohort_continuous_mean_contrast.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.learned_continuous_trial_analytic target_mean_contrast cov.classical_transport.admg.frequentist.analytic_se.l95.learned_trial_aipw_nested_cohort_continuous_mean_contrast.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn learned_trial_aipw_nested_cohort_continuous_mean_contrast() {
@@ -182,7 +182,7 @@ fn learned_trial_aipw_nested_cohort_continuous_mean_contrast() {
 }
 
 #[doc = "antecedent-measurement-group 703 grid"]
-#[doc = "antecedent-measurement-assay capability:transport.learned_continuous_trial.analytic_interval target_mean_contrast cov.classical_transport.admg.frequentist.analytic_se.l95.learned_trial_aipw_independent_samples_continuous_mean_contrast.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.learned_continuous_trial_analytic target_mean_contrast cov.classical_transport.admg.frequentist.analytic_se.l95.learned_trial_aipw_independent_samples_continuous_mean_contrast.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn learned_trial_aipw_independent_samples_continuous_mean_contrast() {

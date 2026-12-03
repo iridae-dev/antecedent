@@ -270,7 +270,7 @@ fn compiled_exact_decisions_equal_the_direct_kernels_on_a_law_and_on_means() {
     .unwrap();
     assert_eq!(program.route(), PreferenceRoute::Exact);
     assert_eq!(program.lowered().route(), "TradeoffLawDecision");
-    assert_eq!(unit_of(&program), "preference_decision.exact");
+    assert_eq!(unit_of(&program), "propagation_chain.tradeoff_law_decision");
     let compiled = program.execute(&ctx).unwrap();
     let direct = decide_preferences_with_context(&declared, &law(), None, options(), &ctx).unwrap();
     assert_same(&compiled, &direct);
@@ -318,7 +318,7 @@ fn a_contract_the_exact_route_falls_through_on_compiles_to_the_certified_family(
     .unwrap();
     assert_eq!(program.route(), PreferenceRoute::Certified);
     assert_eq!(program.lowered().route(), "TradeoffCertifiedLawDecision");
-    assert_eq!(unit_of(&program), "preference_decision.certified");
+    assert_eq!(unit_of(&program), "propagation_chain.tradeoff_certified_law_decision");
     let compiled = program.execute(&ctx).unwrap();
     let direct = decide_preferences_with_context(&declared, &law(), None, options(), &ctx).unwrap();
     assert_same(&compiled, &direct);
@@ -508,6 +508,10 @@ fn structures() -> Vec<SuppliedClaim> {
 
 #[test]
 fn compiled_structural_decisions_equal_the_adapter_and_the_direct_kernel() {
+    antecedent::evidence_unit!(
+        "capability",
+        "propagation_chain.tradeoff_certified_structural_decision"
+    );
     let ctx = ExecutionContext::for_tests(17);
     let mut declared =
         contract(0.0, 1.0, "outcome", eu(), PreferencePolicy::RequireInvariantBestAction);
@@ -523,7 +527,7 @@ fn compiled_structural_decisions_equal_the_adapter_and_the_direct_kernel() {
     assert_eq!(program.route(), PreferenceRoute::Exact);
     assert_eq!(program.lowered().route(), "TradeoffStructuralDecision");
     let unit = program.plan_view().unit_support().expect("bound to a unit").unit().to_owned();
-    assert_eq!(unit, "preference_decision.exact");
+    assert_eq!(unit, "propagation_chain.tradeoff_structural_decision");
     let compiled = program.execute(&ctx).unwrap();
     let adapted = adapt_graph_dependent_claims(structures(), declared.structural_policy).unwrap();
     let direct = decide_preferences_structural_with_context(
@@ -652,7 +656,7 @@ fn the_compiled_compatible_set_equals_the_direct_learner() {
     let program = compile_compatible_set(model.clone(), records.clone(), options, &ctx).unwrap();
     assert_eq!(program.lowered().route(), "PreferenceCompatibleSet");
     let unit = program.plan_view().unit_support().expect("bound to a unit").unit().to_owned();
-    assert_eq!(unit, "preference_learning.compatible_set");
+    assert_eq!(unit, "associational.preference_compatible_set");
     let compiled = program.execute(&ctx).unwrap();
     let direct = learn_compatible_set_with_context(&model, &records, options, &ctx).unwrap();
     assert_same(&compiled, &direct);
@@ -747,7 +751,7 @@ fn the_compiled_choice_model_equals_the_direct_estimator() {
     let program = compile_choice_model(model.clone(), records.clone(), options, &ctx).unwrap();
     assert_eq!(program.lowered().route(), "PreferenceChoiceModel");
     let unit = program.plan_view().unit_support().expect("bound to a unit").unit().to_owned();
-    assert_eq!(unit, "preference_learning.choice_model");
+    assert_eq!(unit, "associational.preference_choice_model");
     let compiled = program.execute(&ctx).unwrap();
     let direct = estimate_choice_model_with_context(&model, &records, options, &ctx).unwrap();
     assert_same(&compiled, &direct);

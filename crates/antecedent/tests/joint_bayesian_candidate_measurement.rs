@@ -104,7 +104,7 @@ fn algebra() -> (f64, f64) {
 }
 
 #[doc = "antecedent-measurement-group 2020 once"]
-#[doc = "antecedent-measurement-assay capability:recalculation.joint_bayesian_candidate recalculation.joint_bayesian_candidate.diagnostic cov.joint_bayesian_candidate.not_applicable.frequentist.none.l95.joint_bayesian_candidate_matches_the_fixture.v2_validation_not_applicable.precision"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.joint_bayesian_recalculation recalculation.joint_bayesian_candidate.diagnostic cov.joint_bayesian_candidate.not_applicable.frequentist.none.l95.joint_bayesian_candidate_matches_the_fixture.v2_validation_not_applicable.precision"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn joint_bayesian_candidate_matches_the_fixture() {
@@ -120,7 +120,7 @@ fn joint_bayesian_candidate_matches_the_fixture() {
         (0.0, 0.0),
     ];
     let test = "joint_bayesian_candidate_matches_the_fixture";
-    let unit = "recalculation.joint_bayesian_candidate";
+    let unit = "propagation_chain.joint_bayesian_recalculation";
     let mut tally = CoverageTally::for_record(
         RecordKey { test, dgp: "two_source_precision", interval: "none" },
         LEVEL,

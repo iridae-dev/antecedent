@@ -64,6 +64,21 @@ pub(crate) fn predict_linear(
     // Materialize once (borrowed when already column-major) and accumulate column by
     // column: contiguous reads instead of a bounds-checked accessor per element. The
     // per-row summation order is ascending column.
+    if let Some(selection) = x.row_selection()
+        && x.dense().layout() == Layout::ColumnMajor
+    {
+        // A fold of a column-major buffer is read in place through its row ids.
+        let stride = x.physical_nrows();
+        let values = x.dense().values();
+        out.fill(0.0);
+        for (c, beta) in coefficients.iter().enumerate() {
+            let col = &values[c * stride..(c + 1) * stride];
+            for (slot, &row) in out.iter_mut().zip(selection.indices()) {
+                *slot += col[usize::try_from(row).expect("row id")] * beta;
+            }
+        }
+        return Ok(());
+    }
     let (design, nrows, ncols) = materialize_dense_colmajor(x)?;
     out.fill(0.0);
     for (c, beta) in coefficients.iter().enumerate().take(ncols) {
@@ -73,4 +88,31 @@ pub(crate) fn predict_linear(
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::design::RowSelection;
+
+    #[test]
+    fn predict_linear_reads_a_fold_in_place_with_the_packed_result() {
+        let matrix = [1.0, 2.5, -3.0, 0.5, 4.0, 0.1, 0.2, 0.3, 0.4, 0.5];
+        let ids = [4_u64, 1, 3];
+        let beta = [0.7, -1.3];
+        let fold = DesignView::from_column_major(&matrix, 5, 2)
+            .unwrap()
+            .with_rows(RowSelection::new(&ids))
+            .unwrap();
+        let mut got = [0.0; 3];
+        predict_linear(&beta, fold, &mut got).unwrap();
+        let (packed, rows, cols) = materialize_dense_colmajor(fold).unwrap();
+        let mut want = [0.0; 3];
+        for c in 0..cols {
+            for r in 0..rows {
+                want[r] += packed[c * rows + r] * beta[c];
+            }
+        }
+        assert_eq!(got, want);
+    }
 }

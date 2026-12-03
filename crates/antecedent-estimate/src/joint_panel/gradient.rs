@@ -404,19 +404,20 @@ pub(super) fn independent_score_with(
     let base = decode(data, shared_x)?;
     let mut decoded: Vec<PanelParameters> = Vec::with_capacity(slot_x.len());
     let mut decoded_of: Vec<usize> = Vec::with_capacity(slot_x.len());
-    for (index, x) in slot_x.iter().enumerate() {
-        let same = if share_equal_slots {
-            (0..index).find(|&earlier| {
-                slot_x[earlier].iter().zip(x).all(|(a, b)| a.to_bits() == b.to_bits())
-            })
-        } else {
-            None
-        };
-        if let Some(earlier) = same {
-            decoded_of.push(decoded_of[earlier]);
+    // Slots with equal coordinate bits share one decode; the earliest equal slot is found by
+    // hash lookup rather than a scan of every earlier slot.
+    let mut first_of: std::collections::HashMap<Vec<u64>, usize> = std::collections::HashMap::new();
+    for x in slot_x {
+        let key: Vec<u64> =
+            if share_equal_slots { x.iter().map(|v| v.to_bits()).collect() } else { Vec::new() };
+        if let Some(&earlier) = first_of.get(&key).filter(|_| share_equal_slots) {
+            decoded_of.push(earlier);
         } else {
             decoded.push(decode(data, x)?);
             decoded_of.push(decoded.len() - 1);
+            if share_equal_slots {
+                first_of.insert(key, decoded.len() - 1);
+            }
         }
     }
     let slot_p = |slot: usize| &decoded[decoded_of[slot]];

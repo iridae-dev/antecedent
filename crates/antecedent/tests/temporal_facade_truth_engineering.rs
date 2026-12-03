@@ -24,7 +24,7 @@ use antecedent_estimate::temporal_initial_state::{
 };
 use antecedent_io::temporal_initial_state_artifact::TemporalPremisesWire;
 
-// -- temporal.effect_constancy.bayesian ---------------------------------------------------------
+// -- temporal.effect_constancy_bayesian ---------------------------------------------------------
 
 fn partition(label: &str, effect: f64, standard_error: f64) -> PartitionWire {
     PartitionWire {
@@ -42,11 +42,11 @@ fn partition(label: &str, effect: f64, standard_error: f64) -> PartitionWire {
     }
 }
 
-// -- temporal.effect_constancy -------------------------------------------------------------------
+// -- temporal.effect_constancy_test -------------------------------------------------------------------
 
 #[test]
 fn the_published_constancy_test_is_cochrans_q_with_its_chi_square_tail() {
-    antecedent::evidence_unit!("capability", "temporal.effect_constancy");
+    antecedent::evidence_unit!("capability", "temporal.effect_constancy_test");
     // Effects 1 and 2, each with standard error 1/2: Q = (1 - 2)^2 / (1/4 + 1/4) = 2 on one
     // degree of freedom, and P(chi2_1 > 2) = erfc(1). The single pairwise contrast has
     // z = 1 / sqrt(1/2) = sqrt(2) and the same two-sided p-value.
@@ -69,7 +69,7 @@ fn the_published_constancy_test_is_cochrans_q_with_its_chi_square_tail() {
     assert!((contrast.p_value - erfc_one).abs() < 1e-9, "{}", contrast.p_value);
 }
 
-// -- temporal.uncertain_initial_state.bayesian --------------------------------------------------
+// -- temporal.uncertain_initial_state_bayesian --------------------------------------------------
 
 /// `P(l = 1 | s0, a1)` in tenths, indexed `[s0][a1]`.
 const P_L1: [[u64; 2]; 2] = [[3, 7], [2, 8]];
@@ -130,11 +130,11 @@ fn premises() -> TemporalPremisesWire {
     }
 }
 
-// -- temporal.uncertain_initial_state ---------------------------------------------------------
+// -- temporal.temporal_uncertain_initial_state ---------------------------------------------------------
 
 #[test]
 fn the_published_marginalized_effect_is_the_hand_target_sum_over_the_initial_state_law() {
-    antecedent::evidence_unit!("capability", "temporal.uncertain_initial_state");
+    antecedent::evidence_unit!("capability", "temporal.temporal_uncertain_initial_state");
     // Target law (0.3, 0.7) over s0: 0.3 * 0.33 + 0.7 * 0.46 = 0.421, each response read by
     // hand from the enumerated tables.
     let law = InitialStateLaw::new(

@@ -77,17 +77,17 @@ fn samples() -> Vec<GraphPosteriorSample> {
 
 #[test]
 fn compiled_structure_identification_equals_the_id_algorithm_on_each_structure() {
-    antecedent::evidence_unit!("capability", "design.structure_identification");
+    antecedent::evidence_unit!("capability", "planning.structure_identification");
     let ctx = ctx();
     let samples = samples();
     let single = compile_graph_identification(samples[1].graph.clone(), v(T), v(Y), &ctx).unwrap();
-    assert_route!(single, "StructureIdentification", "design.structure_identification");
+    assert_route!(single, "StructureIdentification", "planning.structure_identification");
     assert_eq!(single.execute(&ctx).unwrap(), identifies(&samples[1].graph, v(T), v(Y)).unwrap());
 
     let plan =
         compile_structure_identification(samples.clone(), v(T), v(Y), Some(vec![v(T)]), &ctx)
             .unwrap();
-    assert_route!(plan, "StructureIdentification", "design.structure_identification");
+    assert_route!(plan, "StructureIdentification", "planning.structure_identification");
     let compiled = plan.execute(&ctx).unwrap();
     assert_eq!(compiled.posterior, structure_posterior(&samples, v(T), v(Y)).unwrap());
     assert_eq!(
@@ -108,7 +108,7 @@ fn compiled_structure_identification_equals_the_id_algorithm_on_each_structure()
 
 #[test]
 fn compiled_design_ranking_equals_the_direct_ranker_and_scores_the_identified_mass_gain() {
-    antecedent::evidence_unit!("capability", "design.objective_ranking");
+    antecedent::evidence_unit!("capability", "planning.design_ranking");
     let ctx = ExecutionContext::for_tests(3);
     let readout = compile_structure_identification(samples(), v(T), v(Y), Some(vec![v(T)]), &ctx)
         .unwrap()
@@ -141,7 +141,7 @@ fn compiled_design_ranking_equals_the_direct_ranker_and_scores_the_identified_ma
     let objective = DesignObjective::IncreaseIdentificationProbability { query };
     let direct = ranker.rank(&objective, &candidates, &eval, &ctx).unwrap();
     let plan = compile_design_ranking(&ranker, objective, candidates, &eval, &ctx).unwrap();
-    assert_route!(plan, "DesignRanking", "design.objective_ranking");
+    assert_route!(plan, "DesignRanking", "planning.design_ranking");
     let compiled = plan.execute(&eval, &ctx).unwrap();
     assert_eq!(format!("{compiled:?}"), format!("{direct:?}"));
     // Hand derivation: half the posterior mass is identified today; the experiment on T

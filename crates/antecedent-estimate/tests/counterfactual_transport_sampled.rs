@@ -426,7 +426,7 @@ fn measure_sampled_transport_coverage(
     let n = [250_u64, 1_000, 4_000][measurement::grid_point()];
     let mut tally =
         CoverageTally::for_record(RecordKey { test, dgp, interval: "delta_method_wald" }, 0.95)
-            .measures("capability", "counterfactual.transport_sampled_interval");
+            .measures("capability", "structural.sampled_counterfactual_transport_interval");
     let construction = Construction {
         query: "CounterfactualTransport".to_owned(),
         graph_class: "Admg".to_owned(),

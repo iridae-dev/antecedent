@@ -207,7 +207,7 @@ fn whole_path_interval_slot(
     basis: &CalibrationBasis,
 ) -> antecedent_io::contract_section::CalibrationSlotWire {
     capability_interval_slot(
-        "cross_world_execution.sampled_and_interval_readings",
+        "structural.cross_world_sampled_and_interval_readings",
         &CalibrationBasisWire::from(basis),
     )
 }

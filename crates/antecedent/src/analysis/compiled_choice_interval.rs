@@ -12,7 +12,7 @@
 //! reports its interval, annotated; a stopping decision has no interval and is refused.
 //!
 //! The coverage of these intervals is measured for the route `choice_interval` (the candidate
-//! coverage records of the `choice_inference.interval_candidates` capability record);
+//! coverage records of the `design_based.choice_result_interval` capability record);
 //! [`MeasuredIntervalRun::calibration_route`] names it.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0

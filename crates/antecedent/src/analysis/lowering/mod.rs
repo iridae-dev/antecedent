@@ -65,7 +65,10 @@ pub(crate) use graphless_routes::{
 pub(crate) use registry::REGISTERED;
 pub(crate) use registry::RouteCell;
 pub use registry::{GraphPosteriorCell, PlanRoute};
-pub(crate) use registry::{capability_route_identities, capability_route_units};
+pub(crate) use registry::{
+    canonical_unit, canonical_unit_bytes, canonical_unit_len, capability_route_identities,
+    capability_route_units,
+};
 pub(crate) use static_response::{response_world, response_world_binding};
 pub(crate) use structural::theorem_mediation_target;
 pub(crate) use temporal::history_window;

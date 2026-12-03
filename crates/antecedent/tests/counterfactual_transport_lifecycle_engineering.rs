@@ -95,7 +95,7 @@ fn identified(case: &Case, target: &Target) -> PreparedCounterfactualTransport {
 
 fn live_counterfactual_supported() -> bool {
     cfg!(feature = "development")
-        || antecedent_io_core::unit_support::capability_status("counterfactual.transport_general")
+        || antecedent_io_core::unit_support::capability_status("design_based.counterfactual_transport_evaluation")
             .is_some_and(|(admitted, _)| admitted)
 }
 
@@ -221,7 +221,7 @@ fn reseal(mut wire: Wire) -> Vec<u8> {
 
 #[test]
 fn identified_oracle_cases_export_and_replay_to_the_enumerated_truth() {
-    antecedent::evidence_unit!("capability", "counterfactual.transport_general");
+    antecedent::evidence_unit!("capability", "design_based.counterfactual_transport_evaluation");
     if !live_counterfactual_supported() {
         return;
     }
@@ -902,7 +902,7 @@ fn edits_that_are_not_resealed_identity_versions_and_limits_are_refused() {
 
 #[test]
 fn a_fresh_process_consumes_only_the_bytes_and_matches_the_oracle() {
-    antecedent::evidence_unit!("capability", "counterfactual.transport_general");
+    antecedent::evidence_unit!("capability", "design_based.counterfactual_transport_evaluation");
     const PATH: &str = "ANTECEDENT_COUNTERFACTUAL_TRANSPORT_REPLAY_PATH";
     const PREMISES: &str = "ANTECEDENT_COUNTERFACTUAL_TRANSPORT_REPLAY_PREMISES";
     const DATA: &str = "ANTECEDENT_COUNTERFACTUAL_TRANSPORT_REPLAY_DATA";

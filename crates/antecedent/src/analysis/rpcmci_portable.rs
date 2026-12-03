@@ -32,7 +32,7 @@ use crate::{
 const LEGACY_MAGIC: &[u8] = b"ANTE-RPCMCI-LEARNED-1\0";
 const SCHEMA_MAGIC: &[u8] = b"ANTE-RPCMCI-LEARNED-2\0";
 const MAX_BYTES: usize = 16 * 1024 * 1024;
-const REPLAY_UNIT: UnitId = UnitId::new("discovery.learned_rpcmci_replay");
+const REPLAY_UNIT: UnitId = UnitId::new("discovery.learned_rpcmci_discovery");
 const RUN_ENTRY: &str = "antecedent.discovery.RPCMCI.run_portable";
 const CONSUME_ENTRY: &str = "antecedent.rpcmci_portable.consume_learned_rpcmci";
 

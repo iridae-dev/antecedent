@@ -95,17 +95,31 @@ fn objective(
 
 /// `g = X' (y - p)`: the negative gradient of the negative log likelihood.
 fn score(x: &[f64], n: usize, p: usize, y: &[f64], prob: &[f64], prior: &[f64]) -> Vec<f64> {
-    (0..p)
-        .map(|j| {
-            x[j * n..(j + 1) * n]
-                .iter()
-                .zip(y)
-                .zip(prob)
-                .zip(prior)
-                .map(|(((v, t), q), m)| m * v * (t - q))
-                .sum()
-        })
-        .collect()
+    let mut out = Vec::with_capacity(p);
+    score_into(x, n, p, y, prob, prior, &mut out);
+    out
+}
+
+/// [`score`] into a caller-owned vector, which is emptied first.
+fn score_into(
+    x: &[f64],
+    n: usize,
+    p: usize,
+    y: &[f64],
+    prob: &[f64],
+    prior: &[f64],
+    out: &mut Vec<f64>,
+) {
+    out.clear();
+    out.extend((0..p).map(|j| {
+        x[j * n..(j + 1) * n]
+            .iter()
+            .zip(y)
+            .zip(prob)
+            .zip(prior)
+            .map(|(((v, t), q), m)| m * v * (t - q))
+            .sum::<f64>()
+    }));
 }
 
 /// Largest violation of the exact objective's optimality conditions.
@@ -144,17 +158,38 @@ struct DescentProblem<'a> {
     pen_start: usize,
 }
 
+/// Exact one-coordinate minimizer of the quadratic subproblem: the step `updated - beta_j -
+/// delta_j` coordinate `j` would take from the current `delta` and residual `resid`.
+fn coordinate_target(problem: &DescentProblem<'_>, resid: &[f64], delta: &[f64], j: usize) -> f64 {
+    let DescentProblem { x, n, weights, curvature, beta, lambda, pen_start, .. } = *problem;
+    let a = curvature[j];
+    let col = &x[j * n..(j + 1) * n];
+    let mut u = a * delta[j];
+    for i in 0..n {
+        u += weights[i] * col[i] * resid[i];
+    }
+    let target = a * beta[j] + u;
+    let updated = if j >= pen_start { soft_threshold(target, lambda) / a } else { target / a };
+    updated - beta[j]
+}
+
 /// Minimize `0.5 sum w_i (r_i - x_i . delta)^2 + lambda sum |beta_j + delta_j|` over `delta`
 /// by cyclic coordinate descent from `delta = 0`; `resid` is scratch that holds the running
 /// residual `r - X delta`, recomputed exactly every [`RESIDUAL_REFRESH_SWEEPS`] sweeps and
 /// before a sweep is allowed to declare convergence.
+///
+/// Sweeps run over the active set (unpenalized coordinates and coordinates whose coefficient is
+/// nonzero), so a sweep reads `k` columns. Once the active sweeps settle, one full sweep reads
+/// the cold columns: a cold coordinate whose step moves joins the active set, and the descent
+/// stops only when a full sweep and the exact-residual confirmation both find every step within
+/// tolerance. The fixed point is the full cyclic descent's; the iterate path is not.
 fn coordinate_descent(
     problem: &DescentProblem<'_>,
     resid: &mut [f64],
     delta: &mut [f64],
     sweep_tolerance: f64,
 ) {
-    let DescentProblem { x, n, response, weights, curvature, beta, lambda, pen_start } = *problem;
+    let DescentProblem { x, n, response, curvature, beta, pen_start, .. } = *problem;
     delta.fill(0.0);
     resid.copy_from_slice(response);
     let refresh = |resid: &mut [f64], delta: &[f64]| {
@@ -167,51 +202,63 @@ fn coordinate_descent(
             }
         }
     };
-    for sweep in 1..=MAX_SWEEPS {
+    let step = |resid: &mut [f64], delta: &mut [f64], j: usize| -> f64 {
+        let a = curvature[j];
+        let new_delta = coordinate_target(problem, resid, delta, j);
+        let diff = new_delta - delta[j];
+        let col = &x[j * n..(j + 1) * n];
+        for i in 0..n {
+            resid[i] -= col[i] * diff;
+        }
+        delta[j] = new_delta;
+        a * diff.abs()
+    };
+    let mut active: Vec<usize> = Vec::with_capacity(beta.len());
+    let mut sweeps = 0usize;
+    while sweeps < MAX_SWEEPS {
+        active.clear();
+        active
+            .extend((0..beta.len()).filter(|&j| {
+                curvature[j] > 1e-300 && (j < pen_start || beta[j] + delta[j] != 0.0)
+            }));
+        while sweeps < MAX_SWEEPS {
+            sweeps += 1;
+            let mut largest = 0.0_f64;
+            for &j in &active {
+                largest = largest.max(step(resid, delta, j));
+            }
+            if largest <= sweep_tolerance {
+                break;
+            }
+            if sweeps % RESIDUAL_REFRESH_SWEEPS == 0 {
+                refresh(resid, delta);
+            }
+        }
+        if sweeps >= MAX_SWEEPS {
+            break;
+        }
+        // The full sweep over every coordinate: the periodic optimality pass over the cold
+        // columns.
+        sweeps += 1;
         let mut largest = 0.0_f64;
         for j in 0..beta.len() {
-            let a = curvature[j];
-            if a <= 1e-300 {
-                continue;
+            if curvature[j] > 1e-300 {
+                largest = largest.max(step(resid, delta, j));
             }
-            let col = &x[j * n..(j + 1) * n];
-            let mut u = a * delta[j];
-            for i in 0..n {
-                u += weights[i] * col[i] * resid[i];
-            }
-            let target = a * beta[j] + u;
-            let updated =
-                if j >= pen_start { soft_threshold(target, lambda) / a } else { target / a };
-            let new_delta = updated - beta[j];
-            let diff = new_delta - delta[j];
-            for i in 0..n {
-                resid[i] -= col[i] * diff;
-            }
-            delta[j] = new_delta;
-            largest = largest.max(a * diff.abs());
         }
         if largest <= sweep_tolerance {
             // Confirm against an exactly recomputed residual before stopping.
             refresh(resid, delta);
             let confirmed = (0..beta.len()).all(|j| {
                 let a = curvature[j];
-                if a <= 1e-300 {
-                    return true;
-                }
-                let col = &x[j * n..(j + 1) * n];
-                let mut u = a * delta[j];
-                for i in 0..n {
-                    u += weights[i] * col[i] * resid[i];
-                }
-                let target = a * beta[j] + u;
-                let updated =
-                    if j >= pen_start { soft_threshold(target, lambda) / a } else { target / a };
-                a * (updated - beta[j] - delta[j]).abs() <= sweep_tolerance
+                a <= 1e-300
+                    || a * (coordinate_target(problem, resid, delta, j) - delta[j]).abs()
+                        <= sweep_tolerance
             });
             if confirmed {
                 break;
             }
-        } else if sweep % RESIDUAL_REFRESH_SWEEPS == 0 {
+        } else if sweeps % RESIDUAL_REFRESH_SWEEPS == 0 {
             refresh(resid, delta);
         }
     }
@@ -253,10 +300,16 @@ fn solve(
     let mut curvature = vec![0.0; p];
     let mut delta = vec![0.0; p];
     let mut x_delta = vec![0.0; n];
+    // Per-iteration vectors, refilled in full each Newton step and each line-search trial.
+    let mut prob: Vec<f64> = Vec::with_capacity(n);
+    let mut gradient_score: Vec<f64> = Vec::with_capacity(p);
+    let mut candidate_beta = vec![0.0; p];
+    let mut candidate_eta = vec![0.0; n];
     let mut converged = false;
     for _ in 0..MAX_NEWTON {
-        let prob: Vec<f64> = eta.iter().map(|&e| sigmoid(e)).collect();
-        let gradient_score = score(x, n, p, y, &prob, prior);
+        prob.clear();
+        prob.extend(eta.iter().map(|&e| sigmoid(e)));
+        score_into(x, n, p, y, &prob, prior, &mut gradient_score);
         if gradient_score.iter().any(|g| !g.is_finite()) {
             return Err(LearnError::Backend("logistic lasso score is non-finite".into()));
         }
@@ -306,16 +359,18 @@ fn solve(
         let mut step = 1.0_f64;
         let mut accepted = false;
         for _ in 0..MAX_HALVINGS {
-            let candidate_beta: Vec<f64> =
-                beta.iter().zip(&delta).map(|(b, d)| b + step * d).collect();
-            let candidate_eta: Vec<f64> =
-                eta.iter().zip(&x_delta).map(|(e, d)| e + step * d).collect();
+            for ((slot, b), d) in candidate_beta.iter_mut().zip(&beta).zip(&delta) {
+                *slot = b + step * d;
+            }
+            for ((slot, e), d) in candidate_eta.iter_mut().zip(&eta).zip(&x_delta) {
+                *slot = e + step * d;
+            }
             let value = objective(&candidate_eta, y, prior, &candidate_beta, lambda, pen_start);
             let sufficient = value <= current + SUFFICIENT_DECREASE * step * predicted.min(0.0);
             let unresolvable = -predicted <= resolution && value <= current + resolution;
             if (sufficient && value.is_finite()) || unresolvable {
-                beta = candidate_beta;
-                eta = candidate_eta;
+                std::mem::swap(&mut beta, &mut candidate_beta);
+                std::mem::swap(&mut eta, &mut candidate_eta);
                 accepted = true;
                 break;
             }
@@ -610,6 +665,69 @@ mod tests {
         let learner = LassoLogisticLearner::new(1.0).unwrap();
         assert_eq!(learner.task(), PredictionTask::BinaryProbability);
         assert!(learner.capabilities().binary_probability);
+    }
+
+    /// The full cyclic descent the active-set descent replaces, kept as the oracle.
+    fn cyclic_descent(
+        problem: &DescentProblem<'_>,
+        resid: &mut [f64],
+        delta: &mut [f64],
+        tol: f64,
+    ) {
+        delta.fill(0.0);
+        resid.copy_from_slice(problem.response);
+        for _ in 0..MAX_SWEEPS {
+            let mut largest = 0.0_f64;
+            for j in 0..problem.beta.len() {
+                let a = problem.curvature[j];
+                if a <= 1e-300 {
+                    continue;
+                }
+                let new_delta = coordinate_target(problem, resid, delta, j);
+                let diff = new_delta - delta[j];
+                for i in 0..problem.n {
+                    resid[i] -= problem.x[j * problem.n + i] * diff;
+                }
+                delta[j] = new_delta;
+                largest = largest.max(a * diff.abs());
+            }
+            if largest <= tol {
+                break;
+            }
+        }
+    }
+
+    #[test]
+    fn the_active_set_descent_reaches_the_cyclic_descents_fixed_point() {
+        let (n, q) = (300usize, 120usize);
+        let (x, y) = design(n, q, &[1.5, -1.2, 0.8], 9);
+        let p = q + 1;
+        let weights: Vec<f64> = (0..n).map(|i| 0.15 + 0.1 * ((i % 5) as f64) / 5.0).collect();
+        let response: Vec<f64> = y.iter().zip(&weights).map(|(t, w)| (t - 0.5) / w).collect();
+        let curvature: Vec<f64> = (0..p)
+            .map(|j| x[j * n..(j + 1) * n].iter().zip(&weights).map(|(v, w)| w * v * v).sum())
+            .collect();
+        let beta = vec![0.0; p];
+        for lambda in [0.5, 2.0, 6.0] {
+            let problem = DescentProblem {
+                x: &x,
+                n,
+                response: &response,
+                weights: &weights,
+                curvature: &curvature,
+                beta: &beta,
+                lambda,
+                pen_start: 1,
+            };
+            let (mut r1, mut d1) = (vec![0.0; n], vec![0.0; p]);
+            let (mut r2, mut d2) = (vec![0.0; n], vec![0.0; p]);
+            coordinate_descent(&problem, &mut r1, &mut d1, 1e-11);
+            cyclic_descent(&problem, &mut r2, &mut d2, 1e-11);
+            for j in 0..p {
+                assert!((d1[j] - d2[j]).abs() < 1e-7, "lambda {lambda} coordinate {j}");
+                assert_eq!(d1[j] == 0.0, d2[j] == 0.0, "support differs at {j}");
+            }
+        }
     }
 
     #[test]

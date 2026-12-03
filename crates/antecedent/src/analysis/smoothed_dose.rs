@@ -29,7 +29,7 @@ use antecedent_io::smoothed_dose_artifact::{
     SmoothedDoseArtifactInput, SmoothedDoseArtifactWire, SmoothedDoseConsumeLimits,
 };
 
-const DOSE_RESPONSE_UNIT: UnitId = UnitId::new("transport.smoothed_dose_response");
+const DOSE_RESPONSE_UNIT: UnitId = UnitId::new("design_based.smoothed_dose_response");
 
 /// A prepared smoothed dose transport: frozen certificate, query, rows, options and seed.
 #[derive(Clone, Debug)]
@@ -670,7 +670,7 @@ mod standing_tests {
             assert_eq!(none.status, CalibrationStatus::NotMeasured);
             assert_eq!(none.reason.as_deref(), Some(NO_INTERVAL_REPORTED));
         }
-        let clustered = UnitId::new("transport.smoothed_dose_response.clustered");
+        let clustered = UnitId::new("design_based.smoothed_dose_clustered");
         let declared = smoothed_dose_interval_slot(clustered, &[Some(())], 0.95, 1200, 499);
         assert_eq!(declared.status, CalibrationStatus::NotMeasured);
         assert!(declared.basis.is_none());

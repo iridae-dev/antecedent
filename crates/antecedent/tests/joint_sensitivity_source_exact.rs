@@ -243,7 +243,7 @@ fn near(a: f64, b: f64) -> bool {
 /// [.0792,.5272]; shifted law `.435,[.1396,.5636]`) after artifact replay
 #[test]
 fn the_replayed_surface_is_the_hand_derived_range_and_moves_with_the_law() {
-    antecedent::evidence_unit!("capability", "sensitivity.joint_mechanism");
+    antecedent::evidence_unit!("capability", "structural.joint_z_transport_mechanism_sensitivity");
     use antecedent::analysis::sensitivity_source::SourceBackedSensitivity;
     let context = ExecutionContext::for_tests(91);
     for (shift, psi, lower, upper) in [(0.0, 0.37, 0.0792, 0.5272), (0.1, 0.435, 0.1396, 0.5636)] {

@@ -2,7 +2,7 @@
 //!
 //! `transport_linear_gaussian` takes no execution context. Compiling binds the request and uses
 //! the context only for the support gate's program and for cancellation. Executing passes the
-//! `transport.fitted_linear_gaussian_mechanism` gate and calls `transport_linear_gaussian` with
+//! `structural.fitted_mechanism_transport` gate and calls `transport_linear_gaussian` with
 //! the same request.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0

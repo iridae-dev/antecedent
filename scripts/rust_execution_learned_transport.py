@@ -10,17 +10,17 @@ _CONTINUOUS = "crates/antecedent/src/analysis/learned_continuous.rs"
 
 _TRIAL_UNITS = {}
 _TRIAL_EVALUATORS = (
-    '"transport.learned_trial_aipw.point"',
-    '"transport.learned_trial_aipw.bootstrap"',
+    '"design_based.learned_trial_aipw_point"',
+    '"design_based.learned_trial_aipw_bootstrap"',
 )
 _FAMILY_BINDINGS = (
     "usecrate::analysis::supplied_terminal::{enter_family,rendered_question};",
     "usecrate::planner::lowered::ProgramCell;",
 )
 _CONTINUOUS_UNITS = {
-    "CONTINUOUS_POINT": "transport.learned_continuous_trial",
-    "CONTINUOUS_ANALYTIC": "transport.learned_continuous_trial.analytic_interval",
-    "CONTINUOUS_BOOTSTRAP": "transport.learned_continuous_trial.bootstrap_interval",
+    "CONTINUOUS_POINT": "design_based.learned_continuous_trial_point",
+    "CONTINUOUS_ANALYTIC": "design_based.learned_continuous_trial_analytic",
+    "CONTINUOUS_BOOTSTRAP": "design_based.learned_continuous_trial_bootstrap",
 }
 _TRIAL_ENTRIES = {
     "estimate": "fit_with_publication(ctx,self.state.options.bootstrap!=0,fit_question(&self.state),"

@@ -117,7 +117,7 @@ fn posterior() -> WeightedGraphSamples {
 
 #[test]
 fn only_the_study_the_repair_search_verified_is_ranked_and_its_unlocks_are_derived() {
-    antecedent::evidence_unit!("capability", "design.repair_bound_ranking");
+    antecedent::evidence_unit!("capability", "planning.repair_bound_design_ranking");
     let ctx = ExecutionContext::for_tests(3);
     let contract = prepared_contract(&ctx);
     let family = family();

@@ -332,7 +332,7 @@ fn cpdag_of(report: ScenarioSetReport, not_enumerated: usize) -> CpdagScenarioRe
 /// and weighted values 0.138, 0.119
 #[test]
 fn b_claims_scenario_atoms_keep_status_weight_support_and_unrenormalized_mass() {
-    antecedent::evidence_unit!("capability", "decision.scenario_claims");
+    antecedent::evidence_unit!("capability", "propagation_chain.decision_scenario_claims");
     let weights = [0.3, 0.2, 0.25, 0.15];
     let report = mixed_report(Some(weights));
     let bound = bound(0.2, StructuralPolicy::ReportOnly);

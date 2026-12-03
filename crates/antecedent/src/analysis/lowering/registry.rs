@@ -113,8 +113,8 @@ impl GraphPosteriorCell {
 /// brackets followed by the program-family rows.
 macro_rules! route_table {
     (
-        [$($cell:ident => $family:ident as $kind:ident $(in $cell_unit:literal)?),+ $(,)?]
-        $($(#[$program_doc:meta])* $program:ident => $program_kind:ident, unit $unit:literal;)+
+        [$($cell:ident => $family:ident as $kind:ident $(in $cell_unit:ident)?),+ $(,)?]
+        $($(#[$program_doc:meta])* $program:ident => $program_kind:ident;)+
     ) => {
         /// One compiled route cell: a `RouteInput` variant, or a graph-posterior cell.
         #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
@@ -218,18 +218,18 @@ macro_rules! route_table {
                 }
             }
 
-            /// The capability unit the route runs under: the unit its lowering-registry row
-            /// names. `None` for a support-matrix cell and a graph-posterior cell, whose unit is
-            /// their support cell.
+            /// The capability unit the route runs under, derived from the route and its family
+            /// ([`canonical_unit!`]). `None` for a support-matrix cell and a graph-posterior cell,
+            /// whose unit is their support cell.
             #[must_use]
             pub(crate) const fn unit(self) -> Option<&'static str> {
                 match self {
-                    $(Self::$cell => cell_unit!($($cell_unit)?),)+
+                    $(Self::$cell => cell_unit!($kind, $cell $(, $cell_unit)?),)+
                     Self::GraphPosterior(_) => None,
                     Self::CyclicFamily(_) => Some(CYCLIC_FAMILY_UNIT),
                     Self::Planning(_) => Some(PLANNING_UNIT),
                     Self::PropagationChain(_) => Some(PROPAGATION_CHAIN_UNIT),
-                    $(Self::$program => Some($unit),)+
+                    $(Self::$program => Some(canonical_unit!(RouteFamily::$program_kind, stringify!($program))),)+
                 }
             }
         }
@@ -252,13 +252,19 @@ macro_rules! route_table {
             &[$((RouteCell::$cell, stringify!($family)),)+];
 
         /// Every program family's route name with the capability unit it runs under.
-        pub(crate) const PROGRAM_UNITS: &[(&str, &str)] = &[$((stringify!($program), $unit),)+];
+        pub(crate) const PROGRAM_UNITS: &[(&str, &str)] = &[$((
+            stringify!($program),
+            canonical_unit!(RouteFamily::$program_kind, stringify!($program)),
+        ),)+];
 
         /// Every route outside the support matrix that is not a program family, by its
         /// `PlanRoute::as_str` name, with the capability unit [`PlanRoute::unit`] names: the
         /// route cells whose row names a unit and the string-carrying routes.
         pub(crate) const ROUTE_CELL_UNITS: &[(&str, &str)] = &[
-            $($((stringify!($cell), $cell_unit),)?)+
+            $($(unit_row!($cell_unit, (
+                stringify!($cell),
+                canonical_unit!(RouteFamily::$kind, stringify!($cell)),
+            )),)?)+
             ("CyclicFamily", CYCLIC_FAMILY_UNIT),
             ("ExperimentPlanning", PLANNING_UNIT),
             ("PropagationChain", PROPAGATION_CHAIN_UNIT),
@@ -277,35 +283,103 @@ macro_rules! route_table {
     };
 }
 
-/// The unit of a route-cell row: the literal its row names, or `None` for a support-matrix cell.
+/// The unit of a route-cell row: its canonical unit when the row is marked `in capability`, or
+/// `None` for a support-matrix cell.
 macro_rules! cell_unit {
-    () => {
+    ($kind:ident, $cell:ident) => {
         None
     };
-    ($unit:literal) => {
-        Some($unit)
+    ($kind:ident, $cell:ident, capability) => {
+        Some(canonical_unit!(RouteFamily::$kind, stringify!($cell)))
     };
 }
 
-/// A row of a table over the route cells that name a unit; the unit literal only selects them.
+/// A row of a table over the route cells marked `in capability`; the marker only selects them.
 macro_rules! unit_row {
-    ($unit:literal, $row:expr) => {
+    (capability, $row:expr) => {
         $row
     };
 }
 
+/// The canonical unit id of a capability route as a `&'static str`, computed at compile time:
+/// [`canonical_capability_unit`] of the route name and its [`RouteFamily`]. No row writes a unit.
+macro_rules! canonical_unit {
+    ($family:expr, $route:expr) => {{
+        const BYTES: [u8; $crate::analysis::lowering::canonical_unit_len(
+            $family.as_str(),
+            $route,
+        )] = $crate::analysis::lowering::canonical_unit_bytes($family.as_str(), $route);
+        const UNIT: &str = match ::core::str::from_utf8(&BYTES) {
+            Ok(unit) => unit,
+            Err(_) => panic!("a route name and a family name are ASCII"),
+        };
+        UNIT
+    }};
+}
+pub(crate) use canonical_unit;
+
+/// The byte length of [`canonical_capability_unit`]`(route, family)` for `family.as_str()`.
+#[must_use]
+pub(crate) const fn canonical_unit_len(family: &str, route: &str) -> usize {
+    let route = route.as_bytes();
+    let mut len = family.len() + 1 + route.len();
+    let mut index = 1;
+    while index < route.len() {
+        if route[index].is_ascii_uppercase() {
+            len += 1;
+        }
+        index += 1;
+    }
+    len
+}
+
+/// The bytes of [`canonical_capability_unit`]`(route, family)` for `family.as_str()`; `N` is
+/// [`canonical_unit_len`].
+#[must_use]
+pub(crate) const fn canonical_unit_bytes<const N: usize>(family: &str, route: &str) -> [u8; N] {
+    let mut out = [0_u8; N];
+    let family = family.as_bytes();
+    let route = route.as_bytes();
+    let mut at = 0;
+    let mut index = 0;
+    while index < family.len() {
+        out[at] = family[index];
+        at += 1;
+        index += 1;
+    }
+    out[at] = b'.';
+    at += 1;
+    index = 0;
+    while index < route.len() {
+        let byte = route[index];
+        if byte.is_ascii_uppercase() {
+            if index > 0 {
+                out[at] = b'_';
+                at += 1;
+            }
+            out[at] = byte.to_ascii_lowercase();
+        } else {
+            out[at] = byte;
+        }
+        at += 1;
+        index += 1;
+    }
+    out
+}
+
 /// The unit a cyclic family runs under.
-const CYCLIC_FAMILY_UNIT: &str = "cyclic.general_systems";
+const CYCLIC_FAMILY_UNIT: &str = canonical_unit!(RouteFamily::Cyclic, "CyclicFamily");
 /// The unit a standalone experiment plan runs under.
-const PLANNING_UNIT: &str = "design.experiment_planning";
+const PLANNING_UNIT: &str = canonical_unit!(RouteFamily::Planning, "ExperimentPlanning");
 /// The unit a propagation chain runs under.
-const PROPAGATION_CHAIN_UNIT: &str = "composition.propagation_chain";
+const PROPAGATION_CHAIN_UNIT: &str =
+    canonical_unit!(RouteFamily::PropagationChain, "PropagationChain");
 
 /// Join the route-cell rows to the program-family table and generate both. A row is
-/// `Cell => lowering as RouteFamily`, followed by `in "unit"` when the cell runs under a
-/// capability unit rather than a support-matrix cell.
+/// `Cell => lowering as RouteFamily`, followed by `in capability` when the cell runs under its
+/// own capability unit rather than a support-matrix cell.
 macro_rules! route_lowerings {
-    ($($cell:ident => $family:ident as $kind:ident $(in $cell_unit:literal)?),+ $(,)?) => {
+    ($($cell:ident => $family:ident as $kind:ident $(in $cell_unit:ident)?),+ $(,)?) => {
         program_families! { route_table [$($cell => $family as $kind $(in $cell_unit)?),+] }
     };
 }
@@ -367,10 +441,10 @@ route_lowerings! {
     HistoryMatch => design_based as DesignBased,
     TemporalDesign => design_based as DesignBased,
     IvBounds => design_based as DesignBased,
-    DiscoverStatic => discovery as Discovery in "discovery.structure_posterior",
-    DiscoverTemporal => discovery as Discovery in "discovery.structure_posterior",
-    GcmAttributeDag => structural as Structural in "gcm.attribute.mechanism_refit",
-    GcmSimulateDag => structural as Structural in "gcm.simulate.mechanism_refit",
+    DiscoverStatic => discovery as Discovery in capability,
+    DiscoverTemporal => discovery as Discovery in capability,
+    GcmAttributeDag => structural as Structural in capability,
+    GcmSimulateDag => structural as Structural in capability,
     AssociationStatic => associational as Associational,
     AssociationTemporal => associational as Associational,
 }

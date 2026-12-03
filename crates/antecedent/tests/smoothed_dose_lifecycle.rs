@@ -123,7 +123,7 @@ fn exact_plug_in(
 
 #[test]
 fn quadrature_matches_exact_integration_and_the_oracle_score_is_centred() {
-    antecedent::evidence_unit!("capability", "transport.smoothed_dose_response");
+    antecedent::evidence_unit!("capability", "design_based.smoothed_dose_response");
     // (a) The closed form psi_h agrees with independent numerical integration of the SCM:
     // a midpoint rule in the dose and Gauss-Hermite in the target covariate.
     let (nodes, weights) = antecedent_stats::special::gauss_hermite_standard_normal(20);
@@ -217,14 +217,14 @@ fn quadrature_matches_exact_integration_and_the_oracle_score_is_centred() {
 /// published fit.
 #[test]
 fn bootstrap_endpoints_equal_the_percentiles_of_the_facade_replicates() {
-    antecedent::evidence_unit!("capability", "transport.smoothed_dose_response");
+    antecedent::evidence_unit!("capability", "design_based.smoothed_dose_response");
     let ctx = ExecutionContext::for_tests(9);
     let grid = [1.5, 2.5];
     let input = draw(Design::IndependentSamples, Scenario::Good, 500, 350, 21);
     let opts = SmoothedDoseOptions { bootstrap: 199, coverage_level: 0.95, ..options() };
     let prepared = prepare(query(&grid, H), input, opts, 9).unwrap();
     let interval = prepared.interval(&ctx).unwrap();
-    assert_eq!(interval.unit().as_str(), "transport.smoothed_dose_response");
+    assert_eq!(interval.unit().as_str(), "design_based.smoothed_dose_response");
     let point = prepared.estimate(&ctx).unwrap();
     assert_eq!(interval.point(), point.estimate());
     assert_eq!(interval.uncertainty_reason(), None);
@@ -436,7 +436,7 @@ fn mutant_estimates(
 #[test]
 #[allow(clippy::too_many_lines, reason = "two robustness cases under two designs")]
 fn misspecified_nuisance_cases_match_only_the_claimed_robustness() {
-    const UNIT: &str = "transport.smoothed_dose_response";
+    const UNIT: &str = "design_based.smoothed_dose_response";
     antecedent::evidence_unit!("capability", UNIT);
     let grid = [0.75, 1.5, 2.5, 3.25];
     let q = query(&grid, H);
@@ -2124,7 +2124,7 @@ fn the_free_dose_menu_follows_its_options_without_the_builder() {
 #[test]
 fn smoothed_dose_posterior_mean_stays_at_the_known_truth() {
     use antecedent_estimate::posterior_mean::PosteriorRequest;
-    antecedent::evidence_unit!("capability", "transport.smoothed_dose_response.bayesian");
+    antecedent::evidence_unit!("capability", "structural.smoothed_dose_response_bayesian");
     let estimate =
         estimate(Design::NestedCohort, Scenario::Good, &GRID, H, (4000, 3000), &options(), 11)
             .unwrap();

@@ -1,0 +1,10 @@
+feature_id = "static_effect.finite_discrete_contrast_estimate"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = ["Empirical plug-in and posterior contrast over the checked binary table and supplied joint draws. Live publication is admitted for the exact Rust result.", "crates/antecedent/src/analysis/finite_discrete.rs"]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/src/analysis/finite_discrete.rs"]

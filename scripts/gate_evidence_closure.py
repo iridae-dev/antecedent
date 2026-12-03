@@ -308,8 +308,7 @@ def route_problems(links: dict, routes: tuple[set[str], dict[str, str]] | None =
 # ---------------------------------------------------------------- publisher claims
 # A structural envelope or an assumption range is deterministic; it has no coverage.
 INTERVAL_ROUTES = {"interval"}
-FAMILY_ROW = re.compile(r'^\s+([A-Z][A-Za-z0-9]*) => \w+, unit "([^"]*)";', re.M)
-LOWERING_ROW = re.compile(r"^\s+([A-Z][A-Za-z0-9]*) => (\w+) as \w+(?:\s+in\s+\"[^\"]+\")?,", re.M)
+LOWERING_ROW = re.compile(r"^\s+([A-Z][A-Za-z0-9]*) => (\w+) as \w+(?:\s+in\s+capability)?,", re.M)
 OWED = "claim is owed"
 INTERVAL_WORD = re.compile(
     r"(?<![a-z])(intervals?|bands?|quantiles?|(confidence|credible)[ _](sets?|regions?))(?![a-z])"
@@ -353,6 +352,7 @@ def unit_claim_problems(root: Path = ROOT) -> list[str]:
     declaration. A name with neither is a missing publisher. A flagged pass is a different
     failure and is not decided here."""
     import gate_support
+    import generate_compiled_units
     import unit_index
     import unit_sources
     from measurement_source_groups import source_groups
@@ -404,9 +404,10 @@ def unit_claim_problems(root: Path = ROOT) -> list[str]:
         if wire not in named:
             problems.append(f"estimator {wire}: {OWED}")
     families = (root / gate_support.PROGRAM_FAMILIES_SOURCE).read_text(encoding="utf-8")
-    family_names = {name for name, _unit in FAMILY_ROW.findall(families)}
-    for name, unit in FAMILY_ROW.findall(families):
-        if not publisher(unit):
+    family_names = set(gate_support.program_family_rows(families))
+    derived = generate_compiled_units.route_units(root)
+    for name in sorted(family_names):
+        if not publisher(derived[name]):
             problems.append(f"route {name}: {OWED}")
     lowering = (root / gate_support.PLAN_ROUTE_SOURCE).read_text(encoding="utf-8")
     bound = {

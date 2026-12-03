@@ -12,7 +12,7 @@
 //! construction. Calibration annotates the interval and never withholds it.
 //!
 //! The coverage of this interval is measured for the route `count_fitted_interval` (the
-//! coverage records cited by the `observation_query.calibrated_probability` capability record);
+//! coverage records cited by the `structural.count_fitted_interval` capability record);
 //! [`MeasuredIntervalRun::calibration_route`] names it.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0

@@ -45,7 +45,7 @@ fn hand_median() -> Vec<f64> {
 }
 
 #[doc = "antecedent-measurement-group 2156 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.randomized_quantile randomized_quantile.median_effect cov.randomized_quantile_median.not_applicable.frequentist.none.l95.declared_grid_matches_the_hand_median_interval.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.randomized_quantile_grid randomized_quantile.median_effect cov.randomized_quantile_median.not_applicable.frequentist.none.l95.declared_grid_matches_the_hand_median_interval.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn declared_grid_matches_the_hand_median_interval() {
@@ -59,7 +59,7 @@ fn declared_grid_matches_the_hand_median_interval() {
         LEVEL,
     )
     .labelled("hand_value")
-    .measures("capability", "estimate.randomized_quantile")
+    .measures("capability", "design_based.randomized_quantile_grid")
     .for_product("randomized_quantile.median_effect");
     tally.bind_validation(
         &Construction {
@@ -76,7 +76,7 @@ fn declared_grid_matches_the_hand_median_interval() {
             functional: String::new(),
             identification: "point".into(),
             reported_level: LEVEL,
-            unit: Some("capability\testimate.randomized_quantile".into()),
+            unit: Some("capability\tdesign_based.randomized_quantile_grid".into()),
         },
         ScopeFacts {
             row_count: got.len() as u64,

@@ -81,7 +81,7 @@ pub fn msm_ate_bounds_at(
     antecedent_io::msm_sensitivity_adapter::msm_ate_bounds_at(strata, lambda)
 }
 
-/// The same sharp bounds, published as `sensitivity.marginal_structural_model`.
+/// The same sharp bounds, published as `design_based.msm_bounds_estimate`.
 ///
 /// # Errors
 ///

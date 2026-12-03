@@ -18,7 +18,6 @@ _BINDINGS = {
     _RECOVERY: "76bdba8aae4e4d5ec65dd4bbf6eeaa7d8c130de4528f406fb8bb2d0d3b94421f",
     _ARRIVAL: "9f69fb1b20c554291825a14f7c94dd06cbdc195fff6c68d4ed9f36528537fc3b",
 }
-_RECOVERY_ROUTE = "unit \"recovery.chain_observation\";"
 _ARRIVAL_GATE = (
     _FAMILY_ENTER,
     _FAMILY_FINISH,
@@ -47,7 +46,7 @@ _ENTRIES = {
             (_TRACE, "DeferredPublications", "capture",
              "eb50c7f120ef1c968b374724d1ddd2802e3624ecf5366d5c0d265cb86933a951"),
         ),
-        ((_FAMILIES, "ChainRecoveryIdentification => DesignBased, " + _RECOVERY_ROUTE),),
+        ((_FAMILIES, "ChainRecoveryIdentification => DesignBased;"),),
         "forwarded",
         "Forwards compiled chain identification and releases its publication after witness verification",
     ),
@@ -60,7 +59,7 @@ _ENTRIES = {
             (_KERNEL, "CompiledChainObservationRecovery", "evaluate",
              "cb1d6f8829f3d6bd09935bdd637cbc8e7dc59479853008347b710690616d17d7"),
         ),
-        ((_FAMILIES, "ChainObservationRecovery => Structural, " + _RECOVERY_ROUTE),),
+        ((_FAMILIES, "ChainObservationRecovery => Structural;"),),
         "forwarded",
         "Returns the complete compiled recovery law alongside its bound observed law",
     ),

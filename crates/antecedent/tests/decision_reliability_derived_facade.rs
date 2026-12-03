@@ -70,7 +70,7 @@ fn request() -> ReliabilityRequest {
 
 #[test]
 fn simultaneous_multiplicity_widens_every_numerical_interval() {
-    antecedent::evidence_unit!("capability", "decision_reliability.derived_numerical_interval");
+    antecedent::evidence_unit!("capability", "propagation_chain.decision_reliability_derivation");
     let marginal = derive_decision_uncertainty(
         &law(10),
         None,

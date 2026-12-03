@@ -60,7 +60,7 @@ pub const PREDICTIVE_ASSESSMENT_ARTIFACT_FEATURE: &str = "predictive_assessment_
 /// The calibration state of the predictive-assessment unit the artifact's routes belong to.
 #[must_use]
 pub fn predictive_assessment_calibration() -> &'static str {
-    antecedent_io_core::unit_calibration::capability("predictive_assessment.proper_scores")
+    antecedent_io_core::unit_calibration::capability("design_based.predictive_proper_scores")
 }
 /// Interval status: a score or score-difference interval is not supported.
 pub const PREDICTIVE_ASSESSMENT_INTERVAL: &str = "not_reported";

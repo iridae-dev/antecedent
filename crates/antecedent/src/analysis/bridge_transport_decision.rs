@@ -2242,7 +2242,7 @@ mod reference_tests {
     #[test]
     #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
     fn the_robust_bounds_shift_the_fitted_line_mean_by_the_hand_written_bands() {
-        crate::evidence_unit!("capability", "transport.bridge_decision.robust");
+        crate::evidence_unit!("capability", "structural.assessed_bridge_robust_decision");
         let independent = SourceMappingDependence::Independent {
             evidence: "study-1 is not among the source validation trials".into(),
         };
@@ -2270,7 +2270,7 @@ mod reference_tests {
         let ctx = ExecutionContext::for_tests(43);
         assert_eq!(
             robust.plan_view().unit_support().unwrap().unit(),
-            "transport.bridge_decision.robust",
+            "structural.assessed_bridge_robust_decision",
         );
         #[cfg(feature = "evidence-trace")]
         let before = successful_publications();
@@ -2321,15 +2321,19 @@ mod reference_tests {
         let ctx = ExecutionContext::for_tests(31);
         plan.execute(&ctx).unwrap();
         let view = plan.plan_view().unit_support().expect("bound to its capability record");
-        assert_eq!(view.unit(), "transport.bridge_decision");
+        assert_eq!(view.unit(), "structural.bridge_transport_decision");
         assert_eq!(view.supported(), view.missing_evidence().is_empty());
         let refused = ctx.would_refuse();
         assert!(refused.iter().all(|entry| entry.code == "not_supported"));
         assert!(
-            !view.supported() || !release_lacks("transport.bridge_decision") || !refused.is_empty()
+            !view.supported()
+                || !release_lacks("structural.bridge_transport_decision")
+                || !refused.is_empty()
         );
         assert!(
-            !view.supported() || release_lacks("transport.bridge_decision") || refused.is_empty()
+            !view.supported()
+                || release_lacks("structural.bridge_transport_decision")
+                || refused.is_empty()
         );
 
         let assessment =
@@ -2337,11 +2341,11 @@ mod reference_tests {
         let ctx = ExecutionContext::for_tests(73);
         assessment.execute(&ctx).unwrap();
         let view = assessment.plan_view().unit_support().expect("bound to its capability record");
-        assert_eq!(view.unit(), "transport.bridge_premise_assessment");
+        assert_eq!(view.unit(), "structural.bridge_transport_premise_assessment");
         assert_eq!(view.supported(), view.missing_evidence().is_empty());
         assert!(
             !view.supported()
-                || release_lacks("transport.bridge_premise_assessment")
+                || release_lacks("structural.bridge_transport_premise_assessment")
                 || ctx.would_refuse().is_empty()
         );
     }

@@ -189,7 +189,7 @@ fn mean_at_least(target: f64) -> Vec<InverseConstraint> {
 /// noiseless cohort contrast tau(z)=effect+0.5z; weighted mean 2.225 and utilities 3.45, 7.4
 #[test]
 fn a_native_cohort_contrast_is_a_point_source_matching_the_hand_calculation() {
-    antecedent::evidence_unit!("capability", "inverse.cohort_forward_source");
+    antecedent::evidence_unit!("capability", "propagation_chain.cohort_source_inverse");
     let source = source_of(2.0, "target", None);
     close(source.mean_contrast(), 2.225, 1e-7, "cohort mean contrast");
 

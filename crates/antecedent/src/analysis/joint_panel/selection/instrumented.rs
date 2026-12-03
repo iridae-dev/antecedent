@@ -559,7 +559,7 @@ impl InstrumentedSelectionResult {
     pub fn report(&self) -> serde_json::Value {
         let p = &self.procedure;
         let calibration = crate::support::capability_calibration(
-            crate::support::units_generated::JOINT_RESPONSE_INTERVAL_READINGS.as_str(),
+            crate::support::units_generated::JOINT_PANEL_JOINT_PANEL_PROGRAM_SELECTION.as_str(),
         );
         serde_json::json!({"identity":self.identity.to_hex(),"selected":p.observed.action,
             "training_value":p.observed.training_value,"heldout":p.observed.heldout,

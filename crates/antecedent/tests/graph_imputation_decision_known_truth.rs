@@ -279,7 +279,7 @@ const ROOT: GraphImputationSupport = GraphImputationSupport::TreatmentRootPreTre
 
 #[test]
 fn a_source_effect_decision_matches_the_true_effect_and_a_threshold_decides_it() {
-    antecedent::evidence_unit!("capability", "graph_imputation.compiled_decision");
+    antecedent::evidence_unit!("capability", "graph_imputation.graph_imputation_effect_decision");
     let ctx = ExecutionContext::for_tests(23);
     // The effect in the source is 2 + 1.5 * 0.5 = 2.75.
     let plan = compile_graph_imputation_effect_decision(
@@ -307,7 +307,7 @@ fn a_source_effect_decision_matches_the_true_effect_and_a_threshold_decides_it()
 
 #[test]
 fn source_treatment_worlds_have_the_true_mean_outcomes() {
-    antecedent::evidence_unit!("capability", "graph_imputation.compiled_decision");
+    antecedent::evidence_unit!("capability", "graph_imputation.graph_imputation_effect_decision");
     let ctx = ExecutionContext::for_tests(23);
     let (contract, quantities) = world_contract("source", "mean");
     let plan = compile_graph_imputation_world_decision(
@@ -324,7 +324,14 @@ fn source_treatment_worlds_have_the_true_mean_outcomes() {
 
 #[test]
 fn binary_transport_matches_the_effect_at_the_target_frame_and_changes_the_action() {
-    antecedent::evidence_unit!("capability", "graph_imputation.compiled_decision");
+    antecedent::evidence_unit!(
+        "capability",
+        "graph_imputation.graph_imputation_transport_cluster_bootstrap_decision"
+    );
+    antecedent::evidence_unit!(
+        "capability",
+        "graph_imputation.graph_imputation_transport_decision"
+    );
     let ctx = ExecutionContext::for_tests(23);
     // 80% of the target frame carries x = 1: the effect is 2 + 1.5 * 0.8 = 3.2, above the cost,
     // while the source effect 2.75 is below it.
@@ -358,7 +365,10 @@ fn binary_transport_matches_the_effect_at_the_target_frame_and_changes_the_actio
 
 #[test]
 fn confounded_transport_matches_the_effect_at_the_target_frame() {
-    antecedent::evidence_unit!("capability", "graph_imputation.compiled_decision");
+    antecedent::evidence_unit!(
+        "capability",
+        "graph_imputation.graph_imputation_confounded_transport_decision"
+    );
     let ctx = ExecutionContext::for_tests(23);
     let source =
         producer(&confounded(), &BINARY, GraphImputationSupport::PreTreatmentCovariates, &ctx);
@@ -380,7 +390,10 @@ fn confounded_transport_matches_the_effect_at_the_target_frame() {
 
 #[test]
 fn kernel_transport_matches_the_effect_at_the_continuous_target_frame() {
-    antecedent::evidence_unit!("capability", "graph_imputation.compiled_decision");
+    antecedent::evidence_unit!(
+        "capability",
+        "graph_imputation.graph_imputation_kernel_transport_decision"
+    );
     let ctx = ExecutionContext::for_tests(23);
     let source = producer(&continuous(), &[1, 0, 0], ROOT, &ctx);
     let rows = 80;
@@ -411,7 +424,10 @@ fn kernel_transport_matches_the_effect_at_the_continuous_target_frame() {
 
 #[test]
 fn missing_at_random_transport_matches_the_weighted_complete_case_target() {
-    antecedent::evidence_unit!("capability", "graph_imputation.compiled_decision");
+    antecedent::evidence_unit!(
+        "capability",
+        "graph_imputation.graph_imputation_mar_transport_decision"
+    );
     let ctx = ExecutionContext::for_tests(23);
     let source = producer(&factorial(), &BINARY, ROOT, &ctx);
     let rows = 100;
@@ -459,7 +475,10 @@ fn missing_at_random_transport_matches_the_weighted_complete_case_target() {
 
 #[test]
 fn gaussian_predictive_worlds_have_the_true_mean_and_the_declared_residual_spread() {
-    antecedent::evidence_unit!("capability", "graph_imputation.compiled_decision");
+    antecedent::evidence_unit!(
+        "capability",
+        "graph_imputation.graph_imputation_gaussian_target_predictive_world_decision"
+    );
     let ctx = ExecutionContext::for_tests(23);
     let source = producer(&factorial(), &BINARY, ROOT, &ctx);
     let target = binary_target(&source, 80, 100);
@@ -497,7 +516,10 @@ fn gaussian_predictive_worlds_have_the_true_mean_and_the_declared_residual_sprea
 #[test]
 #[allow(clippy::float_cmp, reason = "the predictive worlds are exactly zero or one")]
 fn bernoulli_predictive_worlds_have_the_true_success_probabilities() {
-    antecedent::evidence_unit!("capability", "graph_imputation.compiled_decision");
+    antecedent::evidence_unit!(
+        "capability",
+        "graph_imputation.graph_imputation_bernoulli_predictive_world_decision"
+    );
     let ctx = ExecutionContext::for_tests(23);
     let source = producer(&binary_outcome(), &[1, 1, 1], ROOT, &ctx);
     let target = binary_target(&source, 128, 160);

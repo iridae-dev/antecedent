@@ -7,7 +7,7 @@
 //! for every replicate. Ordinary tests do not run these measurement experiments.
 //!
 //! Every replicate compiles the `JointBayesianTransport` route and scores the target-effect scalar
-//! it publishes with its calibration basis (owned by `transport.joint_bayesian`). The designs,
+//! it publishes with its calibration basis (owned by `structural.joint_bayesian_transport`). The designs,
 //! seeds and record keys are those of the kernel suite in `antecedent-estimate`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -27,7 +27,7 @@ use antecedent_estimate::joint_bayesian_transport::{
 };
 use measurement::{CoverageTally, RecordKey, grid_n, grid_seed, map_replicates, n_sim};
 
-const UNIT: &str = "transport.joint_bayesian";
+const UNIT: &str = "structural.joint_bayesian_transport";
 const PRODUCT: &str = "joint_bayesian_transport.1.measured_scalar";
 
 #[path = "../../antecedent-estimate/tests/common/joint_transport_design.rs"]
@@ -108,7 +108,7 @@ fn measure(
     tally.assert();
 }
 #[doc = "antecedent-measurement-group 21 grid"]
-#[doc = "antecedent-measurement-assay capability:transport.joint_bayesian joint_bayesian_transport.1.measured_scalar cov.classical_transport.dag.bayesian.posterior_quantile.l95.joint_gaussian_one_source_intercept_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.joint_bayesian_transport joint_bayesian_transport.1.measured_scalar cov.classical_transport.dag.bayesian.posterior_quantile.l95.joint_gaussian_one_source_intercept_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn joint_gaussian_one_source_intercept_l95() {
@@ -121,7 +121,7 @@ fn joint_gaussian_one_source_intercept_l95() {
     );
 }
 #[doc = "antecedent-measurement-group 22 grid"]
-#[doc = "antecedent-measurement-assay capability:transport.joint_bayesian joint_bayesian_transport.1.measured_scalar cov.classical_transport.dag.bayesian.posterior_quantile.l95.joint_gaussian_two_independent_intercepts_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.joint_bayesian_transport joint_bayesian_transport.1.measured_scalar cov.classical_transport.dag.bayesian.posterior_quantile.l95.joint_gaussian_two_independent_intercepts_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn joint_gaussian_two_independent_intercepts_l95() {
@@ -134,7 +134,7 @@ fn joint_gaussian_two_independent_intercepts_l95() {
     );
 }
 #[doc = "antecedent-measurement-group 23 grid"]
-#[doc = "antecedent-measurement-assay capability:transport.joint_bayesian joint_bayesian_transport.1.measured_scalar cov.classical_transport.dag.bayesian.posterior_quantile.l95.joint_gaussian_two_shared_intercepts_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.joint_bayesian_transport joint_bayesian_transport.1.measured_scalar cov.classical_transport.dag.bayesian.posterior_quantile.l95.joint_gaussian_two_shared_intercepts_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn joint_gaussian_two_shared_intercepts_l95() {
@@ -147,7 +147,7 @@ fn joint_gaussian_two_shared_intercepts_l95() {
     );
 }
 #[doc = "antecedent-measurement-group 24 grid"]
-#[doc = "antecedent-measurement-assay capability:transport.joint_bayesian joint_bayesian_transport.1.measured_scalar cov.classical_transport.dag.bayesian.posterior_quantile.l95.joint_gaussian_two_varying_covariates_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.joint_bayesian_transport joint_bayesian_transport.1.measured_scalar cov.classical_transport.dag.bayesian.posterior_quantile.l95.joint_gaussian_two_varying_covariates_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn joint_gaussian_two_varying_covariates_l95() {

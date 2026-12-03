@@ -2,7 +2,7 @@
 //!
 //! `surrogate_bridge_response` derives the bridged claim and builds the response. Compiling binds
 //! the bridge, the claim fields the derivation reads, and the provider. Executing passes the
-//! `transport.surrogate_bridge_premise` gate and calls [`surrogate_bridge_response_kernel`] with
+//! `structural.surrogate_bridge` gate and calls [`surrogate_bridge_response_kernel`] with
 //! those inputs.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -256,7 +256,7 @@ fn bridge_bytes(input: &OwnedBridge) -> Result<[u8; 32], CausalError> {
     })
 }
 
-/// A compiled surrogate bridge, bound to `transport.surrogate_bridge_premise`.
+/// A compiled surrogate bridge, bound to `structural.surrogate_bridge`.
 #[derive(Clone, Debug)]
 pub struct CompiledSurrogateBridge {
     program: KernelProgram<OwnedBridge>,

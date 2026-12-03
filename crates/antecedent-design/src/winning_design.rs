@@ -1,7 +1,7 @@
 //! Project the winning ranked design from the candidate id and sample size the ranking stored.
 //!
-//! `not_scientific`: a copy of the rank-0 row. The ranking units `design.ranking_artifact` and
-//! `design.evsi` remain the units that order candidates. This projection does not call
+//! `not_scientific`: a copy of the rank-0 row. The ranking units `planning.design_ranking_evaluation` and
+//! `planning.choice_study_ranking` remain the units that order candidates. This projection does not call
 //! `design.consume` and creates no support or coverage unit.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0

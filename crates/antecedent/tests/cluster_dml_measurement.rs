@@ -1,5 +1,5 @@
 //! Coverage of the published cluster-DML Wald interval `estimate ± t_{G-1} · se` (record
-//! `estimate.clustered_dml_aipw`).
+//! `design_based.clustered_dml_aipw`).
 //!
 //! Clustered data with a cluster-level random effect on the outcome, a covariate and the
 //! treatment effect; the population average effect is 2. The scored interval is the
@@ -100,14 +100,14 @@ fn construction() -> Construction {
         functional: "all_observed.mean".into(),
         identification: "point".into(),
         reported_level: REPORTED_LEVEL,
-        unit: Some("capability\testimate.clustered_dml_aipw".into()),
+        unit: Some("capability\tdesign_based.clustered_dml_aipw".into()),
     }
 }
 
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 713 grid"]
-#[doc = "antecedent-measurement-assay capability:estimate.clustered_dml_aipw all_observed.mean cov.average_effect.dag.frequentist.analytic_se.l95.cluster_dml_t_wald_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.clustered_dml_aipw all_observed.mean cov.average_effect.dag.frequentist.analytic_se.l95.cluster_dml_t_wald_interval.v2_validation_not_applicable"]
 fn cluster_dml_t_wald_interval() {
     let groups = grid_n(40);
     let mut tally = CoverageTally::for_record(

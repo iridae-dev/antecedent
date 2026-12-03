@@ -8,7 +8,7 @@
 //! X -> Z, X -> Y combined as intervention-factorized components. Both paths take the caller's
 //! context, so the same `ExecutionContext::for_tests(seed)` gives the same bootstrap and
 //! posterior draws. The compiled program names the `ZTransportEstimate` route and reports the
-//! decision of its unit, `transport.single_source_z_transport`.
+//! decision of its unit, `design_based.z_transport_estimate`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -422,7 +422,7 @@ fn compiled_independent_components_equal_the_direct_combination_bit_for_bit() {
         same_result(&left, &right);
         assert_eq!(
             right.publication_unit().unwrap().as_str(),
-            "transport.z_transport.independent_components"
+            "structural.z_transport_independent_components"
         );
         // The atom limit refuses on both paths alike.
         assert!(
@@ -466,7 +466,7 @@ fn compiled_factorized_components_equal_the_direct_combination_bit_for_bit() {
     assert_eq!(compiled.distribution().outcomes.as_ref(), [z, y]);
     assert_eq!(
         compiled.publication_unit().unwrap().as_str(),
-        "transport.z_transport.intervention_factorized_components"
+        "structural.z_transport_factorized_components"
     );
 }
 
@@ -480,7 +480,7 @@ fn the_compiled_program_names_its_route_and_reports_its_unit() {
         let view = program.plan_view();
         assert_eq!(view.route(), PlanRoute::ZTransportEstimate);
         let decision = view.unit_support().expect("the route is bound to a unit");
-        assert_eq!(decision.unit(), "transport.single_source_z_transport");
+        assert_eq!(decision.unit(), "design_based.z_transport_estimate");
         // Until the unit's record is earned the gate is off, so the estimate runs whatever the
         // unit's decision; afterwards a supported unit lets it run.
         assert!(program.estimate(&ctx).is_ok());

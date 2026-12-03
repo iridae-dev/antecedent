@@ -14,7 +14,7 @@ status = "justified_non_algorithm"
 kind = "wrapper"
 rationale = "Downstream consumption of the effect-constancy artifact: complete retained evidence identity is verified and the heterogeneity and multiplicity-adjusted contrasts are recomputed by the covered engines; a transport consumer returns one selected oriented contrast."
 no_independent_algorithm = "effect_constancy_consumers.rs verifies identities, selects a contrast and calls the covered constancy and bank engines; it has no floating-point computation of its own."
-covered_by = ["temporal.effect_constancy"]
+covered_by = ["temporal.effect_constancy_test"]
 record_sha256 = "4d2c18a7a4c5f742c7718cc7d91439129ceb77ec53778b149aaeb646590f1da1"
 
 [[non_algorithm_review.artifacts]]

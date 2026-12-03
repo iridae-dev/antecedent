@@ -23,7 +23,7 @@ status = "justified_non_algorithm"
 kind = "wrapper"
 rationale = "Routes a producer's per-draw utilities to the existing assess, rank and derive_uncertainty routes under the producer's declared joint-law standing."
 no_independent_algorithm = "Pure routing and standing checks; every number is computed by the covered decision-reliability routes."
-covered_by = ["decision_reliability.sampled_decision", "decision_reliability.derived_uncertainty"]
+covered_by = ["design_based.sequential_policy_reliability", "propagation_chain.decision_reliability_assessment", "decision_reliability.derived_uncertainty"]
 record_sha256 = "6690a439a1622c5be2d578eabaad5fdcdd6d2aa487d3d1f8cecd49128cb0c8cd"
 
 [[non_algorithm_review.artifacts]]

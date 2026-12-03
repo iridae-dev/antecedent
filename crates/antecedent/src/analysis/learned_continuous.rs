@@ -28,11 +28,9 @@ use antecedent_io::learned_continuous_artifact::{
     LearnedContinuousArtifactInput, LearnedContinuousArtifactWire, LearnedContinuousConsumeLimits,
 };
 
-const CONTINUOUS_POINT: UnitId = UnitId::new("transport.learned_continuous_trial");
-const CONTINUOUS_ANALYTIC: UnitId =
-    UnitId::new("transport.learned_continuous_trial.analytic_interval");
-const CONTINUOUS_BOOTSTRAP: UnitId =
-    UnitId::new("transport.learned_continuous_trial.bootstrap_interval");
+const CONTINUOUS_POINT: UnitId = UnitId::new("design_based.learned_continuous_trial_point");
+const CONTINUOUS_ANALYTIC: UnitId = UnitId::new("design_based.learned_continuous_trial_analytic");
+const CONTINUOUS_BOOTSTRAP: UnitId = UnitId::new("design_based.learned_continuous_trial_bootstrap");
 
 /// A prepared learned continuous transport: frozen certificate, rows, options and seed.
 #[derive(Clone, Debug)]

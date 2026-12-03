@@ -134,7 +134,7 @@ fn published_beyond_adjustment_formula_replays_and_executes() {
         let expected = reference_eq_14(1, 0, &atom(i, 5));
         assert!((value - expected).abs() < 1e-12, "atom {i}: {value} != {expected}");
     }
-    antecedent::evidence_unit!("capability", "identify.pag_direct");
+    antecedent::evidence_unit!("capability", "structural.direct_pag_identification");
     let bytes = artifact.to_bytes().unwrap();
     let replay = consume_pag_identification(
         &bytes,
@@ -161,7 +161,7 @@ fn published_beyond_adjustment_formula_replays_and_executes() {
 
 #[test]
 fn all_three_vertex_pag_classes_match_the_path_and_collider_reference() {
-    antecedent::evidence_unit!("capability", "identify.pag_direct");
+    antecedent::evidence_unit!("capability", "structural.direct_pag_identification");
     // At three vertices the only observational-equivalence distinction beyond
     // skeleton is the single unshielded collider on a two-edge path.
     let ctx = ExecutionContext::for_tests(91);
@@ -316,7 +316,7 @@ fn reversing_binary_world(x: usize, y: usize, do_x: Option<usize>, x_causes_y: b
 
 #[test]
 fn observationally_equal_two_vertex_models_have_different_do_laws() {
-    antecedent::evidence_unit!("capability", "identify.pag_direct");
+    antecedent::evidence_unit!("capability", "structural.direct_pag_identification");
     use antecedent_graph::MarkedEdge;
 
     let left: [f64; 4] = std::array::from_fn(|i| reversing_binary_world(i / 2, i % 2, None, true));

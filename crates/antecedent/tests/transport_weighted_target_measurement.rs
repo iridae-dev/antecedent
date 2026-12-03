@@ -3,12 +3,12 @@
 //! Source rows carry a covariate `x ~ U(0, 1)` and a noisy unit effect. Each replicate declares
 //! a kernel over the rows' distances to the neighbourhood centre and transports a tight source
 //! prior toward that weighted target (`antecedent_prob::apply_weighted_target_transport`, a
-//! `prior.external_composition` route). A bandwidth thin enough to fail the overlap check is
+//! `associational.external_prior_transport` route). A bandwidth thin enough to fail the overlap check is
 //! refused on every replicate instead of reporting moments, which the test asserts.
 //!
 //! No coverage is scored here. The transported prior's added variance is the sampling variance
-//! of the reweighted mean, a widening of the prior that `prior.external_composition` declares
-//! point-only, and it is not the `estimate.weighted_target_effect` influence interval, whose
+//! of the reweighted mean, a widening of the prior that `associational.external_prior_transport` declares
+//! point-only, and it is not the `design_based.weighted_target_effect` influence interval, whose
 //! coverage `weighted_target_effect_measurement.rs` measures.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0

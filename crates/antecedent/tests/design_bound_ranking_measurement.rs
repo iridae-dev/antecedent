@@ -129,7 +129,7 @@ fn score(
 }
 
 #[doc = "antecedent-measurement-group 2013 once"]
-#[doc = "antecedent-measurement-assay capability:design.contract_bound_ranking design.contract_bound_ranking.product.1 cov.contract_bound_ranking.not_applicable.frequentist.none.l95.contract_bound_matches_the_fixture.v2_validation_not_applicable.preposterior"]
+#[doc = "antecedent-measurement-assay capability:planning.contract_bound_design_ranking design.contract_bound_ranking.product.1 cov.contract_bound_ranking.not_applicable.frequentist.none.l95.contract_bound_matches_the_fixture.v2_validation_not_applicable.preposterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn contract_bound_matches_the_fixture() {
@@ -146,7 +146,7 @@ fn contract_bound_matches_the_fixture() {
     score(
         "contract_bound_matches_the_fixture",
         "preposterior",
-        "design.contract_bound_ranking",
+        "planning.contract_bound_design_ranking",
         "design.contract_bound_ranking.product.1",
         "conjugate_normal_two_sample_sizes",
         "ContractBoundRanking",
@@ -252,7 +252,7 @@ fn family() -> BackdoorRepairFamily {
 }
 
 #[doc = "antecedent-measurement-group 2014 once"]
-#[doc = "antecedent-measurement-assay capability:design.repair_bound_ranking design.repair_bound_ranking.product.1 cov.repair_bound_ranking.not_applicable.frequentist.none.l95.repair_bound_matches_the_fixture.v2_validation_not_applicable.confounder"]
+#[doc = "antecedent-measurement-assay capability:planning.repair_bound_design_ranking design.repair_bound_ranking.product.1 cov.repair_bound_ranking.not_applicable.frequentist.none.l95.repair_bound_matches_the_fixture.v2_validation_not_applicable.confounder"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn repair_bound_matches_the_fixture() {
@@ -260,7 +260,7 @@ fn repair_bound_matches_the_fixture() {
     score(
         "repair_bound_matches_the_fixture",
         "confounder",
-        "design.repair_bound_ranking",
+        "planning.repair_bound_design_ranking",
         "design.repair_bound_ranking.product.1",
         "verified_confounder_measurement",
         "RepairBoundRanking",

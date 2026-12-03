@@ -145,7 +145,7 @@ fn linear_mediation(n: usize) -> TabularData {
 }
 
 #[doc = "antecedent-measurement-group 2307 once"]
-#[doc = "antecedent-measurement-assay capability:counterfactual.dag_edge_effect counterfactual.path_specific_edge.point cov.cross_world.dag.frequentist.none.l95.edge_contrasts_match_the_linear_scm.v2_validation_not_applicable.linear_scm"]
+#[doc = "antecedent-measurement-assay capability:structural.cross_world_edge_contrast counterfactual.path_specific_edge.point cov.cross_world.dag.frequentist.none.l95.edge_contrasts_match_the_linear_scm.v2_validation_not_applicable.linear_scm"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn edge_contrasts_match_the_linear_scm() {
@@ -187,7 +187,7 @@ fn edge_contrasts_match_the_linear_scm() {
     }
     assert!(passed, "{test}: {values:?}");
     exact(
-        "counterfactual.dag_edge_effect",
+        "structural.cross_world_edge_contrast",
         "counterfactual.path_specific_edge.point",
         test,
         "linear_scm",
@@ -276,7 +276,7 @@ fn two_slice_spec() -> TemporalCounterfactualSpec {
 }
 
 #[doc = "antecedent-measurement-group 2308 once"]
-#[doc = "antecedent-measurement-assay capability:cross_world_execution.temporal_selective cross_world_execution.temporal_selective.point cov.temporal_cross_world.not_applicable.frequentist.none.l95.staged_worlds_match_the_hand_abduction.v2_validation_not_applicable.two_slice_scm"]
+#[doc = "antecedent-measurement-assay capability:temporal.temporal_selective_execution cross_world_execution.temporal_selective.point cov.temporal_cross_world.not_applicable.frequentist.none.l95.staged_worlds_match_the_hand_abduction.v2_validation_not_applicable.two_slice_scm"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn staged_worlds_match_the_hand_abduction() {
@@ -304,7 +304,7 @@ fn staged_worlds_match_the_hand_abduction() {
     values.push(result.mean_contrast);
     assert!(passed, "{test}: {values:?}");
     exact(
-        "cross_world_execution.temporal_selective",
+        "temporal.temporal_selective_execution",
         "cross_world_execution.temporal_selective.point",
         test,
         "two_slice_scm",
@@ -319,7 +319,7 @@ fn staged_worlds_match_the_hand_abduction() {
 // ---------------------------------------------------------------- finite-action inverse
 
 #[doc = "antecedent-measurement-group 2309 once"]
-#[doc = "antecedent-measurement-assay capability:decision.finite_action_inverse decision.finite_action_inverse.classification cov.inverse_outcome.not_applicable.frequentist.none.l95.inverse_classification_matches_the_analytic_inverse.v2_validation_not_applicable.linear_response"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.finite_action_inverse decision.finite_action_inverse.classification cov.inverse_outcome.not_applicable.frequentist.none.l95.inverse_classification_matches_the_analytic_inverse.v2_validation_not_applicable.linear_response"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn inverse_classification_matches_the_analytic_inverse() {
@@ -382,7 +382,7 @@ fn inverse_classification_matches_the_analytic_inverse() {
     }
     assert!(passed, "{test}: {values:?}");
     exact(
-        "decision.finite_action_inverse",
+        "propagation_chain.finite_action_inverse",
         "decision.finite_action_inverse.classification",
         test,
         "linear_response",
@@ -397,7 +397,7 @@ fn inverse_classification_matches_the_analytic_inverse() {
 // ---------------------------------------------------------------- mixed-source proof search
 
 #[doc = "antecedent-measurement-group 2310 once"]
-#[doc = "antecedent-measurement-assay capability:identify.mixed_source_proof_search identify.mixed_source_proof_search.point cov.mixed_source.not_applicable.frequentist.none.l95.proved_formula_matches_the_enumerated_chain.v2_validation_not_applicable.complementary_studies"]
+#[doc = "antecedent-measurement-assay capability:design_based.mixed_source_identification identify.mixed_source_proof_search.point cov.mixed_source.not_applicable.frequentist.none.l95.proved_formula_matches_the_enumerated_chain.v2_validation_not_applicable.complementary_studies"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn proved_formula_matches_the_enumerated_chain() {
@@ -440,7 +440,7 @@ fn proved_formula_matches_the_enumerated_chain() {
         && (expected[1] - expected[0]).abs() > 1e-3;
     assert!(passed, "{test}: {values:?} vs {expected:?}");
     exact(
-        "identify.mixed_source_proof_search",
+        "design_based.mixed_source_identification",
         "identify.mixed_source_proof_search.point",
         test,
         "complementary_studies",
@@ -509,7 +509,7 @@ fn two_world_target() -> ScientificTarget {
 }
 
 #[doc = "antecedent-measurement-group 2311 once"]
-#[doc = "antecedent-measurement-assay capability:response.joint_linear_worlds response.joint_linear_worlds.point cov.joint_response.dag.frequentist.none.l95.joint_world_contrast_matches_the_additive_law.v2_validation_not_applicable.additive_law"]
+#[doc = "antecedent-measurement-assay capability:static_response.joint_linear_response_worlds response.joint_linear_worlds.point cov.joint_response.dag.frequentist.none.l95.joint_world_contrast_matches_the_additive_law.v2_validation_not_applicable.additive_law"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn joint_world_contrast_matches_the_additive_law() {
@@ -559,7 +559,7 @@ fn joint_world_contrast_matches_the_additive_law() {
     let values = [contrast.value, contrast.se, shared];
     assert!(passed, "{test}: {values:?}");
     exact(
-        "response.joint_linear_worlds",
+        "static_response.joint_linear_response_worlds",
         "response.joint_linear_worlds.point",
         test,
         "additive_law",

@@ -85,9 +85,9 @@ def _mnar_fixed_shift():
 @pytest.mark.parametrize(
     ("build", "unit"),
     [
-        (_event_process, "forecast.event_process"),
-        (_latent_soft_intervention, "estimate.latent_soft_intervention"),
-        (_mnar_fixed_shift, "mnar_fixed_shift.compiled_candidate"),
+        (_event_process, "structural.event_process"),
+        (_latent_soft_intervention, "structural.latent_soft_intervention"),
+        (_mnar_fixed_shift, "design_based.mnar_fixed_shift"),
     ],
     ids=["event-process", "latent-soft-intervention", "mnar-fixed-shift"],
 )

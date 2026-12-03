@@ -45,9 +45,9 @@ use crate::support::CellStatus;
 use crate::support::unit::{UnitDecision, UnitId, UnitRef};
 use crate::{BayesianConfig, InferenceMode, RefuteSuite, Study};
 
-const EXACT_UNIT: &str = "preference_decision.exact";
-const CERTIFIED_UNIT: &str = "preference_decision.certified";
-const CONTRACT_UNIT: &str = "decision.contract";
+const EXACT_UNIT: &str = "propagation_chain.preference_attached_decision";
+const CERTIFIED_UNIT: &str = "propagation_chain.certified_preference_attached_decision";
+const CONTRACT_UNIT: &str = "propagation_chain.contract_attached_decision";
 
 fn wobble(i: u32, rate: f64) -> f64 {
     (f64::from(i) * rate).sin()
@@ -273,6 +273,7 @@ fn the_parent_identity_is_its_children_in_declared_order_and_the_decision() {
 
 #[test]
 fn the_decision_states_its_own_unit_and_each_child_keeps_its_own() {
+    crate::evidence_unit!("capability", "propagation_chain.contract_attached_decision");
     let ctx = ExecutionContext::for_tests(3);
     let study = dose_study(&dose_table("y", (0.5, 1.5), 1.7), InferenceMode::Frequentist);
 
@@ -301,6 +302,7 @@ fn the_decision_states_its_own_unit_and_each_child_keeps_its_own() {
 
 #[test]
 fn a_certified_decision_across_studies_follows_the_declared_order_of_its_studies() {
+    crate::evidence_unit!("capability", "propagation_chain.certified_preference_attached_decision");
     let ctx = ExecutionContext::for_tests(5);
     let benefit = dose_study(&dose_table("b", (2.0, 1.2), 1.7), bayes());
     let harm = dose_study(&dose_table("h", (0.5, 0.5), 2.9), bayes());

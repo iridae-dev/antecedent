@@ -107,6 +107,11 @@ fn combine(class: Option<&ClassCombination>, values: &[f64]) -> Option<f64> {
 struct Capture {
     fits: Vec<CapturedFit>,
     classes: Vec<ClassCombination>,
+    /// `Some(outcome)` for a capture that reads only which variables the fits read for
+    /// `outcome`: a fit then records its factor heads and nothing else.
+    heads_of: Option<VariableId>,
+    /// For each fit of a heads-only capture, the variables its factors read for the outcome.
+    reads: Vec<Option<Vec<VariableId>>>,
 }
 
 thread_local! {
@@ -127,6 +132,17 @@ pub(in crate::analysis) fn record_fit(
     ctx: &ExecutionContext,
 ) {
     if !capturing() {
+        return;
+    }
+    let heads_of = CAPTURE.with(|slot| slot.borrow().as_ref().and_then(|capture| capture.heads_of));
+    if let Some(outcome) = heads_of {
+        // Only the factor heads are read: no copy of the fit and no plug-in.
+        let reads = prepared.conditioning_of(outcome);
+        CAPTURE.with(|slot| {
+            if let Some(capture) = slot.borrow_mut().as_mut() {
+                capture.reads.push(reads);
+            }
+        });
         return;
     }
     let exchangeable = matches!(fitter.row_resampling, antecedent_estimate::RowResampling::Rows);
@@ -153,6 +169,15 @@ pub(in crate::analysis) fn record_class(class: ClassCombination) {
 /// Run `body` with a capture open, returning what it recorded; an enclosing capture is put
 /// back afterwards, also when `body` unwinds.
 fn capture<T>(body: impl FnOnce() -> T) -> (T, Capture) {
+    capture_with(Capture::default(), body)
+}
+
+/// [`capture`] of the variables the program's fits read for `outcome` alone.
+fn capture_reads<T>(outcome: VariableId, body: impl FnOnce() -> T) -> (T, Capture) {
+    capture_with(Capture { heads_of: Some(outcome), ..Capture::default() }, body)
+}
+
+fn capture_with<T>(open: Capture, body: impl FnOnce() -> T) -> (T, Capture) {
     struct Reopen(Option<Option<Capture>>);
     impl Drop for Reopen {
         fn drop(&mut self) {
@@ -161,7 +186,7 @@ fn capture<T>(body: impl FnOnce() -> T) -> (T, Capture) {
             }
         }
     }
-    let reopen = Reopen(Some(CAPTURE.with(|slot| slot.replace(Some(Capture::default())))));
+    let reopen = Reopen(Some(CAPTURE.with(|slot| slot.replace(Some(open)))));
     let value = body();
     let captured = CAPTURE.with(|slot| slot.borrow_mut().take()).unwrap_or_default();
     drop(reopen);
@@ -175,6 +200,8 @@ pub(super) struct CellRefit {
     outcome: Option<FunctionalCellLaw<'static>>,
     class: Option<ClassCombination>,
     n_draws: Option<usize>,
+    /// What the program's fits read for the outcome, from the run that built these laws.
+    outcome_reads: Option<Vec<VariableId>>,
 }
 
 impl CellRefit {
@@ -204,6 +231,19 @@ impl CellRefit {
             })
         })
     }
+}
+
+/// The union of the variables each fit read, or `None` where no fit has a factor of the outcome.
+fn union_of_reads(fits: impl Iterator<Item = Option<Vec<VariableId>>>) -> Option<Vec<VariableId>> {
+    let mut found = false;
+    let mut read: Vec<VariableId> = Vec::new();
+    for variables in fits.flatten() {
+        found = true;
+        read.extend(variables);
+    }
+    read.sort_unstable();
+    read.dedup();
+    found.then_some(read)
 }
 
 impl PreparedRefit<'_> {
@@ -258,20 +298,15 @@ impl PreparedRefit<'_> {
         data: &TabularData,
         ctx: &ExecutionContext,
     ) -> Option<Vec<VariableId>> {
-        let point = ctx.with_point_only();
-        let (result, captured) = capture(|| self.prepared.estimate(data, &point));
-        result.ok()?;
-        let mut read: Vec<VariableId> = Vec::new();
-        let mut found = false;
-        for fit in &captured.fits {
-            if let Some(variables) = fit.prepared.conditioning_of(self.outcome) {
-                found = true;
-                read.extend(variables);
-            }
+        // A refute that already captured the program holds what it read.
+        if let Some(Some(refit)) = self.cells.get() {
+            return refit.outcome_reads.clone();
         }
-        read.sort_unstable();
-        read.dedup();
-        found.then_some(read)
+        let point = ctx.with_point_only();
+        let (result, captured) =
+            capture_reads(self.outcome, || self.prepared.estimate(data, &point));
+        result.ok()?;
+        union_of_reads(captured.reads.into_iter())
     }
 
     /// The cell laws of this program's target, when its refits are cell-count refits.
@@ -309,6 +344,9 @@ impl PreparedRefit<'_> {
         if published.len() != 1 || published[0].to_bits() != combined.to_bits() {
             return None;
         }
+        let outcome_reads = union_of_reads(
+            captured.fits.iter().map(|fit| fit.prepared.conditioning_of(self.outcome)),
+        );
         let plug_ins: Vec<f64> = captured.fits.iter().map(|fit| fit.plug_in).collect();
         let prepared: Vec<PreparedFunctionalEffect> =
             captured.fits.into_iter().map(|fit| fit.prepared).collect();
@@ -333,6 +371,6 @@ impl PreparedRefit<'_> {
         if reproduced.len() != plug_ins.len() || !agrees {
             return None;
         }
-        Some(CellRefit { rows, treatment, outcome, class, n_draws })
+        Some(CellRefit { rows, treatment, outcome, class, n_draws, outcome_reads })
     }
 }

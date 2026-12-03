@@ -65,7 +65,7 @@ use thiserror::Error;
 
 use super::conditional_logit::{
     ConditionalLogitDesign, ConditionalLogitError, ConditionalLogitOptions, fit_conditional_logit,
-    fit_conditional_logit_with_context,
+    fit_conditional_logit_from, fit_conditional_logit_with_context,
 };
 use crate::gram::{invert_square, solve_spd};
 
@@ -396,6 +396,11 @@ struct Fitter<'a> {
     /// Rows of the design.
     rows: usize,
     evaluations: std::cell::Cell<usize>,
+    /// Per-option gradient rows (`rows x q`) and linear predictors, rewritten in full by every
+    /// evaluation of the score and information.
+    buffers: std::cell::RefCell<(Vec<f64>, Vec<f64>)>,
+    /// Coefficients of the latest full-rank profile fit: the Newton start of the next one.
+    warm_start: std::cell::RefCell<Option<Vec<f64>>>,
 }
 
 /// Fit a conditional logit whose option value is nonlinear in the shape parameters; see the
@@ -437,8 +442,16 @@ pub fn fit_nonlinear_conditional_logit(
         });
     }
     let rows = utility.set_starts().last().copied().unwrap_or(0);
-    let fitter =
-        Fitter { utility, bounds, options, ctx, rows, evaluations: std::cell::Cell::new(0) };
+    let fitter = Fitter {
+        utility,
+        bounds,
+        options,
+        ctx,
+        rows,
+        evaluations: std::cell::Cell::new(0),
+        buffers: std::cell::RefCell::new((Vec::new(), Vec::new())),
+        warm_start: std::cell::RefCell::new(None),
+    };
     fitter.run()
 }
 
@@ -476,6 +489,21 @@ impl Fitter<'_> {
             chosen: self.utility.chosen(),
             clusters: None,
         };
+        let cancellation = self.ctx.map(|ctx| &ctx.cancellation);
+        // Newton from the neighbouring profile's coefficients reaches the same maximum under the
+        // same gradient tolerance. Whatever else goes wrong from that start, the cold fit
+        // decides, so no refusal depends on the start.
+        let warm = self.warm_start.borrow().clone().filter(|start| start.len() == p);
+        if let Some(start) = warm {
+            match fit_conditional_logit_from(&design, self.options.fit, cancellation, &start) {
+                Ok(fit) => return Ok(fit),
+                Err(
+                    error @ (ConditionalLogitError::RankDeficient { .. }
+                    | ConditionalLogitError::Cancelled),
+                ) => return Err(error),
+                Err(_) => {}
+            }
+        }
         match self.ctx {
             Some(ctx) => fit_conditional_logit_with_context(&design, self.options.fit, ctx),
             None => fit_conditional_logit(&design, self.options.fit),
@@ -506,6 +534,7 @@ impl Fitter<'_> {
             .map_err(|_| NonlinearChoiceError::UtilityNotEvaluable { shape: shape.to_vec() })?;
         match self.inner_fit(&features, p) {
             Ok(fit) => {
+                *self.warm_start.borrow_mut() = Some(fit.coefficients.clone());
                 Ok(ProfilePoint { log_likelihood: fit.log_likelihood, beta: fit.coefficients })
             }
             Err(ConditionalLogitError::RankDeficient { columns }) => {
@@ -633,8 +662,10 @@ impl Fitter<'_> {
         let shape = &psi[columns..];
         let features = self.utility.features(shape)?;
         let jacobian = if n_shape > 0 { self.utility.shape_jacobian(shape)? } else { Vec::new() };
-        let mut g = vec![0.0; self.rows * q];
-        let mut eta = vec![0.0; self.rows];
+        let mut buffers = self.buffers.borrow_mut();
+        let (g, eta) = &mut *buffers;
+        g.resize(self.rows * q, 0.0);
+        eta.resize(self.rows, 0.0);
         for r in 0..self.rows {
             let row = &features[r * columns..(r + 1) * columns];
             let value = row[0] + theta.iter().zip(&row[1..]).map(|(t, x)| t * x).sum::<f64>();
@@ -660,11 +691,13 @@ impl Fitter<'_> {
         let mut set_scores = vec![0.0; n_sets * q];
         let mut scale = 0.0;
         let mut gbar = vec![0.0; q];
+        let mut weights: Vec<f64> = Vec::new();
         for s in 0..n_sets {
             let (start, end) = (starts[s], starts[s + 1]);
             let c = start + chosen[s];
             let top = eta[start..end].iter().copied().fold(f64::NEG_INFINITY, f64::max);
-            let weights: Vec<f64> = eta[start..end].iter().map(|e| (e - top).exp()).collect();
+            weights.clear();
+            weights.extend(eta[start..end].iter().map(|e| (e - top).exp()));
             let total: f64 = weights.iter().sum();
             log_likelihood += eta[c] - top - total.ln();
             gbar.fill(0.0);

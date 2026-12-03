@@ -139,7 +139,7 @@ fn estimate(
 
 #[test]
 fn published_binary_prevalence_inverts_the_misclassification_algebra() {
-    antecedent::evidence_unit!("capability", "measurement.binary_misclassification");
+    antecedent::evidence_unit!("capability", "propagation_chain.binary_misclassification");
     // pi = 0.3, Se = 0.9, Sp = 0.8: p* = 0.27 + 0.14 = 0.41.
     let m = model(
         MeasurementRoute::BinaryMisclassification,
@@ -192,7 +192,7 @@ fn classical_world(n: usize, seed: u64) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
 
 #[test]
 fn published_classical_correction_recovers_the_coefficient_the_naive_fit_attenuates() {
-    antecedent::evidence_unit!("capability", "measurement.classical_continuous_error");
+    antecedent::evidence_unit!("capability", "propagation_chain.classical_measurement_error");
     let (y, w, z) = classical_world(20_000, 424_242);
     let m = model(
         MeasurementRoute::ClassicalContinuousError,
@@ -234,7 +234,7 @@ fn published_classical_correction_recovers_the_coefficient_the_naive_fit_attenua
 
 #[test]
 fn published_repeated_measurements_estimate_the_icc_and_recover_the_coefficient() {
-    antecedent::evidence_unit!("capability", "measurement.repeated_measurements");
+    antecedent::evidence_unit!("capability", "propagation_chain.repeated_measurement_error");
     // X ~ N(0,1), replicates W_ij = X_i + N(0, 0.5): ICC = 1 / 1.5.
     let mut rng = CausalRng::from_seed(2024);
     let (mut y, mut counts, mut values) = (Vec::new(), Vec::new(), Vec::new());
@@ -277,7 +277,10 @@ fn published_repeated_measurements_estimate_the_icc_and_recover_the_coefficient(
 
 #[test]
 fn published_categorical_inversion_recovers_proportions_and_outcome_means() {
-    antecedent::evidence_unit!("capability", "measurement.probabilistic_categorical");
+    antecedent::evidence_unit!(
+        "capability",
+        "propagation_chain.probabilistic_categorical_measurement"
+    );
     // Rows are the observed label, columns the true category.
     let c = [0.8, 0.1, 0.0, 0.1, 0.8, 0.2, 0.1, 0.1, 0.8];
     let pi = [0.5, 0.3, 0.2];
@@ -350,7 +353,10 @@ fn provider_object() -> ExternalScientificObject {
 
 #[test]
 fn published_outcome_conditioned_draws_combine_by_rubins_rules_and_recover_the_slope() {
-    antecedent::evidence_unit!("capability", "measurement.external_latent_posterior");
+    antecedent::evidence_unit!(
+        "capability",
+        "propagation_chain.external_latent_posterior_measurement"
+    );
     // X ~ N(0,1), W = X + N(0,1), Y = 1 + 2 X + N(0,1); the posterior of X given (W, Y) has
     // precision 1 + 1 + 4 = 6 and mean (W + 2 (Y - 1)) / 6.
     let (n, draws) = (3_000, 30);
@@ -420,7 +426,7 @@ fn sigmoid(x: f64) -> f64 {
 
 #[test]
 fn published_pooled_transport_of_invariant_sources_inverts_the_misclassification_algebra() {
-    antecedent::evidence_unit!("capability", "measurement.model_contract");
+    antecedent::evidence_unit!("capability", "structural.pooled_differential_transport");
     // Three sources with identical validation counts: Se about 0.9, Sp about 0.8. Identical
     // logits give a Paule-Mandel between-population variance of zero in every draw, so the
     // pooled rates are the Haldane-corrected source rates and the corrected prevalence is the
@@ -437,7 +443,7 @@ fn published_pooled_transport_of_invariant_sources_inverts_the_misclassification
         PooledDifferentialTransportRequest::new(sources, "target", 4_100, 10_000, 4_000),
     )
     .unwrap();
-    assert_plan_unit(&compiled.plan_view(), "measurement.model_contract");
+    assert_plan_unit(&compiled.plan_view(), "structural.pooled_differential_transport");
     let run = compiled.execute(&ExecutionContext::for_tests(3)).unwrap();
     let c = &run.correction;
 
@@ -479,7 +485,7 @@ fn rates(se: f64, sp: f64) -> BinaryErrorRates {
 
 #[test]
 fn published_outcome_specific_rates_recover_the_planted_exposure_odds_ratio() {
-    antecedent::evidence_unit!("capability", "measurement.exposure_misclassification");
+    antecedent::evidence_unit!("capability", "associational.exposure_misclassification_correction");
     // Cases Se 0.9 / Sp 0.8, controls Se 0.7 / Sp 0.95; true exposure shares 0.4 and 0.2, so
     // the recorded shares are exactly 0.48 and 0.18.
     let counts = ExposureOutcomeCounts {
@@ -492,7 +498,7 @@ fn published_outcome_specific_rates_recover_the_planted_exposure_odds_ratio() {
         ExposureErrorStructure::ByOutcome { controls: rates(0.7, 0.95), cases: rates(0.9, 0.8) };
     let compiled =
         Study::compile_exposure_misclassification(counts, structure, 0.1, &ctx()).unwrap();
-    assert_plan_unit(&compiled.plan_view(), "measurement.exposure_misclassification");
+    assert_plan_unit(&compiled.plan_view(), "associational.exposure_misclassification_correction");
     let out = compiled.correct(&ctx()).unwrap();
     let fit = &out.association;
     assert!(close(fit.prevalence_cases, 0.4, 1e-12));
@@ -530,7 +536,7 @@ fn normal_from(next: &mut impl FnMut() -> f64) -> f64 {
 
 #[test]
 fn published_soft_exposure_substitution_recovers_the_coefficient_where_a_draw_does_not() {
-    antecedent::evidence_unit!("capability", "measurement.soft_exposure");
+    antecedent::evidence_unit!("capability", "associational.soft_exposure_correction");
     // q ~ U(0.05, 0.95), X ~ Bernoulli(q), Y = 1 + 2 X + 0.5 Z + N(0, 1): Berkson structure, so
     // the slope on the calibrated probability q is the slope on the exposure.
     let mut next = uniform_stream(17);
@@ -555,7 +561,7 @@ fn published_soft_exposure_substitution_recovers_the_coefficient_where_a_draw_do
             &ctx(),
         )
         .unwrap();
-        assert_plan_unit(&compiled.plan_view(), "measurement.soft_exposure");
+        assert_plan_unit(&compiled.plan_view(), "associational.soft_exposure_correction");
         compiled.correct(&ctx()).unwrap()
     };
     let fit = run(q.clone());
@@ -572,7 +578,7 @@ fn published_soft_exposure_substitution_recovers_the_coefficient_where_a_draw_do
 
 #[test]
 fn published_declared_detection_function_recovers_the_planted_prevalence() {
-    antecedent::evidence_unit!("capability", "measurement.detection_dependent_prevalence");
+    antecedent::evidence_unit!("capability", "associational.detection_dependent_prevalence_correction");
     // d(c) = 0.4, 0.6, 0.8, 1.0 at c = 0..=3; prevalence 0.3 gives 120, 180, 240, 300
     // detections of 1000 at each covariate value.
     let (mut detected, mut covariate) = (Vec::new(), Vec::new());
@@ -593,7 +599,7 @@ fn published_declared_detection_function_recovers_the_planted_prevalence() {
         &ctx(),
     )
     .unwrap();
-    assert_plan_unit(&compiled.plan_view(), "measurement.detection_dependent_prevalence");
+    assert_plan_unit(&compiled.plan_view(), "associational.detection_dependent_prevalence_correction");
     let out = compiled.correct(&ctx()).unwrap();
     let DetectionAdjusted::Point(point) = &out.adjusted else {
         panic!("a fully declared function gives a point");
@@ -615,7 +621,7 @@ fn published_declared_detection_function_recovers_the_planted_prevalence() {
 
 #[test]
 fn published_three_binary_codings_recover_the_planted_latent_class_model() {
-    antecedent::evidence_unit!("capability", "measurement.repeat_codings_latent_class");
+    antecedent::evidence_unit!("capability", "associational.repeat_codings_latent_class");
     let pi = [0.7, 0.3];
     let (se, sp) = ([0.9, 0.8, 0.85], [0.95, 0.9, 0.85]);
     // Expected pattern counts of 60 000 units under the planted model, rounded.
@@ -651,7 +657,7 @@ fn published_three_binary_codings_recover_the_planted_latent_class_model() {
         &ctx(),
     )
     .unwrap();
-    assert_plan_unit(&compiled.plan_view(), "measurement.repeat_codings_latent_class");
+    assert_plan_unit(&compiled.plan_view(), "associational.repeat_codings_latent_class");
     let fit = compiled.fit(&ctx()).unwrap();
     assert!(fit.identification.kruskal);
     assert!(close(fit.prevalence[1], 0.3, 2e-3), "{:?}", fit.prevalence);

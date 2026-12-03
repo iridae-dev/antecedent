@@ -33,7 +33,7 @@ pub const SAMPLING: &str = "iid_multinomial_integer_counts_correctly_specified_v
 /// The calibration state of the binary nested-Markov unit this posterior candidate belongs to.
 #[must_use]
 pub fn calibration() -> &'static str {
-    antecedent_io_core::unit_calibration::capability("identify.binary_nested_markov")
+    antecedent_io_core::unit_calibration::capability("structural.nested_markov_posterior")
 }
 
 /// Consumer-owned bounds; the artifact cannot raise any of these.

@@ -71,7 +71,7 @@ fn categorical(
 
 #[test]
 fn published_categorical_contrasts_equal_the_group_mean_algebra() {
-    antecedent::evidence_unit!("capability", "estimate.categorical_treatment");
+    antecedent::evidence_unit!("capability", "design_based.categorical_treatment_declared");
     let request = categorical_request(CovarianceKindWire::ModelBased);
     let fit = CategoricalTreatment::evaluate(&request).unwrap().report();
 
@@ -98,7 +98,7 @@ fn published_categorical_contrasts_equal_the_group_mean_algebra() {
 
 #[test]
 fn the_categorical_request_has_no_weight_cluster_or_lag_field_and_no_cluster_robust_covariance() {
-    antecedent::evidence_unit!("capability", "estimate.categorical_treatment");
+    antecedent::evidence_unit!("capability", "design_based.categorical_treatment_declared");
     // Weighted group means are the known answer of the dummy regression: with weights `w`,
     // b_l = ybar_l(w) - ybar_a(w), and under HC0 the variance of a weighted group mean is
     // sum_g w_i^2 (y_i - ybar_g(w))^2 / (sum_g w_i)^2, independent across groups. The weights

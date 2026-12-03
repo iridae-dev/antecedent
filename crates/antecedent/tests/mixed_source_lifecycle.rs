@@ -61,7 +61,7 @@ fn truth(x: u8) -> f64 {
 
 #[test]
 fn estimate_runs_the_retained_plan_after_builder_disposal() {
-    antecedent::evidence_unit!("capability", "transport.mixed_source_point");
+    antecedent::evidence_unit!("capability", "structural.mixed_source_point");
     let prepared = {
         let (catalog, data) = evidence();
         prepare(&catalog, data, vec![request(X, false), request(X, true)])

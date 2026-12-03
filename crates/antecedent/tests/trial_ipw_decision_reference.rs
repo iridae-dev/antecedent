@@ -153,7 +153,7 @@ fn effect_decision(cost: f64) -> (DecisionContract, ScientificQuantity) {
 
 #[test]
 fn the_effect_draws_follow_the_exact_dirichlet_moments_of_the_inverse_odds_scores() {
-    antecedent::evidence_unit!("capability", "transport.trial_ipw_decision");
+    antecedent::evidence_unit!("capability", "structural.trial_ipw_transport_decision");
     // Treated trial rows have outcomes 0..3 cycling, control trial rows 0 and 1 alternating;
     // target rows carry placeholders the producer ignores.
     let outcomes: Vec<f64> = (0..TRIAL + TARGET)
@@ -225,7 +225,7 @@ fn the_effect_draws_follow_the_exact_dirichlet_moments_of_the_inverse_odds_score
 
 #[test]
 fn the_predictive_worlds_are_the_arm_empirical_laws_and_independent_given_the_declared_premise() {
-    antecedent::evidence_unit!("capability", "transport.trial_ipw_decision");
+    antecedent::evidence_unit!("capability", "structural.trial_ipw_predictive_decision");
     // Treated trial rows (even) have outcomes 0 and 2, control trial rows (odd) 1 and 3, ten of
     // each value; every selection and assignment probability is constant within an arm.
     let outcomes: Vec<f64> = (0..TRIAL + TARGET)

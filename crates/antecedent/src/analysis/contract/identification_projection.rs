@@ -91,6 +91,7 @@ pub(super) fn dbn_projected_temporal_identification(
             identification: atom.identification.clone(),
             estimand: atom.estimand.clone(),
             indexer: atom.indexer.clone(),
+            window: None,
         }]),
     })
 }
@@ -129,6 +130,7 @@ pub(super) fn project_class_envelope(
             identification: case.result.clone(),
             estimand: estimand.clone(),
             indexer,
+            window: None,
         }]),
     })
 }

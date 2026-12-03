@@ -117,7 +117,7 @@ fn run(
 /// cause, bootstrap and graph negative controls all pass and the effect stays within .3 of 2
 #[test]
 fn a_declared_common_cause_and_graph_negative_controls_pass_on_a_sound_design() {
-    antecedent::evidence_unit!("capability", "validate.target_refutation");
+    antecedent::evidence_unit!("capability", "design_based.target_refutation");
     let data = static_data(800, 3, false);
     let ctx = ExecutionContext::for_tests(31);
     let prepared = static_study(&data, InferenceMode::Frequentist, &ctx);
@@ -151,7 +151,7 @@ fn a_declared_common_cause_and_graph_negative_controls_pass_on_a_sound_design() 
 /// retained table, and again pass on the simulated truth (effect 2, no unobserved confounder).
 #[test]
 fn the_retained_handle_passes_the_same_sound_design_and_keeps_the_effect_at_two() {
-    antecedent::evidence_unit!("capability", "validate.target_refutation_retained");
+    antecedent::evidence_unit!("capability", "design_based.target_refutation_retained");
     let data = static_data(800, 3, false);
     let ctx = ExecutionContext::for_tests(31);
     let prepared = static_study(&data, InferenceMode::Frequentist, &ctx);

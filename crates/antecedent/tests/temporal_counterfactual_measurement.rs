@@ -120,12 +120,12 @@ fn request() -> TemporalCounterfactualRequestWire {
 }
 
 #[doc = "antecedent-measurement-group 2032 once"]
-#[doc = "antecedent-measurement-assay capability:counterfactual.temporal_fixed_population temporal_fixed_population_counterfactual.1 cov.temporal_fixed_population.not_applicable.frequentist.none.l95.paired_histories_match_the_closed_form.v2_validation_not_applicable.shared_noise"]
+#[doc = "antecedent-measurement-assay capability:temporal.temporal_fixed_population temporal_fixed_population_counterfactual.1 cov.temporal_fixed_population.not_applicable.frequentist.none.l95.paired_histories_match_the_closed_form.v2_validation_not_applicable.shared_noise"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn paired_histories_match_the_closed_form() {
     let test = "paired_histories_match_the_closed_form";
-    let unit = "counterfactual.temporal_fixed_population";
+    let unit = "temporal.temporal_fixed_population";
     let mut tally = CoverageTally::for_record(
         RecordKey { test, dgp: "two_slice_linear_mechanisms", interval: "none" },
         LEVEL,

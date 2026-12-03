@@ -208,7 +208,42 @@ impl TrainedMlp {
         if x_colmajor.len() < nrows.saturating_mul(ncols) {
             return Err(LearnBurnError::PredictBuffer);
         }
-        if nrows == 0 {
+        self.predict_selected(x_colmajor, nrows, None, out)
+    }
+
+    /// Write one prediction per entry of `rows`, reading those physical rows of the
+    /// column-major design `x_colmajor` (`stride` rows per column) in place.
+    ///
+    /// # Errors
+    ///
+    /// Shape mismatch, or a row at or beyond `stride`.
+    pub(crate) fn predict_rows(
+        &self,
+        x_colmajor: &[f64],
+        stride: usize,
+        ncols: usize,
+        rows: &[usize],
+        out: &mut [f64],
+    ) -> Result<(), LearnBurnError> {
+        if ncols != self.ncols || out.len() != rows.len() {
+            return Err(LearnBurnError::PredictShape);
+        }
+        if x_colmajor.len() < stride.saturating_mul(ncols) || rows.iter().any(|&row| row >= stride)
+        {
+            return Err(LearnBurnError::PredictBuffer);
+        }
+        self.predict_selected(x_colmajor, stride, Some(rows), out)
+    }
+
+    fn predict_selected(
+        &self,
+        x_colmajor: &[f64],
+        stride: usize,
+        rows: Option<&[usize]>,
+        out: &mut [f64],
+    ) -> Result<(), LearnBurnError> {
+        let ncols = self.ncols;
+        if out.is_empty() {
             return Ok(());
         }
         let mut row = vec![0.0f32; ncols];
@@ -216,7 +251,8 @@ impl TrainedMlp {
         let mut h2 = vec![0.0f32; self.l2.dout];
         let mut ybuf = vec![0.0f32; self.out.dout];
         for (r, slot) in out.iter_mut().enumerate() {
-            standardize_row(x_colmajor, nrows, r, &self.x_center, &self.x_scale, &mut row);
+            let physical = rows.map_or(r, |rows| rows[r]);
+            standardize_row(x_colmajor, stride, physical, &self.x_center, &self.x_scale, &mut row);
             self.l1.forward_into(&row, &mut h1);
             relu_inplace(&mut h1);
             self.l2.forward_into(&h1, &mut h2);

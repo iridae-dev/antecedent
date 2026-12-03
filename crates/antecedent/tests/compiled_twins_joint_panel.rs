@@ -24,8 +24,8 @@
 //! The routes run the engines with the dispatch-scoped context of the lowered program; that
 //! context bounds admission and cancellation and does not change any number. The engine
 //! functions carry no calibration key of their own: every route gates on, and records its
-//! coverage under, the support unit `joint_response.interval_readings`, which the routes'
-//! own tests check.
+//! coverage under, its own support unit `joint_panel.<route>` (for example
+//! `joint_panel.joint_panel_response`), which the routes' own tests check.
 
 #![allow(
     clippy::unwrap_used,
@@ -422,6 +422,7 @@ fn declared_restriction_checks_are_the_restriction_diagnostics_of_the_fitted_poi
 
 #[test]
 fn temporal_fit_and_law_equal_the_time_varying_route() {
+    antecedent::evidence_unit!("capability", "joint_panel.joint_panel_time_varying");
     let ctx = context();
     let prepared = prepare(true, &ctx);
     let result = prepared.estimate(&ctx).unwrap();

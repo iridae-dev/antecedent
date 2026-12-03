@@ -119,11 +119,12 @@ fn assert_same_measured(direct: &MeasuredInference, compiled: &MeasuredInference
 
 #[test]
 fn the_compiled_split_effect_measures_the_source_as_the_direct_path_does() {
+    antecedent::evidence_unit!("capability", "structural.sample_split_effect");
     let data = collider_table(4, MEASURED_ROWS);
     let estimate = estimate_effect_on_split(&data, v(2), v(3), SPLIT_SEED, &ctx()).unwrap();
     let compiled = Study::compile_split_effect_source(estimate.source_artifact(), &ctx()).unwrap();
     assert_eq!(compiled.source_artifact(), estimate.source_artifact());
-    assert_bound(&compiled.plan_view(), "SampleSplitEffect", "discovery.sample_split_effect");
+    assert_bound(&compiled.plan_view(), "SampleSplitEffect", "structural.sample_split_effect");
     let via_compiled = compiled.measure(&ctx()).unwrap();
     assert_same_measured(&estimate.measure(&ctx()).unwrap(), &via_compiled);
     assert_same_measured(
@@ -167,7 +168,7 @@ fn the_compiled_parent_set_effect_measures_the_source_as_the_direct_path_does() 
     assert_bound(
         &compiled.plan_view(),
         "SampleSplitParentSetEffect",
-        "discovery.sample_split_parent_set_effect",
+        "structural.sample_split_parent_set_effect",
     );
     let via_compiled = compiled.measure(&ctx()).unwrap();
     assert_same_measured(&estimate.measure(&ctx()).unwrap(), &via_compiled);

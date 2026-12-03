@@ -524,6 +524,63 @@ pub(crate) fn identify_admg_query(
     }
 }
 
+/// Identification of `level_query`, a curve level, from `first`, the identification of another
+/// level of the same curve: under general ID the levels differ only in the value baked into the
+/// factors, so the result at another level is `first` at that value. Any other identifier, or a
+/// pair of queries that differ in more than the level, identifies `level_query` afresh.
+///
+/// # Errors
+///
+/// As [`identify_admg_query`].
+pub(crate) fn identify_admg_level_from(
+    identifier: IdentifierId,
+    admg: &antecedent_graph::Admg,
+    first: &IdentificationResult,
+    level_query: &antecedent_core::ResponseQuery,
+) -> Result<IdentificationResult, CausalError> {
+    use antecedent_core::{Intervention, ResponseFunctional};
+    let rebound = (|| {
+        if identifier != IdentifierId::GeneralId {
+            return None;
+        }
+        let CausalQuery::Response(first_query) = &first.query else {
+            return None;
+        };
+        let (
+            ResponseFunctional::InterventionResponse { interventions: from, outcome: from_outcome },
+            ResponseFunctional::InterventionResponse { interventions: to, outcome },
+        ) = (&first_query.functional, &level_query.functional)
+        else {
+            return None;
+        };
+        let (
+            [Intervention::Set { variable, .. }],
+            [Intervention::Set { variable: other, value, .. }],
+        ) = (&from[..], &to[..])
+        else {
+            return None;
+        };
+        if variable != other || from_outcome != outcome {
+            return None;
+        }
+        let mut aligned = first_query.clone();
+        aligned.functional = level_query.functional.clone();
+        if aligned != *level_query {
+            return None;
+        }
+        antecedent_identify::rebind_set_level(
+            first,
+            *variable,
+            value,
+            CausalQuery::Response(level_query.clone()),
+        )
+    })();
+    match rebound {
+        Some(result) => Ok(result),
+        None => identify_admg_query(identifier, admg, &CausalQuery::Response(level_query.clone())),
+    }
+}
+
 /// Provenance `(artifact_id, operation)` for an identifier id.
 #[must_use]
 pub(crate) fn identify_provenance_step(identifier: IdentifierId) -> (&'static str, &'static str) {

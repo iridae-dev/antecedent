@@ -1,6 +1,6 @@
 //! The two-step temporal transport route under a Dirichlet posterior mean, through the public
 //! `posterior_point::dirichlet_supported` route that publishes
-//! `transport.two_step_temporal.bayesian`, against the enumerated interventional truth of the
+//! `structural.two_step_temporal_bayesian`, against the enumerated interventional truth of the
 //! target dynamic SCM (`antecedent-estimate/tests/common/temporal_fixture.rs`).
 //!
 //! Every supplied source and target law is the exact preimage of the enumerated law under the
@@ -36,7 +36,7 @@ fn ctx() -> ExecutionContext {
 
 #[test]
 fn two_step_route_on_dirichlet_updated_laws_equals_the_target_interventional_truth() {
-    antecedent::evidence_unit!("capability", "transport.two_step_temporal.bayesian");
+    antecedent::evidence_unit!("capability", "structural.two_step_temporal_bayesian");
     let c = CONCENTRATION;
     let data = laws(&source_scm(), &target_scm(), &[]);
     let mut moved = 0.0_f64;

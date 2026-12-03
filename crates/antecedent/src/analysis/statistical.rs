@@ -2012,8 +2012,8 @@ mod tests {
 
     #[test]
     fn bayesian_transport_providers_match_independent_dirichlet_moments() {
-        crate::evidence_unit!("capability", "transport.statistical_empirical_support_posterior");
-        crate::evidence_unit!("capability", "transport.statistical_state_space_posterior");
+        crate::evidence_unit!("capability", "structural.statistical_empirical_support_posterior");
+        crate::evidence_unit!("capability", "structural.statistical_state_space_posterior");
         let oracle: serde_json::Value = serde_json::from_str(include_str!(
             "../../../../assurance/verification/conformance/estimate/bayesian_structural_transport/expected.json"
         ))
@@ -2134,7 +2134,7 @@ mod tests {
 
     #[test]
     fn statistical_lifecycle_publishes_pointwise_bootstrap() {
-        crate::evidence_unit!("capability", "transport.statistical_plugin");
+        crate::evidence_unit!("capability", "structural.statistical_plugin");
         let ctx = ExecutionContext::for_tests(7);
         let mut study = prepared("one", [20, 5, 10, 15]);
         let before = study.inspect();

@@ -142,7 +142,10 @@ fn fit_standardized(
         let mut accepted = false;
         for _ in 0..30 {
             let candidate: Vec<_> = beta.iter().zip(&step).map(|(b, d)| b + fraction * d).collect();
-            if let Ok(next) = evaluate(time, failure, &x, &order, &candidate, &mut scratch)
+            // Only the value decides a trial step; the score and information are formed once,
+            // at the accepted point, by the next iteration.
+            if let Ok(next) =
+                log_partial_likelihood(time, failure, &x, &order, &candidate, &mut scratch)
                 && next >= ll - tolerance
             {
                 beta = candidate;
@@ -299,6 +302,54 @@ impl CoxScratch {
     }
 }
 
+/// The log partial likelihood of [`evaluate`] without its score, information or jumps: the same
+/// risk-set sums in the same order, but `O(n p)` instead of `O(n p²)` per call.
+#[allow(
+    clippy::float_cmp,
+    reason = "tie groups are runs of exactly equal observed values, so bitwise equality is the definition of a tie"
+)]
+fn log_partial_likelihood(
+    time: &[f64],
+    failure: &[bool],
+    x: &[f64],
+    order: &[usize],
+    beta: &[f64],
+    scratch: &mut CoxScratch,
+) -> Result<f64, StatsError> {
+    let n = time.len();
+    let p = beta.len();
+    scratch.eta.resize(n, 0.0);
+    for (i, eta) in scratch.eta.iter_mut().enumerate() {
+        *eta = (0..p).map(|j| beta[j] * x[j * n + i]).sum::<f64>();
+    }
+    if scratch.eta.iter().any(|v| !v.is_finite() || v.abs() > 500.0) {
+        return Err(invalid("diverging Cox IPCW coefficients"));
+    }
+    let mut risk = 0.0;
+    let mut ll = 0.0;
+    let mut start = 0;
+    while start < n {
+        let t = time[order[start]];
+        let mut end = start;
+        while end < n && time[order[end]] == t {
+            risk += scratch.eta[order[end]].exp();
+            end += 1;
+        }
+        let mut deaths = 0.0;
+        for &i in &order[start..end] {
+            if failure[i] {
+                deaths += 1.0;
+                ll += scratch.eta[i];
+            }
+        }
+        if deaths > 0.0 {
+            ll -= deaths * risk.ln();
+        }
+        start = end;
+    }
+    Ok(ll)
+}
+
 // Descending risk-set accumulation is O(n p²), including tied groups.
 #[allow(
     clippy::float_cmp,
@@ -397,6 +448,22 @@ mod tests {
             .chain(fit.weights.iter().zip(nums("weight")))
         {
             assert!((got - want).abs() < atol, "{got} != {want}");
+        }
+    }
+    #[test]
+    fn the_value_only_likelihood_equals_the_full_evaluation_bit_for_bit() {
+        let n = 60usize;
+        let time: Vec<f64> = (0..n).map(|i| 1.0 + ((i * 7) % 23) as f64).collect();
+        let failure: Vec<bool> = (0..n).map(|i| i % 3 != 0).collect();
+        let x: Vec<f64> = (0..2 * n).map(|i| ((i * 13) % 17) as f64 / 8.0 - 1.0).collect();
+        let mut order: Vec<usize> = (0..n).collect();
+        order.sort_by(|&a, &b| time[b].total_cmp(&time[a]));
+        let mut scratch = CoxScratch::new(n, 2);
+        for beta in [[0.0, 0.0], [0.3, -0.7], [-1.2, 0.4]] {
+            let full = evaluate(&time, &failure, &x, &order, &beta, &mut scratch).unwrap();
+            let value =
+                log_partial_likelihood(&time, &failure, &x, &order, &beta, &mut scratch).unwrap();
+            assert_eq!(full.to_bits(), value.to_bits());
         }
     }
     #[test]

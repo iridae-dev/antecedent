@@ -1,5 +1,5 @@
 //! Coverage of the family-level max-t band of a batch retarget (record
-//! `estimate.batch_retarget_covariance`, interval route
+//! `design_based.batch_retarget_covariance`, interval route
 //! `antecedent.PreparedBatch.simultaneous_interval`).
 //!
 //! Four retargeted AIPW claims share one row snapshot: two binary treatments and two
@@ -147,7 +147,7 @@ fn construction(band: &SimultaneousBand) -> Construction {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 712 grid"]
-#[doc = "antecedent-measurement-assay capability:estimate.batch_retarget_covariance all_observed.mean cov.average_effect.dag.frequentist.simultaneous_band.l95.batch_retarget_max_t_simultaneous_band.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.batch_retarget_covariance all_observed.mean cov.average_effect.dag.frequentist.simultaneous_band.l95.batch_retarget_max_t_simultaneous_band.v2_validation_not_applicable"]
 fn batch_retarget_max_t_simultaneous_band() {
     // The asymptotic max-t band undercovered at 200 and 400 rows (0.930 and
     // 0.939 at 2,000 repetitions). Measure a scope starting at 800 rows;

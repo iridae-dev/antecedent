@@ -69,7 +69,7 @@ impl BatchCallback for Declared {
 }
 
 #[doc = "antecedent-measurement-group 2129 once"]
-#[doc = "antecedent-measurement-assay capability:cyclic.general_systems cyclic.general_systems.values.1 cov.equilibrium.not_applicable.frequentist.none.l95.linear_equilibrium_matches_the_closed_form.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:cyclic.local_cyclic_callback cyclic.general_systems.values.1 cov.equilibrium.not_applicable.frequentist.none.l95.linear_equilibrium_matches_the_closed_form.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn linear_equilibrium_matches_the_closed_form() {
@@ -108,7 +108,7 @@ fn linear_equilibrium_matches_the_closed_form() {
         LEVEL,
     )
     .labelled("hand_value")
-    .measures("capability", "cyclic.general_systems")
+    .measures("capability", "cyclic.local_cyclic_callback")
     .for_product("cyclic.general_systems.values.1");
     tally.bind_validation(
         &Construction {
@@ -125,7 +125,7 @@ fn linear_equilibrium_matches_the_closed_form() {
             functional: String::new(),
             identification: "point".into(),
             reported_level: LEVEL,
-            unit: Some("capability\tcyclic.general_systems".into()),
+            unit: Some("capability\tcyclic.local_cyclic_callback".into()),
         },
         ScopeFacts {
             row_count: got.len() as u64,

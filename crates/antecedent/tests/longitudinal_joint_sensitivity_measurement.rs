@@ -142,8 +142,8 @@ fn bind(tally: &mut CoverageTally, basis: &CalibrationBasis, reading: Reading, u
 }
 
 #[doc = "antecedent-measurement-group 1836 grid"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.longitudinal_joint sensitivity.longitudinal_joint.full_box cov.longitudinal_regime.none.frequentist.simultaneous_band.l95.longitudinal_two_decision_joint_box_and_extrema_l95.v2_validation_not_applicable.all_corners"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.longitudinal_joint sensitivity.longitudinal_joint.decision_extrema cov.longitudinal_regime.none.frequentist.simultaneous_band.l95.longitudinal_two_decision_joint_box_and_extrema_l95.v2_validation_not_applicable.joint_extrema"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.longitudinal_joint_sensitivity sensitivity.longitudinal_joint.full_box cov.longitudinal_regime.none.frequentist.simultaneous_band.l95.longitudinal_two_decision_joint_box_and_extrema_l95.v2_validation_not_applicable.all_corners"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.longitudinal_joint_sensitivity sensitivity.longitudinal_joint.decision_extrema cov.longitudinal_regime.none.frequentist.simultaneous_band.l95.longitudinal_two_decision_joint_box_and_extrema_l95.v2_validation_not_applicable.joint_extrema"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn longitudinal_two_decision_joint_box_and_extrema_l95() {

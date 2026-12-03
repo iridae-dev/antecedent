@@ -333,7 +333,9 @@ pub fn transport_pooled_differential_prevalence(
         discarded_draws: discarded,
         truncated_draws: truncated,
         draws,
-        calibration: antecedent_io_core::unit_calibration::capability("measurement.model_contract"),
+        calibration: antecedent_io_core::unit_calibration::capability(
+            "structural.pooled_differential_transport",
+        ),
     })
 }
 

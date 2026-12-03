@@ -80,14 +80,14 @@ fn smoothed_truth(a: f64, target_mean: f64) -> f64 {
 /// intervals agree with Gaussian quantiles.
 #[test]
 fn posterior_covers_the_closed_form_smoothed_target_under_both_designs() {
-    antecedent::evidence_unit!("capability", "transport.smoothed_dose_response.outcome_posterior");
+    antecedent::evidence_unit!("capability", "design_based.smoothed_dose_outcome_posterior");
     for design in [Design::NestedCohort, Design::IndependentSamples] {
         let (prepared, target_mean) = prepare(design, 11);
         let ctx = ExecutionContext::for_tests(11);
         let posterior = prepared.posterior_with_context(model(20_000), &ctx).unwrap();
         assert_eq!(
             posterior.unit().unwrap().as_str(),
-            "transport.smoothed_dose_response.outcome_posterior"
+            "design_based.smoothed_dose_outcome_posterior"
         );
         let result = posterior.result();
         assert_eq!(result.estimator, SMOOTHED_DOSE_POSTERIOR_ESTIMATOR);

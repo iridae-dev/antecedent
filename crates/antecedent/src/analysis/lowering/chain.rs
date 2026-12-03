@@ -718,7 +718,7 @@ crate::support::statement! {
         Scope: Subjects enrolled sequentially, each with its measurements; assignment per \
         subject. Subject-level reduction: with assignment made per subject and each subject's \
         measurements reduced to its mean (or weighted by its measurement count), the subject is \
-        the unit of the martingale of adaptive_inference.adaptive_weighting, so arbitrary \
+        the unit of the martingale of propagation_chain.adaptive_live_weighting, so arbitrary \
         within-subject dependence is absorbed in the subject-level score and no independence \
         between measurements is assumed. NOT inherited: any result for hierarchical clustered \
         assignment (assignment by cluster with member outcomes), which is a separate cell; any \
@@ -1565,7 +1565,7 @@ crate::support::statement! {
         source, coupling and serial dependence. Scope: Whatever population and horizon the \
         producer computed the utilities for; this record reasons about the draws and their stream \
         identities, never about the population. Adjacent variant of \
-        decision_reliability.ranking_statement and \
+        propagation_chain.decision_draws_ranking and \
         decision_reliability.selection_aware_evaluation. A published ranking probability (Wilson \
         interval at the effective sample size), utility interval (Wald), optimality confidence \
         set (Bonferroni over the retained candidates) and selection-corrected interval \
@@ -1987,7 +1987,7 @@ crate::support::statement! {
         interval at the claim's own composed coordinate (operation, route, input roles) and named \
         construction, re-derived from the sealed claim at every call. The caller offers no \
         record: the key is derived from the claim and resolved against the shipped coverage \
-        records (joint_law.composed_interval). A measured record at that coordinate, \
+        records (propagation_chain.joint_law_composed_interval). A measured record at that coordinate, \
         construction, nominal level and evidence size makes the interval calibrated; without one \
         the interval is still reported, annotated with the status that names why (calibration \
         annotates, it never refuses). A record measured at another coordinate or for another \
@@ -3102,4 +3102,304 @@ mod site_tests {
             identity(&[1.0, 2.0, 3.0], 3.0),
         ]);
     }
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::BridgeBundleRecomputation,
+    states: "Bundle replay with a live scientific bridge terminal. Each embedded node is recomputed \
+        by its own compiled program and checked against the identity the bundle stored before \
+        its terminal runs; the replay adds no estimate of its own and claims only what the \
+        recomputed nodes claim. A node whose recomputation disagrees refuses. Nothing beyond \
+        the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::BundleRecomputation,
+    states: "Replay a bundle with a compiler-executed terminal. Each embedded node is recomputed by \
+        its own compiled program and checked against the identity the bundle stored before its \
+        terminal runs; the replay adds no estimate of its own and claims only what the \
+        recomputed nodes claim. A node whose recomputation disagrees refuses. Nothing beyond \
+        the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::CohortDecisionBundleRecomputation,
+    states: "Bundle replay with a retained cohort and affine decision terminal. Each embedded node \
+        is recomputed by its own compiled program and checked against the identity the bundle \
+        stored before its terminal runs; the replay adds no estimate of its own and claims \
+        only what the recomputed nodes claim. A node whose recomputation disagrees refuses. \
+        Nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ComposedSourceInverse,
+    states: "An inverse query on the forward claim of a composition of mechanisms. Nothing beyond \
+        the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ContractLawDecision,
+    states: "A decision contract evaluated on a declared aligned law or a grid of means. Nothing \
+        beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::CounterfactualTransportDecisionBundleRecomputation,
+    states: "Bundle replay with an exact or sampled transport point and an affine terminal. Each \
+        embedded node is recomputed by its own compiled program and checked against the \
+        identity the bundle stored before its terminal runs; the replay adds no estimate of \
+        its own and claims only what the recomputed nodes claim. A node whose recomputation \
+        disagrees refuses. Nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::CyclicPosteriorBundleRecomputation,
+    states: "Bundle replay with a refitted cyclic posterior producer. Each embedded node is \
+        recomputed by its own compiled program and checked against the identity the bundle \
+        stored before its terminal runs; the replay adds no estimate of its own and claims \
+        only what the recomputed nodes claim. A node whose recomputation disagrees refuses. \
+        Nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::CyclicPosteriorNodeBundleRecomputation,
+    states: "Bundle replay with an embedded cyclic posterior fit node. Each embedded node is \
+        recomputed by its own compiled program and checked against the identity the bundle \
+        stored before its terminal runs; the replay adds no estimate of its own and claims \
+        only what the recomputed nodes claim. A node whose recomputation disagrees refuses. \
+        Nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::CyclicTargetFeedbackNodeDecisionBundleRecomputation,
+    states: "Fit the cyclic posterior, standardize over the target frame and score the decision. \
+        Each embedded node is recomputed by its own compiled program and checked against the \
+        identity the bundle stored before its terminal runs; the replay adds no estimate of \
+        its own and claims only what the recomputed nodes claim. A node whose recomputation \
+        disagrees refuses. Nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::EvsiAttachedDecision,
+    states: "Expected value of sample information over candidate studies, composed over the \
+        compiled program of the study that carries the state belief. Nothing beyond the \
+        estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::FiniteActionDecision,
+    states: "The Bayes action and expected regret of a finite decision problem under state draws. \
+        Nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::GraphImputationPredictiveNodeDecisionBundleRecomputation,
+    states: "Bundle replay with an embedded graph-imputation predictive fit and decision. Each \
+        embedded node is recomputed by its own compiled program and checked against the \
+        identity the bundle stored before its terminal runs; the replay adds no estimate of \
+        its own and claims only what the recomputed nodes claim. A node whose recomputation \
+        disagrees refuses. Nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::GraphImputationTransportNodeBundleRecomputation,
+    states: "Bundle replay with a graph-imputation transport fit. Each embedded node is recomputed \
+        by its own compiled program and checked against the identity the bundle stored before \
+        its terminal runs; the replay adds no estimate of its own and claims only what the \
+        recomputed nodes claim. A node whose recomputation disagrees refuses. Nothing beyond \
+        the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::IidSamplingAssumptionUnion,
+    states: "Whole-chain resampling union with independent and identically distributed units. Each \
+        replicate reruns the whole chain on resampled raw units and the union endpoints \
+        enclose the original assumption interval; the resampling design is the declared one \
+        and is bound into the program identity. No coverage is claimed; calibration is not \
+        measured. Nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::JointComponentPosteriorDecision,
+    states: "Checked connected components and a joint posterior decision. Nothing beyond the \
+        estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::JointLawFunctionalSpread,
+    states: "The resampling spread of a functional under an aligned joint law. Nothing beyond the \
+        estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::JointOutcomeBridge,
+    states: "Joint outcome rows mapped into a declared vector of target coordinates. Nothing beyond \
+        the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::JointTransportEffectNodeBundleRecomputation,
+    states: "Bundle replay with a joint source-target effect fit. Each embedded node is recomputed \
+        by its own compiled program and checked against the identity the bundle stored before \
+        its terminal runs; the replay adds no estimate of its own and claims only what the \
+        recomputed nodes claim. A node whose recomputation disagrees refuses. Nothing beyond \
+        the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::JointTransportPredictiveNodeDecisionBundleRecomputation,
+    states: "Bundle replay with an embedded joint predictive transport fit and decision. Each \
+        embedded node is recomputed by its own compiled program and checked against the \
+        identity the bundle stored before its terminal runs; the replay adds no estimate of \
+        its own and claims only what the recomputed nodes claim. A node whose recomputation \
+        disagrees refuses. Nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::LedgerPooledDecisionBundleRecomputation,
+    states: "Bundle replay with an active ledger pool and affine decision terminal. Each embedded \
+        node is recomputed by its own compiled program and checked against the identity the \
+        bundle stored before its terminal runs; the replay adds no estimate of its own and \
+        claims only what the recomputed nodes claim. A node whose recomputation disagrees \
+        refuses. Nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::MeasuredExposureImputation,
+    states: "Imputation of a measured exposure from its declaration. Nothing beyond the estimand \
+        and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::MeasuredExposurePooling,
+    states: "Rubin pooling of per-draw measured-exposure estimates. Nothing beyond the estimand and \
+        scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::MovingBlockSamplingAssumptionUnion,
+    states: "Whole-chain resampling union with moving-block resampling. Each replicate reruns the \
+        whole chain on resampled raw units and the union endpoints enclose the original \
+        assumption interval; the resampling design is the declared one and is bound into the \
+        program identity. No coverage is claimed; calibration is not measured. Nothing beyond \
+        the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::PosteriorAffineBridge,
+    states: "The equal-tailed credible interval of a joint posterior affine pushforward. Nothing \
+        beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::PosteriorDecisionBundleRecomputation,
+    states: "Bundle replay with a parameter-posterior decision terminal. Each embedded node is \
+        recomputed by its own compiled program and checked against the identity the bundle \
+        stored before its terminal runs; the replay adds no estimate of its own and claims \
+        only what the recomputed nodes claim. A node whose recomputation disagrees refuses. \
+        Nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::PosteriorIntervalAlignedDraws,
+    states: "The equal-tailed interval of a causal-functional posterior coordinate. Nothing beyond \
+        the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::PosteriorIntervalMeaning,
+    states: "The equal-tailed interval of a posterior coordinate of another meaning. Nothing beyond \
+        the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SamplingAssumptionUnion,
+    states: "Whole-chain resampling union around an assumption envelope. Each replicate reruns the \
+        whole chain on resampled raw units and the union endpoints enclose the original \
+        assumption interval; the resampling design is the declared one and is bound into the \
+        program identity. No coverage is claimed; calibration is not measured. Nothing beyond \
+        the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SamplingDistributionBridge,
+    states: "A sampling distribution carried through a fixed map or a validation-trial refit. \
+        Nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ScientificBridgeClaim,
+    states: "A typed claim derived through a prepared scientific bridge, with its propagated \
+        uncertainty. Nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SequentialPolicyReliabilityNodeBundleRecomputation,
+    states: "Bundle replay with an embedded sequential policy reliability fit. Each embedded node \
+        is recomputed by its own compiled program and checked against the identity the bundle \
+        stored before its terminal runs; the replay adds no estimate of its own and claims \
+        only what the recomputed nodes claim. A node whose recomputation disagrees refuses. \
+        Nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::SuppliedClaimDecision,
+    states: "A structural decision over supplied point, graph-dependent, weighted-atom or scenario \
+        claims. Nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::TradeoffCertifiedLawDecision,
+    states: "A decision across a preference set on a declared law, answered by certified \
+        subdivision of the admissible set. The preference set and the measure are declared; \
+        the verdict is relative to them and makes no probability statement about preferences. \
+        Nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::TradeoffCertifiedStructuralDecision,
+    states: "A decision across supplied structure claims and a preference set, answered by \
+        certified subdivision. The preference set and the measure are declared; the verdict is \
+        relative to them and makes no probability statement about preferences. Nothing beyond \
+        the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::TradeoffLawDecision,
+    states: "A decision across a preference set on a declared law or grid of means, answered by \
+        linear programs over the admissible set. The preference set and the measure are \
+        declared; the verdict is relative to them and makes no probability statement about \
+        preferences. Nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::TradeoffStructuralDecision,
+    states: "A decision across supplied structure claims and a preference set, answered by linear \
+        programs. The preference set and the measure are declared; the verdict is relative to \
+        them and makes no probability statement about preferences. Nothing beyond the estimand \
+        and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::TrialBridgePercentileInterval,
+    states: "Percentile confidence interval with whole-trial refits of an estimated mapping. \
+        Nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::TrialIpwNodeBundleRecomputation,
+    states: "Bundle replay with an embedded trial-IPW fit node. Each embedded node is recomputed by \
+        its own compiled program and checked against the identity the bundle stored before its \
+        terminal runs; the replay adds no estimate of its own and claims only what the \
+        recomputed nodes claim. A node whose recomputation disagrees refuses. Nothing beyond \
+        the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::TrialIpwPredictiveNodeDecisionBundleRecomputation,
+    states: "Bundle replay with an embedded trial-IPW predictive fit and decision. Each embedded \
+        node is recomputed by its own compiled program and checked against the identity the \
+        bundle stored before its terminal runs; the replay adds no estimate of its own and \
+        claims only what the recomputed nodes claim. A node whose recomputation disagrees \
+        refuses. Nothing beyond the estimand and scope is claimed.",
 }

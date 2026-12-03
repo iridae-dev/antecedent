@@ -36,7 +36,7 @@ fn fitted() -> CountFittedObservation {
 
 #[test]
 fn the_point_value_is_the_posterior_mean_of_the_fitted_conditional() {
-    antecedent::evidence_unit!("capability", "observation_query.calibrated_probability");
+    antecedent::evidence_unit!("capability", "structural.count_fitted_interval");
     // (30 + 1) / (40 + 2) under the uniform Dirichlet prior.
     let point = fitted().point().unwrap();
     assert!((point - 31.0 / 42.0).abs() < 1e-12, "{point}");

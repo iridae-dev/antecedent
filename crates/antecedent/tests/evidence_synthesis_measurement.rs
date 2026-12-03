@@ -188,7 +188,7 @@ fn replicate_with_protocol(
     };
     let candidate = session.pooled_interval_candidate(result).ok()?;
     // The scored endpoints are the ones `pooled_interval` publishes (owned by
-    // `evidence_ledger.pooled_interval`); the candidate supplies the key they are bound under.
+    // `propagation_chain.evidence_ledger_pooled_interval`); the candidate supplies the key they are bound under.
     let published = session.pooled_interval(result).ok()?;
     assert_eq!(published.method, candidate.method, "published construction changed");
     assert_eq!(published.lower.to_bits(), candidate.lower.to_bits(), "published lower changed");
@@ -283,7 +283,7 @@ fn measure(
         },
         LEVEL,
     )
-    .measures("capability", "evidence_ledger.pooled_interval")
+    .measures("capability", "propagation_chain.evidence_ledger_pooled_interval")
     .for_product(if design.fixed_effect {
         "evidence_ledger.pooled_interval.measured_mean"
     } else {
@@ -309,7 +309,9 @@ fn measure(
                     functional: basis.functional.to_string(),
                     identification: basis.identification.to_string(),
                     reported_level: candidate.level,
-                    unit: Some("capability\tevidence_ledger.pooled_interval".into()),
+                    unit: Some(
+                        "capability\tpropagation_chain.evidence_ledger_pooled_interval".into(),
+                    ),
                 };
                 tally.bind_validation(
                     &construction,
@@ -346,7 +348,7 @@ fn measure(
 // Claim: the 95% Wald `z` interval of the fixed-effect pooled mean covers the
 // common effect of homogeneous studies of estimated variance.
 #[doc = "antecedent-measurement-group 643 grid"]
-#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.measured_mean cov.pooled_effect.no_graph.frequentist.wald_z.l95.pooled_fixed_effect_five_studies.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.evidence_ledger_pooled_interval evidence_ledger.pooled_interval.measured_mean cov.pooled_effect.no_graph.frequentist.wald_z.l95.pooled_fixed_effect_five_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_fixed_effect_five_studies() {
@@ -361,7 +363,7 @@ fn pooled_fixed_effect_five_studies() {
 }
 
 #[doc = "antecedent-measurement-group 644 grid"]
-#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.measured_mean cov.pooled_effect.no_graph.frequentist.wald_z.l95.pooled_fixed_effect_ten_studies.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.evidence_ledger_pooled_interval evidence_ledger.pooled_interval.measured_mean cov.pooled_effect.no_graph.frequentist.wald_z.l95.pooled_fixed_effect_ten_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_fixed_effect_ten_studies() {
@@ -376,7 +378,7 @@ fn pooled_fixed_effect_ten_studies() {
 }
 
 #[doc = "antecedent-measurement-group 645 grid"]
-#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.measured_mean cov.pooled_effect.no_graph.frequentist.wald_z.l95.pooled_fixed_effect_fifteen_studies.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.evidence_ledger_pooled_interval evidence_ledger.pooled_interval.measured_mean cov.pooled_effect.no_graph.frequentist.wald_z.l95.pooled_fixed_effect_fifteen_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_fixed_effect_fifteen_studies() {
@@ -391,7 +393,7 @@ fn pooled_fixed_effect_fifteen_studies() {
 }
 
 #[doc = "antecedent-measurement-group 646 grid"]
-#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.measured_mean cov.pooled_effect.no_graph.frequentist.wald_z.l95.pooled_fixed_effect_twenty_studies.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.evidence_ledger_pooled_interval evidence_ledger.pooled_interval.measured_mean cov.pooled_effect.no_graph.frequentist.wald_z.l95.pooled_fixed_effect_twenty_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_fixed_effect_twenty_studies() {
@@ -406,7 +408,7 @@ fn pooled_fixed_effect_twenty_studies() {
 }
 
 #[doc = "antecedent-measurement-group 647 grid"]
-#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.measured_mean cov.pooled_effect.no_graph.frequentist.wald_z.l95.pooled_fixed_effect_twenty_five_studies.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.evidence_ledger_pooled_interval evidence_ledger.pooled_interval.measured_mean cov.pooled_effect.no_graph.frequentist.wald_z.l95.pooled_fixed_effect_twenty_five_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_fixed_effect_twenty_five_studies() {
@@ -421,7 +423,7 @@ fn pooled_fixed_effect_twenty_five_studies() {
 }
 
 #[doc = "antecedent-measurement-group 648 grid"]
-#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.measured_mean cov.pooled_effect.no_graph.frequentist.wald_z.l95.pooled_fixed_effect_thirty_studies.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.evidence_ledger_pooled_interval evidence_ledger.pooled_interval.measured_mean cov.pooled_effect.no_graph.frequentist.wald_z.l95.pooled_fixed_effect_thirty_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_fixed_effect_thirty_studies() {
@@ -438,7 +440,7 @@ fn pooled_fixed_effect_thirty_studies() {
 // Claim: the 95% Hartung-Knapp-Sidik-Jonkman interval of the random-effects
 // pooled mean covers the mean of the study effects under declared heterogeneity.
 #[doc = "antecedent-measurement-group 649 grid"]
-#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_five_studies.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.evidence_ledger_pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_five_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_random_effects_five_studies() {
@@ -453,7 +455,7 @@ fn pooled_random_effects_five_studies() {
 }
 
 #[doc = "antecedent-measurement-group 650 grid"]
-#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_ten_studies.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.evidence_ledger_pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_ten_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_random_effects_ten_studies() {
@@ -468,7 +470,7 @@ fn pooled_random_effects_ten_studies() {
 }
 
 #[doc = "antecedent-measurement-group 651 grid"]
-#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_fifteen_studies.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.evidence_ledger_pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_fifteen_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_random_effects_fifteen_studies() {
@@ -483,7 +485,7 @@ fn pooled_random_effects_fifteen_studies() {
 }
 
 #[doc = "antecedent-measurement-group 652 grid"]
-#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_twenty_studies.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.evidence_ledger_pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_twenty_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_random_effects_twenty_studies() {
@@ -498,7 +500,7 @@ fn pooled_random_effects_twenty_studies() {
 }
 
 #[doc = "antecedent-measurement-group 653 grid"]
-#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_twenty_five_studies.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.evidence_ledger_pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_twenty_five_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_random_effects_twenty_five_studies() {
@@ -513,7 +515,7 @@ fn pooled_random_effects_twenty_five_studies() {
 }
 
 #[doc = "antecedent-measurement-group 654 grid"]
-#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_thirty_studies.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.evidence_ledger_pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_thirty_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_random_effects_thirty_studies() {
@@ -529,7 +531,7 @@ fn pooled_random_effects_thirty_studies() {
 
 // Strong heterogeneity and a four-fold spread of noise scales: coverage only.
 #[doc = "antecedent-measurement-group 655 grid"]
-#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_strong_heterogeneity_five_studies.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.evidence_ledger_pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_strong_heterogeneity_five_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_random_effects_strong_heterogeneity_five_studies() {
@@ -544,7 +546,7 @@ fn pooled_random_effects_strong_heterogeneity_five_studies() {
 }
 
 #[doc = "antecedent-measurement-group 656 grid"]
-#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_strong_heterogeneity_fifteen_studies.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.evidence_ledger_pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_strong_heterogeneity_fifteen_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_random_effects_strong_heterogeneity_fifteen_studies() {
@@ -559,7 +561,7 @@ fn pooled_random_effects_strong_heterogeneity_fifteen_studies() {
 }
 
 #[doc = "antecedent-measurement-group 657 grid"]
-#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_strong_heterogeneity_thirty_studies.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.evidence_ledger_pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_strong_heterogeneity_thirty_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_random_effects_strong_heterogeneity_thirty_studies() {
@@ -575,7 +577,7 @@ fn pooled_random_effects_strong_heterogeneity_thirty_studies() {
 
 // No heterogeneity under the random-effects construction: the interval stays valid.
 #[doc = "antecedent-measurement-group 658 grid"]
-#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_homogeneous_five_studies.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.evidence_ledger_pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_homogeneous_five_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_random_effects_homogeneous_five_studies() {
@@ -590,7 +592,7 @@ fn pooled_random_effects_homogeneous_five_studies() {
 }
 
 #[doc = "antecedent-measurement-group 659 grid"]
-#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_homogeneous_fifteen_studies.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.evidence_ledger_pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_homogeneous_fifteen_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_random_effects_homogeneous_fifteen_studies() {
@@ -605,7 +607,7 @@ fn pooled_random_effects_homogeneous_fifteen_studies() {
 }
 
 #[doc = "antecedent-measurement-group 660 grid"]
-#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_homogeneous_thirty_studies.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.evidence_ledger_pooled_interval evidence_ledger.pooled_interval.equal_study_gaussian cov.pooled_effect.no_graph.frequentist.independent_gaussian_study_t.l95.pooled_random_effects_homogeneous_thirty_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn pooled_random_effects_homogeneous_thirty_studies() {
@@ -620,8 +622,8 @@ fn pooled_random_effects_homogeneous_thirty_studies() {
 }
 
 #[doc = "antecedent-measurement-group 2304 grid"]
-#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.historical_strong_hksj_candidates cov.pooled_effect.no_graph.frequentist.hksj_t.l95.historical_hksj_candidate_covers_the_strong_heterogeneity_mean.v2_validation_not_applicable.five_studies"]
-#[doc = "antecedent-measurement-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.historical_strong_hksj_candidates cov.pooled_effect.no_graph.frequentist.hksj_t.l95.historical_hksj_candidate_covers_the_strong_heterogeneity_mean.v2_validation_not_applicable.fifteen_studies"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.evidence_ledger_pooled_interval evidence_ledger.pooled_interval.historical_strong_hksj_candidates cov.pooled_effect.no_graph.frequentist.hksj_t.l95.historical_hksj_candidate_covers_the_strong_heterogeneity_mean.v2_validation_not_applicable.five_studies"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.evidence_ledger_pooled_interval evidence_ledger.pooled_interval.historical_strong_hksj_candidates cov.pooled_effect.no_graph.frequentist.hksj_t.l95.historical_hksj_candidate_covers_the_strong_heterogeneity_mean.v2_validation_not_applicable.fifteen_studies"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn historical_hksj_candidate_covers_the_strong_heterogeneity_mean() {
@@ -643,7 +645,7 @@ fn historical_hksj_candidate_covers_the_strong_heterogeneity_mean() {
             LEVEL,
         )
         .labelled(label)
-        .measures("capability", "evidence_ledger.pooled_interval")
+        .measures("capability", "propagation_chain.evidence_ledger_pooled_interval")
         .for_product("evidence_ledger.pooled_interval.historical_strong_hksj_candidates");
         let replicates = map_replicates(n_sim(), |r| {
             replicate_with_protocol(Design::STRONG, studies, n, seed, r, 1)
@@ -669,7 +671,7 @@ fn historical_hksj_candidate_covers_the_strong_heterogeneity_mean() {
                 functional: basis.functional.to_string(),
                 identification: basis.identification.to_string(),
                 reported_level: candidate.level,
-                unit: Some("capability\tevidence_ledger.pooled_interval".into()),
+                unit: Some("capability\tpropagation_chain.evidence_ledger_pooled_interval".into()),
             };
             tally.bind_validation(
                 &construction,
@@ -737,18 +739,18 @@ fn score_known_point(
 }
 
 #[doc = "antecedent-measurement-group 1978 once"]
-#[doc = "antecedent-measurement-assay capability:evidence_ledger.equal_study_gaussian evidence_ledger.equal_study_gaussian.product.1 cov.study_mean.not_applicable.frequentist.none.l95.known_point_matches_the_fixture.v2_validation_not_applicable.equal_study_gaussian"]
-#[doc = "antecedent-measurement-assay capability:evidence_ledger.statistical_pooling evidence_ledger.statistical_pooling.point.1 cov.fixed_effect.not_applicable.frequentist.none.l95.known_point_matches_the_fixture.v2_validation_not_applicable.inverse_variance"]
-#[doc = "antecedent-measurement-assay capability:evidence_ledger.random_effects evidence_ledger.random_effects.point.1 cov.random_effects.not_applicable.frequentist.none.l95.known_point_matches_the_fixture.v2_validation_not_applicable.dersimonian_laird"]
-#[doc = "antecedent-measurement-assay capability:joint_law.linear_moment_propagation joint_law.linear_moment_propagation.values.1 cov.linear_contrast.not_applicable.frequentist.none.l95.known_point_matches_the_fixture.v2_validation_not_applicable.linear_contrast"]
-#[doc = "antecedent-measurement-assay capability:joint_law.known_weight_mixture joint_law.known_weight_mixture.values.1 cov.mixture.not_applicable.frequentist.none.l95.known_point_matches_the_fixture.v2_validation_not_applicable.known_weight_mixture"]
-#[doc = "antecedent-measurement-assay capability:joint_law.aligned_nonlinear_functional joint_law.aligned_nonlinear_functional.values.1 cov.aligned_functional.not_applicable.frequentist.none.l95.known_point_matches_the_fixture.v2_validation_not_applicable.aligned_product"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.evidence_ledger_equal_study_gaussian evidence_ledger.equal_study_gaussian.product.1 cov.study_mean.not_applicable.frequentist.none.l95.known_point_matches_the_fixture.v2_validation_not_applicable.equal_study_gaussian"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.evidence_ledger_statistical_pooling evidence_ledger.statistical_pooling.point.1 cov.fixed_effect.not_applicable.frequentist.none.l95.known_point_matches_the_fixture.v2_validation_not_applicable.inverse_variance"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.evidence_ledger_random_effects evidence_ledger.random_effects.point.1 cov.random_effects.not_applicable.frequentist.none.l95.known_point_matches_the_fixture.v2_validation_not_applicable.dersimonian_laird"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.joint_law_linear_moments joint_law.linear_moment_propagation.values.1 cov.linear_contrast.not_applicable.frequentist.none.l95.known_point_matches_the_fixture.v2_validation_not_applicable.linear_contrast"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.joint_law_mixture joint_law.known_weight_mixture.values.1 cov.mixture.not_applicable.frequentist.none.l95.known_point_matches_the_fixture.v2_validation_not_applicable.known_weight_mixture"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.joint_law_aligned_functional joint_law.aligned_nonlinear_functional.values.1 cov.aligned_functional.not_applicable.frequentist.none.l95.known_point_matches_the_fixture.v2_validation_not_applicable.aligned_product"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn known_point_matches_the_fixture() {
     score_known_point(
         "equal_study_gaussian",
-        "evidence_ledger.equal_study_gaussian",
+        "propagation_chain.evidence_ledger_equal_study_gaussian",
         "evidence_ledger.equal_study_gaussian.product.1",
         "studies_1_4_7_unweighted_mean",
         "StudyMean",
@@ -758,7 +760,7 @@ fn known_point_matches_the_fixture() {
     );
     score_known_point(
         "inverse_variance",
-        "evidence_ledger.statistical_pooling",
+        "propagation_chain.evidence_ledger_statistical_pooling",
         "evidence_ledger.statistical_pooling.point.1",
         "two_study_inverse_variance",
         "FixedEffect",
@@ -768,7 +770,7 @@ fn known_point_matches_the_fixture() {
     );
     score_known_point(
         "dersimonian_laird",
-        "evidence_ledger.random_effects",
+        "propagation_chain.evidence_ledger_random_effects",
         "evidence_ledger.random_effects.point.1",
         "two_study_equal_variance",
         "RandomEffects",
@@ -778,7 +780,7 @@ fn known_point_matches_the_fixture() {
     );
     score_known_point(
         "linear_contrast",
-        "joint_law.linear_moment_propagation",
+        "propagation_chain.joint_law_linear_moments",
         "joint_law.linear_moment_propagation.values.1",
         "contrast_mean_sx2_4_sy2_9_cov_3",
         "LinearContrast",
@@ -818,7 +820,7 @@ fn known_point_matches_the_fixture() {
     );
     score_known_point(
         "known_weight_mixture",
-        "joint_law.known_weight_mixture",
+        "propagation_chain.joint_law_mixture",
         "joint_law.known_weight_mixture.values.1",
         "weights_0.25_0.75_components_0_and_4",
         "Mixture",
@@ -854,7 +856,7 @@ fn known_point_matches_the_fixture() {
     );
     score_known_point(
         "aligned_product",
-        "joint_law.aligned_nonlinear_functional",
+        "propagation_chain.joint_law_aligned_functional",
         "joint_law.aligned_nonlinear_functional.values.1",
         "ten_row_joint_law_product",
         "AlignedFunctional",
@@ -1041,7 +1043,7 @@ fn score_published(
 }
 
 #[doc = "antecedent-measurement-group 2011 once"]
-#[doc = "antecedent-measurement-assay capability:evidence_ledger.hierarchical_borrowing evidence_ledger.hierarchical_borrowing.point.1 cov.hierarchical_borrowing.not_applicable.frequentist.none.l95.hierarchical_borrowing_matches_the_fixture.v2_validation_not_applicable.single_tau"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.evidence_ledger_hierarchical_borrowing evidence_ledger.hierarchical_borrowing.point.1 cov.hierarchical_borrowing.not_applicable.frequentist.none.l95.hierarchical_borrowing_matches_the_fixture.v2_validation_not_applicable.single_tau"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn hierarchical_borrowing_matches_the_fixture() {
@@ -1061,7 +1063,7 @@ fn hierarchical_borrowing_matches_the_fixture() {
     score_published(
         "hierarchical_borrowing_matches_the_fixture",
         "single_tau",
-        "evidence_ledger.hierarchical_borrowing",
+        "propagation_chain.evidence_ledger_hierarchical_borrowing",
         "evidence_ledger.hierarchical_borrowing.point.1",
         "three_study_tau_one",
         "HierarchicalBorrowing",
@@ -1130,7 +1132,7 @@ fn hierarchical_borrowing_matches_the_fixture() {
 }
 
 #[doc = "antecedent-measurement-group 2012 once"]
-#[doc = "antecedent-measurement-assay capability:evidence_ledger.dependence_range evidence_ledger.dependence_range.point.1 cov.dependence_range.not_applicable.frequentist.none.l95.dependence_range_matches_the_fixture.v2_validation_not_applicable.interior"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.evidence_ledger_dependence_range evidence_ledger.dependence_range.point.1 cov.dependence_range.not_applicable.frequentist.none.l95.dependence_range_matches_the_fixture.v2_validation_not_applicable.interior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn dependence_range_matches_the_fixture() {
@@ -1147,7 +1149,7 @@ fn dependence_range_matches_the_fixture() {
     score_published(
         "dependence_range_matches_the_fixture",
         "interior",
-        "evidence_ledger.dependence_range",
+        "propagation_chain.evidence_ledger_dependence_range",
         "evidence_ledger.dependence_range.point.1",
         "two_study_correlation_range",
         "DependenceRange",

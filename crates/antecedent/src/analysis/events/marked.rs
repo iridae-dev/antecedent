@@ -1253,7 +1253,7 @@ mod marked_tests {
 
     #[test]
     fn poisson_likelihood_and_offspring_match_the_univariate_hawkes_formulas() {
-        crate::evidence_unit!("capability", "forecast.marked_event_process");
+        crate::evidence_unit!("capability", "structural.marked_event_process");
         let ctx = ExecutionContext::for_tests(0);
         let observed = history(
             vec![

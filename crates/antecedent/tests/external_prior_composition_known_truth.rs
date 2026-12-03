@@ -81,7 +81,7 @@ fn tempered_product(m0: f64, v0: f64, parts: &[(f64, f64, f64)]) -> (f64, f64) {
 
 #[test]
 fn gaussian_power_composition_of_one_and_two_sources_equals_the_precision_weighted_closed_form() {
-    antecedent::evidence_unit!("capability", "prior.external_composition");
+    antecedent::evidence_unit!("capability", "associational.external_prior_composition");
     // One source: baseline N(0, 4), source N(2, 1) at alpha 1/2. Precision 1/4 + 1/2 = 3/4,
     // mean (1/2 * 2) / (3/4) = 4/3, variance 4/3. Prior-strength ESS 1/2 * 40 = 20.
     let one = compose_external_priors(
@@ -142,7 +142,7 @@ fn gaussian_power_composition_of_one_and_two_sources_equals_the_precision_weight
 
 #[test]
 fn beta_and_gamma_count_power_priors_add_the_discounted_counts() {
-    antecedent::evidence_unit!("capability", "prior.external_composition");
+    antecedent::evidence_unit!("capability", "associational.external_prior_composition");
     // Beta(1, 1) with sources (30 of 100, alpha 1/2) and (12 of 40, alpha 1/4):
     // a = 1 + 15 + 3 = 19 and b = 1 + 35 + 7 = 43.
     let beta = compose_beta_power_priors(
@@ -174,7 +174,7 @@ fn beta_and_gamma_count_power_priors_add_the_discounted_counts() {
 
 #[test]
 fn tag_transport_reweights_the_coefficient_to_the_hand_weighted_mean_and_widens_it() {
-    antecedent::evidence_unit!("capability", "prior.external_composition");
+    antecedent::evidence_unit!("capability", "associational.external_prior_transport");
     // 25 unit effects 0..24 with equal weights: weighted mean 12; the sampling variance of
     // that mean is sum (e - 12)^2 / 25^2 = 2 * (1^2 + ... + 12^2) / 625 = 1300 / 625 = 2.08;
     // the Kish ESS is 25, above the floor of 20. The source has no residual variance, so the
@@ -252,7 +252,7 @@ fn tag_transport_reweights_the_coefficient_to_the_hand_weighted_mean_and_widens_
 
 #[test]
 fn weighted_target_transport_composes_to_the_hand_computed_moments_and_overlap() {
-    antecedent::evidence_unit!("capability", "prior.external_composition");
+    antecedent::evidence_unit!("capability", "associational.external_prior_transport");
     // 60 rows with effect 0.5 * (i mod 6); the first 30 rows weigh 2, the rest 1.
     let effects: Vec<f64> = (0..60).map(|i| 0.5 * f64::from(i % 6)).collect();
     let weights: Vec<f64> = (0..60).map(|i| if i < 30 { 2.0 } else { 1.0 }).collect();
@@ -309,7 +309,7 @@ fn weighted_target_transport_composes_to_the_hand_computed_moments_and_overlap()
 
 #[test]
 fn kernel_bandwidth_sensitivity_rows_equal_hand_computed_kernel_weights() {
-    antecedent::evidence_unit!("capability", "prior.external_composition");
+    antecedent::evidence_unit!("capability", "associational.external_prior_transport");
     // 50 rows at distance 0.1 i from the target, with effect 1 + 0.2 i.
     let distances: Vec<f64> = (0..50).map(|i| 0.1 * f64::from(i)).collect();
     let effects: Vec<f64> = (0..50).map(|i| 1.0 + 0.2 * f64::from(i)).collect();
@@ -393,7 +393,8 @@ fn kernel_bandwidth_sensitivity_rows_equal_hand_computed_kernel_weights() {
 /// composes with the baseline to the tempered-product closed form.
 #[test]
 fn the_compiled_composition_and_transport_publish_the_precision_weighted_closed_forms() {
-    antecedent::evidence_unit!("capability", "prior.external_composition");
+    antecedent::evidence_unit!("capability", "associational.external_prior_composition");
+    antecedent::evidence_unit!("capability", "associational.external_prior_transport");
     let ctx = antecedent_core::ExecutionContext::for_tests(23);
     let compose = |sources: Vec<ExternalPriorSource>, baseline: PriorSet| {
         antecedent::Study::compile_external_prior_composition(sources, baseline, &ctx)

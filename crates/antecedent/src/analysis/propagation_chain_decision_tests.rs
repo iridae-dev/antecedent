@@ -212,7 +212,7 @@ fn action_specific_worlds_use_only_the_declared_joint_coupling() {
 
 #[test]
 fn predictive_chain_decision_compiles_and_scores_nonlinear_actions() {
-    crate::evidence_unit!("capability", "composition.chain_decision");
+    crate::evidence_unit!("capability", "propagation_chain.chain_decision");
     let ctx = ExecutionContext::for_tests(13);
     let plan = compile_chain_decision(
         draft(LawMeaning::Predictive, ChainReading::Predictive),

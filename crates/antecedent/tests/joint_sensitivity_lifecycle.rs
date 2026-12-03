@@ -191,7 +191,7 @@ fn baseline_bytes(prepared: &PreparedZTransport) -> Vec<u8> {
 /// invocation of the endpoint procedure. Registered and owed; never run in this implementation.
 #[test]
 fn interval_artifact_matches_frozen_independent_vertex_reference() {
-    antecedent::evidence_unit!("capability", "sensitivity.joint_uncertainty");
+    antecedent::evidence_unit!("capability", "structural.joint_z_transport_sensitivity_interval");
     let reference: serde_json::Value = serde_json::from_str(include_str!(
         "../../antecedent-validate/tests/oracle_data/joint_uncertainty_reference.json"
     ))

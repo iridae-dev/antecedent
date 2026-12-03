@@ -360,7 +360,7 @@ fn single_component_reference(
 }
 
 #[doc = "antecedent-measurement-group 2312 once"]
-#[doc = "antecedent-measurement-assay capability:decision_evidence.excursion_panel_bridge decision_evidence.excursion_panel_bridge.posterior cov.panel_excursion_update.not_applicable.bayesian.none.l95.compiled_excursion_update_matches_the_gaussian_likelihood.v2_validation_not_applicable.independent_likelihood"]
+#[doc = "antecedent-measurement-assay capability:design_based.excursion_panel_bridge decision_evidence.excursion_panel_bridge.posterior cov.panel_excursion_update.not_applicable.bayesian.none.l95.compiled_excursion_update_matches_the_gaussian_likelihood.v2_validation_not_applicable.independent_likelihood"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn compiled_excursion_update_matches_the_gaussian_likelihood() {
@@ -458,7 +458,7 @@ fn compiled_excursion_update_matches_the_gaussian_likelihood() {
     let (panel_update, _) = updated.into_parts();
     let (values, passed) = single_component_reference(&original, &panel_update, &fixture);
     exact(
-        "decision_evidence.excursion_panel_bridge",
+        "design_based.excursion_panel_bridge",
         "decision_evidence.excursion_panel_bridge.posterior",
         test,
         "independent_likelihood",
@@ -550,7 +550,7 @@ fn bivariate_update_reference(
 }
 
 #[doc = "antecedent-measurement-group 2313 once"]
-#[doc = "antecedent-measurement-assay capability:decision_evidence.joint_excursion_panel_bridge decision_evidence.joint_excursion_panel_bridge.posterior cov.panel_joint_excursion_update.not_applicable.bayesian.none.l95.joint_excursion_update_matches_the_bivariate_likelihood.v2_validation_not_applicable.independent_likelihood"]
+#[doc = "antecedent-measurement-assay capability:design_based.joint_excursion_panel_bridge decision_evidence.joint_excursion_panel_bridge.posterior cov.panel_joint_excursion_update.not_applicable.bayesian.none.l95.joint_excursion_update_matches_the_bivariate_likelihood.v2_validation_not_applicable.independent_likelihood"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn joint_excursion_update_matches_the_bivariate_likelihood() {
@@ -726,7 +726,7 @@ fn joint_excursion_update_matches_the_bivariate_likelihood() {
         && contrast_covariance[1].abs() > 1e-8
         && reference.iter().zip(&actual).all(|(a, b)| (a - b).abs() < 1e-9);
     exact(
-        "decision_evidence.joint_excursion_panel_bridge",
+        "design_based.joint_excursion_panel_bridge",
         "decision_evidence.joint_excursion_panel_bridge.posterior",
         test,
         "independent_likelihood",
@@ -741,7 +741,7 @@ fn joint_excursion_update_matches_the_bivariate_likelihood() {
 // ================================================================ static-regime bootstrap
 
 #[doc = "antecedent-measurement-group 2314 once"]
-#[doc = "antecedent-measurement-assay capability:decision_evidence.static_regime_bootstrap decision_evidence.static_regime_bootstrap.replicates cov.static_regime_bootstrap.not_applicable.frequentist.none.l95.static_regime_bootstrap_keeps_the_exact_outcome_identity.v2_validation_not_applicable.doubled_outcome"]
+#[doc = "antecedent-measurement-assay capability:design_based.joint_static_regime_bootstrap_evidence decision_evidence.static_regime_bootstrap.replicates cov.static_regime_bootstrap.not_applicable.frequentist.none.l95.static_regime_bootstrap_keeps_the_exact_outcome_identity.v2_validation_not_applicable.doubled_outcome"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn static_regime_bootstrap_keeps_the_exact_outcome_identity() {
@@ -821,7 +821,7 @@ fn static_regime_bootstrap_keeps_the_exact_outcome_identity() {
     let mut values = means;
     values.extend(covariance.iter().copied());
     exact(
-        "decision_evidence.static_regime_bootstrap",
+        "design_based.joint_static_regime_bootstrap_evidence",
         "decision_evidence.static_regime_bootstrap.replicates",
         test,
         "doubled_outcome",
@@ -836,7 +836,7 @@ fn static_regime_bootstrap_keeps_the_exact_outcome_identity() {
 // ================================================================ graph-imputation decision
 
 #[doc = "antecedent-measurement-group 2315 once"]
-#[doc = "antecedent-measurement-assay capability:graph_imputation.compiled_decision graph_imputation.compiled_decision.expected_utility cov.graph_imputation_decision.not_applicable.bayesian.none.l95.imputation_effect_decision_reads_the_generating_effect.v2_validation_not_applicable.source_effect"]
+#[doc = "antecedent-measurement-assay capability:graph_imputation.graph_imputation_effect_decision graph_imputation.compiled_decision.expected_utility cov.graph_imputation_decision.not_applicable.bayesian.none.l95.imputation_effect_decision_reads_the_generating_effect.v2_validation_not_applicable.source_effect"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn imputation_effect_decision_reads_the_generating_effect() {
@@ -950,7 +950,7 @@ fn imputation_effect_decision_reads_the_generating_effect() {
         values.extend([result.producer.mean, utility("treat"), utility("hold")]);
     }
     exact(
-        "graph_imputation.compiled_decision",
+        "graph_imputation.graph_imputation_effect_decision",
         "graph_imputation.compiled_decision.expected_utility",
         test,
         "source_effect",
@@ -965,7 +965,7 @@ fn imputation_effect_decision_reads_the_generating_effect() {
 // ================================================================ Hawkes parameter bridge
 
 #[doc = "antecedent-measurement-group 2316 once"]
-#[doc = "antecedent-measurement-assay capability:forecast.hawkes_parameter_bridge forecast.hawkes_parameter_bridge.bridged_mass cov.hawkes_parameter_bridge.not_applicable.frequentist.none.l95.bridge_carries_the_affine_map_of_the_kernel_direct_mass.v2_validation_not_applicable.affine_map"]
+#[doc = "antecedent-measurement-assay capability:structural.hawkes_parameter_bridge forecast.hawkes_parameter_bridge.bridged_mass cov.hawkes_parameter_bridge.not_applicable.frequentist.none.l95.bridge_carries_the_affine_map_of_the_kernel_direct_mass.v2_validation_not_applicable.affine_map"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bridge_carries_the_affine_map_of_the_kernel_direct_mass() {
@@ -1097,7 +1097,7 @@ fn bridge_carries_the_affine_map_of_the_kernel_direct_mass() {
         && (accepted.conditional_direct - direct).abs() < 1e-12
         && (accepted.bridged_direct - 2.0 * direct).abs() < 1e-12;
     exact(
-        "forecast.hawkes_parameter_bridge",
+        "structural.hawkes_parameter_bridge",
         "forecast.hawkes_parameter_bridge.bridged_mass",
         test,
         "affine_map",
@@ -1112,7 +1112,7 @@ fn bridge_carries_the_affine_map_of_the_kernel_direct_mass() {
 // ================================================================ event count interval
 
 #[doc = "antecedent-measurement-group 2317 grid whole"]
-#[doc = "antecedent-measurement-assay capability:forecast.event_count_interval forecast.event_count_interval.interval cov.outcome_prediction.event.frequentist.smoothed_rank_90.l90.recursive_refit_count_interval_covers_the_future_count.v2_validation_none"]
+#[doc = "antecedent-measurement-assay capability:temporal.event_count_interval forecast.event_count_interval.interval cov.outcome_prediction.event.frequentist.smoothed_rank_90.l90.recursive_refit_count_interval_covers_the_future_count.v2_validation_none"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn recursive_refit_count_interval_covers_the_future_count() {
@@ -1132,7 +1132,7 @@ fn recursive_refit_count_interval_covers_the_future_count() {
         },
         0.90,
     )
-    .measures("capability", "forecast.event_count_interval")
+    .measures("capability", "temporal.event_count_interval")
     .for_product("forecast.event_count_interval.interval");
     let replicates = map_replicates(n_sim(), |rep| {
         let seed = grid_seed(0x4556_4e54_4341_4c10 ^ rep);

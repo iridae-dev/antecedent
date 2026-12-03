@@ -30,12 +30,12 @@ fn shift_rows() -> (Vec<f64>, Vec<Option<f64>>) {
 }
 
 #[doc = "antecedent-measurement-group 2025 once"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.missing_outcome_departure mnar_sensitivity.1 cov.mnar_sensitivity.not_applicable.frequentist.none.l95.shift_matches_the_fixture.v2_validation_not_applicable.hand"]
+#[doc = "antecedent-measurement-assay capability:design_based.missing_outcome_departure_sensitivity mnar_sensitivity.1 cov.mnar_sensitivity.not_applicable.frequentist.none.l95.shift_matches_the_fixture.v2_validation_not_applicable.hand"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn shift_matches_the_fixture() {
     let test = "shift_matches_the_fixture";
-    let unit = "sensitivity.missing_outcome_departure";
+    let unit = "design_based.missing_outcome_departure_sensitivity";
     let mut tally = CoverageTally::for_record(
         RecordKey { test, dgp: "treated_only_shift", interval: "none" },
         LEVEL,

@@ -147,7 +147,7 @@ fn compile_sampled(
 /// finite-SCM oracle's enumerated direct effect to 1e-4 and replays.
 #[test]
 fn the_sampled_path_contrast_converges_to_the_enumerated_direct_effect() {
-    antecedent::evidence_unit!("capability", "transport.temporal_path_sampled");
+    antecedent::evidence_unit!("capability", "temporal.sampled_temporal_path_transport");
     let case = case();
     let active = target(&case, "Y_{x1,M_{x0}}").expected_value.unwrap();
     let baseline = target(&case, "Y_{x0,M_{x0}}").expected_value.unwrap();

@@ -129,7 +129,7 @@ fn export_quantity(id: &str, role: &str) -> ScientificQuantityWire {
 }
 
 #[doc = "antecedent-measurement-group 2178 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.compact_runtime_export compact_runtime_export.1 cov.compact_runtime_export.not_applicable.frequentist.none.l95.compact_export_keeps_the_source_mean_and_label.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.compact_export_evaluation compact_runtime_export.1 cov.compact_runtime_export.not_applicable.frequentist.none.l95.compact_export_keeps_the_source_mean_and_label.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn compact_export_keeps_the_source_mean_and_label() {
@@ -156,7 +156,7 @@ fn compact_export_keeps_the_source_mean_and_label() {
         && at_three.calibration == CALIBRATION_STATUS
         && export.body().scope.calibration == CALIBRATION_STATUS;
     score(
-        "estimate.compact_runtime_export",
+        "design_based.compact_export_evaluation",
         "compact_runtime_export.1",
         "compact_export_keeps_the_source_mean_and_label",
         "CompactRuntimeExport",
@@ -191,7 +191,7 @@ fn neyman(outcome: &[f64], treated: &[bool], arm: bool) -> (f64, f64) {
 }
 
 #[doc = "antecedent-measurement-group 2179 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.randomized_missing_outcomes estimate.randomized_missing_outcomes.point.1 cov.randomized_missing.not_applicable.frequentist.none.l95.responder_point_matches_the_arm_means.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.randomized_missing_outcomes_itt estimate.randomized_missing_outcomes.point.1 cov.randomized_missing.not_applicable.frequentist.none.l95.responder_point_matches_the_arm_means.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn responder_point_matches_the_arm_means() {
@@ -207,7 +207,7 @@ fn responder_point_matches_the_arm_means() {
         && fit.arms[0].assigned == 4
         && fit.arms[1].assigned == 4;
     score(
-        "estimate.randomized_missing_outcomes",
+        "design_based.randomized_missing_outcomes_itt",
         "estimate.randomized_missing_outcomes.point.1",
         "responder_point_matches_the_arm_means",
         "RandomizedMissing",
@@ -220,7 +220,7 @@ fn responder_point_matches_the_arm_means() {
 }
 
 #[doc = "antecedent-measurement-group 2180 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.randomized_missing_outcomes estimate.randomized_missing_outcomes.variance.2 cov.randomized_missing_variance.not_applicable.frequentist.none.l95.responder_variance_matches_the_neyman_sum.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.randomized_missing_outcomes_itt estimate.randomized_missing_outcomes.variance.2 cov.randomized_missing_variance.not_applicable.frequentist.none.l95.responder_variance_matches_the_neyman_sum.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn responder_variance_matches_the_neyman_sum() {
@@ -237,7 +237,7 @@ fn responder_variance_matches_the_neyman_sum() {
         && close(fit.variance, control + active, 1e-12)
         && close(fit.variance, 5.0 / 6.0, 1e-12);
     score(
-        "estimate.randomized_missing_outcomes",
+        "design_based.randomized_missing_outcomes_itt",
         "estimate.randomized_missing_outcomes.variance.2",
         "responder_variance_matches_the_neyman_sum",
         "RandomizedMissingVariance",
@@ -370,7 +370,7 @@ fn weighted_fit() -> antecedent_estimate::EffectEstimate {
 }
 
 #[doc = "antecedent-measurement-group 2181 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.sampling_weights estimate.sampling_weights.point.1 cov.sampling_weights.not_applicable.frequentist.none.l95.weighted_point_matches_the_normal_equations.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.sampling_weights_estimate estimate.sampling_weights.point.1 cov.sampling_weights.not_applicable.frequentist.none.l95.weighted_point_matches_the_normal_equations.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_point_matches_the_normal_equations() {
@@ -379,7 +379,7 @@ fn weighted_point_matches_the_normal_equations() {
     let fit = weighted_fit();
     let matched = close(fit.ate, coefficient, 1e-8);
     score(
-        "estimate.sampling_weights",
+        "design_based.sampling_weights_estimate",
         "estimate.sampling_weights.point.1",
         "weighted_point_matches_the_normal_equations",
         "SamplingWeights",
@@ -392,7 +392,7 @@ fn weighted_point_matches_the_normal_equations() {
 }
 
 #[doc = "antecedent-measurement-group 2182 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.sampling_weights estimate.sampling_weights.se.2 cov.sampling_weight_sandwich.not_applicable.frequentist.none.l95.weighted_se_matches_the_sampling_sandwich.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.sampling_weights_estimate estimate.sampling_weights.se.2 cov.sampling_weight_sandwich.not_applicable.frequentist.none.l95.weighted_se_matches_the_sampling_sandwich.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_se_matches_the_sampling_sandwich() {
@@ -402,7 +402,7 @@ fn weighted_se_matches_the_sampling_sandwich() {
     let reported = fit.se_analytic();
     let matched = close(reported, standard_error, 1e-8);
     score(
-        "estimate.sampling_weights",
+        "design_based.sampling_weights_estimate",
         "estimate.sampling_weights.se.2",
         "weighted_se_matches_the_sampling_sandwich",
         "SamplingWeightSandwich",
@@ -465,7 +465,7 @@ fn holm(raw: &[f64]) -> Vec<f64> {
 // ---------------------------------------------------------------------------------------------
 
 #[doc = "antecedent-measurement-group 2238 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_inference_matches_the_hand_solved_ols.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_inference_matches_the_hand_solved_ols.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn vector_inference_matches_the_hand_solved_ols() {
@@ -543,7 +543,7 @@ fn vector_inference_matches_the_hand_solved_ols() {
         && relative(result.joint_wald.p_value, (-wald / 2.0).exp(), 1e-9);
     output.extend([result.joint_wald.statistic, result.joint_wald.p_value]);
     score(
-        "estimate.vector_treatment",
+        "design_based.vector_treatment_fit",
         "vector_treatment_coefficients.1",
         "vector_inference_matches_the_hand_solved_ols",
         "VectorTreatmentInference",
@@ -596,7 +596,7 @@ fn categorical_request(
 }
 
 #[doc = "antecedent-measurement-group 2239 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_tests_match_the_group_mean_algebra.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_tests_match_the_group_mean_algebra.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn categorical_tests_match_the_group_mean_algebra() {
@@ -639,7 +639,7 @@ fn categorical_tests_match_the_group_mean_algebra() {
         && relative(result.omnibus.p_value, (-wald / 2.0).exp(), 1e-9);
     output.extend([result.omnibus.statistic, result.omnibus.p_value]);
     score(
-        "estimate.categorical_treatment",
+        "design_based.categorical_treatment_declared",
         "categorical_treatment_contrasts.1",
         "categorical_tests_match_the_group_mean_algebra",
         "CategoricalTreatmentInference",
@@ -652,7 +652,7 @@ fn categorical_tests_match_the_group_mean_algebra() {
 }
 
 #[doc = "antecedent-measurement-group 2240 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_matches_the_adjacent_steps.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_matches_the_adjacent_steps.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn categorical_monotonicity_matches_the_adjacent_steps() {
@@ -687,7 +687,7 @@ fn categorical_monotonicity_matches_the_adjacent_steps() {
         && relative(monotonicity.p_value, p_value, 1e-6);
     output.extend([monotonicity.statistic, monotonicity.p_value]);
     score(
-        "estimate.categorical_treatment",
+        "design_based.categorical_treatment_declared",
         "categorical_treatment_contrasts.2",
         "categorical_monotonicity_matches_the_adjacent_steps",
         "CategoricalMonotonicity",
@@ -1173,60 +1173,60 @@ fn vector_repetition(rows: usize, repetition: u64) -> Vec<Option<ContrastDraw>> 
 }
 
 #[doc = "antecedent-measurement-group 2325 grid"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_covariance"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_contrast_variance"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_bias"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_wald_size"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_holm_family_error"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_covariance"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_contrast_variance"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_bias"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_wald_size"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_holm_family_error"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_covariance"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_contrast_variance"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_bias"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_wald_size"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_holm_family_error"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_covariance"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_contrast_variance"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_bias"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_wald_size"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_holm_family_error"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_covariance"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_contrast_variance"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_bias"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_wald_size"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_holm_family_error"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_covariance"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_contrast_variance"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_bias"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_wald_size"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_holm_family_error"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_covariance"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_contrast_variance"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_bias"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_wald_size"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_holm_family_error"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_covariance"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_contrast_variance"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_bias"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_wald_size"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_holm_family_error"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_covariance"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_contrast_variance"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_bias"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_wald_size"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_holm_family_error"]
-#[doc = "antecedent-measurement-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_covariance"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_contrast_variance"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_bias"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_wald_size"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_holm_family_error"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_covariance"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_contrast_variance"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_bias"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_wald_size"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_holm_family_error"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_covariance"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_contrast_variance"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_bias"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_wald_size"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_holm_family_error"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_covariance"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_contrast_variance"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_bias"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_wald_size"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_holm_family_error"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_covariance"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_contrast_variance"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_bias"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_wald_size"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_holm_family_error"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_covariance"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_contrast_variance"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_bias"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_wald_size"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_holm_family_error"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_covariance"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_contrast_variance"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_bias"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_wald_size"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_holm_family_error"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_covariance"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_contrast_variance"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_bias"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_wald_size"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_holm_family_error"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_covariance"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_contrast_variance"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_bias"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_wald_size"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_holm_family_error"]
+#[doc = "antecedent-measurement-assay capability:design_based.vector_treatment_fit vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_power"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn vector_treatment_study_meets_the_frozen_rules() {
@@ -1234,7 +1234,7 @@ fn vector_treatment_study_meets_the_frozen_rules() {
     // Wald size and the Holm family error of the three contrasts, the partial null
     // b = (0.75, 0.75, 0) the moments, the Holm family error of the two zero contrasts and the
     // power of the joint test and the non-zero contrast.
-    let unit = "estimate.vector_treatment";
+    let unit = "design_based.vector_treatment_fit";
     let rows = grid_n(VECTOR_ROWS);
     score_study(
         "vector_treatment_study_meets_the_frozen_rules",
@@ -1429,60 +1429,60 @@ fn categorical_repetition(rows: usize, repetition: u64) -> Vec<Option<ContrastDr
 }
 
 #[doc = "antecedent-measurement-group 2326 grid"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_covariance"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_contrast_variance"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_bias"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_wald_size"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_holm_family_error"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_covariance"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_contrast_variance"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_bias"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_wald_size"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_holm_family_error"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_covariance"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_contrast_variance"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_bias"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_wald_size"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_holm_family_error"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_covariance"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_contrast_variance"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_bias"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_wald_size"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_holm_family_error"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_covariance"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_contrast_variance"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_bias"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_wald_size"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_holm_family_error"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_covariance"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_contrast_variance"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_bias"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_wald_size"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_holm_family_error"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_covariance"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_contrast_variance"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_bias"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_wald_size"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_holm_family_error"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_covariance"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_contrast_variance"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_bias"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_wald_size"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_holm_family_error"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_covariance"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_contrast_variance"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_bias"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_wald_size"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_holm_family_error"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_covariance"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_contrast_variance"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_bias"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_wald_size"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_holm_family_error"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_covariance"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_contrast_variance"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_bias"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_wald_size"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_holm_family_error"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_covariance"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_contrast_variance"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_bias"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_wald_size"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_holm_family_error"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_covariance"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_contrast_variance"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_bias"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_wald_size"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_holm_family_error"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_covariance"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_contrast_variance"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_bias"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_wald_size"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_holm_family_error"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_covariance"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_contrast_variance"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_bias"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_wald_size"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_holm_family_error"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_covariance"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_contrast_variance"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_bias"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_wald_size"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_holm_family_error"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_covariance"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_contrast_variance"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_bias"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_wald_size"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_holm_family_error"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_covariance"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_contrast_variance"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_bias"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_wald_size"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_holm_family_error"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_power"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn categorical_treatment_study_meets_the_frozen_rules() {
@@ -1490,7 +1490,7 @@ fn categorical_treatment_study_meets_the_frozen_rules() {
     // pair c - b. Flat level effects score the omnibus Wald size and the family error of all
     // three; the partial null (0, 0, 1) the moments, the family error of b - a and the power of
     // the omnibus test and both non-zero contrasts.
-    let unit = "estimate.categorical_treatment";
+    let unit = "design_based.categorical_treatment_declared";
     let rows = grid_n(CATEGORICAL_ROWS);
     score_study(
         "categorical_treatment_study_meets_the_frozen_rules",
@@ -1589,49 +1589,49 @@ fn monotonicity_rules(cell: Option<Vec<[bool; 4]>>) -> Vec<(Vec<f64>, bool)> {
 }
 
 #[doc = "antecedent-measurement-group 2327 grid"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_non_decreasing_false_rejection"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_non_increasing_false_rejection"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_non_decreasing_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_non_increasing_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_non_decreasing_false_rejection"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_non_increasing_false_rejection"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_non_decreasing_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_non_increasing_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_non_decreasing_false_rejection"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_non_increasing_false_rejection"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_non_decreasing_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_non_increasing_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_non_decreasing_false_rejection"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_non_increasing_false_rejection"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_non_decreasing_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_non_increasing_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_non_decreasing_false_rejection"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_non_increasing_false_rejection"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_non_decreasing_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_non_increasing_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_non_decreasing_false_rejection"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_non_increasing_false_rejection"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_non_decreasing_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_non_increasing_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_non_decreasing_false_rejection"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_non_increasing_false_rejection"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_non_decreasing_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_non_increasing_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_non_decreasing_false_rejection"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_non_increasing_false_rejection"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_non_decreasing_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_non_increasing_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_non_decreasing_false_rejection"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_non_increasing_false_rejection"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_non_decreasing_power"]
-#[doc = "antecedent-measurement-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_non_increasing_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_non_decreasing_false_rejection"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_non_increasing_false_rejection"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_non_decreasing_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_non_increasing_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_non_decreasing_false_rejection"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_non_increasing_false_rejection"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_non_decreasing_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_non_increasing_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_non_decreasing_false_rejection"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_non_increasing_false_rejection"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_non_decreasing_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_non_increasing_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_non_decreasing_false_rejection"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_non_increasing_false_rejection"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_non_decreasing_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_non_increasing_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_non_decreasing_false_rejection"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_non_increasing_false_rejection"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_non_decreasing_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_non_increasing_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_non_decreasing_false_rejection"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_non_increasing_false_rejection"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_non_decreasing_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_non_increasing_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_non_decreasing_false_rejection"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_non_increasing_false_rejection"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_non_decreasing_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_non_increasing_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_non_decreasing_false_rejection"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_non_increasing_false_rejection"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_non_decreasing_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_non_increasing_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_non_decreasing_false_rejection"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_non_increasing_false_rejection"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_non_decreasing_power"]
+#[doc = "antecedent-measurement-assay capability:design_based.categorical_treatment_declared categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_non_increasing_power"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn categorical_monotonicity_study_meets_the_frozen_rules() {
     // Three balanced ordered levels and one adjustment. At flat level effects both ordered
     // nulls hold at their boundary, so each rejection is a false one; (0, 0, -1) strongly
     // violates the non-decreasing null and (0, 0, 1) the non-increasing one.
-    let unit = "estimate.categorical_treatment";
+    let unit = "design_based.categorical_treatment_declared";
     let rows = grid_n(CATEGORICAL_ROWS);
     score_study(
         "categorical_monotonicity_study_meets_the_frozen_rules",
@@ -1926,9 +1926,9 @@ fn score_se_study(
 }
 
 #[doc = "antecedent-measurement-group 2242 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.nonlinear_mediation nonlinear_mediation.1 cov.nonlinear_mediation.not_applicable.frequentist.none.l95.mediation_bootstrap_se_covers_the_natural_effects.v2_validation_not_applicable.natural_direct"]
-#[doc = "antecedent-measurement-assay capability:estimate.nonlinear_mediation nonlinear_mediation.1 cov.nonlinear_mediation.not_applicable.frequentist.none.l95.mediation_bootstrap_se_covers_the_natural_effects.v2_validation_not_applicable.natural_indirect"]
-#[doc = "antecedent-measurement-assay capability:estimate.nonlinear_mediation nonlinear_mediation.1 cov.nonlinear_mediation.not_applicable.frequentist.none.l95.mediation_bootstrap_se_covers_the_natural_effects.v2_validation_not_applicable.total"]
+#[doc = "antecedent-measurement-assay capability:structural.nonlinear_mediation_estimate nonlinear_mediation.1 cov.nonlinear_mediation.not_applicable.frequentist.none.l95.mediation_bootstrap_se_covers_the_natural_effects.v2_validation_not_applicable.natural_direct"]
+#[doc = "antecedent-measurement-assay capability:structural.nonlinear_mediation_estimate nonlinear_mediation.1 cov.nonlinear_mediation.not_applicable.frequentist.none.l95.mediation_bootstrap_se_covers_the_natural_effects.v2_validation_not_applicable.natural_indirect"]
+#[doc = "antecedent-measurement-assay capability:structural.nonlinear_mediation_estimate nonlinear_mediation.1 cov.nonlinear_mediation.not_applicable.frequentist.none.l95.mediation_bootstrap_se_covers_the_natural_effects.v2_validation_not_applicable.total"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn mediation_bootstrap_se_covers_the_natural_effects() {
@@ -1937,7 +1937,7 @@ fn mediation_bootstrap_se_covers_the_natural_effects() {
     // 20 percent of the empirical variance of the estimates and bias within 5 Monte Carlo SE
     // of the closed-form natural effects. Any failed fit or refit fails the cell. No interval
     // coverage is scored: the record creates none.
-    let unit = "estimate.nonlinear_mediation";
+    let unit = "structural.nonlinear_mediation_estimate";
     let construction = sampled_construction(
         "NonlinearMediation",
         "NotApplicable",
@@ -1960,14 +1960,14 @@ fn mediation_bootstrap_se_covers_the_natural_effects() {
 }
 
 #[doc = "antecedent-measurement-group 2243 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.nonlinear_mediation nonlinear_mediation.2 cov.nonlinear_mediation.not_applicable.frequentist.percentile_bootstrap.l95.mediation_percentile_interval_covers_the_natural_effects.v2_validation_not_applicable.natural_direct"]
-#[doc = "antecedent-measurement-assay capability:estimate.nonlinear_mediation nonlinear_mediation.2 cov.nonlinear_mediation.not_applicable.frequentist.percentile_bootstrap.l95.mediation_percentile_interval_covers_the_natural_effects.v2_validation_not_applicable.natural_indirect"]
-#[doc = "antecedent-measurement-assay capability:estimate.nonlinear_mediation nonlinear_mediation.2 cov.nonlinear_mediation.not_applicable.frequentist.percentile_bootstrap.l95.mediation_percentile_interval_covers_the_natural_effects.v2_validation_not_applicable.total"]
+#[doc = "antecedent-measurement-assay capability:structural.nonlinear_mediation_estimate nonlinear_mediation.2 cov.nonlinear_mediation.not_applicable.frequentist.percentile_bootstrap.l95.mediation_percentile_interval_covers_the_natural_effects.v2_validation_not_applicable.natural_direct"]
+#[doc = "antecedent-measurement-assay capability:structural.nonlinear_mediation_estimate nonlinear_mediation.2 cov.nonlinear_mediation.not_applicable.frequentist.percentile_bootstrap.l95.mediation_percentile_interval_covers_the_natural_effects.v2_validation_not_applicable.natural_indirect"]
+#[doc = "antecedent-measurement-assay capability:structural.nonlinear_mediation_estimate nonlinear_mediation.2 cov.nonlinear_mediation.not_applicable.frequentist.percentile_bootstrap.l95.mediation_percentile_interval_covers_the_natural_effects.v2_validation_not_applicable.total"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn mediation_percentile_interval_covers_the_natural_effects() {
     let test = "mediation_percentile_interval_covers_the_natural_effects";
-    let unit = "estimate.nonlinear_mediation";
+    let unit = "structural.nonlinear_mediation_estimate";
     let mut tallies = coverage_tallies(
         test,
         "randomized_quadratic_gaussian_mediator",
@@ -2068,11 +2068,11 @@ fn latent_class_replicate(seed: u64) -> Option<(Vec<f64>, Vec<f64>)> {
 }
 
 #[doc = "antecedent-measurement-group 2244 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.latent_class_effects latent_class_effects.1 cov.latent_class_effects.not_applicable.frequentist.none.l95.latent_class_bootstrap_se_covers_the_class_truth.v2_validation_not_applicable.effect_first"]
-#[doc = "antecedent-measurement-assay capability:estimate.latent_class_effects latent_class_effects.1 cov.latent_class_effects.not_applicable.frequentist.none.l95.latent_class_bootstrap_se_covers_the_class_truth.v2_validation_not_applicable.effect_second"]
-#[doc = "antecedent-measurement-assay capability:estimate.latent_class_effects latent_class_effects.1 cov.latent_class_effects.not_applicable.frequentist.none.l95.latent_class_bootstrap_se_covers_the_class_truth.v2_validation_not_applicable.weight_first"]
-#[doc = "antecedent-measurement-assay capability:estimate.latent_class_effects latent_class_effects.1 cov.latent_class_effects.not_applicable.frequentist.none.l95.latent_class_bootstrap_se_covers_the_class_truth.v2_validation_not_applicable.weight_second"]
-#[doc = "antecedent-measurement-assay capability:estimate.latent_class_effects latent_class_effects.1 cov.latent_class_effects.not_applicable.frequentist.none.l95.latent_class_bootstrap_se_covers_the_class_truth.v2_validation_not_applicable.mixture_average"]
+#[doc = "antecedent-measurement-assay capability:design_based.latent_class_effects latent_class_effects.1 cov.latent_class_effects.not_applicable.frequentist.none.l95.latent_class_bootstrap_se_covers_the_class_truth.v2_validation_not_applicable.effect_first"]
+#[doc = "antecedent-measurement-assay capability:design_based.latent_class_effects latent_class_effects.1 cov.latent_class_effects.not_applicable.frequentist.none.l95.latent_class_bootstrap_se_covers_the_class_truth.v2_validation_not_applicable.effect_second"]
+#[doc = "antecedent-measurement-assay capability:design_based.latent_class_effects latent_class_effects.1 cov.latent_class_effects.not_applicable.frequentist.none.l95.latent_class_bootstrap_se_covers_the_class_truth.v2_validation_not_applicable.weight_first"]
+#[doc = "antecedent-measurement-assay capability:design_based.latent_class_effects latent_class_effects.1 cov.latent_class_effects.not_applicable.frequentist.none.l95.latent_class_bootstrap_se_covers_the_class_truth.v2_validation_not_applicable.weight_second"]
+#[doc = "antecedent-measurement-assay capability:design_based.latent_class_effects latent_class_effects.1 cov.latent_class_effects.not_applicable.frequentist.none.l95.latent_class_bootstrap_se_covers_the_class_truth.v2_validation_not_applicable.mixture_average"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn latent_class_bootstrap_se_covers_the_class_truth() {
@@ -2082,7 +2082,7 @@ fn latent_class_bootstrap_se_covers_the_class_truth() {
     // variance and bias within 5 Monte Carlo SE of the canonical truths (effects -2 and 1,
     // weights 0.4 and 0.6, mixture-average effect -0.2). Any failed fit, missing SE or failed
     // bootstrap replicate fails the cell. No interval coverage is scored.
-    let unit = "estimate.latent_class_effects";
+    let unit = "design_based.latent_class_effects";
     let construction = sampled_construction(
         "LatentClassEffects",
         "NotApplicable",
@@ -2159,13 +2159,13 @@ fn trajectory_replicate(seed: u64) -> Option<Vec<(f64, f64)>> {
 }
 
 #[doc = "antecedent-measurement-group 2245 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.trajectory_survival estimate.trajectory_survival.subject_bootstrap cov.trajectory_survival.not_applicable.frequentist.percentile_bootstrap.l95.trajectory_bootstrap_covers_the_regime_contrasts.v2_validation_not_applicable.survival_difference"]
-#[doc = "antecedent-measurement-assay capability:estimate.trajectory_survival estimate.trajectory_survival.subject_bootstrap cov.trajectory_survival.not_applicable.frequentist.percentile_bootstrap.l95.trajectory_bootstrap_covers_the_regime_contrasts.v2_validation_not_applicable.restricted_mean_difference"]
+#[doc = "antecedent-measurement-assay capability:design_based.trajectory_survival_bootstrap estimate.trajectory_survival.subject_bootstrap cov.trajectory_survival.not_applicable.frequentist.percentile_bootstrap.l95.trajectory_bootstrap_covers_the_regime_contrasts.v2_validation_not_applicable.survival_difference"]
+#[doc = "antecedent-measurement-assay capability:design_based.trajectory_survival_bootstrap estimate.trajectory_survival.subject_bootstrap cov.trajectory_survival.not_applicable.frequentist.percentile_bootstrap.l95.trajectory_bootstrap_covers_the_regime_contrasts.v2_validation_not_applicable.restricted_mean_difference"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn trajectory_bootstrap_covers_the_regime_contrasts() {
     let test = "trajectory_bootstrap_covers_the_regime_contrasts";
-    let unit = "estimate.trajectory_survival";
+    let unit = "design_based.trajectory_survival_bootstrap";
     let mut tallies = coverage_tallies(
         test,
         "sequentially_randomized_two_period_hazards",
@@ -2259,13 +2259,13 @@ fn dml_replicate(seed: u64) -> Option<[f64; 4]> {
 }
 
 #[doc = "antecedent-measurement-group 2246 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.dml_score_covariance estimate.dml_score_covariance.retarget.1 cov.dml_score_retarget.dag.frequentist.none.l95.dml_scores_recover_the_retargeted_effects.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.dml_score_covariance estimate.dml_score_covariance.retarget.1 cov.dml_score_retarget.dag.frequentist.none.l95.dml_scores_recover_the_retargeted_effects.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn dml_scores_recover_the_retargeted_effects() {
     // One success per dataset when the uniform and the tilted claim both lie within four of
     // their plug-in standard errors of the generating effects 2 and 2.16.
-    let unit = "estimate.dml_score_covariance";
+    let unit = "design_based.dml_score_covariance";
     let mut tally = CoverageTally::for_record(
         RecordKey {
             test: "dml_scores_recover_the_retargeted_effects",
@@ -2350,13 +2350,13 @@ fn batch_family(n: usize, seed: u64) -> Option<antecedent::CompletedBatch> {
 const BATCH_ROWS: usize = 500;
 
 #[doc = "antecedent-measurement-group 2247 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.batch_joint_family estimate.batch_joint_family.simultaneous_interval.1 cov.batch_joint_family.dag.frequentist.simultaneous_band.l95.batch_family_band_covers_both_effects.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.batch_joint_family_inference estimate.batch_joint_family.simultaneous_interval.1 cov.batch_joint_family.dag.frequentist.simultaneous_band.l95.batch_family_band_covers_both_effects.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn batch_family_band_covers_both_effects() {
     // Joint coverage holds exactly when the member with the least slack is covered, so that
     // member's interval and truth are scored.
-    let unit = "estimate.batch_joint_family";
+    let unit = "design_based.batch_joint_family_inference";
     let mut tally = CoverageTally::for_record(
         RecordKey {
             test: "batch_family_band_covers_both_effects",
@@ -2382,7 +2382,7 @@ fn batch_family_band_covers_both_effects() {
         for (result, truth) in completed.results().iter().zip([2.0, -1.0]) {
             let effect = result.estimate().as_effect()?;
             if effect.family.publication.map(|publication| publication.0)
-                != Some("estimate.batch_joint_family")
+                != Some("design_based.batch_joint_family_inference")
             {
                 return None;
             }
@@ -2413,7 +2413,7 @@ fn batch_family_band_covers_both_effects() {
 }
 
 #[doc = "antecedent-measurement-group 2248 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.batch_joint_family estimate.batch_joint_family.joint_covariance.2 cov.batch_joint_family.not_applicable.frequentist.none.l95.batch_family_covariance_matches_the_influences.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.batch_joint_family_inference estimate.batch_joint_family.joint_covariance.2 cov.batch_joint_family.not_applicable.frequentist.none.l95.batch_family_covariance_matches_the_influences.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn batch_family_covariance_matches_the_influences() {
@@ -2468,7 +2468,7 @@ fn batch_family_covariance_matches_the_influences() {
         output.extend([adjusted_bh, adjusted_by]);
     }
     score(
-        "estimate.batch_joint_family",
+        "design_based.batch_joint_family_inference",
         "estimate.batch_joint_family.joint_covariance.2",
         "batch_family_covariance_matches_the_influences",
         "BatchJointFamily",
@@ -2534,14 +2534,14 @@ fn soft_replicate(seed: u64) -> Option<[f64; 2]> {
 }
 
 #[doc = "antecedent-measurement-group 2249 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.latent_soft_intervention estimate.latent_soft_intervention.forecast.1 cov.latent_soft_intervention.dag.frequentist.none.l95.latent_soft_forecast_recovers_the_shifted_means.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.latent_soft_intervention estimate.latent_soft_intervention.forecast.1 cov.latent_soft_intervention.dag.frequentist.none.l95.latent_soft_forecast_recovers_the_shifted_means.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn latent_soft_forecast_recovers_the_shifted_means() {
     // One success per dataset when the forecast at x = 1 puts the outcome mean shift within
     // 0.3 of 3 and the path-a shift within 0.45 of 3 / (1 + exp(-1.8)), a version-weight error
     // of at most 0.15.
-    let unit = "estimate.latent_soft_intervention";
+    let unit = "structural.latent_soft_intervention";
     let path_a = 3.0 / (1.0 + (-1.8_f64).exp());
     let mut tally = CoverageTally::for_record(
         RecordKey {
@@ -2627,13 +2627,13 @@ fn selection_replicate(seed: u64) -> Option<(f64, f64)> {
 }
 
 #[doc = "antecedent-measurement-group 2250 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.graph_selection_per_imputation estimate.graph_selection_per_imputation.point.1 cov.graph_selection_per_imputation.not_applicable.bayesian.none.l95.graph_selection_point_recovers_the_effect.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:discovery.graph_selection_per_imputation estimate.graph_selection_per_imputation.point.1 cov.graph_selection_per_imputation.not_applicable.bayesian.none.l95.graph_selection_point_recovers_the_effect.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graph_selection_point_recovers_the_effect() {
     // One success per dataset when the pooled point lies within four stacked posterior
     // standard deviations of the generating effect 1.
-    let unit = "estimate.graph_selection_per_imputation";
+    let unit = "discovery.graph_selection_per_imputation";
     let mut tally = CoverageTally::for_record(
         RecordKey {
             test: "graph_selection_point_recovers_the_effect",
@@ -2754,14 +2754,14 @@ fn gam_band(replicate: u64) -> Option<Vec<(f64, f64)>> {
 }
 
 #[doc = "antecedent-measurement-group 2331 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.response_gam_derivative estimate.response_gam_derivative.pointwise_band cov.response_jacobian.dag.frequentist.analytic_se.l95.gam_derivative_band_covers_the_additive_jacobian.v2_validation_not_applicable.j_0"]
-#[doc = "antecedent-measurement-assay capability:estimate.response_gam_derivative estimate.response_gam_derivative.pointwise_band cov.response_jacobian.dag.frequentist.analytic_se.l95.gam_derivative_band_covers_the_additive_jacobian.v2_validation_not_applicable.j_1"]
-#[doc = "antecedent-measurement-assay capability:estimate.response_gam_derivative estimate.response_gam_derivative.pointwise_band cov.response_jacobian.dag.frequentist.analytic_se.l95.gam_derivative_band_covers_the_additive_jacobian.v2_validation_not_applicable.j_2"]
-#[doc = "antecedent-measurement-assay capability:estimate.response_gam_derivative estimate.response_gam_derivative.pointwise_band cov.response_jacobian.dag.frequentist.analytic_se.l95.gam_derivative_band_covers_the_additive_jacobian.v2_validation_not_applicable.j_3"]
+#[doc = "antecedent-measurement-assay capability:static_effect.response_gam_derivative estimate.response_gam_derivative.pointwise_band cov.response_jacobian.dag.frequentist.analytic_se.l95.gam_derivative_band_covers_the_additive_jacobian.v2_validation_not_applicable.j_0"]
+#[doc = "antecedent-measurement-assay capability:static_effect.response_gam_derivative estimate.response_gam_derivative.pointwise_band cov.response_jacobian.dag.frequentist.analytic_se.l95.gam_derivative_band_covers_the_additive_jacobian.v2_validation_not_applicable.j_1"]
+#[doc = "antecedent-measurement-assay capability:static_effect.response_gam_derivative estimate.response_gam_derivative.pointwise_band cov.response_jacobian.dag.frequentist.analytic_se.l95.gam_derivative_band_covers_the_additive_jacobian.v2_validation_not_applicable.j_2"]
+#[doc = "antecedent-measurement-assay capability:static_effect.response_gam_derivative estimate.response_gam_derivative.pointwise_band cov.response_jacobian.dag.frequentist.analytic_se.l95.gam_derivative_band_covers_the_additive_jacobian.v2_validation_not_applicable.j_3"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn gam_derivative_band_covers_the_additive_jacobian() {
-    let unit = "estimate.response_gam_derivative";
+    let unit = "static_effect.response_gam_derivative";
     let test = "gam_derivative_band_covers_the_additive_jacobian";
     let construction = Construction {
         query: "ResponseJacobian".into(),
@@ -2856,7 +2856,7 @@ fn measure_quadratic_dose(
     use antecedent::analysis::dose_grid_functional::{
         DoseClaimsWire, DoseFunctionalWire, DoseGridFunctional, DoseGridRequestWire,
     };
-    let unit = "estimate.quadratic_dose";
+    let unit = "design_based.quadratic_dose_estimate";
     let n = grid_n(500);
     let derivative = kind == "derivative";
     let coordinate = match bounds {
@@ -2942,7 +2942,7 @@ fn measure_quadratic_dose(
 }
 
 #[doc = "antecedent-measurement-group 2338 grid"]
-#[doc = "antecedent-measurement-assay capability:estimate.quadratic_dose quadratic_dose_functional.1 cov.dose_response.dag.frequentist.analytic_se.l95.randomized_exact_quadratic_level_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.quadratic_dose_estimate quadratic_dose_functional.1 cov.dose_response.dag.frequentist.analytic_se.l95.randomized_exact_quadratic_level_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn randomized_exact_quadratic_level_l95() {
@@ -2950,7 +2950,7 @@ fn randomized_exact_quadratic_level_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2339 grid"]
-#[doc = "antecedent-measurement-assay capability:estimate.quadratic_dose quadratic_dose_functional.1 cov.dose_response.dag.frequentist.analytic_se.l95.randomized_exact_quadratic_derivative_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.quadratic_dose_estimate quadratic_dose_functional.1 cov.dose_response.dag.frequentist.analytic_se.l95.randomized_exact_quadratic_derivative_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn randomized_exact_quadratic_derivative_l95() {
@@ -2958,7 +2958,7 @@ fn randomized_exact_quadratic_derivative_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2340 grid"]
-#[doc = "antecedent-measurement-assay capability:estimate.quadratic_dose quadratic_dose_functional.1 cov.dose_response.dag.frequentist.analytic_se.l95.randomized_exact_quadratic_contrast_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.quadratic_dose_estimate quadratic_dose_functional.1 cov.dose_response.dag.frequentist.analytic_se.l95.randomized_exact_quadratic_contrast_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn randomized_exact_quadratic_contrast_l95() {
@@ -2986,7 +2986,7 @@ fn measure_dose_posterior(
         BayesianPosteriorRow, DoseGridPosteriorWire, PosteriorRowRequestWire, ResidualPriorWire,
     };
     use antecedent_io::dose_grid_functional_artifact::DoseFunctionalWire;
-    let unit = "estimate.dose_grid_posterior";
+    let unit = "design_based.dose_grid_posterior_row";
     let n = grid_n(500);
     let construction = Construction {
         query: "DoseResponse".into(),
@@ -3064,7 +3064,7 @@ fn measure_dose_posterior(
 }
 
 #[doc = "antecedent-measurement-group 2341 grid"]
-#[doc = "antecedent-measurement-assay capability:estimate.dose_grid_posterior estimate.dose_grid_posterior.credible_interval cov.dose_response.dag.bayesian.posterior_quantile.l95.bayesian_dose_grid_level_credible_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.dose_grid_posterior_row estimate.dose_grid_posterior.credible_interval cov.dose_response.dag.bayesian.posterior_quantile.l95.bayesian_dose_grid_level_credible_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn bayesian_dose_grid_level_credible_interval() {
@@ -3078,7 +3078,7 @@ fn bayesian_dose_grid_level_credible_interval() {
 }
 
 #[doc = "antecedent-measurement-group 2342 grid"]
-#[doc = "antecedent-measurement-assay capability:estimate.dose_grid_posterior estimate.dose_grid_posterior.credible_interval cov.dose_response.dag.bayesian.posterior_quantile.l95.bayesian_dose_grid_derivative_credible_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.dose_grid_posterior_row estimate.dose_grid_posterior.credible_interval cov.dose_response.dag.bayesian.posterior_quantile.l95.bayesian_dose_grid_derivative_credible_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn bayesian_dose_grid_derivative_credible_interval() {
@@ -3092,7 +3092,7 @@ fn bayesian_dose_grid_derivative_credible_interval() {
 }
 
 #[doc = "antecedent-measurement-group 2343 grid"]
-#[doc = "antecedent-measurement-assay capability:estimate.dose_grid_posterior estimate.dose_grid_posterior.credible_interval cov.dose_response.dag.bayesian.posterior_quantile.l95.bayesian_dose_grid_contrast_credible_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.dose_grid_posterior_row estimate.dose_grid_posterior.credible_interval cov.dose_response.dag.bayesian.posterior_quantile.l95.bayesian_dose_grid_contrast_credible_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn bayesian_dose_grid_contrast_credible_interval() {
@@ -3253,7 +3253,7 @@ fn measure_cohort(
     confounded: bool,
     level: f64,
 ) {
-    let unit = "cohort_decision.interval";
+    let unit = "structural.cohort_mean_interval";
     let n = grid_n(400);
     let mut tally = CoverageTally::for_record(
         RecordKey { test, dgp, interval: "student_t_hc3_sandwich" },
@@ -3318,7 +3318,7 @@ const COHORT_CONFOUNDED_P4_DGP: &str = "observed_confounded_binary_treatment_thr
 const COHORT_CONFOUNDED_P5_DGP: &str = "observed_confounded_binary_treatment_four_modifiers_heteroskedastic_linear_effect_cohort_50_200";
 
 #[doc = "antecedent-measurement-group 2348 grid"]
-#[doc = "antecedent-measurement-assay capability:cohort_decision.interval cohort_decision.interval.student_t_hc3.1 cov.cohort_mean_conditional_effect.not_applicable.frequentist.student_t_hc3_sandwich.l90.cohort_linear_effect_randomized_p3_l90.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.cohort_mean_interval cohort_decision.interval.student_t_hc3.1 cov.cohort_mean_conditional_effect.not_applicable.frequentist.student_t_hc3_sandwich.l90.cohort_linear_effect_randomized_p3_l90.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn cohort_linear_effect_randomized_p3_l90() {
@@ -3332,7 +3332,7 @@ fn cohort_linear_effect_randomized_p3_l90() {
 }
 
 #[doc = "antecedent-measurement-group 2349 grid"]
-#[doc = "antecedent-measurement-assay capability:cohort_decision.interval cohort_decision.interval.student_t_hc3.1 cov.cohort_mean_conditional_effect.not_applicable.frequentist.student_t_hc3_sandwich.l95.cohort_linear_effect_randomized_p3_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.cohort_mean_interval cohort_decision.interval.student_t_hc3.1 cov.cohort_mean_conditional_effect.not_applicable.frequentist.student_t_hc3_sandwich.l95.cohort_linear_effect_randomized_p3_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn cohort_linear_effect_randomized_p3_l95() {
@@ -3346,7 +3346,7 @@ fn cohort_linear_effect_randomized_p3_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2350 grid"]
-#[doc = "antecedent-measurement-assay capability:cohort_decision.interval cohort_decision.interval.student_t_hc3.1 cov.cohort_mean_conditional_effect.not_applicable.frequentist.student_t_hc3_sandwich.l90.cohort_linear_effect_confounded_p4_l90.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.cohort_mean_interval cohort_decision.interval.student_t_hc3.1 cov.cohort_mean_conditional_effect.not_applicable.frequentist.student_t_hc3_sandwich.l90.cohort_linear_effect_confounded_p4_l90.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn cohort_linear_effect_confounded_p4_l90() {
@@ -3360,7 +3360,7 @@ fn cohort_linear_effect_confounded_p4_l90() {
 }
 
 #[doc = "antecedent-measurement-group 2351 grid"]
-#[doc = "antecedent-measurement-assay capability:cohort_decision.interval cohort_decision.interval.student_t_hc3.1 cov.cohort_mean_conditional_effect.not_applicable.frequentist.student_t_hc3_sandwich.l95.cohort_linear_effect_confounded_p4_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.cohort_mean_interval cohort_decision.interval.student_t_hc3.1 cov.cohort_mean_conditional_effect.not_applicable.frequentist.student_t_hc3_sandwich.l95.cohort_linear_effect_confounded_p4_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn cohort_linear_effect_confounded_p4_l95() {
@@ -3374,7 +3374,7 @@ fn cohort_linear_effect_confounded_p4_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2352 grid"]
-#[doc = "antecedent-measurement-assay capability:cohort_decision.interval cohort_decision.interval.student_t_hc3.1 cov.cohort_mean_conditional_effect.not_applicable.frequentist.student_t_hc3_sandwich.l90.cohort_linear_effect_confounded_p5_l90.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.cohort_mean_interval cohort_decision.interval.student_t_hc3.1 cov.cohort_mean_conditional_effect.not_applicable.frequentist.student_t_hc3_sandwich.l90.cohort_linear_effect_confounded_p5_l90.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn cohort_linear_effect_confounded_p5_l90() {
@@ -3388,7 +3388,7 @@ fn cohort_linear_effect_confounded_p5_l90() {
 }
 
 #[doc = "antecedent-measurement-group 2353 grid"]
-#[doc = "antecedent-measurement-assay capability:cohort_decision.interval cohort_decision.interval.student_t_hc3.1 cov.cohort_mean_conditional_effect.not_applicable.frequentist.student_t_hc3_sandwich.l95.cohort_linear_effect_confounded_p5_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.cohort_mean_interval cohort_decision.interval.student_t_hc3.1 cov.cohort_mean_conditional_effect.not_applicable.frequentist.student_t_hc3_sandwich.l95.cohort_linear_effect_confounded_p5_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn cohort_linear_effect_confounded_p5_l95() {
@@ -3484,7 +3484,7 @@ fn measure_penalized_aipw(
     bootstrap_replicates: u32,
     base_rows: usize,
 ) {
-    let unit = "estimate.penalized_propensity_aipw";
+    let unit = "design_based.penalized_propensity_aipw";
     let rows = grid_n(base_rows);
     let estimator = antecedent_estimate::AipwAte {
         propensity: nuisance,
@@ -3538,7 +3538,7 @@ fn measure_penalized_aipw(
 }
 
 #[doc = "antecedent-measurement-group 2361 grid"]
-#[doc = "antecedent-measurement-assay capability:estimate.penalized_propensity_aipw ~all_observed.mean%2Bpropensity%3Dridge_logistic%3Ak3%3Ag0.5%7C5%7C50 cov.average_effect.dag.frequentist.analytic_se.l95.aipw_ridge_influence_ci_coverage.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.penalized_propensity_aipw ~all_observed.mean%2Bpropensity%3Dridge_logistic%3Ak3%3Ag0.5%7C5%7C50 cov.average_effect.dag.frequentist.analytic_se.l95.aipw_ridge_influence_ci_coverage.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn aipw_ridge_influence_ci_coverage() {
@@ -3551,7 +3551,7 @@ fn aipw_ridge_influence_ci_coverage() {
 }
 
 #[doc = "antecedent-measurement-group 2362 grid"]
-#[doc = "antecedent-measurement-assay capability:estimate.penalized_propensity_aipw ~all_observed.mean%2Bpropensity%3Dridge_logistic%3Ak3%3Ag0.5%7C5%7C50 cov.average_effect.dag.frequentist.bootstrap_se.l95.aipw_ridge_refit_bootstrap_ci_coverage.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.penalized_propensity_aipw ~all_observed.mean%2Bpropensity%3Dridge_logistic%3Ak3%3Ag0.5%7C5%7C50 cov.average_effect.dag.frequentist.bootstrap_se.l95.aipw_ridge_refit_bootstrap_ci_coverage.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn aipw_ridge_refit_bootstrap_ci_coverage() {
@@ -3564,7 +3564,7 @@ fn aipw_ridge_refit_bootstrap_ci_coverage() {
 }
 
 #[doc = "antecedent-measurement-group 2363 grid"]
-#[doc = "antecedent-measurement-assay capability:estimate.penalized_propensity_aipw ~all_observed.mean%2Bpropensity%3Dlasso%3Ak3%3Ag2%7C10%7C40 cov.average_effect.dag.frequentist.analytic_se.l95.aipw_lasso_influence_ci_coverage.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.penalized_propensity_aipw ~all_observed.mean%2Bpropensity%3Dlasso%3Ak3%3Ag2%7C10%7C40 cov.average_effect.dag.frequentist.analytic_se.l95.aipw_lasso_influence_ci_coverage.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn aipw_lasso_influence_ci_coverage() {
@@ -3577,7 +3577,7 @@ fn aipw_lasso_influence_ci_coverage() {
 }
 
 #[doc = "antecedent-measurement-group 2364 grid"]
-#[doc = "antecedent-measurement-assay capability:estimate.penalized_propensity_aipw ~all_observed.mean%2Bpropensity%3Dlasso%3Ak3%3Ag2%7C10%7C40 cov.average_effect.dag.frequentist.bootstrap_se.l95.aipw_lasso_refit_bootstrap_ci_coverage.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.penalized_propensity_aipw ~all_observed.mean%2Bpropensity%3Dlasso%3Ak3%3Ag2%7C10%7C40 cov.average_effect.dag.frequentist.bootstrap_se.l95.aipw_lasso_refit_bootstrap_ci_coverage.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn aipw_lasso_refit_bootstrap_ci_coverage() {

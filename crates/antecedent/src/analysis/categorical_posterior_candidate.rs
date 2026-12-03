@@ -540,7 +540,7 @@ mod tests {
         assert_eq!(candidate.program().route(), "CategoricalPosteriorCandidate");
         assert_eq!(
             view.unit(),
-            crate::support::units_generated::CATEGORICAL_TREATMENT_COMPILED_CANDIDATE.as_str()
+            crate::support::units_generated::CATEGORICAL_POSTERIOR_CANDIDATE_CATEGORICAL_POSTERIOR_CANDIDATE.as_str()
         );
         assert_eq!(view.status(), decision.status);
         assert_eq!(candidate.support().map(|d| d.status), Some(decision.status));

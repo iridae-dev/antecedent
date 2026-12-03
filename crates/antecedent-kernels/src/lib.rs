@@ -32,7 +32,7 @@ pub use dispatch::{
     KernelImpl, accumulate_contingency, gather, select_impl, standardize_inplace, weighted_mean,
 };
 pub use gram::{
-    EQUILIBRATED_PIVOT_FLOOR, equilibrate_into, gauss_jordan_solve, invert_square, symmetric_scales,
+    EQUILIBRATED_PIVOT_FLOOR, equilibrate_into, gauss_jordan_solve, invert_square, solve_square, symmetric_scales,
 };
 pub use numeric::{
     LogWeightError, dot, mean, median_sorted, midranks_into, normalize_log_weights,

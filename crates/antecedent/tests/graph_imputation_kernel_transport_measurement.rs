@@ -131,7 +131,7 @@ fn replicate(seed: u64, n: usize) -> Option<((f64, f64), f64, CalibrationBasis)>
 }
 
 #[doc = "antecedent-measurement-group 1799 grid whole"]
-#[doc = "antecedent-measurement-assay capability:graph_imputation.compiled_decision ~target_average_effect%3Agraph_support%3Dtreatment_root_pre_treatment_covariates%3Agraphs%3D2%3Adomains%3D100%3Aselected%3D%5B2%5D%3Am%3D2%3Asweeps%3D2%3Adraws%3D100%3Aprior_bits%3D4024000000000000%3Akernel_policy%3D73ed0b34f5deae6de5c4453e5e43f192d55955df7fb12656990c45d44b8f0252%3As_admissibility%3Dv2 cov.average_effect.dag.bayesian.rubin_barnard_t_95.l95.graph_imputation_kernel_target_frame_l95.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-measurement-assay capability:graph_imputation.graph_imputation_kernel_transport_decision ~target_average_effect%3Agraph_support%3Dtreatment_root_pre_treatment_covariates%3Agraphs%3D2%3Adomains%3D100%3Aselected%3D%5B2%5D%3Am%3D2%3Asweeps%3D2%3Adraws%3D100%3Aprior_bits%3D4024000000000000%3Akernel_policy%3D73ed0b34f5deae6de5c4453e5e43f192d55955df7fb12656990c45d44b8f0252%3As_admissibility%3Dv2 cov.average_effect.dag.bayesian.rubin_barnard_t_95.l95.graph_imputation_kernel_target_frame_l95.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graph_imputation_kernel_target_frame_l95() {
@@ -156,7 +156,7 @@ fn graph_imputation_kernel_target_frame_l95() {
                 functional: basis.functional.to_string(),
                 identification: basis.identification.to_string(),
                 reported_level: basis.level,
-                unit: Some("capability\tgraph_imputation.compiled_decision".to_owned()),
+                unit: Some("capability\tgraph_imputation.graph_imputation_kernel_transport_decision".to_owned()),
             };
             tally.bind_validation(
                 &construction,

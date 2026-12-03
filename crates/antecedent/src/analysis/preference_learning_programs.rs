@@ -12,9 +12,9 @@
 //! | [`compile_choice_model`] | `PreferenceChoiceModel` | `estimate_choice_model_with_context`; accepting reads `estimate_accepted_with_context` |
 //! | [`compile_choice_model_relearn`] | `PreferenceChoiceModel` | the same estimator on the accepted preferences' declared model; accepting reads `AcceptedPreferences::relearn_estimate_with_context` |
 //!
-//! The choice model's intervals are its interval claim (unit `preference_learning.choice_model`),
+//! The choice model's intervals are its interval claim (unit `associational.preference_choice_model`),
 //! gated like every interval route; the compatible set is an assumption range, never a
-//! probability (unit `preference_learning.compatible_set`). Accepting a learned result (one
+//! probability (unit `associational.preference_compatible_set`). Accepting a learned result (one
 //! decider's outcome, or the pooled one) is a reading of the same program: the accepted
 //! preferences are not a support unit of their own.
 //!

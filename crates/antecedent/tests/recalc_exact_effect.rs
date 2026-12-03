@@ -68,7 +68,7 @@ fn close(a: f64, b: f64, what: &str) {
 
 #[test]
 fn selective_recalculation_gives_the_hand_values_and_refits_only_the_hand_enumerated_stages() {
-    antecedent::evidence_unit!("capability", "recalculation.selective");
+    antecedent::evidence_unit!("capability", "propagation_chain.recalculation_selective");
     let mut session = RecalcSession::new();
     let base = request(2.0, 2.0, 0.5);
 
@@ -131,7 +131,10 @@ fn receipt_counts_for_each_step_equal_the_hand_enumerated_work_and_identities_tr
 
 #[test]
 fn frozen_scores_resume_in_a_fresh_session_to_the_hand_effect_and_hand_decision() {
-    antecedent::evidence_unit!("capability", "recalculation.frozen_scores_artifact");
+    antecedent::evidence_unit!(
+        "capability",
+        "propagation_chain.recalculation_frozen_scores_artifact"
+    );
     let mut session = RecalcSession::new();
     let base = request(2.0, 2.0, 0.5);
     let first = go(&mut session, &base);

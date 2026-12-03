@@ -769,9 +769,9 @@ pub(crate) fn decode_on_wire_arc(
     }
 }
 
-/// Decode owned on-wire bytes: the uncompressed case moves the buffer into the
-/// `Arc` with no copy (the seek reader previously paid a full extra copy of
-/// every uncompressed section here).
+/// Decode owned on-wire bytes. The uncompressed case builds the `Arc` from the buffer, which
+/// copies it (`Arc::<[u8]>::from(Vec)` does not adopt the allocation); callers that need
+/// owned bytes avoid the `Arc` altogether.
 pub(crate) fn decode_on_wire_arc_owned(
     on_wire: Vec<u8>,
     compression: Option<&str>,

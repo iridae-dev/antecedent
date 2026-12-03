@@ -126,7 +126,7 @@ fn contract(actions: Vec<DecisionAction>) -> DecisionContract {
 }
 
 #[doc = "antecedent-measurement-group 2134 once"]
-#[doc = "antecedent-measurement-assay capability:decision.functionals decision_functionals.1 cov.functional.not_applicable.frequentist.none.l95.functionals_match_the_finite_law.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_functional_value decision_functionals.1 cov.functional.not_applicable.frequentist.none.l95.functionals_match_the_finite_law.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn functionals_match_the_finite_law() {
@@ -154,7 +154,7 @@ fn functionals_match_the_finite_law() {
     let want = [1.5, 0.75, 0.75, 2.0];
     assert!(got.iter().zip(want).all(|(a, b)| (a - b).abs() <= 1e-12), "{got:?}");
     score(
-        "decision.functionals",
+        "propagation_chain.decision_functional_value",
         "functionals_match_the_finite_law",
         "decision_functionals.1",
         "Functional",
@@ -163,7 +163,7 @@ fn functionals_match_the_finite_law() {
 }
 
 #[doc = "antecedent-measurement-group 2135 once"]
-#[doc = "antecedent-measurement-assay capability:decision.contract decision_contract.1 cov.contract.not_applicable.frequentist.none.l95.contract_utilities_match_the_joint_rows.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.contract_law_decision decision_contract.1 cov.contract.not_applicable.frequentist.none.l95.contract_utilities_match_the_joint_rows.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn contract_utilities_match_the_joint_rows() {
@@ -200,7 +200,7 @@ fn contract_utilities_match_the_joint_rows() {
     let want = [0.0, 1.0, 1.0];
     assert!(got.iter().zip(want).all(|(a, b)| (a - b).abs() <= 1e-12), "{got:?}");
     score(
-        "decision.contract",
+        "propagation_chain.contract_law_decision",
         "contract_utilities_match_the_joint_rows",
         "decision_contract.1",
         "Contract",

@@ -76,7 +76,10 @@ fn bundle(source: &CohortDecisionSource, source_bytes: &[u8]) -> CompositionBund
 
 #[test]
 fn compact_prediction_replays_into_a_supported_cohort_and_names_missing_refit_inputs() {
-    antecedent::evidence_unit!("capability", "composition.bundle");
+    antecedent::evidence_unit!(
+        "capability",
+        "propagation_chain.cohort_decision_bundle_recomputation"
+    );
     use antecedent::analysis::composition::require_compact_model_refit_inputs;
     use antecedent_contract::{QuantityRole, ScientificQuantity};
     use antecedent_io_core::cohort_decision::RetainedEffectModel;
@@ -185,7 +188,10 @@ fn revised(source: &CohortDecisionSource, ctx: &ExecutionContext) -> CohortDecis
 
 #[test]
 fn inherited_cohort_bundle_replays_affine_decision_and_reweights() {
-    antecedent::evidence_unit!("capability", "composition.bundle");
+    antecedent::evidence_unit!(
+        "capability",
+        "propagation_chain.cohort_decision_bundle_recomputation"
+    );
     let original = fixture();
     let ctx = ExecutionContext::for_tests(3);
     let updated = revised(&original, &ctx);
@@ -244,6 +250,8 @@ fn inherited_cohort_bundle_replays_affine_decision_and_reweights() {
     reason = "one retained-model fixture checks plan identity, admission and artifact replay"
 )]
 fn compact_refit_checks_original_training_and_replays_the_named_bundle_model() {
+    antecedent::evidence_unit!("capability", "structural.native_cohort_fit");
+    antecedent::evidence_unit!("capability", "structural.compact_model_refit");
     use antecedent::Study;
     use antecedent::analysis::cohort_decision::{NativeCohortFit, fit_cohort_effect};
     use antecedent::analysis::composition::{refit_compact_bundle_model, refit_compact_model};

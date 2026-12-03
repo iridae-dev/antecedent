@@ -68,7 +68,7 @@ fn prepared(data: &TabularData, graph: &Dag, ctx: &ExecutionContext) -> antecede
 
 #[test]
 fn a_derivative_target_is_refuted_by_refits_of_its_own_program() {
-    antecedent::evidence_unit!("capability", "validate.target_refutation");
+    antecedent::evidence_unit!("capability", "design_based.target_refutation");
     let (data, graph) = fixture(500);
     let ctx = ExecutionContext::for_tests(61);
     let prepared = prepared(&data, &graph, &ctx);

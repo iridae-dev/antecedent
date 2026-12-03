@@ -290,8 +290,8 @@ fn recursive_count_candidate_matches_forecast_rank_slots() {
     assert_eq!(candidate.bounds, [*accepted.first().unwrap(), *accepted.last().unwrap()]);
     assert_eq!(candidate.basis.interval_method.as_ref(), "smoothed_rank_90");
     let owner = candidate.unit();
-    assert_eq!(owner.record_id(), "forecast.event_count_interval");
-    antecedent::evidence_unit!("capability", "forecast.event_count_interval");
+    assert_eq!(owner.record_id(), "temporal.event_count_interval");
+    antecedent::evidence_unit!("capability", "temporal.event_count_interval");
 }
 
 /// Long-run two-type means match an independently solved asymmetric branching system.

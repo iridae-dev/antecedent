@@ -522,7 +522,6 @@ fn crossfit_cell_scores(
             let plan = CrossfitPlan::derive(n, folds, source, &SHARED_FOLD_ID_ERRORS)?;
             let clip = clip_of(est.overlap);
             let row_weights: Option<&[f64]> = prepared.weights.as_ref().map(|w| &*w.weights);
-            let mut out_ws = crate::aipw::AipwWorkspace::default();
 
             plan.run(
                 None,
@@ -571,60 +570,66 @@ fn crossfit_cell_scores(
                 },
                 |FoldRows { train, valid, .. }, nuisance| {
                     let CellFoldNuisance { design_valid, e_valid, floor } = nuisance;
-                    for (t_idx, &threshold) in thresholds.iter().enumerate() {
-                        for c in 0..n_cells {
+                    // Outcome at row `i` under a threshold: the outcome itself, or its indicator
+                    // of exceeding the threshold.
+                    let outcome_at = |threshold: Option<f64>, i: usize| match threshold {
+                        None => prepared.outcome[i],
+                        Some(c) => f64::from(prepared.outcome[i] > c),
+                    };
+                    if thresholds.is_empty() {
+                        return Ok(());
+                    }
+                    for c in 0..n_cells {
+                        // A cell's training rows, design and weight roots do not depend on the
+                        // threshold: the design is factored once, on its first threshold, and
+                        // every later threshold replaces only the right-hand side. One cell's
+                        // factor is alive at a time.
+                        let cell_train: Vec<usize> = train
+                            .iter()
+                            .copied()
+                            .filter(|&i| prepared.cell[i] as usize == c)
+                            .collect();
+                        // The per-cell OLS needs residual degrees of freedom: a cell with no
+                        // more training rows than design columns is an exact interpolant (or
+                        // underdetermined), and swapping in a cell mean would silently leave
+                        // double robustness resting on the propensity alone. Refuse instead.
+                        if cell_train.len() <= prepared.ncols {
+                            return Err(EstimationError::unsupported(
+                                "sparse cell: a cross-fit training cell has no more rows than design columns, so its outcome model has no residual degrees of freedom",
+                            ));
+                        }
+                        let mut design_c =
+                            rows_colmajor(&prepared.design, n, prepared.ncols, &cell_train);
+                        let root: Option<Vec<f64>> =
+                            row_weights.map(|w| cell_train.iter().map(|&i| w[i].sqrt()).collect());
+                        if let Some(root) = &root {
+                            // Weighted least squares: every row of the design and the
+                            // outcome scaled by the root of its weight.
+                            for column in design_c.chunks_exact_mut(cell_train.len()) {
+                                for (value, scale) in column.iter_mut().zip(root) {
+                                    *value *= scale;
+                                }
+                            }
+                        }
+                        let mut cell_fit = est.backend.shared_design_least_squares(
+                            &design_c,
+                            cell_train.len(),
+                            prepared.ncols,
+                        );
+                        for (t_idx, &threshold) in thresholds.iter().enumerate() {
                             for (k, &i) in valid.iter().enumerate() {
                                 propensities[(t_idx * n_cells + c) * n + i] =
                                     e_valid[c * valid.len() + k];
                             }
-                        }
-                        let y_all = match threshold {
-                            None => prepared.outcome.clone(),
-                            Some(c) => {
-                                prepared.outcome.iter().map(|&yi| f64::from(yi > c)).collect()
-                            }
-                        };
-                        for c in 0..n_cells {
-                            let cell_train: Vec<usize> = train
-                                .iter()
-                                .copied()
-                                .filter(|&i| prepared.cell[i] as usize == c)
-                                .collect();
-                            // The per-cell OLS needs residual degrees of freedom: a cell with no
-                            // more training rows than design columns is an exact interpolant (or
-                            // underdetermined), and swapping in a cell mean would silently leave
-                            // double robustness resting on the propensity alone. Refuse instead.
-                            if cell_train.len() <= prepared.ncols {
-                                return Err(EstimationError::unsupported(
-                                    "sparse cell: a cross-fit training cell has no more rows than design columns, so its outcome model has no residual degrees of freedom",
-                                ));
-                            }
-                            let mut design_c =
-                                rows_colmajor(&prepared.design, n, prepared.ncols, &cell_train);
-                            let mut y_c: Vec<f64> = cell_train.iter().map(|&i| y_all[i]).collect();
-                            if let Some(w) = row_weights {
-                                // Weighted least squares: every row of the design and the
-                                // outcome scaled by the root of its weight.
-                                let root: Vec<f64> =
-                                    cell_train.iter().map(|&i| w[i].sqrt()).collect();
-                                for column in design_c.chunks_exact_mut(cell_train.len()) {
-                                    for (value, scale) in column.iter_mut().zip(&root) {
-                                        *value *= scale;
-                                    }
-                                }
-                                for (value, scale) in y_c.iter_mut().zip(&root) {
+                            let mut y_c: Vec<f64> =
+                                cell_train.iter().map(|&i| outcome_at(threshold, i)).collect();
+                            if let Some(root) = &root {
+                                for (value, scale) in y_c.iter_mut().zip(root) {
                                     *value *= scale;
                                 }
                             }
-                            let fit = est
-                                .backend
-                                .least_squares(
-                                    &design_c,
-                                    cell_train.len(),
-                                    prepared.ncols,
-                                    &y_c,
-                                    &mut out_ws.outcome,
-                                )
+                            let coefficients = cell_fit
+                                .coefficients(&y_c)
                                 .map_err(crate::error::EstimationError::from)?;
                             note_cell_model_fit();
                             let mut pred = Vec::new();
@@ -632,14 +637,15 @@ fn crossfit_cell_scores(
                                 &design_valid,
                                 valid.len(),
                                 prepared.ncols,
-                                &fit.coefficients,
+                                &coefficients,
                                 &mut pred,
                             );
                             let col = t_idx * n_cells + c;
                             for (k, &i) in valid.iter().enumerate() {
                                 let a = f64::from(prepared.cell[i] as usize == c);
                                 let e = e_valid[c * valid.len() + k].max(floor);
-                                scores[col * n + i] = pred[k] + (a / e) * (y_all[i] - pred[k]);
+                                scores[col * n + i] =
+                                    pred[k] + (a / e) * (outcome_at(threshold, i) - pred[k]);
                             }
                         }
                     }
@@ -804,6 +810,7 @@ fn multinomial_propensity(
                 Ok(gradient)
             };
             let mut ws = antecedent_stats::LeastSquaresWorkspace::default();
+            let mut products = vec![0.0; p * p];
             for iteration in 0..100 {
                 multinomial_poll()?;
                 let prob = probabilities(train, n, &beta)?;
@@ -813,6 +820,15 @@ fn multinomial_propensity(
                 for r in 0..n {
                     if r % 64 == 0 {
                         multinomial_poll()?;
+                    }
+                    // The row's weighted design products `w·x_j·x_l` are shared by every
+                    // `(c, e)` block, so they are formed once per row. The product rounds in
+                    // the same order as the full expression, so the Hessian is unchanged.
+                    for j in 0..p {
+                        for l in 0..p {
+                            products[j * p + l] =
+                                row_weight(r) * train[j * n + r] * train[l * n + r];
+                        }
                     }
                     for c in 0..k - 1 {
                         for j in 0..p {
@@ -824,9 +840,7 @@ fn multinomial_propensity(
                                     }
                                     work = work.wrapping_add(1);
                                     let b = e * p + l;
-                                    hessian[b * d + a] += row_weight(r)
-                                        * train[j * n + r]
-                                        * train[l * n + r]
+                                    hessian[b * d + a] += products[j * p + l]
                                         * prob[c * n + r]
                                         * (f64::from(c == e) - prob[e * n + r])
                                         / weight_total;

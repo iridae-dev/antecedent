@@ -1692,13 +1692,13 @@ pub mod multiple_imputation {
 pub mod nested_markov_bayesian {
     pub use antecedent_learn::nested_markov_bayesian::{Options, Prior};
 }
-/// Bounded binary nested-Markov likelihood pilot (record `identify.binary_nested_markov`).
+/// Bounded binary nested-Markov likelihood pilot (record `discovery.binary_nested_markov_pilot`).
 pub mod nested_markov_binary {
     pub use antecedent_estimate::nested_markov_binary::{
         AdmgDeclaration, FitOptions, NestedMarkovInput, PilotReport, Regime, RegimeCounts,
     };
 
-    /// The same pilot fit, published as `identify.binary_nested_markov`.
+    /// The same pilot fit, published as `discovery.binary_nested_markov_pilot`.
     ///
     /// # Errors
     ///

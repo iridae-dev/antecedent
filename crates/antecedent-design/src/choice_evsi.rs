@@ -126,7 +126,7 @@ pub struct StudyRank {
 /// The calibration state of the choice study-ranking unit.
 #[must_use]
 pub fn study_rank_calibration() -> &'static str {
-    antecedent_io_core::unit_calibration::capability("design.evsi")
+    antecedent_io_core::unit_calibration::capability("planning.choice_study_ranking")
 }
 
 /// Visit count vectors in lexicographic order with one heap buffer and no recursive stack.

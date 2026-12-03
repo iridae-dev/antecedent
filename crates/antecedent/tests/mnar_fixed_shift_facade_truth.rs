@@ -16,7 +16,7 @@ use antecedent::Study;
 use antecedent_core::ExecutionContext;
 use antecedent_core::mnar_fixed_shift::{FixedShiftSource, SamplingPremise, SourceRow};
 
-const UNIT: &str = "mnar_fixed_shift.compiled_candidate";
+const UNIT: &str = "design_based.mnar_fixed_shift";
 /// The 97.5% point of the standard normal law.
 const Z: f64 = 1.959_963_984_540_054;
 

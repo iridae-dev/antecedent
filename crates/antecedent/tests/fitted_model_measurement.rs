@@ -959,7 +959,7 @@ fn attribute_temporal_dag_frequentist_block_bootstrap_coverage() {
     };
     measure(
         cell,
-        Some("gcm.attribute.mechanism_refit"),
+        Some("structural.gcm_attribute_dag"),
         &Target::scalar(COMPARISON - BASELINE),
         |rep, _| {
             let seed = stream_seed(0xF17_000E, rep);
@@ -990,7 +990,7 @@ fn attribute_temporal_dag_bayesian_block_weights_coverage() {
     let targets = vec![Target::labelled("total_change", COMPARISON - BASELINE)];
     measure(
         cell,
-        Some("gcm.attribute.mechanism_refit"),
+        Some("structural.gcm_attribute_dag"),
         &targets,
         |rep, _| {
             let seed = stream_seed(0xF17_000F, rep);
@@ -1032,7 +1032,7 @@ fn simulate_temporal_rollout_bayesian_block_weights_coverage() {
     ];
     measure(
         cell,
-        Some("gcm.simulate.mechanism_refit"),
+        Some("structural.gcm_simulate_dag"),
         &targets,
         |rep, _| {
             let seed = stream_seed(0xF17_0010, rep);

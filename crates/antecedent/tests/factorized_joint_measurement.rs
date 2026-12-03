@@ -60,11 +60,11 @@ fn declaration() -> DerivedTreatmentDeclaration {
 }
 
 #[doc = "antecedent-measurement-group 2106 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.factorized_joint_cells estimate.factorized_joint_cells.point.1 cov.factorized_joint.not_applicable.frequentist.none.l95.joint_cells_match_the_counted_means.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.factorized_joint_cells estimate.factorized_joint_cells.point.1 cov.factorized_joint.not_applicable.frequentist.none.l95.joint_cells_match_the_counted_means.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn joint_cells_match_the_counted_means() {
-    let unit = "estimate.factorized_joint_cells";
+    let unit = "design_based.factorized_joint_cells";
     let mut tally = CoverageTally::for_record(
         RecordKey {
             test: "joint_cells_match_the_counted_means",

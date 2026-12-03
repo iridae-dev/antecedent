@@ -180,7 +180,7 @@ fn near(a: f64, b: f64) -> bool {
 
 #[test]
 fn retained_draws_give_the_hand_derived_aligned_expected_utilities_and_probability() {
-    antecedent::evidence_unit!("capability", "composition.native_response_claims");
+    antecedent::evidence_unit!("capability", "propagation_chain.native_response_claim_source");
     let claim = NativeResponseClaim::from_response(&response(true), &schema(), &context()).unwrap();
     assert!(claim.has_joint_law());
     let two = contract(false);

@@ -1,7 +1,7 @@
 //! Compiled conditional prediction from a lagged linear regression of one series.
 //!
 //! One program family, `TemporalLinearPrediction`, bound to the support unit of its capability
-//! record (`estimate.temporal_linear_prediction`). A request regresses a target on caller-listed
+//! record (`associational.temporal_linear_prediction`). A request regresses a target on caller-listed
 //! lagged columns (`target(t) ~ 1 + parents`, ordinary least squares on the lag-aligned rows)
 //! and, for a prediction, evaluates the fitted line with every lag of one listed variable held
 //! at a level and every other column at its observed value.

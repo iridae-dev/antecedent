@@ -7,7 +7,6 @@
 use std::sync::Arc;
 
 use antecedent_core::{KernelPolicy, Lag, VariableId};
-use antecedent_kernels::{F64VectorView, gather};
 
 use crate::column::{ColumnView, Float64Column};
 use crate::dataset::TimeSeriesData;
@@ -392,7 +391,7 @@ impl LaggedSamplePlan {
         &self,
         data: &TimeSeriesData,
         workspace: &mut LaggedSampleWorkspace,
-        policy: KernelPolicy,
+        _policy: KernelPolicy,
         allow_gaps: bool,
     ) -> Result<Option<Vec<bool>>, DataError> {
         self.validate_data(data)?;
@@ -406,20 +405,16 @@ impl LaggedSamplePlan {
             if !allow_gaps {
                 ensure_complete_float(src)?;
             }
-            self.lag_map.fill_row_indexes(col.lag, &mut workspace.row_indexes[..n])?;
+            // Lag `lag` reads the contiguous raw rows `start..start + n` (as
+            // `borrow_columns` slices them), so the window is copied whole: no row map is
+            // built and no indirect gather runs.
+            let start = self.lag_map.row_index(col.lag, 0);
             if let Some(complete) = complete.as_mut() {
-                for (slot, &row) in complete.iter_mut().zip(&workspace.row_indexes[..n]) {
-                    *slot = *slot && src.validity.is_valid(row);
+                for (index, slot) in complete.iter_mut().enumerate() {
+                    *slot = *slot && src.validity.is_valid(start + index);
                 }
             }
-            let dst = &mut workspace.values[c * n..(c + 1) * n];
-            gather(
-                &policy,
-                F64VectorView::contiguous(src.values.as_slice()),
-                &workspace.row_indexes[..n],
-                dst,
-            )
-            .map_err(|err| DataError::external("gather", err))?;
+            workspace.values[c * n..(c + 1) * n].copy_from_slice(&src.values[start..start + n]);
         }
         Ok(complete)
     }

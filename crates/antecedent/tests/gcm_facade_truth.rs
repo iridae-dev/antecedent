@@ -1,21 +1,21 @@
 //! Fitted-model products through their published routes against the independent truths their
 //! kernel checks use.
 //!
-//! * `gcm.attribution.intrinsic_influence`: the five structural models of
+//! * `structural.intrinsic_influence_attribution`: the five structural models of
 //!   `antecedent-attribution/tests/oracle_data/intrinsic_influence_reference.json` (exact Shapley
 //!   values of the variance game `v(S) = Var(E[Y | U_S])`, in rational arithmetic) are declared as
 //!   the study's mechanisms (a wrapped prefit, so the route never refits them) and attributed
 //!   through a `Study` with an `IntrinsicInfluence` target, at the kernel check's simulation
 //!   sizes, seeds and five-standard-error band on the mean of 30 independent estimates.
-//! * `gcm.model.graph_falsification`: the twelve designs of
+//! * `structural.graph_falsification`: the twelve designs of
 //!   `antecedent-model/tests/oracle_data/graph_falsification_reference.json` through
 //!   `PreparedStudy::falsify_graph`, every count, p-value, statistic and verdict against the
 //!   60-digit reference.
-//! * `gcm.model.mechanism_selection`: the three known-truth children of the kernel check (a
+//! * `structural.gcm_mechanism_selection`: the three known-truth children of the kernel check (a
 //!   product, an additive smooth and a linear truth, same seeds and sizes) through
 //!   `antecedent::gcm::fit_gcm_with` with the heterogeneity registry; each selects the family that
 //!   suits its truth, and a nonlinear truth beats the linear family by 0.1 held-out score.
-//! * `gcm.simulate.mechanism_refit`: the five confounded regimes of
+//! * `structural.fitted_model_simulation`: the five confounded regimes of
 //!   `antecedent-model/tests/oracle_data/gcm_sampling_reference.json` (50-digit Silverman
 //!   bandwidth, capped kernel/density weights, Kish ESS and weighted mean) through
 //!   `PreparedStudy::model_operation` with the weighting do-sampler, the treatment mechanism set to
@@ -181,7 +181,7 @@ fn product_influence_model(case: &Json) -> (CompiledCausalModel, Dag) {
 
 #[test]
 fn published_intrinsic_influence_matches_exact_shapley_values_of_the_variance_game() {
-    antecedent::evidence_unit!("capability", "gcm.attribution.intrinsic_influence");
+    antecedent::evidence_unit!("capability", "structural.intrinsic_influence_attribution");
     on_large_stack(|| {
         let cases: Json = serde_json::from_str(include_str!(
             "../../antecedent-attribution/tests/oracle_data/intrinsic_influence_reference.json"
@@ -240,7 +240,7 @@ fn published_intrinsic_influence_matches_exact_shapley_values_of_the_variance_ga
                 let result = execution.result();
                 assert_eq!(
                     result.unit().map(antecedent::support::UnitRef::record_id).as_deref(),
-                    Some("gcm.attribution.intrinsic_influence"),
+                    Some("structural.intrinsic_influence_attribution"),
                     "{name}: the result names its unit"
                 );
                 let influence = match result.attribution().map(|p| p.outcome.clone()) {
@@ -339,7 +339,7 @@ fn published_graph_falsification_matches_the_exact_reference() {
             ..GraphFalsificationConfig::default()
         };
         let report = falsified(dag(n, &edges), &data, edges[0], &config, &ctx);
-        antecedent::evidence_unit!("capability", "gcm.model.graph_falsification");
+        antecedent::evidence_unit!("capability", "structural.graph_falsification");
         assert_eq!(report.n_implications as u64, d["n_implications"].as_u64().unwrap(), "{name}");
         let outcome = d["outcome"].as_str().unwrap();
         verdicts.insert(outcome.to_owned());
@@ -496,7 +496,7 @@ fn published_mechanism_selection_recovers_the_family_that_suits_each_known_truth
         let fitted =
             fit_gcm_with(truth.graph.clone(), &truth.data, &registry, &SelectionOptions::default())
                 .unwrap();
-        antecedent::evidence_unit!("capability", "gcm.model.mechanism_selection");
+        antecedent::evidence_unit!("capability", "structural.gcm_mechanism_selection");
         let selected = child(&fitted.assignments, truth.y_node);
         assert_eq!(selected.selected, expected, "{name}: {:?}", selected.candidates);
         if expected != MechanismFamily::LinearGaussian {
@@ -583,7 +583,7 @@ fn published_weighting_do_sample_matches_the_definition_reference() {
                 )
                 .unwrap();
             assert_eq!(compiled.lowered().route(), "FittedModelSimulation", "{name}");
-            antecedent::evidence_unit!("capability", "gcm.simulate.mechanism_refit");
+            antecedent::evidence_unit!("capability", "structural.fitted_model_simulation");
             let ModelOperationAnswer::DoSample(got) = compiled.into_answer() else {
                 panic!("{name}: a do-sampler operation returns its sample");
             };
@@ -614,13 +614,13 @@ fn published_weighting_do_sample_matches_the_definition_reference() {
 // Fitted-model attribution along paths
 // ---------------------------------------------------------------------------
 
-/// `gcm.attribute.mechanism_refit`: the path decomposition of a declared linear model through a
+/// `structural.gcm_attribute_dag`: the path decomposition of a declared linear model through a
 /// `Study` with an `AttributeTarget::Paths` target. With `x1 = 2 x0 + e`, `x2 = 0.5 x0 + 3 x1 +
 /// e` the paths from `x0` to `x2` are the direct edge (product 0.5) and the chain through `x1`
 /// (product 2 * 3 = 6), summing to the total effect 6.5; the one path from `x1` is 3.
 #[test]
 fn published_path_decomposition_is_the_product_of_the_declared_edge_coefficients() {
-    antecedent::evidence_unit!("capability", "gcm.attribute.mechanism_refit");
+    antecedent::evidence_unit!("capability", "structural.gcm_attribute_dag");
     on_large_stack(|| {
         let graph = dag(3, &[(0, 1), (1, 2), (0, 2)]);
         let base = CompiledCausalModel::compile(graph.clone()).unwrap();
@@ -684,13 +684,13 @@ fn published_path_decomposition_is_the_product_of_the_declared_edge_coefficients
     });
 }
 
-/// `gcm.prepared_policy_value`: a variable set by a prepared policy reports the set value with
+/// `design_based.prepared_policy_value`: a variable set by a prepared policy reports the set value with
 /// no simulation error, and a policy on its cause reaches the downstream mean. With
 /// `demand = 50 - 0.8 price` plus a deterministic noise pattern of mean zero, `do(price = 10)`
 /// has `E[demand] = 42` (the observational mean 41.2 misses it by more than the tolerance).
 #[test]
 fn published_prepared_policy_value_equals_the_hand_value_of_a_set_outcome() {
-    antecedent::evidence_unit!("capability", "gcm.prepared_policy_value");
+    antecedent::evidence_unit!("capability", "design_based.prepared_policy_value");
     on_large_stack(|| {
         let price: Vec<f64> =
             (0..600_u32).map(|i| 11.0 + (f64::from((i * 37) % 101) - 50.0) * 0.04).collect();

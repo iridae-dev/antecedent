@@ -878,6 +878,7 @@ pub fn fit_gam_weighted_design(
     let specs = design.specs.as_slice();
     let bases = design.bases.as_slice();
     validate_weights(weights, nrows)?;
+    let unweighted = weights.is_none();
     let weights = match weights {
         Some(w) => {
             let sum: f64 = w.iter().sum();
@@ -898,14 +899,19 @@ pub fn fit_gam_weighted_design(
     let mut chosen_lambda: Vec<f64> = specs.iter().map(|s| s.lambda).collect();
 
     let sqrt_weights: Vec<f64> = weights.iter().map(|w| w.sqrt()).collect();
-    let weighted_bases: Vec<Vec<f64>> = bases
+    // Unit weights scale every value by exactly 1.0, so an unweighted fit reads the basis itself
+    // instead of storing a second full copy of it.
+    let weighted_bases: Vec<std::borrow::Cow<'_, [f64]>> = bases
         .iter()
         .map(|basis| {
+            if unweighted {
+                return std::borrow::Cow::Borrowed(&basis[..basis.len() / nrows * nrows]);
+            }
             let mut weighted = Vec::with_capacity(basis.len());
             for column in basis.chunks_exact(nrows) {
                 weighted.extend(column.iter().zip(&sqrt_weights).map(|(v, root)| v * root));
             }
-            weighted
+            std::borrow::Cow::Owned(weighted)
         })
         .collect();
     // `B'B` and the penalty depend on neither λ nor the response: form them once per
@@ -955,7 +961,7 @@ pub fn fit_gam_weighted_design(
                 workspace.partial[r] = y[r] - other;
             }
             let basis = bases[j].as_ref();
-            let solve_basis = weighted_bases[j].as_slice();
+            let solve_basis: &[f64] = &weighted_bases[j];
             for r in 0..nrows {
                 weighted_partial[r] = workspace.partial[r] * sqrt_weights[r];
             }

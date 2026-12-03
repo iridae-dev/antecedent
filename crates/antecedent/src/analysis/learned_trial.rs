@@ -426,7 +426,7 @@ mod tests {
     }
     #[test]
     fn scientific_reconfiguration_shares_owned_rows_and_keeps_the_source_unchanged() {
-        crate::evidence_unit!("capability", "transport.learned_trial_aipw.point");
+        crate::evidence_unit!("capability", "design_based.learned_trial_aipw_point");
         let (diagram, query, input, options) = fixture();
         let ctx = ExecutionContext::for_tests(8);
         let study = StudyBuilder::learned_trial_transport(

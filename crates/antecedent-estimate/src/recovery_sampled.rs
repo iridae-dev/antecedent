@@ -60,7 +60,7 @@ pub(crate) const SAMPLED_RECOVERY_INTERVAL_LEVEL: f64 = 0.95;
 /// The calibration state of the sampled-recovery unit, distinct from measured-envelope authorization.
 #[must_use]
 pub fn sampled_recovery_calibration() -> &'static str {
-    antecedent_io_core::unit_calibration::capability("recovery.sampled_observation")
+    antecedent_io_core::unit_calibration::capability("structural.sampled_observation_recovery")
 }
 
 /// Why a sampled-recovery request was refused. The detail and reason code are

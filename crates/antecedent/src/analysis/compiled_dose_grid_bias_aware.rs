@@ -18,7 +18,7 @@
 //! the one that entry seals and the kernel runs once.
 //!
 //! The coverage of these intervals and of the band is measured for the estimator
-//! `dose_grid_bias_aware` (the coverage records cited by the `estimate.dose_grid_bias_aware`
+//! `dose_grid_bias_aware` (the coverage records cited by the `design_based.dose_grid_bias_aware`
 //! capability record); [`DoseGridBiasAwareRun::calibration_estimator`] names that key.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0

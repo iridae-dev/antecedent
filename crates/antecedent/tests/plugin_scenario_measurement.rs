@@ -160,7 +160,7 @@ fn observational_xy()
 }
 
 #[doc = "antecedent-measurement-group 2131 once"]
-#[doc = "antecedent-measurement-assay capability:transport.statistical_plugin transport.statistical_plugin.point.1 cov.plugin.not_applicable.frequentist.none.l95.plugin_matches_the_group_proportion.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.statistical_plugin transport.statistical_plugin.point.1 cov.plugin.not_applicable.frequentist.none.l95.plugin_matches_the_group_proportion.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn plugin_matches_the_group_proportion() {
@@ -197,7 +197,7 @@ fn plugin_matches_the_group_proportion() {
     .unwrap();
     assert!((reported - 0.75).abs() < 1e-12, "{reported}");
     score(
-        "transport.statistical_plugin",
+        "structural.statistical_plugin",
         "plugin_matches_the_group_proportion",
         "transport.statistical_plugin.point.1",
         "Plugin",
@@ -365,7 +365,7 @@ fn bound_contract() -> BoundDecisionContract {
 }
 
 #[doc = "antecedent-measurement-group 2132 once"]
-#[doc = "antecedent-measurement-assay capability:decision.scenario_claims scenario_claims_adapters.1 cov.scenario_claims.not_applicable.frequentist.none.l95.scenario_ranges_match_the_hand_utilities.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_scenario_claims scenario_claims_adapters.1 cov.scenario_claims.not_applicable.frequentist.none.l95.scenario_ranges_match_the_hand_utilities.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn scenario_ranges_match_the_hand_utilities() {
@@ -397,7 +397,7 @@ fn scenario_ranges_match_the_hand_utilities() {
     let want = [DIRECT - COST, STANDARDIZED - COST, 0.5 * DIRECT, 0.5 * STANDARDIZED];
     assert!(got.iter().zip(want).all(|(a, b)| (a - b).abs() <= 1e-9), "{got:?} vs {want:?}");
     score(
-        "decision.scenario_claims",
+        "propagation_chain.decision_scenario_claims",
         "scenario_ranges_match_the_hand_utilities",
         "scenario_claims_adapters.1",
         "ScenarioClaims",

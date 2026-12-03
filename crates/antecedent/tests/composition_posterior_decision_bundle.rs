@@ -91,6 +91,10 @@ fn contract() -> DecisionContract {
 
 #[test]
 fn parameter_posterior_decision_replays_without_becoming_predictive() {
+    antecedent::evidence_unit!(
+        "capability",
+        "propagation_chain.posterior_decision_bundle_recomputation"
+    );
     let ctx = ExecutionContext::for_tests(77);
     let source = source();
     let contract = contract();
@@ -135,7 +139,7 @@ fn parameter_posterior_decision_replays_without_becoming_predictive() {
     .unwrap();
     assert_eq!(plan.plan_view().route().as_str(), "PosteriorDecisionBundleRecomputation");
     let unit = plan.plan_view().unit_support().expect("the route is bound to a unit");
-    assert_eq!(unit.unit(), "composition.bundle");
+    assert_eq!(unit.unit(), "propagation_chain.posterior_decision_bundle_recomputation");
     assert!(unit.supported());
     let receipt = plan.execute(&ctx).unwrap();
     let portable = plan.export_portable(&receipt, &ctx).unwrap();

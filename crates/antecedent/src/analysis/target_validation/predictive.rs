@@ -180,11 +180,9 @@ impl PreparedRefit<'_> {
                     "resolve missing values first",
                 ));
             }
-            let reference = DiscreteReference::new(
-                y,
-                (0..n)
-                    .map(|row| conditioning.iter().map(|column| level_key(column[row])).collect()),
-            );
+            let reference = DiscreteReference::with_keys(y, |row, key| {
+                key.extend(conditioning.iter().map(|column| level_key(column[row])));
+            });
             return self.discrete_predictive_draws(&reference, ctx, |values| run(values.into()));
         }
         let p = ids.len() + 1;
@@ -357,20 +355,20 @@ impl PreparedRefit<'_> {
         let views: Vec<&dyn TableView> = units.iter().map(|unit| *unit as &dyn TableView).collect();
         if outcome_is_discrete(&views, self.outcome) {
             // One reference row per lag-aligned period of every unit, in unit then period order.
-            let keys = outcomes.iter().enumerate().flat_map(|(u, y)| {
-                let covariates = &covariates[u];
-                (lags..y.len()).map(move |t| {
-                    let mut key = Vec::with_capacity(covariates.len() * width + lags);
-                    for column in covariates {
-                        key.extend((0..width).map(|k| level_key(column[t - k])));
-                    }
-                    key.extend((1..=lags).map(|j| level_key(y[t - j])));
-                    key
-                })
-            });
+            let periods: Vec<(usize, usize)> = outcomes
+                .iter()
+                .enumerate()
+                .flat_map(|(u, y)| (lags..y.len()).map(move |t| (u, t)))
+                .collect();
             let observed: Vec<f64> =
                 outcomes.iter().flat_map(|y| y[lags..].iter().copied()).collect();
-            let reference = DiscreteReference::new(&observed, keys);
+            let reference = DiscreteReference::with_keys(&observed, |row, key| {
+                let (u, t) = periods[row];
+                for column in &covariates[u] {
+                    key.extend((0..width).map(|k| level_key(column[t - k])));
+                }
+                key.extend((1..=lags).map(|j| level_key(outcomes[u][t - j])));
+            });
             let (thetas, replicated) =
                 self.discrete_predictive_draws(&reference, ctx, |values| {
                     let mut offset = 0;
@@ -621,7 +619,17 @@ struct DiscreteReference {
 
 impl DiscreteReference {
     /// The reference law of `outcome`, row `i` in the cell `keys[i]`.
+    #[cfg(test)]
     fn new(outcome: &[f64], keys: impl IntoIterator<Item = Vec<u64>>) -> Self {
+        let mut keys = keys.into_iter();
+        Self::with_keys(outcome, |_, key| key.extend(keys.next().unwrap_or_default()))
+    }
+
+    /// The reference law of `outcome`, where `key_of(row, key)` fills `key` (empty on entry)
+    /// with the values of row `row`'s conditioning columns. One buffer serves every row, and a
+    /// key is stored only for each new cell, whose row counts per level are kept as the rows
+    /// are grouped.
+    fn with_keys(outcome: &[f64], mut key_of: impl FnMut(usize, &mut Vec<u64>)) -> Self {
         let mut levels: Vec<f64> =
             outcome.iter().map(|&value| f64::from_bits(level_key(value))).collect();
         levels.sort_by(f64::total_cmp);
@@ -633,22 +641,26 @@ impl DiscreteReference {
                 levels.binary_search_by(|level| level.total_cmp(&value)).unwrap_or(0)
             })
             .collect();
+        let width = levels.len();
         let mut index: std::collections::HashMap<Vec<u64>, usize> =
             std::collections::HashMap::new();
         let mut cell_rows: Vec<Vec<usize>> = Vec::new();
-        let mut cell_of = Vec::with_capacity(outcome.len());
-        for (row, key) in keys.into_iter().enumerate() {
-            let next = cell_rows.len();
-            let cell = *index.entry(key).or_insert(next);
-            if cell == next {
+        let mut counts: Vec<u64> = Vec::new();
+        let mut key: Vec<u64> = Vec::new();
+        for (row, &level) in level_of.iter().enumerate() {
+            key.clear();
+            key_of(row, &mut key);
+            let cell = if let Some(&cell) = index.get(key.as_slice()) {
+                cell
+            } else {
+                let cell = cell_rows.len();
+                index.insert(key.clone(), cell);
                 cell_rows.push(Vec::new());
-            }
+                counts.extend(std::iter::repeat_n(0, width));
+                cell
+            };
             cell_rows[cell].push(row);
-            cell_of.push(cell);
-        }
-        let mut counts = vec![0_u64; cell_rows.len() * levels.len()];
-        for (&cell, &level) in cell_of.iter().zip(&level_of) {
-            counts[cell * levels.len() + level] += 1;
+            counts[cell * width + level] += 1;
         }
         Self { levels, level_of, cell_rows, counts }
     }

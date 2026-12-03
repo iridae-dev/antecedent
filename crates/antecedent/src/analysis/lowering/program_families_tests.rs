@@ -2406,10 +2406,10 @@ fn every_program_family_and_named_route_runs_under_a_unit() {
 #[test]
 fn bridge_decision_variants_keep_their_own_admission_units() {
     let expected = [
-        (C::BridgeTransportDecision, "transport.bridge_decision"),
-        (C::AssessedBridgeTransportDecision, "transport.bridge_decision.assessed"),
-        (C::AssessedBridgeRobustDecision, "transport.bridge_decision.robust"),
-        (C::AssessedBridgePosteriorDecision, "transport.bridge_decision.posterior"),
+        (C::BridgeTransportDecision, "structural.bridge_transport_decision"),
+        (C::AssessedBridgeTransportDecision, "structural.assessed_bridge_transport_decision"),
+        (C::AssessedBridgeRobustDecision, "structural.assessed_bridge_robust_decision"),
+        (C::AssessedBridgePosteriorDecision, "structural.assessed_bridge_posterior_decision"),
     ];
     let units: BTreeSet<_> = expected
         .iter()

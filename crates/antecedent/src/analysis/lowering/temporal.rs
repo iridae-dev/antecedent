@@ -1362,3 +1362,21 @@ crate::support::statement! {
         the same exact supplied factors under the declared edge intervention and baseline. Exact \
         probability contrast on the supplied finite laws.",
 }
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::CrossWorldFiniteScmResume,
+    states: "The cross-world execution of a finite Markovian structural model resumed under a \
+        changed request. Nothing beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DiscoveredTemporalClassEnvelope,
+    states: "The transport envelope across the members of a discovered temporal class. Nothing \
+        beyond the estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::TemporalFixedPopulation,
+    states: "The temporal counterfactual of a fixed population. Nothing beyond the estimand and \
+        scope is claimed.",
+}

@@ -320,7 +320,7 @@ crate::support::statement! {
 }
 
 crate::support::statement! {
-    operation: crate::planner::PlanRoute::RepeatCodedExposureDraws,
+    operation: crate::planner::PlanRoute::RepeatCodingsLatentClass,
     states: "With repeat codings of a binary or ordinal facet, what are the latent-level \
         prevalences and each coding's error law, treating the codings as replicates? Estimand: \
         Latent-level prevalences and per-coding response laws. Graph: Not applicable to the \
@@ -457,10 +457,10 @@ crate::support::statement! {
         the outcome is undetermined, and accepting it is refused. A learned set is a range over \
         the stated assumption that choices were optimal within the tolerance under the declared \
         model and recorded expectations; it is not a probability statement and has no interval or \
-        calibration status. The learned set can be passed to preference_decision.exact or \
-        preference_decision.certified like a declared one. Under shape parameters the ranges are \
+        calibration status. The learned set can be passed to the exact or \
+        the certified preference decision like a declared one. Under shape parameters the ranges are \
         outer enclosures, exact only up to the box width, and a learned set keeps the records as \
-        value relations, which preference_decision.certified decides.",
+        value relations, which the certified preference decision decides.",
 }
 
 crate::support::statement! {
@@ -565,4 +565,16 @@ crate::support::statement! {
         table, compares the new table under the declared policy and derives the recommendation \
         and affected dependencies. Diagnostic quantities and recommendations are conditional on \
         the supplied data and declared policy.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::ExternalPriorTransport,
+    states: "Declared external prior sources moved toward a target population. Nothing beyond the \
+        estimand and scope is claimed.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::PowerPriorGammaSelection,
+    states: "Power-prior discount of a Gamma-Poisson source chosen from the target counts. Nothing \
+        beyond the estimand and scope is claimed.",
 }

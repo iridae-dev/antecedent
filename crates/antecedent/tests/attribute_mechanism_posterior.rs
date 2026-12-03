@@ -843,7 +843,7 @@ fn an_attribute_mechanism_change_has_a_block_null_for_every_statistic_and_a_decl
 /// the unreferred refit variance at `K = 8`. Each draw's components still sum to its total.
 #[test]
 fn a_small_change_attribution_posterior_is_referred_to_its_student_t_reference() {
-    const UNIT: &str = "gcm.attribute.mechanism_refit";
+    const UNIT: &str = "structural.gcm_attribute_dag";
     const K: usize = 8;
     const DRAWS: usize = 3_000;
     antecedent::evidence_unit!("capability", UNIT);

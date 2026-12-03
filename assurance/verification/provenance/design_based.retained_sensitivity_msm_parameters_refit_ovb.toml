@@ -1,0 +1,10 @@
+feature_id = "design_based.retained_sensitivity_msm_parameters_refit_ovb"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = ["Partial-R\u00b2 sensitivity of the longitudinal period parameters with unit bootstrap refits of the stabilized-weight models.", "crates/antecedent/src/analysis/sensitivity_range.rs"]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/tests/compiled_twins_sensitivity_vectors.rs"]

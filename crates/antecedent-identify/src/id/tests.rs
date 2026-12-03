@@ -539,3 +539,116 @@ fn every_metered_recursion_is_charged_and_a_stop_ends_it() {
     };
     hedge.verify_carried().unwrap();
 }
+
+/// The levels of a curve differ only in the value baked into the emitted factors, so the
+/// identification at one level carried to another is the identification run at that other
+/// level, on every graph shape the recursion has a line for: a backdoor chain, the front door,
+/// the napkin (a conditional of a marginalized C-factor) and a confounded mediator.
+#[test]
+fn rebinding_a_curve_level_equals_identifying_that_level() {
+    let mut chain_with_confounder = Admg::with_variables(3);
+    for (a, b) in [(0, 1), (1, 2)] {
+        chain_with_confounder
+            .insert_directed(DenseNodeId::from_raw(a), DenseNodeId::from_raw(b))
+            .unwrap();
+    }
+    chain_with_confounder
+        .insert_bidirected(DenseNodeId::from_raw(0), DenseNodeId::from_raw(2))
+        .unwrap();
+    let mut napkin = Admg::with_variables(4);
+    for (a, b) in [(0, 1), (1, 2), (2, 3)] {
+        napkin.insert_directed(DenseNodeId::from_raw(a), DenseNodeId::from_raw(b)).unwrap();
+    }
+    for (a, b) in [(0, 2), (0, 3)] {
+        napkin.insert_bidirected(DenseNodeId::from_raw(a), DenseNodeId::from_raw(b)).unwrap();
+    }
+    let mut mediated = Admg::with_variables(4);
+    for (a, b) in [(0, 1), (0, 2), (1, 2), (2, 3), (1, 3)] {
+        mediated.insert_directed(DenseNodeId::from_raw(a), DenseNodeId::from_raw(b)).unwrap();
+    }
+    mediated.insert_bidirected(DenseNodeId::from_raw(1), DenseNodeId::from_raw(3)).unwrap();
+    let mut chain = Admg::with_variables(3);
+    for (a, b) in [(0, 1), (0, 2), (1, 2)] {
+        chain.insert_directed(DenseNodeId::from_raw(a), DenseNodeId::from_raw(b)).unwrap();
+    }
+    // (graph, treatment, outcome)
+    let cases = [(chain, 1, 2), (chain_with_confounder, 1, 2), (napkin, 2, 3), (mediated, 2, 3)];
+    let id = IdIdentifier::new();
+    let level_query = |treatment: usize, outcome: usize, level: f64| {
+        ResponseQuery::new(ResponseFunctional::InterventionResponse {
+            outcome: VariableId::from_raw(u32::try_from(outcome).unwrap()),
+            interventions: Arc::from([Intervention::set(
+                VariableId::from_raw(u32::try_from(treatment).unwrap()),
+                Value::f64(level),
+            )]),
+        })
+    };
+    for (index, (graph, treatment, outcome)) in cases.iter().enumerate() {
+        let prep = id.prepare(graph).unwrap();
+        let identify = |level: f64| {
+            id.identify_response(
+                &prep,
+                &level_query(*treatment, *outcome, level),
+                &mut IdentificationWorkspace::default(),
+            )
+            .unwrap()
+        };
+        let first = identify(0.25);
+        let variable = VariableId::from_raw(u32::try_from(*treatment).unwrap());
+        for level in [0.25, -1.5, 3.0, 1e6] {
+            let fresh = identify(level);
+            let rebound = rebind_set_level(
+                &first,
+                variable,
+                &Value::f64(level),
+                CausalQuery::Response(level_query(*treatment, *outcome, level)),
+            )
+            .expect("an identified single-level result rebinds");
+            assert_eq!(rebound.status, fresh.status, "case {index} level {level}");
+            assert_eq!(rebound.arena, fresh.arena, "case {index} level {level}");
+            assert_eq!(rebound.estimands, fresh.estimands, "case {index} level {level}");
+            assert_eq!(rebound.derivation, fresh.derivation, "case {index} level {level}");
+            assert_eq!(rebound.performance, fresh.performance, "case {index} level {level}");
+            assert_eq!(rebound.required_assumptions, fresh.required_assumptions);
+            assert!(matches!(&rebound.query, CausalQuery::Response(_)));
+        }
+    }
+}
+
+/// A grid of the curve through the one recursion is the grid of per-level recursions.
+#[test]
+fn mean_curve_by_rebinding_equals_one_recursion_per_level() {
+    let id = IdIdentifier::new();
+    let prep = id.prepare_dag(&chain_dag()).unwrap();
+    let (t, y) = (VariableId::from_raw(1), VariableId::from_raw(2));
+    let grid = [0.0, 0.5, 1.0, 2.0];
+    let curve = id
+        .identify_response(
+            &prep,
+            &ResponseQuery::new(ResponseFunctional::MeanCurve {
+                outcome: y,
+                treatment: ContinuousDomain::new(t, GridSpec::Values(Arc::from(grid))),
+            }),
+            &mut IdentificationWorkspace::default(),
+        )
+        .unwrap();
+    assert_eq!(curve.estimands.len(), grid.len());
+    for (position, &level) in grid.iter().enumerate() {
+        let single = id
+            .identify_response(
+                &prep,
+                &ResponseQuery::new(ResponseFunctional::InterventionResponse {
+                    outcome: y,
+                    interventions: Arc::from([Intervention::set(t, Value::f64(level))]),
+                }),
+                &mut IdentificationWorkspace::default(),
+            )
+            .unwrap();
+        // The curve's arena holds every level; its estimand at this position is the same
+        // functional as the single-level run, level included.
+        let mut arena = antecedent_expr::CausalExprArena::new();
+        let imported_single = arena.import(&single.arena, single.estimands[0].functional);
+        let imported_curve = arena.import(&curve.arena, curve.estimands[position].functional);
+        assert_eq!(imported_single, imported_curve, "grid level {level}");
+    }
+}

@@ -875,12 +875,12 @@ impl CheckedAttributionOperation {
             && matches!(query, CausalQuery::Attribute(_))
             && attribute_refit_covered(query)
         {
+            // A lag-aligned refit attribution is an Attribute query on a temporal DAG: it is
+            // decided by the Attribute-query capability whose evidence scores it, not by the
+            // fitted-model operation route, which this executor does not run.
             result.decide_capability(
                 ctx,
-                crate::analysis::supplied_terminal::family_unit(
-                    crate::planner::lowered::ProgramCell::FittedModelAttribution,
-                )
-                .as_str(),
+                crate::support::units_generated::STRUCTURAL_GCM_ATTRIBUTE_DAG.as_str(),
                 "antecedent.gcm.attribute_mechanism_refit",
             )?;
         }

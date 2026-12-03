@@ -11,8 +11,8 @@ _ESTIMATE = "crates/antecedent/src/analysis/discovered_transport_estimate.rs"
 _VERIFY = "crates/antecedent/src/analysis/discovered_transport_estimate/verify.rs"
 _FISHER = "crates/antecedent/src/analysis/discovered_transport_trial/fisher.rs"
 _UNITS = {
-    "TRIAL_ESTIMATE_UNIT": "transport.discovered_trial_compatible_estimate",
-    "TRIAL_CONFIDENCE_SET_UNIT": "transport.discovered_trial_confidence_set",
+    "TRIAL_ESTIMATE_UNIT": "design_based.discovered_trial_compatible_estimate",
+    "TRIAL_CONFIDENCE_SET_UNIT": "design_based.discovered_trial_confidence_set",
 }
 
 # Pin the actual protocol between declared trial rows, exact test and retained

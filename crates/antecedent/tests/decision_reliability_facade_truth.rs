@@ -98,7 +98,10 @@ fn routed_unit(view: &antecedent::planner::PlanView) -> String {
 
 #[test]
 fn compiled_derivation_with_many_candidates_publishes_the_marginal_bonferroni_set() {
-    antecedent::evidence_unit!("capability", "decision_reliability.optimality_confidence_set");
+    antecedent::evidence_unit!(
+        "capability",
+        "propagation_chain.decision_reliability_optimality_confidence_set"
+    );
     // 70 candidates: 69 at zero and one at ten, past the paired-comparison cap.
     let mut columns: Vec<(String, Vec<f64>)> =
         (0..69).map(|j| (format!("c{j:02}"), alternating(0.0, 100))).collect();
@@ -127,8 +130,11 @@ fn compiled_derivation_with_many_candidates_publishes_the_marginal_bonferroni_se
 
 #[test]
 fn compiled_derivation_publishes_the_wilson_ranking_interval_at_the_effective_sample_size() {
-    antecedent::evidence_unit!("capability", "decision_reliability.derived_numerical_interval");
-    antecedent::evidence_unit!("capability", "decision_reliability.ranking_probability_interval");
+    antecedent::evidence_unit!("capability", "propagation_chain.decision_reliability_derivation");
+    antecedent::evidence_unit!(
+        "capability",
+        "propagation_chain.decision_reliability_ranking_probability_interval"
+    );
     // A beats B in exactly 50 of 100 draws with no ties: every probability is 1/2 and the
     // iid series has effective sample size 100.
     let n = 100;
@@ -189,7 +195,7 @@ fn compiled_derivation_publishes_the_wilson_ranking_interval_at_the_effective_sa
 
 #[test]
 fn compiled_ranking_of_two_gaussian_candidates_matches_the_exact_probability() {
-    antecedent::evidence_unit!("capability", "decision_reliability.ranking_statement");
+    antecedent::evidence_unit!("capability", "propagation_chain.decision_draws_ranking");
     // A ~ N(1, 1), B ~ N(0, 1): P(A > B) = Phi(1 / sqrt(2 (1 - rho))).
     let n = 20_000;
     let ctx = ctx();
@@ -211,7 +217,7 @@ fn compiled_ranking_of_two_gaussian_candidates_matches_the_exact_probability() {
             batch_plan: BatchPlan::SquareRoot,
         };
         let program = compile_decision_draws_ranking(draws, request, &ctx).unwrap();
-        assert_eq!(routed_unit(&program.plan_view()), "decision_reliability.ranking_statement");
+        assert_eq!(routed_unit(&program.plan_view()), "propagation_chain.decision_draws_ranking");
         let report = program.execute(&ctx).unwrap();
         let exact = norm_cdf(1.0 / (2.0 * (1.0 - rho)).sqrt());
         let a = report.statements.iter().find(|s| s.id == "c00000").unwrap();
@@ -230,7 +236,7 @@ fn compiled_ranking_of_two_gaussian_candidates_matches_the_exact_probability() {
 
 #[test]
 fn sampled_decision_route_recovers_the_autocorrelation_time_of_an_ar1_stream() {
-    antecedent::evidence_unit!("capability", "decision_reliability.sampled_decision");
+    antecedent::evidence_unit!("capability", "propagation_chain.decision_reliability_assessment");
     // AR(1), phi = 0.9: ESS = n (1 - phi) / (1 + phi) = n / 19; the variance of the mean is
     // sigma^2 (1 + phi) / ((1 - phi) n) with sigma^2 = 1 / (1 - phi^2).
     let (phi, n) = (0.9_f64, 200_000);
@@ -273,7 +279,10 @@ fn sampled_decision_route_recovers_the_autocorrelation_time_of_an_ar1_stream() {
 
 #[test]
 fn selection_correction_route_selects_a_clear_optimum_and_bounds_below_its_true_value() {
-    antecedent::evidence_unit!("capability", "decision_reliability.selection_aware_evaluation");
+    antecedent::evidence_unit!(
+        "capability",
+        "design_based.decision_reliability_selection_aware_evaluation"
+    );
     let ctx = ctx();
     // Hand value: E max of two independent N(0, 1) = 1 / sqrt(pi).
     let unit_se = McEstimate {
@@ -352,7 +361,10 @@ fn selection_correction_route_selects_a_clear_optimum_and_bounds_below_its_true_
 
 #[test]
 fn compiled_derivation_publishes_the_held_out_interval_from_the_independent_stream() {
-    antecedent::evidence_unit!("capability", "decision_reliability.selection_corrected_interval");
+    antecedent::evidence_unit!(
+        "capability",
+        "propagation_chain.decision_reliability_selection_corrected_interval"
+    );
     let selection = three(100);
     let validation = independent(
         &[("A", alternating(9.8, 100)), ("B", alternating(9.9, 100)), ("C", alternating(0.0, 100))],

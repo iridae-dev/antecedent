@@ -154,8 +154,8 @@ fn measure(route: Route, test: &'static str, mean: [f64; 3], sd: [f64; 3]) {
     };
     // One unit per record: a composed named prior is the composed-coordinates capability.
     let unit = match route {
-        Route::Dml | Route::Aipw => "estimate.outcome_nuisance_prior",
-        Route::DmlComposed | Route::AipwComposed => "prior.composed_named_coordinates",
+        Route::Dml | Route::Aipw => "design_based.outcome_nuisance_prior",
+        Route::DmlComposed | Route::AipwComposed => "associational.power_prior_linear_selection",
     };
     let n = grid_n(600);
     let mut tally =
@@ -185,7 +185,7 @@ fn measure(route: Route, test: &'static str, mean: [f64; 3], sd: [f64; 3]) {
 
 /// A weak prior (zero mean, standard deviation 10): the near-unpenalized outcome fit.
 #[doc = "antecedent-measurement-group 1731 grid"]
-#[doc = "antecedent-measurement-assay capability:estimate.outcome_nuisance_prior all_observed.mean+outcome=gaussian_prior cov.average_effect.dag.frequentist.analytic_se.l95.dml_outcome_prior_weak_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.outcome_nuisance_prior all_observed.mean+outcome=gaussian_prior cov.average_effect.dag.frequentist.analytic_se.l95.dml_outcome_prior_weak_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn dml_outcome_prior_weak_interval() {
@@ -195,7 +195,7 @@ fn dml_outcome_prior_weak_interval() {
 /// An informative prior centred on the true outcome slopes (`z0` 1, `z1` 0.5) with the
 /// intercept, which differs by arm, left wide.
 #[doc = "antecedent-measurement-group 1732 grid"]
-#[doc = "antecedent-measurement-assay capability:estimate.outcome_nuisance_prior all_observed.mean+outcome=gaussian_prior cov.average_effect.dag.frequentist.analytic_se.l95.dml_outcome_prior_informative_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.outcome_nuisance_prior all_observed.mean+outcome=gaussian_prior cov.average_effect.dag.frequentist.analytic_se.l95.dml_outcome_prior_informative_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn dml_outcome_prior_informative_interval() {
@@ -210,7 +210,7 @@ fn dml_outcome_prior_informative_interval() {
 /// A tight prior on badly wrong coefficients: the outcome nuisance is far from the truth and
 /// the correctly specified propensity carries the estimate.
 #[doc = "antecedent-measurement-group 1733 grid"]
-#[doc = "antecedent-measurement-assay capability:estimate.outcome_nuisance_prior all_observed.mean+outcome=gaussian_prior cov.average_effect.dag.frequentist.analytic_se.l95.dml_outcome_prior_misspecified_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.outcome_nuisance_prior all_observed.mean+outcome=gaussian_prior cov.average_effect.dag.frequentist.analytic_se.l95.dml_outcome_prior_misspecified_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn dml_outcome_prior_misspecified_interval() {
@@ -224,7 +224,7 @@ fn dml_outcome_prior_misspecified_interval() {
 
 /// The AIPW estimator route under a weak prior (zero mean, standard deviation 10).
 #[doc = "antecedent-measurement-group 1734 grid"]
-#[doc = "antecedent-measurement-assay capability:estimate.outcome_nuisance_prior all_observed.mean+outcome=gaussian_prior cov.average_effect.dag.frequentist.analytic_se.l95.aipw_outcome_prior_weak_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.outcome_nuisance_prior all_observed.mean+outcome=gaussian_prior cov.average_effect.dag.frequentist.analytic_se.l95.aipw_outcome_prior_weak_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn aipw_outcome_prior_weak_interval() {
@@ -233,7 +233,7 @@ fn aipw_outcome_prior_weak_interval() {
 
 /// The AIPW estimator route under a prior centred on the true outcome slopes.
 #[doc = "antecedent-measurement-group 1735 grid"]
-#[doc = "antecedent-measurement-assay capability:estimate.outcome_nuisance_prior all_observed.mean+outcome=gaussian_prior cov.average_effect.dag.frequentist.analytic_se.l95.aipw_outcome_prior_informative_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.outcome_nuisance_prior all_observed.mean+outcome=gaussian_prior cov.average_effect.dag.frequentist.analytic_se.l95.aipw_outcome_prior_informative_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn aipw_outcome_prior_informative_interval() {
@@ -247,7 +247,7 @@ fn aipw_outcome_prior_informative_interval() {
 
 /// The AIPW estimator route under a tight prior on badly wrong coefficients.
 #[doc = "antecedent-measurement-group 1736 grid"]
-#[doc = "antecedent-measurement-assay capability:estimate.outcome_nuisance_prior all_observed.mean+outcome=gaussian_prior cov.average_effect.dag.frequentist.analytic_se.l95.aipw_outcome_prior_misspecified_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.outcome_nuisance_prior all_observed.mean+outcome=gaussian_prior cov.average_effect.dag.frequentist.analytic_se.l95.aipw_outcome_prior_misspecified_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn aipw_outcome_prior_misspecified_interval() {
@@ -261,7 +261,7 @@ fn aipw_outcome_prior_misspecified_interval() {
 
 /// The DML route under a composed prior with named coordinates, centred on the true slopes.
 #[doc = "antecedent-measurement-group 1761 grid"]
-#[doc = "antecedent-measurement-assay capability:prior.composed_named_coordinates all_observed.mean+outcome=gaussian_prior cov.average_effect.dag.frequentist.analytic_se.l95.dml_composed_prior_informative_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:associational.power_prior_linear_selection all_observed.mean+outcome=gaussian_prior cov.average_effect.dag.frequentist.analytic_se.l95.dml_composed_prior_informative_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn dml_composed_prior_informative_interval() {
@@ -275,7 +275,7 @@ fn dml_composed_prior_informative_interval() {
 
 /// The DML route under a composed prior on badly wrong coefficients.
 #[doc = "antecedent-measurement-group 1762 grid"]
-#[doc = "antecedent-measurement-assay capability:prior.composed_named_coordinates all_observed.mean+outcome=gaussian_prior cov.average_effect.dag.frequentist.analytic_se.l95.dml_composed_prior_misspecified_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:associational.power_prior_linear_selection all_observed.mean+outcome=gaussian_prior cov.average_effect.dag.frequentist.analytic_se.l95.dml_composed_prior_misspecified_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn dml_composed_prior_misspecified_interval() {
@@ -289,7 +289,7 @@ fn dml_composed_prior_misspecified_interval() {
 
 /// The AIPW estimator route under a composed prior centred on the true slopes.
 #[doc = "antecedent-measurement-group 1763 grid"]
-#[doc = "antecedent-measurement-assay capability:prior.composed_named_coordinates all_observed.mean+outcome=gaussian_prior cov.average_effect.dag.frequentist.analytic_se.l95.aipw_composed_prior_informative_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:associational.power_prior_linear_selection all_observed.mean+outcome=gaussian_prior cov.average_effect.dag.frequentist.analytic_se.l95.aipw_composed_prior_informative_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn aipw_composed_prior_informative_interval() {

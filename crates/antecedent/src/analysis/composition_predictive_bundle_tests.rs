@@ -85,7 +85,6 @@ fn check(
     decision: &DecisionContract,
     ctx: &ExecutionContext,
 ) {
-    crate::evidence_unit!("capability", "composition.bundle");
     let terminal =
         compile_action_world_chain_decision(result.chain.record().clone(), decision.clone(), ctx)
             .unwrap();
@@ -184,7 +183,11 @@ fn check(
 /// changed rows. This source assertion is unearned.
 #[test]
 fn trial_predictive_fit_chain_and_decision_replay() {
-    crate::evidence_unit!("capability", "transport.trial_ipw_decision");
+    crate::evidence_unit!(
+        "capability",
+        "propagation_chain.trial_ipw_predictive_node_decision_bundle_recomputation"
+    );
+    crate::evidence_unit!("capability", "structural.trial_ipw_predictive_decision");
     let (diagram, query, worlds, decision) = fixture();
     let rows = TrialIpwRows {
         unit_ids: (0..80).map(|i| format!("unit-{i}")).collect(),
@@ -261,7 +264,11 @@ fn trial_predictive_fit_chain_and_decision_replay() {
 /// a changed identity and a corrupted producer are refused. This source assertion is unearned.
 #[test]
 fn joint_predictive_fit_chain_and_decision_replay() {
-    crate::evidence_unit!("capability", "transport.joint_transport_decision");
+    crate::evidence_unit!(
+        "capability",
+        "propagation_chain.joint_transport_predictive_node_decision_bundle_recomputation"
+    );
+    crate::evidence_unit!("capability", "structural.joint_transport_predictive_decision");
     let (diagram, query, worlds, decision) = fixture();
     let rows = 40;
     let source = SourceData {
@@ -330,12 +337,16 @@ fn joint_predictive_fit_chain_and_decision_replay() {
 /// assertion is unearned.
 #[test]
 fn graph_predictive_fit_chain_and_decision_replay() {
+    crate::evidence_unit!(
+        "capability",
+        "propagation_chain.graph_imputation_predictive_node_decision_bundle_recomputation"
+    );
     use crate::analysis::graph_imputation::{CompiledGraphImputation, GraphImputationSpec};
     use crate::analysis::graph_imputation_effect_decision::compile_graph_imputation_bernoulli_predictive_world_decision;
     use antecedent_core::graph_imputation_contract::GraphSupport;
     use antecedent_data::{ImputationSpec, TabularData};
     use antecedent_io::measured_inference::graph_candidate::TransportStandardization;
-    crate::evidence_unit!("capability", "graph_imputation.compiled_decision");
+    crate::evidence_unit!("capability", "graph_imputation.graph_imputation_effect_decision");
     let t: Vec<_> = (0..96).map(|i| f64::from(u8::from(i % 2 == 0))).collect();
     let x: Vec<_> = (0..96).map(|i| f64::from(u8::from(i % 4 < 2))).collect();
     let y: Vec<_> = (0..96)
@@ -434,10 +445,14 @@ fn graph_predictive_fit_chain_and_decision_replay() {
 /// and a corrupted producer are refused. This source assertion is unearned.
 #[test]
 fn cyclic_target_feedback_fit_chain_and_decision_replay() {
+    crate::evidence_unit!(
+        "capability",
+        "propagation_chain.cyclic_target_feedback_node_decision_bundle_recomputation"
+    );
     use crate::analysis::cyclic_target_feedback_decision::{
         compile_cyclic_target_feedback_decision, tests::fixture,
     };
-    crate::evidence_unit!("capability", "cyclic.action_world_decisions");
+    crate::evidence_unit!("capability", "cyclic.cyclic_target_feedback_decision");
     let ctx = ExecutionContext::for_tests(47);
     let (request, decision) = fixture();
     let plan = compile_cyclic_target_feedback_decision(request, decision.clone(), &ctx).unwrap();

@@ -35,7 +35,7 @@ fn score(values: &[f64]) {
         LEVEL,
     )
     .labelled("hand_value")
-    .measures("capability", "transport.trial_aipw_caller_learners")
+    .measures("capability", "design_based.trial_aipw_learner_transport")
     .for_product("transport.trial_aipw_caller_learners.point.1");
     tally.bind_validation(
         &Construction {
@@ -52,7 +52,7 @@ fn score(values: &[f64]) {
             functional: String::new(),
             identification: "point".into(),
             reported_level: LEVEL,
-            unit: Some("capability\ttransport.trial_aipw_caller_learners".into()),
+            unit: Some("capability\tdesign_based.trial_aipw_learner_transport".into()),
         },
         ScopeFacts {
             row_count: values.len() as u64,
@@ -97,7 +97,7 @@ fn input() -> TrialAipwInput {
 }
 
 #[doc = "antecedent-measurement-group 2126 once"]
-#[doc = "antecedent-measurement-assay capability:transport.trial_aipw_caller_learners transport.trial_aipw_caller_learners.point.1 cov.trial_contrast.not_applicable.frequentist.none.l95.trial_aipw_matches_the_noise_free_contrast.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.trial_aipw_learner_transport transport.trial_aipw_caller_learners.point.1 cov.trial_contrast.not_applicable.frequentist.none.l95.trial_aipw_matches_the_noise_free_contrast.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn trial_aipw_matches_the_noise_free_contrast() {

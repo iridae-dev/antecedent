@@ -241,7 +241,7 @@ fn check_switch(decide_on: impl Fn(f64, f64) -> PreferenceVerdict) {
 /// at a harm rate of exactly one half on its arm means, which equal the design's own law.
 #[test]
 fn a_cluster_randomized_design_answers_by_its_arm_means() {
-    antecedent::evidence_unit!("capability", "preference_decision.exact");
+    antecedent::evidence_unit!("capability", "propagation_chain.preference_attached_decision");
     let ctx = ExecutionContext::for_tests(9);
     let design = cluster_design(no_interference(), &ctx);
     let compile = |range: (f64, f64)| {
@@ -279,7 +279,7 @@ fn a_cluster_randomized_design_answers_by_its_arm_means() {
 /// at a harm rate of exactly one half on its arm means, which equal the experiment's own law.
 #[test]
 fn a_matched_pair_experiment_answers_by_its_arm_means() {
-    antecedent::evidence_unit!("capability", "preference_decision.exact");
+    antecedent::evidence_unit!("capability", "propagation_chain.preference_attached_decision");
     let ctx = ExecutionContext::for_tests(13);
     let design = matched_pair_design(&ctx);
     let compile = |range: (f64, f64)| {

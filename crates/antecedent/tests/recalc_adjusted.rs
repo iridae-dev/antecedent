@@ -79,7 +79,7 @@ fn linear() -> AdjustedRequest {
 
 #[test]
 fn adjusted_linear_first_rerun_utility_and_contrast_match_independent_algebra() {
-    antecedent::evidence_unit!("capability", "recalculation.adjusted");
+    antecedent::evidence_unit!("capability", "propagation_chain.recalculation_adjusted");
     let mut request = linear();
     let mut session = AdjustedSession::new();
     let first = run(&mut session, &request);

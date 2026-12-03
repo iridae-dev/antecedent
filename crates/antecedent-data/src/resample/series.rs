@@ -114,9 +114,7 @@ pub(super) fn apply_weight_plan(
     }
     let analysis_mask = data.storage().analysis_mask().cloned();
     let combined: Arc<[f64]> = match data.storage().weights() {
-        Some(existing) => {
-            Arc::from(existing.iter().zip(weights.iter()).map(|(a, b)| a * b).collect::<Vec<_>>())
-        }
+        Some(existing) => existing.iter().zip(weights.iter()).map(|(a, b)| a * b).collect(),
         None => Arc::from(weights.to_vec()),
     };
     let storage = OwnedColumnarStorage::try_new(schema, cols, analysis_mask, Some(combined))?;
@@ -138,10 +136,8 @@ pub(super) fn apply_row_map(
     // Analysis mask and weights follow the same row map as the values.
     let analysis_mask =
         data.storage().analysis_mask().map(|m| m.gather_rows(&positions)).transpose()?;
-    let weights = data
-        .storage()
-        .weights()
-        .map(|w| Arc::from(positions.iter().map(|&r| w[r]).collect::<Vec<f64>>()));
+    let weights =
+        data.storage().weights().map(|w| positions.iter().map(|&r| w[r]).collect::<Arc<[f64]>>());
     let storage = OwnedColumnarStorage::try_new(schema, cols, analysis_mask, weights)?;
     let mut time_index = data.time_index().clone();
     time_index.length = n;

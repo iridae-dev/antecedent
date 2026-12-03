@@ -41,7 +41,7 @@ pub const EFFECT_CONSTANCY_ARTIFACT_FEATURE: &str = "effect_constancy_v1";
 /// The calibration state of the effect-constancy unit: Type I error and power.
 #[must_use]
 pub fn effect_constancy_calibration() -> &'static str {
-    antecedent_io_core::unit_calibration::capability("temporal.effect_constancy")
+    antecedent_io_core::unit_calibration::capability("temporal.effect_constancy_test")
 }
 /// Most bytes an artifact may occupy, enforced on export and on consumption.
 pub const MAX_EFFECT_CONSTANCY_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;

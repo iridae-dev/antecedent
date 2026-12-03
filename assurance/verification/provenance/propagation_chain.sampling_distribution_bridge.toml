@@ -1,0 +1,131 @@
+# Algorithm provenance for scientific_bridge.distribution_bridges.
+
+feature_id = "propagation_chain.sampling_distribution_bridge"
+implementation_crate = "antecedent-io-core"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+papers = [
+  { title = "Bootstrap Methods: Another Look at the Jackknife", authors = ["Bradley Efron"], year = 1979, doi = "10.1214/aos/1176344552", sections = ["Nonparametric resampling"] },
+  { title = "Sample quantiles in statistical packages", authors = ["Rob J. Hyndman", "Yanan Fan"], year = 1996, doi = "10.1080/00031305.1996.10473566", sections = ["Definition 7"] },
+]
+implementation_deviations = [
+  "An exact fixed affine law transforms each source row, with no distributional reinterpretation or inference. An estimated trial-level map uses whole validation-pair bootstrap refits. In the shared design the source surrogate centroid and the least-squares fit use the same trial-pair indexes; replay validates the ordered centroid sequence and provenance. Independent-study refits use different deterministic streams.",
+  "Monotone affine identified-set images use both extrema and preserve order even when the slope is negative or zero. Joint outcome images sum declared affine contributions to each output over each weighted, jointly aligned input row. Maps without a supported exact extrema rule refuse an identified-set reading.",
+  "Posterior credible intervals use weighted generalized-inverse quantiles of the mapped joint posterior. The returned attained mass is the closed-interval mass including tied endpoints. The trial sampling interval uses type-7 percentile endpoints of the whole refit statistic and requires a current exact-scope coverage receipt.",
+  "Publication matches the declared shared or independent data-generating law, exactly 399 refits, the specific sample size measured and a current calibration record. A threshold decision preserves the interval reading and source calibration reference; it has no separately measured decision calibration.",
+  "The numerical artifact binds declarations, source data, method, seed and result. Current coverage metadata is resolved during replay and its revision is excluded from numerical equality. A missing or stale current coverage record still refuses confidence-interval publication.",
+]
+upstream_implementations_observed = []
+test_sources = [
+  "crates/antecedent-io-core/src/bridge_distribution_tests.rs",
+  "crates/antecedent-io-core/src/bridge_image_tests.rs",
+  "crates/antecedent-io-core/src/bridge_image_artifact.rs",
+  "crates/antecedent/tests/scientific_bridge_interval_measurement.rs",
+  "crates/antecedent-io-core/src/calibration/tests.rs (trial_bridge_receipts_require_exact_trial_counts_measurements_and_refits)",
+  "python/tests/test_scientific_bridge_draws.py",
+]
+
+[method_review]
+status = "reviewed_with_limits"
+scope = "Source review of the fixed and trial-pairs sampling branches in bridge_distribution.rs, exact scalar set and weighted joint outcome images, weighted joint affine posterior intervals, whole-refit trial percentile intervals and the numerical replay and threshold decision of these carriers. Earlier typed bridge arithmetic and predictive surrogate validation are documented in their existing method records."
+assumptions = [
+  "Each retained validation row is one independently sampled trial with exact stated surrogate and terminal treatment effects. In the independent design the source trials are separately sampled by declaration; the code cannot prove independence. The shared design independently rederives and checks each source centroid against the corresponding validation-pairs resample.",
+  "The trial-level conditional mean is modeled as a line and the interval targets the terminal mean evaluated at the source population surrogate mean. Trial-pairs resampling refits this line and the source mean in each successful full procedure. Any out-of-range input or inadmissible required fit refuses the procedure.",
+  "Identified-set input is a closed scalar interval of compatible effects in the retained coordinate. Joint outcome and posterior columns are aligned and represent the named measures under their source premises. The operations preserve pairing but do not independently certify the source study or posterior.",
+]
+historical_exposure = "This review read the listed Rust implementations and their executing fixture sources and derived the numerical comparisons from linear least squares, finite weighted laws and direct endpoint transformation. It did not copy upstream code. Historical author exposure is not established. The Hyndman–Fan publication page was consulted for the quantile reference."
+redistribution = "The method fixtures and implementations are repository-authored. Linked literature is not redistributed."
+limitations = "This was a source review. The central release runner owns numerical execution and any repeated-experiment receipt. The whole-trial oracle computes centered least squares independently but uses the same defined bootstrap index stream, as needed to compare row-for-row. The shared line at its own centroid equals the terminal centroid algebraically; the nonlinear reference squares the resulting per-refit mapped centroid as a separate compiled stage. The source-fixed calibration designs have bounded support, nominal level 0.95, exactly 399 refits and equal numbers of source and validation trials when independent. No general guarantee is claimed for different numerical designs, estimated trial-level effect noise, subject-level surrogate effects, or the threshold decision's sampling error."
+sources = ["https://doi.org/10.1214/aos/1176344552", "https://robjhyndman.com/publications/quantiles/"]
+findings_resolved = [
+  "Reviewed the four exact-byte readers on StoredBridgeImage. Each binds the supplied bytes before running the existing reader. The portable replay fixture admits the exported bytes, rejects substituted bytes before decoding, and checks the program and numerical result identities independently.",
+  "Checked decreasing and constant scalar maps, weighted multivariate row mapping with same-row covariance, exact posterior atom mass, and independent and shared source bootstrap formulas against the existing numerical references.",
+  "Added cancellation checkpoints during the original generation or regeneration of the shared trial source. Scoped confidence publication to the explicit measured design, including the source declaration and observed support, instead of matching only a generic array shape.",
+  "The trial coverage lookup requires an exact measured sample size for the matching source law and design. It reports the repeated study denominator of all attempts, including refusals. A stale boundary record cannot publish a below-nominal measurement.",
+  "The numerical readout binds the independently reconstructed endpoints, mapped refits and threshold decision. When current coverage is unavailable, a historical carrier reports the verified numerical result with a nominal sampling reading. New publication and export still require a current receipt.",
+  "Retained bytes are admitted before manifest, section and source parsing. The continued lease covers restored inputs and their compiler encoding, and the numerical result's readout has a separate quote. Standalone and bundle replay preserve resource and cancellation stops.",
+  "The extracted source and row helpers retain the coordinate, domain, ordering, weighting, and cancellation checks. Independent and shared trial construction retain separate source laws and their original bootstrap streams. Boxed replay payloads leave the serialized fields and their numerical identities intact. The whole-refit assay names its measured interval unit explicitly.",
+]
+record_sha256 = "dba1e8dd7ca67ec8e9f1ed5cf91cec8c4b7edb379fa0b5ae4794000a650791d0"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-io-core/src/bridge_distribution.rs"
+items = ["fn map_affine", "struct TrialResamples", "impl TrialResamples", "fn shared_trial_metadata", "fn shared_trial_bootstrap_source", "fn shared_trial_bootstrap_source_cancellable", "fn map_trial_bootstrap", "fn bridge_draws_cancellable", "fn source_column", "fn shared_trial_source", "fn bridged_table"]
+sha256 = "558d6beffdf91f21144ca89c8acc53b0d566f7e190d60398c2015dd3b08e97bf"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-contract/src/bridge/identified_set.rs"
+items = ["impl FixedBridgeDomain", "impl BridgeContract"]
+sha256 = "f8914e3790cf3ed302c2e8df89fb342804153ddb20362a2855e5d622672d8cda"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-io-core/src/bridge_joint_outcomes.rs"
+items = ["impl JointOutcomeMap", "fn output_column", "fn map_rows"]
+sha256 = "1b29aa3f86d856087ba8c62a2bde1dd361db6402f7948b105a6c260f93e81f25"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-io-core/src/bridge_posterior_interval.rs"
+items = ["impl PosteriorAffineBridge"]
+sha256 = "2d87f7304735af7c790d90a4af9f94f752db707182f5389559ecc3499ea39823"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-io-core/src/bridge_trial_interval.rs"
+items = ["enum TrialBridgeReleaseDesign", "impl TrialBridgeReleaseDesign", "impl TrialBridgeConfidenceInterval", "impl TrialBridgeExperiment"]
+sha256 = "d45b1b0838e10af0aea79a51313a7aa393ba227b4ac702f4b76217e4e00678d4"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-io-core/src/bridge_image_artifact.rs"
+items = ["enum BridgeImageResult", "enum RestoreInput", "enum InputWire", "impl BridgeImageResult", "impl BridgeImageRequest", "impl RestoreInput", "impl InputWire", "impl StoredBridgeImage", "impl BridgeImageReplayBinding", "fn decoded_size", "fn decision_numerical_receipt_does_not_depend_on_current_coverage_registry"]
+sha256 = "8ea3f67320fdc2c2a7c68b83f68e13bb60cccd6655b7f5383b0e37eded659612"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-io-core/src/bridge_interval_decision.rs"
+items = ["impl BridgeIntervalDecision"]
+sha256 = "63d7a34fd1293201b2546b0e04effcf4fabeb9f0d5ad3ae341512911fb3b5af4"
+
+[[method_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent-io-core/src/bridge_distribution_tests.rs"
+items = ["fn fitted_trial_bridge_pairs_the_source_mean_with_its_own_bootstrap_refit", "fn joint_coefficient_posterior_interval_contains_the_exact_weighted_mass", "fn whole_trial_bootstrap_interval_refits_both_sources_before_taking_quantiles", "fn trial_bootstrap_publication_is_keyed_to_the_declared_release_design"]
+sha256 = "42a4d595402726d1407d22e4c14366f09ed70460e3a4e30e85d2e09f9d316dcd"
+
+[[method_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent-io-core/src/bridge_image_tests.rs"
+items = ["fn fixed_bridge_maps_sharp_sets_including_decreasing_and_constant_images", "fn affine_vector_map_preserves_the_weighted_joint_table_and_refuses_unpaired_inputs", "fn verify_portable_request"]
+sha256 = "403fd7da7c564410dbc48fc79175cbf8ea1f6ead21f3b710108e0a09d1a698fa"
+
+[[method_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/scientific_bridge_interval_measurement.rs"
+items = ["fn run", "fn score_trial_bootstrap", "fn shared_evidence_trial_bridge_percentile_interval_l95", "fn independent_studies_trial_bridge_percentile_interval_l95"]
+sha256 = "bde730e9df5f8ddcfe59772d1153807b0a5ed383907efe380f00c5d39dc10e17"
+
+
+[[method_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/src/analysis/scientific_bridge_distribution_tests.rs"
+items = ["fn stored_trial_images_replay_numerically_without_current_coverage_and_preserve_resource_stops"]
+sha256 = "773400658a0c6e6b715ad05c7a52b9d926940938c725bc4b537c570d09c470c3"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-io-core/src/calibration.rs"
+items = ["fn calibration_slot_with"]
+sha256 = "5bac5caddc1598fbbe5ed045e52ec29e2cf1ecea981262911a8b70946360497d"
+
+[[method_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent-io-core/src/calibration/tests.rs"
+items = ["fn trial_bridge_receipts_require_exact_trial_counts_measurements_and_refits"]
+sha256 = "04b3227bcabb1d97f5cbe9725d39d498ee1404136e4ba2abdf201a0eb7f95b32"

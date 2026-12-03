@@ -11,7 +11,7 @@ use super::{
     SUPPORT_BASIS_DECLARED, SUPPORT_BASIS_FITTED_BOX, compensated_sum, invalid, invalid_input,
     schema_mismatch, semantics_mismatch,
 };
-use crate::compact_export::{CompactExport, ExportQuery, ExportRefusal, TermSpec};
+use crate::compact_export::{CompactExport, ExportQuery, ExportRefusal, QueryValue, TermSpec};
 
 fn map_export_refusal(refusal: &ExportRefusal, row_id: &str, shifted: bool) -> CohortRefusal {
     match refusal.detail {
@@ -212,6 +212,90 @@ fn basis_row(
         .collect()
 }
 
+/// A basis term with its cohort column looked up once.
+enum ResolvedTerm<'a> {
+    Intercept,
+    Linear(&'a [f64]),
+    Power(&'a [f64], i32),
+    OneHot(&'a [String], &'a str),
+}
+
+/// Resolve every term against the cohort's features by name, once. A term whose column is
+/// absent or of the other type stays `None`, and its row falls back to [`basis_row`], which
+/// reports the refusal.
+fn resolve_terms<'a>(
+    terms: &'a [TermSpec],
+    cohort: &'a CohortBinding,
+) -> Vec<Option<ResolvedTerm<'a>>> {
+    terms
+        .iter()
+        .map(|term| match term {
+            TermSpec::Intercept => Some(ResolvedTerm::Intercept),
+            TermSpec::Linear { quantity } => cohort.numeric(quantity).map(ResolvedTerm::Linear),
+            TermSpec::Power { quantity, degree } => cohort.numeric(quantity).map(|values| {
+                ResolvedTerm::Power(values, i32::try_from(*degree).unwrap_or(i32::MAX))
+            }),
+            TermSpec::OneHot { quantity, level } => {
+                let index = cohort.features.iter().position(|f| f == quantity)?;
+                match &cohort.columns[index] {
+                    CohortColumn::Categorical(values) => {
+                        Some(ResolvedTerm::OneHot(values.as_slice(), level.as_str()))
+                    }
+                    CohortColumn::Numeric(_) => None,
+                }
+            }
+        })
+        .collect()
+}
+
+/// The basis row of `row` into `phi` from resolved terms; `false` when any term is
+/// unresolved or its level is missing at the row.
+fn fill_resolved_basis(terms: &[Option<ResolvedTerm<'_>>], row: usize, phi: &mut Vec<f64>) -> bool {
+    phi.clear();
+    for term in terms {
+        let value = match term {
+            Some(ResolvedTerm::Intercept) => 1.0,
+            Some(ResolvedTerm::Linear(values)) => values[row],
+            Some(ResolvedTerm::Power(values, degree)) => values[row].powi(*degree),
+            Some(ResolvedTerm::OneHot(values, level)) => match values.get(row) {
+                Some(chosen) => {
+                    if chosen == level {
+                        1.0
+                    } else {
+                        0.0
+                    }
+                }
+                None => return false,
+            },
+            None => return false,
+        };
+        phi.push(value);
+    }
+    true
+}
+
+fn set_number(query: &mut ExportQuery, name: &str, value: f64) {
+    match query.values.get_mut(name) {
+        Some(slot) => *slot = QueryValue::Number(value),
+        None => {
+            query.values.insert(name.to_owned(), QueryValue::Number(value));
+        }
+    }
+}
+
+fn set_level(query: &mut ExportQuery, name: &str, level: &str) {
+    match query.values.get_mut(name) {
+        Some(QueryValue::Level(slot)) => {
+            slot.clear();
+            slot.push_str(level);
+        }
+        Some(slot) => *slot = QueryValue::Level(level.to_owned()),
+        None => {
+            query.values.insert(name.to_owned(), QueryValue::Level(level.to_owned()));
+        }
+    }
+}
+
 pub(super) fn compact_predictions(
     export: &CompactExport,
     cohort: &CohortBinding,
@@ -223,6 +307,9 @@ pub(super) fn compact_predictions(
     let width = body.terms.len();
     let mut row_contrasts = Vec::with_capacity(rows);
     let mut weighted_basis = vec![Vec::with_capacity(rows); width];
+    let resolved = resolve_terms(&body.terms, cohort);
+    let mut phi: Vec<f64> = Vec::with_capacity(width);
+    let mut query = ExportQuery::new();
     for row in 0..rows {
         if ctx.cancellation.is_cancelled() {
             return Err(invalid(
@@ -231,19 +318,23 @@ pub(super) fn compact_predictions(
                 "re-run without cancellation; no value was issued",
             ));
         }
-        let mut query = ExportQuery::new();
+        // The query is built once and its values are overwritten in feature order, which leaves
+        // the same map a fresh query per row would hold (a repeated name keeps its last value).
         for (name, column) in cohort.features.iter().zip(&cohort.columns) {
-            query = match column {
-                CohortColumn::Numeric(values) => query.with_number(name, values[row]),
-                CohortColumn::Categorical(values) => query.with_level(name, &values[row]),
-            };
+            match column {
+                CohortColumn::Numeric(values) => set_number(&mut query, name, values[row]),
+                CohortColumn::Categorical(values) => set_level(&mut query, name, &values[row]),
+            }
         }
         let point = export
             .evaluate(&query)
             .map_err(|refusal| map_export_refusal(&refusal, &cohort.row_ids[row], shifted))?;
         row_contrasts.push(point.point);
-        let phi = basis_row(&body.terms, cohort, row)?;
-        for (slot, value) in weighted_basis.iter_mut().zip(phi) {
+        if !fill_resolved_basis(&resolved, row, &mut phi) {
+            // An unresolved term: the unresolved path reports the row's own refusal.
+            phi = basis_row(&body.terms, cohort, row)?;
+        }
+        for (slot, value) in weighted_basis.iter_mut().zip(&phi) {
             slot.push(value * cohort.weights[row]);
         }
     }

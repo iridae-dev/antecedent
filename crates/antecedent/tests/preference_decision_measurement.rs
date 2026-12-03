@@ -123,11 +123,11 @@ fn near(got: f64, want: f64) -> bool {
 }
 
 #[doc = "antecedent-measurement-group 2103 once"]
-#[doc = "antecedent-measurement-assay capability:preference_decision.exact preference_decision.exact.values.1 cov.preference_decision.not_applicable.frequentist.none.l95.preference_decision_matches_the_linear_program.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.tradeoff_law_decision preference_decision.exact.values.1 cov.preference_decision.not_applicable.frequentist.none.l95.preference_decision_matches_the_linear_program.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn preference_decision_matches_the_linear_program() {
-    let unit = "preference_decision.exact";
+    let unit = "propagation_chain.tradeoff_law_decision";
     let mut tally = CoverageTally::for_record(
         RecordKey {
             test: "preference_decision_matches_the_linear_program",

@@ -1873,7 +1873,7 @@ mod recovery_origin_tests {
             assert_eq!(values[1], right.report.columns[0].samples[row].unwrap());
         }
         assert!(joint.metadata().weights.is_some());
-        crate::evidence_unit!("capability", "cyclic.cyclic_family");
+        crate::evidence_unit!("capability", "propagation_chain.cyclic_evidence_joint_law");
         let encoded = right.export(&ctx).unwrap();
         let loaded = CyclicEvidence::consume(&encoded, right.identity(), &ctx).unwrap();
         assert_eq!(loaded.report.recovery_origins, right.report.recovery_origins);

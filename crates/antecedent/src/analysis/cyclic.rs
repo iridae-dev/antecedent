@@ -1104,7 +1104,7 @@ mod support_tests {
         let route = prepared.state.lowered.route();
         assert_eq!(
             decision.unit.label(),
-            crate::support::units_generated::CYCLIC_GENERAL_SYSTEMS.as_str()
+            crate::support::units_generated::CYCLIC_CYCLIC_FAMILY.as_str()
         );
         assert_eq!(
             prepared.plan_view().unit_support().map(|unit| unit.status()),

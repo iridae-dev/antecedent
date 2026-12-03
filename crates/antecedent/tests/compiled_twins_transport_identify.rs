@@ -652,6 +652,10 @@ fn mixed_source_search_and_its_binding_equal_the_compiled_identification() {
 
 #[test]
 fn admg_conditional_transport_equals_the_compiled_identification() {
+    antecedent::evidence_unit!(
+        "capability",
+        "design_based.admg_conditional_transport_identification"
+    );
     use admg_conditional_scm::{Scm, query};
     // `X(0) -> Y(1) -> W(2)`, `X <-> Y`, the target's `W` mechanism selected.
     let model = Scm {
@@ -694,6 +698,10 @@ fn admg_conditional_transport_equals_the_compiled_identification() {
 
 #[test]
 fn counterfactual_transport_equals_the_compiled_identification_on_every_named_case() {
+    antecedent::evidence_unit!(
+        "capability",
+        "design_based.counterfactual_transport_identification"
+    );
     let text = |decision: &CounterfactualTransportDecision| match decision.derivation() {
         Some(derivation) => format!("derivation {}", derivation.canonical_text()),
         None => format!(
@@ -743,6 +751,7 @@ fn counterfactual_transport_equals_the_compiled_identification_on_every_named_ca
 
 #[test]
 fn observation_recovery_equals_the_compiled_identification() {
+    antecedent::evidence_unit!("capability", "design_based.observation_recovery_identification");
     use recovery_scm::{MModel, v as rv};
     // Treatment X0, outcome X1, confounder O; R0 <- O, R1 <- X0.
     const EDGES: [(u32, u32); 3] = [(2, 0), (2, 1), (0, 1)];
@@ -806,6 +815,7 @@ fn chain_graph(order: &[u32], edges: &[(u32, u32)]) -> Admg {
 
 #[test]
 fn chain_recovery_equals_the_compiled_identification() {
+    antecedent::evidence_unit!("capability", "design_based.chain_recovery_identification");
     // `X1 = 0, X2 = 1, R1 = 2, R2 = 3, X*1 = 4, X*2 = 5`; the chain `R1 -> R2` with `X1 -> R2`.
     let ids = [0, 1, 2, 3, 4, 5];
     let edges = [(0, 1), (0, 4), (2, 4), (1, 5), (3, 5), (2, 3), (0, 3)];
@@ -870,7 +880,7 @@ fn each_family_lowers_to_its_own_route() {
 /// transportable by a direct or a standardization formula.
 #[test]
 fn the_compiled_classical_identification_agrees_with_the_frozen_causaleffect_subset() {
-    antecedent::evidence_unit!("capability", "transport.classical_identification");
+    antecedent::evidence_unit!("capability", "design_based.classical_transport_identification");
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
         "../../../assurance/verification/conformance/response/causaleffect_transport_subset/expected.json"
     ))

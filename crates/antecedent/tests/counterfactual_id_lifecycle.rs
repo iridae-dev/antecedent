@@ -106,7 +106,7 @@ fn prepare_frontdoor(cards: &[usize]) -> PreparedCounterfactualId {
 
 #[test]
 fn prepare_once_and_evaluate_every_law_against_the_enumerated_truth() {
-    antecedent::evidence_unit!("capability", "counterfactual.admg_exact_evaluation");
+    antecedent::evidence_unit!("capability", "structural.counterfactual_id_evaluation");
     let cards = [2, 3, 2];
     let prepared = prepare_frontdoor(&cards);
     let derivation = prepared.derivation().clone();

@@ -5,7 +5,7 @@
 use super::binomial::fit_logistic;
 use super::{GlmDesignRef, GlmOptions, SATURATION_MARGIN, design_column};
 use crate::error::{GlmRefusalKind, StatsError};
-use crate::gram::invert_square;
+use crate::gram::{invert_square, solve_square};
 use crate::linalg::{DenseLinearAlgebra, LeastSquaresWorkspace};
 
 /// Multinomial logit design: column-major `X` and integer category codes.
@@ -281,8 +281,9 @@ fn fit_multinomial_fisher(
         // has full column rank (checked before the loop), so a singular `h` here means the
         // fitted probabilities have saturated (quasi-separation). Only then is a small ridge
         // applied, and the fit is flagged so `require_ok` refuses it.
-        let h_inv = if let Some(inv) = invert_square(&h, m) {
-            inv
+        // The Newton step solves `h delta = score`; the inverse of `h` is not needed.
+        let step = if let Some(step) = solve_square(&h, m, &score) {
+            step
         } else {
             let scale = (0..m).fold(0.0_f64, |acc, i| acc.max(h[i * m + i]));
             if !(scale.is_finite() && scale > 0.0) {
@@ -292,16 +293,13 @@ fn fit_multinomial_fisher(
                 h[i * m + i] += 1e-8 * scale;
             }
             regularized = true;
-            invert_square(&h, m).ok_or(StatsError::RankDeficient { rank: 0, ncols: m })?
+            solve_square(&h, m, &score).ok_or(StatsError::RankDeficient { rank: 0, ncols: m })?
         };
         let mut max_delta = 0.0_f64;
         let mut score_norm = 0.0_f64;
         for i in 0..m {
             score_norm = score_norm.max(score[i].abs());
-            let mut d = 0.0;
-            for j in 0..m {
-                d += h_inv[i * m + j] * score[j];
-            }
+            let d = step[i];
             delta[i] = d;
             max_delta = max_delta.max(d.abs());
         }

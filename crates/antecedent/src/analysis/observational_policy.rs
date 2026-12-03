@@ -953,7 +953,7 @@ impl CompiledObservationalPolicy {
             },
         };
         let slot = capability_interval_slot(
-            units_generated::ESTIMATE_OBSERVATIONAL_POLICY_VALUE.as_str(),
+            units_generated::DESIGN_BASED_OBSERVATIONAL_POLICY.as_str(),
             &basis,
         );
         let interval = HeldOutPolicyValueInterval {
@@ -1499,8 +1499,8 @@ impl PolicyRequestWire {
 // The capability unit whose support the policy subsampling routes run under; a release build
 // refuses each entry point by its route id (`assurance/support/capability_records.toml`) while the unit is
 // not supported, and a development build runs it and records the refusal in its context.
-const POLICY_UNIT: UnitId = units_generated::ESTIMATE_OBSERVATIONAL_POLICY_VALUE;
-const SUBSAMPLING_UNIT: UnitId = units_generated::ESTIMATE_OBSERVATIONAL_POLICY_VALUE_SUBSAMPLING;
+const POLICY_UNIT: UnitId = units_generated::DESIGN_BASED_OBSERVATIONAL_POLICY;
+const SUBSAMPLING_UNIT: UnitId = units_generated::DESIGN_BASED_POLICY_SUBSAMPLING;
 
 /// Quantile of ascending-sorted Monte Carlo draws at the plotting position
 /// `(B + 1) p`, linearly interpolated between order statistics (Hyndman and

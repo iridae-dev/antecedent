@@ -80,12 +80,12 @@ fn score(
 }
 
 #[doc = "antecedent-measurement-group 2058 once"]
-#[doc = "antecedent-measurement-assay capability:gcm.prepared_policy_value gcm.prepared_policy_value.point.1 cov.exact_point.not_applicable.frequentist.none.l95.set_outcome_matches_the_hand_value.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.prepared_policy_value gcm.prepared_policy_value.point.1 cov.exact_point.not_applicable.frequentist.none.l95.set_outcome_matches_the_hand_value.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn set_outcome_matches_the_hand_value() {
     score(
-        "gcm.prepared_policy_value",
+        "design_based.prepared_policy_value",
         "gcm.prepared_policy_value.point.1",
         "set_outcome_matches_the_hand_value",
         600,
@@ -172,12 +172,12 @@ fn measurement_model() -> MeasurementModel {
 }
 
 #[doc = "antecedent-measurement-group 2059 once"]
-#[doc = "antecedent-measurement-assay capability:measurement.continuous_outcome_error measurement.continuous_outcome_error.point.1 cov.exact_point.not_applicable.frequentist.none.l95.outcome_slope_matches_the_hand_value.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.continuous_outcome_error measurement.continuous_outcome_error.point.1 cov.exact_point.not_applicable.frequentist.none.l95.outcome_slope_matches_the_hand_value.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn outcome_slope_matches_the_hand_value() {
     score(
-        "measurement.continuous_outcome_error",
+        "design_based.continuous_outcome_error",
         "measurement.continuous_outcome_error.point.1",
         "outcome_slope_matches_the_hand_value",
         4,
@@ -230,12 +230,12 @@ fn outcome_slope_matches_the_hand_value() {
 }
 
 #[doc = "antecedent-measurement-group 2060 once"]
-#[doc = "antecedent-measurement-assay capability:counterfactual.dag_edge_effect counterfactual.dag_edge_effect.point.1 cov.exact_point.not_applicable.frequentist.none.l95.edge_effect_matches_the_structural_truth.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.cross_world_edge_contrast counterfactual.dag_edge_effect.point.1 cov.exact_point.not_applicable.frequentist.none.l95.edge_effect_matches_the_structural_truth.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn edge_effect_matches_the_structural_truth() {
     score(
-        "counterfactual.dag_edge_effect",
+        "structural.cross_world_edge_contrast",
         "counterfactual.dag_edge_effect.point.1",
         "edge_effect_matches_the_structural_truth",
         400,
@@ -324,12 +324,12 @@ fn grid_request() -> TransportResponseGridRequest {
 }
 
 #[doc = "antecedent-measurement-group 2061 once"]
-#[doc = "antecedent-measurement-assay capability:transport.augmented_response_grid transport.augmented_response_grid.point.1 cov.exact_point.not_applicable.frequentist.none.l95.response_grid_matches_the_hand_means.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.transport_response_grid transport.augmented_response_grid.point.1 cov.exact_point.not_applicable.frequentist.none.l95.response_grid_matches_the_hand_means.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn response_grid_matches_the_hand_means() {
     score(
-        "transport.augmented_response_grid",
+        "structural.transport_response_grid",
         "transport.augmented_response_grid.point.1",
         "response_grid_matches_the_hand_means",
         4,
@@ -372,12 +372,12 @@ fn codetermined_data() -> TabularData {
 }
 
 #[doc = "antecedent-measurement-group 2062 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.tier_diagnostics estimate.tier_diagnostics.point.1 cov.exact_point.not_applicable.frequentist.none.l95.tier_evalue_matches_the_hand_value.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:static_effect.tier_diagnostics_reading estimate.tier_diagnostics.point.1 cov.exact_point.not_applicable.frequentist.none.l95.tier_evalue_matches_the_hand_value.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn tier_evalue_matches_the_hand_value() {
     score(
-        "estimate.tier_diagnostics",
+        "static_effect.tier_diagnostics_reading",
         "estimate.tier_diagnostics.point.1",
         "tier_evalue_matches_the_hand_value",
         360,
@@ -444,12 +444,12 @@ fn direct_log_likelihood() -> f64 {
 }
 
 #[doc = "antecedent-measurement-group 2063 once"]
-#[doc = "antecedent-measurement-assay capability:forecast.marked_event_process forecast.marked_event_process.point.1 cov.exact_point.not_applicable.frequentist.none.l95.marked_likelihood_matches_the_direct_sum.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.marked_event_process forecast.marked_event_process.point.1 cov.exact_point.not_applicable.frequentist.none.l95.marked_likelihood_matches_the_direct_sum.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn marked_likelihood_matches_the_direct_sum() {
     score(
-        "forecast.marked_event_process",
+        "structural.marked_event_process",
         "forecast.marked_event_process.point.1",
         "marked_likelihood_matches_the_direct_sum",
         7,
@@ -489,12 +489,12 @@ fn marked_likelihood_matches_the_direct_sum() {
 }
 
 #[doc = "antecedent-measurement-group 2064 once"]
-#[doc = "antecedent-measurement-assay capability:forecast.hawkes_excitation forecast.hawkes_excitation.point.1 cov.exact_point.not_applicable.frequentist.none.l95.offspring_matches_the_closed_form.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.hawkes_excitation forecast.hawkes_excitation.point.1 cov.exact_point.not_applicable.frequentist.none.l95.offspring_matches_the_closed_form.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn offspring_matches_the_closed_form() {
     score(
-        "forecast.hawkes_excitation",
+        "structural.hawkes_excitation",
         "forecast.hawkes_excitation.point.1",
         "offspring_matches_the_closed_form",
         1,

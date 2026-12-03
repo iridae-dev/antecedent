@@ -121,7 +121,7 @@ fn the_legacy_golden_is_refused_and_v2_is_replayed_and_gated() {
     let none = CounterfactualTransportExpectedIdentity::default();
     assert_eq!(consume(&bytes, &none).unwrap_err(), E::UnsupportedVersion { version: 1 });
     if !cfg!(feature = "development")
-        && !antecedent_io_core::unit_support::capability_status("counterfactual.transport_general")
+        && !antecedent_io_core::unit_support::capability_status("design_based.counterfactual_transport_evaluation")
             .is_some_and(|(admitted, _)| admitted)
     {
         return;

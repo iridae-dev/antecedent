@@ -114,7 +114,7 @@ fn independent_changing_graphs_recover_labels_and_replay() {
 
 #[test]
 fn weak_coefficient_break_prefers_one_regime_and_refuses_short_counts() {
-    antecedent::evidence_unit!("capability", "discovery.structure_posterior");
+    antecedent::evidence_unit!("capability", "discovery.discover_temporal");
     const ROWS: usize = 172;
     const CHANGE: usize = 111;
     let mut rng = CausalRng::from_seed(8092);
@@ -176,7 +176,7 @@ fn portable_shared_series_replays_and_accepts_explicit_regimes() {
         names: Vec<String>,
         columns: Vec<Vec<f64>>,
     }
-    antecedent::evidence_unit!("capability", "discovery.learned_rpcmci_replay");
+    antecedent::evidence_unit!("capability", "discovery.learned_rpcmci_discovery");
     let data: Fixture = serde_json::from_str(include_str!(
         "../../../assurance/verification/conformance/discovery/rpcmci_shared_portable.json"
     ))

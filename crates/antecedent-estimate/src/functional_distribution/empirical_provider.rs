@@ -16,8 +16,9 @@ pub(super) struct EncodedColumns {
     n: usize,
     pub(super) row_ids: Vec<usize>,
     columns: HashMap<VariableId, EncodedColumn>,
-    /// Mixed-radix row keys by variable list, computed on first use. They depend on the
-    /// codes alone, so every weighted draw over these rows shares them.
+    /// Mixed-radix row keys by variable list, and the count slots each dense CPT cell reads
+    /// by factor, computed on first use. They depend on the codes alone, so every weighted
+    /// draw over these rows shares them.
     row_keys: RowKeys,
 }
 
@@ -25,7 +26,20 @@ pub(super) struct EncodedColumns {
 const NO_KEY: u32 = u32::MAX;
 
 #[derive(Debug, Default)]
-struct RowKeys(Mutex<HashMap<Vec<VariableId>, Arc<[u32]>>>);
+struct RowKeys {
+    keys: Mutex<HashMap<Vec<VariableId>, Arc<[u32]>>>,
+    slots: Mutex<HashMap<(Vec<VariableId>, Vec<VariableId>), Arc<CellSlots>>>,
+}
+
+/// For each cell of a dense `P(vars | cond)` table, in [`dense_cpt_cells`]' order, the slot of
+/// its count in the factor's joint (or, unconditioned, variable) counts and the slot of its
+/// conditioning count; `None` reads as a zero count. Fixed by the column layout (the level
+/// tables and the observed codes), so built once and read by every draw.
+#[derive(Debug)]
+struct CellSlots {
+    joint: Vec<Option<usize>>,
+    cond: Vec<Option<usize>>,
+}
 
 impl Clone for RowKeys {
     fn clone(&self) -> Self {
@@ -109,6 +123,27 @@ impl EncodedColumns {
         }
     }
 
+    /// Whether every level any column observes is still held by a row of positive `weights`:
+    /// the weighted table then declares the domains the gathered rows of those weights would,
+    /// so reading it with the weights is reading the gathered table.
+    pub(super) fn support_survives(&self, weights: &[f64]) -> bool {
+        self.columns.values().all(|column| {
+            let total = column.observed_codes().len();
+            let mut seen = vec![false; column.levels.len()];
+            let mut count = 0;
+            for (&code, &weight) in column.codes.iter().zip(weights) {
+                if code != DiscreteColumn::MISSING && weight > 0.0 && !seen[code as usize] {
+                    seen[code as usize] = true;
+                    count += 1;
+                    if count == total {
+                        break;
+                    }
+                }
+            }
+            count == total
+        })
+    }
+
     /// The variables held, ascending.
     pub(super) fn sorted_ids(&self) -> Vec<VariableId> {
         let mut ids: Vec<VariableId> = self.columns.keys().copied().collect();
@@ -166,7 +201,8 @@ impl EncodedColumns {
         cols: &[&EncodedColumn],
         cells: usize,
     ) -> Result<Arc<[u32]>, EstimationError> {
-        let mut cache = self.row_keys.0.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut cache =
+            self.row_keys.keys.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Some(keys) = cache.get(ids) {
             return Ok(Arc::clone(keys));
         }
@@ -189,6 +225,25 @@ impl EncodedColumns {
         let keys: Arc<[u32]> = Arc::from(keys);
         cache.insert(ids.to_vec(), Arc::clone(&keys));
         Ok(keys)
+    }
+
+    /// The [`CellSlots`] of `P(vars | cond)` over the declared domains `domains` (`vars` then
+    /// `cond`), built by `build` on first use. `domains` must be these columns' observed codes,
+    /// which they are for every caller, so one layout has one slot map.
+    fn cell_slots(
+        &self,
+        vars: &[VariableId],
+        cond: &[VariableId],
+        build: impl FnOnce() -> Result<CellSlots, EstimationError>,
+    ) -> Result<Arc<CellSlots>, EstimationError> {
+        let key = (vars.to_vec(), cond.to_vec());
+        let lock = || self.row_keys.slots.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(slots) = lock().get(&key) {
+            return Ok(Arc::clone(slots));
+        }
+        let slots = Arc::new(build()?);
+        lock().insert(key, Arc::clone(&slots));
+        Ok(slots)
     }
 
     /// Test constructor from explicit cells (`None` = missing); levels in first-seen order.
@@ -882,27 +937,54 @@ fn dense_cpt_cells(
     if cond.is_empty() && counts.total <= 0.0 {
         return Err(EstimationError::data_msg("no complete cases for CPT"));
     }
-    let count_at = |table: &[f64], key: u64| -> f64 {
-        usize::try_from(key).ok().and_then(|key| table.get(key)).copied().unwrap_or(0.0)
+    let count_at = |table: &[f64], slot: Option<usize>| -> f64 {
+        slot.and_then(|slot| table.get(slot)).copied().unwrap_or(0.0)
     };
-    let size: usize = domains.iter().map(|domain| domain.len()).product();
-    let mut cells = Vec::with_capacity(size);
-    let mut index = vec![0usize; domains.len()];
-    let split = vars.len();
-    for _ in 0..size {
-        let codes = || index.iter().zip(&domains).map(|(&at, domain)| domain[at]);
+    // The slot every cell reads depends on the column layout alone: walking the Cartesian
+    // product and packing its keys happens once, and each draw only refills the masses.
+    let slots = columns.cell_slots(vars, cond, || {
+        let size: usize = domains.iter().map(|domain| domain.len()).product();
+        let mut slots = CellSlots {
+            joint: Vec::with_capacity(size),
+            cond: Vec::with_capacity(if cond.is_empty() { 0 } else { size }),
+        };
+        let mut index = vec![0usize; domains.len()];
+        let split = vars.len();
+        let slot = |key: u64| usize::try_from(key).ok();
+        for _ in 0..size {
+            let codes = || index.iter().zip(&domains).map(|(&at, domain)| domain[at]);
+            if cond.is_empty() {
+                slots
+                    .joint
+                    .push(slot(pack_codes(&counts.var_radices, codes()).ok_or_else(too_many)?));
+            } else {
+                slots.cond.push(slot(
+                    pack_codes(&counts.cond_radices, codes().skip(split)).ok_or_else(too_many)?,
+                ));
+                slots
+                    .joint
+                    .push(slot(pack_codes(&counts.joint_radices, codes()).ok_or_else(too_many)?));
+            }
+            for k in (0..index.len()).rev() {
+                index[k] += 1;
+                if index[k] < domains[k].len() {
+                    break;
+                }
+                index[k] = 0;
+            }
+        }
+        Ok(slots)
+    })?;
+    let mut cells = Vec::with_capacity(slots.joint.len());
+    for (cell, &joint_slot) in slots.joint.iter().enumerate() {
         let value = if cond.is_empty() {
-            let key = pack_codes(&counts.var_radices, codes()).ok_or_else(too_many)?;
-            count_at(&counts.joint, key) / counts.total
+            count_at(&counts.joint, joint_slot) / counts.total
         } else {
-            let cond_key =
-                pack_codes(&counts.cond_radices, codes().skip(split)).ok_or_else(too_many)?;
-            let cond_count = count_at(&counts.marg, cond_key);
+            let cond_count = count_at(&counts.marg, slots.cond[cell]);
             if cond_count <= 0.0 {
                 f64::NAN
             } else {
-                let joint_key = pack_codes(&counts.joint_radices, codes()).ok_or_else(too_many)?;
-                let p = count_at(&counts.joint, joint_key) / cond_count;
+                let p = count_at(&counts.joint, joint_slot) / cond_count;
                 // The keyed construction refuses such a cell at insert.
                 if !p.is_finite() || !(0.0..=1.0).contains(&p) {
                     return Err(eval_err(antecedent_expr::EvalError::InvalidParameter(
@@ -918,13 +1000,6 @@ fn dense_cpt_cells(
             )));
         }
         cells.push(value);
-        for k in (0..index.len()).rev() {
-            index[k] += 1;
-            if index[k] < domains[k].len() {
-                break;
-            }
-            index[k] = 0;
-        }
     }
     antecedent_expr::execution_counts::note_static_work(
         antecedent_expr::execution_counts::StaticWork::FactorBuild,
@@ -1096,6 +1171,30 @@ mod joint_tests {
                 }
             }
         }
+    }
+
+    /// Cells read through the slot map frozen by an earlier draw are the bits of cells whose
+    /// slots are packed afresh (a clone starts with no slot maps), draw after draw.
+    #[test]
+    fn frozen_cell_slots_give_the_freshly_packed_cells() {
+        let n = 600;
+        let (columns, factors) = window_columns(n, 7);
+        let declared = declared(&columns);
+        let mut rng = CausalRng::from_seed(11);
+        for draw in 0..4 {
+            let weights = (draw > 0).then(|| bayesian_bootstrap_row_weights(n, None, &mut rng));
+            let weights = weights.as_deref();
+            let fresh = columns.clone();
+            for (vars, cond) in &factors {
+                let frozen =
+                    dense_cpt_cells(&columns, n, vars, cond, weights, &declared, None).unwrap();
+                let packed =
+                    dense_cpt_cells(&fresh, n, vars, cond, weights, &declared, None).unwrap();
+                let bits = |cells: &[f64]| cells.iter().map(|c| c.to_bits()).collect::<Vec<_>>();
+                assert_eq!(bits(&frozen), bits(&packed), "draw {draw}: {vars:?} | {cond:?}");
+            }
+        }
+        assert_eq!(columns.row_keys.slots.lock().unwrap().len(), factors.len());
     }
 
     #[test]

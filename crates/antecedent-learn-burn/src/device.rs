@@ -513,9 +513,14 @@ fn fit_one_fold(
     let release = scheduler.release(lease);
     let cached = fitted?;
     release?;
-    let predict_x = gather_colmajor(design.x, design.nrows, design.ncols, &fold.predict_rows);
     let mut predictions = vec![0.0; fold.predict_rows.len()];
-    cached.model.predict(&predict_x, fold.predict_rows.len(), design.ncols, &mut predictions)?;
+    cached.model.predict_rows(
+        design.x,
+        design.nrows,
+        design.ncols,
+        &fold.predict_rows,
+        &mut predictions,
+    )?;
     let transfers =
         if cached.hit { vec![TransferStep::CacheReuse] } else { transfer_plan(fold.spec.epochs) };
     Ok(FoldOutcome {
@@ -894,6 +899,20 @@ mod tests {
         assert_eq!(runtime.ownership().model, ModelOwner::Vacant);
         assert!(runtime.probe(other).is_none());
         assert_eq!(runtime.ownership().cache, CacheLifetime::Runtime);
+    }
+
+    #[test]
+    fn predict_rows_reads_selected_rows_in_place_like_a_gathered_predict() {
+        let model = zero_mlp(2);
+        let x = [0.5, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0];
+        let rows = [3_usize, 0, 2];
+        let mut in_place = [0.0; 3];
+        model.predict_rows(&x, 4, 2, &rows, &mut in_place).unwrap();
+        let gathered = gather_colmajor(&x, 4, 2, &rows);
+        let mut packed = [0.0; 3];
+        model.predict(&gathered, 3, 2, &mut packed).unwrap();
+        assert_eq!(in_place, packed);
+        assert!(model.predict_rows(&x, 4, 2, &[4], &mut [0.0]).is_err());
     }
 
     #[test]

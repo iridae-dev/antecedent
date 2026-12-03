@@ -4,7 +4,7 @@
 //! [`TransportedCounterfactual::evaluate`] does (the same
 //! `evaluate_transported_path_specific` call on the same canonical input), lowers it to a program
 //! of its own (program family `TransportedPathSpecific`, support unit
-//! `counterfactual.transported_additive`) keyed by the sealed request's canonical identity, and
+//! `structural.transported_path_specific`) keyed by the sealed request's canonical identity, and
 //! gates the result on that unit. The answer, artifact and refusals are those of the direct
 //! entry; the program adds the contract-facing layers and the support decision.
 //!
@@ -105,7 +105,7 @@ impl TransportedCounterfactual {
     ///
     /// The numbers, artifact and refusals are those of [`Self::evaluate`]; the program is keyed
     /// by the sealed request's canonical identity and gated on the support unit
-    /// `counterfactual.transported_additive`.
+    /// `structural.transported_path_specific`.
     ///
     /// # Errors
     ///

@@ -32,7 +32,7 @@ pub const DIAGNOSTIC_LABEL: &str = "diagnostic";
 #[must_use]
 pub fn diagnostic_calibration() -> &'static str {
     antecedent_io_core::unit_calibration::capability(
-        "predictive_assessment.calibration_diagnostics",
+        "design_based.predictive_calibration_diagnostics",
     )
 }
 /// Most PIT or reliability bins: a resolution bound, since each is a count over the cases.
@@ -511,7 +511,7 @@ pub fn distribution_drift(
     Ok(DistributionDrift {
         label: DIAGNOSTIC_LABEL,
         calibration: antecedent_io_core::unit_calibration::capability(
-            "predictive_assessment.distribution_drift",
+            "design_based.predictive_distribution_drift",
         ),
         route: "distribution_drift",
         reference_cases: a.len(),

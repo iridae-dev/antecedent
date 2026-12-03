@@ -418,12 +418,23 @@ fn information_inverse(
     x: &[f64],
     ctx: &ExecutionContext,
 ) -> Result<Option<Vec<f64>>, PanelError> {
-    information_inverse_target(x, ctx, &|values| likelihood::log_likelihood(data, values))
+    // The curvature differences the marginal score once per coordinate and side: the exact
+    // score for independent groups, the central-difference score where it has no exact form.
+    information_inverse_from_score(x, ctx, &|values| log_likelihood_score(data, values, ctx))
 }
 pub(super) fn information_inverse_target(
     x: &[f64],
     ctx: &ExecutionContext,
     objective: &impl Fn(&[f64]) -> f64,
+) -> Result<Option<Vec<f64>>, PanelError> {
+    information_inverse_from_score(x, ctx, &|values| numerical_score(values, ctx, objective))
+}
+/// The inverse negative Hessian from central differences (step `1e-3 (1 + |x|)`) of `score`,
+/// or `None` when it is not positive definite or a nearby score is not finite.
+fn information_inverse_from_score(
+    x: &[f64],
+    ctx: &ExecutionContext,
+    score: &impl Fn(&[f64]) -> Result<Vec<f64>, PanelError>,
 ) -> Result<Option<Vec<f64>>, PanelError> {
     let p = x.len();
     let mut matrix = vec![0.0; p * p];
@@ -441,11 +452,11 @@ pub(super) fn information_inverse_target(
             Err(error) => Err(error),
         };
         work[column] = original + step;
-        let Some(high) = finite(numerical_score(&work, ctx, objective))? else {
+        let Some(high) = finite(score(&work))? else {
             return Ok(None);
         };
         work[column] = original - step;
-        let Some(low) = finite(numerical_score(&work, ctx, objective))? else {
+        let Some(low) = finite(score(&work))? else {
             return Ok(None);
         };
         work[column] = original;
@@ -715,7 +726,7 @@ pub(super) fn fit(
             uncertainty: String::new(),
             claim: "model_conditional_mechanism_only".into(),
             calibration: antecedent_io_core::unit_calibration::capability(
-                "joint_response.interval_readings",
+                "joint_panel.joint_panel_response",
             )
             .into(),
         };
@@ -764,11 +775,14 @@ fn bootstrap_draws(
     ctx: &ExecutionContext,
 ) -> Result<Vec<Option<PanelDraw>>, PanelError> {
     let mut output = Vec::with_capacity(draws);
+    // One simulated panel serves every replicate: each replicate rewrites every outcome cell
+    // (an excluded period is rewritten to NaN) and reads no other outcome, so the covariates
+    // are copied once instead of once per replicate.
+    let mut simulated = data.source.clone();
     for replicate in 0..draws {
         check_cancelled(ctx)?;
         let mut rng =
             ctx.rng.stream(antecedent_core::derive_stream(0x5830_3242_4f4f_5453, replicate as u64));
-        let mut simulated = data.source.clone();
         let p = &fitted.parameters;
         // Spatially correlated intercepts are drawn jointly before any group's innovations.
         let spatial = likelihood::spatial_prior_intercepts(data, p, &mut rng)

@@ -27,7 +27,7 @@ fn bounds(strata: &[MsmStratum], lambda: f64, ctx: &ExecutionContext) -> [f64; 2
 }
 
 #[doc = "antecedent-measurement-group 2148 once"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.marginal_structural_model msm_sensitivity.1 cov.msm_bounds.not_applicable.frequentist.none.l95.sharp_bounds_match_the_hand_derivation.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.msm_bounds_estimate msm_sensitivity.1 cov.msm_bounds.not_applicable.frequentist.none.l95.sharp_bounds_match_the_hand_derivation.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn sharp_bounds_match_the_hand_derivation() {
@@ -63,7 +63,7 @@ fn sharp_bounds_match_the_hand_derivation() {
         LEVEL,
     )
     .labelled("hand_value")
-    .measures("capability", "sensitivity.marginal_structural_model")
+    .measures("capability", "design_based.msm_bounds_estimate")
     .for_product("msm_sensitivity.1");
     tally.bind_validation(
         &Construction {
@@ -80,7 +80,7 @@ fn sharp_bounds_match_the_hand_derivation() {
             functional: String::new(),
             identification: "point".into(),
             reported_level: LEVEL,
-            unit: Some("capability\tsensitivity.marginal_structural_model".into()),
+            unit: Some("capability\tdesign_based.msm_bounds_estimate".into()),
         },
         ScopeFacts {
             row_count: got.len() as u64,

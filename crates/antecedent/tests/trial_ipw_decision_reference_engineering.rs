@@ -137,10 +137,14 @@ fn both_trial_ipw_routes_report_and_consult_their_support_unit() {
     let check = |plan_view: antecedent::planner::PlanView,
                  refused: Vec<antecedent_core::support_gate::WouldRefuse>| {
         let view = plan_view.unit_support().expect("the route is bound to its capability record");
-        assert_eq!(view.unit(), "transport.trial_ipw_decision");
+        let unit = match plan_view.route().as_str() {
+            "TrialIpwTransportDecision" => "structural.trial_ipw_transport_decision",
+            _ => "structural.trial_ipw_predictive_decision",
+        };
+        assert_eq!(view.unit(), unit);
         assert_eq!(view.supported(), view.status().as_str() == "supported");
         assert_eq!(view.supported(), view.missing_evidence().is_empty());
-        if view.supported() && release_supports("transport.trial_ipw_decision") {
+        if view.supported() && release_supports(unit) {
             assert!(refused.is_empty(), "{refused:?}");
         }
         assert!(refused.iter().all(|entry| entry.code == "not_supported"), "{refused:?}");

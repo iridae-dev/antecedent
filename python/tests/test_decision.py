@@ -253,7 +253,7 @@ def test_contract_and_result_round_trip_and_replay_in_a_fresh_process(tmp_path: 
     assert replayed.selected == result.selected
     assert replayed.evpi == result.evpi
     assert replayed.method_provenance == result.method_provenance
-    assert replayed.method_provenance.record("decision.contract") is not None
+    assert replayed.method_provenance.record("propagation_chain.contract_attached_decision") is not None
 
     other = dataclasses.replace(contract, criterion=decision.Criterion.expected_loss())
     with pytest.raises(decision.DecisionRefusal) as wrong_contract:

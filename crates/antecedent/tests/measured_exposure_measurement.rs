@@ -68,7 +68,7 @@ fn construction(estimator: &str, dependence: &str) -> Construction {
         functional: "measured_exposure_effect".into(),
         identification: "point".into(),
         reported_level: REPORTED_LEVEL,
-        unit: Some("capability\tmeasurement.measured_exposure_effect".into()),
+        unit: Some("capability\tdesign_based.measured_exposure_effect".into()),
     }
 }
 
@@ -121,7 +121,7 @@ fn measure_product(
         REPORTED_LEVEL,
     )
     .labelled(label)
-    .measures("capability", "measurement.measured_exposure_effect")
+    .measures("capability", "design_based.measured_exposure_effect")
     .for_product("measurement.measured_exposure_effect.interval");
     let readings = map_replicates(n_sim(), |rep| replicate(grid_seed(seed_base + rep)));
     for reading in readings {
@@ -273,11 +273,11 @@ fn measured_exposure_repeat_codings_rubin_l95() {
 }
 
 #[doc = "antecedent-measurement-group 1995 grid"]
-#[doc = "antecedent-measurement-assay capability:measurement.measured_exposure_effect measurement.measured_exposure_effect.interval cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_interval_products.v2_validation_not_applicable.shared"]
-#[doc = "antecedent-measurement-assay capability:measurement.measured_exposure_effect measurement.measured_exposure_effect.interval cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_interval_products.v2_validation_not_applicable.differential"]
-#[doc = "antecedent-measurement-assay capability:measurement.measured_exposure_effect measurement.measured_exposure_effect.interval cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_interval_products.v2_validation_not_applicable.soft"]
-#[doc = "antecedent-measurement-assay capability:measurement.measured_exposure_effect measurement.measured_exposure_effect.interval cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_interval_products.v2_validation_not_applicable.detection"]
-#[doc = "antecedent-measurement-assay capability:measurement.measured_exposure_effect measurement.measured_exposure_effect.interval cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_interval_products.v2_validation_not_applicable.repeat"]
+#[doc = "antecedent-measurement-assay capability:design_based.measured_exposure_effect measurement.measured_exposure_effect.interval cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_interval_products.v2_validation_not_applicable.shared"]
+#[doc = "antecedent-measurement-assay capability:design_based.measured_exposure_effect measurement.measured_exposure_effect.interval cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_interval_products.v2_validation_not_applicable.differential"]
+#[doc = "antecedent-measurement-assay capability:design_based.measured_exposure_effect measurement.measured_exposure_effect.interval cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_interval_products.v2_validation_not_applicable.soft"]
+#[doc = "antecedent-measurement-assay capability:design_based.measured_exposure_effect measurement.measured_exposure_effect.interval cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_interval_products.v2_validation_not_applicable.detection"]
+#[doc = "antecedent-measurement-assay capability:design_based.measured_exposure_effect measurement.measured_exposure_effect.interval cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_interval_products.v2_validation_not_applicable.repeat"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measured_exposure_interval_products() {
@@ -383,7 +383,7 @@ fn planted_cases() -> (Vec<f64>, bool) {
 }
 
 #[doc = "antecedent-measurement-group 1996 grid"]
-#[doc = "antecedent-measurement-assay capability:measurement.measured_exposure_effect measurement.measured_exposure_effect.point.1 cov.measured_exposure_point.not_applicable.frequentist.none.l95.measured_exposure_point_matches_the_fixture.v2_validation_not_applicable.point"]
+#[doc = "antecedent-measurement-assay capability:design_based.measured_exposure_effect measurement.measured_exposure_effect.point.1 cov.measured_exposure_point.not_applicable.frequentist.none.l95.measured_exposure_point_matches_the_fixture.v2_validation_not_applicable.point"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measured_exposure_point_matches_the_fixture() {
@@ -396,7 +396,7 @@ fn measured_exposure_point_matches_the_fixture() {
         REPORTED_LEVEL,
     )
     .labelled("point")
-    .measures("capability", "measurement.measured_exposure_effect")
+    .measures("capability", "design_based.measured_exposure_effect")
     .for_product("measurement.measured_exposure_effect.point.1");
     let construction = Construction {
         query: "MeasuredExposurePoint".into(),
@@ -412,7 +412,7 @@ fn measured_exposure_point_matches_the_fixture() {
         functional: String::new(),
         identification: "point".into(),
         reported_level: REPORTED_LEVEL,
-        unit: Some("capability\tmeasurement.measured_exposure_effect".into()),
+        unit: Some("capability\tdesign_based.measured_exposure_effect".into()),
     };
     let scope = ScopeFacts {
         row_count: 3000,

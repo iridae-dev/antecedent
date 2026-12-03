@@ -632,6 +632,43 @@ impl CausalExprArena {
         self.intern(ExprNode::Kernel { body, bound, population, regime })
     }
 
+    /// A copy of this arena in which every assignment of `variable` carries `value`, or `None`
+    /// when two distinct assignment sets would become one.
+    ///
+    /// The expressions are untouched: nodes name an assignment set by id, so a functional
+    /// built for `do(variable = a)` becomes the same functional at `do(variable = b)` without
+    /// being derived again. This holds only for an arena in which `variable` is assigned one
+    /// level, which is why a merge of sets is refused.
+    ///
+    /// Internal to compiled execution; not a supported entry point.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn with_intervention_value(&self, variable: VariableId, value: &Value) -> Option<Self> {
+        let mut rebound = self.clone();
+        let mut index = HashMap::with_capacity(rebound.interventions.len());
+        for (position, set) in rebound.interventions.iter_mut().enumerate() {
+            if set.iter().any(|a| a.variable == variable) {
+                let replaced: Vec<InterventionAssignment> = set
+                    .iter()
+                    .map(|a| {
+                        if a.variable == variable {
+                            InterventionAssignment { variable, value: value.clone() }
+                        } else {
+                            a.clone()
+                        }
+                    })
+                    .collect();
+                *set = Arc::from(replaced);
+            }
+            let id = InterventionSetId(u32::try_from(position).ok()?);
+            if index.insert(Arc::clone(set), id).is_some() {
+                return None;
+            }
+        }
+        rebound.intervention_index = index;
+        Some(rebound)
+    }
+
     /// Empty intervention set.
     pub fn empty_intervention_set(&mut self) -> InterventionSetId {
         if let Some(id) = self.empty_intervention_set_id {

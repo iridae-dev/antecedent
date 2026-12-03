@@ -2,6 +2,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -68,8 +69,17 @@ pub struct CompiledEvaluator {
     /// Sorted, deduplicated variables each slot is a density in; an `Expectation`
     /// integrates over these only.
     pub(crate) density_vars: Vec<Arc<[VariableId]>>,
+    /// Aggregate slots (sums, integrals, expectations) that an enclosing fold re-enters with
+    /// the same bindings of their free variables: some variable a fold above them binds per
+    /// row is not free in them. A normalizing sum `Σ_y P(y, x, z)` under `E_y Σ_z` is one.
+    /// Evaluation memoizes these per binding of their free variables.
+    pub(crate) hoisted: Vec<bool>,
     pub(crate) root: usize,
 }
+
+/// Values of hoisted slots in one evaluation, keyed by slot, error-scale tracking, and the
+/// bindings of the slot's free variables (in `free_vars` order).
+type SlotMemo = RefCell<HashMap<(usize, bool, Vec<Option<Value>>), Quantity>>;
 
 impl CausalExprArena {
     /// Compile `root` into a topological evaluation plan.
@@ -115,10 +125,11 @@ impl CompiledEvaluator {
             origins[slot] = ExprId::from_raw(expression);
         }
         let density_vars = compute_density_vars(&ops, arena);
+        let hoisted = compute_hoisted(&ops, arena, &free_vars, &density_vars);
         crate::execution_counts::note_static_work(
             crate::execution_counts::StaticWork::ProgramCompilation,
         );
-        Ok(Self { ops, origins, free_vars, density_vars, root: root_slot })
+        Ok(Self { ops, origins, free_vars, density_vars, hoisted, root: root_slot })
     }
 
     /// Evaluate once against a provider.
@@ -160,7 +171,8 @@ impl CompiledEvaluator {
         // and restoring its own variables (see `with_scoped_bindings`) rather
         // than cloning the assignment per support row.
         let mut scratch = env.clone();
-        self.eval_slot(arena, provider, ctx, &mut scratch, self.root, false)
+        let memo = SlotMemo::default();
+        self.eval_slot(arena, provider, ctx, &memo, &mut scratch, self.root, false)
             .map(|result| result.value.to_f64())
     }
 
@@ -192,15 +204,47 @@ impl CompiledEvaluator {
     ///
     /// `track` asks for that error scale. It is required below a ratio's denominator, where it
     /// decides whether the denominator is zero to working precision, and skipped elsewhere.
-    #[allow(
-        clippy::too_many_lines,
-        reason = "One dispatch keeps every operation's value and error-scale rule together"
-    )]
+    ///
+    /// A hoisted slot (see [`CompiledEvaluator::hoisted`]) is evaluated once per binding of its
+    /// free variables and read back from `memo` when an enclosing fold re-enters it: the same
+    /// computation on the same bindings, so the same bits.
+    #[allow(clippy::too_many_arguments, reason = "Evaluation context plus the slot to evaluate")]
     fn eval_slot(
         &self,
         arena: &CausalExprArena,
         provider: &dyn DistributionProvider,
         ctx: &EvalContext,
+        memo: &SlotMemo,
+        env: &mut Assignment,
+        slot: usize,
+        track: bool,
+    ) -> Result<Quantity, EvalError> {
+        if !self.hoisted[slot] {
+            return self.eval_op(arena, provider, ctx, memo, env, slot, track);
+        }
+        let bindings =
+            self.free_vars[slot].iter().map(|v| env.get(*v).cloned()).collect::<Vec<_>>();
+        let key = (slot, track, bindings);
+        if let Some(value) = memo.borrow().get(&key) {
+            return Ok(*value);
+        }
+        let value = self.eval_op(arena, provider, ctx, memo, env, slot, track)?;
+        memo.borrow_mut().insert(key, value);
+        Ok(value)
+    }
+
+    /// One evaluation of `slot`'s operation; see [`Self::eval_slot`].
+    #[allow(
+        clippy::too_many_lines,
+        clippy::too_many_arguments,
+        reason = "One dispatch keeps every operation's value and error-scale rule together"
+    )]
+    fn eval_op(
+        &self,
+        arena: &CausalExprArena,
+        provider: &dyn DistributionProvider,
+        ctx: &EvalContext,
+        memo: &SlotMemo,
         env: &mut Assignment,
         slot: usize,
         track: bool,
@@ -251,7 +295,9 @@ impl CompiledEvaluator {
                 )?;
                 Ok(Quantity::leaf(density, track))
             }
-            EvalOp::Kernel { body } => self.eval_slot(arena, provider, ctx, env, *body, track),
+            EvalOp::Kernel { body } => {
+                self.eval_slot(arena, provider, ctx, memo, env, *body, track)
+            }
             EvalOp::Product { children } => {
                 let mut product = Quantity::ONE;
                 // A factor whose cell is not in the table makes the product unknown unless
@@ -261,7 +307,7 @@ impl CompiledEvaluator {
                 let mut missing = false;
                 let mut zero = false;
                 for &c in children.iter() {
-                    match self.eval_slot(arena, provider, ctx, env, c, track) {
+                    match self.eval_slot(arena, provider, ctx, memo, env, c, track) {
                         Ok(factor) => {
                             zero |= factor.value.is_zero();
                             product = product.times(factor, track);
@@ -276,18 +322,18 @@ impl CompiledEvaluator {
                 Ok(product)
             }
             EvalOp::SumOut { variables, body } => {
-                self.eval_sum_out(arena, provider, ctx, env, *variables, *body, track)
+                self.eval_sum_out(arena, provider, ctx, memo, env, *variables, *body, track)
             }
             EvalOp::IntegralOut { variables, body } => {
-                self.eval_integral_out(arena, provider, ctx, env, *variables, *body, track)
+                self.eval_integral_out(arena, provider, ctx, memo, env, *variables, *body, track)
             }
             EvalOp::Ratio { numerator, denominator } => {
-                let num = self.eval_slot(arena, provider, ctx, env, *numerator, track)?;
+                let num = self.eval_slot(arena, provider, ctx, memo, env, *numerator, track)?;
                 // The denominator always carries its error scale: a difference, a signed sum,
                 // or a product containing one is zero to working precision when its terms agree
                 // to rounding error, and dividing by that residue returns a huge, meaningless
                 // estimate.
-                let den = self.eval_slot(arena, provider, ctx, env, *denominator, true)?;
+                let den = self.eval_slot(arena, provider, ctx, memo, env, *denominator, true)?;
                 let Some(quotient) = num.divide(den, track) else {
                     return Err(provider.zero_denominator(arena, self.origins[slot], env));
                 };
@@ -303,6 +349,7 @@ impl CompiledEvaluator {
                         arena,
                         provider,
                         ctx,
+                        memo,
                         env,
                         function.variable(),
                         *distribution,
@@ -311,8 +358,8 @@ impl CompiledEvaluator {
                 })
             }
             EvalOp::Contrast { left, right, op } => {
-                let l = self.eval_slot(arena, provider, ctx, env, *left, track)?;
-                let r = self.eval_slot(arena, provider, ctx, env, *right, track)?;
+                let l = self.eval_slot(arena, provider, ctx, memo, env, *left, track)?;
+                let r = self.eval_slot(arena, provider, ctx, memo, env, *right, track)?;
                 match op {
                     ContrastOp::Difference => Ok(l.difference(r, track)),
                 }
@@ -326,6 +373,7 @@ impl CompiledEvaluator {
         arena: &CausalExprArena,
         provider: &dyn DistributionProvider,
         ctx: &EvalContext,
+        memo: &SlotMemo,
         env: &mut Assignment,
         variables: VarSetId,
         body: usize,
@@ -334,7 +382,7 @@ impl CompiledEvaluator {
         let vars = arena.var_set(variables);
         let rows = provider.support(vars, ctx)?;
         fold_rows(env, vars, rows.iter().map(|row| (&**row, 1.0)), track, |env, _| {
-            self.eval_slot(arena, provider, ctx, env, body, track)
+            self.eval_slot(arena, provider, ctx, memo, env, body, track)
         })
     }
 
@@ -344,6 +392,7 @@ impl CompiledEvaluator {
         arena: &CausalExprArena,
         provider: &dyn DistributionProvider,
         ctx: &EvalContext,
+        memo: &SlotMemo,
         env: &mut Assignment,
         variables: VarSetId,
         body: usize,
@@ -357,7 +406,7 @@ impl CompiledEvaluator {
                 nodes.iter().map(|(row, weight)| (&**row, *weight)),
                 track,
                 |env, weight| {
-                    let value = self.eval_slot(arena, provider, ctx, env, body, track)?;
+                    let value = self.eval_slot(arena, provider, ctx, memo, env, body, track)?;
                     Ok(Quantity::leaf(weight, track).times(value, track))
                 },
             );
@@ -368,7 +417,7 @@ impl CompiledEvaluator {
             other => other,
         })?;
         fold_rows(env, vars, rows.iter().map(|row| (&**row, 1.0)), track, |env, _| {
-            self.eval_slot(arena, provider, ctx, env, body, track)
+            self.eval_slot(arena, provider, ctx, memo, env, body, track)
         })
     }
 
@@ -378,6 +427,7 @@ impl CompiledEvaluator {
         arena: &CausalExprArena,
         provider: &dyn DistributionProvider,
         ctx: &EvalContext,
+        memo: &SlotMemo,
         env: &mut Assignment,
         outcome_var: VariableId,
         distribution: usize,
@@ -404,7 +454,7 @@ impl CompiledEvaluator {
         enum_vars.dedup();
 
         let weighted_outcome = |env: &mut Assignment| -> Result<Quantity, EvalError> {
-            let dens = self.eval_slot(arena, provider, ctx, env, distribution, track)?;
+            let dens = self.eval_slot(arena, provider, ctx, memo, env, distribution, track)?;
             let y = provider.outcome(outcome_var, env, ctx)?;
             Ok(Quantity::leaf(y, track).times(dens, track))
         };
@@ -553,6 +603,62 @@ fn compile_rec(
     ops.push(op);
     expr_to_slot.insert(id.raw(), slot);
     Ok(slot)
+}
+
+/// Whether each slot is an aggregate an enclosing fold re-enters unchanged: a `SumOut`,
+/// `IntegralOut` or `Expectation` with some variable, bound per row by a fold above it, that
+/// is not free in it. Such a slot's value is the same for every row of that fold that agrees
+/// on its free variables.
+///
+/// Slots are post-order, so a parent's index exceeds its children's: one backward pass carries
+/// the row variables of every fold above a slot, over all of its parents.
+fn compute_hoisted(
+    ops: &[EvalOp],
+    arena: &CausalExprArena,
+    free_vars: &[Arc<[VariableId]>],
+    density_vars: &[Arc<[VariableId]>],
+) -> Vec<bool> {
+    let mut above: Vec<Vec<VariableId>> = vec![Vec::new(); ops.len()];
+    let mut hoisted = vec![false; ops.len()];
+    for slot in (0..ops.len()).rev() {
+        let mut inherited = std::mem::take(&mut above[slot]);
+        inherited.sort_by_key(|v| v.raw());
+        inherited.dedup();
+        let aggregate = matches!(
+            ops[slot],
+            EvalOp::SumOut { .. } | EvalOp::IntegralOut { .. } | EvalOp::Expectation { .. }
+        );
+        hoisted[slot] = aggregate && inherited.iter().any(|v| !free_vars[slot].contains(v));
+        // Variables this slot binds per row: a fold's own variables, or for an expectation
+        // the variables its distribution is a density in and the outcome (any other free
+        // variable of the distribution must already be bound).
+        let mut rows = inherited;
+        match &ops[slot] {
+            EvalOp::SumOut { variables, .. } | EvalOp::IntegralOut { variables, .. } => {
+                rows.extend_from_slice(arena.var_set(*variables));
+            }
+            EvalOp::Expectation { function, distribution } => {
+                rows.extend_from_slice(&density_vars[*distribution]);
+                rows.push(function.variable());
+            }
+            _ => {}
+        }
+        let mut pass = |child: usize| above[child].extend_from_slice(&rows);
+        match &ops[slot] {
+            EvalOp::Distribution { .. } => {}
+            EvalOp::Kernel { body }
+            | EvalOp::SumOut { body, .. }
+            | EvalOp::IntegralOut { body, .. } => pass(*body),
+            EvalOp::Expectation { distribution, .. } => pass(*distribution),
+            EvalOp::Product { children } => children.iter().for_each(|&c| pass(c)),
+            EvalOp::Ratio { numerator: a, denominator: b }
+            | EvalOp::Contrast { left: a, right: b, .. } => {
+                pass(*a);
+                pass(*b);
+            }
+        }
+    }
+    hoisted
 }
 
 /// Per-slot variables the slot is a density in (sorted, deduplicated): the `variables`

@@ -130,7 +130,7 @@ fn selection_study(table: &TabularData, posterior: GraphPosterior) -> antecedent
 
 #[test]
 fn graph_selection_is_rerun_on_every_completed_table_and_the_posteriors_are_stacked() {
-    antecedent::evidence_unit!("capability", "estimate.graph_selection_per_imputation");
+    antecedent::evidence_unit!("capability", "discovery.graph_selection_per_imputation");
     // `[t, y, z]` only: three variables are enumerated exactly.
     let values: Vec<Vec<f64>> = raw_columns(700, 59).into_iter().take(3).collect();
     let names = ["t", "y", "z"];
@@ -149,7 +149,7 @@ fn graph_selection_is_rerun_on_every_completed_table_and_the_posteriors_are_stac
         selection_study,
     )
     .unwrap();
-    assert_eq!(result.unit().unwrap().record_id(), "estimate.graph_selection_per_imputation",);
+    assert_eq!(result.unit().unwrap().record_id(), "discovery.graph_selection_per_imputation",);
     let report = report_of(&result);
     assert_eq!(report.pooling.as_ref(), "stacked_graph_posterior_rerun");
     assert_eq!(report.estimator.as_ref(), "bayesian.gcomp");

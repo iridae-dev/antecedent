@@ -75,7 +75,7 @@ fn predict(data: TimeSeriesData, held: VariableId, level: f64) -> TemporalPredic
 
 #[test]
 fn a_noise_free_lag_law_is_recovered_with_its_conditional_predictions() {
-    antecedent::evidence_unit!("capability", "estimate.temporal_linear_prediction");
+    antecedent::evidence_unit!("capability", "associational.temporal_linear_prediction");
     let n = 60;
     let (x, z) = drivers(n);
     let data = series(&x, &z, &vec![0.0; n]);
@@ -104,7 +104,7 @@ fn a_noise_free_lag_law_is_recovered_with_its_conditional_predictions() {
 
 #[test]
 fn a_noisy_lag_law_is_recovered_within_its_sampling_error() {
-    antecedent::evidence_unit!("capability", "estimate.temporal_linear_prediction");
+    antecedent::evidence_unit!("capability", "associational.temporal_linear_prediction");
     let n = 4000;
     let (x, z) = drivers(n);
     let mut rng = ExecutionContext::for_tests(17).rng.stream_for(StreamDomain::Test, 0x7A11);

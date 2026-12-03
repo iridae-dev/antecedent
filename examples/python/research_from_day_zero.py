@@ -538,7 +538,7 @@ assert protocol_text == json.dumps(protocol, sort_keys=True) and protocol_id != 
 # %%
 analyses = [pilot_outcome, time_outcome, correct_outcome, follow_outcome]
 # The ranking is a design capability rather than an analysis route; cite it by capability.
-references = bibliography(analyses, capability_provenance("design.evsi"))
+references = bibliography(analyses, capability_provenance("planning.choice_study_ranking"))
 assert len(references) == len({citation.reference for citation in references})
 cited = {record for citation in references for record, _ in citation.records}
 for outcome in analyses:

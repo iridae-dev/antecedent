@@ -233,12 +233,12 @@ fn arrived(confounded: bool, treated: bool) -> (u64, f64, f64, f64) {
 }
 
 #[doc = "antecedent-measurement-group 2034 once"]
-#[doc = "antecedent-measurement-assay capability:design.proposal_arrival proposal_arrival.1 cov.proposal_arrival.not_applicable.frequentist.none.l95.unequal_arms_match_the_generating_model.v2_validation_not_applicable.arm_proportions"]
+#[doc = "antecedent-measurement-assay capability:design_based.proposal_arrival proposal_arrival.1 cov.proposal_arrival.not_applicable.frequentist.none.l95.unequal_arms_match_the_generating_model.v2_validation_not_applicable.arm_proportions"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn unequal_arms_match_the_generating_model() {
     let test = "unequal_arms_match_the_generating_model";
-    let unit = "design.proposal_arrival";
+    let unit = "design_based.proposal_arrival";
     let mut tally = CoverageTally::for_record(
         RecordKey { test, dgp: "unequal_delivered_arms", interval: "none" },
         LEVEL,

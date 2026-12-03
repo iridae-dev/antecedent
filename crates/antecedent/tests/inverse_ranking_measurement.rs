@@ -133,7 +133,7 @@ fn action(id: &str, regime: &str) -> DecisionAction {
 }
 
 #[doc = "antecedent-measurement-group 2138 once"]
-#[doc = "antecedent-measurement-assay capability:decision.functional_inverse functional_inverse_query.1 cov.inverse_mean.not_applicable.frequentist.none.l95.inverse_means_match_the_bernoulli_rows.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.inverse_query_decision functional_inverse_query.1 cov.inverse_mean.not_applicable.frequentist.none.l95.inverse_means_match_the_bernoulli_rows.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn inverse_means_match_the_bernoulli_rows() {
@@ -175,7 +175,7 @@ fn inverse_means_match_the_bernoulli_rows() {
     let want = [0.25, 0.5, 0.75];
     assert!(got.iter().zip(want).all(|(a, b)| (a - b).abs() <= 1e-12), "{got:?}");
     score(
-        "decision.functional_inverse",
+        "propagation_chain.inverse_query_decision",
         "inverse_means_match_the_bernoulli_rows",
         "functional_inverse_query.1",
         "InverseMean",
@@ -184,7 +184,7 @@ fn inverse_means_match_the_bernoulli_rows() {
 }
 
 #[doc = "antecedent-measurement-group 2139 once"]
-#[doc = "antecedent-measurement-assay capability:decision_reliability.ranking_statement decision_reliability.ranking_statement.1 cov.ranking.not_applicable.frequentist.none.l95.ranking_probability_matches_the_tie_share.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_draws_ranking decision_reliability.ranking_statement.1 cov.ranking.not_applicable.frequentist.none.l95.ranking_probability_matches_the_tie_share.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn ranking_probability_matches_the_tie_share() {
@@ -241,7 +241,7 @@ fn ranking_probability_matches_the_tie_share() {
     let want = [7.0 / 12.0, 1.0 / 3.0, 1.0 / 12.0];
     assert!(got.iter().zip(want).all(|(a, b)| (a - b).abs() <= 1e-12), "{got:?}");
     score(
-        "decision_reliability.ranking_statement",
+        "propagation_chain.decision_draws_ranking",
         "ranking_probability_matches_the_tie_share",
         "decision_reliability.ranking_statement.1",
         "Ranking",

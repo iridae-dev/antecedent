@@ -58,14 +58,14 @@ const GENERAL_TEMPORAL_COUNTERFACTUAL: KernelProgramShape = KernelProgramShape {
 };
 
 /// A compiled finite cross-world execution: the declared request, bound to the
-/// `cross_world_execution.finite_markovian_scm` unit.
+/// `structural.cross_world_finite_execution` unit.
 #[derive(Clone, Debug)]
 pub struct CompiledCrossWorldExecution {
     program: KernelProgram<CrossWorldRequestWire>,
 }
 
 /// A compiled general temporal counterfactual: the declared request, bound to the
-/// `counterfactual.temporal_fixed_population` unit.
+/// `temporal.general_temporal_counterfactual` unit.
 #[derive(Clone, Debug)]
 pub struct CompiledGeneralTemporalCounterfactual {
     program: KernelProgram<GeneralTemporalRequestWire>,

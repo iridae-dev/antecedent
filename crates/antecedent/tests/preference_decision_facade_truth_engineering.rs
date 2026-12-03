@@ -139,7 +139,7 @@ fn certified(contract: PreferenceContract) -> CertifiedPreferenceResult {
     assert!(matches!(compiled, CompiledTradeoffDecision::Certified(_)));
     assert_eq!(compiled.route(), PreferenceRoute::Certified);
     let support = compiled.plan_view().unit_support().expect("bound to its capability record");
-    assert_eq!(support.unit(), "preference_decision.certified");
+    assert_eq!(support.unit(), "propagation_chain.tradeoff_certified_law_decision");
     match compiled.execute(&ctx()).expect("the decision is published") {
         PreferenceEvaluation::Certified(result) => *result,
         PreferenceEvaluation::Exact(_) => panic!("the exact route answered"),

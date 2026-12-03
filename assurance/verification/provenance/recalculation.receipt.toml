@@ -11,7 +11,7 @@ copied_tests = false
 # identity and the work totals. A consumer recomputes the plan with the core planner from the stored
 # declarations and requires the stored table, counts, totals and both identities to match.
 # papers = [] is an explicit judgment: this is serialization, identity binding and recomputation
-# (original engineering) over the planner of assurance/verification/provenance/recalculation.selective.toml, and no
+# (original engineering) over the planner of assurance/verification/provenance/propagation_chain.recalculation_selective.toml, and no
 # paper introduces it.
 papers = []
 
@@ -39,7 +39,7 @@ status = "justified_non_algorithm"
 kind = "contract"
 rationale = "A durable container for the receipt of one selective recalculation: per-stage digests, capability declarations, statuses, counted work and canonical identities, recomputed by the consumer from the stored declarations."
 no_independent_algorithm = "recalc_receipt_artifact.rs serializes and re-derives BLAKE3 identities and checks stored counts against the planner; counts are integers and the file has no floating-point computation."
-covered_by = ["recalculation.selective"]
+covered_by = ["propagation_chain.recalculation_selective"]
 record_sha256 = "5699aaece5d3e0c604bbed1e797daad662c500255b0bb0c56c9a89805299cc39"
 
 [[non_algorithm_review.artifacts]]

@@ -1,0 +1,65 @@
+feature_id = "propagation_chain.composition_multi_source"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+# An acceptance composition, not an algorithm: a hand-derived three-action story (a native response
+# claim and two external studies over one program, a two-row joint law, a design ranking and a
+# composed bundle) exercised only through routes the earlier C and B records already support.
+# papers = [] is an explicit judgment: no paper introduces this composition, every expected value is
+# enumerated by hand from the stated means and law rows, and each composed route carries its own
+# citations in its own record.
+papers = []
+
+implementation_deviations = [
+  "The facade exposes the shared affine compiler for a transport result and its bound decision terminal. The source reader and the terminal verifier retain the transport-specific numerical replay.",
+  "The facade exports the compiled compact-model refit handle. Its compiler binds the learner, original ordered training snapshot and compact identity. Execution delegates to the controlled OLS/HC3 replay and checks that it reproduces the retained model.",
+  "Claim policy: point-only. The acceptance composes supported routes and checks their hand-derived values and refusals; it adds no source, no estimator and no interval or coverage claim. Every standard error, p-value, interval and Monte Carlo error inside a composed artifact is a diagnostic with calibration not_measured.",
+  "The Python native input is obtained through an actual checked fit and opaque producer-issued claim. The direct composition adapter uses the retained execution record; reconstructed metadata and manually copied means cannot issue native authority.",
+  "A native response retains no draws, so only an external aligned joint law answers a probability or quantile; a mean never stands in for the law.",
+  "The recalculation stage model binds provider requests and priors to graph, query, regime, evidence, source and target populations and treatment grid. These external branches remain planning-only; the acceptance does not execute or count external provider refreshes. An external-study change preserves unrelated branches.",
+  "The design ranking is bound to the joint law only by its source digest; the acceptance checks the digest binding and the hand-derived EVPI 1/8, EVSI 1/16 and net values 0.0425 and 0.0125, not any deeper link between the two artifacts.",
+  "Independence is declared, not inferred: E1 and E2 are declared independent, N and E2 share data (registry 7), and unknown dependence is never read as independence.",
+]
+
+upstream_implementations_observed = []
+
+test_sources = [
+  "crates/antecedent/tests/multi_source_acceptance.rs",
+  "python/tests/test_multi_source_acceptance.py",
+  "python/tests/test_multi_source_mutations.py",
+]
+
+[non_algorithm_review]
+status = "justified_non_algorithm"
+kind = "wrapper"
+rationale = "The original acceptance example composes a native response, two external studies, a joint law and a design ranking. The same facade now delegates new typed source roles to the verified readers. For a sampling bridge terminal, it checks that exactly one embedded parent distribution is the supplied source, and binds its identity, the sampling meaning and the mapped terminal to the recomputation program."
+no_independent_algorithm = "The facade declares the program and resampling meaning, checks the terminal and source relationships, quotes bounded workspace and delegates derivation to the scientific bridge and each scientific operation to its own compiled route. A predictive source must have a predictive semantic kind. An empirical outcome table does not substitute for it. The portable consumer checks the retained bundle, program and terminal rather than relying on the artifact to choose its own target."
+covered_by = ["propagation_chain.bundle_recomputation", "propagation_chain.bridge_bundle_recomputation", "propagation_chain.cyclic_posterior_bundle_recomputation", "propagation_chain.cyclic_posterior_node_bundle_recomputation", "propagation_chain.trial_ipw_node_bundle_recomputation", "propagation_chain.graph_imputation_transport_node_bundle_recomputation", "propagation_chain.joint_transport_effect_node_bundle_recomputation", "propagation_chain.joint_transport_predictive_node_decision_bundle_recomputation", "propagation_chain.trial_ipw_predictive_node_decision_bundle_recomputation", "propagation_chain.cyclic_target_feedback_node_decision_bundle_recomputation", "propagation_chain.graph_imputation_predictive_node_decision_bundle_recomputation", "propagation_chain.assessed_bridge_posterior_node_decision_bundle_recomputation", "propagation_chain.sequential_policy_reliability_node_bundle_recomputation", "propagation_chain.posterior_decision_bundle_recomputation", "propagation_chain.cohort_decision_bundle_recomputation", "propagation_chain.counterfactual_transport_decision_bundle_recomputation", "propagation_chain.ledger_pooled_decision_bundle_recomputation", "structural.compact_model_refit", "propagation_chain.native_response_claim_source", "propagation_chain.source_evidence_resolution", "propagation_chain.composition_verifiers", "structural.cohort_mean_interval", "estimate.transport.trial_bayesian_bootstrap", "structural.joint_bayesian_transport", "cyclic.local_cyclic_callback", "cyclic.cyclic_family", "graph_imputation.graph_imputation", "propagation_chain.decision_functional_value", "propagation_chain.bridge_interval_threshold", "propagation_chain.trial_bridge_percentile_interval", "propagation_chain.posterior_affine_bridge", "propagation_chain.joint_outcome_bridge", "propagation_chain.sampling_distribution_bridge"]
+record_sha256 = "19edc368b236f5ce20b3598e51b0cd5f9a8b954e7567451ce6bc2c757c68f4b1"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent/src/analysis/composition.rs"
+items = ["module"]
+sha256 = "9cd29357534f5278f8e6d6d44b363f96aef1083c6dd463a26f85fd7fdd4c742f"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent/src/analysis/propagation_chain_decision.rs"
+items = ["struct ChainDecisionArtifactWire"]
+sha256 = "9d68c84ebdd44b57b1c13acd7c9cd5495a00b6ad034274a1d51bfb9e9514ba57"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/multi_source_acceptance.rs"
+items = ["const CONTRACT", "const IDS", "const LAW_ROWS", "const NATIVE_DIGEST", "const NATIVE_SNAPSHOT", "fn acceptance_all_actions_unsupported_is_a_state_not_an_error", "fn acceptance_an_unsupported_action_is_reported_and_the_rest_are_compared", "fn acceptance_another_source_answers_the_action_the_native_claim_cannot", "fn acceptance_native_claim_is_native_and_withholds_the_unsupported_dose", "fn acceptance_overlapping_evidence_fails_the_declared_independence", "fn acceptance_probability_and_quantile_come_only_from_the_joint_law", "fn acceptance_shared_data_refuses_pooling_and_a_supported_route_lifts_it", "fn acceptance_the_composed_bundle_is_consumed_independently_with_the_hand_values", "fn acceptance_the_joint_law_decision_matches_the_hand_derived_values", "fn acceptance_the_point_only_decision_is_an_attested_result_with_the_hand_values", "fn acceptance_the_ranking_matches_the_hand_derived_evsi_and_net_values", "fn action", "fn add", "fn attested", "fn candidates_json", "fn claim", "fn close", "fn compare", "fn composed_builder", "fn consumed", "fn contract", "fn contract_of", "fn failed_stage", "fn independent", "fn lab_one_claim", "fn lab_one_input", "fn lab_two_claim", "fn lab_two_law_input", "fn lab_two_mean_input", "fn law", "fn law_columns", "fn law_contract", "fn mean_input", "fn mean_source", "fn native_context", "fn native_input", "fn native_response", "fn observation_quantity", "fn program", "fn quantity", "fn quantity_json", "fn ranking_request", "fn rollout_contract", "fn schema", "fn shared", "fn signal_json", "fn state_quantity", "struct ClaimSpec"]
+sha256 = "455068c5129491ac0014e85513ab8b06d8b441e0c37267c2c8dec56677a78efc"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/src/analysis/scientific_bridge_distribution_tests.rs"
+items = ["fn sampling_bridge_bundle_recomputes_a_live_terminal", "fn assert_bridge_bundle_replay"]
+sha256 = "b40e5492ccd9d25dc170496398ad96a8c7327df83a543ed4b70c68b0182338f4"

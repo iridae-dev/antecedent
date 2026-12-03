@@ -6,7 +6,7 @@
 //! sampling-distribution covariance to `StudyBuilder::mechanism_composition` under a declared
 //! independence of the separately fitted mechanisms, and read
 //! `PreparedMechanismComposition::interval` (and, for the transported system,
-//! `transport_compiled(..).interval`, the gated `transport.fitted_linear_gaussian_mechanism`
+//! `transport_compiled(..).interval`, the gated `structural.fitted_mechanism_transport`
 //! program) of `E[Y | do(X = 2)]`. Their construction (gradient, variance
 //! `g' Sigma g`, normal quantile) is pinned by hand in `mechanism_composition_facade.rs` and
 //! `transported_mechanism_facade.rs`; this file measures whether the interval covers.
@@ -394,7 +394,7 @@ fn composed_linear_gaussian_mechanisms_first_order_interval() {
     measure(
         "composed_linear_gaussian_mechanisms_first_order_interval",
         "recursive_gaussian_chain_closed_form_interventional_mean",
-        "mechanism_composition.acyclic_joint_model",
+        "structural.mechanism_composition_acyclic_joint_model",
         &construction(
             "MechanismCompositionContrast",
             "mechanism_composition.first_order_delta_method",
@@ -406,14 +406,14 @@ fn composed_linear_gaussian_mechanisms_first_order_interval() {
 }
 
 #[doc = "antecedent-measurement-group 794 grid"]
-#[doc = "antecedent-measurement-assay capability:transport.fitted_linear_gaussian_mechanism mean_contrast_do_x_2 cov.transported_mechanism_contrast.dag.frequentist.delta_method_wald.l95.transported_linear_gaussian_mechanisms_first_order_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.fitted_mechanism_transport mean_contrast_do_x_2 cov.transported_mechanism_contrast.dag.frequentist.delta_method_wald.l95.transported_linear_gaussian_mechanisms_first_order_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn transported_linear_gaussian_mechanisms_first_order_interval() {
     measure(
         "transported_linear_gaussian_mechanisms_first_order_interval",
         "recursive_gaussian_chain_with_refitted_target_mechanism_closed_form_interventional_mean",
-        "transport.fitted_linear_gaussian_mechanism",
+        "structural.fitted_mechanism_transport",
         &construction(
             "TransportedMechanismContrast",
             "mechanism_transport.first_order_delta_method",

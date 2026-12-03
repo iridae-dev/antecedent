@@ -55,7 +55,7 @@ fn chain_publications() -> Option<usize> {
                                 name,
                                 "PropagationChain",
                                 "capability",
-                                "composition.propagation_chain",
+                                "propagation_chain.propagation_chain",
                             ][..],
                         )
             })
@@ -68,7 +68,7 @@ fn chain_publications() -> Option<usize> {
 /// independent pairing would give), within three percent. This source assertion is unearned.
 #[test]
 fn affine_stages_and_aligned_differences_match_the_normal_moments() {
-    antecedent::evidence_unit!("capability", "composition.propagation_chain");
+    antecedent::evidence_unit!("capability", "propagation_chain.propagation_chain");
     // x ~ N(0.5, 0.36); y = 2x + 1 is the same draw row by row.
     let x = grid(0.5, 0.6);
     let y: Vec<f64> = x.iter().map(|value| 2.0 * value + 1.0).collect();
@@ -120,7 +120,7 @@ fn affine_stages_and_aligned_differences_match_the_normal_moments() {
 /// source assertion is unearned.
 #[test]
 fn a_nonlinear_utility_is_the_normal_moment_generating_function_not_the_utility_of_the_mean() {
-    antecedent::evidence_unit!("capability", "composition.propagation_chain");
+    antecedent::evidence_unit!("capability", "propagation_chain.propagation_chain");
     let x = grid(0.5, 0.6);
     let chain = PropagationChain::seal(
         PropagationChain::draft(
@@ -150,7 +150,7 @@ fn a_nonlinear_utility_is_the_normal_moment_generating_function_not_the_utility_
 /// 1e-12, where pairing by index would give 2. This source assertion is unearned.
 #[test]
 fn independent_sources_join_by_product_and_expectations_multiply() {
-    antecedent::evidence_unit!("capability", "composition.propagation_chain");
+    antecedent::evidence_unit!("capability", "propagation_chain.propagation_chain");
     // X, Y independent two-point laws on {0, 2}: E[XY] = 1; pairing by index gives 2.
     let table = independent_product_table(&[vec![0.0, 2.0], vec![0.0, 2.0]], 16).expect("table");
     let chain = PropagationChain::seal(
@@ -180,7 +180,7 @@ fn independent_sources_join_by_product_and_expectations_multiply() {
 /// to 1e-12 and the `propagation_enclosure` label. This source assertion is unearned.
 #[test]
 fn declared_intervals_propagate_to_their_interval_arithmetic_enclosure() {
-    antecedent::evidence_unit!("capability", "composition.propagation_chain");
+    antecedent::evidence_unit!("capability", "propagation_chain.propagation_chain");
     // net = 2 effect - cost over effect in [0, 1], cost in [0.1, 0.4] lies in [-0.4, 1.9].
     let chain = PropagationChain::seal(
         PropagationChain::draft(
@@ -220,7 +220,7 @@ fn declared_intervals_propagate_to_their_interval_arithmetic_enclosure() {
 /// endpoint means 2 and 3 exactly. This source assertion is unearned.
 #[test]
 fn an_assumption_envelope_is_the_sampling_mean_shifted_by_the_interval_ends() {
-    antecedent::evidence_unit!("capability", "composition.propagation_chain");
+    antecedent::evidence_unit!("capability", "propagation_chain.propagation_chain");
     // Sampling draws {1, 2, 3} plus a bias in [0, 1]: the row envelopes average to [2, 3].
     let draft = PropagationChain::draft(
         TableConstruction::JointDraws,
@@ -267,7 +267,7 @@ fn an_assumption_envelope_is_the_sampling_mean_shifted_by_the_interval_ends() {
 /// has mean 1.0. This source assertion is unearned.
 #[test]
 fn withdrawing_a_source_invalidates_exactly_its_dependents_and_replay_is_exact() {
-    antecedent::evidence_unit!("capability", "composition.propagation_chain");
+    antecedent::evidence_unit!("capability", "propagation_chain.propagation_chain");
     let x = grid(0.5, 0.6);
     let z = grid(0.0, 1.0);
     let chain = PropagationChain::seal(

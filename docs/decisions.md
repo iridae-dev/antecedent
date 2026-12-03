@@ -551,8 +551,8 @@ several studies or a design; with a study over a graph posterior it refuses befo
 fitted (`preference_compile.ordinary_structures_not_compiled`), and `decision.Structures`
 decides it across structures instead. A quantity that no structure identifies refuses at
 compile time with `effect_not_identified`. The decision is its own program over the studies'
-programs, supported by its own unit (`decision.contract`, `preference_decision.exact` or
-`preference_decision.certified`) while each study keeps its own; it runs only when both are
+programs, supported by its own unit (`propagation_chain.contract_attached_decision`, `propagation_chain.preference_attached_decision` or
+`propagation_chain.certified_preference_attached_decision`) while each study keeps its own; it runs only when both are
 supported. The arguments (`draws=`, `seed=`, `refits=`, `sampling=`) and the
 studies' shared-evidence rules are in [Trade-off ranges in depth](preference-decisions.md#which-studies-share-evidence).
 

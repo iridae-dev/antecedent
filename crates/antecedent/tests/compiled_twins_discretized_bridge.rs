@@ -49,7 +49,7 @@ fn near(left: f64, right: f64) {
 
 fn assert_unit(view: &PlanView) {
     let support = view.unit_support().expect("the route is bound to its capability record");
-    assert_eq!(support.unit(), "model.discretized_linear_gaussian_scm");
+    assert_eq!(support.unit(), "structural.discretized_linear_gaussian_bridge");
     assert!(support.supported());
     assert!(support.missing_evidence().is_empty());
 }
@@ -216,6 +216,7 @@ fn same_bridge(compiled: &DiscretizedLinearGaussian, direct: &DiscretizedLinearG
 
 #[test]
 fn the_compiled_bridge_matches_new_and_the_contrast_matches_mean_contrast() {
+    antecedent::evidence_unit!("capability", "structural.discretized_linear_gaussian_bridge");
     let prepared = StudyBuilder::mechanism_composition(chain(), &ctx()).unwrap();
     let levels = plan(prepared.variables());
     let direct = prepared.discretize(&levels, &ctx()).unwrap();
@@ -248,6 +249,7 @@ fn the_compiled_bridge_matches_new_and_the_contrast_matches_mean_contrast() {
 
 #[test]
 fn the_compiled_spec_bridge_matches_from_spec() {
+    antecedent::evidence_unit!("capability", "structural.discretized_linear_gaussian_bridge");
     let spec = specification();
     let model = ComposedLinearGaussian::compile(&spec).unwrap();
     let levels = plan(model.variables());

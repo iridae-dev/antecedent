@@ -128,7 +128,7 @@ fn compiled_identification_repair_equals_the_direct_search_and_needs_the_joint_s
         &ctx,
     )
     .unwrap();
-    assert_route!(plan, "IdentificationRepair", "design.identification_repair");
+    assert_route!(plan, "IdentificationRepair", "planning.identification_repair");
     let compiled = plan.execute(&ctx).unwrap();
     assert_eq!(compiled, direct);
     assert_eq!(format!("{compiled:?}"), format!("{direct:?}"));
@@ -225,7 +225,7 @@ fn compiled_study_addition_plan_equals_the_direct_planner_and_selects_the_comple
         &ctx,
     )
     .unwrap();
-    assert_route!(plan, "StudyAdditionPlanning", "design.study_planning");
+    assert_route!(plan, "StudyAdditionPlanning", "planning.study_addition_planning");
     let compiled = plan.execute(&ctx).unwrap();
     assert_eq!(format!("{compiled:?}"), format!("{direct:?}"));
     // R-443 Figure 1(c,d): no single declared study repairs the multi-source failure; only the
@@ -326,6 +326,7 @@ fn measure(base: &EvidenceCatalog, id: &str, population: &str) -> TransportEvide
 
 #[test]
 fn compiled_z_transport_snapshot_and_plan_equal_the_direct_planner_and_measure_the_target() {
+    antecedent::evidence_unit!("capability", "planning.z_transport_evidence_planning");
     let ctx = ExecutionContext::for_tests(0);
     let (diagram, base) = z_fixture();
     let direct_snapshot =
@@ -339,7 +340,11 @@ fn compiled_z_transport_snapshot_and_plan_equal_the_direct_planner_and_measure_t
         &ctx,
     )
     .unwrap();
-    assert_route!(snapshot_plan, "ZTransportEvidencePlanning", "design.identification_repair");
+    assert_route!(
+        snapshot_plan,
+        "ZTransportEvidencePlanning",
+        "planning.z_transport_evidence_planning"
+    );
     let snapshot = snapshot_plan.execute(&ctx).unwrap();
     // The wire form is the snapshot in canonical order; the in-memory arena keys a hash map.
     assert_eq!(snapshot.to_wire().unwrap(), direct_snapshot.to_wire().unwrap());
@@ -355,7 +360,7 @@ fn compiled_z_transport_snapshot_and_plan_equal_the_direct_planner_and_measure_t
     let snapshot = Arc::new(snapshot);
     let direct = plan_z_transport_evidence(&snapshot, &spec, &ctx).unwrap();
     let plan = compile_z_transport_evidence_plan(Arc::clone(&snapshot), spec, &ctx).unwrap();
-    assert_route!(plan, "ZTransportEvidencePlanning", "design.identification_repair");
+    assert_route!(plan, "ZTransportEvidencePlanning", "planning.z_transport_evidence_planning");
     let compiled = plan.execute(&ctx).unwrap();
     assert_eq!(format!("{compiled:?}"), format!("{direct:?}"));
     // The recursive formula cites the target's observational joint: measuring the target
@@ -382,6 +387,7 @@ fn samples() -> Vec<GraphPosteriorSample> {
 
 #[test]
 fn compiled_choice_study_ranking_equals_the_pooled_ranker_and_the_binomial_evsi() {
+    antecedent::evidence_unit!("capability", "planning.choice_study_ranking");
     let ctx = ExecutionContext::for_tests(5);
     let candidates = vec![
         ChoiceStudyCandidate { label: "one".into(), observations: 1, cost: 0.0 },
@@ -395,7 +401,7 @@ fn compiled_choice_study_ranking_equals_the_pooled_ranker_and_the_binomial_evsi(
         &ctx,
     )
     .unwrap();
-    assert_route!(plan, "ChoiceStudyRanking", "design.evsi");
+    assert_route!(plan, "ChoiceStudyRanking", "planning.choice_study_ranking");
     let compiled = plan.execute(&ctx).unwrap();
     assert_eq!(compiled, direct);
     assert_eq!(format!("{compiled:?}"), format!("{direct:?}"));
@@ -437,7 +443,7 @@ fn compiled_choice_study_ranking_equals_the_hierarchical_ranker_and_its_referenc
         &ctx,
     )
     .unwrap();
-    assert_route!(plan, "ChoiceStudyRanking", "design.evsi");
+    assert_route!(plan, "ChoiceStudyRanking", "planning.choice_study_ranking");
     let compiled = plan.execute(&ctx).unwrap();
     assert_eq!(compiled, direct);
     assert_eq!(format!("{compiled:?}"), format!("{direct:?}"));

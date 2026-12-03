@@ -213,6 +213,12 @@ impl OwnedColumnarStorage {
         self.weights.as_deref()
     }
 
+    /// The shared weights, for a derived table whose weights are unchanged (an `Arc` clone,
+    /// not a copy of the values).
+    pub(crate) fn weights_arc(&self) -> Option<&Arc<[f64]>> {
+        self.weights.as_ref()
+    }
+
     /// Borrow owned columns in dense id order.
     #[must_use]
     pub fn columns(&self) -> &[OwnedColumn] {

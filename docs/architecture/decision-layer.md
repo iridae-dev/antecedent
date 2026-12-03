@@ -141,9 +141,9 @@ executed program that differs from the compiled one refuses
 Other decision programs keep exactly the plan facts they state without this route.
 
 **Support gating.** A compiled decision is a parent program composed over the study programs it
-reads. The parent is gated on the decision's own support unit: `preference_decision.exact` or
-`preference_decision.certified`, chosen at compile by `preference_route` from the contract
-alone, or `decision.contract` for an ordinary contract. Each child study program keeps its own
+reads. The parent is gated on the decision's own support unit: `propagation_chain.preference_attached_decision` or
+`propagation_chain.certified_preference_attached_decision`, chosen at compile by `preference_route` from the contract
+alone, or `propagation_chain.contract_attached_decision` for an ordinary contract. Each child study program keeps its own
 cell unit and its own gate. A release build therefore refuses a decision whose unit is not
 licensed even when every estimate behind it is, and a licensed decision over an unlicensed
 estimate refuses through that estimate's gate. The parent's identity is a declaration over the
@@ -159,11 +159,11 @@ and certified engines are separate programs:
 
 | Program family | Source | Support unit |
 | --- | --- | --- |
-| `ContractLawDecision` | an ordinary contract on a declared law or grid of means | `decision.contract` |
-| `TradeoffLawDecision` | a value contract on aligned joint draws or a mean source, exact engine | `preference_decision.exact` |
-| `TradeoffCertifiedLawDecision` | the same sources, certified engine | `preference_decision.certified` |
-| `TradeoffStructuralDecision` | supplied claims or structures (`SuppliedClaimSet`), adapted as `SuppliedClaimDecision` adapts them, exact engine | `preference_decision.exact` |
-| `TradeoffCertifiedStructuralDecision` | the same claims, certified engine | `preference_decision.certified` |
+| `ContractLawDecision` | an ordinary contract on a declared law or grid of means | `propagation_chain.contract_law_decision` |
+| `TradeoffLawDecision` | a value contract on aligned joint draws or a mean source, exact engine | `propagation_chain.tradeoff_law_decision` |
+| `TradeoffCertifiedLawDecision` | the same sources, certified engine | `propagation_chain.tradeoff_certified_law_decision` |
+| `TradeoffStructuralDecision` | supplied claims or structures (`SuppliedClaimSet`), adapted as `SuppliedClaimDecision` adapts them, exact engine | `propagation_chain.tradeoff_structural_decision` |
+| `TradeoffCertifiedStructuralDecision` | the same claims, certified engine | `propagation_chain.tradeoff_certified_structural_decision` |
 
 Accepted preferences enter as the contract's value, with the accepted identity inside the
 program's declaration; they need no program of their own. Sealing a decision record adds no
@@ -173,8 +173,8 @@ Learning runs the same way:
 
 | Program family | Learns | Support unit |
 | --- | --- | --- |
-| `PreferenceCompatibleSet` | the compatible set of recorded or stated choices | `preference_learning.compatible_set` |
-| `PreferenceChoiceModel` | the conditional-logit trade-off rates and their intervals | `preference_learning.choice_model` |
+| `PreferenceCompatibleSet` | the compatible set of recorded or stated choices | `associational.preference_compatible_set` |
+| `PreferenceChoiceModel` | the conditional-logit trade-off rates and their intervals | `associational.preference_choice_model` |
 
 Accepting and relearning preferences runs the program of the basis they rest on.
 `preference_decision.artifact` and `preference_learning.accepted_preferences` are not support

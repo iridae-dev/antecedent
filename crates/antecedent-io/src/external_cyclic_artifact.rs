@@ -273,7 +273,7 @@ impl ExternalCyclicRequest {
                 MechanismTrust::Native => "specified_or_fitted_model_conditional".into(),
             },
             calibration: antecedent_io_core::unit_calibration::capability(
-                "cyclic.external_mechanisms",
+                "cyclic.external_feedback_fit",
             )
             .into(),
         })

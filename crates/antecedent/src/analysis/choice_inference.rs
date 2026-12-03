@@ -476,7 +476,7 @@ impl ChoiceInferenceSession {
                 },
             )?;
         let calibration = antecedent_io_core::unit_calibration::capability(
-            "choice_inference.pooled_study_ranking",
+            "propagation_chain.choice_pooled_study_ranking",
         );
         for ranking in &mut rankings {
             ranking.calibration = calibration;
@@ -567,7 +567,7 @@ impl ChoiceInferenceSession {
                 message: e.to_string(),
             })?;
         let calibration = antecedent_io_core::unit_calibration::capability(
-            "choice_inference.hierarchical_study_ranking",
+            "propagation_chain.choice_hierarchical_study_ranking",
         );
         for ranking in &mut rankings {
             ranking.calibration = calibration;

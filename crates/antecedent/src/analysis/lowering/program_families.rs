@@ -1,8 +1,8 @@
 //! The compiled program families that lower outside the route matrix, as one table.
 //!
-//! One row per family: its name, the [`RouteFamily`](crate::planner::RouteFamily) that
-//! lowers it, and the support unit key its support status is read under (an empty
-//! string until the family is keyed to a unit). `program_families!` hands every row to
+//! One row per family: its name and the [`RouteFamily`](crate::planner::RouteFamily) that
+//! lowers it. The capability unit its support status is read under is derived from the two
+//! (`canonical_unit!`, ADR 0032); no row writes it. `program_families!` hands every row to
 //! a generator macro, and the generators build from it the `PlanRoute` variants with
 //! their stable names and families (`registry`), the `ProgramCell` variants with their
 //! stable names, plan routes and every exhaustive match over them (`planner::lowered`).
@@ -16,7 +16,7 @@
 
 /// Expand `$generator! { [$context] rows }` over every program-family row.
 ///
-/// A row is `doc name => RouteFamily variant, unit "support unit key";`, the doc being
+/// A row is `doc name => RouteFamily variant;`, the doc being
 /// the plan route's public doc. `$context` is passed through first, in brackets, so a
 /// generator can join the rows to a table of its own.
 macro_rules! program_families {
@@ -24,1050 +24,1050 @@ macro_rules! program_families {
         $generator! {
             [$($($context)*)?]
             /// Complete observational policy learning and scoring.
-            ObservationalPolicy => DesignBased, unit "estimate.observational_policy_value";
+            ObservationalPolicy => DesignBased;
             /// Observation, intervention, or parameter redraw over a declared composed model.
-            DeclaredObservation => Structural, unit "observation_query.finite_law_conditioning";
+            DeclaredObservation => Structural;
             /// Exact posterior update of a declared finite or conjugate model.
-            ObservationPosteriorUpdate => Structural, unit "observation_query.posterior_update";
+            ObservationPosteriorUpdate => Structural;
             /// Exact evidence requirement for a declared probability threshold.
-            ObservationEvidenceRequirement => Structural, unit "observation_query.evidence_requirement";
+            ObservationEvidenceRequirement => Structural;
             /// Joint measured-signal observation of a composed finite model.
-            JointMeasuredObservation => Structural, unit "observation_query.finite_law_conditioning";
+            JointMeasuredObservation => Structural;
             /// Dependent-error measurement of one finite construct.
-            DependentMeasuredObservation => Structural, unit "observation_query.finite_law_conditioning";
+            DependentMeasuredObservation => Structural;
             /// Fitted dependent-error measurement with posterior draws.
-            FittedDependentMeasuredObservation => Structural, unit "observation_query.finite_law_conditioning";
+            FittedDependentMeasuredObservation => Structural;
             /// Model-derived paired intervention worlds and a decision.
-            CyclicActionWorldDecision => Cyclic, unit "cyclic.action_world_decisions";
+            CyclicActionWorldDecision => Cyclic;
             /// Joint fitted-mechanism posterior predictive action worlds.
-            CyclicPosteriorActionDecision => Cyclic, unit "cyclic.action_world_decisions";
+            CyclicPosteriorActionDecision => Cyclic;
             /// Target-population feedback standardization over a cyclic fit and a decision.
-            CyclicTargetFeedbackDecision => Cyclic, unit "cyclic.action_world_decisions";
+            CyclicTargetFeedbackDecision => Cyclic;
             /// Checked bridge transport and predictive utility.
-            BridgeTransportDecision => Structural, unit "transport.bridge_decision";
+            BridgeTransportDecision => Structural;
             /// Premise assessment of a checked bridge transport.
-            BridgeTransportPremiseAssessment => Structural, unit "transport.bridge_premise_assessment";
+            BridgeTransportPremiseAssessment => Structural;
             /// Matched bridge validation and conditional predictive utility.
-            AssessedBridgeTransportDecision => Structural, unit "transport.bridge_decision.assessed";
+            AssessedBridgeTransportDecision => Structural;
             /// Envelope-robust predictive utility under matched bridge validation.
-            AssessedBridgeRobustDecision => Structural, unit "transport.bridge_decision.robust";
+            AssessedBridgeRobustDecision => Structural;
             /// Predictive utility under an independent target-line posterior.
-            AssessedBridgePosteriorDecision => Structural, unit "transport.bridge_decision.posterior";
+            AssessedBridgePosteriorDecision => Structural;
             /// Fitted source-target effect posterior and utility.
-            JointTransportEffectDecision => Structural, unit "transport.joint_transport_decision";
+            JointTransportEffectDecision => Structural;
             /// Trial inverse-probability-weighted transport and a decision.
-            TrialIpwTransportDecision => Structural, unit "transport.trial_ipw_decision";
+            TrialIpwTransportDecision => Structural;
             /// Trial inverse-probability-weighted predictive transport and a decision.
-            TrialIpwPredictiveDecision => Structural, unit "transport.trial_ipw_decision";
+            TrialIpwPredictiveDecision => Structural;
             /// Joint source-target predictive transport and a decision.
-            JointTransportPredictiveDecision => Structural, unit "transport.joint_transport_decision";
+            JointTransportPredictiveDecision => Structural;
             /// Target-population time-ordered path-specific transport.
-            TemporalPathTransport => Temporal, unit "transport.temporal_path_specific";
+            TemporalPathTransport => Temporal;
             /// Sampled paired contrast on a time-ordered selection graph.
-            SampledTemporalPathTransport => Temporal, unit "transport.temporal_path_sampled";
+            SampledTemporalPathTransport => Temporal;
             /// Full-refit bootstrap contrast on a continuous sequential chain.
-            ContinuousChainTransport => Temporal, unit "transport.temporal_path_continuous";
+            ContinuousChainTransport => Temporal;
             /// Whole-chain resampling union around an assumption envelope.
-            SamplingAssumptionUnion => PropagationChain, unit "composition.sampling_assumption_union";
+            SamplingAssumptionUnion => PropagationChain;
             /// Whole-chain resampling union with independent and identically distributed units.
-            IidSamplingAssumptionUnion => PropagationChain, unit "composition.sampling_assumption_union";
+            IidSamplingAssumptionUnion => PropagationChain;
             /// Compiler-generated whole-cluster bootstrap assumption union.
-            ClusterSamplingAssumptionUnion => PropagationChain, unit "composition.sampling_assumption_union";
+            ClusterSamplingAssumptionUnion => PropagationChain;
             /// Whole-chain resampling union with moving-block resampling.
-            MovingBlockSamplingAssumptionUnion => PropagationChain, unit "composition.sampling_assumption_union";
+            MovingBlockSamplingAssumptionUnion => PropagationChain;
             /// Complete cluster draws stay within each declared stratum and preserve the cluster's member rows.
-            StratifiedClusterSamplingAssumptionUnion => PropagationChain, unit "composition.sampling_assumption_union.stratified_cluster";
+            StratifiedClusterSamplingAssumptionUnion => PropagationChain;
             /// Overlapping blocks stay consecutive within their declared series, including interleaved series.
-            StratifiedMovingBlockSamplingAssumptionUnion => PropagationChain, unit "composition.sampling_assumption_union.stratified_moving_block";
+            StratifiedMovingBlockSamplingAssumptionUnion => PropagationChain;
             /// Two-stage draws select source panels and preserve consecutive blocks within the sampled panel.
-            PanelBlockSamplingAssumptionUnion => PropagationChain, unit "composition.sampling_assumption_union.panel_block";
+            PanelBlockSamplingAssumptionUnion => PropagationChain;
             /// An observational policy value under m-out-of-n full-refit subsampling.
-            PolicySubsampling => DesignBased, unit "estimate.observational_policy_value.subsampling";
+            PolicySubsampling => DesignBased;
             /// Sequential policy evaluation with a reliability diagnostic.
-            SequentialPolicyReliability => DesignBased, unit "decision_reliability.sampled_decision";
+            SequentialPolicyReliability => DesignBased;
             /// Replay a bundle with a compiler-executed terminal.
-            BundleRecomputation => PropagationChain, unit "composition.bundle";
+            BundleRecomputation => PropagationChain;
             /// Decision at a cutoff in a posterior or sampling interval coordinate.
-            BridgeIntervalThreshold => PropagationChain, unit "scientific_bridge.distribution_bridges";
+            BridgeIntervalThreshold => PropagationChain;
             /// Percentile confidence interval with whole-trial refits of an estimated mapping.
-            TrialBridgePercentileInterval => PropagationChain, unit "scientific_bridge.distribution_bridges";
+            TrialBridgePercentileInterval => PropagationChain;
             /// The equal-tailed credible interval of a joint posterior affine pushforward.
-            PosteriorAffineBridge => PropagationChain, unit "scientific_bridge.distribution_bridges";
+            PosteriorAffineBridge => PropagationChain;
             /// Joint outcome rows mapped into a declared vector of target coordinates.
-            JointOutcomeBridge => PropagationChain, unit "scientific_bridge.distribution_bridges";
+            JointOutcomeBridge => PropagationChain;
             /// Sharp image of a scalar identified set.
-            IdentifiedSetBridge => PropagationChain, unit "scientific_bridge.typed_bridges";
+            IdentifiedSetBridge => PropagationChain;
             /// A sampling distribution carried through a fixed map or a validation-trial refit.
-            SamplingDistributionBridge => PropagationChain, unit "scientific_bridge.distribution_bridges";
+            SamplingDistributionBridge => PropagationChain;
             /// Bundle replay with a live scientific bridge terminal.
-            BridgeBundleRecomputation => PropagationChain, unit "composition.bundle";
+            BridgeBundleRecomputation => PropagationChain;
             /// Bundle replay with a refitted cyclic posterior producer.
-            CyclicPosteriorBundleRecomputation => PropagationChain, unit "composition.bundle";
+            CyclicPosteriorBundleRecomputation => PropagationChain;
             /// Bundle replay with an embedded cyclic posterior fit node.
-            CyclicPosteriorNodeBundleRecomputation => PropagationChain, unit "composition.bundle";
+            CyclicPosteriorNodeBundleRecomputation => PropagationChain;
             /// Bundle replay with an embedded trial-IPW fit node.
-            TrialIpwNodeBundleRecomputation => PropagationChain, unit "composition.bundle";
+            TrialIpwNodeBundleRecomputation => PropagationChain;
             /// Bundle replay with a graph-imputation transport fit.
-            GraphImputationTransportNodeBundleRecomputation => PropagationChain, unit "composition.bundle";
+            GraphImputationTransportNodeBundleRecomputation => PropagationChain;
             /// Bundle replay with a joint source-target effect fit.
-            JointTransportEffectNodeBundleRecomputation => PropagationChain, unit "composition.bundle";
+            JointTransportEffectNodeBundleRecomputation => PropagationChain;
             /// Bundle replay with an embedded joint predictive transport fit and decision.
-            JointTransportPredictiveNodeDecisionBundleRecomputation => PropagationChain, unit "composition.bundle";
+            JointTransportPredictiveNodeDecisionBundleRecomputation => PropagationChain;
             /// Bundle replay with an embedded trial-IPW predictive fit and decision.
-            TrialIpwPredictiveNodeDecisionBundleRecomputation => PropagationChain, unit "composition.bundle";
+            TrialIpwPredictiveNodeDecisionBundleRecomputation => PropagationChain;
             /// Fit the cyclic posterior, standardize over the target frame and score the decision.
             ///
             /// # Errors
             /// A changed execution seed, a source or model refusal, or an invalid target frame.
-            CyclicTargetFeedbackNodeDecisionBundleRecomputation => PropagationChain, unit "composition.bundle";
+            CyclicTargetFeedbackNodeDecisionBundleRecomputation => PropagationChain;
             /// Bundle replay with an embedded graph-imputation predictive fit and decision.
-            GraphImputationPredictiveNodeDecisionBundleRecomputation => PropagationChain, unit "composition.bundle";
+            GraphImputationPredictiveNodeDecisionBundleRecomputation => PropagationChain;
             /// Bundle replay with an embedded assessed-bridge posterior fit and decision.
-            AssessedBridgePosteriorNodeDecisionBundleRecomputation => PropagationChain, unit "composition.bundle";
+            AssessedBridgePosteriorNodeDecisionBundleRecomputation => PropagationChain;
             /// Bundle replay with an embedded sequential policy reliability fit.
-            SequentialPolicyReliabilityNodeBundleRecomputation => PropagationChain, unit "composition.bundle";
+            SequentialPolicyReliabilityNodeBundleRecomputation => PropagationChain;
             /// Checked connected components and a joint posterior decision.
-            JointComponentPosteriorDecision => PropagationChain, unit "cyclic.component_posterior_decisions";
+            JointComponentPosteriorDecision => PropagationChain;
             /// Checked connected components with a bounded-component posterior decision.
-            BoundedComponentPosteriorDecision => PropagationChain, unit "cyclic.component_posterior_decisions";
+            BoundedComponentPosteriorDecision => PropagationChain;
             /// Bundle replay with a parameter-posterior decision terminal.
-            PosteriorDecisionBundleRecomputation => PropagationChain, unit "composition.bundle";
+            PosteriorDecisionBundleRecomputation => PropagationChain;
             /// Joint optimum set across declared structural and preference states.
-            IntegratedScheduleDecision => PropagationChain, unit "design.integrated_schedule_decision";
+            IntegratedScheduleDecision => PropagationChain;
             /// Bundle replay with a retained cohort and affine decision terminal.
-            CohortDecisionBundleRecomputation => PropagationChain, unit "composition.bundle";
+            CohortDecisionBundleRecomputation => PropagationChain;
             /// Bundle replay with an exact or sampled transport point and an affine terminal.
-            CounterfactualTransportDecisionBundleRecomputation => PropagationChain, unit "composition.bundle";
+            CounterfactualTransportDecisionBundleRecomputation => PropagationChain;
             /// Sharp binary principal-surrogate bounds from jointly observed randomized endpoints.
-            PatientSurrogateIdentification => DesignBased, unit "identify.patient_surrogate";
+            PatientSurrogateIdentification => DesignBased;
             /// Bundle replay with an active ledger pool and affine decision terminal.
-            LedgerPooledDecisionBundleRecomputation => PropagationChain, unit "composition.bundle";
+            LedgerPooledDecisionBundleRecomputation => PropagationChain;
             /// Complete marginal and conditional PAG identification.
-            DirectPagIdentification => Structural, unit "identify.pag_direct";
+            DirectPagIdentification => Structural;
             /// Paired subject inference across a joint longitudinal selection and MNAR box.
-            LongitudinalJointSensitivity => PropagationChain, unit "sensitivity.longitudinal_joint";
+            LongitudinalJointSensitivity => PropagationChain;
             /// A graph-selection imputation composite.
-            GraphImputation => GraphImputation, unit "graph_imputation.compiled_candidate";
+            GraphImputation => GraphImputation;
             /// Graph-imputation effect posterior and downstream utility.
-            GraphImputationEffectDecision => GraphImputation, unit "graph_imputation.compiled_decision";
+            GraphImputationEffectDecision => GraphImputation;
             /// Graph-imputation Bernoulli predictive-world draws and a decision.
-            GraphImputationBernoulliPredictiveWorldDecision => GraphImputation, unit "graph_imputation.compiled_decision";
+            GraphImputationBernoulliPredictiveWorldDecision => GraphImputation;
             /// Graph-imputation Gaussian target predictive-world draws and a decision.
-            GraphImputationGaussianTargetPredictiveWorldDecision => GraphImputation, unit "graph_imputation.compiled_decision";
+            GraphImputationGaussianTargetPredictiveWorldDecision => GraphImputation;
             /// Graph-imputation Bernoulli predictive decision with a whole-cluster bootstrap.
-            GraphImputationBernoulliPredictiveClusterBootstrapDecision => GraphImputation, unit "graph_imputation.compiled_decision";
+            GraphImputationBernoulliPredictiveClusterBootstrapDecision => GraphImputation;
             /// Graph-imputation Gaussian predictive decision with a whole-cluster bootstrap.
-            GraphImputationGaussianPredictiveClusterBootstrapDecision => GraphImputation, unit "graph_imputation.compiled_decision";
+            GraphImputationGaussianPredictiveClusterBootstrapDecision => GraphImputation;
             /// Graph-imputation target standardization and downstream utility.
-            GraphImputationTransportDecision => GraphImputation, unit "graph_imputation.compiled_decision";
+            GraphImputationTransportDecision => GraphImputation;
             /// Graph-imputation transport with a whole-cluster bootstrap.
-            GraphImputationTransportClusterBootstrapDecision => GraphImputation, unit "graph_imputation.compiled_decision";
+            GraphImputationTransportClusterBootstrapDecision => GraphImputation;
             /// Graph-imputation transport with a confounded target.
-            GraphImputationConfoundedTransportDecision => GraphImputation, unit "graph_imputation.compiled_decision";
+            GraphImputationConfoundedTransportDecision => GraphImputation;
             /// Graph-imputation confounded transport with a whole-cluster bootstrap.
-            GraphImputationConfoundedTransportClusterBootstrapDecision => GraphImputation, unit "graph_imputation.compiled_decision";
+            GraphImputationConfoundedTransportClusterBootstrapDecision => GraphImputation;
             /// Graph-imputation transport over mixed target covariates.
-            GraphImputationKernelTransportDecision => GraphImputation, unit "graph_imputation.compiled_decision";
+            GraphImputationKernelTransportDecision => GraphImputation;
             /// Graph-imputation mixed-covariate kernel transport with a whole-cluster bootstrap.
-            GraphImputationKernelTransportClusterBootstrapDecision => GraphImputation, unit "graph_imputation.compiled_decision";
+            GraphImputationKernelTransportClusterBootstrapDecision => GraphImputation;
             /// Graph-imputation confounded kernel transport with a whole-cluster bootstrap.
-            GraphImputationConfoundedKernelTransportClusterBootstrapDecision => GraphImputation, unit "graph_imputation.compiled_decision";
+            GraphImputationConfoundedKernelTransportClusterBootstrapDecision => GraphImputation;
             /// Graph-imputation transport under a missing-at-random target.
-            GraphImputationMarTransportDecision => GraphImputation, unit "graph_imputation.compiled_decision";
+            GraphImputationMarTransportDecision => GraphImputation;
             /// A scientifically closed categorical posterior candidate.
-            CategoricalPosteriorCandidate => CategoricalPosteriorCandidate, unit "categorical_treatment.compiled_candidate";
+            CategoricalPosteriorCandidate => CategoricalPosteriorCandidate;
             /// A bounded fixed-shift MNAR operation.
-            MnarFixedShift => DesignBased, unit "mnar_fixed_shift.compiled_candidate";
+            MnarFixedShift => DesignBased;
             /// Latent additive soft-intervention discovery and prediction.
-            LatentSoftIntervention => Structural, unit "estimate.latent_soft_intervention";
+            LatentSoftIntervention => Structural;
             /// Forecasts of timestamped events and their composed world responses.
-            EventProcess => Structural, unit "forecast.event_process";
+            EventProcess => Structural;
             /// A fitted joint multi-channel panel response over its declared program worlds.
-            JointPanelResponse => JointPanel, unit "joint_response.interval_readings";
+            JointPanelResponse => JointPanel;
             /// A fitted joint panel response under a piecewise or smooth time-varying mechanism.
-            JointPanelTimeVarying => JointPanel, unit "joint_response.interval_readings";
+            JointPanelTimeVarying => JointPanel;
             /// A joint panel response pooled over multiply imputed completed panels.
-            JointPanelImputation => JointPanel, unit "joint_response.interval_readings";
+            JointPanelImputation => JointPanel;
             /// A search for the best program over a fitted joint panel response.
-            JointPanelProgramSearch => JointPanel, unit "joint_response.interval_readings";
+            JointPanelProgramSearch => JointPanel;
             /// Held-out selection of a program from randomized or instrumented candidates.
-            JointPanelProgramSelection => JointPanel, unit "joint_response.interval_readings";
+            JointPanelProgramSelection => JointPanel;
             /// An independent experiment conditioning a joint panel or design law, and the
             /// decision and next-study value read from the conditioned law.
-            JointPanelExperiment => JointPanel, unit "joint_response.interval_readings";
+            JointPanelExperiment => JointPanel;
             /// A design-native joint functional with its retained design proof.
-            JointDesign => JointPanel, unit "joint_response.interval_readings";
+            JointDesign => JointPanel;
             /// A validation check of a compiled temporal structure search on the study's own data.
-            DiscoveryValidation => Discovery, unit "validate.discovery_stability";
+            DiscoveryValidation => Discovery;
             /// Permutation falsification of a study's declared DAG against its retained table.
-            GraphFalsification => Structural, unit "gcm.model.graph_falsification";
+            GraphFalsification => Structural;
             /// The transported static path-specific counterfactual of a supplied affine
             /// additive-noise model.
-            TransportedPathSpecific => Structural, unit "counterfactual.transported_additive";
+            TransportedPathSpecific => Structural;
             /// An edge-strength or do-contrast operation of a prepared study on its own fitted
             /// model.
-            FittedModelAttribution => Structural, unit "gcm.attribute.mechanism_refit";
+            FittedModelAttribution => Structural;
             /// A do-sampler, evaluation or nested counterfactual of a prepared study on its own
             /// fitted model.
-            FittedModelSimulation => Structural, unit "gcm.simulate.mechanism_refit";
+            FittedModelSimulation => Structural;
             /// A process-local feedback system of declared callback mechanisms, solved by
             /// Newton's method.
-            LocalCyclicCallback => Cyclic, unit "cyclic.general_systems";
+            LocalCyclicCallback => Cyclic;
             /// A structural decision over supplied point, graph-dependent, weighted-atom or scenario claims.
-            SuppliedClaimDecision => PropagationChain, unit "decision.structural_robustness";
+            SuppliedClaimDecision => PropagationChain;
             /// A decision over per-action identified sets of utility, supplied or enclosed from input sets.
-            IdentifiedSetDecision => PropagationChain, unit "decision.structural_robustness";
+            IdentifiedSetDecision => PropagationChain;
             /// A decision contract evaluated on a declared aligned law or a grid of means.
-            ContractLawDecision => PropagationChain, unit "decision.contract";
+            ContractLawDecision => PropagationChain;
             /// A functional of one action's utility under a declared aligned law.
-            DecisionFunctionalValue => PropagationChain, unit "decision.functionals";
+            DecisionFunctionalValue => PropagationChain;
             /// A decision or functional over several supported inputs, with support decided per action.
-            SupportedInputDecision => PropagationChain, unit "composition.boundary";
+            SupportedInputDecision => PropagationChain;
             /// A decision over the surface of an assumption-sensitivity artifact.
-            SensitivityDecision => PropagationChain, unit "decision.sensitivity_composition";
+            SensitivityDecision => PropagationChain;
             /// An inverse decision query over forward evidence, or its finite-enumeration baseline.
-            InverseQueryDecision => PropagationChain, unit "decision.functional_inverse";
+            InverseQueryDecision => PropagationChain;
             /// Ranking statements over aligned decision draws.
-            DecisionDrawsRanking => PropagationChain, unit "decision_reliability.ranking_statement";
+            DecisionDrawsRanking => PropagationChain;
             /// Catalogued posterior sources adapted to a future candidate signal.
-            PriorSignalAdaptation => Planning, unit "design.prior_signal_planning";
+            PriorSignalAdaptation => Planning;
             /// The evidence obligations a failed identification owes.
-            EvidenceObligations => Planning, unit "design.evidence_obligations";
+            EvidenceObligations => Planning;
             /// The Bayes action and expected regret of a finite decision problem under state draws.
-            FiniteActionDecision => PropagationChain, unit "design.evsi";
+            FiniteActionDecision => PropagationChain;
             /// A bounded search over adaptive policy families against a response source.
-            AdaptivePolicySearch => Planning, unit "design.adaptive_policy_search";
+            AdaptivePolicySearch => Planning;
             /// A search for the declared studies that repair a failed identification contract.
-            IdentificationRepair => Planning, unit "design.identification_repair";
+            IdentificationRepair => Planning;
             /// The cheapest declared studies that make a failed multi-source decision identify.
-            StudyAdditionPlanning => Planning, unit "design.study_planning";
+            StudyAdditionPlanning => Planning;
             /// A frozen z-transport failure and the declared evidence that would repair it.
-            ZTransportEvidencePlanning => Planning, unit "design.identification_repair";
+            ZTransportEvidencePlanning => Planning;
             /// A ranking of candidate designs under an objective over a graph posterior.
-            DesignRanking => Planning, unit "design.objective_ranking";
+            DesignRanking => Planning;
             /// Further choice studies ranked by expected value of sample information.
-            ChoiceStudyRanking => Planning, unit "design.evsi";
+            ChoiceStudyRanking => Planning;
             /// Identification flags of graphs and graph posteriors, with and without interventions.
-            StructureIdentification => Planning, unit "design.structure_identification";
+            StructureIdentification => Planning;
             /// Classical sID, the evidence-catalog search and binding, and meta-transport identification.
-            ClassicalTransportIdentification => DesignBased, unit "transport.classical_identification";
+            ClassicalTransportIdentification => DesignBased;
             /// Single-source z-transport, its catalog binding and the two-source combination.
-            ZTransportIdentification => DesignBased, unit "transport.z_identification";
+            ZTransportIdentification => DesignBased;
             /// Multi-source mz-transport identification and its catalog binding.
-            MzTransportIdentification => DesignBased, unit "transport.multi_source_limited_experiment";
+            MzTransportIdentification => DesignBased;
             /// Mixed-source proof search and its catalog binding.
-            MixedSourceIdentification => DesignBased, unit "identify.mixed_source_proof_search";
+            MixedSourceIdentification => DesignBased;
             /// Conditional transport over a latent-confounded selection ADMG.
-            AdmgConditionalTransportIdentification => DesignBased, unit "transport.admg_conditional";
+            AdmgConditionalTransportIdentification => DesignBased;
             /// General finite counterfactual transport identification.
-            CounterfactualTransportIdentification => DesignBased, unit "counterfactual.transport_general";
+            CounterfactualTransportIdentification => DesignBased;
             /// Recovery of a law from one partially observed pattern law.
-            ObservationRecoveryIdentification => DesignBased, unit "recovery.binary_observation";
+            ObservationRecoveryIdentification => DesignBased;
             /// Recovery of an ordered response chain.
-            ChainRecoveryIdentification => DesignBased, unit "recovery.chain_observation";
+            ChainRecoveryIdentification => DesignBased;
             /// The raw contrast of two arms, its comparison with an adjusted estimate, and a
             /// mean-outcome pair on declared reporting scales.
-            DescriptiveComparison => DesignBased, unit "estimate.descriptive_comparison";
+            DescriptiveComparison => DesignBased;
             /// The conditional odds ratio of matched case-control sets.
-            MatchedCaseControl => DesignBased, unit "estimate.matched_case_control_odds_ratio";
+            MatchedCaseControl => DesignBased;
             /// A conditional prediction from a lagged linear regression of one series.
-            TemporalLinearPrediction => Associational, unit "estimate.temporal_linear_prediction";
+            TemporalLinearPrediction => Associational;
             /// The measured sample-split effect replayed from its canonical source.
-            SampleSplitEffect => Structural, unit "discovery.sample_split_effect";
+            SampleSplitEffect => Structural;
             /// The measured sample-split parent-set effect replayed from its canonical source.
-            SampleSplitParentSetEffect => Structural, unit "discovery.sample_split_parent_set_effect";
+            SampleSplitParentSetEffect => Structural;
             /// A binary nested-Markov Fisher interval over declared regime counts.
-            NestedMarkovFisherInterval => Structural, unit "identify.binary_nested_markov_fisher";
+            NestedMarkovFisherInterval => Structural;
             /// A binary nested-Markov posterior over declared regime counts.
-            NestedMarkovPosterior => Structural, unit "identify.binary_nested_markov";
+            NestedMarkovPosterior => Structural;
             /// A learned polynomial-basis joint source-target transport posterior.
-            LearnedJointTransport => Structural, unit "transport.learned_joint";
+            LearnedJointTransport => Structural;
             /// A Gaussian joint source-target transport posterior and its measured target effect.
-            JointBayesianTransport => Structural, unit "transport.joint_bayesian";
+            JointBayesianTransport => Structural;
             /// The shared-row covariance of declared scenario estimates.
-            SharedScenarioCovariance => Structural, unit "transport.shared_scenario_covariance";
+            SharedScenarioCovariance => Structural;
             /// Equilibria of a feedback system with registered external mechanisms.
-            ExternalFeedbackEquilibrium => Cyclic, unit "cyclic.external_mechanisms";
+            ExternalFeedbackEquilibrium => Cyclic;
             /// A sampled counterfactual transport estimate from count tables.
-            SampledCounterfactualTransport => Structural, unit "counterfactual.transport_sampled";
+            SampledCounterfactualTransport => Structural;
             /// The measured interval of a sealed sampled counterfactual transport estimate.
-            SampledCounterfactualTransportInterval => Structural, unit "counterfactual.transport_sampled_interval";
+            SampledCounterfactualTransportInterval => Structural;
             /// Sampled observation recovery with its whole-row bootstrap.
-            SampledObservationRecovery => Structural, unit "recovery.sampled_observation";
+            SampledObservationRecovery => Structural;
             /// Measured replay of a sampled observation-recovery source.
-            MeasuredSampledObservationRecovery => Structural, unit "recovery.sampled_observation";
+            MeasuredSampledObservationRecovery => Structural;
             /// Ordered-response observation recovery on an exact observed law.
-            ChainObservationRecovery => Structural, unit "recovery.chain_observation";
+            ChainObservationRecovery => Structural;
             /// Misclassification-corrected exposure association from case-control counts.
-            ExposureMisclassificationCorrection => Associational, unit "measurement.exposure_misclassification";
+            ExposureMisclassificationCorrection => Associational;
             /// Linear outcome model on per-unit exposure probabilities.
-            SoftExposureCorrection => Associational, unit "measurement.soft_exposure";
+            SoftExposureCorrection => Associational;
             /// Prevalence under a declared covariate-dependent detection function.
-            DetectionDependentPrevalenceCorrection => Associational, unit "measurement.detection_dependent_prevalence";
+            DetectionDependentPrevalenceCorrection => Associational;
             /// Latent-class fit of repeat codings of one latent facet.
-            RepeatCodingsLatentClass => Associational, unit "measurement.repeat_codings_latent_class";
+            RepeatCodingsLatentClass => Associational;
             /// Imputation of a measured exposure from its declaration.
-            MeasuredExposureImputation => PropagationChain, unit "measurement.measured_exposure_effect";
+            MeasuredExposureImputation => PropagationChain;
             /// Rubin pooling of per-draw measured-exposure estimates.
-            MeasuredExposurePooling => PropagationChain, unit "measurement.measured_exposure_effect";
+            MeasuredExposurePooling => PropagationChain;
             /// Power-prior discount of a Beta-Binomial source chosen from the target trials.
-            PowerPriorBetaSelection => Associational, unit "association.conjugate_count_posterior";
+            PowerPriorBetaSelection => Associational;
             /// Power-prior discount of a Gamma-Poisson source chosen from the target counts.
-            PowerPriorGammaSelection => Associational, unit "association.conjugate_count_posterior";
+            PowerPriorGammaSelection => Associational;
             /// Power-prior discount of external Gaussian sources chosen from a linear target.
-            PowerPriorLinearSelection => Associational, unit "prior.composed_named_coordinates";
+            PowerPriorLinearSelection => Associational;
             /// Exact or empirical evaluation of a checked single-source z-transport formula.
-            ZTransportEstimate => DesignBased, unit "transport.single_source_z_transport";
+            ZTransportEstimate => DesignBased;
             /// Declared external prior sources composed with a baseline at their discounts.
-            ExternalPriorComposition => Associational, unit "prior.external_composition";
+            ExternalPriorComposition => Associational;
             /// Declared external prior sources moved toward a target population.
-            ExternalPriorTransport => Associational, unit "prior.external_composition";
+            ExternalPriorTransport => Associational;
             /// Augmented transported response grid on caller-supplied nuisances.
-            TransportResponseGrid => Structural, unit "transport.augmented_response_grid";
+            TransportResponseGrid => Structural;
             /// Finite graph/selection transport scenario set.
-            TransportScenarioSet => Structural, unit "transport.finite_scenario_envelope";
+            TransportScenarioSet => Structural;
             /// Measurement-error model carried to another population under a declared premise.
-            MeasurementModelTransport => Structural, unit "transport.measurement_model";
+            MeasurementModelTransport => Structural;
             /// Differential measurement error pooled across validated populations.
-            PooledDifferentialTransport => Structural, unit "measurement.model_contract";
+            PooledDifferentialTransport => Structural;
             /// Retained fitted effect transported to a cohort of another population.
-            TransportedCohortEffect => Structural, unit "transport.covariate_shift_cohort_effect";
+            TransportedCohortEffect => Structural;
             /// Bias-aware intervals and band of a randomized-dose response grid.
-            DoseGridBiasAware => DesignBased, unit "estimate.dose_grid_bias_aware";
+            DoseGridBiasAware => DesignBased;
             /// Smoothed dose-response transport fitted with caller-supplied learners.
-            SmoothedDoseLearnerTransport => DesignBased, unit "transport.smoothed_dose_caller_learners";
+            SmoothedDoseLearnerTransport => DesignBased;
             /// Likelihood fit of a feedback system with registered external mechanisms.
-            ExternalFeedbackFit => Cyclic, unit "cyclic.external_mechanisms";
+            ExternalFeedbackFit => Cyclic;
             /// Measured interval of one named result of an adaptive experiment.
-            AdaptiveResultInterval => DesignBased, unit "adaptive_inference.unsupported_guarantees";
+            AdaptiveResultInterval => DesignBased;
             /// Measured credible interval of one named result of a choice study.
-            ChoiceResultInterval => DesignBased, unit "choice_inference.interval_candidates";
+            ChoiceResultInterval => DesignBased;
             /// Measured interval of a declared cohort's mean conditional effect.
-            CohortMeanInterval => Structural, unit "cohort_decision.interval";
+            CohortMeanInterval => Structural;
             /// Measured posterior interval of a count-fitted observation probability.
-            CountFittedInterval => Structural, unit "observation_query.calibrated_probability";
+            CountFittedInterval => Structural;
             /// Measured whole-unit interval of a finite two-step temporal response.
-            TemporalDependentInterval => Temporal, unit "temporal.dependent_interval";
+            TemporalDependentInterval => Temporal;
             /// Rosenbaum hidden-bias bounds of supplied matched pairs, pair vectors or matched
             /// sets.
-            MatchedDesignSensitivity => DesignBased, unit "sensitivity.matched_hidden_bias";
+            MatchedDesignSensitivity => DesignBased;
             /// E-values of an effect estimate, a vector of estimates or posterior draws a caller
             /// supplies.
-            SuppliedEstimateEValue => PropagationChain, unit "sensitivity.supplied_estimate_evalue";
+            SuppliedEstimateEValue => PropagationChain;
             /// The outcome-kernel contamination range of a checked z-transport formula.
-            ZTransportMechanismSensitivity => Structural, unit "sensitivity.joint_mechanism";
+            ZTransportMechanismSensitivity => Structural;
             /// Joint mechanism assumption range of a checked surrogate z-transport formula.
-            JointZTransportMechanismSensitivity => Structural, unit "sensitivity.joint_mechanism";
+            JointZTransportMechanismSensitivity => Structural;
             /// Endpoint bootstrap interval for a checked joint z-transport sensitivity range.
-            JointZTransportSensitivityInterval => Structural, unit "sensitivity.joint_uncertainty";
+            JointZTransportSensitivityInterval => Structural;
             /// Transport over the equivalence class a compiled static selective search returns:
             /// its envelope, an estimate, a trial-compatible estimate or a confidence set.
-            DiscoveredClassTransport => DesignBased, unit "transport.cpdag_class_envelope";
+            DiscoveredClassTransport => DesignBased;
             /// One static selective structure search per declared population, nothing pooled.
-            PerPopulationStructureSearch => Discovery, unit "discovery.per_population";
+            PerPopulationStructureSearch => Discovery;
             /// Trial-to-target AIPW transport fitted with caller-supplied learners.
-            TrialAipwLearnerTransport => DesignBased, unit "transport.trial_aipw_caller_learners";
+            TrialAipwLearnerTransport => DesignBased;
             /// Factorized joint-cell AIPW fitted with caller-supplied learners.
-            JointCellsLearnerFit => DesignBased, unit "estimate.joint_cells_caller_learners";
+            JointCellsLearnerFit => DesignBased;
             /// Likelihood, fit and conditional draws of a finite-rank marked Hawkes kernel.
-            MarkedEventProcess => Structural, unit "forecast.marked_event_process";
+            MarkedEventProcess => Structural;
             /// Offspring functionals, immigrant-trend challenges and release-time comparisons of
             /// a Hawkes excitation kernel.
-            HawkesExcitation => Structural, unit "forecast.hawkes_excitation";
+            HawkesExcitation => Structural;
             /// An agreed Hawkes direct mass carried by the parameter-intervention bridge, with
             /// its intervened continuations, excluded-shock handoff and release study.
-            HawkesParameterBridge => Structural, unit "forecast.hawkes_parameter_bridge";
+            HawkesParameterBridge => Structural;
             /// A decision across a preference set on a declared law or grid of means, answered by linear programs over the admissible set.
-            TradeoffLawDecision => PropagationChain, unit "preference_decision.exact";
+            TradeoffLawDecision => PropagationChain;
             /// A decision across a preference set on a declared law, answered by certified subdivision of the admissible set.
-            TradeoffCertifiedLawDecision => PropagationChain, unit "preference_decision.certified";
+            TradeoffCertifiedLawDecision => PropagationChain;
             /// A decision across supplied structure claims and a preference set, answered by linear programs.
-            TradeoffStructuralDecision => PropagationChain, unit "preference_decision.exact";
+            TradeoffStructuralDecision => PropagationChain;
             /// A decision across supplied structure claims and a preference set, answered by certified subdivision.
-            TradeoffCertifiedStructuralDecision => PropagationChain, unit "preference_decision.certified";
+            TradeoffCertifiedStructuralDecision => PropagationChain;
             /// The preference parameters compatible with recorded choices.
-            PreferenceCompatibleSet => Associational, unit "preference_learning.compatible_set";
+            PreferenceCompatibleSet => Associational;
             /// Preference parameters estimated from recorded choices read as noisy, with their intervals.
-            PreferenceChoiceModel => Associational, unit "preference_learning.choice_model";
+            PreferenceChoiceModel => Associational;
             /// A decision across a preference set by the exact route, composed over the compiled
             /// study, design or chain programs that estimate its quantities.
-            PreferenceAttachedDecision => PropagationChain, unit "preference_decision.exact";
+            PreferenceAttachedDecision => PropagationChain;
             /// A decision across a preference set by the certified route, composed over the
             /// compiled study, design or chain programs that estimate its quantities.
-            CertifiedPreferenceAttachedDecision => PropagationChain, unit "preference_decision.certified";
+            CertifiedPreferenceAttachedDecision => PropagationChain;
             /// An ordinary decision contract evaluated on what the compiled study, design or
             /// chain programs it is composed over estimate.
-            ContractAttachedDecision => PropagationChain, unit "decision.contract";
+            ContractAttachedDecision => PropagationChain;
             /// A robust decision over explicitly joint scenarios, composed over the anchor
             /// study's compiled program.
-            JointScenarioAttachedDecision => PropagationChain, unit "decision.compiled_joint_scenarios";
+            JointScenarioAttachedDecision => PropagationChain;
             /// Expected value of sample information over candidate studies, composed over the
             /// compiled program of the study that carries the state belief.
-            EvsiAttachedDecision => PropagationChain, unit "design.evsi";
+            EvsiAttachedDecision => PropagationChain;
             /// Counterfactual worlds of a declared finite structural causal model, executed over
             /// shared exogenous states and sealed with their numbers and states.
-            CrossWorldFiniteExecution => Structural, unit "cross_world_execution.finite_markovian_scm";
+            CrossWorldFiniteExecution => Structural;
             /// Every named action history replayed against each unit's once-abduced exogenous
             /// history of a declared temporal model.
-            GeneralTemporalCounterfactual => Temporal, unit "counterfactual.temporal_fixed_population";
+            GeneralTemporalCounterfactual => Temporal;
             /// Exact evaluation of a declared finite-horizon contingent policy.
-            SequentialPolicyEvaluation => Structural, unit "sequential_evaluation.policy_evaluation";
+            SequentialPolicyEvaluation => Structural;
             /// Assessment of a sampled decision from declared draws or a producer carrier.
-            DecisionReliabilityAssessment => PropagationChain, unit "decision_reliability.sampled_decision";
+            DecisionReliabilityAssessment => PropagationChain;
             /// The three derived uncertainty components of a sampled decision.
-            DecisionReliabilityDerivation => PropagationChain, unit "decision_reliability.derived_numerical_interval";
+            DecisionReliabilityDerivation => PropagationChain;
             /// Assumption range of a transported point under a declared shift.
-            TransportAssumptionRange => PropagationChain, unit "transport.assumption_range";
+            TransportAssumptionRange => PropagationChain;
             /// Quantile-grid bridge from a linear-Gaussian composition to a finite SCM.
-            DiscretizedLinearGaussianBridge => Structural, unit "model.discretized_linear_gaussian_scm";
+            DiscretizedLinearGaussianBridge => Structural;
             /// Fitted linear-Gaussian mechanisms carried under a selection diagram.
-            FittedMechanismTransport => Structural, unit "transport.fitted_linear_gaussian_mechanism";
+            FittedMechanismTransport => Structural;
             /// A contingent policy's value transported to another population.
-            TransportedPolicyEvaluation => Structural, unit "transport.policy_evaluation";
+            TransportedPolicyEvaluation => Structural;
             /// A contingent policy's value shifted to another period.
-            TemporalPolicyEvaluation => Structural, unit "transport.period_shift_policy";
+            TemporalPolicyEvaluation => Structural;
             /// An adaptive trial's arm means standardized to a target stratum law.
-            AdaptiveTrialTransport => Structural, unit "transport.adaptive_trial_source";
+            AdaptiveTrialTransport => Structural;
             /// Generalized least squares of native and transported claims, transport error once.
-            SynthesisPooling => Structural, unit "transport.synthesis_pooling";
+            SynthesisPooling => Structural;
             /// Hierarchical borrowing of native and transported claims under a declared prior.
-            SynthesisBorrowing => Structural, unit "transport.synthesis_borrowing";
+            SynthesisBorrowing => Structural;
             /// A transported claim as the prior of a native likelihood.
-            SynthesisTransportedPrior => Structural, unit "transport.synthesis_transported_prior";
+            SynthesisTransportedPrior => Structural;
             /// A surrogate bridge carried outside the population where it was validated.
-            SurrogateBridge => Structural, unit "transport.surrogate_bridge_premise";
+            SurrogateBridge => Structural;
             /// Native conditional-effect OLS/HC3 over ordered training columns.
-            NativeCohortFit => Structural, unit "cohort_decision.mean_contrast";
+            NativeCohortFit => Structural;
             /// Refit a retained compact effect under its original training and learner.
-            CompactModelRefit => Structural, unit "composition.bundle";
+            CompactModelRefit => Structural;
             /// A decision contract evaluated on a value transported to its target population.
-            TransportedSourceDecision => PropagationChain, unit "decision.transported_source";
+            TransportedSourceDecision => PropagationChain;
             /// An inverse query on the forward claim of a composition of mechanisms.
-            ComposedSourceInverse => PropagationChain, unit "inverse.composed_forward_source";
+            ComposedSourceInverse => PropagationChain;
             /// An inverse query on the cohort-mean contrast of a retained effect model.
-            CohortSourceInverse => PropagationChain, unit "inverse.cohort_forward_source";
+            CohortSourceInverse => PropagationChain;
             /// An inverse query on a value transported to its target population.
-            TransportedSourceInverse => PropagationChain, unit "inverse.transported_forward_source";
+            TransportedSourceInverse => PropagationChain;
             /// Classification of enumerated actions against a supported forward mean response.
-            FiniteActionInverse => PropagationChain, unit "decision.finite_action_inverse";
+            FiniteActionInverse => PropagationChain;
             /// Bayes inversion of an aligned observational law over declared scenarios.
-            ObservationalScenarioInverse => PropagationChain, unit "inverse.observational_scenarios";
+            ObservationalScenarioInverse => PropagationChain;
             /// A path-specific edge-intervention contrast on a supplied explicit DAG under shared
             /// abduced exogenous terms.
-            CrossWorldEdgeContrast => Structural, unit "counterfactual.dag_edge_effect";
+            CrossWorldEdgeContrast => Structural;
             /// Exact evaluation of a decided counterfactual identification on a discrete law.
-            CounterfactualIdEvaluation => Structural, unit "counterfactual.admg_exact_evaluation";
+            CounterfactualIdEvaluation => Structural;
             /// A typed mechanism fitted from one population's retained data.
-            TypedMechanismFit => Structural, unit "transport.typed_mechanism_fit";
+            TypedMechanismFit => Structural;
             /// A source mechanism's specification refitted on target data.
-            TypedMechanismRefit => Structural, unit "transport.typed_mechanism_refit";
+            TypedMechanismRefit => Structural;
             /// Typed mechanisms carried under a selection diagram, shifted ones from target refits.
-            TypedMechanismTransport => Structural, unit "transport.typed_mechanism_composition";
+            TypedMechanismTransport => Structural;
             /// The Monte Carlo point of a transported mean contrast of typed mechanisms.
-            TypedTransportContrast => Structural, unit "transport.typed_mechanism_point";
+            TypedTransportContrast => Structural;
             /// The first-order parameter uncertainty of a transported typed-mechanism contrast.
-            TypedTransportUncertainty => Structural, unit "transport.typed_mechanism_uncertainty";
+            TypedTransportUncertainty => Structural;
             /// The first-order interval of a transported typed-mechanism contrast.
-            TypedTransportInterval => Structural, unit "transport.typed_mechanism_interval";
+            TypedTransportInterval => Structural;
             /// The resampling spread of a transported composition of joint-law inputs.
-            JointLawTransportedSpread => PropagationChain, unit "joint_law.composed_spread_transported";
+            JointLawTransportedSpread => PropagationChain;
             /// A transported composition of joint-law inputs.
-            JointLawTransported => PropagationChain, unit "joint_law.transported_composition";
+            JointLawTransported => PropagationChain;
             /// The resampling spread of a linear combination of joint-law inputs.
-            JointLawLinearSpread => PropagationChain, unit "joint_law.composed_spread_linear";
+            JointLawLinearSpread => PropagationChain;
             /// The mean and variance of a linear combination of joint-law inputs.
-            JointLawLinearMoments => PropagationChain, unit "joint_law.linear_moment_propagation";
+            JointLawLinearMoments => PropagationChain;
             /// A nonlinear functional of inputs under their aligned joint law.
-            JointLawAlignedFunctional => PropagationChain, unit "joint_law.aligned_nonlinear_functional";
+            JointLawAlignedFunctional => PropagationChain;
             /// The resampling spread of a functional under an aligned joint law.
-            JointLawFunctionalSpread => PropagationChain, unit "joint_law.composed_spread_aligned_functional";
+            JointLawFunctionalSpread => PropagationChain;
             /// The probability that a composed quantity exceeds a threshold.
-            JointLawExceedance => PropagationChain, unit "joint_law.composed_exceedance";
+            JointLawExceedance => PropagationChain;
             /// A known-weight mixture of joint-law inputs.
-            JointLawMixture => PropagationChain, unit "joint_law.known_weight_mixture";
+            JointLawMixture => PropagationChain;
             /// The envelope of a composition over the dependence its inputs admit.
-            JointLawDependenceEnvelope => PropagationChain, unit "joint_law.dependence_envelope";
+            JointLawDependenceEnvelope => PropagationChain;
             /// The exact law of a declared adaptive procedure's terminal state under a truth.
-            AdaptiveProcedureLaw => PropagationChain, unit "adaptive_inference.procedure_law";
+            AdaptiveProcedureLaw => PropagationChain;
             /// Replications of a declared adaptive procedure and its adaptive-weighting statement.
-            AdaptiveWeightingSimulation => PropagationChain, unit "adaptive_inference.procedure_weighting_simulation";
+            AdaptiveWeightingSimulation => PropagationChain;
             /// The Bayesian posterior statement of a declared adaptive procedure.
-            AdaptiveBayesianMartingaleGap => PropagationChain, unit "adaptive_inference.procedure_bayesian_martingale_gap";
+            AdaptiveBayesianMartingaleGap => PropagationChain;
             /// The decision-theoretic statement of a declared adaptive procedure.
-            AdaptiveDecisionReport => PropagationChain, unit "adaptive_inference.procedure_decision_report";
+            AdaptiveDecisionReport => PropagationChain;
             /// The ordered p-value of a fixed-sample, group-sequential or whole-procedure reading.
-            AdaptiveOrderedPValue => PropagationChain, unit "adaptive_inference.procedure_ordered_p_value";
+            AdaptiveOrderedPValue => PropagationChain;
             /// The anytime-valid exclusion statement of a declared adaptive procedure.
-            AdaptiveAnytimeExclusion => PropagationChain, unit "adaptive_inference.procedure_anytime_exclusion";
+            AdaptiveAnytimeExclusion => PropagationChain;
             /// The statement of a declared repeated-measures adaptive procedure.
-            AdaptiveRepeatedMeasures => PropagationChain, unit "adaptive_inference.procedure_repeated_measures";
+            AdaptiveRepeatedMeasures => PropagationChain;
             /// A simulation, run or history of a declared participant-level adaptive procedure.
-            AdaptiveParticipantProcedure => PropagationChain, unit "adaptive_inference.participant_family";
+            AdaptiveParticipantProcedure => PropagationChain;
             /// A structure search on the discovery part of a declared sample split.
-            SampleSplitDiscovery => Discovery, unit "discovery.sample_split_analysis";
+            SampleSplitDiscovery => Discovery;
             /// The analysis-part effect of a sample split with its HC3 standard error.
-            SampleSplitEffectHc3 => DesignBased, unit "discovery.sample_split_analysis_effect_hc3";
+            SampleSplitEffectHc3 => DesignBased;
             /// The analysis-part effect of a sample split with its HC1 standard error.
-            SampleSplitEffectHc1 => DesignBased, unit "discovery.sample_split_analysis_effect_hc1";
+            SampleSplitEffectHc1 => DesignBased;
             /// The analysis-part effect of a sample split with its cluster-robust standard error.
-            SampleSplitEffectCluster => DesignBased, unit "discovery.sample_split_analysis_effect_cluster";
+            SampleSplitEffectCluster => DesignBased;
             /// A portable regime-learning RPCMCI search, retained for replay.
-            LearnedRpcmciDiscovery => Discovery, unit "discovery.learned_rpcmci_replay";
+            LearnedRpcmciDiscovery => Discovery;
             // Entries of sensitivity_range, evidence_ledger, data_diagnostics, staleness, transport_grid,
             // mz_transport, discovered_transport, repair, recovery, dose_grid_functional, msm_sensitivity,
             // finite_discrete, rank_drop_estimate, effect_constancy_consumers, counterfactual_transport,
             // categorical_treatment, transported_measurement, horizon_composition, policy_value,
             // structure_route/acceptance and decision_evidence/adaptive.
             /// The statistical pooling of study summaries in an evidence ledger.
-            EvidenceLedgerStatisticalPooling => PropagationChain, unit "evidence_ledger.statistical_pooling";
+            EvidenceLedgerStatisticalPooling => PropagationChain;
             /// The equal-study Gaussian pooling of an evidence ledger.
-            EvidenceLedgerEqualStudyGaussian => PropagationChain, unit "evidence_ledger.equal_study_gaussian";
+            EvidenceLedgerEqualStudyGaussian => PropagationChain;
             /// The random-effects pooling of an evidence ledger.
-            EvidenceLedgerRandomEffects => PropagationChain, unit "evidence_ledger.random_effects";
+            EvidenceLedgerRandomEffects => PropagationChain;
             /// The hierarchical borrowing of an evidence ledger.
-            EvidenceLedgerHierarchicalBorrowing => PropagationChain, unit "evidence_ledger.hierarchical_borrowing";
+            EvidenceLedgerHierarchicalBorrowing => PropagationChain;
             /// The range of a pooling over the dependence an evidence ledger admits.
-            EvidenceLedgerDependenceRange => PropagationChain, unit "evidence_ledger.dependence_range";
+            EvidenceLedgerDependenceRange => PropagationChain;
             /// A categorical-treatment regime fitted under declared rows.
-            CategoricalTreatmentDeclared => DesignBased, unit "estimate.categorical_treatment";
+            CategoricalTreatmentDeclared => DesignBased;
             /// The evaluation or refresh of a retained general counterfactual transport.
-            CounterfactualTransportEvaluation => DesignBased, unit "counterfactual.transport_general";
+            CounterfactualTransportEvaluation => DesignBased;
             /// Fit-free diagnostics of a data table.
-            RetainedDataDiagnostics => Associational, unit "data.diagnostics";
+            RetainedDataDiagnostics => Associational;
             /// Fit-free diagnostics of the data a prepared study retains.
-            PreparedDataDiagnostics => Associational, unit "data.diagnostics_prepared";
+            PreparedDataDiagnostics => Associational;
             /// Fit-free diagnostics of the data every member of a prepared batch retains.
-            BatchDataDiagnostics => Associational, unit "data.diagnostics_batch";
+            BatchDataDiagnostics => Associational;
             /// The transport envelope of a discovered equivalence class.
-            DiscoveredTransportEnvelope => Structural, unit "transport.cpdag_class_envelope";
+            DiscoveredTransportEnvelope => Structural;
             /// A dose-grid functional under an attested quadratic conditional mean.
-            QuadraticDoseEstimate => DesignBased, unit "estimate.quadratic_dose";
+            QuadraticDoseEstimate => DesignBased;
             /// A smoothed dose-grid functional.
-            DoseGridFunctionalEstimate => DesignBased, unit "estimate.dose_grid_functional";
+            DoseGridFunctionalEstimate => DesignBased;
             /// A consumer of a retained effect-constancy partition.
-            EffectConstancyConsumers => Temporal, unit "temporal.effect_constancy_consumers";
+            EffectConstancyConsumers => Temporal;
             /// The contrast of a finite discrete table over its declared draws.
-            FiniteDiscreteContrastEstimate => StaticEffect, unit "estimate.finite_discrete_contrast";
+            FiniteDiscreteContrastEstimate => StaticEffect;
             /// A nonlinear composition of horizon draws under an aligned joint law.
-            HorizonCompositionFunctional => PropagationChain, unit "joint_law.composed_spread_aligned_functional";
+            HorizonCompositionFunctional => PropagationChain;
             /// The sharp average-effect bounds of a marginal sensitivity model.
-            MsmBoundsEstimate => DesignBased, unit "sensitivity.marginal_structural_model";
+            MsmBoundsEstimate => DesignBased;
             /// The exact point contrasts of a retained transport over exact laws.
-            MzTransportPoint => DesignBased, unit "transport.mz_exact_point";
+            MzTransportPoint => DesignBased;
             /// The point contrasts of a retained transport over counted laws.
-            MzTransportEmpirical => DesignBased, unit "transport.mz_empirical";
+            MzTransportEmpirical => DesignBased;
             /// An estimate on the design that remains after a rank-drop preflight.
-            RankDropEstimate => StaticEffect, unit "estimate.preflight_rank_drop";
+            RankDropEstimate => StaticEffect;
             /// The evaluation of a retained binary-observation recovery.
-            ObservationRecoveryEstimate => DesignBased, unit "recovery.binary_observation";
+            ObservationRecoveryEstimate => DesignBased;
             /// The search and ranking of caller-supplied identification repairs.
-            CallerRepairRanking => DesignBased, unit "design.caller_repair_ranking";
+            CallerRepairRanking => DesignBased;
             /// The replay of an identification-repair search receipt.
-            RepairSearchReceipt => DesignBased, unit "design.repair_search_receipt";
+            RepairSearchReceipt => DesignBased;
             /// The staleness baseline of the data a prepared study retains.
-            StalenessBaseline => Associational, unit "validate.staleness_baseline";
+            StalenessBaseline => Associational;
             /// A staleness report of new data against a prepared study.
-            PreparedStalenessReport => Associational, unit "validate.staleness_prepared";
+            PreparedStalenessReport => Associational;
             /// A staleness report of new data against an exported baseline.
-            ArtifactStalenessReport => Associational, unit "validate.staleness_artifact";
+            ArtifactStalenessReport => Associational;
             /// The graph posterior pooled over imputed tables.
-            PooledImputationPosterior => GraphImputation, unit "discovery.pooled_imputation_posterior";
+            PooledImputationPosterior => GraphImputation;
             /// A transport grid over counted laws.
-            TransportGridEmpirical => DesignBased, unit "transport.grid_empirical";
+            TransportGridEmpirical => DesignBased;
             /// A transport grid over exact laws.
-            TransportGridExact => DesignBased, unit "transport.grid_exact";
+            TransportGridExact => DesignBased;
             /// The transport of a measurement-error model's estimate.
-            MeasurementModelTransportEstimate => Structural, unit "transport.measurement_model";
+            MeasurementModelTransportEstimate => Structural;
             /// A finite-history adaptive policy comparison as decision evidence.
-            AdaptiveRegimeEvidence => DesignBased, unit "decision_evidence.adaptive_regime";
+            AdaptiveRegimeEvidence => DesignBased;
             /// The value of a prepared policy on a fitted model.
-            PreparedPolicyValue => DesignBased, unit "gcm.prepared_policy_value";
+            PreparedPolicyValue => DesignBased;
             /// The E-value range of a retained result.
-            RetainedSensitivityEValue => DesignBased, unit "sensitivity.retained_evalue";
+            RetainedSensitivityEValue => DesignBased;
             /// The omitted-variable-bias range of a retained result.
-            RetainedSensitivityOmittedVariableBias => DesignBased, unit "sensitivity.retained_omitted_variable_bias";
+            RetainedSensitivityOmittedVariableBias => DesignBased;
             /// The mediation-correlation range of a retained result.
-            RetainedSensitivityMediationCorrelation => DesignBased, unit "sensitivity.retained_mediation_correlation";
+            RetainedSensitivityMediationCorrelation => DesignBased;
             /// The mediation-path omitted-variable-bias range of a retained result.
-            RetainedSensitivityMediationPathOvb => DesignBased, unit "sensitivity.retained_mediation_path_ovb";
+            RetainedSensitivityMediationPathOvb => DesignBased;
             /// The empirical marginal-sensitivity range of a retained result.
-            RetainedSensitivityEmpiricalMsm => DesignBased, unit "sensitivity.retained_empirical_msm";
+            RetainedSensitivityEmpiricalMsm => DesignBased;
             /// The E-value posterior of a retained result.
-            RetainedSensitivityEValuePosterior => DesignBased, unit "sensitivity.retained_evalue_posterior";
+            RetainedSensitivityEValuePosterior => DesignBased;
             /// The omitted-variable-bias posterior of a retained result.
-            RetainedSensitivityOmittedVariableBiasPosterior => DesignBased, unit "sensitivity.retained_omitted_variable_bias_posterior";
+            RetainedSensitivityOmittedVariableBiasPosterior => DesignBased;
             /// The mediation-correlation posterior of a retained result.
-            RetainedSensitivityMediationCorrelationPosterior => DesignBased, unit "sensitivity.retained_mediation_correlation_posterior";
+            RetainedSensitivityMediationCorrelationPosterior => DesignBased;
             /// The mediation-component E-value posterior of a retained result.
-            RetainedSensitivityMediationComponentEValuePosterior => DesignBased, unit "sensitivity.retained_mediation_component_evalue_posterior";
+            RetainedSensitivityMediationComponentEValuePosterior => DesignBased;
             /// The mediation-component omitted-variable-bias posterior of a retained result.
-            RetainedSensitivityMediationComponentOvbPosterior => DesignBased, unit "sensitivity.retained_mediation_component_ovb_posterior";
+            RetainedSensitivityMediationComponentOvbPosterior => DesignBased;
             /// The omitted-variable-bias range of a retained marginal structural model.
-            RetainedSensitivityMsmParametersOvb => DesignBased, unit "sensitivity.retained_msm_parameters_ovb";
+            RetainedSensitivityMsmParametersOvb => DesignBased;
             /// The E-value range of a retained marginal structural model.
-            RetainedSensitivityMsmParametersEValue => DesignBased, unit "sensitivity.retained_msm_parameters_evalue";
+            RetainedSensitivityMsmParametersEValue => DesignBased;
             /// The omitted-variable-bias range of a marginal structural model refitted under weights.
-            RetainedSensitivityMsmParametersRefitOvb => DesignBased, unit "sensitivity.retained_msm_parameters_refit_ovb";
+            RetainedSensitivityMsmParametersRefitOvb => DesignBased;
             /// The E-value posterior of a retained marginal structural model.
-            RetainedSensitivityMsmParametersEValuePosterior => DesignBased, unit "sensitivity.retained_msm_parameters_evalue_posterior";
+            RetainedSensitivityMsmParametersEValuePosterior => DesignBased;
             /// The omitted-variable-bias posterior of a retained marginal structural model.
-            RetainedSensitivityMsmParametersOvbPosterior => DesignBased, unit "sensitivity.retained_msm_parameters_ovb_posterior";
+            RetainedSensitivityMsmParametersOvbPosterior => DesignBased;
             // Entries of the live adaptive-inference session, the flagship workflow, the learned
             // trial transports, the artifact moment readers and the file, derived-treatment,
             // survival, vector-treatment, temporal, cohort, ranking and discovered-transport
             // facades.
             /// The Bayesian posterior result of a live adaptive-inference session.
-            AdaptiveLiveBayesianPosterior => PropagationChain, unit "adaptive_inference.bayesian_posterior";
+            AdaptiveLiveBayesianPosterior => PropagationChain;
             /// The posterior stopping result of a live adaptive-inference session.
-            AdaptiveLiveStopping => PropagationChain, unit "adaptive_inference.decision_theoretic_stopping";
+            AdaptiveLiveStopping => PropagationChain;
             /// The repeated-measures adaptive-weighting result of a live adaptive-inference session.
-            AdaptiveLiveRepeatedMeasuresWeighting => PropagationChain, unit "adaptive_inference.repeated_measures_weighting";
+            AdaptiveLiveRepeatedMeasuresWeighting => PropagationChain;
             /// The adaptive-weighting result of a live adaptive-inference session.
-            AdaptiveLiveWeighting => PropagationChain, unit "adaptive_inference.adaptive_weighting";
+            AdaptiveLiveWeighting => PropagationChain;
             /// The anytime-valid confidence sequence of a live adaptive-inference session.
-            AdaptiveLiveConfidenceSequence => PropagationChain, unit "adaptive_inference.anytime_valid_sequence";
+            AdaptiveLiveConfidenceSequence => PropagationChain;
             /// The group-sequential result of a live adaptive-inference session.
-            AdaptiveLiveGroupSequential => PropagationChain, unit "adaptive_inference.group_sequential";
+            AdaptiveLiveGroupSequential => PropagationChain;
             /// A weighted Gaussian summary streamed from a table file.
-            FileWeightedGaussian => Associational, unit "data.file_weighted_gaussian";
+            FileWeightedGaussian => Associational;
             /// The mixed-module decision of the flagship workflow.
-            FlagshipMixed => PropagationChain, unit "composition.flagship_mixed";
+            FlagshipMixed => PropagationChain;
             /// A utility replay of the flagship workflow.
-            FlagshipUtilityUpdate => PropagationChain, unit "composition.flagship_utility_update";
+            FlagshipUtilityUpdate => PropagationChain;
             /// A prior replay of the flagship workflow.
-            FlagshipPriorUpdate => PropagationChain, unit "composition.flagship_prior_update";
+            FlagshipPriorUpdate => PropagationChain;
             /// A period replay of the flagship workflow.
-            FlagshipPeriodUpdate => PropagationChain, unit "composition.flagship_period_update";
+            FlagshipPeriodUpdate => PropagationChain;
             /// The trial-compatible estimate of a discovered transport class.
-            DiscoveredTrialCompatibleEstimate => DesignBased, unit "transport.discovered_trial_compatible_estimate";
+            DiscoveredTrialCompatibleEstimate => DesignBased;
             /// The trial-compatible confidence set of a discovered transport class.
-            DiscoveredTrialConfidenceSet => DesignBased, unit "transport.discovered_trial_confidence_set";
+            DiscoveredTrialConfidenceSet => DesignBased;
             /// Factorized joint-cell estimation of a derived treatment.
-            FactorizedJointCells => DesignBased, unit "estimate.factorized_joint_cells";
+            FactorizedJointCells => DesignBased;
             /// A bounded conditional synthesis of checked study claims.
-            CheckedStudyClaimComposition => PropagationChain, unit "composition.checked_study_claim";
+            CheckedStudyClaimComposition => PropagationChain;
             /// The survival effect of an observational request.
-            ObservationalSurvivalEffect => DesignBased, unit "estimate.observational_survival_effect";
+            ObservationalSurvivalEffect => DesignBased;
             /// A logistic standardization of a declared recipe.
-            RecipeLogisticStandardization => DesignBased, unit "estimate.recipe_logistic_standardization";
+            RecipeLogisticStandardization => DesignBased;
             /// The resolution of a declared source evidence against its preparation.
-            SourceEvidenceResolution => PropagationChain, unit "composition.source_evidence";
+            SourceEvidenceResolution => PropagationChain;
             /// The binary nested Markov pilot fit.
-            BinaryNestedMarkovPilot => Discovery, unit "identify.binary_nested_markov";
+            BinaryNestedMarkovPilot => Discovery;
             /// The selective execution of a temporal counterfactual request.
-            TemporalSelectiveExecution => Temporal, unit "cross_world_execution.temporal_selective";
+            TemporalSelectiveExecution => Temporal;
             /// The temporal counterfactual of a fixed population.
-            TemporalFixedPopulation => Temporal, unit "counterfactual.temporal_fixed_population";
+            TemporalFixedPopulation => Temporal;
             /// The joint fit of a vector of treatments.
-            VectorTreatmentFit => DesignBased, unit "estimate.vector_treatment";
+            VectorTreatmentFit => DesignBased;
             /// The contrast set of two intervention worlds of a graphical causal model.
-            GcmContrastSet => Structural, unit "counterfactual.gcm_contrast_set";
+            GcmContrastSet => Structural;
             /// The covariate-shift transport of a result to a cohort.
-            CohortTransportFromResult => DesignBased, unit "transport.covariate_shift_cohort_effect";
+            CohortTransportFromResult => DesignBased;
             /// The ranking of declared candidate designs by their value of information.
-            DesignRankingEvaluation => Planning, unit "design.ranking_artifact";
+            DesignRankingEvaluation => Planning;
             /// The learned trial transport point.
-            LearnedTrialAipwPoint => DesignBased, unit "transport.learned_trial_aipw.point";
+            LearnedTrialAipwPoint => DesignBased;
             /// The learned trial transport bootstrap interval.
-            LearnedTrialAipwBootstrap => DesignBased, unit "transport.learned_trial_aipw.bootstrap";
+            LearnedTrialAipwBootstrap => DesignBased;
             /// The learned continuous trial transport point.
-            LearnedContinuousTrialPoint => DesignBased, unit "transport.learned_continuous_trial";
+            LearnedContinuousTrialPoint => DesignBased;
             /// The learned continuous trial transport analytic interval.
-            LearnedContinuousTrialAnalytic => DesignBased, unit "transport.learned_continuous_trial.analytic_interval";
+            LearnedContinuousTrialAnalytic => DesignBased;
             /// The learned continuous trial transport bootstrap interval.
-            LearnedContinuousTrialBootstrap => DesignBased, unit "transport.learned_continuous_trial.bootstrap_interval";
+            LearnedContinuousTrialBootstrap => DesignBased;
             /// The moments of an aligned joint distribution artifact.
-            JointDistributionMoments => PropagationChain, unit "distribution.joint_alignment";
+            JointDistributionMoments => PropagationChain;
             /// The moments and exceedance of a weighted aligned joint artifact.
-            AlignedDrawMoments => PropagationChain, unit "distribution.aligned_joint_draws";
+            AlignedDrawMoments => PropagationChain;
             /// The moments of an aligned joint artifact loaded from bytes.
-            LoadedJointMoments => PropagationChain, unit "composition.language_parity";
+            LoadedJointMoments => PropagationChain;
             /// The exceedance probability of an interventional predictive law.
-            InterventionalProbabilityAbove => PropagationChain, unit "distribution.meanings";
+            InterventionalProbabilityAbove => PropagationChain;
             /// The equal-tailed interval of a causal-functional posterior coordinate.
-            PosteriorIntervalAlignedDraws => PropagationChain, unit "distribution.aligned_joint_draws";
+            PosteriorIntervalAlignedDraws => PropagationChain;
             /// The equal-tailed interval of a posterior coordinate of another meaning.
-            PosteriorIntervalMeaning => PropagationChain, unit "distribution.meanings";
+            PosteriorIntervalMeaning => PropagationChain;
             /// The forward source of a mechanism composition's declared actions.
-            ComposedForwardSource => PropagationChain, unit "inverse.composed_forward_source";
+            ComposedForwardSource => PropagationChain;
             // The facade entries of the design, choice-inference, measurement, validation,
             // transport and discovery modules that run as the program of their family.
             /// The pooled posterior of a declared choice-inference procedure.
-            ChoicePooledPosterior => PropagationChain, unit "choice_inference.pooled_posterior";
+            ChoicePooledPosterior => PropagationChain;
             /// The pooled stopping statement of a declared choice-inference procedure.
-            ChoicePooledStopping => PropagationChain, unit "choice_inference.pooled_stopping";
+            ChoicePooledStopping => PropagationChain;
             /// The hierarchical posterior of a declared choice-inference procedure.
-            ChoiceHierarchicalPosterior => PropagationChain, unit "choice_inference.hierarchical_posterior";
+            ChoiceHierarchicalPosterior => PropagationChain;
             /// The hierarchical stopping statement of a declared choice-inference procedure.
-            ChoiceHierarchicalStopping => PropagationChain, unit "choice_inference.hierarchical_stopping";
+            ChoiceHierarchicalStopping => PropagationChain;
             /// The exact law of a declared choice-inference procedure under a kernel.
-            ChoiceOperatingCharacteristics => PropagationChain, unit "choice_inference.operating_characteristics";
+            ChoiceOperatingCharacteristics => PropagationChain;
             /// The expected value of sample information of candidate studies under a pooled posterior.
-            ChoicePooledStudyRanking => PropagationChain, unit "choice_inference.pooled_study_ranking";
+            ChoicePooledStudyRanking => PropagationChain;
             /// The expected value of sample information of candidate studies under a hierarchical posterior.
-            ChoiceHierarchicalStudyRanking => PropagationChain, unit "choice_inference.hierarchical_study_ranking";
+            ChoiceHierarchicalStudyRanking => PropagationChain;
             /// The conditional transport of a prepared ADMG functional over its retained laws.
-            AdmgConditionalTransport => Structural, unit "transport.admg_conditional";
+            AdmgConditionalTransport => Structural;
             /// The point law of a prepared mixed-source transport functional.
-            MixedSourcePoint => Structural, unit "transport.mixed_source_point";
+            MixedSourcePoint => Structural;
             /// The posterior row of a prepared dose-grid study.
-            DoseGridPosteriorRow => DesignBased, unit "estimate.dose_grid_posterior";
+            DoseGridPosteriorRow => DesignBased;
             /// The cohort-mean contrast source of a fitted effect model under a declared population shift.
-            CohortDeclaredShift => Structural, unit "cohort_decision.declared_shift";
+            CohortDeclaredShift => Structural;
             /// The cohort-mean contrast source of a fitted effect model.
-            CohortMeanContrast => Structural, unit "cohort_decision.mean_contrast";
+            CohortMeanContrast => Structural;
             /// The effect corrected for continuous error in the outcome.
-            ContinuousOutcomeError => DesignBased, unit "measurement.continuous_outcome_error";
+            ContinuousOutcomeError => DesignBased;
             /// The effect corrected for continuous regressor error by regression calibration.
-            ContinuousRegressionCalibration => DesignBased, unit "measurement.continuous_regression_calibration";
+            ContinuousRegressionCalibration => DesignBased;
             /// The effect corrected for continuous regressor error by simulation extrapolation.
-            ContinuousSimex => DesignBased, unit "measurement.continuous_simex";
+            ContinuousSimex => DesignBased;
             /// The cross-world execution of a finite Markovian structural model resumed under a changed request.
-            CrossWorldFiniteScmResume => Temporal, unit "cross_world_execution.finite_markovian_scm";
+            CrossWorldFiniteScmResume => Temporal;
             /// The whole-path spread of an executed cross-world row.
-            CrossWorldWholePathSpread => Temporal, unit "cross_world_execution.whole_path_spread";
+            CrossWorldWholePathSpread => Temporal;
             /// A linear-Gaussian structural model discretized under a declared plan.
-            DiscretizedLinearGaussianScm => Structural, unit "model.discretized_linear_gaussian_scm";
+            DiscretizedLinearGaussianScm => Structural;
             /// The one-factor outcome-kernel sensitivity of a prepared exact study on its checked graph.
-            FixedGraphOutcomeKernelSensitivity => DesignBased, unit "sensitivity.fixed_graph.outcome_kernel";
+            FixedGraphOutcomeKernelSensitivity => DesignBased;
             /// The outcome-kernel sensitivity of a prepared exact study restricted to one treatment level.
-            FixedGraphTreatmentLevelKernelSensitivity => DesignBased, unit "sensitivity.fixed_graph.treatment_level_kernel";
+            FixedGraphTreatmentLevelKernelSensitivity => DesignBased;
             /// The bounded contamination of an isolated root mechanism of a prepared exact study.
-            FixedGraphRootMechanismSensitivity => DesignBased, unit "sensitivity.fixed_graph.root_mechanism";
+            FixedGraphRootMechanismSensitivity => DesignBased;
             /// The bounded contamination of a categorical conditional mechanism of a prepared exact study.
-            FixedGraphConditionalMechanismSensitivity => DesignBased, unit "sensitivity.fixed_graph.conditional_mechanism";
+            FixedGraphConditionalMechanismSensitivity => DesignBased;
             /// The exact law of a prepared transport over its retained laws.
-            ExactLawTransport => Structural, unit "transport.exact_law";
+            ExactLawTransport => Structural;
             /// The evidence plan over the routes of a read failure.
-            EvidencePlanOverRoutes => Planning, unit "design.evidence_plan";
+            EvidencePlanOverRoutes => Planning;
             /// The obligations, next actions and ranked plan owed for a refused identification.
-            FallbackEvidenceNeeds => Planning, unit "design.fallback_evidence_needs";
+            FallbackEvidenceNeeds => Planning;
             /// The latent-class effects of a declared request under a computation budget.
-            LatentClassEffects => DesignBased, unit "estimate.latent_class_effects";
+            LatentClassEffects => DesignBased;
             /// Draws of an exposure measured with declared misclassification.
-            ExposureMisclassificationDraws => DesignBased, unit "measurement.exposure_misclassification";
+            ExposureMisclassificationDraws => DesignBased;
             /// Draws of an exposure measured by a declared soft score.
-            SoftExposureDraws => DesignBased, unit "measurement.soft_exposure";
+            SoftExposureDraws => DesignBased;
             /// Draws of an exposure whose detection depends on a declared mechanism.
-            DetectionDependentPrevalenceDraws => DesignBased, unit "measurement.detection_dependent_prevalence";
+            DetectionDependentPrevalenceDraws => DesignBased;
             /// Draws of an exposure from repeated codings under a latent class.
-            RepeatCodedExposureDraws => DesignBased, unit "measurement.repeat_codings_latent_class";
+            RepeatCodedExposureDraws => DesignBased;
             /// The effect pooled over the completed tables of a measured exposure.
-            MeasuredExposureEffect => DesignBased, unit "measurement.measured_exposure_effect";
+            MeasuredExposureEffect => DesignBased;
             /// The effect pooled over the structure posterior of the completed tables of a measured exposure.
-            MeasuredExposureStructureEffect => DesignBased, unit "measurement.measured_exposure_structure_effect";
+            MeasuredExposureStructureEffect => DesignBased;
             /// Percentile subject-bootstrap intervals of the weighted product-limit survival contrast.
-            TrajectorySurvivalBootstrap => DesignBased, unit "estimate.trajectory_survival";
+            TrajectorySurvivalBootstrap => DesignBased;
             /// The sealed report of a declared predictive assessment.
-            PredictiveAssessmentSealedReport => DesignBased, unit "predictive_assessment.sealed_report";
+            PredictiveAssessmentSealedReport => DesignBased;
             /// The jointly evaluated worlds and contrasts of a prepared linear joint response.
-            JointLinearResponseWorlds => StaticResponse, unit "response.joint_linear_worlds";
+            JointLinearResponseWorlds => StaticResponse;
             /// The tier diagnostics a tiered average-effect result carries.
-            TierDiagnosticsReading => StaticEffect, unit "estimate.tier_diagnostics";
+            TierDiagnosticsReading => StaticEffect;
             /// The refutation of a supplied result's target on the data its handle was computed on.
-            TargetRefutation => DesignBased, unit "validate.target_refutation";
+            TargetRefutation => DesignBased;
             /// The refutation of a supplied result's target on the retained observations of its handle.
-            TargetRefutationRetained => DesignBased, unit "validate.target_refutation_retained";
+            TargetRefutationRetained => DesignBased;
             /// The ranking of root causes from a change-attribution result.
-            RootCauseRanking => Structural, unit "gcm.root_cause_ranking";
+            RootCauseRanking => Structural;
             /// The ranking of candidate designs through a prepared contract.
-            ContractBoundDesignRanking => Planning, unit "design.contract_bound_ranking";
+            ContractBoundDesignRanking => Planning;
             /// The ranking of candidate studies through a repair family's unlocked identification.
-            RepairBoundDesignRanking => Planning, unit "design.repair_bound_ranking";
+            RepairBoundDesignRanking => Planning;
             /// The verdict of an arrival checked against a proposal receipt.
-            ProposalReceiptArrival => Planning, unit "design.proposal_receipt";
+            ProposalReceiptArrival => Planning;
             // Entries of the facade that publish a result from declared inputs: transport and
             // scenario evaluation, retained sensitivity ranges, measurement models, smoothed dose
             // responses and decision evidence.
             /// The report of every compiled completion of a CPDAG under a transport question.
-            CpdagCompletionEstimate => Structural, unit "transport.cpdag_completion";
+            CpdagCompletionEstimate => Structural;
             /// The joint sampling covariance of declared scenario estimates over one shared row table.
-            DeclaredScenarioCovariance => Structural, unit "transport.shared_scenario_covariance";
+            DeclaredScenarioCovariance => Structural;
             /// The selection differences behind a finite scenario set report.
-            ScenarioInvarianceReport => Structural, unit "transport.scenario_invariance";
+            ScenarioInvarianceReport => Structural;
             /// The report of every compiled scenario of a finite scenario set.
-            ScenarioEnvelopeEstimate => Structural, unit "transport.finite_scenario_envelope";
+            ScenarioEnvelopeEstimate => Structural;
             /// The history-aware functional of a two-step temporal transport sequence.
-            TwoStepTemporalEstimate => Structural, unit "transport.two_step_temporal";
+            TwoStepTemporalEstimate => Structural;
             /// A query of a fitted transported mechanism composition, sealed as an artifact.
-            FittedMechanismQuery => Structural, unit "transport.fitted_mechanism_query";
+            FittedMechanismQuery => Structural;
             /// The transport estimate across the members of a discovered static class.
-            DiscoveredStaticTransportEstimate => DesignBased, unit "transport.discovered_static_estimate";
+            DiscoveredStaticTransportEstimate => DesignBased;
             /// The transport envelope across the members of a discovered temporal class.
-            DiscoveredTemporalClassEnvelope => Temporal, unit "transport.cpdag_class_envelope";
+            DiscoveredTemporalClassEnvelope => Temporal;
             /// The transport estimate across the members of a discovered temporal class.
-            DiscoveredTemporalTransportEstimate => Temporal, unit "transport.discovered_temporal_estimate";
+            DiscoveredTemporalTransportEstimate => Temporal;
             /// The declared-grid quantile effect of a randomized assignment.
-            RandomizedQuantileGrid => DesignBased, unit "estimate.randomized_quantile";
+            RandomizedQuantileGrid => DesignBased;
             /// The discrepancy diagnostic between two declared mechanisms.
-            MechanismDiscrepancyDiagnostic => PropagationChain, unit "sensitivity.mechanism_discrepancy";
+            MechanismDiscrepancyDiagnostic => PropagationChain;
             /// The augmented inverse-probability estimate of a multi-level treatment.
-            GeneralizedPropensityAipw => DesignBased, unit "estimate.generalized_propensity_aipw";
+            GeneralizedPropensityAipw => DesignBased;
             /// The nonlinear mediation effects of a declared request.
-            NonlinearMediationEstimate => Structural, unit "estimate.nonlinear_mediation";
+            NonlinearMediationEstimate => Structural;
             /// The checked transport formula on delivered proposal arrival counts.
-            ProposalArrival => DesignBased, unit "design.proposal_arrival";
+            ProposalArrival => DesignBased;
             /// A staged recalculation of a joint Bayesian candidate.
-            JointBayesianRecalculation => PropagationChain, unit "recalculation.joint_bayesian_candidate";
+            JointBayesianRecalculation => PropagationChain;
             /// The effect estimated on the analysis part of a seeded split.
-            SplitEffectEstimate => DesignBased, unit "discovery.sample_split_effect";
+            SplitEffectEstimate => DesignBased;
             /// The frequency table of structures over resampled discoveries.
-            StructureStabilityFrequencies => Discovery, unit "discovery.structure_posterior";
+            StructureStabilityFrequencies => Discovery;
             /// The estimate corrected for classical continuous measurement error.
-            ClassicalMeasurementError => PropagationChain, unit "measurement.classical_continuous_error";
+            ClassicalMeasurementError => PropagationChain;
             /// The estimate corrected with repeated measurements.
-            RepeatedMeasurementError => PropagationChain, unit "measurement.repeated_measurements";
+            RepeatedMeasurementError => PropagationChain;
             /// The estimate corrected for binary misclassification.
-            BinaryMisclassification => PropagationChain, unit "measurement.binary_misclassification";
+            BinaryMisclassification => PropagationChain;
             /// The estimate over a probabilistic categorical measurement.
-            ProbabilisticCategoricalMeasurement => PropagationChain, unit "measurement.probabilistic_categorical";
+            ProbabilisticCategoricalMeasurement => PropagationChain;
             /// The estimate over an externally supplied latent posterior.
-            ExternalLatentPosteriorMeasurement => PropagationChain, unit "measurement.external_latent_posterior";
+            ExternalLatentPosteriorMeasurement => PropagationChain;
             /// The E-value range over the retained coordinates.
-            RetainedEValueRange => PropagationChain, unit "sensitivity.retained_evalue";
+            RetainedEValueRange => PropagationChain;
             /// The omitted-variable bias range over the retained coordinates.
-            RetainedOmittedVariableBiasRange => PropagationChain, unit "sensitivity.retained_omitted_variable_bias";
+            RetainedOmittedVariableBiasRange => PropagationChain;
             /// The mediation correlation range over the retained coordinates.
-            RetainedMediationCorrelationRange => PropagationChain, unit "sensitivity.retained_mediation_correlation";
+            RetainedMediationCorrelationRange => PropagationChain;
             /// The mediation path bias range over the retained coordinates.
-            RetainedMediationPathBiasRange => PropagationChain, unit "sensitivity.retained_mediation_path_ovb";
+            RetainedMediationPathBiasRange => PropagationChain;
             /// The mediation component E-value range over the retained coordinates.
-            RetainedMediationComponentEValueRange => PropagationChain, unit "sensitivity.retained_mediation_component_evalue";
+            RetainedMediationComponentEValueRange => PropagationChain;
             /// The mediation component bias range over the retained coordinates.
-            RetainedMediationComponentBiasRange => PropagationChain, unit "sensitivity.retained_mediation_component_ovb";
+            RetainedMediationComponentBiasRange => PropagationChain;
             /// The smoothed dose response under serial dependence and sampling weights.
-            SmoothedDoseSerialWeighted => DesignBased, unit "transport.smoothed_dose_response.serial_weighted";
+            SmoothedDoseSerialWeighted => DesignBased;
             /// The smoothed dose response under serial dependence.
-            SmoothedDoseSerial => DesignBased, unit "transport.smoothed_dose_response.serial";
+            SmoothedDoseSerial => DesignBased;
             /// The smoothed dose response over clusters under sampling weights.
-            SmoothedDoseClusteredWeighted => DesignBased, unit "transport.smoothed_dose_response.clustered_weighted";
+            SmoothedDoseClusteredWeighted => DesignBased;
             /// The smoothed dose response over clusters.
-            SmoothedDoseClustered => DesignBased, unit "transport.smoothed_dose_response.clustered";
+            SmoothedDoseClustered => DesignBased;
             /// The smoothed dose response under sampling weights.
-            SmoothedDoseWeighted => DesignBased, unit "transport.smoothed_dose_response.weighted";
+            SmoothedDoseWeighted => DesignBased;
             /// The smoothed dose response over independent rows.
-            SmoothedDoseResponse => DesignBased, unit "transport.smoothed_dose_response";
+            SmoothedDoseResponse => DesignBased;
             /// The combination of two z-transport factors with independent components.
-            ZTransportIndependentComponents => Structural, unit "transport.z_transport.independent_components";
+            ZTransportIndependentComponents => Structural;
             /// The combination of two z-transport factors that factorize under the intervention.
-            ZTransportFactorizedComponents => Structural, unit "transport.z_transport.intervention_factorized_components";
+            ZTransportFactorizedComponents => Structural;
             /// The compiled joint excursion design and its decision evidence.
-            JointExcursionEvidence => DesignBased, unit "decision_evidence.excursion";
+            JointExcursionEvidence => DesignBased;
             /// The compiled joint static regime design and its decision evidence.
-            JointStaticRegimeEvidence => DesignBased, unit "decision_evidence.static_regime";
+            JointStaticRegimeEvidence => DesignBased;
             /// The compiled joint static regime design with bootstrap inference and its decision evidence.
-            JointStaticRegimeBootstrapEvidence => DesignBased, unit "decision_evidence.static_regime_bootstrap";
+            JointStaticRegimeBootstrapEvidence => DesignBased;
             /// The compiled matched-pair design and its decision evidence.
-            MatchedPairEvidence => DesignBased, unit "decision_evidence.matched_pairs";
+            MatchedPairEvidence => DesignBased;
             /// The compiled joint switchback design and its decision evidence.
-            SwitchbackEvidence => DesignBased, unit "decision_evidence.switchback";
+            SwitchbackEvidence => DesignBased;
             /// The compiled complete-cluster design and its decision evidence.
-            ClusterEvidence => DesignBased, unit "decision_evidence.cluster";
+            ClusterEvidence => DesignBased;
             // Entries and nested units of the remaining publication sites.
             /// A weighted target-population effect declared over a study's route.
-            WeightedTargetEffect => DesignBased, unit "estimate.weighted_target_effect";
+            WeightedTargetEffect => DesignBased;
             /// An AIPW estimate with cluster-level cross-fitting declared over a study's route.
-            ClusteredDmlAipw => DesignBased, unit "estimate.clustered_dml_aipw";
+            ClusteredDmlAipw => DesignBased;
             /// An AIPW estimate with a penalized propensity model declared over a study's route.
-            PenalizedPropensityAipw => DesignBased, unit "estimate.penalized_propensity_aipw";
+            PenalizedPropensityAipw => DesignBased;
             /// The interval candidates of a decision margin derived from joint experiment evidence.
-            DecisionMarginIntervalCandidates => Planning, unit "decision.experimental_margin.interval_candidates";
+            DecisionMarginIntervalCandidates => Planning;
             /// The ranking of candidate studies conditional on retained evidence.
-            ConditionalStudyRanking => Planning, unit "design.conditional_study_ranking";
+            ConditionalStudyRanking => Planning;
             /// The detection of a changed mechanism between two fitted structural models.
-            MechanismChangeDetection => Structural, unit "attribution.mechanism_change_detection";
+            MechanismChangeDetection => Structural;
             /// The attribution of one unit's outcome change to its mechanisms.
-            UnitChangeAttribution => Structural, unit "attribution.unit_change";
+            UnitChangeAttribution => Structural;
             /// The intrinsic causal influence of each node of a fitted structural model.
-            IntrinsicInfluenceAttribution => Structural, unit "gcm.attribution.intrinsic_influence";
+            IntrinsicInfluenceAttribution => Structural;
             /// Confidence set of the candidates that attain the best value, published by a reliability derivation.
-            DecisionReliabilityOptimalityConfidenceSet => PropagationChain, unit "decision_reliability.optimality_confidence_set";
+            DecisionReliabilityOptimalityConfidenceSet => PropagationChain;
             /// Wilson intervals of the ranking probabilities at the effective sample size.
-            DecisionReliabilityRankingProbabilityInterval => PropagationChain, unit "decision_reliability.ranking_probability_interval";
+            DecisionReliabilityRankingProbabilityInterval => PropagationChain;
             /// Selection-corrected interval of the selected candidate's value.
-            DecisionReliabilitySelectionCorrectedInterval => PropagationChain, unit "decision_reliability.selection_corrected_interval";
+            DecisionReliabilitySelectionCorrectedInterval => PropagationChain;
             /// Winner's-curse bound of supplied estimates.
-            DecisionReliabilitySelectionAwareEvaluation => DesignBased, unit "decision_reliability.selection_aware_evaluation";
+            DecisionReliabilitySelectionAwareEvaluation => DesignBased;
             /// Structural result a declared policy combines over the structures of a claim decision.
-            DecisionStructuralPolicy => PropagationChain, unit "decision.structural_policy";
+            DecisionStructuralPolicy => PropagationChain;
             /// Robustness verdicts over structures, support and claims of a claim decision.
-            DecisionRobustVerdicts => PropagationChain, unit "decision.robust_verdicts";
+            DecisionRobustVerdicts => PropagationChain;
             /// Atoms of a scenario or completion report read as supplied claims.
-            DecisionScenarioClaims => PropagationChain, unit "decision.scenario_claims";
+            DecisionScenarioClaims => PropagationChain;
             /// Bundle verifiers that read a decision from a verified mean-only claim or transport point.
-            CompositionVerifiers => PropagationChain, unit "composition.verifiers";
+            CompositionVerifiers => PropagationChain;
             /// Pooled multi-source evaluation published by a supported input decision.
-            CompositionMultiSource => PropagationChain, unit "composition.multi_source";
+            CompositionMultiSource => PropagationChain;
             /// Decision source read from a native response claim.
-            NativeResponseClaimSource => PropagationChain, unit "composition.native_response_claims";
+            NativeResponseClaimSource => PropagationChain;
             /// Chain execution scored against a multi-action decision contract.
-            ChainDecision => PropagationChain, unit "composition.chain_decision";
+            ChainDecision => PropagationChain;
             /// Chain execution with rowwise assumption bounds scored against a decision contract.
-            ChainRobustDecision => PropagationChain, unit "composition.chain_robust_decision";
+            ChainRobustDecision => PropagationChain;
             /// Panel update conditioned on compiled excursion evidence.
-            ExcursionPanelBridge => DesignBased, unit "decision_evidence.excursion_panel_bridge";
+            ExcursionPanelBridge => DesignBased;
             /// Panel update conditioned jointly on retained experiment evidence.
-            JointExcursionPanelBridge => DesignBased, unit "decision_evidence.joint_excursion_panel_bridge";
+            JointExcursionPanelBridge => DesignBased;
             /// Checked external signal and update consumed by a design ranking.
-            DesignExternalSignal => Planning, unit "design.external_signal";
+            DesignExternalSignal => Planning;
             /// Declaration check of a durable study candidate.
-            DesignStudyCandidate => Planning, unit "design.study_candidate";
+            DesignStudyCandidate => Planning;
             /// Consumption of a rollout artifact binding a finite source law to a terminal decision and study ranking.
-            RolloutStateConsumption => PropagationChain, unit "composition.rollout_state";
+            RolloutStateConsumption => PropagationChain;
             /// Sampled and interval readings of an executed cross-world quantity.
-            CrossWorldSampledAndIntervalReadings => Structural, unit "cross_world_execution.sampled_and_interval_readings";
+            CrossWorldSampledAndIntervalReadings => Structural;
             /// Acyclic joint model composed from fitted and declared mechanisms, and its readings.
-            MechanismCompositionAcyclicJointModel => Structural, unit "mechanism_composition.acyclic_joint_model";
+            MechanismCompositionAcyclicJointModel => Structural;
             /// Interval of a bridged claim value carried through the mapping with its estimation uncertainty.
-            ScientificBridgeInterval => PropagationChain, unit "scientific_bridge.interval";
+            ScientificBridgeInterval => PropagationChain;
             /// Power-prior discount of external outcome-prior sources selected from the study's table.
-            OutcomePriorAlphaSelection => Associational, unit "prior.outcome_alpha_selection";
+            OutcomePriorAlphaSelection => Associational;
             /// Point prediction and standard error of a compact runtime export for one query.
-            CompactExportEvaluation => DesignBased, unit "estimate.compact_runtime_export";
+            CompactExportEvaluation => DesignBased;
             /// Global effect-constancy test over a declared set of partition effects.
-            EffectConstancyTest => Temporal, unit "temporal.effect_constancy";
+            EffectConstancyTest => Temporal;
             /// Responder-weighted intention-to-treat estimate under randomized missing outcomes.
-            RandomizedMissingOutcomesItt => DesignBased, unit "estimate.randomized_missing_outcomes";
+            RandomizedMissingOutcomesItt => DesignBased;
             /// Sensitivity of an estimand across a bounded grid of missing-outcome departures.
-            MissingOutcomeDepartureSensitivity => DesignBased, unit "sensitivity.missing_outcome_departure";
+            MissingOutcomeDepartureSensitivity => DesignBased;
             /// Mechanism selection and fit of a graphical causal model.
-            GcmMechanismSelection => Structural, unit "gcm.model.mechanism_selection";
+            GcmMechanismSelection => Structural;
             /// Transfer of an aligned parameter posterior into a known-variance Gaussian prior.
-            MappedPosteriorTransfer => PropagationChain, unit "distribution.mapped_posterior_transfer";
+            MappedPosteriorTransfer => PropagationChain;
             /// Retargeted claims over one row snapshot with their plug-in score covariance and simultaneous band.
-            BatchRetargetCovariance => DesignBased, unit "estimate.batch_retarget_covariance";
+            BatchRetargetCovariance => DesignBased;
             /// Score covariance of retargeted claims over a cross-fitted double machine learning score table.
-            DmlScoreCovariance => DesignBased, unit "estimate.dml_score_covariance";
+            DmlScoreCovariance => DesignBased;
             /// Retarget of a prepared study that refits the adjusted estimate under target weights.
-            PreparedAdjustedRecalculation => DesignBased, unit "recalculation.prepared_adjusted";
+            PreparedAdjustedRecalculation => DesignBased;
             /// Retarget of a prepared study that reweights its retained score table.
-            PreparedScoreRetarget => DesignBased, unit "recalculation.prepared_score_retarget";
+            PreparedScoreRetarget => DesignBased;
             /// Joint influence-function covariance and simultaneous inference over a batch family.
-            BatchJointFamilyInference => DesignBased, unit "estimate.batch_joint_family";
+            BatchJointFamilyInference => DesignBased;
             /// Weighted-population effect under declared sampling weights.
-            SamplingWeightsEstimate => DesignBased, unit "estimate.sampling_weights";
+            SamplingWeightsEstimate => DesignBased;
             /// Regularized doubly robust effect under a declared outcome-nuisance prior.
-            OutcomeNuisancePrior => DesignBased, unit "estimate.outcome_nuisance_prior";
+            OutcomeNuisancePrior => DesignBased;
             /// Pointwise coefficient-sandwich band of the frequentist additive-GAM response derivative.
-            ResponseGamDerivative => StaticEffect, unit "estimate.response_gam_derivative";
+            ResponseGamDerivative => StaticEffect;
             /// Point-only simplex or ridge-augmented synthetic control gap.
-            SyntheticControlPoint => Temporal, unit "quasi.synthetic_control";
+            SyntheticControlPoint => Temporal;
             /// Plug-in statistical transport estimate over a learned categorical table.
-            StatisticalLearnedCategorical => Structural, unit "transport.statistical_learned_categorical";
+            StatisticalLearnedCategorical => Structural;
             /// Plug-in statistical transport estimate over an empirical table.
-            StatisticalPlugin => Structural, unit "transport.statistical_plugin";
+            StatisticalPlugin => Structural;
             /// Bayesian-bootstrap posterior of a statistical transport estimate over the empirical support.
-            StatisticalEmpiricalSupportPosterior => Structural, unit "transport.statistical_empirical_support_posterior";
+            StatisticalEmpiricalSupportPosterior => Structural;
             /// Dirichlet posterior of a statistical transport estimate over a state space.
-            StatisticalStateSpacePosterior => Structural, unit "transport.statistical_state_space_posterior";
+            StatisticalStateSpacePosterior => Structural;
             /// Structure search re-run on every completed table of a multiple-imputation pass.
-            GraphSelectionPerImputation => Discovery, unit "estimate.graph_selection_per_imputation";
+            GraphSelectionPerImputation => Discovery;
             /// Publishes the composed interval of a joint-law propagation claim.
-            JointLawComposedInterval => PropagationChain, unit "joint_law.composed_interval";
+            JointLawComposedInterval => PropagationChain;
             /// Publishes the not-measured-coordinate check of a composed interval.
-            JointLawComposedIntervalCheck => PropagationChain, unit "joint_law.composed_interval_check";
+            JointLawComposedIntervalCheck => PropagationChain;
             /// Publishes the pooled interval of an evidence-ledger result.
-            EvidenceLedgerPooledInterval => PropagationChain, unit "evidence_ledger.pooled_interval";
+            EvidenceLedgerPooledInterval => PropagationChain;
             /// Publishes the smoothed-rank count interval of a prepared event forecast.
-            EventCountInterval => Temporal, unit "forecast.event_count_interval";
+            EventCountInterval => Temporal;
             /// Publishes the posterior mean of a local-quadratic dose response.
-            QuadraticDoseBayesian => DesignBased, unit "estimate.quadratic_dose.bayesian";
+            QuadraticDoseBayesian => DesignBased;
             /// Publishes the posterior mean of a dose-grid functional.
-            DoseGridFunctionalBayesian => DesignBased, unit "estimate.dose_grid_functional.bayesian";
+            DoseGridFunctionalBayesian => DesignBased;
             /// Publishes the posterior mean of a penalized-propensity score contrast.
-            PenalizedPropensityAipwBayesian => DesignBased, unit "estimate.penalized_propensity_aipw.bayesian";
+            PenalizedPropensityAipwBayesian => DesignBased;
             /// Publishes the posterior mean of a clustered cross-fitted score contrast.
-            ClusteredDmlAipwBayesian => DesignBased, unit "estimate.clustered_dml_aipw.bayesian";
+            ClusteredDmlAipwBayesian => DesignBased;
             /// Publishes the posterior mean of a batch-retargeted score contrast.
-            BatchRetargetCovarianceBayesian => DesignBased, unit "estimate.batch_retarget_covariance.bayesian";
+            BatchRetargetCovarianceBayesian => DesignBased;
             /// Publishes the posterior mean of a learned-continuous score table.
-            LearnedContinuousTrialBayesian => Structural, unit "transport.learned_continuous_trial.bayesian";
+            LearnedContinuousTrialBayesian => Structural;
             /// Publishes the posterior mean of each smoothed-dose grid point.
-            SmoothedDoseResponseBayesian => Structural, unit "transport.smoothed_dose_response.bayesian";
+            SmoothedDoseResponseBayesian => Structural;
             /// Publishes the posterior mean of a new-period refresh sample.
-            NewPeriodRefreshBayesian => Temporal, unit "temporal.new_period_refresh.bayesian";
+            NewPeriodRefreshBayesian => Temporal;
             /// Publishes the posterior mean of an effect-constancy contrast.
-            EffectConstancyBayesian => Temporal, unit "temporal.effect_constancy.bayesian";
+            EffectConstancyBayesian => Temporal;
             /// Publishes the posterior mean of shared-scenario covariance entries.
-            SharedScenarioCovarianceBayesian => Structural, unit "transport.shared_scenario_covariance.bayesian";
+            SharedScenarioCovarianceBayesian => Structural;
             /// Publishes the posterior mean of decision functional weights.
-            DecisionFunctionalsBayesian => PropagationChain, unit "decision.functionals.bayesian";
+            DecisionFunctionalsBayesian => PropagationChain;
             /// Publishes the posterior mean of functional-inverse weights.
-            FunctionalInverseBayesian => PropagationChain, unit "decision.functional_inverse.bayesian";
+            FunctionalInverseBayesian => PropagationChain;
             /// Publishes the posterior mean of finite-action-inverse weights.
-            FiniteActionInverseBayesian => PropagationChain, unit "decision.finite_action_inverse.bayesian";
+            FiniteActionInverseBayesian => PropagationChain;
             /// Publishes the posterior mean of a binary-observation recovery table.
-            BinaryObservationRecoveryBayesian => DesignBased, unit "recovery.binary_observation.bayesian";
+            BinaryObservationRecoveryBayesian => DesignBased;
             /// Publishes the posterior mean of a chain-observation recovery table.
-            ChainObservationRecoveryBayesian => DesignBased, unit "recovery.chain_observation.bayesian";
+            ChainObservationRecoveryBayesian => DesignBased;
             /// Publishes the posterior mean of multi-source limited-experiment weights.
-            MultiSourceLimitedExperimentBayesian => Structural, unit "transport.multi_source_limited_experiment.bayesian";
+            MultiSourceLimitedExperimentBayesian => Structural;
             /// Publishes the posterior mean of two-step temporal weights.
-            TwoStepTemporalBayesian => Structural, unit "transport.two_step_temporal.bayesian";
+            TwoStepTemporalBayesian => Structural;
             /// Publishes the posterior mean of conditional-transport weights.
-            AdmgConditionalBayesian => Structural, unit "transport.admg_conditional.bayesian";
+            AdmgConditionalBayesian => Structural;
             /// Publishes the posterior mean of an uncertain initial-state distribution.
-            UncertainInitialStateBayesian => Temporal, unit "temporal.uncertain_initial_state.bayesian";
+            UncertainInitialStateBayesian => Temporal;
             /// Publishes the posterior mean of the marginal-structural-model effect.
-            MarginalStructuralModelBayesian => DesignBased, unit "sensitivity.marginal_structural_model.bayesian";
+            MarginalStructuralModelBayesian => DesignBased;
             /// Publishes the posterior mean of joint treatment coefficients.
-            VectorTreatmentBayesian => DesignBased, unit "estimate.vector_treatment.bayesian";
+            VectorTreatmentBayesian => DesignBased;
             /// Publishes the posterior mean of dummy-coded categorical coefficients.
-            CategoricalTreatmentBayesian => DesignBased, unit "estimate.categorical_treatment.bayesian";
+            CategoricalTreatmentBayesian => DesignBased;
             /// Publishes the posterior mean of a population's mechanism coefficients.
-            MechanismDiscrepancyBayesian => DesignBased, unit "sensitivity.mechanism_discrepancy.bayesian";
+            MechanismDiscrepancyBayesian => DesignBased;
             /// Publishes the posterior mean of each latent class's treatment coefficient.
-            LatentClassEffectsBayesian => DesignBased, unit "estimate.latent_class_effects.bayesian";
+            LatentClassEffectsBayesian => DesignBased;
             /// Publishes the posterior mean of mediator and outcome coefficients.
-            NonlinearMediationBayesian => Structural, unit "estimate.nonlinear_mediation.bayesian";
+            NonlinearMediationBayesian => Structural;
             /// Publishes the expected-score interval of a prepared predictive assessment.
-            PredictiveScoreInterval => DesignBased, unit "predictive_assessment.score_interval";
+            PredictiveScoreInterval => DesignBased;
             /// Publishes a proper score of a forecast law.
-            PredictiveProperScores => DesignBased, unit "predictive_assessment.proper_scores";
+            PredictiveProperScores => DesignBased;
             /// Publishes the variance of a mean score difference.
-            PredictiveScoreDifferences => DesignBased, unit "predictive_assessment.score_differences";
+            PredictiveScoreDifferences => DesignBased;
             /// Publishes the calibration diagnostics of one predictive assessment.
-            PredictiveCalibrationDiagnostics => DesignBased, unit "predictive_assessment.calibration_diagnostics";
+            PredictiveCalibrationDiagnostics => DesignBased;
             /// Publishes the distribution drift between two windows.
-            PredictiveDistributionDrift => DesignBased, unit "predictive_assessment.distribution_drift";
+            PredictiveDistributionDrift => DesignBased;
             /// Publishes the outcome posterior of a smoothed dose-response transport.
-            SmoothedDoseOutcomePosterior => DesignBased, unit "transport.smoothed_dose_response.outcome_posterior";
+            SmoothedDoseOutcomePosterior => DesignBased;
             /// Publishes the initial-state marginalized effect of a temporal panel.
-            TemporalUncertainInitialState => Temporal, unit "temporal.uncertain_initial_state";
+            TemporalUncertainInitialState => Temporal;
             /// Publishes a provider callback executed under the law-posterior protocol.
-            ProviderCallbackLawPosteriorProtocol => PropagationChain, unit "provider_callback.law_posterior_protocol";
+            ProviderCallbackLawPosteriorProtocol => PropagationChain;
             /// Publishes a provider callback result reused under the replay policy.
-            ProviderCallbackReplayPolicy => PropagationChain, unit "provider_callback.replay_policy";
+            ProviderCallbackReplayPolicy => PropagationChain;
             /// Publishes a provider callback executed for a declared consumer.
-            ProviderCallbackConsumers => PropagationChain, unit "provider_callback.consumers";
+            ProviderCallbackConsumers => PropagationChain;
             /// Publishes a provider callback result resumed from its portable artifact.
-            ProviderCallbackPortableResult => PropagationChain, unit "provider_callback.portable_result";
+            ProviderCallbackPortableResult => PropagationChain;
             /// Publishes a selective recalculation with a receipt.
-            RecalculationSelective => PropagationChain, unit "recalculation.selective";
+            RecalculationSelective => PropagationChain;
             /// Publishes an adjusted-effect recalculation.
-            RecalculationAdjusted => PropagationChain, unit "recalculation.adjusted";
+            RecalculationAdjusted => PropagationChain;
             /// Publishes a Bayesian recalculation.
-            RecalculationBayesian => PropagationChain, unit "recalculation.bayesian";
+            RecalculationBayesian => PropagationChain;
             /// Publishes the frozen-score artifact of a recalculation session.
-            RecalculationFrozenScoresArtifact => PropagationChain, unit "recalculation.frozen_scores_artifact";
+            RecalculationFrozenScoresArtifact => PropagationChain;
             /// Publishes a frozen-score cell recalculation.
-            RecalculationFrozenScores => PropagationChain, unit "recalculation.frozen_scores";
+            RecalculationFrozenScores => PropagationChain;
             /// Publishes a design-specific recalculation.
-            RecalculationDesignSpecific => PropagationChain, unit "recalculation.design_specific";
+            RecalculationDesignSpecific => PropagationChain;
             /// Publishes a doubly-robust recalculation.
-            RecalculationDoublyRobust => PropagationChain, unit "recalculation.doubly_robust";
+            RecalculationDoublyRobust => PropagationChain;
             /// Publishes a temporal recalculation.
-            RecalculationTemporal => PropagationChain, unit "recalculation.temporal";
+            RecalculationTemporal => PropagationChain;
             /// Publishes a static-response recalculation.
-            RecalculationStaticResponse => PropagationChain, unit "recalculation.static_response";
+            RecalculationStaticResponse => PropagationChain;
             /// Publishes a composite recalculation.
-            RecalculationComposite => PropagationChain, unit "recalculation.composite";
+            RecalculationComposite => PropagationChain;
             /// A typed claim derived through a prepared scientific bridge, with its propagated uncertainty.
-            ScientificBridgeClaim => PropagationChain, unit "scientific_bridge.typed_bridges";
+            ScientificBridgeClaim => PropagationChain;
             /// One joint law of separately estimated laws whose draws pair row for row.
-            JointLawRowPairing => PropagationChain, unit "joint_law.ledger_overlap_and_row_pairing";
+            JointLawRowPairing => PropagationChain;
             /// One joint law of several cyclic evidence reports under a declared dependence.
-            CyclicEvidenceJointLaw => PropagationChain, unit "cyclic.cyclic_family";
+            CyclicEvidenceJointLaw => PropagationChain;
         }
     };
 }

@@ -128,7 +128,7 @@ fn own_draws(evidence: &CyclicEvidence) -> Vec<f64> {
 }
 
 #[doc = "antecedent-measurement-group 2458 once"]
-#[doc = "antecedent-measurement-assay capability:cyclic.cyclic_family cyclic.cyclic_family.values.1 cov.cyclic_family.not_applicable.frequentist.none.l95.aligned_cyclic_branches_publish_their_own_draws_row_for_row.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.cyclic_evidence_joint_law cyclic.cyclic_family.values.1 cov.cyclic_family.not_applicable.frequentist.none.l95.aligned_cyclic_branches_publish_their_own_draws_row_for_row.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn aligned_cyclic_branches_publish_their_own_draws_row_for_row() {
@@ -153,7 +153,7 @@ fn aligned_cyclic_branches_publish_their_own_draws_row_for_row() {
     let mut values = joint.draws().to_vec();
     values.extend(expected);
     score(
-        "cyclic.cyclic_family",
+        "propagation_chain.cyclic_evidence_joint_law",
         "aligned_cyclic_branches_publish_their_own_draws_row_for_row",
         "cyclic.cyclic_family.values.1",
         "CyclicJointLaw",
@@ -162,7 +162,7 @@ fn aligned_cyclic_branches_publish_their_own_draws_row_for_row() {
 }
 
 #[doc = "antecedent-measurement-group 2459 once"]
-#[doc = "antecedent-measurement-assay capability:joint_law.ledger_overlap_and_row_pairing joint_law.ledger_overlap_and_row_pairing.values.1 cov.row_pairing.not_applicable.frequentist.none.l95.aligned_laws_pair_as_columns_side_by_side.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.joint_law_row_pairing joint_law.ledger_overlap_and_row_pairing.values.1 cov.row_pairing.not_applicable.frequentist.none.l95.aligned_laws_pair_as_columns_side_by_side.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn aligned_laws_pair_as_columns_side_by_side() {
@@ -183,7 +183,7 @@ fn aligned_laws_pair_as_columns_side_by_side() {
     let mut values = joint.draws().to_vec();
     values.extend(expected);
     score(
-        "joint_law.ledger_overlap_and_row_pairing",
+        "propagation_chain.joint_law_row_pairing",
         "aligned_laws_pair_as_columns_side_by_side",
         "joint_law.ledger_overlap_and_row_pairing.values.1",
         "JointLawOf",

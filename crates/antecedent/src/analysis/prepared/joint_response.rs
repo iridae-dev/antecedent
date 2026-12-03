@@ -1145,7 +1145,7 @@ mod tests {
     #[test]
     fn joint_gaussian_compiles_without_fit_executes_shared_fit_and_retargets_after_builder_disposal()
      {
-        crate::evidence_unit!("capability", "response.joint_linear_worlds");
+        crate::evidence_unit!("capability", "static_response.joint_linear_response_worlds");
         let ctx = ExecutionContext::for_tests(19);
         let program = {
             let prepared = prepared(InferenceMode::Frequentist, data(0.0), &ctx);

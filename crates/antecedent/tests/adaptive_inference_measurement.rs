@@ -83,11 +83,11 @@ fn ctx() -> ExecutionContext {
 }
 
 #[doc = "antecedent-measurement-group 1987 grid"]
-#[doc = "antecedent-measurement-assay capability:adaptive_inference.bayesian_posterior adaptive_inference.bayesian_posterior.point.1 cov.bayesian_posterior.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.bayesian"]
-#[doc = "antecedent-measurement-assay capability:adaptive_inference.decision_theoretic_stopping adaptive_inference.decision_theoretic_stopping.point.1 cov.expected_loss_stop.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.stopping"]
-#[doc = "antecedent-measurement-assay capability:adaptive_inference.adaptive_weighting adaptive_inference.adaptive_weighting.point.1 cov.adaptive_weight.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.weighting"]
-#[doc = "antecedent-measurement-assay capability:adaptive_inference.anytime_valid_sequence adaptive_inference.anytime_valid_sequence.point.1 cov.anytime_sequence.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.sequence"]
-#[doc = "antecedent-measurement-assay capability:adaptive_inference.group_sequential adaptive_inference.group_sequential.point.1 cov.group_sequential.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.boundaries"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.adaptive_live_bayesian_posterior adaptive_inference.bayesian_posterior.point.1 cov.bayesian_posterior.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.bayesian"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.adaptive_live_stopping adaptive_inference.decision_theoretic_stopping.point.1 cov.expected_loss_stop.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.stopping"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.adaptive_live_weighting adaptive_inference.adaptive_weighting.point.1 cov.adaptive_weight.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.weighting"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.adaptive_live_confidence_sequence adaptive_inference.anytime_valid_sequence.point.1 cov.anytime_sequence.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.sequence"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.adaptive_live_group_sequential adaptive_inference.group_sequential.point.1 cov.group_sequential.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.boundaries"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn adaptive_point_matches_the_fixture() {
@@ -97,7 +97,7 @@ fn adaptive_point_matches_the_fixture() {
         AdaptiveResultSpec::BayesianPosterior { look: 1, prior_alpha: 1.0, prior_beta: 1.0 };
     score_components(
         "bayesian",
-        "adaptive_inference.bayesian_posterior",
+        "propagation_chain.adaptive_live_bayesian_posterior",
         "adaptive_inference.bayesian_posterior.point.1",
         "six_failures_then_six_successes",
         "BayesianPosterior",
@@ -124,7 +124,7 @@ fn adaptive_point_matches_the_fixture() {
         AdaptiveResultSpec::PosteriorStopping { look: 1, prior_alpha: 1.0, prior_beta: 1.0 };
     score_components(
         "stopping",
-        "adaptive_inference.decision_theoretic_stopping",
+        "propagation_chain.adaptive_live_stopping",
         "adaptive_inference.decision_theoretic_stopping.point.1",
         "six_failures_then_six_successes",
         "ExpectedLossStop",
@@ -145,7 +145,7 @@ fn adaptive_point_matches_the_fixture() {
     };
     score_components(
         "weighting",
-        "adaptive_inference.adaptive_weighting",
+        "propagation_chain.adaptive_live_weighting",
         "adaptive_inference.adaptive_weighting.point.1",
         "hand_scores_four_units",
         "AdaptiveWeight",
@@ -166,7 +166,7 @@ fn adaptive_point_matches_the_fixture() {
     };
     score_components(
         "sequence",
-        "adaptive_inference.anytime_valid_sequence",
+        "propagation_chain.adaptive_live_confidence_sequence",
         "adaptive_inference.anytime_valid_sequence.point.1",
         "one_hundred_fifty_then_fifty",
         "AnytimeSequence",
@@ -183,7 +183,7 @@ fn adaptive_point_matches_the_fixture() {
         AdaptiveResultSpec::GroupSequential { look: 2, control_arm: 0, treatment_arm: 1 };
     score_components(
         "boundaries",
-        "adaptive_inference.group_sequential",
+        "propagation_chain.adaptive_live_group_sequential",
         "adaptive_inference.group_sequential.point.1",
         "three_equal_looks_alpha_0_025",
         "GroupSequential",
@@ -491,7 +491,7 @@ fn group_sequential_repeated_interval(
 }
 
 fn repeated_interval_design(test: &'static str, dgp: &'static str, effect: f64) {
-    let unit = "adaptive_inference.group_sequential";
+    let unit = "propagation_chain.adaptive_live_group_sequential";
     let n = common::measurement::grid_n(240);
     let mut tally = CoverageTally::for_record(
         RecordKey { test, dgp, interval: "repeated_confidence_interval" },
@@ -546,7 +546,7 @@ fn repeated_interval_design(test: &'static str, dgp: &'static str, effect: f64) 
 }
 
 #[doc = "antecedent-measurement-group 54 grid"]
-#[doc = "antecedent-measurement-assay capability:adaptive_inference.group_sequential adaptive_inference.group_sequential.repeated_interval cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_null_effect_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.adaptive_live_group_sequential adaptive_inference.group_sequential.repeated_interval cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_null_effect_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn group_sequential_repeated_interval_null_effect_l95() {
@@ -558,7 +558,7 @@ fn group_sequential_repeated_interval_null_effect_l95() {
 }
 
 #[doc = "antecedent-measurement-group 55 grid"]
-#[doc = "antecedent-measurement-assay capability:adaptive_inference.group_sequential adaptive_inference.group_sequential.repeated_interval cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_moderate_effect_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.adaptive_live_group_sequential adaptive_inference.group_sequential.repeated_interval cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_moderate_effect_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn group_sequential_repeated_interval_moderate_effect_l95() {
@@ -570,7 +570,7 @@ fn group_sequential_repeated_interval_moderate_effect_l95() {
 }
 
 #[doc = "antecedent-measurement-group 56 grid"]
-#[doc = "antecedent-measurement-assay capability:adaptive_inference.group_sequential adaptive_inference.group_sequential.repeated_interval cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_large_effect_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.adaptive_live_group_sequential adaptive_inference.group_sequential.repeated_interval cov.adaptive_experiment_contrast.not_applicable.frequentist.repeated_confidence_interval.l95.group_sequential_repeated_interval_large_effect_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn group_sequential_repeated_interval_large_effect_l95() {

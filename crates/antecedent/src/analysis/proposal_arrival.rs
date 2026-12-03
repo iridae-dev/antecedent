@@ -572,7 +572,7 @@ fn evaluate_arrival(
         point,
         mean,
         inference: "empirical_point_only".into(),
-        calibration: crate::support::capability_calibration("design.proposal_arrival").into(),
+        calibration: crate::support::capability_calibration("design_based.proposal_arrival").into(),
         work: counts.into(),
     })
 }

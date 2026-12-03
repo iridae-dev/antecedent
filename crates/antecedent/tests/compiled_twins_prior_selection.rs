@@ -265,17 +265,17 @@ fn each_selection_names_its_route_and_its_supported_record() {
         (
             beta.plan_view(),
             PlanRoute::PowerPriorBetaSelection,
-            "association.conjugate_count_posterior",
+            "associational.power_prior_beta_selection",
         ),
         (
             gamma.plan_view(),
             PlanRoute::PowerPriorGammaSelection,
-            "association.conjugate_count_posterior",
+            "associational.power_prior_gamma_selection",
         ),
         (
             linear.plan_view(),
             PlanRoute::PowerPriorLinearSelection,
-            "prior.composed_named_coordinates",
+            "associational.power_prior_linear_selection",
         ),
     ] {
         assert_eq!(view.route(), route);

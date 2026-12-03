@@ -303,3 +303,18 @@ crate::support::statement! {
         search's sampling law. Publishes no inferential quantity; nothing beyond the estimand and \
         scope is claimed.",
 }
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::DiscoverTemporal,
+    states: "Structure discovery over a stationary time series: a bounded-lag search or a dynamic \
+        Bayesian network posterior over lagged and contemporaneous edges. Assumes \
+        stationarity, causal sufficiency within the declared variables and the declared \
+        maximum lag; a posterior credible set is over whole structures of the declared \
+        template.",
+}
+
+crate::support::statement! {
+    operation: crate::planner::PlanRoute::StructureStabilityFrequencies,
+    states: "The frequency table of structures over resampled discoveries. Nothing beyond the \
+        estimand and scope is claimed.",
+}

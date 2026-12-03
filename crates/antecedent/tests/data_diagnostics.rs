@@ -27,7 +27,7 @@ fn study(diagnostics: Option<DataDiagnostics>) -> Study {
 
 #[test]
 fn standalone_diagnostic_recovers_population_moments_from_five_values() {
-    antecedent::evidence_unit!("capability", "data.diagnostics");
+    antecedent::evidence_unit!("capability", "associational.retained_data_diagnostics");
     let values = [-2., -1., 0., 1., 2.];
     let data = TabularData::from_f64_columns([("x", values.as_slice())]).unwrap();
     let ctx = ExecutionContext::for_tests(7);
@@ -45,7 +45,7 @@ fn standalone_diagnostic_recovers_population_moments_from_five_values() {
 
 #[test]
 fn prepared_diagnostic_recovers_the_declared_arm_counts_and_roles() {
-    antecedent::evidence_unit!("capability", "data.diagnostics_prepared");
+    antecedent::evidence_unit!("capability", "associational.prepared_data_diagnostics");
     let ctx = ExecutionContext::for_tests(7);
     let prepared = study(None).prepare_deferred(&ctx).unwrap();
     let report = prepared.diagnose_data(&DataDiagnostics::default(), &ctx).unwrap();
@@ -57,7 +57,7 @@ fn prepared_diagnostic_recovers_the_declared_arm_counts_and_roles() {
 
 #[test]
 fn batch_diagnostic_keeps_member_order_and_distinct_arm_counts() {
-    antecedent::evidence_unit!("capability", "data.diagnostics_batch");
+    antecedent::evidence_unit!("capability", "associational.batch_data_diagnostics");
     let t: Vec<f64> = (0..200).map(|i| f64::from(i % 2)).collect();
     let b: Vec<f64> = (0..200).map(|i| f64::from(u8::from(i % 4 == 0))).collect();
     let y: Vec<f64> = (0..200).map(|i| f64::from(i).sin()).collect();

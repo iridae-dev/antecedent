@@ -77,12 +77,12 @@ def test_unknown_ids_are_unlinked_and_capabilities_resolve() -> None:
     unknown = method_provenance(estimator="no.such.estimator")
     assert unknown.records == ()
     assert unknown.unlinked == (("estimator", "no.such.estimator"),)
-    capability = capability_provenance("adaptive_inference.group_sequential")
+    capability = capability_provenance("propagation_chain.adaptive_live_group_sequential")
     assert capability.unlinked == ()
-    assert capability.records[0].id == "adaptive_inference.group_sequential"
+    assert capability.records[0].id == "propagation_chain.adaptive_live_group_sequential"
     assert capability.records[0].cited_for[0] == (
         "capability",
-        "adaptive_inference.group_sequential",
+        "propagation_chain.adaptive_live_group_sequential",
     )
 
 
@@ -104,5 +104,5 @@ def test_aipw_method_records_follow_the_evidence_into_an_affine_decision() -> No
     assert evaluated.method_provenance == result.method_provenance
     for record in study.method_provenance.records:
         assert result.method_provenance.record(record.id) == record
-    assert result.method_provenance.record("decision.contract") is not None
+    assert result.method_provenance.record("propagation_chain.contract_attached_decision") is not None
     assert len(bibliography(study, evaluated)) == len(evaluated.citations())

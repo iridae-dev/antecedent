@@ -601,6 +601,7 @@ impl PrepareOptions {
         }
         if let Some(replicates) = self.curve_refutation_replicates {
             builder = builder.curve_refutation_replicates(replicates);
+        }
         if let Some(replicates) = self.stability_replicates {
             builder = builder.stability_replicates(replicates);
         }
