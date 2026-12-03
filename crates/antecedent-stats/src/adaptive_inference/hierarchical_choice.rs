@@ -126,6 +126,17 @@ struct Scratch {
     pi: Vec<f64>,
 }
 
+/// The parts of the log target that depend on the log concentration `v` alone, for one node of a
+/// quadrature rule that is swept for every share vector.
+struct ConcentrationTerm {
+    v: f64,
+    kappa: f64,
+    /// `ln Gamma(kappa + m) - ln Gamma(kappa)` for `m` up to the largest respondent total.
+    rising: Vec<f64>,
+    /// `0.5 * z * z`, the standardized prior exponent.
+    quadratic: f64,
+}
+
 struct StickMass {
     mean: Vec<f64>,
     best: Vec<f64>,
@@ -275,38 +286,84 @@ impl HierarchicalChoicePosterior {
     /// Log of the unnormalized posterior density of `(pi, ln kappa)`.
     fn log_target(&self, s: &mut Scratch, v: f64) -> f64 {
         let kappa = v.exp();
+        for i in 0..self.max_m {
+            s.kappa[i + 1] = s.kappa[i] + (kappa + i as f64).ln();
+        }
+        let ll = self.log_likelihood(&mut s.prefix, &s.pi, kappa, &s.kappa);
+        let lp = self.log_share_prior(&s.pi);
+        let z = (v - self.mu) / self.sigma;
+        ll + lp - 0.5 * z * z - self.sigma.ln() - 0.5 * (2.0 * std::f64::consts::PI).ln()
+    }
+
+    /// [`Self::log_target`] with the share prior `lp` of the shares in `s` and the
+    /// concentration-only parts in `term` computed once. Bit-identical to it.
+    fn log_target_at(&self, s: &mut Scratch, term: &ConcentrationTerm, lp: f64) -> f64 {
+        let ll = self.log_likelihood(&mut s.prefix, &s.pi, term.kappa, &term.rising);
+        ll + lp - term.quadratic - self.sigma.ln() - 0.5 * (2.0 * std::f64::consts::PI).ln()
+    }
+
+    /// The concentration-only parts of the log target at each node of `nodes`.
+    fn concentration_terms(&self, nodes: &[f64]) -> Vec<ConcentrationTerm> {
+        nodes
+            .iter()
+            .map(|&v| {
+                let kappa = v.exp();
+                let mut rising = vec![0.0; self.max_m + 1];
+                for i in 0..self.max_m {
+                    rising[i + 1] = rising[i] + (kappa + i as f64).ln();
+                }
+                let z = (v - self.mu) / self.sigma;
+                ConcentrationTerm { v, kappa, rising, quadratic: 0.5 * z * z }
+            })
+            .collect()
+    }
+
+    /// Dirichlet-multinomial log likelihood of the respondents at shares `pi` and concentration
+    /// `kappa`, with `rising` the concentration's rising-factorial table.
+    fn log_likelihood(
+        &self,
+        prefix: &mut [Vec<f64>],
+        pi: &[f64],
+        kappa: f64,
+        rising: &[f64],
+    ) -> f64 {
         for j in 0..self.options {
-            let alpha = kappa * s.pi[j];
-            let table = &mut s.prefix[j];
+            let alpha = kappa * pi[j];
+            let table = &mut prefix[j];
             for i in 0..self.max_n[j] {
                 table[i + 1] = table[i] + (alpha + i as f64).ln();
             }
-        }
-        for i in 0..self.max_m {
-            s.kappa[i + 1] = s.kappa[i] + (kappa + i as f64).ln();
         }
         let mut ll = 0.0;
         for (h, mult) in &self.histograms {
             let mut one = 0.0;
             let mut m = 0usize;
             for (j, &count) in h.iter().enumerate() {
-                one += s.prefix[j][count as usize];
+                one += prefix[j][count as usize];
                 m += count as usize;
             }
-            ll += mult * (one - s.kappa[m]);
+            ll += mult * (one - rising[m]);
         }
+        ll
+    }
+
+    /// Log Dirichlet prior density of the shares `pi`.
+    fn log_share_prior(&self, pi: &[f64]) -> f64 {
         let mut lp = self.ln_dirichlet_norm;
         for j in 0..self.options {
-            lp += (self.shapes[j] - 1.0) * s.pi[j].ln();
+            lp += (self.shapes[j] - 1.0) * pi[j].ln();
         }
-        let z = (v - self.mu) / self.sigma;
-        ll + lp - 0.5 * z * z - self.sigma.ln() - 0.5 * (2.0 * std::f64::consts::PI).ln()
+        lp
     }
 
     /// Map region coordinates to the share vector in `scratch`; returns the log Jacobian.
     fn place(&self, region: &Region, c: f64, t: f64, s: &mut Scratch) -> f64 {
         let k = region.option;
-        let others: Vec<usize> = (0..self.options).filter(|j| *j != k).collect();
+        // Two or three options: at most two others, in index order.
+        let mut others = [0usize; 2];
+        for (slot, j) in others.iter_mut().zip((0..self.options).filter(|j| *j != k)) {
+            *slot = j;
+        }
         s.pi[k] = c;
         if self.options == 2 {
             s.pi[others[0]] = 1.0 - c;
@@ -444,6 +501,7 @@ impl HierarchicalChoicePosterior {
             (vec![0.5], vec![1.0])
         };
         let v_rule = composite_rule(&rule, cube.lo[2], cube.hi[2], panels);
+        let terms = self.concentration_terms(&v_rule.0);
         let width = self.options + 4;
         let mut out = vec![0.0; width];
         let mut scratch = self.scratch();
@@ -451,12 +509,15 @@ impl HierarchicalChoicePosterior {
         for (c, wc) in c_rule.0.iter().zip(&c_rule.1) {
             for (t, wt) in t_rule.0.iter().zip(&t_rule.1) {
                 let jac = self.place(region, *c, *t, &mut scratch);
-                for (v, wv) in v_rule.0.iter().zip(&v_rule.1) {
+                let lp = self.log_share_prior(&scratch.pi);
+                for (term, wv) in terms.iter().zip(&v_rule.1) {
+                    let v = &term.v;
                     tick += 1;
                     if tick.is_multiple_of(CANCEL_STRIDE) && cancelled() {
                         return Err(Error::Cancelled);
                     }
-                    let density = (self.log_target(&mut scratch, *v) + jac - reference).exp();
+                    let density =
+                        (self.log_target_at(&mut scratch, term, lp) + jac - reference).exp();
                     let w = wc * wt * wv * density;
                     if !(w.is_finite()) {
                         return Err(Error::Numerical("the hierarchical posterior overflowed"));
@@ -469,7 +530,7 @@ impl HierarchicalChoicePosterior {
                     let d = v - self.mu;
                     out[1 + self.options] += w * d;
                     out[2 + self.options] += w * d * d;
-                    out[3 + self.options] += w / (v.exp() + 1.0);
+                    out[3 + self.options] += w / (term.kappa + 1.0);
                 }
             }
         }
@@ -492,15 +553,16 @@ impl HierarchicalChoicePosterior {
             reference = reference.max(peak);
             zoomed.push(cube);
         }
-        let mut last = None;
+        // Each attempt's coarse rule is the previous attempt's fine rule, so its integrals carry.
+        let mut carried: Option<(usize, Vec<Vec<f64>>)> = None;
         for panels in PANEL_SCHEDULE {
-            let summary = self.attempt(&regions, &zoomed, reference, panels, cancelled)?;
+            let (summary, fine) =
+                self.attempt(&regions, &zoomed, reference, panels, carried.take(), cancelled)?;
             if summary.quadrature_error <= QUADRATURE_ERROR_LIMIT {
                 return Ok(summary);
             }
-            last = Some(summary.quadrature_error);
+            carried = Some((panels.1, fine));
         }
-        let _ = last;
         Err(Error::Numerical("the hierarchical posterior is not resolved by the quadrature"))
     }
 
@@ -672,20 +734,33 @@ impl HierarchicalChoicePosterior {
     }
 
     /// Integrate every region with a coarse and a fine rule and report the summary of the fine rule
-    /// with the largest change between the two.
+    /// with the largest change between the two, and the fine integrals of each region.
+    ///
+    /// `carried` holds the per-region integrals of an earlier rule; they stand in for the coarse
+    /// rule when its panel count matches.
     fn attempt(
         &self,
         regions: &[Region],
         zoomed: &[Cube],
         reference: f64,
         panels: (usize, usize),
+        carried: Option<(usize, Vec<Vec<f64>>)>,
         cancelled: &dyn Fn() -> bool,
-    ) -> Result<HierarchicalSummary, Error> {
+    ) -> Result<(HierarchicalSummary, Vec<Vec<f64>>), Error> {
         let width = self.options + 4;
         let mut totals = [vec![0.0; width], vec![0.0; width]];
         let mut per_region: Vec<[Vec<f64>; 2]> = Vec::new();
+        let mut carried = match carried {
+            Some((count, integrals)) if count == panels.0 && integrals.len() == regions.len() => {
+                Some(integrals.into_iter())
+            }
+            _ => None,
+        };
         for (region, cube) in regions.iter().zip(zoomed) {
-            let coarse = self.integrate(region, cube, panels.0, reference, cancelled)?;
+            let coarse = match carried.as_mut().and_then(Iterator::next) {
+                Some(integrals) => integrals,
+                None => self.integrate(region, cube, panels.0, reference, cancelled)?,
+            };
             let fine = self.integrate(region, cube, panels.1, reference, cancelled)?;
             for j in 0..width {
                 totals[0][j] += coarse[j];
@@ -727,7 +802,7 @@ impl HierarchicalChoicePosterior {
         if (mass - 1.0).abs() > 1e-9 {
             return Err(Error::Numerical("the option regions do not partition the posterior"));
         }
-        Ok(HierarchicalSummary {
+        let summary = HierarchicalSummary {
             mean: fm,
             probability_best: fb,
             expected_loss: fl,
@@ -736,7 +811,8 @@ impl HierarchicalChoicePosterior {
             correlation_mean: frho,
             log_marginal_likelihood: fz.ln() + reference,
             quadrature_error: error,
-        })
+        };
+        Ok((summary, per_region.into_iter().map(|[_, fine]| fine).collect()))
     }
 
     /// Equal-tailed credible interval of one option's population share.
@@ -783,14 +859,18 @@ impl HierarchicalChoicePosterior {
             (vec![0.5], vec![1.0])
         };
         let v_rule = composite_rule(&rule, cube.lo[2], cube.hi[2], inner);
+        let terms = self.concentration_terms(&v_rule.0);
         let mut scratch = self.scratch();
         let mut density = Vec::with_capacity(c_rule.0.len());
         for c in &c_rule.0 {
             let mut f = 0.0;
             for (t, wt) in t_rule.0.iter().zip(&t_rule.1) {
                 let jac = self.place(&region, *c, *t, &mut scratch);
-                for (v, wv) in v_rule.0.iter().zip(&v_rule.1) {
-                    f += wt * wv * (self.log_target(&mut scratch, *v) + jac - reference).exp();
+                let lp = self.log_share_prior(&scratch.pi);
+                for (term, wv) in terms.iter().zip(&v_rule.1) {
+                    f += wt
+                        * wv
+                        * (self.log_target_at(&mut scratch, term, lp) + jac - reference).exp();
                 }
             }
             if cancelled() {
