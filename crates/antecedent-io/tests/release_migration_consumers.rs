@@ -375,7 +375,12 @@ fn every_current_graphless_route_is_carried_into_the_next_release() {
     assert!(records.len() > 100, "{}", records.len());
     let graphless_ids = graphless_ids();
     for record in &records {
-        if graphless_ids.iter().any(|g| record.id == *g || record.id.starts_with(&format!("{g}.")))
+        // A route the previous release already carried has its method from the inventory.
+        let carried_already = methods.iter().any(|m| m.route == record.id);
+        if !carried_already
+            && graphless_ids
+                .iter()
+                .any(|g| record.id == *g || record.id.starts_with(&format!("{g}.")))
         {
             methods.push(CurrentMethod {
                 id: format!("method.{}", record.id),
