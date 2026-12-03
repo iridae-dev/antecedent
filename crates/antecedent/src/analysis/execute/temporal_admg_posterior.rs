@@ -648,7 +648,7 @@ impl super::Study {
                 &fitter,
                 &prepared,
                 table,
-                (&proof.estimand, &proof.identification),
+                (estimand, identification),
                 &window.roles,
                 &self.settings.inference,
                 ctx,

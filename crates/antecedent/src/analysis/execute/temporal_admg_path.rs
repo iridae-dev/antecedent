@@ -122,7 +122,7 @@ impl super::Study {
             &fitter,
             &prepared,
             &table,
-            (&estimand, &identification),
+            (&plug_in.estimand, &plug_in.identification),
             &coordinates,
             &self.settings.inference,
             ctx,
