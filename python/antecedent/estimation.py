@@ -531,8 +531,9 @@ def _wrap_prepared_response(
                     threshold=None,
                     detail=("completion-level check; " if scoped_checks else "")
                     + (failure or ("informative check" if informative else "uninformative check")),
+                    replicates=replicates,
                 )
-                for name, passed, informative, _original, refuted, failure in reports
+                for name, passed, informative, _original, refuted, failure, replicates in reports
             ),
         )
     certificate_json = getattr(raw, "certificate_json", None)

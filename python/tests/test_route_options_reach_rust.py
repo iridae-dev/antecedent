@@ -144,19 +144,17 @@ def test_derivative_stability_takes_its_own_replicate_count() -> None:
     graph = [("z", "t"), ("z", "y"), ("t", "y")]
     query = ant.AverageDerivative("t", "y")
 
-    def stability(**options: Any) -> float:
+    def stability(**options: Any) -> Any:
         result = require_success(
             ant.analyze(data, graph=graph, query=query, refute="full", **options)
         )
-        check = next(
-            c for c in result.validation.checks if c.id == "derivative.bootstrap_stability"
-        )
-        # The statistic is the replicates' mean, so it moves with their count.
-        return float(check.statistic)
+        return next(c for c in result.validation.checks if c.id == "derivative.bootstrap_stability")
 
     default = stability()
-    assert stability(stability_replicates=49) == default
-    assert stability(stability_replicates=7) != default
+    assert default.replicates == 49
+    again = stability(stability_replicates=49)
+    assert again.replicates == 49 and again.statistic == default.statistic
+    assert stability(stability_replicates=7).replicates == 7
     with pytest.raises(Exception, match="stability_replicates"):
         stability(stability_replicates=1)
 
