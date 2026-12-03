@@ -564,7 +564,7 @@ mod tests {
         let (subjects, periods) = (80, 9);
         let mut state = 20_261_203_u64;
         let mut next = move || {
-            state = crate::splitmix::splitmix64(state);
+            state = crate::splitmix::seed_mix(state);
             (state >> 11) as f64 / (1_u64 << 53) as f64
         };
         let n = subjects * periods;

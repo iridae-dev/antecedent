@@ -1128,7 +1128,7 @@ fn compiled_posterior_affine_bridge_takes_the_joint_weighted_quantiles() {
             vec![1., 2., 3., 2.],
         );
         let plan = crate::Study::compile_bridge_image(
-            BridgeImageRequest::JointPosterior { map: map.clone(), source, level: 0.5 },
+            BridgeImageRequest::JointPosterior { map: Box::new(map.clone()), source, level: 0.5 },
             &ctx,
         )
         .unwrap();

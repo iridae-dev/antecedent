@@ -1039,11 +1039,14 @@ mod tests {
                 for (group_index, (group, weight)) in
                     data.groups.iter().zip(&population.population_weights).enumerate()
                 {
-                    let find = |endpoint: &DecompositionEndpoint| {
-                        endpoint.program.scenarios.iter().find(|s| s.group == group.id).unwrap()
-                    };
-                    let mut scenario = find(population).clone();
-                    scenario.history.clone_from(&find(exposure).history);
+                    fn find<'a>(
+                        endpoint: &'a DecompositionEndpoint,
+                        group: &str,
+                    ) -> &'a super::super::PanelScenario {
+                        endpoint.program.scenarios.iter().find(|s| s.group == group).unwrap()
+                    }
+                    let mut scenario = find(population, &group.id).clone();
+                    scenario.history.clone_from(&find(exposure, &group.id).history);
                     for (time, time_weight) in request.time_weights.iter().enumerate() {
                         let draw = &mechanism[at(mechanism, time)];
                         let mut parameters = draw.parameters.clone();
