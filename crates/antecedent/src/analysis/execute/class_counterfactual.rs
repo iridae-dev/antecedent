@@ -345,17 +345,22 @@ impl Table {
         .map_err(invalid_query)
     }
 
-    /// The law the Dirichlet-weighted rows put on the cells.
-    fn weighted_law(
-        &self,
-        row_weights: &[f64],
-        ctx: &ExecutionContext,
-    ) -> Result<ExactDiscreteLaw, CausalError> {
-        self.admit_cells(ctx)?;
+    /// The mass the weighted rows put on each cell, row by row in row order.
+    fn row_mass(&self, row_weights: &[f64]) -> Vec<f64> {
         let mut mass = vec![0.0_f64; self.cell_count];
         for (&cell, &weight) in self.cells.iter().zip(row_weights) {
             mass[cell] += weight;
         }
+        mass
+    }
+
+    /// The law of the unnormalized cell `mass` a posterior draw put on the table.
+    fn weighted_law(
+        &self,
+        mut mass: Vec<f64>,
+        ctx: &ExecutionContext,
+    ) -> Result<ExactDiscreteLaw, CausalError> {
+        self.admit_cells(ctx)?;
         let total: f64 = mass.iter().sum();
         if !(total.is_finite() && total > 0.0) {
             return Err(invalid_query("the posterior draw put no mass on the table"));
@@ -1632,5 +1637,121 @@ mod resample_admission_tests {
         assert_eq!(pool.available().bytes(), 256);
         assert!(admit_counterfactual_resamples(&ctx, 10, 3, 4).is_err());
         assert_eq!(pool.available().bytes(), 256);
+    }
+}
+
+#[cfg(test)]
+mod cell_weight_tests {
+    use super::resampling::CellWeights;
+    use super::*;
+
+    /// Two-sample Kolmogorov-Smirnov distance.
+    #[allow(clippy::cast_precision_loss, reason = "sample sizes far below 2^53")]
+    fn ks(mut a: Vec<f64>, mut b: Vec<f64>) -> f64 {
+        a.sort_by(f64::total_cmp);
+        b.sort_by(f64::total_cmp);
+        let (mut i, mut j, mut distance) = (0, 0, 0.0_f64);
+        while i < a.len() && j < b.len() {
+            if a[i] <= b[j] {
+                i += 1;
+            } else {
+                j += 1;
+            }
+            distance = distance.max((i as f64 / a.len() as f64 - j as f64 / b.len() as f64).abs());
+        }
+        distance
+    }
+
+    /// A draw of one gamma per occupied cell and the Dirichlet(1, ..., 1) row weights summed by
+    /// cell are one law: Dirichlet(counts) on the cells. Both samplers match the exact Dirichlet
+    /// means and variances of every cell, leave empty cells empty, and agree in distribution on
+    /// every cell's mass and on a nonlinear functional of the masses.
+    #[test]
+    #[allow(clippy::cast_precision_loss, reason = "counts and draw counts far below 2^53")]
+    fn cell_gamma_draws_are_the_summed_row_weights_in_distribution() {
+        const DRAWS: usize = 20_000;
+        let counts = [5_u64, 0, 1, 12, 3, 0, 7, 2];
+        let rows: u64 = counts.iter().sum();
+        let cells: Vec<usize> = counts
+            .iter()
+            .enumerate()
+            .flat_map(|(cell, &count)| std::iter::repeat_n(cell, usize::try_from(count).unwrap()))
+            .collect();
+        let table = Table { names: Vec::new(), levels: Vec::new(), cells, cell_count: 8 };
+        let ctx = ExecutionContext::for_tests(41);
+        let weights = CellWeights::Cells { counts: counts.to_vec() };
+        let normalized = |mass: Vec<f64>| {
+            let total: f64 = mass.iter().sum();
+            mass.into_iter().map(|m| m / total).collect::<Vec<f64>>()
+        };
+        let mut gamma_rng = ctx.rng.stream_for(antecedent_core::StreamDomain::Test, 1);
+        let mut row_rng = ctx.rng.stream_for(antecedent_core::StreamDomain::Test, 2);
+        let mut by_cells = Vec::with_capacity(DRAWS);
+        let mut by_rows = Vec::with_capacity(DRAWS);
+        for _ in 0..DRAWS {
+            by_cells.push(normalized(weights.draw(&table, &mut gamma_rng)));
+            let row_weights = antecedent_kernels::bayesian_bootstrap_weights(
+                &mut row_rng,
+                table.cells.len(),
+                false,
+            );
+            by_rows.push(normalized(table.row_mass(&row_weights)));
+        }
+        let n = rows as f64;
+        // KS critical distance of two samples of DRAWS at level 0.001.
+        let critical = 1.95 * (2.0 / DRAWS as f64).sqrt();
+        for (cell, &count) in counts.iter().enumerate() {
+            let k = count as f64;
+            let mean = k / n;
+            let variance = k * (n - k) / (n * n * (n + 1.0));
+            for sample in [&by_cells, &by_rows] {
+                let column: Vec<f64> = sample.iter().map(|draw| draw[cell]).collect();
+                if count == 0 {
+                    assert!(column.iter().all(|&m| m == 0.0), "cell {cell} must stay empty");
+                    continue;
+                }
+                let observed = column.iter().sum::<f64>() / DRAWS as f64;
+                let spread = column.iter().map(|m| (m - observed).powi(2)).sum::<f64>()
+                    / (DRAWS as f64 - 1.0);
+                assert!(
+                    (observed - mean).abs() < 6.0 * (variance / DRAWS as f64).sqrt(),
+                    "cell {cell}: mean {observed} against {mean}"
+                );
+                assert!(
+                    (spread / variance - 1.0).abs() < 0.08,
+                    "cell {cell}: variance {spread} against {variance}"
+                );
+            }
+            let column = |sample: &[Vec<f64>]| sample.iter().map(|draw| draw[cell]).collect();
+            if count > 0 {
+                let distance = ks(column(&by_cells), column(&by_rows));
+                assert!(distance < critical, "cell {cell}: KS {distance} >= {critical}");
+            }
+        }
+        let functional = |draw: &Vec<f64>| draw[0] * draw[3] / (draw[0] + draw[6]) - draw[7];
+        let distance =
+            ks(by_cells.iter().map(functional).collect(), by_rows.iter().map(functional).collect());
+        assert!(distance < critical, "functional: KS {distance} >= {critical}");
+    }
+
+    /// Exchangeable rows draw cell masses; blocked rows keep their row weights.
+    #[test]
+    fn the_cell_weighting_follows_the_row_resampling() {
+        let table =
+            Table { names: Vec::new(), levels: Vec::new(), cells: vec![0, 1, 1, 3], cell_count: 4 };
+        let ctx = ExecutionContext::for_tests(3);
+        assert_eq!(
+            CellWeights::of(antecedent_estimate::RowResampling::Rows, &table, &ctx).unwrap(),
+            CellWeights::Cells { counts: vec![1, 2, 0, 1] }
+        );
+        for blocked in [
+            antecedent_estimate::RowResampling::SeriesBlocks,
+            antecedent_estimate::RowResampling::WindowBlocks { span: 2 },
+        ] {
+            assert!(matches!(
+                CellWeights::of(blocked, &table, &ctx).unwrap(),
+                CellWeights::Blocks { .. }
+            ));
+        }
     }
 }

@@ -84,3 +84,65 @@ fn the_direct_sum_evaluation_agrees_with_the_compiled_one_and_the_formula() {
          on this law: the value depends on how a conditional on a zero-mass event is extended"
     );
 }
+
+/// The derivation compiled once for posterior draws returns, on every law, the effect of the
+/// published evaluation bit for bit, and refuses the laws it refuses with the same error.
+#[test]
+fn compiled_draws_return_the_published_effect_bit_for_bit() {
+    let ctx = ExecutionContext::for_tests(7);
+    let names = vec!["x".to_owned(), "m".to_owned(), "y".to_owned()];
+    let admg = {
+        let mut admg = antecedent_graph::Admg::with_variables(3);
+        let node = antecedent_graph::DenseNodeId::from_raw;
+        admg.insert_directed(node(0), node(1)).unwrap();
+        admg.insert_directed(node(1), node(2)).unwrap();
+        admg.insert_bidirected(node(0), node(2)).unwrap();
+        admg
+    };
+    let query = CounterfactualEventQuery::effect_on_treated(
+        VariableId::from_raw(0),
+        1.0,
+        0.0,
+        VariableId::from_raw(2),
+        0.0,
+    )
+    .unwrap();
+    let prepared = super::prepare_counterfactual_id(
+        admg,
+        names,
+        vec![vec![0.0, 1.0]; 3],
+        &query,
+        super::CounterfactualIdOptions::default(),
+        &ctx,
+    )
+    .unwrap();
+    let draws = prepared.compile_draws();
+    let mut state = 0x5851_f42d_4c95_7f2d_u64;
+    let mut compared = 0;
+    for law_index in 0..48 {
+        let mut p: Vec<f64> = (0..8)
+            .map(|_| {
+                state = state
+                    .wrapping_mul(6_364_136_223_846_793_005)
+                    .wrapping_add(1_442_695_040_888_963_407);
+                0.01 + f64::from(u32::try_from(state >> 40).unwrap()) / f64::from(1_u32 << 24)
+            })
+            .collect();
+        if law_index % 6 == 5 {
+            // P(X = 0, M = 1) = 0: refused by both.
+            p[2] = 0.0;
+            p[3] = 0.0;
+        }
+        let total: f64 = p.iter().sum();
+        let law = frontdoor_law(p.into_iter().map(|q| q / total).collect());
+        match (prepared.evaluate_published(&law, &ctx), draws.effect(&law, &ctx)) {
+            (Ok(published), Ok(effect)) => {
+                assert_eq!(published.effect.map(f64::to_bits), effect.map(f64::to_bits));
+                compared += 1;
+            }
+            (Err(published), Err(effect)) => assert_eq!(published.to_string(), effect.to_string()),
+            (published, effect) => panic!("law {law_index}: {published:?} against {effect:?}"),
+        }
+    }
+    assert!(compared > 0);
+}
