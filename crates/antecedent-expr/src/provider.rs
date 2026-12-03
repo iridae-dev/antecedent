@@ -427,18 +427,39 @@ fn canonical_interventions(
     }
 }
 
-/// Owned key for table inserts (cold path; lookups use [`FactorKeyView`]).
-fn factor_key(spec: &FactorSpec<'_>, assignment: &Assignment) -> Result<FactorKey, EvalError> {
-    let values = factor_values(spec, assignment)?;
-    Ok(FactorKey {
-        variables: Arc::from(spec.variables),
-        conditioned_on: Arc::from(spec.conditioned_on),
-        intervention: Arc::from(canonical_interventions(spec.intervention).into_owned()),
-        domain: spec.domain,
-        population: Arc::from(spec.population),
-        regime: spec.regime,
-        values: Arc::from(values),
-    })
+/// The identity every cell of one factor shares: its variables, conditioners, intervention,
+/// domain, population and regime. A table is inserted cell by cell, so the provider keeps the
+/// last factor's identity and shares it with the next cell of the same factor.
+#[derive(Clone, Debug)]
+struct FactorIdentity {
+    variables: Arc<[VariableId]>,
+    conditioned_on: Arc<[VariableId]>,
+    intervention: Arc<[InterventionAssignment]>,
+    domain: DomainRef,
+    population: Arc<str>,
+    regime: Option<RegimeId>,
+}
+
+impl FactorIdentity {
+    fn of(spec: &FactorSpec<'_>) -> Self {
+        Self {
+            variables: Arc::from(spec.variables),
+            conditioned_on: Arc::from(spec.conditioned_on),
+            intervention: Arc::from(canonical_interventions(spec.intervention).into_owned()),
+            domain: spec.domain,
+            population: Arc::from(spec.population),
+            regime: spec.regime,
+        }
+    }
+
+    fn describes(&self, spec: &FactorSpec<'_>) -> bool {
+        self.variables.as_ref() == spec.variables
+            && self.conditioned_on.as_ref() == spec.conditioned_on
+            && self.intervention.as_ref() == canonical_interventions(spec.intervention).as_ref()
+            && self.domain == spec.domain
+            && self.population.as_ref() == spec.population
+            && self.regime == spec.regime
+    }
 }
 
 /// Most joint rows one memoized cartesian support may hold.
@@ -460,6 +481,9 @@ pub struct EmpiricalTableProvider {
     /// clone. Only `set_domain` changes what `support` would return, so it is
     /// the one invalidation point.
     support_cache: RwLock<FxHashMap<Vec<VariableId>, SupportRows>>,
+    /// The factor identity of the last inserted cell, shared with the next cell of the same
+    /// factor so a table inserted cell by cell builds its identity once.
+    last_identity: Option<FactorIdentity>,
 }
 
 /// One declared finite domain needed by a portable empirical factor snapshot.
@@ -576,6 +600,7 @@ impl Clone for EmpiricalTableProvider {
             support_cache: RwLock::new(
                 self.support_cache.read().unwrap_or_else(PoisonError::into_inner).clone(),
             ),
+            last_identity: self.last_identity.clone(),
         }
     }
 }
@@ -616,7 +641,21 @@ impl EmpiricalTableProvider {
         if !probability.is_finite() || !(0.0..=1.0).contains(&probability) {
             return Err(EvalError::InvalidParameter("probability must be finite and in [0, 1]"));
         }
-        let key = factor_key(spec, assignment)?;
+        let values = factor_values(spec, assignment)?;
+        let identity = match self.last_identity.take() {
+            Some(identity) if identity.describes(spec) => identity,
+            _ => FactorIdentity::of(spec),
+        };
+        let key = FactorKey {
+            variables: Arc::clone(&identity.variables),
+            conditioned_on: Arc::clone(&identity.conditioned_on),
+            intervention: Arc::clone(&identity.intervention),
+            domain: identity.domain,
+            population: Arc::clone(&identity.population),
+            regime: identity.regime,
+            values: Arc::from(values),
+        };
+        self.last_identity = Some(identity);
         self.tables.insert(key, probability);
         Ok(())
     }

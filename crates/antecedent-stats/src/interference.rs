@@ -128,13 +128,19 @@ fn count_level_into(
             "custom exposure mappings require a caller registry".into(),
         ));
     }
-    for (unit, (edges, count)) in incoming.iter().zip(counts.iter_mut()).enumerate() {
-        let own = f64::from(assignment[unit]);
-        if (own - level.own).abs() > EXPOSURE_LEVEL_TOLERANCE {
+    // Own treatment is 0 or 1, so the level's own value matches at most one of them.
+    let matches_own = |own: bool| (f64::from(own) - level.own).abs() <= EXPOSURE_LEVEL_TOLERANCE;
+    let wanted_own = match (matches_own(false), matches_own(true)) {
+        (true, _) => false,
+        (false, true) => true,
+        (false, false) => return Ok(()),
+    };
+    for ((&own, edges), count) in assignment.iter().zip(incoming).zip(counts.iter_mut()) {
+        if own != wanted_own {
             continue;
         }
         let neighbors = neighbor_exposure(assignment, edges, mapping)?;
-        if same_exposure(ExposureLevel { own, neighbors }, level) {
+        if same_exposure(ExposureLevel { own: f64::from(own), neighbors }, level) {
             *count = count.saturating_add(1);
         }
     }
@@ -149,19 +155,13 @@ fn neighbor_exposure(
 ) -> Result<f64, StatsError> {
     Ok(match mapping {
         ExposureMapping::OwnTreatment => 0.0,
-        ExposureMapping::NeighborCount => edges
-            .iter()
-            .map(|&(source, _)| assignment.get(source).copied().map_or(0.0, f64::from))
-            .sum(),
+        // A count of treated neighbors is an exact integer, as the sum of 0/1 floats was.
+        ExposureMapping::NeighborCount => treated_neighbors(assignment, edges) as f64,
         ExposureMapping::NeighborFraction => {
             if edges.is_empty() {
                 0.0
             } else {
-                edges
-                    .iter()
-                    .map(|&(source, _)| assignment.get(source).copied().map_or(0.0, f64::from))
-                    .sum::<f64>()
-                    / edges.len() as f64
+                treated_neighbors(assignment, edges) as f64 / edges.len() as f64
             }
         }
         ExposureMapping::WeightedNeighborExposure => {
@@ -182,6 +182,11 @@ fn neighbor_exposure(
             ));
         }
     })
+}
+
+/// The number of `edges` whose source is treated under `assignment`.
+fn treated_neighbors(assignment: &[bool], edges: &[(usize, f64)]) -> usize {
+    edges.iter().filter(|&&(source, _)| assignment.get(source).copied().unwrap_or(false)).count()
 }
 
 /// Default maximum logical operations for one exposure-probability procedure. This is the
