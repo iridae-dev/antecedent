@@ -38,6 +38,14 @@ impl PartialEq for ClassMembersCache {
 
 impl Eq for ClassMembersCache {}
 
+/// How to reverse one [`Pag::set_marks_undoable`]: the edge's previous marks and its
+/// positions in the adjacency lists of its two endpoints.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct MarksUndo {
+    previous: MarkedEdge,
+    slots: (usize, usize),
+}
+
 /// Scratch and answers for [`Pag::possible_descendant_in`] across one query's paths.
 #[derive(Debug, Default)]
 pub(crate) struct DescendantMemo {
@@ -312,6 +320,53 @@ impl Pag {
             marked_storage::edge_between(&self.adj, a, b).expect("edge present after has_edge");
         self.members.0.take();
         marked_storage::set_marks_finish(&mut self.adj, a, b, at_a, at_b, previous)
+    }
+
+    /// [`Self::set_marks`] that records how to reverse it in `undo`, whenever the graph may
+    /// have changed: a mark update in place, a completed directed edge moved to the end of both
+    /// adjacency lists, or a cycle rejection that restored the marks there.
+    ///
+    /// [`Self::undo_marks`] applied to the records in reverse order returns the graph to the
+    /// state it had, adjacency order included, so a search can try assignments on one graph
+    /// instead of a copy per attempt.
+    pub(crate) fn set_marks_undoable(
+        &mut self,
+        a: DenseNodeId,
+        b: DenseNodeId,
+        (at_a, at_b): (Endpoint, Endpoint),
+        undo: &mut Vec<MarksUndo>,
+    ) -> Result<(), GraphError> {
+        self.validate_node(a)?;
+        self.validate_node(b)?;
+        let (Some(slot_a), Some(slot_b)) = (
+            self.adj[a.as_usize()].iter().position(|e| e.neighbor == b),
+            self.adj[b.as_usize()].iter().position(|e| e.neighbor == a),
+        ) else {
+            return Err(GraphError::UnknownNode { id: a.raw() });
+        };
+        let previous =
+            marked_storage::edge_between(&self.adj, a, b).expect("edge present at its slot");
+        undo.push(MarksUndo { previous, slots: (slot_a, slot_b) });
+        self.members.0.take();
+        marked_storage::set_marks_finish(&mut self.adj, a, b, at_a, at_b, previous)
+    }
+
+    /// Reverse one [`Self::set_marks_undoable`] record: the edge returns to its previous marks
+    /// at its previous position in both adjacency lists. Records must be undone last first.
+    pub(crate) fn undo_marks(&mut self, undo: MarksUndo) {
+        let MarksUndo { previous, slots: (slot_a, slot_b) } = undo;
+        let (a, b) = (previous.a, previous.b);
+        for (node, other, slot, entry) in [
+            (a, b, slot_a, AdjEntry::new(b, previous.at_a, previous.at_b, previous.middle)),
+            (b, a, slot_b, AdjEntry::new(a, previous.at_b, previous.at_a, previous.middle)),
+        ] {
+            let list = &mut self.adj[node.as_usize()];
+            if let Some(at) = list.iter().position(|e| e.neighbor == other) {
+                list.remove(at);
+            }
+            list.insert(slot.min(list.len()), entry);
+        }
+        self.members.0.take();
     }
 
     /// Mark an existing edge as an `x-x` conflict ([`Endpoint::Conflict`]–[`Endpoint::Conflict`]).
@@ -864,6 +919,45 @@ mod tests {
     fn neighbors_of_an_out_of_range_id_are_empty() {
         let g = Pag::with_variables(3);
         assert_eq!(g.neighbors(DenseNodeId::from_raw(99)).count(), 0);
+    }
+
+    /// Undoing the recorded mark changes, last first, restores the graph exactly, adjacency
+    /// order included: through in-place updates, completed directed edges that move to the end
+    /// of their lists, and a cycle rejection.
+    #[test]
+    fn undoable_marks_restore_the_graph_exactly() {
+        let id = DenseNodeId::from_raw;
+        let mut g = Pag::with_variables(4);
+        for (a, b) in [(0, 1), (1, 2), (2, 0), (2, 3), (0, 3)] {
+            g.insert_circle_circle(id(a), id(b)).unwrap();
+        }
+        let before = g.clone();
+        let mut undo = Vec::new();
+        let steps = [
+            (0, 1, Endpoint::Tail, Endpoint::Arrow),
+            (2, 3, Endpoint::Arrow, Endpoint::Arrow),
+            (1, 2, Endpoint::Tail, Endpoint::Arrow),
+            (0, 3, Endpoint::Circle, Endpoint::Arrow),
+        ];
+        for (a, b, at_a, at_b) in steps {
+            g.set_marks_undoable(id(a), id(b), (at_a, at_b), &mut undo).unwrap();
+        }
+        // 2 -> 0 would close 0 -> 1 -> 2 -> 0: rejected, but recorded.
+        assert!(
+            g.set_marks_undoable(id(2), id(0), (Endpoint::Tail, Endpoint::Arrow), &mut undo)
+                .is_err()
+        );
+        assert_eq!(undo.len(), steps.len() + 1);
+        assert_ne!(g, before);
+        while let Some(step) = undo.pop() {
+            g.undo_marks(step);
+        }
+        assert_eq!(g, before);
+        for i in 0..4 {
+            let after: Vec<_> = g.neighbors(id(i)).collect();
+            let original: Vec<_> = before.neighbors(id(i)).collect();
+            assert_eq!(after, original, "node {i}");
+        }
     }
 }
 
