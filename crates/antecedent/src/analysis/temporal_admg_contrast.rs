@@ -62,7 +62,7 @@ pub(crate) struct WindowContrast {
     )]
     pub(crate) plan: AdmittedTemporalAdmgWindowPlan,
     /// Retain the identification owner's admitted schedule and supporting window.
-    _identification_owner: antecedent_identify::temporal_admg::AdmittedTemporalAdmgIdentification,
+    pub(crate) owner: antecedent_identify::temporal_admg::AdmittedTemporalAdmgIdentification,
     /// The unrolled window the functional is stated on.
     #[cfg_attr(
         not(test),
@@ -439,7 +439,7 @@ pub(crate) fn identify_window_contrast_within(
         plan: found.plan.clone(),
         window: found.window.clone(),
         indexer,
-        _identification_owner: found,
+        owner: found,
     })
 }
 
@@ -671,6 +671,7 @@ pub(crate) fn retained_identification(
             identification: contrast.identification,
             estimand: contrast.estimand,
             indexer: contrast.indexer,
+            window: Some(contrast.owner),
         }]),
     }
 }
@@ -975,6 +976,33 @@ mod tests {
         let mut budget =
             antecedent_core::TemporalBudget::new(ctx.temporal_materialization_limits());
         window_table(data, &contrast.window, &used, &mut budget, &ctx).unwrap()
+    }
+
+    #[test]
+    fn the_retained_window_is_the_window_a_fresh_unrolling_of_the_plan_gives() {
+        let query = next_period();
+        let contrast = identify_window_contrast(&lagged_cause(), &query, 2).unwrap();
+        let retained = retained_identification(contrast, &query);
+        let owner = retained.get(query.horizon_steps).unwrap().window.clone().expect("retained");
+        let ctx = ExecutionContext::for_tests(10);
+        let mut budget =
+            antecedent_core::TemporalBudget::new(ctx.temporal_materialization_limits());
+        let plan = antecedent_identify::temporal_admg::plan_temporal_admg_window_within(
+            &lagged_cause(),
+            &query,
+            &mut budget,
+            &ctx,
+        )
+        .unwrap();
+        assert!(owner.plan == plan);
+        let fresh =
+            lagged_cause().unroll_window_over_within(plan.periods, 2, &mut budget, &ctx).unwrap();
+        assert_eq!(owner.window.periods(), fresh.periods());
+        assert_eq!(owner.window.admg().node_count(), fresh.admg().node_count());
+        for i in 0..fresh.admg().node_count() {
+            let node = antecedent_graph::DenseNodeId::from_index(i);
+            assert_eq!(owner.window.admg().children(node), fresh.admg().children(node));
+        }
     }
 
     #[test]

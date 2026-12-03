@@ -585,11 +585,14 @@ fn fit_completion_mechanisms(
 ) -> Result<CompletionMechanismFit, CausalError> {
     let TemporalClassEffectInputs { data, query, bootstrap_replicates, gaps, .. } = *inputs;
     let mut seed = completion_fit_seed(ctx, key);
+    // A refit at an adopted seed fits the same mechanisms, so it redraws from the seed-free
+    // stage of each mechanism's fit instead of building it again.
+    let mut reuse = antecedent_estimate::SequentialFitReuse::default();
     loop {
         let mut mechanisms = Vec::new();
         let completion_bayes = bayes.map(|est| BayesianGComputationAte { seed, ..est.clone() });
         let (estimate, posterior, selection) =
-            antecedent_estimate::temporal_sequential::estimate_sustained_window_gaps_if(
+            antecedent_estimate::temporal_sequential::estimate_sustained_window_gaps_if_reusing(
                 &antecedent_estimate::SequentialProblem { data, graph: dag, indexer, estimand },
                 query,
                 antecedent_estimate::SequentialInference {
@@ -609,6 +612,7 @@ fn fit_completion_mechanisms(
                 ctx,
                 Some(&mut mechanisms),
                 gaps,
+                &mut reuse,
             )
             .map_err(CausalError::from)?;
         let shared_seed = seq_atoms

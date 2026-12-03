@@ -296,6 +296,58 @@ pub fn estimate_sustained_window_gaps_if_within(
     budget: &mut antecedent_core::TemporalBudget,
 ) -> Result<(EffectEstimate, Option<CausalPosterior>, Option<crate::GapSelection>), EstimationError>
 {
+    sustained_window_within(problem, query, inference, ctx, validation, gaps, budget, None)
+}
+
+/// [`estimate_sustained_window_gaps_if`] that fits each Bayesian mechanism through `reuse`: the
+/// seed-free stage of a mechanism's fit (its tempering, whitening and the moments the backend
+/// caches) is kept there, so a later fit of the same mechanism at another estimator seed redraws
+/// only. The posterior is the one a fresh call at that seed returns, draw for draw.
+///
+/// Internal to compiled execution; not a supported entry point.
+///
+/// # Errors
+///
+/// As [`estimate_sustained_window_gaps_if`].
+#[doc(hidden)]
+pub fn estimate_sustained_window_gaps_if_reusing(
+    problem: &SequentialProblem<'_>,
+    query: &TemporalEffectQuery,
+    inference: SequentialInference<'_>,
+    ctx: &ExecutionContext,
+    validation: Option<&mut Vec<SequentialBayesianMechanism>>,
+    gaps: bool,
+    reuse: &mut SequentialFitReuse,
+) -> Result<(EffectEstimate, Option<CausalPosterior>, Option<crate::GapSelection>), EstimationError>
+{
+    let mut budget = antecedent_core::TemporalBudget::new(ctx.temporal_materialization_limits());
+    let cell = std::cell::RefCell::new(std::mem::take(reuse));
+    let result = sustained_window_within(
+        problem,
+        query,
+        inference,
+        ctx,
+        validation,
+        gaps,
+        &mut budget,
+        Some(&cell),
+    );
+    *reuse = cell.into_inner();
+    result
+}
+
+#[allow(clippy::too_many_arguments, reason = "the sustained window's inputs plus the reuse handle")]
+fn sustained_window_within(
+    problem: &SequentialProblem<'_>,
+    query: &TemporalEffectQuery,
+    inference: SequentialInference<'_>,
+    ctx: &ExecutionContext,
+    validation: Option<&mut Vec<SequentialBayesianMechanism>>,
+    gaps: bool,
+    budget: &mut antecedent_core::TemporalBudget,
+    reuse: Option<&std::cell::RefCell<SequentialFitReuse>>,
+) -> Result<(EffectEstimate, Option<CausalPosterior>, Option<crate::GapSelection>), EstimationError>
+{
     let (overlays, delta) =
         sustained_contrast_overlays(query, problem.estimand, inference.status, budget, ctx)?;
     if inference.bayesian.is_some_and(|est| est.likelihood != BayesLikelihood::GaussianIdentity) {
@@ -310,7 +362,7 @@ pub fn estimate_sustained_window_gaps_if_within(
             "composed sustained HMC requires derived-contrast chain diagnostics; use conjugate or Laplace",
         ));
     }
-    estimate_sequential_with_gaps(
+    estimate_sequential_with_gaps_reusing(
         problem,
         &SequenceTarget {
             outcome: query.outcome,
@@ -324,7 +376,19 @@ pub fn estimate_sustained_window_gaps_if_within(
         validation,
         gaps,
         budget,
+        reuse,
     )
+}
+
+/// The seed-free stage of each stationary mechanism's Bayesian fit, kept across fits of the
+/// same sequential problem at different estimator seeds (see
+/// [`estimate_sustained_window_gaps_if_reusing`]).
+///
+/// Internal to compiled execution; not a supported entry point.
+#[doc(hidden)]
+#[derive(Debug, Default)]
+pub struct SequentialFitReuse {
+    entries: Vec<bayesian::MechanismFitMemo>,
 }
 
 /// A fitted stationary mechanism, retained for predictive validation of the actual SEM.
@@ -1449,6 +1513,28 @@ fn estimate_sequential_with_gaps(
     budget: &mut antecedent_core::TemporalBudget,
 ) -> Result<(EffectEstimate, Option<CausalPosterior>, Option<crate::GapSelection>), EstimationError>
 {
+    estimate_sequential_with_gaps_reusing(
+        problem, target, eval, inference, ctx, modifiers, validation, gaps, budget, None,
+    )
+}
+
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the sequential estimator's inputs plus the gap switch and the reuse handle"
+)]
+fn estimate_sequential_with_gaps_reusing(
+    problem: &SequentialProblem<'_>,
+    target: &SequenceTarget<'_>,
+    eval: SequentialEval,
+    inference: SequentialInference<'_>,
+    ctx: &ExecutionContext,
+    modifiers: &[VariableId],
+    validation: Option<&mut Vec<SequentialBayesianMechanism>>,
+    gaps: bool,
+    budget: &mut antecedent_core::TemporalBudget,
+    reuse: Option<&std::cell::RefCell<SequentialFitReuse>>,
+) -> Result<(EffectEstimate, Option<CausalPosterior>, Option<crate::GapSelection>), EstimationError>
+{
     let SequentialInference { status, assumptions, bootstrap_replicates, bayesian } = inference;
     if gaps && bayesian.is_some() && !matches!(eval, SequentialEval::Contrast { .. }) {
         return Err(EstimationError::unsupported_coded(
@@ -1470,8 +1556,16 @@ fn estimate_sequential_with_gaps(
         .map(|complete| crate::GapSelection { first_time: setup.max_lag as usize, complete });
     let mut ls_ws = LeastSquaresWorkspace::default();
     if let Some(estimator) = bayesian {
-        let composition =
-            BayesianComposition { setup: &setup, problem, eval, estimator, status, ctx, gaps };
+        let composition = BayesianComposition {
+            setup: &setup,
+            problem,
+            eval,
+            estimator,
+            status,
+            ctx,
+            gaps,
+            reuse,
+        };
         let (effect, posterior) = composition.estimate(assumptions, validation, &mut ls_ws)?;
         return Ok((effect, Some(posterior), selection));
     }
@@ -1622,6 +1716,75 @@ mod tests {
         assert!(!first.is_empty());
         assert_eq!(first.len(), second.len());
         assert!(first.iter().zip(second.iter()).all(|(a, b)| a.to_bits() == b.to_bits()));
+    }
+
+    /// A second fit of the same mechanisms at another seed redraws from the seed-free stage the
+    /// first fit built, and its draws are those of a fit that builds everything again.
+    #[test]
+    fn a_refit_at_another_seed_through_the_reuse_handle_matches_a_fresh_fit_draw_for_draw() {
+        let (data, graph) = fixture();
+        let overlays = hard_overlays();
+        let schedule: Vec<(VariableId, i32, Option<f64>)> =
+            overlays.iter().map(|o| (o.node.variable, o.node.offset, o.node.level)).collect();
+        let identified = antecedent_identify::TemporalBackdoorIdentifier::new()
+            .identify_temporal_schedule(
+                &graph,
+                VariableId::from_raw(1),
+                0,
+                &schedule,
+                None,
+                TargetPopulation::AllObserved,
+            )
+            .unwrap();
+        let estimand = identified.result.estimands.first().unwrap();
+        let ctx = ExecutionContext::for_tests(5);
+        let problem = SequentialProblem {
+            data: &data,
+            graph: &graph,
+            indexer: &identified.indexer,
+            estimand,
+        };
+        let target = SequenceTarget {
+            outcome: VariableId::from_raw(1),
+            outcome_offset: 0,
+            overlays: &overlays,
+        };
+        let run = |seed: u64, reuse: Option<&std::cell::RefCell<SequentialFitReuse>>| {
+            let estimator = BayesianGComputationAte::new().with_seed(seed);
+            let mut budget =
+                antecedent_core::TemporalBudget::new(ctx.temporal_materialization_limits());
+            let (_, posterior, _) = estimate_sequential_with_gaps_reusing(
+                &problem,
+                &target,
+                SequentialEval::Level,
+                SequentialInference {
+                    status: IdentificationStatus::NonparametricallyIdentified,
+                    assumptions: AssumptionSet::new(),
+                    bootstrap_replicates: 0,
+                    bayesian: Some(&estimator),
+                },
+                &ctx,
+                &[],
+                None,
+                false,
+                &mut budget,
+                reuse,
+            )
+            .unwrap();
+            posterior.unwrap().draws.values
+        };
+        let same = |a: &[f64], b: &[f64]| {
+            a.len() == b.len() && a.iter().zip(b).all(|(x, y)| x.to_bits() == y.to_bits())
+        };
+        let reuse = std::cell::RefCell::new(SequentialFitReuse::default());
+        let first = run(11, Some(&reuse));
+        let built = reuse.borrow().entries.len();
+        assert!(built > 0);
+        let second = run(29, Some(&reuse));
+        assert_eq!(reuse.borrow().entries.len(), built, "the second fit builds nothing new");
+        assert!(same(&first, &run(11, None)));
+        assert!(same(&second, &run(29, None)));
+        assert!(!same(&first, &second), "another seed draws other values");
     }
 
     /// A Bayesian Sequence level is tempered like a Sustained contrast (its mechanisms carry

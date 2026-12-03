@@ -341,11 +341,12 @@ pub use frontdoor::{
 };
 pub use frontdoor_functional::{FrontDoorFunctional, FrontDoorOutcomeModel};
 pub use functional_distribution::{
-    AtomUncertainty, CellCounts, DistributionAtom, FunctionalCellLaw, FunctionalDistribution, FunctionalDistributionWorkspace,
-    FunctionalEffect, InterventionalDistributionEstimate, PreparedFunctionalDistribution,
-    PreparedFunctionalEffect, ProbabilityInterval, ProbabilityIntervalUnavailable, RowResampling,
-    free_variables_diagnostic, functional_cell_unevaluable, functional_free_variables,
-    logit_probability_interval, support_from_functional_eval,
+    AtomUncertainty, CellCounts, DistributionAtom, FunctionalCellLaw, FunctionalDistribution,
+    FunctionalDistributionWorkspace, FunctionalEffect, InterventionalDistributionEstimate,
+    PreparedFunctionalDistribution, PreparedFunctionalEffect, ProbabilityInterval,
+    ProbabilityIntervalUnavailable, RowResampling, SharedPieceFits, free_variables_diagnostic,
+    functional_cell_unevaluable, functional_free_variables, logit_probability_interval,
+    support_from_functional_eval,
 };
 pub use glm_adjustment::{
     GlmAdjustmentAte, GlmAdjustmentWorkspace, PreparedGlmProblem, RetainedGlmPoint,
@@ -500,9 +501,10 @@ pub use temporal_response::{
 };
 pub use temporal_response_dispersion::{CellDispersion, RESPONSE_SHORT_SERIES_ROWS};
 pub use temporal_sequential::{
-    SequenceTarget, SequentialContrastDesign, SequentialInference, SequentialMechanismOverlay,
-    SequentialNodeOverlay, SequentialProblem, estimate_sequence_mechanisms,
-    estimate_sequence_overlays, estimate_sustained_window, estimate_sustained_window_gaps_if,
+    SequenceTarget, SequentialContrastDesign, SequentialFitReuse, SequentialInference,
+    SequentialMechanismOverlay, SequentialNodeOverlay, SequentialProblem,
+    estimate_sequence_mechanisms, estimate_sequence_overlays, estimate_sustained_window,
+    estimate_sustained_window_gaps_if, estimate_sustained_window_gaps_if_reusing,
     estimate_sustained_window_with_gaps,
 };
 pub use temporal_sequential_tuples::{

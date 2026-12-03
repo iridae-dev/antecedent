@@ -252,7 +252,7 @@ pub use generalized::{
     mag_to_confounded_admg,
 };
 pub use hedge::{HedgeCertificate, HedgeProblem};
-pub use id::{IdIdentifier, ScheduleContrast};
+pub use id::{IdIdentifier, ScheduleContrast, rebind_set_level};
 pub use idc::IdcIdentifier;
 pub use identifier::{IdentificationWorkspace, Identifier};
 pub use iv::{InstrumentSearchConfig, InstrumentalVariableIdentifier};

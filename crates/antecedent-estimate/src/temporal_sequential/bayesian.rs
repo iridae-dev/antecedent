@@ -19,6 +19,8 @@ pub(super) struct BayesianComposition<'a> {
     pub(super) status: IdentificationStatus,
     pub(super) ctx: &'a ExecutionContext,
     pub(super) gaps: bool,
+    /// The seed-free fit stage of each mechanism, kept across fits at other seeds.
+    pub(super) reuse: Option<&'a std::cell::RefCell<super::SequentialFitReuse>>,
 }
 
 /// The fitted stationary mechanisms: the posterior of each distinct mechanism, the node that
@@ -260,8 +262,12 @@ impl BayesianComposition<'_> {
             };
             let mut est = self.estimator.clone();
             est.seed = est.seed.wrapping_add(u64::from(child.variable.raw()));
-            let post =
-                est.fit(&prep, self.status, &mut BayesianGCompWorkspace::default(), self.ctx)?;
+            let post = match self.reuse {
+                Some(reuse) => reuse.borrow_mut().fit(child.variable, &est, &prep, self)?,
+                None => {
+                    est.fit(&prep, self.status, &mut BayesianGCompWorkspace::default(), self.ctx)?
+                }
+            };
             if let Some(contexts) = validation.as_deref_mut() {
                 contexts.push(SequentialBayesianMechanism {
                     variable: child.variable,
@@ -428,5 +434,76 @@ fn modifier_mean_posterior_assumption() -> AssumptionRecord {
         },
         scope: AssumptionScope::Estimation,
         status: AssumptionStatus::Declared,
+    }
+}
+
+/// One mechanism's seed-free fit stage with the workspace that fit it, and what it was made
+/// from: a fit of the same estimator (any seed) on the same rows reads it instead of
+/// rebuilding it.
+#[derive(Debug)]
+pub(super) struct MechanismFitMemo {
+    variable: VariableId,
+    estimator: String,
+    matrix: Arc<[f64]>,
+    outcome: Arc<[f64]>,
+    nrows: usize,
+    ncols: usize,
+    serial_dependence: SerialDependence,
+    unit_ids: Option<Vec<u32>>,
+    prepared: crate::bayesian::PreparedBayesianFit,
+    workspace: BayesianGCompWorkspace,
+}
+
+fn same_bits(a: &Arc<[f64]>, b: &Arc<[f64]>) -> bool {
+    Arc::ptr_eq(a, b)
+        || (a.len() == b.len() && a.iter().zip(b.iter()).all(|(x, y)| x.to_bits() == y.to_bits()))
+}
+
+impl super::SequentialFitReuse {
+    /// Fit `prep` at `estimator`'s seed, building the seed-free stage only when no earlier fit
+    /// of this mechanism read the same estimator settings and rows.
+    fn fit(
+        &mut self,
+        variable: VariableId,
+        estimator: &BayesianGComputationAte,
+        prep: &PreparedBayesianProblem,
+        composition: &BayesianComposition<'_>,
+    ) -> Result<CausalPosterior, EstimationError> {
+        let key = format!("{:?}", BayesianGComputationAte { seed: 0, ..estimator.clone() });
+        let position = self.entries.iter().position(|entry| {
+            entry.variable == variable
+                && entry.estimator == key
+                && entry.nrows == prep.design.nrows
+                && entry.ncols == prep.design.ncols
+                && entry.serial_dependence == prep.serial_dependence
+                && entry.unit_ids == prep.unit_ids
+                && same_bits(&entry.matrix, &prep.design.matrix)
+                && same_bits(&entry.outcome, &prep.design.outcome)
+        });
+        let entry = if let Some(position) = position {
+            &mut self.entries[position]
+        } else {
+            let prepared = estimator.prepare_fit(prep, composition.ctx)?;
+            self.entries.push(MechanismFitMemo {
+                variable,
+                estimator: key,
+                matrix: Arc::clone(&prep.design.matrix),
+                outcome: Arc::clone(&prep.design.outcome),
+                nrows: prep.design.nrows,
+                ncols: prep.design.ncols,
+                serial_dependence: prep.serial_dependence.clone(),
+                unit_ids: prep.unit_ids.clone(),
+                prepared,
+                workspace: BayesianGCompWorkspace::default(),
+            });
+            self.entries.last_mut().expect("just pushed")
+        };
+        estimator.fit_prepared(
+            prep,
+            &entry.prepared,
+            composition.status,
+            &mut entry.workspace,
+            composition.ctx,
+        )
     }
 }

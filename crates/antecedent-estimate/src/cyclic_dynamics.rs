@@ -77,6 +77,51 @@ pub(crate) fn bind(template: &OdeSystem, parameters: &[OdeParameter], values: &[
     }
     model
 }
+fn check_observation(observed: &OdeObservation, n: usize) -> Result<(), EquilibriumError> {
+    if observed.times.len() < 2
+        || observed.values.len() != observed.times.len()
+        || observed.variances.len() != n
+        || observed.values.iter().any(|row| row.len() != n || row.iter().any(|v| !v.is_finite()))
+        || observed.variances.iter().any(|v| !v.is_finite() || *v <= 0.0)
+    {
+        return Err(invalid("ODE observation model shape/variance"));
+    }
+    Ok(())
+}
+/// The log likelihood of `likelihood_score` from the state trajectory alone, without the
+/// forward sensitivities: the line search needs only the value of a trial point.
+fn likelihood_value(
+    model: &OdeSystem,
+    data: &[OdeObservation],
+    integration: OdePolicy,
+    ctx: &ExecutionContext,
+) -> Result<f64, EquilibriumError> {
+    let n = model.equations.len();
+    let mut likelihood = 0.0;
+    for observed in data {
+        check_observation(observed, n)?;
+        let path = model.trajectory(
+            &observed.initial,
+            &observed.times,
+            &observed.schedule,
+            integration,
+            ctx,
+        )?;
+        for t in 1..observed.times.len() {
+            for i in 0..n {
+                let residual = observed.values[t][i] - path.states[t][i];
+                let variance = observed.variances[i];
+                likelihood -= 0.5
+                    * (residual * residual / variance
+                        + (2.0 * std::f64::consts::PI * variance).ln());
+            }
+        }
+    }
+    if !likelihood.is_finite() {
+        return Err(invalid("nonfinite ODE likelihood/score"));
+    }
+    Ok(likelihood)
+}
 pub(crate) fn likelihood_score(
     model: &OdeSystem,
     parameters: &[OdeParameter],
@@ -89,17 +134,7 @@ pub(crate) fn likelihood_score(
     let mut likelihood = 0.0;
     let mut score = vec![0.0; p];
     for observed in data {
-        if observed.times.len() < 2
-            || observed.values.len() != observed.times.len()
-            || observed.variances.len() != n
-            || observed
-                .values
-                .iter()
-                .any(|row| row.len() != n || row.iter().any(|v| !v.is_finite()))
-            || observed.variances.iter().any(|v| !v.is_finite() || *v <= 0.0)
-        {
-            return Err(invalid("ODE observation model shape/variance"));
-        }
+        check_observation(observed, n)?;
         let path = model.sensitivities(
             &observed.initial,
             &observed.times,
@@ -232,10 +267,21 @@ pub fn fit_ode_likelihood(
         for _ in 0..40 {
             let next: Vec<_> = values.iter().zip(&score).map(|(v, g)| v + rate * g).collect();
             let candidate = bind(template, parameters, &next);
-            match likelihood_score(&candidate, parameters, data, integration, ctx) {
-                Ok((ll, gradient)) if ll >= likelihood + 1e-4 * rate * squared => {
-                    accepted = Some((next, candidate, ll, gradient));
-                    break;
+            // A trial point is judged on its value alone; the sensitivities are integrated
+            // once, for the point that is accepted.
+            let threshold = likelihood + 1e-4 * rate * squared;
+            match likelihood_value(&candidate, data, integration, ctx) {
+                Ok(ll) if ll >= threshold => {
+                    match likelihood_score(&candidate, parameters, data, integration, ctx) {
+                        Ok((ll, gradient)) if ll >= threshold => {
+                            accepted = Some((next, candidate, ll, gradient));
+                            break;
+                        }
+                        Err(EquilibriumError::Resource(message)) => {
+                            return Err(EquilibriumError::Resource(message));
+                        }
+                        _ => {}
+                    }
                 }
                 Err(EquilibriumError::Resource(message)) => {
                     return Err(EquilibriumError::Resource(message));
@@ -335,6 +381,20 @@ mod tests {
             "an iteration-bounded fit reports non-convergence: {bounded:?}"
         );
         assert_eq!(bounded.iterations, 1);
+    }
+
+    #[test]
+    fn ode_value_only_likelihood_matches_the_likelihood_of_the_sensitivity_integration() {
+        let (template, data) = decay_fixture();
+        let parameters = [OdeParameter::Decay { equation: 0 }];
+        let ctx = ExecutionContext::for_tests(0);
+        for decay in [0.6, 1.0, 2.0, 3.5] {
+            let model = bind(&template, &parameters, &[decay]);
+            let (full, _) =
+                likelihood_score(&model, &parameters, &data, OdePolicy::default(), &ctx).unwrap();
+            let value = likelihood_value(&model, &data, OdePolicy::default(), &ctx).unwrap();
+            assert!((full - value).abs() <= 1e-6 * full.abs(), "{decay}: {full} vs {value}");
+        }
     }
 
     #[test]
