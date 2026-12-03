@@ -358,10 +358,18 @@ fn geyer_ess_split(seg_major: &[f64], m: usize, n: usize) -> f64 {
     let mut tau = -1.0;
     let mut prev_pair = f64::INFINITY;
     let mut any_pair = false;
+    // Each draw less its segment mean, the factor every lag product reads.
+    let centered: Vec<f64> = seg_major
+        .chunks_exact(n)
+        .zip(&stats.means)
+        .flat_map(|(segment, &mean)| segment.iter().map(move |&x| x - mean))
+        .collect();
     for t in 0..max_pairs {
-        let a0 =
-            if 2 * t == 0 { var_hat } else { lag_autocovariance(seg_major, m, n, 2 * t, &stats) };
-        let a1 = lag_autocovariance(seg_major, m, n, 2 * t + 1, &stats);
+        let (a0, a1) = if t == 0 {
+            (var_hat, lag_autocovariance(seg_major, m, n, 1, &stats))
+        } else {
+            lag_pair_autocovariance(&centered, m, n, 2 * t, &stats)
+        };
         let mut p = a0 / var_hat + a1 / var_hat;
         // Initial positive sequence: truncate at first non-positive pair.
         if p <= 0.0 {
@@ -461,6 +469,34 @@ fn lag_autocovariance(
     stats.var_hat - stats.w + a_bar
 }
 
+/// [`lag_autocovariance`] at `lag` and `lag + 1` in one pass over `centered`, the segments less
+/// their means. Each lag's products are summed in the same order as there, so both values are
+/// bit-identical to two separate calls; the two sums are independent, which halves the
+/// dependent-add chain of the pass.
+fn lag_pair_autocovariance(
+    centered: &[f64],
+    m: usize,
+    n: usize,
+    lag: usize,
+    stats: &SegmentStats,
+) -> (f64, f64) {
+    let nf = n as f64;
+    let mut acc = (0.0, 0.0);
+    for segment in centered.chunks_exact(n).take(m) {
+        let (mut near, mut far) = (0.0, 0.0);
+        for d in 0..(n - lag - 1) {
+            near += segment[d] * segment[d + lag];
+            far += segment[d] * segment[d + lag + 1];
+        }
+        let last = n - lag - 1;
+        near += segment[last] * segment[last + lag];
+        acc.0 += near / nf;
+        acc.1 += far / nf;
+    }
+    let a_bar = (acc.0 / m as f64, acc.1 / m as f64);
+    (stats.var_hat - stats.w + a_bar.0, stats.var_hat - stats.w + a_bar.1)
+}
+
 #[inline]
 fn sample_at(
     samples: &[f64],
@@ -486,6 +522,26 @@ mod tests {
         let segments = [0.0, 1.0, 2.0, 3.0, 1.0, 2.0, 3.0, 4.0];
         let stats = split_segment_stats(&segments, 2, 4);
         assert!((lag_autocovariance(&segments, 2, 4, 1, &stats) - 19.0 / 48.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn paired_lags_are_bit_identical_to_single_lags() {
+        let (m, n) = (4, 37);
+        let segments = fill_iid_normal(m, n, 11);
+        let stats = split_segment_stats(&segments, m, n);
+        let centered: Vec<f64> = segments
+            .chunks_exact(n)
+            .zip(&stats.means)
+            .flat_map(|(segment, &mean)| segment.iter().map(move |&x| x - mean))
+            .collect();
+        for lag in 1..n - 1 {
+            let (near, far) = lag_pair_autocovariance(&centered, m, n, lag, &stats);
+            assert_eq!(near.to_bits(), lag_autocovariance(&segments, m, n, lag, &stats).to_bits());
+            assert_eq!(
+                far.to_bits(),
+                lag_autocovariance(&segments, m, n, lag + 1, &stats).to_bits()
+            );
+        }
     }
 
     fn fill_iid_normal(n_chains: usize, n_draws: usize, seed: u64) -> Vec<f64> {
