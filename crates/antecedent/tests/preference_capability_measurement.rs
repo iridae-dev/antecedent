@@ -374,7 +374,7 @@ fn choice_records(model: &ValueModel, n: usize, seed: u64) -> ChoiceRecordSet {
 }
 
 #[doc = "antecedent-measurement-group 2322 grid"]
-#[doc = "antecedent-measurement-assay capability:preference_learning.choice_model preference_learning.choice_model.interval cov.preference_trade_off_from_choices.not_applicable.frequentist.wald_delta_method.l95.choice_model_interval_covers_the_simulated_trade_off.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:associational.preference_choice_model preference_learning.choice_model.interval cov.preference_trade_off_from_choices.not_applicable.frequentist.wald_delta_method.l95.choice_model_interval_covers_the_simulated_trade_off.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn choice_model_interval_covers_the_simulated_trade_off() {
@@ -395,7 +395,7 @@ fn choice_model_interval_covers_the_simulated_trade_off() {
         },
         LEVEL,
     )
-    .measures("capability", "preference_learning.choice_model")
+    .measures("capability", "associational.preference_choice_model")
     .for_product("preference_learning.choice_model.interval");
     let basis = calibration_basis(CovarianceKind::Model, 1, n as u64, LEVEL);
     let results = map_replicates(n_sim(), |replicate| {
@@ -430,7 +430,7 @@ fn choice_model_interval_covers_the_simulated_trade_off() {
                 functional: basis.functional.to_string(),
                 identification: basis.identification.to_string(),
                 reported_level: basis.level,
-                unit: Some("capability\tpreference_learning.choice_model".into()),
+                unit: Some("capability\tassociational.preference_choice_model".into()),
             },
             ScopeFacts {
                 row_count: basis.row_count,

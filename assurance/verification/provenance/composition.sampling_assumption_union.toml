@@ -1,6 +1,6 @@
-# The separate `composition.sampling_assumption_union.stratified_cluster`,
-# `composition.sampling_assumption_union.stratified_moving_block` and
-# `composition.sampling_assumption_union.panel_block` publishers apply this
+# The separate `propagation_chain.stratified_cluster_sampling_assumption_union`,
+# `propagation_chain.stratified_moving_block_sampling_assumption_union` and
+# `propagation_chain.panel_block_sampling_assumption_union` publishers apply this
 # endpoint construction to their declared sampling schedules.
 
 feature_id = "composition.sampling_assumption_union"

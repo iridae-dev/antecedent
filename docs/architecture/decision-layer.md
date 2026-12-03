@@ -173,8 +173,8 @@ Learning runs the same way:
 
 | Program family | Learns | Support unit |
 | --- | --- | --- |
-| `PreferenceCompatibleSet` | the compatible set of recorded or stated choices | `preference_learning.compatible_set` |
-| `PreferenceChoiceModel` | the conditional-logit trade-off rates and their intervals | `preference_learning.choice_model` |
+| `PreferenceCompatibleSet` | the compatible set of recorded or stated choices | `associational.preference_compatible_set` |
+| `PreferenceChoiceModel` | the conditional-logit trade-off rates and their intervals | `associational.preference_choice_model` |
 
 Accepting and relearning preferences runs the program of the basis they rest on.
 `preference_decision.artifact` and `preference_learning.accepted_preferences` are not support

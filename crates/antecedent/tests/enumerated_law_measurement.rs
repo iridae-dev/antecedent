@@ -129,12 +129,12 @@ fn frontdoor_probability() -> f64 {
 }
 
 #[doc = "antecedent-measurement-group 2097 once"]
-#[doc = "antecedent-measurement-assay capability:measurement.continuous_regression_calibration measurement.continuous_regression_calibration.point.1 cov.regression_calibration.not_applicable.frequentist.none.l95.regression_calibration_matches_the_factorial.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.continuous_regression_calibration measurement.continuous_regression_calibration.point.1 cov.regression_calibration.not_applicable.frequentist.none.l95.regression_calibration_matches_the_factorial.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn regression_calibration_matches_the_factorial() {
     score(
-        "measurement.continuous_regression_calibration",
+        "design_based.continuous_regression_calibration",
         "measurement.continuous_regression_calibration.point.1",
         "regression_calibration_matches_the_factorial",
         "RegressionCalibration",
@@ -198,12 +198,12 @@ fn regression_calibration_matches_the_factorial() {
 }
 
 #[doc = "antecedent-measurement-group 2098 once"]
-#[doc = "antecedent-measurement-assay capability:counterfactual.admg_exact_evaluation counterfactual.admg_exact_evaluation.values.1 cov.admg_exact.not_applicable.frequentist.none.l95.admg_exact_matches_the_count_table.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.counterfactual_id_evaluation counterfactual.admg_exact_evaluation.values.1 cov.admg_exact.not_applicable.frequentist.none.l95.admg_exact_matches_the_count_table.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn admg_exact_matches_the_count_table() {
     score(
-        "counterfactual.admg_exact_evaluation",
+        "structural.counterfactual_id_evaluation",
         "counterfactual.admg_exact_evaluation.values.1",
         "admg_exact_matches_the_count_table",
         "AdmgExact",

@@ -9,10 +9,10 @@ applies_to = ["measurement"]
 meaning = "The cell reports no interval; nothing to calibrate."
 # 166 supported point-only cells, plus 19 capability records that publish no
 # interval: sensitivity.joint_mechanism, cohort_decision.mean_contrast,
-# design.fallback_evidence_needs, estimate.graph_selection_per_imputation,
-# transport.exact_law, the four choice_inference pooled and hierarchical rows,
+# planning.fallback_evidence_needs, discovery.graph_selection_per_imputation,
+# structural.exact_law_transport, the four choice_inference pooled and hierarchical rows,
 # the four sensitivity.fixed_graph rows, the four composition.flagship rows,
-# composition.checked_study_claim, and transport.temporal_path_sampled.
+# propagation_chain.checked_study_claim_composition, and transport.temporal_path_sampled.
 max_uses = 185
 # Eligibility: a supported cell may cite this code only for these queries,
 # which report a point quantity without a sampling interval.
@@ -465,7 +465,7 @@ id = "nuisance_fallback_not_supported"
 applies_to = ["runtime_refusal"]
 meaning = "A declared fallback from a failed GLM nuisance fit to a flexible learner has no support or uncertainty support on this route; the failed fit is reported and no fallback result is produced."
 
-# Factorized joint cells and derived treatments (capability record: estimate.factorized_joint_cells).
+# Factorized joint cells and derived treatments (capability record: design_based.factorized_joint_cells).
 [[code]]
 id = "joint_cell_unsupported"
 applies_to = ["runtime_refusal"]
@@ -481,7 +481,7 @@ id = "ml_nuisance_not_supported"
 applies_to = ["runtime_refusal"]
 meaning = "A machine-learning nuisance was declared for joint cells in a way no record supports: an interval or joint covariance over learner-supplied nuisances (which need their own remainder and coverage support), or a machine-learning name that is not a declared joint-cell learner; refused rather than silently replaced by the ridge-logistic factors."
 
-# Clustered DML (capability record: estimate.clustered_dml_aipw).
+# Clustered DML (capability record: design_based.clustered_dml_aipw).
 [[code]]
 id = "cluster_interval_not_supported"
 applies_to = ["runtime_refusal"]

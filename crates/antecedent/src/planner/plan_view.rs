@@ -2341,9 +2341,9 @@ mod tests {
     #[test]
     fn a_bound_route_reads_its_unit_support_and_an_unbound_route_reads_none() {
         for (route, unit) in [
-            (PlanRoute::GraphImputation, "graph_imputation.compiled_candidate"),
+            (PlanRoute::GraphImputation, "graph_imputation.graph_imputation"),
             (PlanRoute::CyclicFamily("system"), "cyclic.general_systems"),
-            (PlanRoute::ObservationalPolicy, "estimate.observational_policy_value"),
+            (PlanRoute::ObservationalPolicy, "design_based.observational_policy"),
         ] {
             let view = UnitSupportView::of_route(route).expect("the route is bound to a unit");
             let decision = crate::support::unit::route_decision(route.as_str())

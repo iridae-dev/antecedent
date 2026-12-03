@@ -195,7 +195,7 @@ fn the_prepared_estimate_is_repeatable_and_its_point_is_the_enumerated_truth() {
 
 #[test]
 fn a_posterior_interval_on_an_empirical_table_at_the_law_keeps_the_enumerated_point() {
-    antecedent::evidence_unit!("capability", "transport.single_source_z_transport");
+    antecedent::evidence_unit!("capability", "design_based.z_transport_estimate");
     // The posterior interval replaces only the interval: the point is still the plug-in
     // evaluation of the frozen formula, which equals the enumerated truth on a table at the law.
     let joint = source_joint();
@@ -224,7 +224,7 @@ fn a_posterior_interval_on_an_empirical_table_at_the_law_keeps_the_enumerated_po
             let result = prepared.estimate_bayesian(provider, 399, &ctx).unwrap();
             assert_eq!(
                 result.publication_unit().map(|unit| unit.as_str()),
-                Some("transport.single_source_z_transport")
+                Some("design_based.z_transport_estimate")
             );
             let risk = y_risk(&result);
             assert!(

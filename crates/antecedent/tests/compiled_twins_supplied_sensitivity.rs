@@ -96,7 +96,7 @@ fn sets() -> Vec<MatchedSet> {
 
 #[test]
 fn the_gamma_one_bound_is_the_exact_signed_rank_permutation_p_value() {
-    antecedent::evidence_unit!("capability", "sensitivity.matched_hidden_bias");
+    antecedent::evidence_unit!("capability", "design_based.matched_design_sensitivity");
     let gammas = vec![1.0, 1.5, 2.0, 3.0];
     let program = compile_matched_design_sensitivity(
         MatchedDesign::Pairs {
@@ -147,7 +147,7 @@ fn the_gamma_one_bound_is_the_exact_signed_rank_permutation_p_value() {
 
 #[test]
 fn matched_sets_follow_the_randomization_moments_and_the_worst_hidden_covariate() {
-    antecedent::evidence_unit!("capability", "sensitivity.matched_hidden_bias");
+    antecedent::evidence_unit!("capability", "design_based.matched_design_sensitivity");
     let program = compile_matched_design_sensitivity(
         MatchedDesign::Sets {
             sets: sets(),
@@ -208,7 +208,7 @@ fn evalue_of(rr: f64) -> f64 {
 
 #[test]
 fn ratio_evalues_are_the_closed_form_of_vanderweele_and_ding() {
-    antecedent::evidence_unit!("capability", "sensitivity.supplied_estimate_evalue");
+    antecedent::evidence_unit!("capability", "propagation_chain.supplied_estimate_e_value");
     let run = |interval: EffectInterval, scale: EffectScale| {
         let program = compile_supplied_estimate_evalue(
             SuppliedEstimate::Scalar { target: scalar_target(), interval, scale },
@@ -259,7 +259,7 @@ fn ratio_evalues_are_the_closed_form_of_vanderweele_and_ding() {
 
 #[test]
 fn posterior_evalues_read_the_median_and_the_counted_retention() {
-    antecedent::evidence_unit!("capability", "sensitivity.supplied_estimate_evalue");
+    antecedent::evidence_unit!("capability", "propagation_chain.supplied_estimate_e_value");
     // 2001 risk-ratio draws exp(-0.2005 + 0.001 i): the median is exp(0.7995) and 1800 draws
     // lie above the null.
     let draws: Vec<f64> = (0..=2000).map(|i| (-0.2005 + 0.001 * f64::from(i)).exp()).collect();

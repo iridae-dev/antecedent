@@ -100,14 +100,14 @@ DECISION_STORIES: dict[str, dict] = {
         ],
     },
     "smoothed_dose_response": {
-        "records": ["transport.smoothed_dose_response"],
+        "records": ["design_based.smoothed_dose_response"],
         "title": "smoothed dose-response transport grid",
         "rust": [("antecedent", "decision_exit_gate")],
         "python": [],
         "evidence": ["story_smoothed_dose_grid_against_closed_form_truth_with_closed_interval"],
     },
     "joint_mechanism_sensitivity": {
-        "records": ["sensitivity.joint_mechanism", "sensitivity.joint_uncertainty"],
+        "records": ["sensitivity.joint_mechanism", "structural.joint_z_transport_sensitivity_interval"],
         "title": "joint mechanism deviations + sampling uncertainty",
         "rust": [("antecedent", "decision_exit_gate")],
         "python": [],
@@ -116,7 +116,7 @@ DECISION_STORIES: dict[str, dict] = {
         ],
     },
     "study_planning": {
-        "records": ["design.study_planning"],
+        "records": ["planning.study_addition_planning"],
         "title": "planning over restricted catalogs / competing designs",
         "rust": [("antecedent", "decision_exit_gate")],
         "python": [],
@@ -377,7 +377,7 @@ def self_test() -> int:
         )
         RECORD_IDS = {
             P1: "transport.admg_conditional",
-            P2: "transport.smoothed_dose_response",
+            P2: "design_based.smoothed_dose_response",
             P3: "sensitivity.joint_mechanism",
         }
         ev = "routes_refuse_uncertainty"

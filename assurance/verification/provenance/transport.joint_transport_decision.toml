@@ -8,7 +8,7 @@ copied_tests = false
 # The compiled joint source-target transport decisions
 # (crates/antecedent/src/analysis/joint_transport_effect_decision.rs and
 # joint_transport_predictive_decision.rs). The numerical engine is the exact conjugate Gaussian
-# posterior of assurance/verification/provenance/transport.joint_bayesian.toml; these routes lower its draws through the
+# posterior of assurance/verification/provenance/structural.joint_bayesian_transport.toml; these routes lower its draws through the
 # chain decision compiler. The predictive route adds the paired outcome draws described below,
 # an in-repo construction. papers = [] is an explicit judgment: the conjugate algebra is textbook
 # and no publication supplies the decision composition; none was retrieved in this review.

@@ -114,7 +114,7 @@ fn construction() -> Construction {
         ),
         identification: "point".into(),
         reported_level: REPORTED_LEVEL,
-        unit: Some("capability\testimate.generalized_propensity_aipw".into()),
+        unit: Some("capability\tdesign_based.generalized_propensity_aipw".into()),
     }
 }
 
@@ -122,7 +122,7 @@ fn construction() -> Construction {
 /// interval is withheld with its calibration status and the standard error stays `not_measured`.
 #[test]
 fn a_published_interval_is_the_estimate_plus_or_minus_z_standard_errors_or_withheld() {
-    antecedent::evidence_unit!("capability", "estimate.generalized_propensity_aipw");
+    antecedent::evidence_unit!("capability", "design_based.generalized_propensity_aipw");
     let report = fit(3000, BASE_SEED).expect("a full-population fit");
     assert_eq!(report.n_obs, 3000);
     let half = reported_se_interval_z() * report.se_analytic;
@@ -153,7 +153,7 @@ fn a_published_interval_is_the_estimate_plus_or_minus_z_standard_errors_or_withh
 }
 
 #[doc = "antecedent-measurement-group 714 grid"]
-#[doc = "antecedent-measurement-assay capability:estimate.generalized_propensity_aipw estimate.generalized_propensity_aipw.interval.3 cov.multi_level_contrast.not_applicable.frequentist.analytic_se.l95.multilevel_generalized_propensity_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.generalized_propensity_aipw estimate.generalized_propensity_aipw.interval.3 cov.multi_level_contrast.not_applicable.frequentist.analytic_se.l95.multilevel_generalized_propensity_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn multilevel_generalized_propensity_interval() {
@@ -166,7 +166,7 @@ fn multilevel_generalized_propensity_interval() {
         },
         REPORTED_LEVEL,
     )
-    .measures("capability", "estimate.generalized_propensity_aipw")
+    .measures("capability", "design_based.generalized_propensity_aipw")
     .for_product("estimate.generalized_propensity_aipw.interval.3");
     for row in map_replicates(n_sim(), |rep| replicate(n, grid_seed(BASE_SEED + rep))) {
         let Some((interval, rows)) = row else {

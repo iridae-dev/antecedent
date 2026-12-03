@@ -168,7 +168,7 @@ fn target_law(p_s1: f64) -> InitialStateSpec {
 }
 
 #[doc = "antecedent-measurement-group 2229 once"]
-#[doc = "antecedent-measurement-assay capability:temporal.uncertain_initial_state uncertain_initial_state.1 cov.uncertain_initial_state.not_applicable.frequentist.none.l95.uncertain_initial_state_matches_the_enumerated_sum.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:temporal.temporal_uncertain_initial_state uncertain_initial_state.1 cov.uncertain_initial_state.not_applicable.frequentist.none.l95.uncertain_initial_state_matches_the_enumerated_sum.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn uncertain_initial_state_matches_the_enumerated_sum() {
@@ -191,7 +191,7 @@ fn uncertain_initial_state_matches_the_enumerated_sum() {
     close(got, want, "marginalized value");
     close(got, 0.41, "enumerated sum");
     score(
-        "temporal.uncertain_initial_state",
+        "temporal.temporal_uncertain_initial_state",
         "uncertain_initial_state_matches_the_enumerated_sum",
         "uncertain_initial_state.1",
         "UncertainInitialState",
@@ -200,7 +200,7 @@ fn uncertain_initial_state_matches_the_enumerated_sum() {
 }
 
 #[doc = "antecedent-measurement-group 2230 once"]
-#[doc = "antecedent-measurement-assay capability:temporal.uncertain_initial_state new_period_refresh.1 cov.new_period_refresh.not_applicable.frequentist.none.l95.new_period_refresh_reevaluates_the_replacement_panel.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:temporal.temporal_uncertain_initial_state new_period_refresh.1 cov.new_period_refresh.not_applicable.frequentist.none.l95.new_period_refresh_reevaluates_the_replacement_panel.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn new_period_refresh_reevaluates_the_replacement_panel() {
@@ -233,7 +233,7 @@ fn new_period_refresh_reevaluates_the_replacement_panel() {
     assert!(refreshed.interval_invalidated());
     assert_ne!(got.to_bits(), previous.to_bits());
     score(
-        "temporal.uncertain_initial_state",
+        "temporal.temporal_uncertain_initial_state",
         "new_period_refresh_reevaluates_the_replacement_panel",
         "new_period_refresh.1",
         "NewPeriodRefresh",
@@ -242,7 +242,7 @@ fn new_period_refresh_reevaluates_the_replacement_panel() {
 }
 
 #[doc = "antecedent-measurement-group 2231 once"]
-#[doc = "antecedent-measurement-assay capability:temporal.effect_constancy temporal_effect_constancy.1 cov.effect_constancy.not_applicable.frequentist.none.l95.effect_constancy_matches_cochrans_q.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:temporal.effect_constancy_test temporal_effect_constancy.1 cov.effect_constancy.not_applicable.frequentist.none.l95.effect_constancy_matches_cochrans_q.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn effect_constancy_matches_cochrans_q() {
@@ -293,7 +293,7 @@ fn effect_constancy_matches_cochrans_q() {
         f64::from(u8::from(contrast.rejected)),
     ];
     score(
-        "temporal.effect_constancy",
+        "temporal.effect_constancy_test",
         "effect_constancy_matches_cochrans_q",
         "temporal_effect_constancy.1",
         "EffectConstancy",
@@ -302,7 +302,7 @@ fn effect_constancy_matches_cochrans_q() {
 }
 
 #[doc = "antecedent-measurement-group 2232 once"]
-#[doc = "antecedent-measurement-assay capability:quasi.synthetic_control quasi.synthetic_control.effect cov.synthetic_control.not_applicable.frequentist.none.l95.synthetic_control_matches_the_convex_combination.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:temporal.synthetic_control_point quasi.synthetic_control.effect cov.synthetic_control.not_applicable.frequentist.none.l95.synthetic_control_matches_the_convex_combination.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn synthetic_control_matches_the_convex_combination() {
@@ -340,7 +340,7 @@ fn synthetic_control_matches_the_convex_combination() {
     let mut scored = vec![fit.effect];
     scored.extend(weights);
     score(
-        "quasi.synthetic_control",
+        "temporal.synthetic_control_point",
         "synthetic_control_matches_the_convex_combination",
         "quasi.synthetic_control.effect",
         "SyntheticControl",
@@ -426,7 +426,7 @@ fn decision_contract(policy: StructuralPolicy) -> DecisionContract {
 }
 
 #[doc = "antecedent-measurement-group 2233 once"]
-#[doc = "antecedent-measurement-assay capability:decision.structural_policy structural_decision_policy.1 cov.structural_decision_policy.not_applicable.frequentist.none.l95.structural_policy_picks_the_maximin_action.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_structural_policy structural_decision_policy.1 cov.structural_decision_policy.not_applicable.frequentist.none.l95.structural_policy_picks_the_maximin_action.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn structural_policy_picks_the_maximin_action() {
@@ -442,7 +442,7 @@ fn structural_policy_picks_the_maximin_action() {
     let worst: Vec<f64> =
         result.actions.iter().map(|action| action.range.expect("an evaluated range").0).collect();
     score(
-        "decision.structural_policy",
+        "propagation_chain.decision_structural_policy",
         "structural_policy_picks_the_maximin_action",
         "structural_decision_policy.1",
         "StructuralDecisionPolicy",
@@ -451,7 +451,7 @@ fn structural_policy_picks_the_maximin_action() {
 }
 
 #[doc = "antecedent-measurement-group 2234 once"]
-#[doc = "antecedent-measurement-assay capability:decision.robust_verdicts admissibility_and_support_requirements.1 cov.admissibility_rules.not_applicable.frequentist.none.l95.admissibility_removes_the_declared_action.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_robust_verdicts admissibility_and_support_requirements.1 cov.admissibility_rules.not_applicable.frequentist.none.l95.admissibility_removes_the_declared_action.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn admissibility_removes_the_declared_action() {
@@ -483,7 +483,7 @@ fn admissibility_removes_the_declared_action() {
         })
         .collect();
     score(
-        "decision.robust_verdicts",
+        "propagation_chain.decision_robust_verdicts",
         "admissibility_removes_the_declared_action",
         "admissibility_and_support_requirements.1",
         "AdmissibilityRules",
@@ -492,7 +492,7 @@ fn admissibility_removes_the_declared_action() {
 }
 
 #[doc = "antecedent-measurement-group 2235 once"]
-#[doc = "antecedent-measurement-assay capability:decision.robust_verdicts robust_verdicts_and_result_artifact.1 cov.robust_verdict.not_applicable.frequentist.none.l95.robust_verdict_keeps_the_invariant_action.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.decision_robust_verdicts robust_verdicts_and_result_artifact.1 cov.robust_verdict.not_applicable.frequentist.none.l95.robust_verdict_keeps_the_invariant_action.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn robust_verdict_keeps_the_invariant_action() {
@@ -526,7 +526,7 @@ fn robust_verdict_keeps_the_invariant_action() {
         })
         .collect();
     score(
-        "decision.robust_verdicts",
+        "propagation_chain.decision_robust_verdicts",
         "robust_verdict_keeps_the_invariant_action",
         "robust_verdicts_and_result_artifact.1",
         "RobustVerdict",
@@ -535,7 +535,7 @@ fn robust_verdict_keeps_the_invariant_action() {
 }
 
 #[doc = "antecedent-measurement-group 2236 once"]
-#[doc = "antecedent-measurement-assay capability:attribution.unit_change attribution.unit_change.contributions cov.unit_change.not_applicable.frequentist.none.l95.unit_change_matches_the_linear_deviation.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.unit_change_attribution attribution.unit_change.contributions cov.unit_change.not_applicable.frequentist.none.l95.unit_change_matches_the_linear_deviation.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn unit_change_matches_the_linear_deviation() {
@@ -596,7 +596,7 @@ fn unit_change_matches_the_linear_deviation() {
     }
     close(result.mean_contributions[0], 0.0, "mean contribution");
     score(
-        "attribution.unit_change",
+        "structural.unit_change_attribution",
         "unit_change_matches_the_linear_deviation",
         "attribution.unit_change.contributions",
         "UnitChange",
@@ -605,7 +605,7 @@ fn unit_change_matches_the_linear_deviation() {
 }
 
 #[doc = "antecedent-measurement-group 2237 once"]
-#[doc = "antecedent-measurement-assay capability:adaptive_inference.repeated_measures_weighting adaptive_inference.repeated_measures_weighting.point.1 cov.repeated_measures_weighting.not_applicable.frequentist.none.l95.repeated_measures_weighting_matches_the_augmented_scores.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.adaptive_live_repeated_measures_weighting adaptive_inference.repeated_measures_weighting.point.1 cov.repeated_measures_weighting.not_applicable.frequentist.none.l95.repeated_measures_weighting_matches_the_augmented_scores.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn repeated_measures_weighting_matches_the_augmented_scores() {
@@ -657,7 +657,7 @@ fn repeated_measures_weighting_matches_the_augmented_scores() {
     close(want_estimate, -1.1, "hand contrast");
     close(want_variance, 0.2592, "hand variance");
     score(
-        "adaptive_inference.repeated_measures_weighting",
+        "propagation_chain.adaptive_live_repeated_measures_weighting",
         "repeated_measures_weighting_matches_the_augmented_scores",
         "adaptive_inference.repeated_measures_weighting.point.1",
         "RepeatedMeasuresWeighting",

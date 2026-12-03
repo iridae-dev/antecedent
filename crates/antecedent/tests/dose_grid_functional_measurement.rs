@@ -44,12 +44,12 @@ fn request() -> DoseGridRequestWire {
 }
 
 #[doc = "antecedent-measurement-group 2033 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.dose_grid_functional dose_grid_functional.1 cov.dose_grid_functional.not_applicable.frequentist.none.l95.local_quadratic_matches_the_levels.v2_validation_not_applicable.exact_quadratic"]
+#[doc = "antecedent-measurement-assay capability:design_based.dose_grid_functional_estimate dose_grid_functional.1 cov.dose_grid_functional.not_applicable.frequentist.none.l95.local_quadratic_matches_the_levels.v2_validation_not_applicable.exact_quadratic"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn local_quadratic_matches_the_levels() {
     let test = "local_quadratic_matches_the_levels";
-    let unit = "estimate.dose_grid_functional";
+    let unit = "design_based.dose_grid_functional_estimate";
     let mut tally = CoverageTally::for_record(
         RecordKey { test, dgp: "exact_quadratic_table", interval: "none" },
         LEVEL,

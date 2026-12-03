@@ -1,0 +1,10 @@
+feature_id = "associational.prepared_data_diagnostics"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = ["The diagnostic engine profiles the retained table and binds the study's exact query roles and treatment contrasts without fitting an estimator.", "Descriptive diagnostic under the declared policy, with unmeasured sampling performance. See docs/guides/data-diagnostics.md."]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/tests/data_diagnostics.rs::prepared_diagnostic_recovers_the_declared_arm_counts_and_roles"]

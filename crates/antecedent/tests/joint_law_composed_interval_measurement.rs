@@ -178,12 +178,12 @@ fn score(
     label: &'static str,
     product: Option<&'static str>,
 ) {
-    // The product assays score `joint_law.composed_interval`'s linear-contrast product; the
+    // The product assays score `propagation_chain.joint_law_composed_interval`'s linear-contrast product; the
     // per-design groups score the check route's own interval. One owner per record.
     let unit = if product.is_some() {
-        "joint_law.composed_interval"
+        "propagation_chain.joint_law_composed_interval"
     } else {
-        "joint_law.composed_interval_check"
+        "propagation_chain.joint_law_composed_interval_check"
     };
     let mut tally = CoverageTally::for_record(
         RecordKey { test, dgp, interval: NORMAL_APPROXIMATION_CONSTRUCTION },
@@ -300,7 +300,7 @@ fn aligned_bootstrap_design(
 }
 
 #[doc = "antecedent-measurement-group 661 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_law.composed_interval_check ~contrast%7Clinear_moments%7Cestimate%2Cestimate cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_contrast_shared_rows_gaussian_positive_correlation_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.joint_law_composed_interval_check ~contrast%7Clinear_moments%7Cestimate%2Cestimate cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_contrast_shared_rows_gaussian_positive_correlation_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn composed_contrast_shared_rows_gaussian_positive_correlation_l95() {
@@ -314,7 +314,7 @@ fn composed_contrast_shared_rows_gaussian_positive_correlation_l95() {
 }
 
 #[doc = "antecedent-measurement-group 662 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_law.composed_interval_check ~contrast%7Clinear_moments%7Cestimate%2Cestimate cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_contrast_shared_rows_gaussian_negative_correlation_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.joint_law_composed_interval_check ~contrast%7Clinear_moments%7Cestimate%2Cestimate cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_contrast_shared_rows_gaussian_negative_correlation_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn composed_contrast_shared_rows_gaussian_negative_correlation_l95() {
@@ -328,7 +328,7 @@ fn composed_contrast_shared_rows_gaussian_negative_correlation_l95() {
 }
 
 #[doc = "antecedent-measurement-group 663 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_law.composed_interval_check ~contrast%7Clinear_moments%7Cestimate%2Cestimate cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_contrast_shared_rows_skewed_pair_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.joint_law_composed_interval_check ~contrast%7Clinear_moments%7Cestimate%2Cestimate cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_contrast_shared_rows_skewed_pair_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn composed_contrast_shared_rows_skewed_pair_l95() {
@@ -342,7 +342,7 @@ fn composed_contrast_shared_rows_skewed_pair_l95() {
 }
 
 #[doc = "antecedent-measurement-group 664 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_law.composed_interval_check ~contrast%7Clinear_moments%7Cestimate%2Cestimate cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_contrast_independent_samples_gaussian_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.joint_law_composed_interval_check ~contrast%7Clinear_moments%7Cestimate%2Cestimate cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_contrast_independent_samples_gaussian_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn composed_contrast_independent_samples_gaussian_l95() {
@@ -356,7 +356,7 @@ fn composed_contrast_independent_samples_gaussian_l95() {
 }
 
 #[doc = "antecedent-measurement-group 665 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_law.composed_interval_check ~contrast%7Caligned_joint_law%7Cestimate%2Cestimate cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_contrast_aligned_bootstrap_gaussian_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.joint_law_composed_interval_check ~contrast%7Caligned_joint_law%7Cestimate%2Cestimate cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_contrast_aligned_bootstrap_gaussian_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn composed_contrast_aligned_bootstrap_gaussian_l95() {
@@ -370,7 +370,7 @@ fn composed_contrast_aligned_bootstrap_gaussian_l95() {
 }
 
 #[doc = "antecedent-measurement-group 666 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_law.composed_interval_check ~contrast%7Caligned_joint_law%7Cestimate%2Cestimate cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_contrast_aligned_bootstrap_skewed_pair_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.joint_law_composed_interval_check ~contrast%7Caligned_joint_law%7Cestimate%2Cestimate cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_contrast_aligned_bootstrap_skewed_pair_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn composed_contrast_aligned_bootstrap_skewed_pair_l95() {
@@ -421,12 +421,12 @@ const LINEAR_CONTRAST: &str = "joint_law.composed_interval.linear_contrast";
 
 #[cfg(feature = "development")]
 #[doc = "antecedent-measurement-group 1980 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_law.composed_interval joint_law.composed_interval.linear_contrast cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_interval_linear_contrast_covers_the_law.v2_validation_not_applicable.shared_rows_positive"]
-#[doc = "antecedent-measurement-assay capability:joint_law.composed_interval joint_law.composed_interval.linear_contrast cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_interval_linear_contrast_covers_the_law.v2_validation_not_applicable.shared_rows_negative"]
-#[doc = "antecedent-measurement-assay capability:joint_law.composed_interval joint_law.composed_interval.linear_contrast cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_interval_linear_contrast_covers_the_law.v2_validation_not_applicable.shared_rows_skewed"]
-#[doc = "antecedent-measurement-assay capability:joint_law.composed_interval joint_law.composed_interval.linear_contrast cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_interval_linear_contrast_covers_the_law.v2_validation_not_applicable.independent_gaussian"]
-#[doc = "antecedent-measurement-assay capability:joint_law.composed_interval joint_law.composed_interval.linear_contrast cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_interval_linear_contrast_covers_the_law.v2_validation_not_applicable.bootstrap_gaussian"]
-#[doc = "antecedent-measurement-assay capability:joint_law.composed_interval joint_law.composed_interval.linear_contrast cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_interval_linear_contrast_covers_the_law.v2_validation_not_applicable.bootstrap_skewed"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.joint_law_composed_interval joint_law.composed_interval.linear_contrast cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_interval_linear_contrast_covers_the_law.v2_validation_not_applicable.shared_rows_positive"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.joint_law_composed_interval joint_law.composed_interval.linear_contrast cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_interval_linear_contrast_covers_the_law.v2_validation_not_applicable.shared_rows_negative"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.joint_law_composed_interval joint_law.composed_interval.linear_contrast cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_interval_linear_contrast_covers_the_law.v2_validation_not_applicable.shared_rows_skewed"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.joint_law_composed_interval joint_law.composed_interval.linear_contrast cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_interval_linear_contrast_covers_the_law.v2_validation_not_applicable.independent_gaussian"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.joint_law_composed_interval joint_law.composed_interval.linear_contrast cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_interval_linear_contrast_covers_the_law.v2_validation_not_applicable.bootstrap_gaussian"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.joint_law_composed_interval joint_law.composed_interval.linear_contrast cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_interval_linear_contrast_covers_the_law.v2_validation_not_applicable.bootstrap_skewed"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn composed_interval_linear_contrast_covers_the_law() {

@@ -82,7 +82,7 @@ fn construction() -> Construction {
 }
 
 #[doc = "antecedent-measurement-group 789 grid"]
-#[doc = "antecedent-measurement-assay capability:estimate.matched_case_control_odds_ratio log_conditional_odds_ratio cov.matched_odds_ratio.not_applicable.frequentist.wald_normal.l95.matched_pairs_conditional_odds_ratio_wald_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.matched_case_control log_conditional_odds_ratio cov.matched_odds_ratio.not_applicable.frequentist.wald_normal.l95.matched_pairs_conditional_odds_ratio_wald_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn matched_pairs_conditional_odds_ratio_wald_interval() {
@@ -96,7 +96,7 @@ fn matched_pairs_conditional_odds_ratio_wald_interval() {
         },
         LEVEL,
     )
-    .measures("capability", "estimate.matched_case_control_odds_ratio");
+    .measures("capability", "design_based.matched_case_control");
     let runs = map_replicates(n_sim(), |rep| interval(n, grid_seed(SEED_BASE + rep)));
     for run in runs {
         let Some(band) = run else {

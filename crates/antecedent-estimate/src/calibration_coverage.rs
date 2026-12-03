@@ -657,7 +657,7 @@ fn penalized_aipw_coverage(
     let est = AipwAte { propensity: nuisance, ..AipwAte::new() }
         .with_bootstrap_replicates(bootstrap_replicates);
     let mut tally = Tally::for_record(test, "penalized_scm")
-        .measures("capability", "estimate.penalized_propensity_aipw");
+        .measures("capability", "design_based.penalized_propensity_aipw");
     let effects = map_replicates(n_sim(), |s| {
         // One context per simulation: a shared context would hand every simulation the same
         // bootstrap resample indices and the same fold plan.
@@ -1261,7 +1261,7 @@ fn frontdoor_stacked_hc0_ci_coverage() {
         "frontdoor_stacked_hc0_ci_coverage",
         "frontdoor_stacked_hc0",
         AnalyticSeKind::Hc0,
-        ("capability", "recalculation.design_specific"),
+        ("capability", "propagation_chain.recalculation_design_specific"),
         37_000,
     );
 }
@@ -1524,7 +1524,7 @@ fn rd_sharp_hc1_heteroskedastic_ci_coverage() {
     let classical = hc1.clone().with_se_kind(AnalyticSeKind::Homoskedastic);
     let ctx = ExecutionContext::for_tests(16);
     let mut tally = Tally::for_record("rd_sharp_hc1_heteroskedastic_ci_coverage", "rd_scm")
-        .measures("capability", "recalculation.design_specific");
+        .measures("capability", "propagation_chain.recalculation_design_specific");
     // Out-of-assumption probe (homoskedastic SE on a heteroskedastic law): no record.
     let mut probe = Tally::default();
     let fits = map_replicates(n_sim(), |s| {

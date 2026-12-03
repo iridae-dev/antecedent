@@ -34,7 +34,7 @@ status = "justified_non_algorithm"
 kind = "wrapper"
 rationale = "Carries a measurement model established in one population to another under a declared invariance premise, with a receipt, and refuses differential, replicated and external-posterior routes that have nothing to carry."
 no_independent_algorithm = "The module selects a source model, checks that every parameter the route uses is declared invariant, builds a canonical receipt digest and calls the supplied correction closure on the re-bound model; the only arithmetic in the file is inside its own tests, which compare the correction output to hand-computed rates (0.32/0.7, 0.47/0.65)."
-covered_by = ["measurement.binary_misclassification", "measurement.classical_continuous_error", "measurement.probabilistic_categorical", "measurement.model_contract"]
+covered_by = ["propagation_chain.binary_misclassification", "propagation_chain.classical_measurement_error", "propagation_chain.probabilistic_categorical_measurement", "structural.pooled_differential_transport"]
 inline_tests = true
 record_sha256 = "6a12326d24d543c0bfdb7ef2edb60792c1fc02199a478b37773f89bb917cf955"
 

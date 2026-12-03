@@ -1094,7 +1094,7 @@ pub fn estimate_sampled_counterfactual_transport_contrast(
         evidence_identity: evidence_identity(request, &tables, &mut work)?,
         sampled_units,
         calibration: antecedent_io_core::unit_calibration::capability(
-            "counterfactual.transport_sampled",
+            "structural.sampled_counterfactual_transport",
         ),
     })
 }

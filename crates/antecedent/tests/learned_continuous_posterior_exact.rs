@@ -18,7 +18,7 @@ use dgp::{Design, Scenario, draw, graph};
 
 #[test]
 fn learned_continuous_posterior_mean_equals_the_hand_update_of_the_route_scores() {
-    antecedent::evidence_unit!("capability", "transport.learned_continuous_trial.bayesian");
+    antecedent::evidence_unit!("capability", "structural.learned_continuous_trial_bayesian");
     let options = LearnedContinuousOptions {
         outcome: LearnerSpec::Linear(LinearSpec::default()),
         folds: 3,

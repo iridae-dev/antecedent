@@ -959,7 +959,7 @@ mod offspring_tests {
 
     #[test]
     fn univariate_horizon_is_the_closed_form_and_not_the_discounted_resolvent() {
-        crate::evidence_unit!("capability", "forecast.hawkes_excitation");
+        crate::evidence_unit!("capability", "structural.hawkes_excitation");
         let parameters =
             HawkesParameters { baseline: vec![0.5], branching: vec![0.4], decay: vec![1.0] };
         let horizon = 2.0;
@@ -977,7 +977,7 @@ mod offspring_tests {
 
     #[test]
     fn resolvent_descendants_exclude_the_initiating_event() {
-        crate::evidence_unit!("capability", "forecast.hawkes_excitation");
+        crate::evidence_unit!("capability", "structural.hawkes_excitation");
         let parameters = HawkesParameters {
             baseline: vec![0.2, 0.3],
             branching: vec![0.1, 0.2, 0.3, 0.05],

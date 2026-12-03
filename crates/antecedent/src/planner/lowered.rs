@@ -1648,7 +1648,7 @@ impl JointPanelLoweredParts {
 }
 
 macro_rules! program_cells {
-    ([] $($(#[$doc:meta])* $program:ident => $kind:ident, unit $unit:literal;)+) => {
+    ([] $($(#[$doc:meta])* $program:ident => $kind:ident;)+) => {
         /// The compiled cell a lowered program was lowered for: a route cell of
         /// `Study::compile`, a cyclic family that prepares through its own entry, a
         /// standalone experiment plan, a propagation chain, or a program family of the
@@ -1677,7 +1677,13 @@ macro_rules! program_cells {
                 allow(dead_code, reason = "the unit column is read by the conformance tests")
             )]
             pub(crate) const FAMILIES: &'static [(Self, &'static str)] =
-                &[$((Self::$program, $unit),)+];
+                &[$((
+                    Self::$program,
+                    crate::analysis::lowering::canonical_unit!(
+                        crate::planner::plan_view::RouteFamily::$kind,
+                        stringify!($program)
+                    ),
+                ),)+];
 
             /// Stable name, written to the supported-route record.
             pub(crate) const fn as_str(self) -> &'static str {

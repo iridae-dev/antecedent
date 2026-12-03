@@ -107,7 +107,7 @@ fn ate_and_se(result: &StudyResult) -> (f64, f64) {
 #[cfg(all(feature = "development", feature = "evidence-trace"))]
 #[test]
 fn compiled_weighted_target_returns_its_unit_in_fresh_and_prepared_execution() {
-    const OWNER: &str = "estimate.weighted_target_effect";
+    const OWNER: &str = "design_based.weighted_target_effect";
     let publications = || {
         let path = std::env::var_os("ANTECEDENT_EVIDENCE_TRACE")?;
         let origin = std::thread::current();

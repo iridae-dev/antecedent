@@ -25,7 +25,7 @@
 //! an assumption range, never a confidence interval. Sampling uncertainty is
 //! not offered by this record: its conservative composition below is compiled
 //! reported by [`joint_sensitivity_bootstrap_interval_internal`] with the calibration
-//! slot of record `sensitivity.joint_uncertainty`; calibration annotates it and never
+//! slot of record `structural.joint_z_transport_sensitivity_interval`; calibration annotates it and never
 //! withholds it. Its construction is checked against an exhaustive vertex
 //! enumeration in exact rational arithmetic
 //! (`tests/joint_uncertainty_reference.rs`).
@@ -76,7 +76,7 @@ pub(crate) const JOINT_SENSITIVITY_DEFAULT_MEMORY_BYTES: u64 = 64 * 1024 * 1024;
 pub const JOINT_SENSITIVITY_MAX_MEMORY_BYTES: u64 = antecedent_core::DEFAULT_SEARCH_MEMORY_BYTES;
 /// Hard cap on replicates of the (not supported) endpoint bootstrap. This is the upper end of the
 /// replicate range the recorded coverage measurements of the route cover (record
-/// `sensitivity.joint_uncertainty`, bound `max_bootstrap_internal`), so it moves only with a new
+/// `structural.joint_z_transport_sensitivity_interval`, bound `max_bootstrap_internal`), so it moves only with a new
 /// measurement, not with a work budget.
 pub const JOINT_SENSITIVITY_MAX_BOOTSTRAP: u32 = 2000;
 /// Smallest admitted bracketing tolerance.
@@ -1217,7 +1217,7 @@ fn interval_calibration(
         .min()
         .unwrap_or(0);
     capability_interval_slot(
-        "sensitivity.joint_uncertainty",
+        "structural.joint_z_transport_sensitivity_interval",
         &CalibrationBasisWire {
             key: CalibrationKeyWire {
                 validation: "not_applicable".into(),

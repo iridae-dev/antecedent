@@ -4,7 +4,7 @@
 //! .3+.1L2+.1S0+.2S0L2+.05(A1+A2)+shock. Target P(S0=1)=.7 is fixed.
 //! Original checked identification/fit precedes actual whole-unit resample/refit.
 //! These ignored measurements score the interval `TemporalSession::dependent_interval` returns, which
-//! the unit `recalculation.temporal` publishes; the basic and studentized paired-effect intervals
+//! the unit `propagation_chain.recalculation_temporal` publishes; the basic and studentized paired-effect intervals
 //! are measured by `recalculation_capability_measurement.rs` through the same route.
 //! Response intervals use studentization; percentile/basic remain paired-effect methods.
 #![cfg(feature = "measurement-internal")]
@@ -69,7 +69,7 @@ fn request(n: usize, seed: u64, functional: TemporalFunctional) -> TemporalReque
         cost: 0.,
     }
 }
-const UNIT: &str = "recalculation.temporal";
+const UNIT: &str = "propagation_chain.recalculation_temporal";
 
 fn measure(
     test: &'static str,
@@ -135,7 +135,7 @@ fn measure(
     tally.assert_boundary_at(measured);
 }
 #[doc = "antecedent-measurement-group 4 grid"]
-#[doc = "antecedent-measurement-assay capability:recalculation.temporal temporal_recalculation.paired_effect cov.temporal_transport.selection_admg.frequentist.bootstrap_percentile.l95.temporal_checked_effect_percentile_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.recalculation_temporal temporal_recalculation.paired_effect cov.temporal_transport.selection_admg.frequentist.bootstrap_percentile.l95.temporal_checked_effect_percentile_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn temporal_checked_effect_percentile_l95() {
@@ -154,7 +154,7 @@ fn temporal_checked_effect_percentile_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2 grid"]
-#[doc = "antecedent-measurement-assay capability:recalculation.temporal temporal_recalculation.studentized cov.temporal_transport.selection_admg.frequentist.bootstrap_studentized.l95.temporal_checked_response_studentized_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.recalculation_temporal temporal_recalculation.studentized cov.temporal_transport.selection_admg.frequentist.bootstrap_studentized.l95.temporal_checked_response_studentized_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn temporal_checked_response_studentized_l95() {

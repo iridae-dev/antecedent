@@ -237,7 +237,7 @@ fn score(
 }
 
 #[doc = "antecedent-measurement-group 2145 once"]
-#[doc = "antecedent-measurement-assay capability:adaptive_inference.procedure_law adaptive_inference.procedure_law.values.1 cov.procedure_law.not_applicable.frequentist.none.l95.terminal_law_matches_the_hand_probabilities.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.adaptive_procedure_law adaptive_inference.procedure_law.values.1 cov.procedure_law.not_applicable.frequentist.none.l95.terminal_law_matches_the_hand_probabilities.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn terminal_law_matches_the_hand_probabilities() {
@@ -247,14 +247,14 @@ fn terminal_law_matches_the_hand_probabilities() {
     score(
         "terminal_law_matches_the_hand_probabilities",
         "adaptive_inference.procedure_law.values.1",
-        "adaptive_inference.procedure_law",
+        "propagation_chain.adaptive_procedure_law",
         "ProcedureLaw",
         &got,
     );
 }
 
 #[doc = "antecedent-measurement-group 2146 once"]
-#[doc = "antecedent-measurement-assay capability:adaptive_inference.procedure_repeated_measures adaptive_inference.procedure_repeated_measures.values.1 cov.repeated_measures_design.not_applicable.frequentist.none.l95.design_effects_match_the_hand_variances.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.adaptive_repeated_measures adaptive_inference.procedure_repeated_measures.values.1 cov.repeated_measures_design.not_applicable.frequentist.none.l95.design_effects_match_the_hand_variances.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn design_effects_match_the_hand_variances() {
@@ -264,7 +264,7 @@ fn design_effects_match_the_hand_variances() {
     score(
         "design_effects_match_the_hand_variances",
         "adaptive_inference.procedure_repeated_measures.values.1",
-        "adaptive_inference.procedure_repeated_measures",
+        "propagation_chain.adaptive_repeated_measures",
         "RepeatedMeasuresDesign",
         &got,
     );

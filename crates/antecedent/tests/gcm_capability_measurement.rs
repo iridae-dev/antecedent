@@ -567,7 +567,7 @@ fn attribute_posterior(
 }
 
 #[doc = "antecedent-measurement-group 2216 once"]
-#[doc = "antecedent-measurement-assay capability:gcm.model.graph_falsification gcm.model.graph_falsification.diagnostic.1 cov.graph_falsification.not_applicable.frequentist.none.l95.correct_matching_is_not_rejected.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.graph_falsification gcm.model.graph_falsification.diagnostic.1 cov.graph_falsification.not_applicable.frequentist.none.l95.correct_matching_is_not_rejected.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn correct_matching_is_not_rejected() {
@@ -611,7 +611,7 @@ fn correct_matching_is_not_rejected() {
     let mut values = matched.to_vec();
     values.extend(crossed_numbers);
     exact(
-        "gcm.model.graph_falsification",
+        "structural.graph_falsification",
         "gcm.model.graph_falsification.diagnostic.1",
         test,
         "GraphFalsification",
@@ -623,7 +623,7 @@ fn correct_matching_is_not_rejected() {
 }
 
 #[doc = "antecedent-measurement-group 2217 once"]
-#[doc = "antecedent-measurement-assay capability:gcm.attribution.intrinsic_influence gcm.attribution.intrinsic_influence.allocation.1 cov.intrinsic_influence.not_applicable.frequentist.none.l95.chain_shares_match_the_squared_effects.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.intrinsic_influence_attribution gcm.attribution.intrinsic_influence.allocation.1 cov.intrinsic_influence.not_applicable.frequentist.none.l95.chain_shares_match_the_squared_effects.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn chain_shares_match_the_squared_effects() {
@@ -680,7 +680,7 @@ fn chain_shares_match_the_squared_effects() {
     values.push(residual_mean);
     assert!(passed, "shares {values:?} against {INFLUENCE_TRUTH:?} and {total_variance}");
     exact(
-        "gcm.attribution.intrinsic_influence",
+        "structural.intrinsic_influence_attribution",
         "gcm.attribution.intrinsic_influence.allocation.1",
         test,
         "IntrinsicInfluence",
@@ -692,9 +692,9 @@ fn chain_shares_match_the_squared_effects() {
 }
 
 #[doc = "antecedent-measurement-group 2218 grid"]
-#[doc = "antecedent-measurement-assay capability:gcm.attribution.intrinsic_influence gcm.attribution.intrinsic_influence.whole_procedure_interval cov.attribute.dag.frequentist.whole_procedure_student_t.l95.whole_procedure_interval_covers_the_noise_shares.v2_validation_not_applicable.noise_z"]
-#[doc = "antecedent-measurement-assay capability:gcm.attribution.intrinsic_influence gcm.attribution.intrinsic_influence.whole_procedure_interval cov.attribute.dag.frequentist.whole_procedure_student_t.l95.whole_procedure_interval_covers_the_noise_shares.v2_validation_not_applicable.noise_t"]
-#[doc = "antecedent-measurement-assay capability:gcm.attribution.intrinsic_influence gcm.attribution.intrinsic_influence.whole_procedure_interval cov.attribute.dag.frequentist.whole_procedure_student_t.l95.whole_procedure_interval_covers_the_noise_shares.v2_validation_not_applicable.noise_y"]
+#[doc = "antecedent-measurement-assay capability:structural.intrinsic_influence_attribution gcm.attribution.intrinsic_influence.whole_procedure_interval cov.attribute.dag.frequentist.whole_procedure_student_t.l95.whole_procedure_interval_covers_the_noise_shares.v2_validation_not_applicable.noise_z"]
+#[doc = "antecedent-measurement-assay capability:structural.intrinsic_influence_attribution gcm.attribution.intrinsic_influence.whole_procedure_interval cov.attribute.dag.frequentist.whole_procedure_student_t.l95.whole_procedure_interval_covers_the_noise_shares.v2_validation_not_applicable.noise_t"]
+#[doc = "antecedent-measurement-assay capability:structural.intrinsic_influence_attribution gcm.attribution.intrinsic_influence.whole_procedure_interval cov.attribute.dag.frequentist.whole_procedure_student_t.l95.whole_procedure_interval_covers_the_noise_shares.v2_validation_not_applicable.noise_y"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn whole_procedure_interval_covers_the_noise_shares() {
@@ -707,7 +707,7 @@ fn whole_procedure_interval_covers_the_noise_shares() {
         "Frequentist",
         "gcm.fit",
         "whole_procedure_student_t",
-        "gcm.attribution.intrinsic_influence",
+        "structural.intrinsic_influence_attribution",
     );
     let facts = scope(grid_n(CHAIN_ROWS), Some(WHOLE_PROCEDURE_REFITS), None);
     let mut tallies = level_tallies(
@@ -715,7 +715,7 @@ fn whole_procedure_interval_covers_the_noise_shares() {
         "chain_rows",
         "whole_procedure_student_t",
         &labels,
-        "gcm.attribution.intrinsic_influence",
+        "structural.intrinsic_influence_attribution",
         "gcm.attribution.intrinsic_influence.whole_procedure_interval",
     );
     let runs = map_replicates(n_sim(), |replicate| {
@@ -779,9 +779,9 @@ fn whole_procedure_interval_covers_the_noise_shares() {
 }
 
 #[doc = "antecedent-measurement-group 2219 grid"]
-#[doc = "antecedent-measurement-assay capability:gcm.attribution.intrinsic_influence gcm.attribution.intrinsic_influence.mechanism_posterior cov.attribute.dag.bayesian.posterior_quantile.l95.mechanism_posterior_covers_the_noise_shares.v2_validation_not_applicable.noise_z"]
-#[doc = "antecedent-measurement-assay capability:gcm.attribution.intrinsic_influence gcm.attribution.intrinsic_influence.mechanism_posterior cov.attribute.dag.bayesian.posterior_quantile.l95.mechanism_posterior_covers_the_noise_shares.v2_validation_not_applicable.noise_t"]
-#[doc = "antecedent-measurement-assay capability:gcm.attribution.intrinsic_influence gcm.attribution.intrinsic_influence.mechanism_posterior cov.attribute.dag.bayesian.posterior_quantile.l95.mechanism_posterior_covers_the_noise_shares.v2_validation_not_applicable.noise_y"]
+#[doc = "antecedent-measurement-assay capability:structural.intrinsic_influence_attribution gcm.attribution.intrinsic_influence.mechanism_posterior cov.attribute.dag.bayesian.posterior_quantile.l95.mechanism_posterior_covers_the_noise_shares.v2_validation_not_applicable.noise_z"]
+#[doc = "antecedent-measurement-assay capability:structural.intrinsic_influence_attribution gcm.attribution.intrinsic_influence.mechanism_posterior cov.attribute.dag.bayesian.posterior_quantile.l95.mechanism_posterior_covers_the_noise_shares.v2_validation_not_applicable.noise_t"]
+#[doc = "antecedent-measurement-assay capability:structural.intrinsic_influence_attribution gcm.attribution.intrinsic_influence.mechanism_posterior cov.attribute.dag.bayesian.posterior_quantile.l95.mechanism_posterior_covers_the_noise_shares.v2_validation_not_applicable.noise_y"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn mechanism_posterior_covers_the_noise_shares() {
@@ -793,7 +793,7 @@ fn mechanism_posterior_covers_the_noise_shares() {
         "Bayesian",
         "gcm.fit.bayesian",
         "posterior_quantile",
-        "gcm.attribution.intrinsic_influence",
+        "structural.intrinsic_influence_attribution",
     );
     let rows = grid_n(CHAIN_ROWS);
     let runs = map_replicates(n_sim(), |replicate| {
@@ -819,7 +819,7 @@ fn mechanism_posterior_covers_the_noise_shares() {
         "chain_rows",
         "posterior_quantile",
         "gcm.attribution.intrinsic_influence.mechanism_posterior",
-        "gcm.attribution.intrinsic_influence",
+        "structural.intrinsic_influence_attribution",
         &built,
         &["noise_z", "noise_t", "noise_y"],
         &runs,
@@ -1403,7 +1403,7 @@ fn mechanism_change_detections(
 }
 
 #[doc = "antecedent-measurement-group 2298 once"]
-#[doc = "antecedent-measurement-assay capability:attribution.mechanism_change_detection attribution.mechanism_change_detection.flag cov.attribute.dag.frequentist.none.l95.detection_flag_matches_the_exact_reference.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.mechanism_change_detection attribution.mechanism_change_detection.flag cov.attribute.dag.frequentist.none.l95.detection_flag_matches_the_exact_reference.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn detection_flag_matches_the_exact_reference() {
@@ -1480,7 +1480,7 @@ fn detection_flag_matches_the_exact_reference() {
     }
     assert!(passed, "{test}: {values:?}");
     exact(
-        "attribution.mechanism_change_detection",
+        "structural.mechanism_change_detection",
         "attribution.mechanism_change_detection.flag",
         test,
         "Attribute",
@@ -1499,7 +1499,7 @@ const CHANGE_SHIFT: f64 = 1.0;
 const CHANGE_ROWS: usize = 150;
 
 #[doc = "antecedent-measurement-group 2299 grid"]
-#[doc = "antecedent-measurement-assay capability:attribution.mechanism_change_detection attribution.mechanism_change_detection.posterior_probability cov.attribute.dag.bayesian.change_indicator_credible_set.l95.change_posterior_set_covers_the_drawn_indicator.v2_validation_not_applicable.change_indicator"]
+#[doc = "antecedent-measurement-assay capability:structural.mechanism_change_detection attribution.mechanism_change_detection.posterior_probability cov.attribute.dag.bayesian.change_indicator_credible_set.l95.change_posterior_set_covers_the_drawn_indicator.v2_validation_not_applicable.change_indicator"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn change_posterior_set_covers_the_drawn_indicator() {
@@ -1508,7 +1508,7 @@ fn change_posterior_set_covers_the_drawn_indicator() {
     // probable value alone once its mass reaches the level, else both) at least as often as the
     // level. The set is scored as `[0, 1]` when it holds the truth and `[2, 3]` when it misses.
     let test = "change_posterior_set_covers_the_drawn_indicator";
-    let unit = "attribution.mechanism_change_detection";
+    let unit = "structural.mechanism_change_detection";
     let interval = "change_indicator_credible_set";
     let built = construction("Attribute", "Dag", "tabular", "Bayesian", "gcm.fit", interval, unit);
     let pop = grid_n(CHANGE_ROWS);

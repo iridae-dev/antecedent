@@ -142,7 +142,7 @@ fn deferred_grid_preserves_ordered_failures_identity_and_artifact_bytes() {
 }
 #[test]
 fn deferred_statistical_grid_fits_only_on_execution_and_honors_caller_cache_pool() {
-    crate::evidence_unit!("capability", "transport.grid_empirical");
+    crate::evidence_unit!("capability", "design_based.transport_grid_empirical");
     let mut ctx = ExecutionContext::for_tests(0);
     ctx.cache_policy = antecedent_core::CachePolicy::enabled(None);
     let eager = fixture();

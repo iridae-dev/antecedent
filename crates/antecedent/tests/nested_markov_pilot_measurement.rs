@@ -248,7 +248,7 @@ fn posterior_means_match_the_independent_quadrature() {
 }
 
 #[doc = "antecedent-measurement-group 2306 once"]
-#[doc = "antecedent-measurement-assay capability:identify.binary_nested_markov_fisher binary_nested_markov_fisher.1 cov.nested_markov_fisher.not_applicable.frequentist.none.l95.fisher_covariance_matches_the_stratified_algebra.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.nested_markov_fisher_interval binary_nested_markov_fisher.1 cov.nested_markov_fisher.not_applicable.frequentist.none.l95.fisher_covariance_matches_the_stratified_algebra.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn fisher_covariance_matches_the_stratified_algebra() {
@@ -299,7 +299,7 @@ fn fisher_covariance_matches_the_stratified_algebra() {
     got.extend(artifact.interval_candidates[2]);
     assert!(passed, "{test}: {got:?}");
     score_exact(
-        "identify.binary_nested_markov_fisher",
+        "structural.nested_markov_fisher_interval",
         "binary_nested_markov_fisher.1",
         test,
         "NestedMarkovFisher",

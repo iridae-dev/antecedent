@@ -2,11 +2,11 @@
 //!
 //! Two program families, each bound to the support unit of its capability record:
 //!
-//! - `DescriptiveComparison` (`estimate.descriptive_comparison`): the unadjusted contrast of two
+//! - `DescriptiveComparison` (`design_based.descriptive_comparison`): the unadjusted contrast of two
 //!   treatment arms with its Welch standard error, that contrast set beside an adjusted estimate
 //!   of the same estimand coding, and a mean-outcome pair put on declared reporting scales by
 //!   the delta method (a pair the caller holds, or the raw arm means of a sample);
-//! - `MatchedCaseControl` (`estimate.matched_case_control_odds_ratio`): the conditional maximum
+//! - `MatchedCaseControl` (`design_based.matched_case_control`): the conditional maximum
 //!   likelihood odds ratio of a binary exposure among matched sets sampled on the outcome.
 //!
 //! A request lowers to a six-layer program whose identity is the digest of the question (the

@@ -128,7 +128,7 @@ fn design(test: &'static str, dgp: &'static str, q: [f64; 4], sampling: UnitSamp
         RecordKey { test, dgp, interval: CROSS_WORLD_CONSTRUCTION },
         CROSS_WORLD_LEVEL,
     )
-    .measures("capability", "cross_world_execution.sampled_and_interval_readings")
+    .measures("capability", "structural.cross_world_sampled_and_interval_readings")
     .for_product("cross_world_execution.sampled_and_interval_readings.whole_path_interval");
     let results = map_replicates(n_sim(), |replicate| {
         let seed = grid_seed(0x95_0000 + replicate);
@@ -166,7 +166,7 @@ fn design(test: &'static str, dgp: &'static str, q: [f64; 4], sampling: UnitSamp
                 identification: basis.identification.to_string(),
                 reported_level: basis.level,
                 unit: Some(
-                    "capability\tcross_world_execution.sampled_and_interval_readings".into(),
+                    "capability\tstructural.cross_world_sampled_and_interval_readings".into(),
                 ),
             },
             ScopeFacts {
@@ -185,7 +185,7 @@ fn design(test: &'static str, dgp: &'static str, q: [f64; 4], sampling: UnitSamp
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 #[doc = "antecedent-measurement-group 667 grid"]
-#[doc = "antecedent-measurement-assay capability:cross_world_execution.sampled_and_interval_readings cross_world_execution.sampled_and_interval_readings.whole_path_interval cov.counterfactual.dag.frequentist.normal_approximation.l95.cross_world_interval_independent_sample_balanced_types_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.cross_world_sampled_and_interval_readings cross_world_execution.sampled_and_interval_readings.whole_path_interval cov.counterfactual.dag.frequentist.normal_approximation.l95.cross_world_interval_independent_sample_balanced_types_l95.v2_validation_not_applicable"]
 fn cross_world_interval_independent_sample_balanced_types_l95() {
     design(
         "cross_world_interval_independent_sample_balanced_types_l95",
@@ -198,7 +198,7 @@ fn cross_world_interval_independent_sample_balanced_types_l95() {
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 #[doc = "antecedent-measurement-group 668 grid"]
-#[doc = "antecedent-measurement-assay capability:cross_world_execution.sampled_and_interval_readings cross_world_execution.sampled_and_interval_readings.whole_path_interval cov.counterfactual.dag.frequentist.normal_approximation.l95.cross_world_interval_independent_sample_rare_types_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.cross_world_sampled_and_interval_readings cross_world_execution.sampled_and_interval_readings.whole_path_interval cov.counterfactual.dag.frequentist.normal_approximation.l95.cross_world_interval_independent_sample_rare_types_l95.v2_validation_not_applicable"]
 fn cross_world_interval_independent_sample_rare_types_l95() {
     design(
         "cross_world_interval_independent_sample_rare_types_l95",
@@ -211,7 +211,7 @@ fn cross_world_interval_independent_sample_rare_types_l95() {
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 #[doc = "antecedent-measurement-group 669 grid"]
-#[doc = "antecedent-measurement-assay capability:cross_world_execution.sampled_and_interval_readings cross_world_execution.sampled_and_interval_readings.whole_path_interval cov.counterfactual.dag.frequentist.normal_approximation.l95.cross_world_interval_fixed_units_balanced_types_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.cross_world_sampled_and_interval_readings cross_world_execution.sampled_and_interval_readings.whole_path_interval cov.counterfactual.dag.frequentist.normal_approximation.l95.cross_world_interval_fixed_units_balanced_types_l95.v2_validation_not_applicable"]
 fn cross_world_interval_fixed_units_balanced_types_l95() {
     design(
         "cross_world_interval_fixed_units_balanced_types_l95",

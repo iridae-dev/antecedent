@@ -53,7 +53,7 @@ mod compiled_programs {
     /// unearned.
     #[test]
     fn one_hot_marks_reproduce_the_directly_summed_catalog_likelihood() {
-        antecedent::evidence_unit!("capability", "forecast.marked_event_process");
+        antecedent::evidence_unit!("capability", "structural.marked_event_process");
         let ctx = ExecutionContext::for_tests(0);
         let expected = direct_log_likelihood();
         let one_hot = |k: usize| MarkPrototype {
@@ -109,7 +109,7 @@ mod compiled_programs {
 
     #[test]
     fn marked_draws_match_the_closed_form_mean_count() {
-        antecedent::evidence_unit!("capability", "forecast.marked_event_process");
+        antecedent::evidence_unit!("capability", "structural.marked_event_process");
         // One mark: intensity mu + alpha beta sum exp(-beta (t - s)) from an empty start. The
         // mean intensity solves m' = -beta (1 - alpha) (m - mu / (1 - alpha)), so the mean count
         // on [0, T) is mu T / (1 - alpha) - alpha mu (1 - exp(-beta (1 - alpha) T)) / (beta
@@ -156,7 +156,7 @@ mod compiled_programs {
     /// the 2x2 inverse less the initiator. This source assertion is unearned.
     #[test]
     fn compiled_offspring_match_the_closed_forms() {
-        antecedent::evidence_unit!("capability", "forecast.hawkes_excitation");
+        antecedent::evidence_unit!("capability", "structural.hawkes_excitation");
         let ctx = ExecutionContext::for_tests(0);
         let (alpha, beta, horizon) = (0.4_f64, 1.0_f64, 2.0_f64);
         let univariate =
@@ -234,7 +234,7 @@ mod compiled_programs {
     #[test]
     #[expect(clippy::float_cmp, reason = "the alternative's direct mass is exactly zero")]
     fn an_immigrant_step_explains_regular_arrivals_and_withholds_the_constant_mass() {
-        antecedent::evidence_unit!("capability", "forecast.hawkes_excitation");
+        antecedent::evidence_unit!("capability", "structural.hawkes_excitation");
         // Inside each half the arrivals are evenly spaced, so with a declared step feature the
         // likelihood is maximized by the piecewise-constant Poisson rate (1 then 3) with no
         // excitation: the excitation gradient at zero is a sum of x / (exp(x) - 1) < 1 terms

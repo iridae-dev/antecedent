@@ -127,7 +127,7 @@ impl TemporalInitialState {
     /// state or a source law; `transport_support_failure` /
     /// `initial_state.support_gap` for a state without history support;
     /// `invalid_argument` for malformed premises or a window that is not the panel's; the
-    /// support refusal of `temporal.uncertain_initial_state` in a release build.
+    /// support refusal of `temporal.temporal_uncertain_initial_state` in a release build.
     pub fn prepare(
         premises: TemporalPremisesWire,
         sequence: [u32; 2],

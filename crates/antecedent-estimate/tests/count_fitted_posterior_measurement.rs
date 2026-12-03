@@ -187,7 +187,7 @@ fn run(design: Design, base: usize) {
         RecordKey { test: design.test, dgp: design.dgp, interval: INTERVAL_METHOD },
         design.level,
     )
-    .measures("capability", "observation_query.calibrated_probability");
+    .measures("capability", "structural.count_fitted_interval");
     let results = map_replicates(n_sim(), |replicate_index| {
         replicate(design, n, measurement::grid_seed(0x5b_0000 + replicate_index))
     });

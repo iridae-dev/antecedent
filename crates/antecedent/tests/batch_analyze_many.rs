@@ -72,7 +72,7 @@ fn deferred_batch(
 
 #[test]
 fn batch_joint_publication_matches_covariance_gaussian_band_and_adjustment_references() {
-    antecedent::evidence_unit!("capability", "estimate.batch_joint_family");
+    antecedent::evidence_unit!("capability", "design_based.batch_joint_family_inference");
     use antecedent_kernels::{norm_cdf, norm_pdf, norm_sf};
 
     let n = 160;
@@ -105,7 +105,10 @@ fn batch_joint_publication_matches_covariance_gaussian_band_and_adjustment_refer
 
     for i in 0..2 {
         let effect = effect(i);
-        assert_eq!(effect.family.publication.unwrap().0, "estimate.batch_joint_family");
+        assert_eq!(
+            effect.family.publication.unwrap().0,
+            "design_based.batch_joint_family_inference"
+        );
         let reported = effect.joint.covariance.as_ref().unwrap();
         assert_eq!(reported.dim, 2);
         for j in 0..2 {

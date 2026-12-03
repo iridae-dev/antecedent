@@ -53,15 +53,17 @@ pub const ADAPTIVE_INFERENCE_RESULT_ARTIFACT_FEATURE: &str = "adaptive_inference
 #[must_use]
 pub fn adaptive_inference_calibration(spec: &AdaptiveResultSpec) -> &'static str {
     antecedent_io_core::unit_calibration::capability(match spec {
-        AdaptiveResultSpec::BayesianPosterior { .. } => "adaptive_inference.bayesian_posterior",
-        AdaptiveResultSpec::PosteriorStopping { .. } => {
-            "adaptive_inference.decision_theoretic_stopping"
+        AdaptiveResultSpec::BayesianPosterior { .. } => {
+            "propagation_chain.adaptive_live_bayesian_posterior"
         }
-        AdaptiveResultSpec::AdaptiveWeighting { .. } => "adaptive_inference.adaptive_weighting",
+        AdaptiveResultSpec::PosteriorStopping { .. } => "propagation_chain.adaptive_live_stopping",
+        AdaptiveResultSpec::AdaptiveWeighting { .. } => "propagation_chain.adaptive_live_weighting",
         AdaptiveResultSpec::ConfidenceSequence { .. } => {
-            "adaptive_inference.anytime_valid_sequence"
+            "propagation_chain.adaptive_live_confidence_sequence"
         }
-        AdaptiveResultSpec::GroupSequential { .. } => "adaptive_inference.group_sequential",
+        AdaptiveResultSpec::GroupSequential { .. } => {
+            "propagation_chain.adaptive_live_group_sequential"
+        }
     })
 }
 /// Most bytes an artifact may occupy.
@@ -443,20 +445,22 @@ pub fn compute_adaptive_result(
 
 fn live_result_unit(contract: &AdaptiveDesignContract, spec: &AdaptiveResultSpec) -> &'static str {
     match spec {
-        AdaptiveResultSpec::BayesianPosterior { .. } => "adaptive_inference.bayesian_posterior",
-        AdaptiveResultSpec::PosteriorStopping { .. } => {
-            "adaptive_inference.decision_theoretic_stopping"
+        AdaptiveResultSpec::BayesianPosterior { .. } => {
+            "propagation_chain.adaptive_live_bayesian_posterior"
         }
+        AdaptiveResultSpec::PosteriorStopping { .. } => "propagation_chain.adaptive_live_stopping",
         AdaptiveResultSpec::AdaptiveWeighting { .. }
             if REPEATED_MEASURES_WEIGHTING.handles(&contract.cell()) =>
         {
-            "adaptive_inference.repeated_measures_weighting"
+            "propagation_chain.adaptive_live_repeated_measures_weighting"
         }
-        AdaptiveResultSpec::AdaptiveWeighting { .. } => "adaptive_inference.adaptive_weighting",
+        AdaptiveResultSpec::AdaptiveWeighting { .. } => "propagation_chain.adaptive_live_weighting",
         AdaptiveResultSpec::ConfidenceSequence { .. } => {
-            "adaptive_inference.anytime_valid_sequence"
+            "propagation_chain.adaptive_live_confidence_sequence"
         }
-        AdaptiveResultSpec::GroupSequential { .. } => "adaptive_inference.group_sequential",
+        AdaptiveResultSpec::GroupSequential { .. } => {
+            "propagation_chain.adaptive_live_group_sequential"
+        }
     }
 }
 
@@ -979,7 +983,7 @@ impl AdaptiveInferenceResultArtifact {
         let seal = || {
             antecedent_io_core::unit_support::require_capability(
                 ctx,
-                "adaptive_inference.unsupported_guarantees",
+                "design_based.adaptive_result_interval",
                 antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
             )
             .map_err(|error| {

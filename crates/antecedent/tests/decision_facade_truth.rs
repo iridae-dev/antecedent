@@ -4,16 +4,16 @@
 //! * `decision.contract` (`ContractLawDecision`): actions A (utility `x * y`) and B (the constant
 //!   1) on the joint rows `(x, y) = (0, 2), (2, 0)`: E[U_A] = 0, E[U_B] = 1, EVPI 0, regrets 1
 //!   and 0, B uniquely optimal (independent marginals would wrongly give E[x]E[y] = 1).
-//! * `decision.functionals` (`DecisionFunctionalValue`): the finite law P(Y = 0) = 1/4,
+//! * `propagation_chain.decision_functional_value` (`DecisionFunctionalValue`): the finite law P(Y = 0) = 1/4,
 //!   P(Y = 2) = 3/4: E[Y] = 3/2, E[Y^2] = 3, Var(Y) = 3 - 9/4 = 3/4, standard error 0.
-//! * `decision.functional_inverse` (`InverseQueryDecision`): Bernoulli(1/4, 1/2, 3/4) actions on
+//! * `propagation_chain.inverse_query_decision` (`InverseQueryDecision`): Bernoulli(1/4, 1/2, 3/4) actions on
 //!   four aligned rows; the target mean 1/2 is first reached by a1.
-//! * `decision.sensitivity_composition` (`SensitivityDecision`): A = 2 - gamma against B = 1 on
+//! * `propagation_chain.sensitivity_decision` (`SensitivityDecision`): A = 2 - gamma against B = 1 on
 //!   the grid {0, 0.5, 1.5, 2}: the switch from A to B lies between 0.5 and 1.5, at gamma* = 1.
 //! * `decision.structural_robustness` (`IdentifiedSetDecision`): A in [2, 8], B in [4, 6]:
 //!   conflicting leaders, maximin B, tied minimax regret 4 and 4, and A once B widens to [3, 6].
 //!
-//! * `decision.structural_policy` and `decision.robust_verdicts` (`SuppliedClaimDecision`):
+//! * `propagation_chain.decision_structural_policy` and `propagation_chain.decision_robust_verdicts` (`SuppliedClaimDecision`):
 //!   structures s1 and s2 with utilities A = (2, 0) and B = (-1, 1) under maximin (worst cases -1
 //!   and 0, so B), report-only and unevaluated mass kept unnormalized (A 3/4, B 1/4); and A, B
 //!   payoffs (5, 3), (6, 2), (1, 4) giving the structurally robust, graph dependent, support
@@ -206,11 +206,11 @@ fn compiled_contract_on_joint_rows_chooses_b_with_the_hand_utilities_regrets_and
     assert!(!near(result.actions[0].expected_utility, marginal_mean_product));
 }
 
-// -------------------------------------------------------------------- decision.functionals
+// -------------------------------------------------------------------- propagation_chain.decision_functional_value
 
 #[test]
 fn compiled_functionals_reach_the_finite_law_expectation_and_variance_identity() {
-    antecedent::evidence_unit!("capability", "decision.functionals");
+    antecedent::evidence_unit!("capability", "propagation_chain.decision_functional_value");
     let columns = [quantity("y", "do(a=A)", "outcome"), quantity("k", "do(a=B)", "outcome")];
     // P(Y = 0) = 1/4 and P(Y = 2) = 3/4, as raw weights 1 and 3.
     let source = || law(&columns, Some(vec![1.0, 3.0]), &[&[0.0, 1.0], &[2.0, 1.0]]);
@@ -234,7 +234,7 @@ fn compiled_functionals_reach_the_finite_law_expectation_and_variance_identity()
                 .unwrap();
         routed(
             "DecisionFunctionalValue",
-            "decision.functionals",
+            "propagation_chain.decision_functional_value",
             program.lowered().route(),
             &program.plan_view(),
         );
@@ -256,11 +256,11 @@ fn compiled_functionals_reach_the_finite_law_expectation_and_variance_identity()
     assert!(near(variance, identity_variance));
 }
 
-// -------------------------------------------------------------- decision.functional_inverse
+// -------------------------------------------------------------- propagation_chain.inverse_query_decision
 
 #[test]
 fn compiled_inverse_query_selects_the_least_action_reaching_the_target_mean() {
-    antecedent::evidence_unit!("capability", "decision.functional_inverse");
+    antecedent::evidence_unit!("capability", "propagation_chain.inverse_query_decision");
     const REGIMES: [&str; 3] = ["do(a=0)", "do(a=1)", "do(a=2)"];
     const IDS: [&str; 3] = ["a0", "a1", "a2"];
     let columns: Vec<ScientificQuantity> =
@@ -298,7 +298,7 @@ fn compiled_inverse_query_selects_the_least_action_reaching_the_target_mean() {
     let program = compile_inverse_query(query, evidence, &ctx).unwrap();
     routed(
         "InverseQueryDecision",
-        "decision.functional_inverse",
+        "propagation_chain.inverse_query_decision",
         program.lowered().route(),
         &program.plan_view(),
     );
@@ -321,7 +321,7 @@ fn compiled_inverse_query_selects_the_least_action_reaching_the_target_mean() {
     assert!(result.selection_certified);
 }
 
-// --------------------------------------------------------- decision.sensitivity_composition
+// --------------------------------------------------------- propagation_chain.sensitivity_decision
 
 fn surface(name: &str, values: &[f64]) -> SurfaceQuantity {
     let scientific = ScientificQuantity {
@@ -389,7 +389,7 @@ fn tipping_artifact() -> SensitivityArtifact {
 
 #[test]
 fn compiled_sensitivity_decision_tips_at_the_closed_form_crossing() {
-    antecedent::evidence_unit!("capability", "decision.sensitivity_composition");
+    antecedent::evidence_unit!("capability", "propagation_chain.sensitivity_decision");
     let ctx = ctx();
     let artifact = tipping_artifact();
     let contract =
@@ -399,7 +399,7 @@ fn compiled_sensitivity_decision_tips_at_the_closed_form_crossing() {
             .unwrap();
     routed(
         "SensitivityDecision",
-        "decision.sensitivity_composition",
+        "propagation_chain.sensitivity_decision",
         program.lowered().route(),
         &program.plan_view(),
     );
@@ -501,7 +501,7 @@ fn compiled_identified_sets_give_conflicting_leaders_and_the_hand_regrets() {
     assert_eq!(result.verdict, IdentifiedVerdict::ReportOnly);
 }
 
-// ------------------------------------- decision.structural_policy, decision.robust_verdicts
+// ------------------------------------- propagation_chain.decision_structural_policy, propagation_chain.decision_robust_verdicts
 
 fn structure_law(a: f64, b: f64) -> Box<DistributionArtifact> {
     let columns = [quantity("a", "do(a=1)", "outcome"), quantity("b", "do(a=0)", "outcome")];
@@ -558,7 +558,7 @@ fn decide_claims(
 
 #[test]
 fn compiled_supplied_claims_under_maximin_choose_b_with_the_hand_worst_cases() {
-    antecedent::evidence_unit!("capability", "decision.structural_policy");
+    antecedent::evidence_unit!("capability", "propagation_chain.decision_structural_policy");
     // s1 has (A, B) = (2, 0) and s2 has (-1, 1), with no probabilities.
     let claims = || {
         SuppliedClaimSet::GraphDependent(vec![
@@ -588,7 +588,7 @@ fn compiled_supplied_claims_under_maximin_choose_b_with_the_hand_worst_cases() {
 #[test]
 fn compiled_supplied_claims_with_an_invariant_leader_are_structurally_robust_with_the_hand_ranges()
 {
-    antecedent::evidence_unit!("capability", "decision.robust_verdicts");
+    antecedent::evidence_unit!("capability", "propagation_chain.decision_robust_verdicts");
     let contract = with_rules(
         DecisionCriterion::PosteriorExpectedUtility,
         StructuralPolicy::RequireInvariantBestAction,

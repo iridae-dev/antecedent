@@ -1913,7 +1913,7 @@ mod continuous_chain_tests {
         assert_eq!(plan.plan_view().route().as_str(), "ContinuousChainTransport");
         assert_eq!(
             plan.plan_view().unit_support().unwrap().unit(),
-            "transport.temporal_path_continuous"
+            "temporal.continuous_chain_transport"
         );
         #[cfg(feature = "evidence-trace")]
         let before = successful_publications();

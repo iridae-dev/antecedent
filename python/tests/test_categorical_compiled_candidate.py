@@ -22,7 +22,7 @@ def _request(counts=(20, 20)):
 def test_unit_support_reads_the_unit_the_route_runs_under():
     support = PreparedCategoricalPosteriorCandidate(**_request()).unit_support
     assert support is not None
-    assert support["unit"] == "categorical_treatment.compiled_candidate"
+    assert support["unit"] == "categorical_posterior_candidate.categorical_posterior_candidate"
     assert support["status"] == "supported" and support["supported"] is True
     assert support["missing_evidence"] == []
 

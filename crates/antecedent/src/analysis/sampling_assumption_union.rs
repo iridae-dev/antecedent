@@ -3538,7 +3538,7 @@ mod tests {
     fn stratified_clusters_are_kept_complete_and_replayed() {
         crate::evidence_unit!(
             "capability",
-            "composition.sampling_assumption_union.stratified_cluster"
+            "propagation_chain.stratified_cluster_sampling_assumption_union"
         );
         let ctx = ExecutionContext::for_tests(43);
         let mut original = draft(0.0);
@@ -3604,7 +3604,10 @@ mod tests {
     /// assertion is unearned and the interval remains `not_measured`.
     #[test]
     fn resampled_panels_keep_one_source_panel_and_consecutive_blocks() {
-        crate::evidence_unit!("capability", "composition.sampling_assumption_union.panel_block");
+        crate::evidence_unit!(
+            "capability",
+            "propagation_chain.panel_block_sampling_assumption_union"
+        );
         let ctx = ExecutionContext::for_tests(53);
         let mut original = draft(0.0);
         original.sources[0].values = (0..200).map(|i| (f64::from(i) / 200.0).to_bits()).collect();
@@ -3675,7 +3678,7 @@ mod tests {
     fn stratified_moving_blocks_stay_within_interleaved_series_and_replay() {
         crate::evidence_unit!(
             "capability",
-            "composition.sampling_assumption_union.stratified_moving_block"
+            "propagation_chain.stratified_moving_block_sampling_assumption_union"
         );
         let ctx = ExecutionContext::for_tests(47);
         let mut original = draft(0.0);

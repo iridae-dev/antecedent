@@ -1,0 +1,10 @@
+feature_id = "planning.contract_bound_design_ranking"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = ["Check that the declared ranking objective is eligible for the identified contract. Score active candidates and return positions in the caller's declared list."]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/tests/experiment_planning.rs (planned_sample_sizes_feed_bound_design_ranking)"]

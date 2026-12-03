@@ -107,7 +107,7 @@ fn diagnostics<'a>(
 /// one contrast per outcome in the query's order, recovering the known effects.
 #[test]
 fn two_outcomes_under_two_interventions_recover_the_known_effects() {
-    antecedent::evidence_unit!("capability", "counterfactual.gcm_contrast_set");
+    antecedent::evidence_unit!("capability", "structural.gcm_contrast_set");
     let (data, graph) = scm();
     let result = estimate(&data, &graph, joint_query(), InferenceMode::Frequentist, 0);
     assert!(result.counterfactual().is_none(), "a contrast set is not the single form");

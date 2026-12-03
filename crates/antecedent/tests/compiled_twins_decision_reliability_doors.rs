@@ -134,7 +134,7 @@ fn compiled_producer_carrier_ranking_equals_rank() {
     let program = compile_producer_carrier_ranking(carrier, request, &ctx).unwrap();
     routed(
         "DecisionDrawsRanking",
-        "decision_reliability.ranking_statement",
+        "propagation_chain.decision_draws_ranking",
         program.lowered().route(),
         &program.plan_view(),
     );
@@ -251,7 +251,7 @@ fn compiled_decision_reliability_derivation_equals_derive_uncertainty() {
         compile_decision_reliability_derivation(draws, None, request, interval, &ctx).unwrap();
     routed(
         "DecisionReliabilityDerivation",
-        "decision_reliability.derived_numerical_interval",
+        "propagation_chain.decision_reliability_derivation",
         program.lowered().route(),
         &program.plan_view(),
     );
@@ -275,7 +275,7 @@ fn compiled_producer_carrier_derivation_equals_derive_uncertainty() {
         compile_producer_carrier_derivation(carrier, None, request, interval, &ctx).unwrap();
     routed(
         "DecisionReliabilityDerivation",
-        "decision_reliability.derived_numerical_interval",
+        "propagation_chain.decision_reliability_derivation",
         program.lowered().route(),
         &program.plan_view(),
     );

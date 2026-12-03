@@ -127,7 +127,7 @@ mod trial {
 
     #[test]
     fn the_compiled_trial_aipw_with_the_library_learners_recovers_the_known_contrast() {
-        antecedent::evidence_unit!("capability", "transport.trial_aipw_caller_learners");
+        antecedent::evidence_unit!("capability", "design_based.trial_aipw_learner_transport");
         let ctx = ExecutionContext::for_tests(11);
         let run = Study::compile_trial_aipw_learners(
             request(IDENTITY, input(TrialSampling::IndependentSamples)),
@@ -251,7 +251,7 @@ mod joint_cells {
     /// `p_cell >= 0.15`, so 0.03 is several standard errors and claims no rate.
     #[test]
     fn the_compiled_joint_cells_with_the_library_learners_recover_the_known_cell_means() {
-        antecedent::evidence_unit!("capability", "estimate.joint_cells_caller_learners");
+        antecedent::evidence_unit!("capability", "design_based.joint_cells_learner_fit");
         let data = table(6000, 41);
         let ctx = ExecutionContext::for_tests(17);
         let run = Study::compile_joint_cells_learners(request(IDENTITY, data.clone()))

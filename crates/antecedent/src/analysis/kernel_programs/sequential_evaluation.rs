@@ -1,6 +1,6 @@
 //! Exact evaluation of a declared finite-horizon contingent policy, as one program family.
 //!
-//! `SequentialPolicyEvaluation` is bound to `sequential_evaluation.policy_evaluation`. Compiling
+//! `SequentialPolicyEvaluation` is bound to `structural.sequential_policy_evaluation`. Compiling
 //! stores the caller's inputs and the digest of their canonical bytes. Executing passes that
 //! unit's support gate and then calls the kernel function the direct path calls, with those
 //! inputs:

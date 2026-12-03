@@ -229,7 +229,7 @@ mod temporal_selective {
     /// the staged answer and the hand outcomes
     #[test]
     fn the_selective_executor_replays_each_units_noise_in_both_histories() {
-        antecedent::evidence_unit!("capability", "cross_world_execution.temporal_selective");
+        antecedent::evidence_unit!("capability", "temporal.temporal_selective_execution");
         antecedent::evidence_unit!("capability", "counterfactual.temporal_fixed_population");
         let ctx = ExecutionContext::for_tests(7);
         let mut executor = TemporalExecutor::new();
@@ -372,7 +372,7 @@ mod whole_path {
     /// independent sampling variance 2526/264600
     #[test]
     fn the_whole_path_spread_equals_the_enumerated_mean_and_variances() {
-        antecedent::evidence_unit!("capability", "cross_world_execution.whole_path_spread");
+        antecedent::evidence_unit!("capability", "temporal.cross_world_whole_path_spread");
         let ctx = ExecutionContext::for_tests(11);
         let (mean, predictive, sampling) = truth();
         // The hand values: 169/210, 2029/44100 and 2526/264600.
@@ -392,7 +392,7 @@ mod whole_path {
     fn the_measured_interval_is_the_student_t_band_of_the_enumerated_mean() {
         antecedent::evidence_unit!(
             "capability",
-            "cross_world_execution.sampled_and_interval_readings"
+            "structural.cross_world_sampled_and_interval_readings"
         );
         let ctx = ExecutionContext::for_tests(11);
         let (mean, _, sampling) = truth();

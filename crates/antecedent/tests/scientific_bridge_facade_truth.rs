@@ -445,7 +445,7 @@ fn check_interval(
 
 #[test]
 fn published_correction_intervals_carry_the_exact_reference_value_and_delta_variance() {
-    antecedent::evidence_unit!("capability", "scientific_bridge.interval");
+    antecedent::evidence_unit!("capability", "propagation_chain.scientific_bridge_interval");
     let rows: Vec<Vec<&str>> = REFERENCE
         .lines()
         .filter(|line| line.starts_with("correction"))

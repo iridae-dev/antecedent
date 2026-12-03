@@ -48,7 +48,9 @@ pub const MECHANISM_DISCREPANCY_ARTIFACT_FEATURE: &str = "mechanism_discrepancy_
 /// The calibration state of the mechanism-discrepancy unit: Type I error and power.
 #[must_use]
 pub fn mechanism_discrepancy_calibration() -> &'static str {
-    antecedent_io_core::unit_calibration::capability("sensitivity.mechanism_discrepancy")
+    antecedent_io_core::unit_calibration::capability(
+        "propagation_chain.mechanism_discrepancy_diagnostic",
+    )
 }
 /// Most bytes an artifact may occupy, enforced on export and on consumption.
 pub const MAX_MECHANISM_DISCREPANCY_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;

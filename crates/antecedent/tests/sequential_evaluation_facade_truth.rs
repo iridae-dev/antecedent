@@ -11,7 +11,7 @@
 //! 0.375 * 1 = 1.4375`, two alarms reached w.p. 0.3125 with belief (0.1, 0.9) and a forced repair
 //! worth -3, two negatives forced to ship worth 8, and a mixed reading reached w.p. 0.1875 with
 //! belief one half. The route is `Study::compile_evaluate_policy`, bound to the unit
-//! `sequential_evaluation.policy_evaluation`.
+//! `structural.sequential_policy_evaluation`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -28,7 +28,7 @@ use antecedent_core::measurement_model::{
     RepresentationVersion,
 };
 
-const UNIT: &str = "sequential_evaluation.policy_evaluation";
+const UNIT: &str = "structural.sequential_policy_evaluation";
 const INSPECT: usize = 1;
 const SHIP: usize = 2;
 const REPAIR: usize = 3;
@@ -195,7 +195,7 @@ fn inspect_twice() -> ContingentPolicy {
 
 #[test]
 fn compiled_policy_evaluation_publishes_the_hand_derived_inspection_tree_value() {
-    antecedent::evidence_unit!("capability", "sequential_evaluation.policy_evaluation");
+    antecedent::evidence_unit!("capability", "structural.sequential_policy_evaluation");
     let ctx = ctx();
     let compiled =
         Study::compile_evaluate_policy(model(), inspect_twice(), EvaluationLimits::default(), &ctx)

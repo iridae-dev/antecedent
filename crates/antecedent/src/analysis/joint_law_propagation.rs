@@ -190,7 +190,7 @@ pub fn alignment_identity(artifact: &DistributionArtifact) -> Result<String, Ref
 }
 
 /// Means, covariance and `E[XY]` of an aligned joint artifact, published as
-/// `distribution.joint_alignment`.
+/// `propagation_chain.joint_distribution_moments`.
 ///
 /// # Errors
 /// The support refusal of that unit, or a moment the artifact cannot supply.
@@ -264,7 +264,7 @@ pub fn published_aligned_draw_moments(
 }
 
 /// Means, covariance and `E[XY]` of an aligned joint artifact loaded from bytes under the
-/// identity the consumer built itself, published as `composition.language_parity`.
+/// identity the consumer built itself, published as `propagation_chain.loaded_joint_moments`.
 ///
 /// The bytes may have been written by either language surface; the identity is the
 /// consumer's own, so a changed semantic ID or distribution meaning refuses.
@@ -294,7 +294,7 @@ pub fn published_loaded_joint_moments(
 }
 
 /// Consume an aligned joint distribution artifact under the identity the consumer built
-/// itself, published as `distribution.joint_alignment`: the typed joint law over named causal
+/// itself, published as `propagation_chain.joint_distribution_moments`: the typed joint law over named causal
 /// quantities, whose axes say which quantity each column means and whether the draws are one
 /// aligned joint realization.
 ///
@@ -753,8 +753,8 @@ impl PropagationClaim {
         construction: &str,
         evidence_rows: u64,
     ) -> Result<ComposedInterval, Refusal> {
-        // The route is the composed interval's (`joint_law.composed_interval`) and its
-        // not-measured-coordinate check (`joint_law.composed_interval_check`); both own the
+        // The route is the composed interval's (`propagation_chain.joint_law_composed_interval`) and its
+        // not-measured-coordinate check (`propagation_chain.joint_law_composed_interval_check`); both own the
         // returned interval. Calibration annotates the slot below and never gates the return.
         let interval = enter_family_unscoped(
             ProgramCell::JointLawComposedInterval,
@@ -784,7 +784,7 @@ impl PropagationClaim {
         let basis = self.composed_interval_basis(construction, evidence_rows)?;
         let coordinate_id = basis.functional.to_string();
         let record = match super::joint_law_composed_basis::resolve_for(
-            "joint_law.composed_interval_check",
+            "propagation_chain.joint_law_composed_interval_check",
             &basis,
         ) {
             super::joint_law_composed_basis::Resolution::NoRecord => None,
@@ -828,8 +828,10 @@ impl PropagationClaim {
         } else {
             None
         };
-        let calibration =
-            super::joint_law_composed_basis::slot_for("joint_law.composed_interval_check", &basis);
+        let calibration = super::joint_law_composed_basis::slot_for(
+            "propagation_chain.joint_law_composed_interval_check",
+            &basis,
+        );
         Ok(ComposedInterval {
             coordinate_id: plan.coordinate.id(),
             record_id: plan.record_id,

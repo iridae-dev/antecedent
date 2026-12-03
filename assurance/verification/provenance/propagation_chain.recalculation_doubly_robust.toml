@@ -1,0 +1,55 @@
+feature_id = "propagation_chain.recalculation_doubly_robust"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+# Original stage retention and dependency binding over the existing DML AIPW
+# and DR-Learner estimators. Statistical derivations belong to estimate.dml and estimate.dr.learner.
+papers = []
+implementation_deviations = [
+  "Uses the shared RecalcPlan and RecalcReceipt and existing checked preparation, estimation, refresh and retarget primitives rather than a parallel estimator engine.",
+  "The declared DML minimum is its untrimmed binary-treatment AIPW score. Partially linear DML and trimmed-population scores cannot be substituted for this per-arm object and remain explicit refusals in this adapter.",
+  "The checked recalculation reweights its frozen scores under its own result receipt. The standalone prepared-score interval keeps its independent release gate.",
+  "DR-Learner marginal AIPW scores and its final-stage CATE predictor are distinct retained objects. Same-row score reweighting does not derive scores or sampling covariance from CATE predictions.",
+  "Complete-case row identities, ordered feature schemas, nuisance learners, folds, overlap and seeded streams bind retained state. Compatible utility and same-row target changes reuse; invalidating requests recheck or refit.",
+  "Execution measures actual nuisance and final-stage learner work and successful score-table builds (two on initial preparation/estimation); bounded physical-input reuse avoids duplicate nuisance fits and includes fold-unit kind/seed. Canonical graph/target/utility identities permit independent score consumption; reported analytic diagnostics and point predictions retain not-measured calibration, with no interval or coverage claim.",
+  "Historical receipts contain no executable state. Fresh processes require independently verified scores or predictors for their separately supported operations, or supplied raw data for refitting.",
+]
+upstream_implementations_observed = []
+test_sources = [
+  "crates/antecedent-learn/src/fit_counts.rs",
+  "crates/antecedent-estimate/src/crossfit_cache.rs",
+  "crates/antecedent-estimate/src/learn_nuisance.rs",
+  "python/src/recalc_bounds.rs",
+  "python/antecedent/_recalc_bounds.py",
+  "crates/antecedent/tests/recalc_dr.rs",
+  "crates/antecedent-io/tests/recalc_receipt_artifact.rs",
+  "python/tests/test_recalc_dr.py",
+]
+
+[non_algorithm_review]
+status = "justified_non_algorithm"
+kind = "wrapper"
+rationale = "Shared-plan retention over the checked DML-AIPW and DR-Learner estimators: frozen scores, same-row reweighting and point CATE prediction without refitting. A DML configuration that declares an outcome-nuisance prior is not supported by this plan: the support check excludes it, so the wrapper retains scores only of the unregularized estimators it was reviewed against."
+no_independent_algorithm = "recalc_dr.rs counts resolved fits, retains the estimator's scores and calls the existing retarget and prediction primitives; the only arithmetic of its own is a min/max range check of row ids and the shared decision arithmetic. The only arithmetic besides delegated estimator calls is the shared decision net benefit benefit_per_unit * ate - cost (one fused multiply-add) in recalc_receipt.rs."
+covered_by = ["estimate.dml", "estimate.dr.learner", "estimate.aipw"]
+record_sha256 = "d6b34c24934cc219f3b3548e5e4e7b2b3d066927012b77ea3e6472e948a8c5f6"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent/src/analysis/recalc_dr.rs"
+items = ["enum DrEstimator", "fn boundary", "fn data", "fn default", "fn dr_stage", "fn execute_dr_with_receipt", "fn export_predictor_result", "fn export_predictor_result_with_source", "fn export_scores", "fn family", "fn feature_bounds", "fn fitted_effect", "fn graph", "fn identities", "fn is_live", "fn new", "fn plan", "fn plan_ids", "fn predict", "fn prediction_columns", "fn recomputed", "fn resume", "fn score_table", "fn spec", "fn study", "fn supported", "fn validate", "struct DrRequest", "struct DrSession", "struct Live", "type DrStage"]
+sha256 = "7285a51900aee3888fe4187fe314535daa827c5a9052579518a3bdfc7efec921"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/recalc_dr.rs"
+items = ["const T", "const Z", "fn assert_unpopulated_arm", "fn bundle_receipt_bytes", "fn check_portable_retarget", "fn close", "fn columns", "fn ctx", "fn dr_bundle_independently_consumes_historical_receipt_and_real_resumable_scores", "fn dr_bundle_refuses_same_snapshot_scores_from_another_executed_fit", "fn dr_cate_predictions_reuse_portable_final_model_and_validate_feature_schema", "fn dr_complete_case_retarget_uses_retained_row_ids_and_checked_adjustment", "fn dr_complete_case_rows_frozen_scores_and_fresh_refit_are_bound_to_real_data", "fn dr_data_fold_and_causal_role_changes_invalidate_the_required_stages", "fn dr_existing_score_sources_match_heterogeneous_structural_truth", "fn dr_first_unchanged_utility_and_weighted_laws_match_known_truth_and_fresh_fits", "fn dr_plr_target_cancellation_and_invalid_refits_cannot_reuse_an_aipw_law", "fn dr_recalc_names_the_requests_own_ids_with_an_unused_leading_column", "fn dr_receipt_independent_reader_preserves_executed_counts_and_identity", "fn fails_without_fits", "fn oracle", "fn original_engine", "fn request", "fn run"]
+sha256 = "c7193b8e1c1732a1a115baa493d69dde90b02232b9420a84bdafe9ddbe6c3ace"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent/src/analysis/prepared/retarget.rs"
+items = ["fn require_retarget_support", "fn retarget_retained", "fn retarget_score_table", "fn retarget_table", "fn retarget_to_result", "fn retarget_with_bound_execution"]
+sha256 = "5c2ef692c68a927ad38972085a940ec90c772c7d126814599c2b58b3213971e4"

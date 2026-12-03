@@ -2179,11 +2179,11 @@ crate::support::statement! {
         cell's in-cell ESS, propensity range and clipped share, the normalization checks, the \
         ordering sensitivity and the aligned scores. Graph: A caller-declared static adjustment \
         set for a joint set-intervention on binary components; the route takes no graph and does \
-        not certify the adjustment set (as estimate.factorized_joint_cells). Scope: The \
+        not certify the adjustment set (as design_based.factorized_joint_cells). Scope: The \
         complete-case rows as an empirical population; mu_c = E[Y^do(T=c)] for each supported \
         cell c averaged over the empirical adjustment-set distribution, as \
         estimate.factorized_joint_cells. The chain-rule factorized cross-fitted AIPW cell means \
-        of estimate.factorized_joint_cells (docs/guides/joint-cells.md): P(T = c | Z) = prod_j \
+        of design_based.factorized_joint_cells (docs/guides/joint-cells.md): P(T = c | Z) = prod_j \
         P(T_oj = c_oj | earlier components, Z) for every ordering, each binary conditional and \
         each per-cell outcome regression fitted out of fold by the caller's factories in place of \
         the library learners. With the library learners handed over as caller factories the route \
@@ -3782,10 +3782,10 @@ crate::support::statement! {
         declared bandwidth and kernel, with the plug-in, augmentation, influence standard error \
         diagnostic, local support and membership overlap of each point. Graph: Certified direct \
         or baseline-standardization transport derivation with one continuous dose variable as the \
-        single source experiment (as transport.smoothed_dose_response). Scope: Nested-cohort or \
-        independent-samples trial and target rows, as transport.smoothed_dose_response; \
+        single source experiment (as design_based.smoothed_dose_response). Scope: Nested-cohort or \
+        independent-samples trial and target rows, as design_based.smoothed_dose_response; \
         time-ordered rows are refused for caller learners. The cross-fitted smoothed transport \
-        score of transport.smoothed_dose_response, psi_h(a) = E_target[ integral K_h(a - t) mu(t, \
+        score of design_based.smoothed_dose_response, psi_h(a) = E_target[ integral K_h(a - t) mu(t, \
         X) dt ] augmented by the odds-weighted kernel residual with the known dose density, \
         evaluated with caller-fitted out-of-fold outcome and membership models in place of the \
         library learners. With the library learners handed over as caller factories the route \
@@ -3926,7 +3926,7 @@ crate::support::statement! {
         the single source experiment (as the learned trial transport). Scope: Nested-cohort or \
         independent-samples trial and representative target rows; the estimand is the target \
         nonparticipant contrast. The cross-fitted augmented inverse-odds score of \
-        transport.learned_continuous_trial (Dahabreh et al. 2020, DR1) for the target \
+        design_based.learned_continuous_trial_point (Dahabreh et al. 2020, DR1) for the target \
         nonparticipant contrast E_target[mu1(X) - mu0(X)], evaluated with caller-fitted \
         out-of-fold source outcome and membership models in place of the library learners, with \
         the known randomization probabilities. With the library learners handed over as caller \

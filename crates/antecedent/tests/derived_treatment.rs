@@ -114,7 +114,7 @@ fn simple_declaration() -> DerivedTreatmentDeclaration {
 /// constituent left in the adjustment set is refused before any fit.
 #[test]
 fn a_declared_joint_cell_is_estimated_on_a_known_law() {
-    antecedent::evidence_unit!("capability", "estimate.factorized_joint_cells");
+    antecedent::evidence_unit!("capability", "design_based.factorized_joint_cells");
     let law = vec![vec![0.4, 0.2, 0.2, 0.2], vec![0.1, 0.3, 0.2, 0.4]];
     let data = law_sample(8_000, 21, &law);
     let mut config = FactorizedJointConfig::new(RidgeTuning::default());

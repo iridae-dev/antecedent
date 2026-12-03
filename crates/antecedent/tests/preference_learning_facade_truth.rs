@@ -55,11 +55,11 @@ fn add(a: E, c: E) -> E {
     E::Add(b(a), b(c))
 }
 
-// -- preference_learning.choice_model -----------------------------------------------------------
+// -- associational.preference_choice_model -----------------------------------------------------------
 
 #[test]
 fn the_compiled_choice_model_reproduces_the_hand_derived_one_column_fit() {
-    antecedent::evidence_unit!("capability", "preference_learning.choice_model");
+    antecedent::evidence_unit!("capability", "associational.preference_choice_model");
     // `per_benefit * benefit - cost`; every record offers (benefit, 0) and (benefit, 1).
     let model = ValueModel {
         attributes: vec![
@@ -103,7 +103,7 @@ fn the_compiled_choice_model_reproduces_the_hand_derived_one_column_fit() {
     let options = ChoiceModelOptions { n_draws: 4000, ..ChoiceModelOptions::default() };
     let compiled = compile_choice_model(model, records, options, &ctx()).expect("compiles");
     let support = compiled.plan_view().unit_support().expect("bound to its capability record");
-    assert_eq!(support.unit(), "preference_learning.choice_model");
+    assert_eq!(support.unit(), "associational.preference_choice_model");
     let result = compiled.execute(&ctx()).expect("the estimate is published");
     assert!(result.per_decider.is_empty());
     let estimate = result.pooled.expect("a pooled estimate");
@@ -125,7 +125,7 @@ fn the_compiled_choice_model_reproduces_the_hand_derived_one_column_fit() {
     assert!((0.14..0.20).contains(&estimate.share_outside_declared));
 }
 
-// -- preference_learning.compatible_set ---------------------------------------------------------
+// -- associational.preference_compatible_set ---------------------------------------------------------
 
 fn reference_model(name: &str) -> ValueModel {
     // `clamp(x, from, to) - from`.
@@ -212,7 +212,7 @@ fn close(got: f64, want: f64, what: &str) {
 
 #[test]
 fn the_compiled_compatible_set_relations_are_the_exact_rational_option_terms() {
-    antecedent::evidence_unit!("capability", "preference_learning.compatible_set");
+    antecedent::evidence_unit!("capability", "associational.preference_compatible_set");
     let root: Value = serde_json::from_str(include_str!(
         "../../antecedent-design/tests/oracle_data/choice_record_reference.json"
     ))
@@ -263,7 +263,7 @@ fn the_compiled_compatible_set_relations_are_the_exact_rational_option_terms() {
         let options = SetLearningOptions { tolerance, ..SetLearningOptions::default() };
         let compiled = compile_compatible_set(model, set, options, &ctx()).expect("compiles");
         let support = compiled.plan_view().unit_support().expect("bound to its capability record");
-        assert_eq!(support.unit(), "preference_learning.compatible_set");
+        assert_eq!(support.unit(), "associational.preference_compatible_set");
         let result = compiled.execute(&ctx()).expect("the compatible set is published");
         assert_eq!(result.per_decider.len(), wanted.len(), "{name}");
         for want in wanted {

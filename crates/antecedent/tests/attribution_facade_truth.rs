@@ -1,14 +1,14 @@
 //! Attribution capabilities through their public `Study` routes, against the independent truths
 //! their kernel checks use.
 //!
-//! * `attribution.mechanism_change_detection`: the three cases of
+//! * `structural.mechanism_change_detection`: the three cases of
 //!   `antecedent-attribution/tests/oracle_data/mechanism_change_detection_reference.json` (exact
 //!   rational residuals; Welch mean difference, likelihood-ratio, change-point and kernel
 //!   statistics at 50 digits, with their p-values) are submitted as the rows of a tabular study
 //!   with an `Attribute` mechanism-change target for each of the four tests. Every statistic,
 //!   every p-value the reference fixes and the Benjamini-Hochberg adjusted p-values of the family
 //!   (written here from the definition) are checked at the kernel check's tolerances.
-//! * `attribution.unit_change`: the additive linear game (each parent's value is its slope times
+//! * `structural.unit_change_attribution`: the additive linear game (each parent's value is its slope times
 //!   the unit's deviation from the parent mean) and the interacting game (the average marginal
 //!   contribution over all six orders of three parents, with efficiency), with the outcome
 //!   mechanisms declared as a wrapped prefit so the route never refits them, through a study
@@ -95,7 +95,7 @@ fn bh(p: &[f64]) -> Vec<f64> {
 
 #[test]
 fn mechanism_change_detection_statistics_and_family_correction_match_the_reference() {
-    antecedent::evidence_unit!("capability", "attribution.mechanism_change_detection");
+    antecedent::evidence_unit!("capability", "structural.mechanism_change_detection");
     on_large_stack(|| {
         let reference: Json = serde_json::from_str(include_str!(
             "../../antecedent-attribution/tests/oracle_data/mechanism_change_detection_reference.json"
@@ -146,7 +146,7 @@ fn mechanism_change_detection_statistics_and_family_correction_match_the_referen
                 let result = execution.result();
                 assert_eq!(
                     unit_of(result).as_deref(),
-                    Some("attribution.mechanism_change_detection"),
+                    Some("structural.mechanism_change_detection"),
                     "{name} {key}: the result names its unit"
                 );
                 let found = match result.attribution().map(|payload| payload.outcome.clone()) {
@@ -263,7 +263,7 @@ fn unit_contributions(
     let result = execution.result();
     assert_eq!(
         unit_of(result).as_deref(),
-        Some("attribution.unit_change"),
+        Some("structural.unit_change_attribution"),
         "{what}: the result names its unit"
     );
     let unit = match result.attribution().map(|payload| payload.outcome.clone()) {
@@ -280,7 +280,7 @@ fn unit_contributions(
 
 #[test]
 fn unit_change_contributions_are_slope_times_deviation_from_the_parent_mean() {
-    antecedent::evidence_unit!("capability", "attribution.unit_change");
+    antecedent::evidence_unit!("capability", "structural.unit_change_attribution");
     on_large_stack(|| {
         let n = 12usize;
         let x1: Vec<f64> = (0..n).map(|i| (i as f64 * 0.7).sin() * 3.0 + 10.0).collect();
@@ -328,7 +328,7 @@ fn unit_change_contributions_are_slope_times_deviation_from_the_parent_mean() {
 
 #[test]
 fn unit_change_interacting_parents_receive_the_permutation_average_marginal_contribution() {
-    antecedent::evidence_unit!("capability", "attribution.unit_change");
+    antecedent::evidence_unit!("capability", "structural.unit_change_attribution");
     on_large_stack(|| {
         let n = 9usize;
         let x: Vec<Vec<f64>> = (0..3)

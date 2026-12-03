@@ -225,7 +225,7 @@ fn compiled_study_addition_plan_equals_the_direct_planner_and_selects_the_comple
         &ctx,
     )
     .unwrap();
-    assert_route!(plan, "StudyAdditionPlanning", "design.study_planning");
+    assert_route!(plan, "StudyAdditionPlanning", "planning.study_addition_planning");
     let compiled = plan.execute(&ctx).unwrap();
     assert_eq!(format!("{compiled:?}"), format!("{direct:?}"));
     // R-443 Figure 1(c,d): no single declared study repairs the multi-source failure; only the

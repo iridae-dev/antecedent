@@ -30,7 +30,7 @@ use crate::analysis::supplied_terminal::{enter_family, rendered_question};
 use crate::planner::lowered::ProgramCell;
 use crate::support::unit::UnitId;
 
-const EXACT_LAW: UnitId = UnitId::new("transport.exact_law");
+const EXACT_LAW: UnitId = UnitId::new("structural.exact_law_transport");
 
 /// Distinct identity layers for a prepared exact-law study.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -556,7 +556,7 @@ impl PreparedStudy<ExactPreparedState> {
             )),
             SlotAvailability::Available(SupportSlot::new(
                 "stage_contract",
-                Some(Arc::from("transport.exact_law")),
+                Some(Arc::from("structural.exact_law_transport")),
                 if evaluated {
                     SlotAvailability::Available(Arc::from("exact_factor_support_checked"))
                 } else {
@@ -1329,7 +1329,7 @@ mod tests {
 
     #[test]
     fn exact_common_lifecycle_atomic_refresh_and_independent_consume() {
-        crate::evidence_unit!("capability", "transport.exact_law");
+        crate::evidence_unit!("capability", "structural.exact_law_transport");
         let ctx = ExecutionContext::for_tests(0);
         let mut prepared = prepared();
         let before = prepared.inspect();

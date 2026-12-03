@@ -11,7 +11,7 @@ Two records in `assurance/support/capability_records.toml` cover this page:
 
 - `sensitivity.joint_mechanism` (supported): the exact assumption range
   only. It offers no sampling uncertainty.
-- `sensitivity.joint_uncertainty` (supported): the conservative endpoint
+- `structural.joint_z_transport_sensitivity_interval` (supported): the conservative endpoint
   bootstrap returned by the Rust and Python interval APIs, plus two coverage
   record ids. Each interval reports its calibration status, which says whether
   a current record matches its construction.
@@ -192,7 +192,7 @@ cancelled frontier is not exported, because it does not replay.
 
 ## Sampling uncertainty
 
-Record `sensitivity.joint_uncertainty` covers the Rust and Python functions that
+Record `structural.joint_z_transport_sensitivity_interval` covers the Rust and Python functions that
 return the endpoint interval. Its coverage records are measured by
 the calibration gate (`assurance/measurement/measurement_groups.toml`, over the sample-size grid). The
 interval's calibration status reports whether a record matches the current

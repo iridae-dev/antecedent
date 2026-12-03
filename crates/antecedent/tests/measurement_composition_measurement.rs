@@ -546,14 +546,14 @@ fn repeated_replicate(seed: u64) -> Option<Reading> {
 }
 
 #[doc = "antecedent-measurement-group 1340 grid"]
-#[doc = "antecedent-measurement-assay capability:measurement.binary_misclassification measurement.binary_misclassification.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_binary_prevalence_wald_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.binary_misclassification measurement.binary_misclassification.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_binary_prevalence_wald_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_binary_prevalence_wald_l95() {
     measure_assay(
         "measurement_binary_prevalence_wald_l95",
         "latent_prevalence_0_3_sensitivity_0_9_specificity_0_8_estimated_validation_rates",
-        "measurement.binary_misclassification",
+        "propagation_chain.binary_misclassification",
         "measurement.binary_misclassification.wald_interval",
         WALD,
         0.3,
@@ -563,14 +563,14 @@ fn measurement_binary_prevalence_wald_l95() {
 }
 
 #[doc = "antecedent-measurement-group 1341 grid"]
-#[doc = "antecedent-measurement-assay capability:measurement.binary_misclassification measurement.binary_misclassification.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_binary_risk_difference_wald_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.binary_misclassification measurement.binary_misclassification.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_binary_risk_difference_wald_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_binary_risk_difference_wald_l95() {
     measure_assay(
         "measurement_binary_risk_difference_wald_l95",
         "latent_risks_0_4_and_0_2_shared_estimated_validation_rates",
-        "measurement.binary_misclassification",
+        "propagation_chain.binary_misclassification",
         "measurement.binary_misclassification.wald_interval",
         WALD,
         0.2,
@@ -580,14 +580,14 @@ fn measurement_binary_risk_difference_wald_l95() {
 }
 
 #[doc = "antecedent-measurement-group 1342 grid"]
-#[doc = "antecedent-measurement-assay capability:measurement.classical_continuous_error measurement.classical_continuous_error.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_classical_error_declared_variance_wald_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.classical_measurement_error measurement.classical_continuous_error.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_classical_error_declared_variance_wald_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_classical_error_declared_variance_wald_l95() {
     measure_assay(
         "measurement_classical_error_declared_variance_wald_l95",
         "linear_outcome_classical_error_variance_0_6_declared_exactly_coefficient_2",
-        "measurement.classical_continuous_error",
+        "propagation_chain.classical_measurement_error",
         "measurement.classical_continuous_error.wald_interval",
         WALD,
         2.0,
@@ -597,14 +597,14 @@ fn measurement_classical_error_declared_variance_wald_l95() {
 }
 
 #[doc = "antecedent-measurement-group 1343 grid"]
-#[doc = "antecedent-measurement-assay capability:measurement.classical_continuous_error measurement.classical_continuous_error.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_classical_error_estimated_variance_wald_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.classical_measurement_error measurement.classical_continuous_error.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_classical_error_estimated_variance_wald_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_classical_error_estimated_variance_wald_l95() {
     measure_assay(
         "measurement_classical_error_estimated_variance_wald_l95",
         "linear_outcome_classical_error_variance_estimated_from_replicate_pairs_coefficient_2",
-        "measurement.classical_continuous_error",
+        "propagation_chain.classical_measurement_error",
         "measurement.classical_continuous_error.wald_interval",
         WALD,
         2.0,
@@ -614,14 +614,14 @@ fn measurement_classical_error_estimated_variance_wald_l95() {
 }
 
 #[doc = "antecedent-measurement-group 1344 grid"]
-#[doc = "antecedent-measurement-assay capability:measurement.repeated_measurements measurement.repeated_measurements.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_repeated_measurements_wald_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.repeated_measurement_error measurement.repeated_measurements.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_repeated_measurements_wald_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_repeated_measurements_wald_l95() {
     measure_assay(
         "measurement_repeated_measurements_wald_l95",
         "linear_outcome_two_or_three_replicates_per_unit_coefficient_1_5",
-        "measurement.repeated_measurements",
+        "propagation_chain.repeated_measurement_error",
         "measurement.repeated_measurements.wald_interval",
         WALD,
         1.5,
@@ -761,14 +761,14 @@ fn posterior_replicate(seed: u64, conditioned: bool) -> Option<Reading> {
 }
 
 #[doc = "antecedent-measurement-group 1345 grid"]
-#[doc = "antecedent-measurement-assay capability:measurement.external_latent_posterior measurement.external_latent_posterior.wald_interval cov.measurement_corrected_functional.dag.bayesian.delta_method_wald.l95.measurement_latent_posterior_mean_substitution_wald_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.external_latent_posterior_measurement measurement.external_latent_posterior.wald_interval cov.measurement_corrected_functional.dag.bayesian.delta_method_wald.l95.measurement_latent_posterior_mean_substitution_wald_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_latent_posterior_mean_substitution_wald_l95() {
     measure_assay(
         "measurement_latent_posterior_mean_substitution_wald_l95",
         "gaussian_latent_exact_posterior_given_indicator_coefficient_2",
-        "measurement.external_latent_posterior",
+        "propagation_chain.external_latent_posterior_measurement",
         "measurement.external_latent_posterior.wald_interval",
         WALD,
         2.0,
@@ -778,14 +778,14 @@ fn measurement_latent_posterior_mean_substitution_wald_l95() {
 }
 
 #[doc = "antecedent-measurement-group 1346 grid"]
-#[doc = "antecedent-measurement-assay capability:measurement.external_latent_posterior measurement.external_latent_posterior.wald_interval cov.measurement_corrected_functional.dag.bayesian.delta_method_wald.l95.measurement_latent_posterior_multiple_imputation_wald_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.external_latent_posterior_measurement measurement.external_latent_posterior.wald_interval cov.measurement_corrected_functional.dag.bayesian.delta_method_wald.l95.measurement_latent_posterior_multiple_imputation_wald_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_latent_posterior_multiple_imputation_wald_l95() {
     measure_assay(
         "measurement_latent_posterior_multiple_imputation_wald_l95",
         "gaussian_latent_proper_posterior_given_indicator_and_outcome_coefficient_2",
-        "measurement.external_latent_posterior",
+        "propagation_chain.external_latent_posterior_measurement",
         "measurement.external_latent_posterior.wald_interval",
         WALD,
         2.0,
@@ -795,17 +795,17 @@ fn measurement_latent_posterior_multiple_imputation_wald_l95() {
 }
 
 #[doc = "antecedent-measurement-group 1994 grid"]
-#[doc = "antecedent-measurement-assay capability:measurement.binary_misclassification measurement.binary_misclassification.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_correction_wald_products.v2_validation_not_applicable.binary_prevalence_wald_interval"]
-#[doc = "antecedent-measurement-assay capability:measurement.classical_continuous_error measurement.classical_continuous_error.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_correction_wald_products.v2_validation_not_applicable.classical_error_wald_interval"]
-#[doc = "antecedent-measurement-assay capability:measurement.repeated_measurements measurement.repeated_measurements.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_correction_wald_products.v2_validation_not_applicable.repeated_measurements_wald_interval"]
-#[doc = "antecedent-measurement-assay capability:measurement.external_latent_posterior measurement.external_latent_posterior.wald_interval cov.measurement_corrected_functional.dag.bayesian.delta_method_wald.l95.measurement_correction_wald_products.v2_validation_not_applicable.latent_posterior_wald_interval"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.binary_misclassification measurement.binary_misclassification.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_correction_wald_products.v2_validation_not_applicable.binary_prevalence_wald_interval"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.classical_measurement_error measurement.classical_continuous_error.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_correction_wald_products.v2_validation_not_applicable.classical_error_wald_interval"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.repeated_measurement_error measurement.repeated_measurements.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_correction_wald_products.v2_validation_not_applicable.repeated_measurements_wald_interval"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.external_latent_posterior_measurement measurement.external_latent_posterior.wald_interval cov.measurement_corrected_functional.dag.bayesian.delta_method_wald.l95.measurement_correction_wald_products.v2_validation_not_applicable.latent_posterior_wald_interval"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_correction_wald_products() {
     measure_product(
         "binary_prevalence_wald_interval",
         "latent_prevalence_0_3_sensitivity_0_9_specificity_0_8_estimated_validation_rates",
-        "measurement.binary_misclassification",
+        "propagation_chain.binary_misclassification",
         "measurement.binary_misclassification.wald_interval",
         WALD,
         0.3,
@@ -815,7 +815,7 @@ fn measurement_correction_wald_products() {
     measure_product(
         "classical_error_wald_interval",
         "linear_outcome_classical_error_variance_0_6_declared_exactly_coefficient_2",
-        "measurement.classical_continuous_error",
+        "propagation_chain.classical_measurement_error",
         "measurement.classical_continuous_error.wald_interval",
         WALD,
         2.0,
@@ -825,7 +825,7 @@ fn measurement_correction_wald_products() {
     measure_product(
         "repeated_measurements_wald_interval",
         "linear_outcome_two_or_three_replicates_per_unit_coefficient_1_5",
-        "measurement.repeated_measurements",
+        "propagation_chain.repeated_measurement_error",
         "measurement.repeated_measurements.wald_interval",
         WALD,
         1.5,
@@ -835,7 +835,7 @@ fn measurement_correction_wald_products() {
     measure_product(
         "latent_posterior_wald_interval",
         "gaussian_latent_exact_posterior_given_indicator_coefficient_2",
-        "measurement.external_latent_posterior",
+        "propagation_chain.external_latent_posterior_measurement",
         "measurement.external_latent_posterior.wald_interval",
         WALD,
         2.0,
@@ -938,7 +938,7 @@ fn measurement_pooled_differential_heterogeneous_l95() {
     measure(
         "measurement_pooled_differential_heterogeneous_l95",
         "six_sources_logit_error_rates_between_population_sd_0_3_target_unvalidated",
-        Some("measurement.model_contract"),
+        Some("structural.pooled_differential_transport"),
         SIMULATION,
         0.3,
         0x4D08_0000,
@@ -952,7 +952,7 @@ fn measurement_pooled_differential_target_validated_l95() {
     measure(
         "measurement_pooled_differential_target_validated_l95",
         "six_sources_logit_error_rates_between_population_sd_0_3_target_validated",
-        Some("measurement.model_contract"),
+        Some("structural.pooled_differential_transport"),
         SIMULATION,
         0.3,
         0x4D09_0000,
@@ -969,7 +969,7 @@ fn measurement_pooled_differential_homogeneous_l95() {
     tally_of(
         "measurement_pooled_differential_homogeneous_l95",
         "six_sources_identical_error_rates_target_unvalidated",
-        Some("measurement.model_contract"),
+        Some("structural.pooled_differential_transport"),
         SIMULATION,
         0.3,
         0x4D0A_0000,
@@ -1232,7 +1232,7 @@ fn bind_basis(tally: &mut CoverageTally, basis: &CalibrationBasis) {
             functional: basis.functional.to_string(),
             identification: basis.identification.to_string(),
             reported_level: basis.level,
-            unit: Some("capability\tjoint_law.composed_interval_check".into()),
+            unit: Some("capability\tpropagation_chain.joint_law_composed_interval_check".into()),
         },
         ScopeFacts {
             row_count: basis.row_count,
@@ -1266,7 +1266,7 @@ fn posterior_composition(test: &'static str, dgp: &'static str, law: Law) {
         RecordKey { test, dgp, interval: NORMAL_APPROXIMATION_CONSTRUCTION },
         COMPOSED_LEVEL,
     )
-    .measures("capability", "joint_law.composed_interval_check");
+    .measures("capability", "propagation_chain.joint_law_composed_interval_check");
     let results = map_replicates(n_sim(), |replicate| {
         let seed = grid_seed(0x4D10_0000 + replicate);
         let (x, y) = rows_of(law, n, seed);
@@ -1305,7 +1305,7 @@ fn posterior_composition(test: &'static str, dgp: &'static str, law: Law) {
 }
 
 #[doc = "antecedent-measurement-group 1354 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_law.composed_interval_check ~contrast%7Caligned_joint_law%7Cestimate%2Cestimate cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_contrast_aligned_posterior_gaussian_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.joint_law_composed_interval_check ~contrast%7Caligned_joint_law%7Cestimate%2Cestimate cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_contrast_aligned_posterior_gaussian_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn composed_contrast_aligned_posterior_gaussian_l95() {
@@ -1317,7 +1317,7 @@ fn composed_contrast_aligned_posterior_gaussian_l95() {
 }
 
 #[doc = "antecedent-measurement-group 1355 grid"]
-#[doc = "antecedent-measurement-assay capability:joint_law.composed_interval_check ~contrast%7Caligned_joint_law%7Cestimate%2Cestimate cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_contrast_aligned_posterior_skewed_pair_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.joint_law_composed_interval_check ~contrast%7Caligned_joint_law%7Cestimate%2Cestimate cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_contrast_aligned_posterior_skewed_pair_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn composed_contrast_aligned_posterior_skewed_pair_l95() {

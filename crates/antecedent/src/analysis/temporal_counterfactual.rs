@@ -53,7 +53,7 @@ use crate::planner::lowered::ProgramCell;
 /// Execute a request through a selective temporal executor, reusing a retained abduction whose
 /// key matches, and report it as the one-shot evaluator would.
 ///
-/// Published as `cross_world_execution.temporal_selective`: the per-unit final outcomes under
+/// Published as `temporal.temporal_selective_execution`: the per-unit final outcomes under
 /// both named action histories and their mean contrast, bit-identical to the one-shot evaluator.
 ///
 /// # Errors

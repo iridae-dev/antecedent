@@ -449,7 +449,7 @@ pub fn bridged_claim_interval(
         interval.supported_by = "exact_transform_of_declared_source_interval";
         return Ok(interval);
     }
-    let slot = capability_interval_slot("scientific_bridge.interval", &basis);
+    let slot = capability_interval_slot("propagation_chain.scientific_bridge_interval", &basis);
     if let (CalibrationStatus::Calibrated, Some(id), Some(sha)) =
         (&slot.status, &slot.record_id, &slot.calibration_sha)
     {

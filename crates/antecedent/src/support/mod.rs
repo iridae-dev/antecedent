@@ -51,10 +51,10 @@ mod trace;
 pub(crate) mod unit;
 pub(crate) mod units_generated;
 
-pub(crate) use calibration::capability_calibration;
 pub use calibration::{
     NOT_MEASURED, PerformanceEvidence, unit_calibration, unit_performance_evidence,
 };
+pub(crate) use calibration::{capability_calibration, route_calibration};
 #[doc(hidden)]
 pub use construction::{AxisScope, CellScope, Construction, ConstructionCheck};
 pub(crate) use gate::construction_status;
@@ -109,8 +109,8 @@ pub use matrix::{
 };
 
 /// Every compiled route that runs under a capability unit, with that unit: the program families
-/// (`program_families!`) and the route-cell and string-carrying routes whose lowering-registry
-/// row names a unit.
+/// (`program_families!`) and the route cells marked `in capability` and string-carrying routes,
+/// each under the unit derived from its route and family.
 /// Data-free; backs the generated unit lists.
 #[doc(hidden)]
 pub fn capability_route_units() -> impl Iterator<Item = (&'static str, &'static str)> {

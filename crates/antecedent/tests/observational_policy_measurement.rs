@@ -30,7 +30,7 @@ use common::measurement::{
 use observational_effects::{PHI_0, binary_study, offset_binary_study};
 
 const LEVEL: f64 = 0.95;
-const UNIT: &str = "estimate.observational_policy_value";
+const UNIT: &str = "design_based.observational_policy";
 
 fn request(data: &observational_effects::BinaryStudy, seed: u64) -> ObservationalPolicyRequest {
     let policy: Vec<f64> = data.z.iter().map(|&z| f64::from(u8::from(z > 0.0))).collect();
@@ -95,7 +95,7 @@ fn scope(rows: u64) -> ScopeFacts {
 }
 
 #[doc = "antecedent-measurement-group 2036 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.observational_policy_value estimate.observational_policy_value.se.2 cov.observational_policy.not_applicable.frequentist.none.l95.policy_se_matches_the_scores.v2_validation_not_applicable.score_replay"]
+#[doc = "antecedent-measurement-assay capability:design_based.observational_policy estimate.observational_policy_value.se.2 cov.observational_policy.not_applicable.frequentist.none.l95.policy_se_matches_the_scores.v2_validation_not_applicable.score_replay"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn policy_se_matches_the_scores() {
@@ -133,7 +133,7 @@ fn policy_se_matches_the_scores() {
 }
 
 #[doc = "antecedent-measurement-group 2037 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.observational_policy_value estimate.observational_policy_value.point.1 cov.observational_policy.not_applicable.frequentist.none.l95.threshold_sits_within_four_errors.v2_validation_not_applicable.closed_form"]
+#[doc = "antecedent-measurement-assay capability:design_based.observational_policy estimate.observational_policy_value.point.1 cov.observational_policy.not_applicable.frequentist.none.l95.threshold_sits_within_four_errors.v2_validation_not_applicable.closed_form"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn threshold_sits_within_four_errors() {

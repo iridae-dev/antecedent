@@ -163,19 +163,19 @@ fn derivative_fixture(n: u32) -> (TabularData, Dag) {
 }
 
 #[doc = "antecedent-measurement-group 2000 once"]
-#[doc = "antecedent-measurement-assay capability:data.diagnostics data.diagnostics.diagnostic cov.data_diagnostic.not_applicable.frequentist.none.l95.diagnostic_fixtures_match.v2_validation_not_applicable.moments"]
-#[doc = "antecedent-measurement-assay capability:data.diagnostics_prepared data.diagnostics_prepared.diagnostic cov.prepared_diagnostic.not_applicable.frequentist.none.l95.diagnostic_fixtures_match.v2_validation_not_applicable.arms"]
-#[doc = "antecedent-measurement-assay capability:data.diagnostics_batch data.diagnostics_batch.diagnostic cov.batch_diagnostic.not_applicable.frequentist.none.l95.diagnostic_fixtures_match.v2_validation_not_applicable.batch"]
-#[doc = "antecedent-measurement-assay capability:validate.staleness_baseline validate.staleness_baseline.diagnostic cov.staleness_baseline.not_applicable.frequentist.none.l95.diagnostic_fixtures_match.v2_validation_not_applicable.baseline"]
-#[doc = "antecedent-measurement-assay capability:validate.staleness_prepared validate.staleness_prepared.diagnostic cov.staleness_prepared.not_applicable.frequentist.none.l95.diagnostic_fixtures_match.v2_validation_not_applicable.prepared"]
-#[doc = "antecedent-measurement-assay capability:validate.staleness_artifact validate.staleness_artifact.diagnostic cov.staleness_artifact.not_applicable.frequentist.none.l95.diagnostic_fixtures_match.v2_validation_not_applicable.artifact"]
-#[doc = "antecedent-measurement-assay capability:validate.target_refutation validate.target_refutation.diagnostic cov.target_refutation.not_applicable.frequentist.none.l95.diagnostic_fixtures_match.v2_validation_not_applicable.refutation"]
+#[doc = "antecedent-measurement-assay capability:associational.retained_data_diagnostics data.diagnostics.diagnostic cov.data_diagnostic.not_applicable.frequentist.none.l95.diagnostic_fixtures_match.v2_validation_not_applicable.moments"]
+#[doc = "antecedent-measurement-assay capability:associational.prepared_data_diagnostics data.diagnostics_prepared.diagnostic cov.prepared_diagnostic.not_applicable.frequentist.none.l95.diagnostic_fixtures_match.v2_validation_not_applicable.arms"]
+#[doc = "antecedent-measurement-assay capability:associational.batch_data_diagnostics data.diagnostics_batch.diagnostic cov.batch_diagnostic.not_applicable.frequentist.none.l95.diagnostic_fixtures_match.v2_validation_not_applicable.batch"]
+#[doc = "antecedent-measurement-assay capability:associational.staleness_baseline validate.staleness_baseline.diagnostic cov.staleness_baseline.not_applicable.frequentist.none.l95.diagnostic_fixtures_match.v2_validation_not_applicable.baseline"]
+#[doc = "antecedent-measurement-assay capability:associational.prepared_staleness_report validate.staleness_prepared.diagnostic cov.staleness_prepared.not_applicable.frequentist.none.l95.diagnostic_fixtures_match.v2_validation_not_applicable.prepared"]
+#[doc = "antecedent-measurement-assay capability:associational.artifact_staleness_report validate.staleness_artifact.diagnostic cov.staleness_artifact.not_applicable.frequentist.none.l95.diagnostic_fixtures_match.v2_validation_not_applicable.artifact"]
+#[doc = "antecedent-measurement-assay capability:design_based.target_refutation validate.target_refutation.diagnostic cov.target_refutation.not_applicable.frequentist.none.l95.diagnostic_fixtures_match.v2_validation_not_applicable.refutation"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn diagnostic_fixtures_match() {
     score(
         "moments",
-        "data.diagnostics",
+        "associational.retained_data_diagnostics",
         "data.diagnostics.diagnostic",
         "five_symmetric_values",
         "DataDiagnostic",
@@ -205,7 +205,7 @@ fn diagnostic_fixtures_match() {
 
     score(
         "arms",
-        "data.diagnostics_prepared",
+        "associational.prepared_data_diagnostics",
         "data.diagnostics_prepared.diagnostic",
         "two_hundred_rows_balanced_binary_treatment",
         "PreparedDiagnostic",
@@ -225,7 +225,7 @@ fn diagnostic_fixtures_match() {
 
     score(
         "batch",
-        "data.diagnostics_batch",
+        "associational.batch_data_diagnostics",
         "data.diagnostics_batch.diagnostic",
         "two_members_sharing_one_snapshot",
         "BatchDiagnostic",
@@ -273,7 +273,7 @@ fn diagnostic_fixtures_match() {
 
     score(
         "baseline",
-        "validate.staleness_baseline",
+        "associational.staleness_baseline",
         "validate.staleness_baseline.diagnostic",
         "alternating_covariate_negative_two_and_two",
         "StalenessBaseline",
@@ -311,7 +311,7 @@ fn diagnostic_fixtures_match() {
 
     score(
         "prepared",
-        "validate.staleness_prepared",
+        "associational.prepared_staleness_report",
         "validate.staleness_prepared.diagnostic",
         "same_six_hundred_rows_seed_2",
         "StalenessPrepared",
@@ -332,7 +332,7 @@ fn diagnostic_fixtures_match() {
 
     score(
         "artifact",
-        "validate.staleness_artifact",
+        "associational.artifact_staleness_report",
         "validate.staleness_artifact.diagnostic",
         "added_column_after_the_baseline_is_exported",
         "StalenessArtifact",
@@ -365,7 +365,7 @@ fn diagnostic_fixtures_match() {
 
     score(
         "refutation",
-        "validate.target_refutation",
+        "design_based.target_refutation",
         "validate.target_refutation.diagnostic",
         "linear_derivative_two_five_hundred_rows",
         "TargetRefutation",

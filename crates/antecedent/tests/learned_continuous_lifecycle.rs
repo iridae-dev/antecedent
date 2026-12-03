@@ -51,10 +51,7 @@ fn prepare(
 
 #[test]
 fn live_learned_continuous_analytic_matches_hand_design_variance() {
-    antecedent::evidence_unit!(
-        "capability",
-        "transport.learned_continuous_trial.analytic_interval"
-    );
+    antecedent::evidence_unit!("capability", "design_based.learned_continuous_trial_analytic");
     let ctx = ExecutionContext::for_tests(2);
     for design in DESIGNS {
         let prepared = prepare(design, Scenario::Good, (400, 300), options(), 2).unwrap();
@@ -119,10 +116,7 @@ fn hand_percentiles(replicates: &[(u32, f64)]) -> (f64, f64) {
 
 #[test]
 fn live_learned_continuous_bootstrap_matches_hand_percentiles() {
-    antecedent::evidence_unit!(
-        "capability",
-        "transport.learned_continuous_trial.bootstrap_interval"
-    );
+    antecedent::evidence_unit!("capability", "design_based.learned_continuous_trial_bootstrap");
     const REPLICATES: u32 = 19;
     let ctx = ExecutionContext::for_tests(2);
     let prepared = prepare(
@@ -143,7 +137,7 @@ fn live_learned_continuous_bootstrap_matches_hand_percentiles() {
 
 #[test]
 fn live_learned_trial_bootstrap_matches_hand_percentiles() {
-    antecedent::evidence_unit!("capability", "transport.learned_trial_aipw.bootstrap");
+    antecedent::evidence_unit!("capability", "design_based.learned_trial_aipw_bootstrap");
     const REPLICATES: u32 = 19;
     let ctx = ExecutionContext::for_tests(2);
     let (diagram, query, _) = graph();
@@ -175,7 +169,7 @@ fn live_learned_trial_bootstrap_matches_hand_percentiles() {
 /// trial outcomes exactly 0.5+2t: estimate 2, no interval
 #[test]
 fn live_learned_trial_point_recovers_the_planted_contrast() {
-    antecedent::evidence_unit!("capability", "transport.learned_trial_aipw.point");
+    antecedent::evidence_unit!("capability", "design_based.learned_trial_aipw_point");
     let ctx = ExecutionContext::for_tests(2);
     let (diagram, query, _) = graph();
     let mut input = draw(Design::IndependentSamples, Scenario::Good, 400, 300, 2);
@@ -1249,7 +1243,7 @@ fn a_learned_continuous_artifact_is_refused_by_other_trial_consumers() {
 #[test]
 fn learned_continuous_posterior_mean_stays_at_the_known_truth() {
     use antecedent_estimate::posterior_mean::PosteriorRequest;
-    antecedent::evidence_unit!("capability", "transport.learned_continuous_trial.bayesian");
+    antecedent::evidence_unit!("capability", "structural.learned_continuous_trial_bayesian");
     let (diagram, query, _) = graph();
     let input = draw(Design::NestedCohort, Scenario::Good, 1000, 600, 11);
     let id = antecedent_identify::TransportIdentifier::new().identify(&diagram, &query).unwrap();

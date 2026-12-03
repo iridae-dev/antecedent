@@ -28,7 +28,7 @@ use antecedent_io::categorical_treatment_artifact::{
     CovarianceKindWire, LevelScaleWire,
 };
 
-const UNIT: &str = "categorical_treatment.compiled_candidate";
+const UNIT: &str = "categorical_posterior_candidate.categorical_posterior_candidate";
 
 /// Student-t distribution function of integer degrees of freedom `nu`, in closed form:
 /// with `theta = atan(t / sqrt(nu))`, an even `nu` gives

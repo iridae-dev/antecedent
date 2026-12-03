@@ -405,7 +405,10 @@ mod estimate {
     #[test]
     fn the_compiled_pag_class_estimate_is_the_direct_estimate_and_covers_the_enumerated_truth() {
         antecedent::evidence_unit!("capability", "transport.cpdag_class_envelope");
-        antecedent::evidence_unit!("capability", "transport.discovered_static_estimate");
+        antecedent::evidence_unit!(
+            "capability",
+            "design_based.discovered_static_transport_estimate"
+        );
         on_large_stack(|| {
             let source = study_table(30_000, false, 11);
             let target = study_table(30_000, true, 12);

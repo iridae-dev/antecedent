@@ -1211,7 +1211,7 @@ pub(super) mod tests {
         reason = "enumerates the exact disconnected SCM, executes the complementary sources and compares the joint target effect with the enumeration"
     )]
     fn complementary_source_components_execute_the_exact_joint_target_effect() {
-        crate::evidence_unit!("capability", "transport.z_transport.independent_components");
+        crate::evidence_unit!("capability", "structural.z_transport_independent_components");
         // Exact disconnected SCM: U1,U2 are independent Uniform(0,1),
         // Z=1[U1 < 0.25 + 0.45 W], Y=1[U2 < 0.60 - 0.20 X].
         // Under the joint 0→1 contrast, E[Z+Y] changes by 0.45-0.20=0.25.
@@ -1394,7 +1394,7 @@ pub(super) mod tests {
         reason = "one enumerated structural model (W to Z, X to Y, W with X confounded) built, executed and checked against its exact joint law"
     )]
     fn connected_complementary_sources_execute_the_enumerated_joint_target_effect() {
-        crate::evidence_unit!("capability", "transport.z_transport.intervention_factorized_components");
+        crate::evidence_unit!("capability", "structural.z_transport_factorized_components");
         // One connected graph W→Z, X→Y, W↔X (a single component). The arc W↔X is
         // a shared latent that confounds W and X observationally but is cut by
         // do(W, X), so P*_{w,x}(z, y) = P*_w(z)·P*_x(y). Alpha (controls W)

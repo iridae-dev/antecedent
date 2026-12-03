@@ -384,11 +384,15 @@ pub fn route_calibration(
     level: f64,
 ) -> CalibrationSlotWire {
     let owner = match route {
-        PublishedRoute::RankingProbability => "decision_reliability.ranking_probability_interval",
-        PublishedRoute::OptimalityConfidenceSet => "decision_reliability.optimality_confidence_set",
-        PublishedRoute::UtilityInterval => "decision_reliability.derived_numerical_interval",
+        PublishedRoute::RankingProbability => {
+            "propagation_chain.decision_reliability_ranking_probability_interval"
+        }
+        PublishedRoute::OptimalityConfidenceSet => {
+            "propagation_chain.decision_reliability_optimality_confidence_set"
+        }
+        PublishedRoute::UtilityInterval => "propagation_chain.decision_reliability_derivation",
         PublishedRoute::SelectionCorrectedInterval => {
-            "decision_reliability.selection_corrected_interval"
+            "propagation_chain.decision_reliability_selection_corrected_interval"
         }
     };
     let mut first = None;

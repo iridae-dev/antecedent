@@ -155,12 +155,12 @@ fn cohort(population: &str) -> CohortBinding {
 }
 
 #[doc = "antecedent-measurement-group 2088 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.finite_discrete_contrast estimate.finite_discrete_contrast.values.1 cov.finite_discrete.not_applicable.frequentist.none.l95.finite_discrete_matches_the_hand_table.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:static_effect.finite_discrete_contrast_estimate estimate.finite_discrete_contrast.values.1 cov.finite_discrete.not_applicable.frequentist.none.l95.finite_discrete_matches_the_hand_table.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn finite_discrete_matches_the_hand_table() {
     score(
-        "estimate.finite_discrete_contrast",
+        "static_effect.finite_discrete_contrast_estimate",
         "estimate.finite_discrete_contrast.values.1",
         "finite_discrete_matches_the_hand_table",
         "FiniteDiscrete",
@@ -197,12 +197,12 @@ fn finite_discrete_matches_the_hand_table() {
 }
 
 #[doc = "antecedent-measurement-group 2089 once"]
-#[doc = "antecedent-measurement-assay capability:design.experiment_planning design.experiment_planning.values.1 cov.experiment_planning.not_applicable.frequentist.none.l95.planning_matches_the_published_tables.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:planning.experiment_planning design.experiment_planning.values.1 cov.experiment_planning.not_applicable.frequentist.none.l95.planning_matches_the_published_tables.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn planning_matches_the_published_tables() {
     score(
-        "design.experiment_planning",
+        "planning.experiment_planning",
         "design.experiment_planning.values.1",
         "planning_matches_the_published_tables",
         "ExperimentPlanning",
@@ -310,12 +310,12 @@ fn cohort_mean_matches_the_weighted_rows() {
 }
 
 #[doc = "antecedent-measurement-group 2091 once"]
-#[doc = "antecedent-measurement-assay capability:cohort_decision.declared_shift cohort_decision.declared_shift.values.1 cov.cohort_shift.not_applicable.frequentist.none.l95.cohort_shift_keeps_the_weighted_rows.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.cohort_declared_shift cohort_decision.declared_shift.values.1 cov.cohort_shift.not_applicable.frequentist.none.l95.cohort_shift_keeps_the_weighted_rows.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn cohort_shift_keeps_the_weighted_rows() {
     score(
-        "cohort_decision.declared_shift",
+        "structural.cohort_declared_shift",
         "cohort_decision.declared_shift.values.1",
         "cohort_shift_keeps_the_weighted_rows",
         "CohortShift",

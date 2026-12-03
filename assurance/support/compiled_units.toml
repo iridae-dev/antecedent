@@ -13,139 +13,139 @@ schema = 1
 # resolves to none. scripts/generate_method_provenance.py reads this table and requires a
 # disposition for every compiled unit.
 [[method_provenance]]
-unit = "composition.sampling_assumption_union.panel_block"
+unit = "propagation_chain.panel_block_sampling_assumption_union"
 records = ["composition.sampling_assumption_union"]
 
 [[method_provenance]]
-unit = "composition.sampling_assumption_union.stratified_cluster"
+unit = "propagation_chain.stratified_cluster_sampling_assumption_union"
 records = ["composition.sampling_assumption_union"]
 
 [[method_provenance]]
-unit = "composition.sampling_assumption_union.stratified_moving_block"
+unit = "propagation_chain.stratified_moving_block_sampling_assumption_union"
 records = ["composition.sampling_assumption_union"]
 
 [[method_provenance]]
-unit = "decision_evidence.cluster"
+unit = "design_based.cluster_evidence"
 records = ["estimate.joint_design"]
 
 [[method_provenance]]
-unit = "decision_evidence.excursion"
+unit = "design_based.joint_excursion_evidence"
 records = ["estimate.joint_design"]
 
 [[method_provenance]]
-unit = "decision_evidence.matched_pairs"
+unit = "design_based.matched_pair_evidence"
 records = ["estimate.joint_design"]
 
 [[method_provenance]]
-unit = "decision_evidence.static_regime_bootstrap"
+unit = "design_based.joint_static_regime_bootstrap_evidence"
 records = ["estimate.joint_design"]
 
 [[method_provenance]]
-unit = "decision_evidence.switchback"
+unit = "design_based.switchback_evidence"
 records = ["estimate.joint_design"]
 
 [[method_provenance]]
-unit = "discovery.learned_rpcmci_replay"
+unit = "discovery.learned_rpcmci_discovery"
 records = ["discovery.rpcmci"]
 
 [[method_provenance]]
-unit = "estimate.observational_policy_value.subsampling"
-records = ["estimate.observational_policy_value"]
+unit = "design_based.policy_subsampling"
+records = ["design_based.observational_policy"]
 
 [[method_provenance]]
-unit = "estimate.response_gam_derivative"
+unit = "static_effect.response_gam_derivative"
 records = ["estimate.response.gam_derivative"]
 
 [[method_provenance]]
-unit = "gcm.model.mechanism_selection"
+unit = "structural.gcm_mechanism_selection"
 records = ["model.registry"]
 
 [[method_provenance]]
-unit = "joint_law.composed_interval_check"
+unit = "propagation_chain.joint_law_composed_interval_check"
 records = ["joint_law.composed_spread_and_exceedance"]
 
 [[method_provenance]]
-unit = "transport.discovered_trial_compatible_estimate"
+unit = "design_based.discovered_trial_compatible_estimate"
 records = ["transport.cpdag_class_envelope"]
 
 [[method_provenance]]
-unit = "transport.discovered_trial_confidence_set"
+unit = "design_based.discovered_trial_confidence_set"
 records = ["transport.cpdag_class_envelope"]
 
 [[method_provenance]]
-unit = "transport.exact_law"
-records = ["transport.classical_identification"]
+unit = "structural.exact_law_transport"
+records = ["design_based.classical_transport_identification"]
 
 [[method_provenance]]
-unit = "transport.learned_continuous_trial.analytic_interval"
-records = ["transport.learned_continuous_trial"]
+unit = "design_based.learned_continuous_trial_analytic"
+records = ["design_based.learned_continuous_trial_point"]
 
 [[method_provenance]]
-unit = "transport.learned_continuous_trial.bootstrap_interval"
-records = ["transport.learned_continuous_trial"]
+unit = "design_based.learned_continuous_trial_bootstrap"
+records = ["design_based.learned_continuous_trial_point"]
 
 [[method_provenance]]
-unit = "transport.learned_trial_aipw.bootstrap"
-records = ["transport.trial_aipw_caller_learners"]
+unit = "design_based.learned_trial_aipw_bootstrap"
+records = ["design_based.trial_aipw_learner_transport"]
 
 [[method_provenance]]
-unit = "transport.learned_trial_aipw.point"
-records = ["transport.trial_aipw_caller_learners"]
+unit = "design_based.learned_trial_aipw_point"
+records = ["design_based.trial_aipw_learner_transport"]
 
 [[method_provenance]]
-unit = "transport.mz_empirical"
-records = ["transport.multi_source_limited_experiment.bayesian"]
+unit = "design_based.mz_transport_empirical"
+records = ["structural.multi_source_limited_experiment_bayesian"]
 
 [[method_provenance]]
-unit = "transport.mz_exact_point"
-records = ["transport.multi_source_limited_experiment.bayesian"]
+unit = "design_based.mz_transport_point"
+records = ["structural.multi_source_limited_experiment_bayesian"]
 
 [[method_provenance]]
-unit = "transport.temporal_path_continuous"
-records = ["transport.temporal_path_specific"]
+unit = "temporal.continuous_chain_transport"
+records = ["temporal.temporal_path_transport"]
 
 [[method_provenance]]
-unit = "transport.temporal_path_sampled"
-records = ["transport.temporal_path_specific"]
+unit = "temporal.sampled_temporal_path_transport"
+records = ["temporal.temporal_path_transport"]
 
 [[method_provenance]]
-unit = "transport.typed_mechanism_composition"
+unit = "structural.typed_mechanism_transport"
 records = ["transport.typed_mechanism_transport"]
 
 [[method_provenance]]
-unit = "transport.typed_mechanism_fit"
+unit = "structural.typed_mechanism_fit"
 records = ["transport.typed_mechanism_transport"]
 
 [[method_provenance]]
-unit = "transport.typed_mechanism_interval"
+unit = "structural.typed_transport_interval"
 records = ["transport.typed_mechanism_transport"]
 
 [[method_provenance]]
-unit = "transport.typed_mechanism_point"
+unit = "structural.typed_transport_contrast"
 records = ["transport.typed_mechanism_transport"]
 
 [[method_provenance]]
-unit = "transport.typed_mechanism_refit"
+unit = "structural.typed_mechanism_refit"
 records = ["transport.typed_mechanism_transport"]
 
 [[method_provenance]]
-unit = "transport.typed_mechanism_uncertainty"
+unit = "structural.typed_transport_uncertainty"
 records = ["transport.typed_mechanism_transport"]
 
 [[method_provenance]]
-unit = "transport.z_transport.independent_components"
-records = ["transport.single_source_z_transport"]
+unit = "structural.z_transport_independent_components"
+records = ["design_based.z_transport_estimate"]
 
 [[method_provenance]]
-unit = "transport.z_transport.intervention_factorized_components"
-records = ["transport.single_source_z_transport"]
+unit = "structural.z_transport_factorized_components"
+records = ["design_based.z_transport_estimate"]
 
 [[method_provenance]]
-unit = "choice_inference.interval_candidates"
+unit = "design_based.choice_result_interval"
 records = ["choice_inference.contract"]
 
 [[method_provenance]]
-unit = "identify.mixed_source_proof_search"
+unit = "design_based.mixed_source_identification"
 unavailable = "The proof-search capability cites do-search in its support record, but there is no retained method record for the bounded search and independent checker."
 
 [[method_provenance]]
@@ -169,7 +169,7 @@ unit = "transport.finite_scenario_envelope"
 unavailable = "The envelope dispatches conditional or unconditional transport by scenario. There is no retained method record covering that dispatch."
 
 [[method_provenance]]
-unit = "transport.multi_source_limited_experiment"
+unit = "design_based.mz_transport_identification"
 unavailable = "The mz identification capability documents the paper and implementation deviations, but those are not retained as a method record."
 
 [[method_provenance]]
@@ -177,51 +177,51 @@ unit = "discovery.structure_posterior"
 records = ["discovery.meek_rules", "discovery.pc", "discovery.class_posterior", "discovery.dbn_posterior", "discovery.graph_mcmc", "discovery.pcmci"]
 
 [[method_provenance]]
-unit = "estimate.dose_grid_posterior"
-records = ["estimate.dose_grid_functional.bayesian"]
+unit = "design_based.dose_grid_posterior_row"
+records = ["design_based.dose_grid_functional_bayesian"]
 
 [[method_provenance]]
-unit = "estimate.quadratic_dose"
-records = ["estimate.dose_grid_functional"]
+unit = "design_based.quadratic_dose_estimate"
+records = ["design_based.dose_grid_functional_estimate"]
 
 [[method_provenance]]
-unit = "choice_inference.pooled_posterior"
+unit = "propagation_chain.choice_pooled_posterior"
 records = ["adaptive_inference.dirichlet_choice", "choice_inference.contract"]
 
 [[method_provenance]]
-unit = "choice_inference.pooled_stopping"
+unit = "propagation_chain.choice_pooled_stopping"
 records = ["adaptive_inference.dirichlet_choice", "adaptive_inference.choice_procedure_law", "choice_inference.contract"]
 
 [[method_provenance]]
-unit = "choice_inference.hierarchical_posterior"
+unit = "propagation_chain.choice_hierarchical_posterior"
 records = ["adaptive_inference.hierarchical_choice", "choice_inference.contract"]
 
 [[method_provenance]]
-unit = "choice_inference.hierarchical_stopping"
+unit = "propagation_chain.choice_hierarchical_stopping"
 records = ["adaptive_inference.hierarchical_choice", "adaptive_inference.choice_procedure_law", "choice_inference.contract"]
 
 [[method_provenance]]
-unit = "design.fallback_evidence_needs"
-records = ["design.identification_repair", "design.evidence_obligations", "design.evidence_plan"]
+unit = "planning.fallback_evidence_needs"
+records = ["design.identification_repair", "planning.evidence_obligations", "planning.evidence_plan_over_routes"]
 
 [[method_provenance]]
-unit = "estimate.factorized_joint_cells"
-records = ["estimate.joint_cells_caller_learners"]
+unit = "design_based.factorized_joint_cells"
+records = ["design_based.joint_cells_learner_fit"]
 
 [[method_provenance]]
-unit = "recalculation.frozen_scores_artifact"
-records = ["recalculation.frozen_scores"]
+unit = "propagation_chain.recalculation_frozen_scores_artifact"
+records = ["propagation_chain.recalculation_frozen_scores"]
 
 [[method_provenance]]
-unit = "transport.smoothed_dose_response"
+unit = "design_based.smoothed_dose_response"
 records = ["estimate.smoothed_dose"]
 
 [[method_provenance]]
-unit = "transport.two_step_temporal"
+unit = "structural.two_step_temporal_estimate"
 unavailable = "The plug-in evaluation of the temporal sequence identifier on the supplied laws has no retained method record. The Bayesian record describes the posterior-mean variant."
 
 [[method_provenance]]
-unit = "cyclic.cyclic_family"
+unit = "propagation_chain.cyclic_evidence_joint_law"
 unavailable = "Composing cyclic evidence columns into one joint law under a declared draw pairing has no retained method record. The cyclic model records describe the fits that produce the columns."
 
 [[method_provenance]]
@@ -610,11 +610,11 @@ records = ["estimate.bayesian_local_ratio"]
 
 [[method_provenance]]
 unit = "temporal_design:two_arm:cluster_robust_ratio_normal_with_validation_delta:pointwise_95_normal_interval"
-records = ["measurement.binary_misclassification"]
+records = ["propagation_chain.binary_misclassification"]
 
 [[method_provenance]]
 unit = "temporal_design:two_arm:bayesian_bootstrap_with_beta_validation_draws:pointwise_95_posterior_quantiles"
-records = ["measurement.binary_misclassification"]
+records = ["propagation_chain.binary_misclassification"]
 
 [[method_provenance]]
 unit = "sequential_contrast:two_decision_always_versus_never:crossfit_augmented_scores_wald:pointwise_95_normal_interval"

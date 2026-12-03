@@ -435,7 +435,7 @@ fn compiled_mediation_components_and_paths_equal_the_direct_vector_ranges() {
 
 #[test]
 fn compiled_marginal_sensitivity_equals_the_direct_bounds_on_the_empirical_strata() {
-    antecedent::evidence_unit!("capability", "sensitivity.retained_empirical_msm");
+    antecedent::evidence_unit!("capability", "design_based.retained_sensitivity_empirical_msm");
     on_large_stack(|| {
         let fixture = Stratified::new(600, 15);
         let (study, result) = fixture.study();
@@ -471,7 +471,7 @@ fn compiled_marginal_sensitivity_equals_the_direct_bounds_on_the_empirical_strat
 
 #[test]
 fn compiled_prior_sensitivity_equals_the_direct_check_on_the_refit_posteriors() {
-    antecedent::evidence_unit!("capability", "validate.target_refutation_retained");
+    antecedent::evidence_unit!("capability", "design_based.target_refutation_retained");
     on_large_stack(|| {
         let fixture = Confounded::new(300, 16);
         let data = fixture.table();
@@ -646,7 +646,7 @@ fn indirect_effect_at_zero_correlation_is_the_product_of_coefficients() {
 /// empirical masses.
 #[test]
 fn marginal_sensitivity_at_lambda_one_is_the_stratified_contrast() {
-    antecedent::evidence_unit!("capability", "sensitivity.retained_empirical_msm");
+    antecedent::evidence_unit!("capability", "design_based.retained_sensitivity_empirical_msm");
     on_large_stack(|| {
         let fixture = Stratified::new(600, 24);
         let (study, result) = fixture.study();
@@ -760,8 +760,14 @@ fn mediation_paths_and_components_are_the_hand_regressions() {
 /// component E-value equals closed form at standardized a*gamma
 #[test]
 fn vector_mediation_component_ranges_read_the_hand_coefficients() {
-    antecedent::evidence_unit!("capability", "sensitivity.retained_mediation_component_ovb");
-    antecedent::evidence_unit!("capability", "sensitivity.retained_mediation_component_evalue");
+    antecedent::evidence_unit!(
+        "capability",
+        "propagation_chain.retained_mediation_component_bias_range"
+    );
+    antecedent::evidence_unit!(
+        "capability",
+        "propagation_chain.retained_mediation_component_e_value_range"
+    );
     on_large_stack(|| {
         let fixture = Mediated::new(500, 32);
         let (study, result) = fixture.study();

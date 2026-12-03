@@ -293,7 +293,7 @@ fn posterior_of_one(signal: &dyn DecisionSignal<f64>, y: f64) -> f64 {
 }
 
 #[doc = "antecedent-measurement-group 2207 once"]
-#[doc = "antecedent-measurement-assay capability:design.evidence_obligations evidence_obligations.1 cov.evidence_obligations.not_applicable.frequentist.none.l95.backdoor_obligation_names_the_adjustment_set.v2_validation_not_applicable.minimal"]
+#[doc = "antecedent-measurement-assay capability:planning.evidence_obligations evidence_obligations.1 cov.evidence_obligations.not_applicable.frequentist.none.l95.backdoor_obligation_names_the_adjustment_set.v2_validation_not_applicable.minimal"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn backdoor_obligation_names_the_adjustment_set() {
@@ -301,7 +301,7 @@ fn backdoor_obligation_names_the_adjustment_set() {
     score(
         "backdoor_obligation_names_the_adjustment_set",
         "minimal",
-        "design.evidence_obligations",
+        "planning.evidence_obligations",
         "evidence_obligations.1",
         "two_confounders_and_two_irrelevant_nodes",
         "EvidenceObligations",
@@ -425,7 +425,7 @@ fn study_candidate(
 }
 
 #[doc = "antecedent-measurement-group 2208 once"]
-#[doc = "antecedent-measurement-assay capability:design.study_candidate study_candidate.1 cov.study_candidate.not_applicable.frequentist.none.l95.cheapest_joint_study_addresses_the_obligation.v2_validation_not_applicable.cost"]
+#[doc = "antecedent-measurement-assay capability:planning.design_study_candidate study_candidate.1 cov.study_candidate.not_applicable.frequentist.none.l95.cheapest_joint_study_addresses_the_obligation.v2_validation_not_applicable.cost"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn cheapest_joint_study_addresses_the_obligation() {
@@ -437,7 +437,7 @@ fn cheapest_joint_study_addresses_the_obligation() {
     score(
         "cheapest_joint_study_addresses_the_obligation",
         "cost",
-        "design.study_candidate",
+        "planning.design_study_candidate",
         "study_candidate.1",
         "joint_law_under_do_a",
         "StudyCandidate",
@@ -520,7 +520,7 @@ fn joint_confounder_study_ranks_first() {
 }
 
 #[doc = "antecedent-measurement-group 2210 once"]
-#[doc = "antecedent-measurement-assay capability:design.repair_search_receipt repair_search_receipt.1 cov.repair_search_receipt.not_applicable.frequentist.none.l95.replayed_receipt_keeps_the_joint_repair.v2_validation_not_applicable.replay"]
+#[doc = "antecedent-measurement-assay capability:design_based.repair_search_receipt repair_search_receipt.1 cov.repair_search_receipt.not_applicable.frequentist.none.l95.replayed_receipt_keeps_the_joint_repair.v2_validation_not_applicable.replay"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn replayed_receipt_keeps_the_joint_repair() {
@@ -528,7 +528,7 @@ fn replayed_receipt_keeps_the_joint_repair() {
     score(
         "replayed_receipt_keeps_the_joint_repair",
         "replay",
-        "design.repair_search_receipt",
+        "design_based.repair_search_receipt",
         "repair_search_receipt.1",
         "two_confounders",
         "RepairSearchReceipt",
@@ -599,7 +599,7 @@ fn replayed_receipt_keeps_the_joint_repair() {
 }
 
 #[doc = "antecedent-measurement-group 2211 once"]
-#[doc = "antecedent-measurement-assay capability:design.external_signal external_signal.1 cov.external_signal.not_applicable.frequentist.none.l95.frozen_signal_updates_the_binary_state.v2_validation_not_applicable.posterior"]
+#[doc = "antecedent-measurement-assay capability:planning.design_external_signal external_signal.1 cov.external_signal.not_applicable.frequentist.none.l95.frozen_signal_updates_the_binary_state.v2_validation_not_applicable.posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn frozen_signal_updates_the_binary_state() {
@@ -609,7 +609,7 @@ fn frozen_signal_updates_the_binary_state() {
     score(
         "frozen_signal_updates_the_binary_state",
         "posterior",
-        "design.external_signal",
+        "planning.design_external_signal",
         "external_signal.1",
         "binary_state_accuracy_three_quarters",
         "ExternalSignal",
@@ -797,7 +797,7 @@ fn gaussian_evsi_matches_the_linear_loss() {
 }
 
 #[doc = "antecedent-measurement-group 2213 once"]
-#[doc = "antecedent-measurement-assay capability:design.ranking_artifact design_ranking_artifact.1 cov.design_ranking_artifact.not_applicable.frequentist.none.l95.ranking_net_values_match_the_frozen_signals.v2_validation_not_applicable.net"]
+#[doc = "antecedent-measurement-assay capability:planning.design_ranking_evaluation design_ranking_artifact.1 cov.design_ranking_artifact.not_applicable.frequentist.none.l95.ranking_net_values_match_the_frozen_signals.v2_validation_not_applicable.net"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn ranking_net_values_match_the_frozen_signals() {
@@ -809,7 +809,7 @@ fn ranking_net_values_match_the_frozen_signals() {
     score(
         "ranking_net_values_match_the_frozen_signals",
         "net",
-        "design.ranking_artifact",
+        "planning.design_ranking_evaluation",
         "design_ranking_artifact.1",
         "two_signal_accuracies",
         "DesignRankingArtifact",
@@ -869,7 +869,7 @@ fn prior_source(id: &str, draws: &[f64], observations: &[&str]) -> PriorSourceIn
 }
 
 #[doc = "antecedent-measurement-group 2214 once"]
-#[doc = "antecedent-measurement-assay capability:design.prior_signal_planning prior_signal_decision_planning.1 cov.prior_signal_decision_planning.not_applicable.frequentist.none.l95.pooled_prior_evsi_matches_the_enumeration.v2_validation_not_applicable.draws"]
+#[doc = "antecedent-measurement-assay capability:planning.prior_signal_adaptation prior_signal_decision_planning.1 cov.prior_signal_decision_planning.not_applicable.frequentist.none.l95.pooled_prior_evsi_matches_the_enumeration.v2_validation_not_applicable.draws"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn pooled_prior_evsi_matches_the_enumeration() {
@@ -892,7 +892,7 @@ fn pooled_prior_evsi_matches_the_enumeration() {
     score(
         "pooled_prior_evsi_matches_the_enumeration",
         "draws",
-        "design.prior_signal_planning",
+        "planning.prior_signal_adaptation",
         "prior_signal_decision_planning.1",
         "two_equal_weight_sources",
         "PriorSignalDecisionPlanning",
@@ -997,7 +997,7 @@ fn pooled_prior_evsi_matches_the_enumeration() {
 }
 
 #[doc = "antecedent-measurement-group 2215 once"]
-#[doc = "antecedent-measurement-assay capability:design.proposal_receipt proposal_receipt.1 cov.proposal_receipt.not_applicable.frequentist.none.l95.receipt_binds_the_repair_and_the_net_value.v2_validation_not_applicable.wide"]
+#[doc = "antecedent-measurement-assay capability:planning.proposal_receipt_arrival proposal_receipt.1 cov.proposal_receipt.not_applicable.frequentist.none.l95.receipt_binds_the_repair_and_the_net_value.v2_validation_not_applicable.wide"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn receipt_binds_the_repair_and_the_net_value() {
@@ -1019,7 +1019,7 @@ fn receipt_binds_the_repair_and_the_net_value() {
     score(
         "receipt_binds_the_repair_and_the_net_value",
         "wide",
-        "design.proposal_receipt",
+        "planning.proposal_receipt_arrival",
         "proposal_receipt.1",
         "two_confounders",
         "ProposalReceipt",
@@ -1091,7 +1091,7 @@ fn normal_probability(x: f64) -> f64 {
 }
 
 #[doc = "antecedent-measurement-group 2303 once"]
-#[doc = "antecedent-measurement-assay capability:design.prior_signal_planning prior_signal_decision_planning.2 cov.prior_signal_decision_planning.not_applicable.frequentist.none.l95.adaptive_rank_selects_the_separated_best_design.v2_validation_not_applicable.separated"]
+#[doc = "antecedent-measurement-assay capability:planning.prior_signal_adaptation prior_signal_decision_planning.2 cov.prior_signal_decision_planning.not_applicable.frequentist.none.l95.adaptive_rank_selects_the_separated_best_design.v2_validation_not_applicable.separated"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn adaptive_rank_selects_the_separated_best_design() {
@@ -1109,7 +1109,7 @@ fn adaptive_rank_selects_the_separated_best_design() {
     use common::measurement::{grid_seed, map_replicates, n_sim};
 
     let test = "adaptive_rank_selects_the_separated_best_design";
-    let unit = "design.prior_signal_planning";
+    let unit = "planning.prior_signal_adaptation";
     let draws = 4096_usize;
     let catalog = PriorCatalog::from_sources(
         ["A", "B"]

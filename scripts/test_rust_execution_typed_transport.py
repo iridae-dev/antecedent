@@ -38,7 +38,7 @@ class TypedTransportExecutionTests(TestCase):
         ))
         self.assertIsNone(self.check(
             "interval", _OWNER,
-            mutate=lambda text: text.replace("transport.typed_mechanism_interval", "transport.typed_mechanism_uncertainty"),
+            mutate=lambda text: text.replace("structural.typed_transport_interval", "structural.typed_transport_uncertainty"),
         ))
 
     def test_replay_requires_the_exact_diagnostic_identity(self):

@@ -64,7 +64,7 @@ pub const LATENT_CLASS_ARTIFACT_FEATURE: &str = "latent_class_effects_v1";
 /// The calibration state of the latent-class effects unit, for its bootstrap standard errors.
 #[must_use]
 pub fn latent_class_artifact_calibration() -> &'static str {
-    antecedent_io_core::unit_calibration::capability("estimate.latent_class_effects")
+    antecedent_io_core::unit_calibration::capability("design_based.latent_class_effects")
 }
 /// Most bootstrap replicates a producer may request and a consumer will replay.
 pub const LATENT_CLASS_ARTIFACT_MAX_BOOTSTRAP: u32 = 1_000;

@@ -118,7 +118,7 @@ fn premise() -> TransportabilityPremise {
 }
 
 #[doc = "antecedent-measurement-group 2143 once"]
-#[doc = "antecedent-measurement-assay capability:transport.bridge_decision.assessed transport.bridge_decision.assessed.values.1 cov.assessed_shift.not_applicable.frequentist.none.l95.assessed_shift_matches_the_planted_intercept.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.assessed_bridge_transport_decision transport.bridge_decision.assessed.values.1 cov.assessed_shift.not_applicable.frequentist.none.l95.assessed_shift_matches_the_planted_intercept.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn assessed_shift_matches_the_planted_intercept() {
@@ -256,7 +256,7 @@ fn assessed_shift_matches_the_planted_intercept() {
         LEVEL,
     )
     .labelled("hand_value")
-    .measures("capability", "transport.bridge_decision.assessed")
+    .measures("capability", "structural.assessed_bridge_transport_decision")
     .for_product("transport.bridge_decision.assessed.values.1");
     tally.bind_validation(
         &Construction {
@@ -273,7 +273,7 @@ fn assessed_shift_matches_the_planted_intercept() {
             functional: String::new(),
             identification: "point".into(),
             reported_level: LEVEL,
-            unit: Some("capability\ttransport.bridge_decision.assessed".into()),
+            unit: Some("capability\tstructural.assessed_bridge_transport_decision".into()),
         },
         ScopeFacts {
             row_count: got.len() as u64,

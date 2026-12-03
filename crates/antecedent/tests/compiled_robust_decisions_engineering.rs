@@ -466,7 +466,7 @@ fn the_robust_decision_is_a_parent_program_gated_on_its_own_unit() {
     let parent = compiled.decision_plan_view();
     assert_eq!(parent.program().route(), "JointScenarioAttachedDecision");
     let unit = parent.unit_support().expect("the decision's route is bound to its unit");
-    assert_eq!(unit.unit(), "decision.compiled_joint_scenarios");
+    assert_eq!(unit.unit(), "propagation_chain.joint_scenario_attached_decision");
     // The one child is the anchor study's program, which keeps its own support cell.
     let anchor = compiled.plan().lowered_program_identity().expect("a lowered anchor");
     let children: Vec<Option<[u8; 32]>> = parent

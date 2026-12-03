@@ -298,7 +298,7 @@ fn an_unmeasured_confounder_returns_the_refusal_a_noncausal_description_and_the_
 /// verified-sufficient plan option, the cheap survey cannot answer a hedge
 #[test]
 fn a_hedge_returns_the_refusal_the_description_and_a_ranked_plan_over_declared_studies() {
-    antecedent::evidence_unit!("capability", "design.fallback_evidence_needs");
+    antecedent::evidence_unit!("capability", "planning.fallback_evidence_needs");
     let study = hedge_study(twy());
     let trial = candidate("randomized trial", StudyKind::Experiment, &[0], &[2], 9);
     let survey = candidate("bigger survey", StudyKind::Observation, &[], &[0, 1, 2], 1);

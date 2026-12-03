@@ -212,7 +212,7 @@ fn consumer() -> InterfaceContract {
 }
 
 #[doc = "antecedent-measurement-group 2452 once"]
-#[doc = "antecedent-measurement-assay capability:provider_callback.law_posterior_protocol provider_callback.law_posterior_protocol.values.1 cov.provider_callback_law_posterior_protocol.not_applicable.frequentist.none.l95.law_protocol_publishes_the_providers_values.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.provider_callback_law_posterior_protocol provider_callback.law_posterior_protocol.values.1 cov.provider_callback_law_posterior_protocol.not_applicable.frequentist.none.l95.law_protocol_publishes_the_providers_values.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn law_protocol_publishes_the_providers_values() {
@@ -232,7 +232,7 @@ fn law_protocol_publishes_the_providers_values() {
     assert_eq!(execution.invocations, 1);
     let provider_values = returned.borrow().clone();
     score_pass_through(
-        "provider_callback.law_posterior_protocol",
+        "propagation_chain.provider_callback_law_posterior_protocol",
         "law_protocol_publishes_the_providers_values",
         "provider_callback.law_posterior_protocol.values.1",
         "law_posterior_protocol",
@@ -242,7 +242,7 @@ fn law_protocol_publishes_the_providers_values() {
 }
 
 #[doc = "antecedent-measurement-group 2453 once"]
-#[doc = "antecedent-measurement-assay capability:provider_callback.replay_policy provider_callback.replay_policy.values.1 cov.provider_callback_replay_policy.not_applicable.frequentist.none.l95.replay_reuse_publishes_the_providers_value.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.provider_callback_replay_policy provider_callback.replay_policy.values.1 cov.provider_callback_replay_policy.not_applicable.frequentist.none.l95.replay_reuse_publishes_the_providers_value.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn replay_reuse_publishes_the_providers_value() {
@@ -271,7 +271,7 @@ fn replay_reuse_publishes_the_providers_value() {
     let provider_values = returned.borrow().clone();
     assert_eq!(values_of(&first), provider_values);
     score_pass_through(
-        "provider_callback.replay_policy",
+        "propagation_chain.provider_callback_replay_policy",
         "replay_reuse_publishes_the_providers_value",
         "provider_callback.replay_policy.values.1",
         "replay_policy",
@@ -281,7 +281,7 @@ fn replay_reuse_publishes_the_providers_value() {
 }
 
 #[doc = "antecedent-measurement-group 2454 once"]
-#[doc = "antecedent-measurement-assay capability:provider_callback.consumers provider_callback.consumers.values.1 cov.provider_callback_consumers.not_applicable.frequentist.none.l95.consumer_connection_publishes_the_providers_draws.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.provider_callback_consumers provider_callback.consumers.values.1 cov.provider_callback_consumers.not_applicable.frequentist.none.l95.consumer_connection_publishes_the_providers_draws.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn consumer_connection_publishes_the_providers_draws() {
@@ -303,7 +303,7 @@ fn consumer_connection_publishes_the_providers_draws() {
     assert_eq!(connection.consumed_port, "source_law");
     let provider_values = returned.borrow().clone();
     score_pass_through(
-        "provider_callback.consumers",
+        "propagation_chain.provider_callback_consumers",
         "consumer_connection_publishes_the_providers_draws",
         "provider_callback.consumers.values.1",
         "consumers",
@@ -313,7 +313,7 @@ fn consumer_connection_publishes_the_providers_draws() {
 }
 
 #[doc = "antecedent-measurement-group 2455 once"]
-#[doc = "antecedent-measurement-assay capability:provider_callback.portable_result provider_callback.portable_result.values.1 cov.provider_callback_portable_result.not_applicable.frequentist.none.l95.portable_result_resumes_the_providers_value.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.provider_callback_portable_result provider_callback.portable_result.values.1 cov.provider_callback_portable_result.not_applicable.frequentist.none.l95.portable_result_resumes_the_providers_value.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn portable_result_resumes_the_providers_value() {
@@ -357,7 +357,7 @@ fn portable_result_resumes_the_providers_value() {
     assert!(answer.reused);
     assert_eq!(counter.get(), 0, "the portable payload answers; the provider does not run");
     score_pass_through(
-        "provider_callback.portable_result",
+        "propagation_chain.provider_callback_portable_result",
         "portable_result_resumes_the_providers_value",
         "provider_callback.portable_result.values.1",
         "portable_result",

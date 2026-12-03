@@ -50,7 +50,7 @@ fn diagram() -> SelectionDiagram {
 }
 
 #[doc = "antecedent-measurement-group 2128 once"]
-#[doc = "antecedent-measurement-assay capability:transport.smoothed_dose_caller_learners transport.smoothed_dose_caller_learners.values.1 cov.smoothed_dose.not_applicable.frequentist.none.l95.smoothed_dose_matches_the_oracle.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.smoothed_dose_learner_transport transport.smoothed_dose_caller_learners.values.1 cov.smoothed_dose.not_applicable.frequentist.none.l95.smoothed_dose_matches_the_oracle.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn smoothed_dose_matches_the_oracle() {
@@ -113,7 +113,7 @@ fn smoothed_dose_matches_the_oracle() {
         LEVEL,
     )
     .labelled("hand_value")
-    .measures("capability", "transport.smoothed_dose_caller_learners")
+    .measures("capability", "design_based.smoothed_dose_learner_transport")
     .for_product("transport.smoothed_dose_caller_learners.values.1");
     tally.bind_validation(
         &Construction {
@@ -130,7 +130,7 @@ fn smoothed_dose_matches_the_oracle() {
             functional: String::new(),
             identification: "point".into(),
             reported_level: LEVEL,
-            unit: Some("capability\ttransport.smoothed_dose_caller_learners".into()),
+            unit: Some("capability\tdesign_based.smoothed_dose_learner_transport".into()),
         },
         ScopeFacts {
             row_count: got.len() as u64,

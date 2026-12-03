@@ -1,0 +1,13 @@
+feature_id = "design_based.continuous_simex"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = [
+  "This product adds declared independent error and extrapolates the fitted coefficient to the specified zero-error limit. The facade fixture exercises the quadratic extrapolant for a linear response.",
+  "Standalone Rust publication boundary: crates/antecedent/src/analysis/continuous_measurement.rs.",
+]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/tests/continuous_measurement_facade.rs (logistic_calibration_and_linear_simex_recover_the_slope)"]

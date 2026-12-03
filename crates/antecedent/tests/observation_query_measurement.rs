@@ -112,12 +112,12 @@ fn score(
 }
 
 #[doc = "antecedent-measurement-group 2038 once"]
-#[doc = "antecedent-measurement-assay capability:observation_query.posterior_update observation_query.posterior_update.exact.1 cov.observation_posterior.not_applicable.frequentist.none.l95.screening_posterior_matches_the_hand_update.v2_validation_not_applicable.hand_bayes"]
+#[doc = "antecedent-measurement-assay capability:structural.observation_posterior_update observation_query.posterior_update.exact.1 cov.observation_posterior.not_applicable.frequentist.none.l95.screening_posterior_matches_the_hand_update.v2_validation_not_applicable.hand_bayes"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn screening_posterior_matches_the_hand_update() {
     score(
-        "observation_query.posterior_update",
+        "structural.observation_posterior_update",
         "observation_query.posterior_update.exact.1",
         "ObservationPosterior",
         "screening_posterior_matches_the_hand_update",
@@ -183,12 +183,12 @@ fn screening_posterior_matches_the_hand_update() {
 }
 
 #[doc = "antecedent-measurement-group 2039 once"]
-#[doc = "antecedent-measurement-assay capability:observation_query.evidence_requirement observation_query.evidence_requirement.exact.1 cov.observation_evidence.not_applicable.frequentist.none.l95.evidence_counts_match_the_closed_form.v2_validation_not_applicable.closed_form"]
+#[doc = "antecedent-measurement-assay capability:structural.observation_evidence_requirement observation_query.evidence_requirement.exact.1 cov.observation_evidence.not_applicable.frequentist.none.l95.evidence_counts_match_the_closed_form.v2_validation_not_applicable.closed_form"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn evidence_counts_match_the_closed_form() {
     score(
-        "observation_query.evidence_requirement",
+        "structural.observation_evidence_requirement",
         "observation_query.evidence_requirement.exact.1",
         "ObservationEvidence",
         "evidence_counts_match_the_closed_form",
@@ -607,7 +607,7 @@ fn count_fitted_replicate(
 /// The posterior interval of the count-fitted observation query at `level`, scored against the
 /// true tables' value.
 fn measure_count_fitted(test: &'static str, dgp: &'static str, signal: bool, level: f64) {
-    let unit = "observation_query.calibrated_probability";
+    let unit = "structural.count_fitted_interval";
     let n = common::measurement::grid_n(300);
     let truth = count_fitted_true_value(signal);
     let mut tally =
@@ -661,7 +661,7 @@ const MEASURED_SIGNAL_DGP: &str =
     "common_cause_z_of_s_and_y_with_declared_measured_signal_se_090_sp_085_evidence_m1";
 
 #[doc = "antecedent-measurement-group 2344 grid"]
-#[doc = "antecedent-measurement-assay capability:observation_query.calibrated_probability observation_query.calibrated_probability.count_fitted_posterior_interval.1 cov.observation_conditional_probability.not_applicable.bayesian.posterior_quantile.l90.count_fitted_confounded_signal_l90.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.count_fitted_interval observation_query.calibrated_probability.count_fitted_posterior_interval.1 cov.observation_conditional_probability.not_applicable.bayesian.posterior_quantile.l90.count_fitted_confounded_signal_l90.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn count_fitted_confounded_signal_l90() {
@@ -669,7 +669,7 @@ fn count_fitted_confounded_signal_l90() {
 }
 
 #[doc = "antecedent-measurement-group 2345 grid"]
-#[doc = "antecedent-measurement-assay capability:observation_query.calibrated_probability observation_query.calibrated_probability.count_fitted_posterior_interval.1 cov.observation_conditional_probability.not_applicable.bayesian.posterior_quantile.l95.count_fitted_confounded_signal_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.count_fitted_interval observation_query.calibrated_probability.count_fitted_posterior_interval.1 cov.observation_conditional_probability.not_applicable.bayesian.posterior_quantile.l95.count_fitted_confounded_signal_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn count_fitted_confounded_signal_l95() {
@@ -677,7 +677,7 @@ fn count_fitted_confounded_signal_l95() {
 }
 
 #[doc = "antecedent-measurement-group 2346 grid"]
-#[doc = "antecedent-measurement-assay capability:observation_query.calibrated_probability observation_query.calibrated_probability.count_fitted_posterior_interval.1 cov.observation_conditional_probability.not_applicable.bayesian.posterior_quantile.l90.count_fitted_measured_signal_l90.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.count_fitted_interval observation_query.calibrated_probability.count_fitted_posterior_interval.1 cov.observation_conditional_probability.not_applicable.bayesian.posterior_quantile.l90.count_fitted_measured_signal_l90.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn count_fitted_measured_signal_l90() {
@@ -685,7 +685,7 @@ fn count_fitted_measured_signal_l90() {
 }
 
 #[doc = "antecedent-measurement-group 2347 grid"]
-#[doc = "antecedent-measurement-assay capability:observation_query.calibrated_probability observation_query.calibrated_probability.count_fitted_posterior_interval.1 cov.observation_conditional_probability.not_applicable.bayesian.posterior_quantile.l95.count_fitted_measured_signal_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.count_fitted_interval observation_query.calibrated_probability.count_fitted_posterior_interval.1 cov.observation_conditional_probability.not_applicable.bayesian.posterior_quantile.l95.count_fitted_measured_signal_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn count_fitted_measured_signal_l95() {

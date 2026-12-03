@@ -93,12 +93,12 @@ fn candidate(
 }
 
 #[doc = "antecedent-measurement-group 2026 once"]
-#[doc = "antecedent-measurement-assay capability:design.evidence_plan evidence_plan.1 cov.evidence_plan.not_applicable.frequentist.none.l95.hedge_plan_matches_the_fixture.v2_validation_not_applicable.hand"]
+#[doc = "antecedent-measurement-assay capability:planning.evidence_plan_over_routes evidence_plan.1 cov.evidence_plan.not_applicable.frequentist.none.l95.hedge_plan_matches_the_fixture.v2_validation_not_applicable.hand"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn hedge_plan_matches_the_fixture() {
     let test = "hedge_plan_matches_the_fixture";
-    let unit = "design.evidence_plan";
+    let unit = "planning.evidence_plan_over_routes";
     let mut tally =
         CoverageTally::for_record(RecordKey { test, dgp: "hedge", interval: "none" }, LEVEL)
             .labelled("hand")

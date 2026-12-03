@@ -167,8 +167,8 @@ fn the_path_routes_report_and_consult_the_support_unit_of_their_record() {
     exact.execute(&exact_ctx).unwrap();
 
     for (plan_view, expected, run) in [
-        (sampled.plan_view(), "transport.temporal_path_sampled", &ctx),
-        (exact.plan_view(), "transport.temporal_path_specific", &exact_ctx),
+        (sampled.plan_view(), "temporal.sampled_temporal_path_transport", &ctx),
+        (exact.plan_view(), "temporal.temporal_path_transport", &exact_ctx),
     ] {
         let refused = run.would_refuse();
         let view = plan_view.unit_support().expect("bound to its capability record");

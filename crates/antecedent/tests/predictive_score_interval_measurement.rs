@@ -250,7 +250,7 @@ fn replicate(
             functional: format!("{}{functional_suffix}", key.functional),
             identification: key.identification,
             reported_level: key.level,
-            unit: Some("capability\tpredictive_assessment.score_interval".into()),
+            unit: Some("capability\tdesign_based.predictive_score_interval".into()),
         },
         scope: ScopeFacts {
             row_count: built.basis.scope.row_count,
@@ -310,7 +310,7 @@ fn run(
         RecordKey { test, dgp, interval: interval_method(design) },
         LEVEL,
     )
-    .measures("capability", "predictive_assessment.score_interval");
+    .measures("capability", "design_based.predictive_score_interval");
     if let Some(product) = published_product(test) {
         tally = tally.for_product(product);
     }
@@ -351,7 +351,7 @@ fn run(
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 #[doc = "antecedent-measurement-group 670 grid"]
-#[doc = "antecedent-measurement-assay capability:predictive_assessment.score_interval predictive_assessment.score_interval.student_t cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_crps_mean_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.predictive_score_interval predictive_assessment.score_interval.student_t cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_crps_mean_l95.v2_validation_not_applicable"]
 fn iid_crps_mean_l95() {
     run(
         "iid_crps_mean_l95",
@@ -368,7 +368,7 @@ fn iid_crps_mean_l95() {
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 #[doc = "antecedent-measurement-group 671 grid"]
-#[doc = "antecedent-measurement-assay capability:predictive_assessment.score_interval predictive_assessment.score_interval.student_t cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_log_score_mean_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.predictive_score_interval predictive_assessment.score_interval.student_t cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_log_score_mean_l95.v2_validation_not_applicable"]
 fn iid_log_score_mean_l95() {
     run(
         "iid_log_score_mean_l95",
@@ -385,7 +385,7 @@ fn iid_log_score_mean_l95() {
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 #[doc = "antecedent-measurement-group 672 grid"]
-#[doc = "antecedent-measurement-assay capability:predictive_assessment.score_interval predictive_assessment.score_interval.student_t cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_crps_difference_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.predictive_score_interval predictive_assessment.score_interval.student_t cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_crps_difference_l95.v2_validation_not_applicable"]
 fn iid_crps_difference_l95() {
     run(
         "iid_crps_difference_l95",
@@ -402,7 +402,7 @@ fn iid_crps_difference_l95() {
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 #[doc = "antecedent-measurement-group 682 grid"]
-#[doc = "antecedent-measurement-assay capability:predictive_assessment.score_interval predictive_assessment.score_interval.named_boundaries cov.predictive_score_interval.not_applicable.frequentist.student_t_bartlett_hac.l95.serial_crps_mean_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.predictive_score_interval predictive_assessment.score_interval.named_boundaries cov.predictive_score_interval.not_applicable.frequentist.student_t_bartlett_hac.l95.serial_crps_mean_l95.v2_validation_not_applicable"]
 fn serial_crps_mean_l95() {
     run(
         "serial_crps_mean_l95",
@@ -419,7 +419,7 @@ fn serial_crps_mean_l95() {
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 #[doc = "antecedent-measurement-group 683 grid"]
-#[doc = "antecedent-measurement-assay capability:predictive_assessment.score_interval predictive_assessment.score_interval.student_t cov.predictive_score_interval.not_applicable.frequentist.student_t_bartlett_hac.l95.serial_log_score_mean_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.predictive_score_interval predictive_assessment.score_interval.student_t cov.predictive_score_interval.not_applicable.frequentist.student_t_bartlett_hac.l95.serial_log_score_mean_l95.v2_validation_not_applicable"]
 fn serial_log_score_mean_l95() {
     run(
         "serial_log_score_mean_l95",
@@ -436,7 +436,7 @@ fn serial_log_score_mean_l95() {
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 #[doc = "antecedent-measurement-group 684 grid"]
-#[doc = "antecedent-measurement-assay capability:predictive_assessment.score_interval predictive_assessment.score_interval.student_t cov.predictive_score_interval.not_applicable.frequentist.student_t_bartlett_hac.l95.serial_crps_difference_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.predictive_score_interval predictive_assessment.score_interval.student_t cov.predictive_score_interval.not_applicable.frequentist.student_t_bartlett_hac.l95.serial_crps_difference_l95.v2_validation_not_applicable"]
 fn serial_crps_difference_l95() {
     run(
         "serial_crps_difference_l95",
@@ -453,7 +453,7 @@ fn serial_crps_difference_l95() {
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 #[doc = "antecedent-measurement-group 685 grid"]
-#[doc = "antecedent-measurement-assay capability:predictive_assessment.score_interval predictive_assessment.score_interval.student_t cov.predictive_score_interval.not_applicable.frequentist.student_t_cluster_robust.l95.cluster_crps_mean_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.predictive_score_interval predictive_assessment.score_interval.student_t cov.predictive_score_interval.not_applicable.frequentist.student_t_cluster_robust.l95.cluster_crps_mean_l95.v2_validation_not_applicable"]
 fn cluster_crps_mean_l95() {
     run(
         "cluster_crps_mean_l95",
@@ -470,7 +470,7 @@ fn cluster_crps_mean_l95() {
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 #[doc = "antecedent-measurement-group 686 grid"]
-#[doc = "antecedent-measurement-assay capability:predictive_assessment.score_interval predictive_assessment.score_interval.student_t cov.predictive_score_interval.not_applicable.frequentist.student_t_cluster_robust.l95.cluster_log_score_mean_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.predictive_score_interval predictive_assessment.score_interval.student_t cov.predictive_score_interval.not_applicable.frequentist.student_t_cluster_robust.l95.cluster_log_score_mean_l95.v2_validation_not_applicable"]
 fn cluster_log_score_mean_l95() {
     run(
         "cluster_log_score_mean_l95",
@@ -487,7 +487,7 @@ fn cluster_log_score_mean_l95() {
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 #[doc = "antecedent-measurement-group 687 grid"]
-#[doc = "antecedent-measurement-assay capability:predictive_assessment.score_interval predictive_assessment.score_interval.student_t cov.predictive_score_interval.not_applicable.frequentist.student_t_cluster_robust.l95.cluster_crps_difference_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.predictive_score_interval predictive_assessment.score_interval.student_t cov.predictive_score_interval.not_applicable.frequentist.student_t_cluster_robust.l95.cluster_crps_difference_l95.v2_validation_not_applicable"]
 fn cluster_crps_difference_l95() {
     run(
         "cluster_crps_difference_l95",
@@ -643,7 +643,7 @@ fn iid_crps_difference_51200_cases_l95() {
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 #[doc = "antecedent-measurement-group 688 grid"]
-#[doc = "antecedent-measurement-assay capability:predictive_assessment.score_interval predictive_assessment.score_interval.named_boundaries cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_log_score_heavy_tailed_truth_boundary_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.predictive_score_interval predictive_assessment.score_interval.named_boundaries cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_log_score_heavy_tailed_truth_boundary_l95.v2_validation_not_applicable"]
 fn iid_log_score_heavy_tailed_truth_boundary_l95() {
     // The expected log score under a heavy-tailed truth differs from the Gaussian-truth
     // closed form, so the scored truth is the heavy-tailed one: variance one, so the

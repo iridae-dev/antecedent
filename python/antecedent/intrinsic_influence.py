@@ -125,7 +125,7 @@ class IntrinsicInfluence:
     @property
     def provenance_id(self) -> str:
         """The provenance record (``assurance/verification/provenance/<id>.toml``) the attribution is defined in."""
-        return "gcm.attribution.intrinsic_influence"
+        return "structural.intrinsic_influence_attribution"
 
 
 def intrinsic_influence(

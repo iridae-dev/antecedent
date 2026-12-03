@@ -1,0 +1,13 @@
+feature_id = "structural.mixed_source_point"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = [
+  "Evaluates only exact finite laws against checked factors and the declared regime identities. The proof search is a separate scientific claim.",
+  "Standalone Rust publication boundary: crates/antecedent/src/analysis/mixed_source.rs.",
+]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/tests/mixed_source_lifecycle.rs (estimate_runs_the_retained_plan_after_builder_disposal)"]

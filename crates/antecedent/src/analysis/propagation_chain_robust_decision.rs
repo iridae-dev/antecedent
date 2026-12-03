@@ -493,7 +493,7 @@ pub fn consume_chain_robust_decision(
 ) -> Result<ChainRobustDecisionResult, ChainDecisionError> {
     require_program(
         ctx,
-        &SupportKey::Unit(UnitId::new("composition.chain_robust_decision")),
+        &SupportKey::Unit(UnitId::new("propagation_chain.chain_robust_decision")),
         "consume_chain_robust_decision",
     )
     .map_err(|error| super::propagation_chain::unsupported(&error))?;
@@ -644,7 +644,7 @@ mod tests {
 
     #[test]
     fn robust_multi_action_dominance_compiles_and_replays() {
-        crate::evidence_unit!("capability", "composition.chain_robust_decision");
+        crate::evidence_unit!("capability", "propagation_chain.chain_robust_decision");
         let ctx = ExecutionContext::for_tests(19);
         let plan = compile_chain_robust_decision(draft(), contract(), &ctx).expect("compiler");
         assert_eq!(

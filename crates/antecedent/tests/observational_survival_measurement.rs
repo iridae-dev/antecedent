@@ -23,7 +23,7 @@ use common::measurement::{Construction, CoverageTally, RecordKey, ScopeFacts, ma
 use observational_effects::{Censoring, HORIZON, survival_study, survival_truth};
 
 const LEVEL: f64 = 0.95;
-const UNIT: &str = "estimate.observational_survival_effect";
+const UNIT: &str = "design_based.observational_survival_effect";
 
 fn request(data: &observational_effects::SurvivalStudy, seed: u64) -> ObservationalSurvivalRequest {
     ObservationalSurvivalRequest {
@@ -160,7 +160,7 @@ fn sampling_ratios() -> Option<[f64; 6]> {
 }
 
 #[doc = "antecedent-measurement-group 2030 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.observational_survival_effect estimate.observational_survival_effect.se.2 cov.observational_survival.not_applicable.frequentist.none.l95.survival_se_matches_the_scores.v2_validation_not_applicable.sampling_sd_ratio"]
+#[doc = "antecedent-measurement-assay capability:design_based.observational_survival_effect estimate.observational_survival_effect.se.2 cov.observational_survival.not_applicable.frequentist.none.l95.survival_se_matches_the_scores.v2_validation_not_applicable.sampling_sd_ratio"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn survival_se_matches_the_scores() {
@@ -190,7 +190,7 @@ fn survival_se_matches_the_scores() {
 }
 
 #[doc = "antecedent-measurement-group 2031 once"]
-#[doc = "antecedent-measurement-assay capability:estimate.observational_survival_effect estimate.observational_survival_effect.point.1 cov.observational_survival.not_applicable.frequentist.none.l95.closed_form_sits_within_four_errors.v2_validation_not_applicable.closed_form"]
+#[doc = "antecedent-measurement-assay capability:design_based.observational_survival_effect estimate.observational_survival_effect.point.1 cov.observational_survival.not_applicable.frequentist.none.l95.closed_form_sits_within_four_errors.v2_validation_not_applicable.closed_form"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn closed_form_sits_within_four_errors() {

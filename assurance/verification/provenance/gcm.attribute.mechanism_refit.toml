@@ -16,7 +16,7 @@ copied_tests = false
 # series. The attributions recomputed per refit are reviewed in their own records
 # (attribution.distribution_change, attribution.shapley, attribution.structure,
 # attribution.root_cause, attribution.path_decompose, attribution.feature_relevance,
-# attribution.basic, gcm.attribution.intrinsic_influence), and the Dirichlet-weight refit of a
+# attribution.basic, structural.intrinsic_influence_attribution), and the Dirichlet-weight refit of a
 # fitted model is reviewed for the change and counterfactual routes in
 # estimate.gcm.attribution.bayesian and estimate.gcm.fit.bayesian. What is reviewed here is the
 # composition those records do not cover: the common replicate loop over every refit target, the

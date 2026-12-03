@@ -176,7 +176,7 @@ fn portable_shared_series_replays_and_accepts_explicit_regimes() {
         names: Vec<String>,
         columns: Vec<Vec<f64>>,
     }
-    antecedent::evidence_unit!("capability", "discovery.learned_rpcmci_replay");
+    antecedent::evidence_unit!("capability", "discovery.learned_rpcmci_discovery");
     let data: Fixture = serde_json::from_str(include_str!(
         "../../../assurance/verification/conformance/discovery/rpcmci_shared_portable.json"
     ))

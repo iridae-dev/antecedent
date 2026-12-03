@@ -49,7 +49,7 @@ fn close(actual: f64, expected: f64, tol: f64, what: &str) {
 
 #[test]
 fn cross_fitted_smoothed_score_matches_the_multiprecision_reference() {
-    antecedent::evidence_unit!("capability", "transport.smoothed_dose_response");
+    antecedent::evidence_unit!("capability", "design_based.smoothed_dose_response");
     let reference: Value =
         serde_json::from_str(include_str!("oracle_data/smoothed_dose_reference.json")).unwrap();
     let mut graph = Admg::with_variables(3);
@@ -96,7 +96,7 @@ fn cross_fitted_smoothed_score_matches_the_multiprecision_reference() {
         )
         .unwrap();
         let result = prepared.estimate(&ctx).unwrap();
-        assert_eq!(result.unit().unwrap().as_str(), "transport.smoothed_dose_response");
+        assert_eq!(result.unit().unwrap().as_str(), "design_based.smoothed_dose_response");
         let estimate = result.estimate();
         // The recorded fold ids are the product's stratified assignment: pin them, and check the
         // definition they satisfy (every fold holds both roles in balanced numbers).
@@ -278,46 +278,38 @@ fn assert_declared_dose(case_name: &str, unit: &str, weighted: bool) {
 
 #[test]
 fn weighted_dose_publication_matches_the_independent_reference() {
-    antecedent::evidence_unit!("capability", "transport.smoothed_dose_response.weighted");
+    antecedent::evidence_unit!("capability", "design_based.smoothed_dose_weighted");
     assert_declared_dose(
         "weights_only_extreme_weight",
-        "transport.smoothed_dose_response.weighted",
+        "design_based.smoothed_dose_weighted",
         true,
     );
 }
 
 #[test]
 fn clustered_dose_publication_matches_the_independent_reference() {
-    antecedent::evidence_unit!("capability", "transport.smoothed_dose_response.clustered");
-    assert_declared_dose(
-        "clusters_unweighted",
-        "transport.smoothed_dose_response.clustered",
-        false,
-    );
+    antecedent::evidence_unit!("capability", "design_based.smoothed_dose_clustered");
+    assert_declared_dose("clusters_unweighted", "design_based.smoothed_dose_clustered", false);
 }
 
 #[test]
 fn clustered_weighted_dose_publication_matches_the_independent_reference() {
-    antecedent::evidence_unit!("capability", "transport.smoothed_dose_response.clustered_weighted");
+    antecedent::evidence_unit!("capability", "design_based.smoothed_dose_clustered_weighted");
     assert_declared_dose(
         "clusters_weighted",
-        "transport.smoothed_dose_response.clustered_weighted",
+        "design_based.smoothed_dose_clustered_weighted",
         true,
     );
 }
 
 #[test]
 fn serial_dose_publication_matches_the_independent_reference() {
-    antecedent::evidence_unit!("capability", "transport.smoothed_dose_response.serial");
-    assert_declared_dose("serial_lag_5_blocks", "transport.smoothed_dose_response.serial", false);
+    antecedent::evidence_unit!("capability", "design_based.smoothed_dose_serial");
+    assert_declared_dose("serial_lag_5_blocks", "design_based.smoothed_dose_serial", false);
 }
 
 #[test]
 fn serial_weighted_dose_publication_matches_the_independent_reference() {
-    antecedent::evidence_unit!("capability", "transport.smoothed_dose_response.serial_weighted");
-    assert_declared_dose(
-        "serial_lag_2_blocks",
-        "transport.smoothed_dose_response.serial_weighted",
-        true,
-    );
+    antecedent::evidence_unit!("capability", "design_based.smoothed_dose_serial_weighted");
+    assert_declared_dose("serial_lag_2_blocks", "design_based.smoothed_dose_serial_weighted", true);
 }

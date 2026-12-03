@@ -145,7 +145,7 @@ fn the_max_t_band_covers_the_known_retargeted_truths_family_wise() {
 /// same scores.
 #[test]
 fn the_family_covariance_is_the_gram_of_the_weighted_influence_of_the_published_scores() {
-    antecedent::evidence_unit!("capability", "estimate.batch_retarget_covariance");
+    antecedent::evidence_unit!("capability", "design_based.batch_retarget_covariance");
     let (data, graph, z) = fixture(52_000);
     let ctx = ExecutionContext::for_tests(7);
     let query = AverageEffectQuery::binary_ate(VariableId::from_raw(T), VariableId::from_raw(Y));

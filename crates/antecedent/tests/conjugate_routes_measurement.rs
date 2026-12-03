@@ -8,7 +8,7 @@
 //!   equal-tailed 95% credible interval has exact coverage at the reported level and the
 //!   two-sided band applies.
 //! * `select_alpha_prior_beta_binomial`, `select_alpha_prior_gamma_poisson` and
-//!   `select_alpha_prior_linear` (also the route `prior.composed_named_coordinates`): the whole
+//!   `select_alpha_prior_linear` (also the route `associational.power_prior_linear_selection`): the whole
 //!   select-then-estimate procedure of the compiled `Study::compile_beta_power_prior_selection`,
 //!   `compile_gamma_power_prior_selection` and `compile_linear_power_prior_selection` routes.
 //!   The uniform interval (no declared
@@ -282,7 +282,7 @@ fn measure_selection(
     interval: impl Fn(u64) -> Option<(f64, f64)> + Sync,
 ) {
     let capability = if construction.1.estimator == "select_linear_power_prior" {
-        "prior.composed_named_coordinates"
+        "associational.power_prior_linear_selection"
     } else {
         ASSOCIATION_UNIT
     };
@@ -534,7 +534,7 @@ fn linear_selected(
 /// With no declared bound the reported interval is the uniform interval, which covers at the
 /// nominal level with the source displaced four standard errors.
 #[doc = "antecedent-measurement-group 1783 grid"]
-#[doc = "antecedent-measurement-assay capability:prior.composed_named_coordinates coefficient_effect cov.power_prior_selection.none.bayesian.alpha_selected_uniform.l95.select_alpha_prior_linear_uniform_interval_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:associational.power_prior_linear_selection coefficient_effect cov.power_prior_selection.none.bayesian.alpha_selected_uniform.l95.select_alpha_prior_linear_uniform_interval_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn select_alpha_prior_linear_uniform_interval_l95() {
@@ -560,7 +560,7 @@ fn select_alpha_prior_linear_uniform_interval_l95() {
 /// With a declared bound of one target standard error the bias-aware interval covers with the
 /// source displaced half a standard error.
 #[doc = "antecedent-measurement-group 1784 grid"]
-#[doc = "antecedent-measurement-assay capability:prior.composed_named_coordinates coefficient_effect cov.power_prior_selection.none.bayesian.alpha_selected_bias_aware.l95.select_alpha_prior_linear_bias_aware_interval_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:associational.power_prior_linear_selection coefficient_effect cov.power_prior_selection.none.bayesian.alpha_selected_bias_aware.l95.select_alpha_prior_linear_bias_aware_interval_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn select_alpha_prior_linear_bias_aware_interval_l95() {

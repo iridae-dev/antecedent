@@ -193,7 +193,7 @@ fn contract(actions: Vec<DecisionAction>) -> DecisionContract {
     }
 }
 
-// ---- supported inputs (composition.boundary) ----------------------------------------------
+// ---- supported inputs (propagation_chain.supported_input_decision) ----------------------------------------------
 
 /// `x0 = [1, 2, 3, 2]` (mean 2) and `x1 = [4, 0, 2, 6]` (mean 3) under `do(a=0)` and
 /// `do(a=1)`; the `do(a=2)` coordinate is masked when `mask` says so.
@@ -239,7 +239,7 @@ fn compiled_supported_input_decision_equals_evaluate_with_support() {
         compile_supported_input_decision(boundary_contract(), vec![input], policy, &ctx).unwrap();
     routed(
         "SupportedInputDecision",
-        "composition.boundary",
+        "propagation_chain.supported_input_decision",
         program.lowered().route(),
         &program.plan_view(),
     );
@@ -275,7 +275,7 @@ fn compiled_input_functional_equals_evaluate_functional_on_input() {
             .unwrap();
     routed(
         "SupportedInputDecision",
-        "composition.boundary",
+        "propagation_chain.supported_input_decision",
         program.lowered().route(),
         &program.plan_view(),
     );
@@ -287,7 +287,7 @@ fn compiled_input_functional_equals_evaluate_functional_on_input() {
     assert!((compiled.value - 0.75).abs() < 1e-12);
 }
 
-// ---- sensitivity decision (decision.sensitivity_composition) ------------------------------
+// ---- sensitivity decision (propagation_chain.sensitivity_decision) ------------------------------
 
 fn surface(name: &str, values: &[f64]) -> SurfaceQuantity {
     let scientific = ScientificQuantity {
@@ -363,7 +363,7 @@ fn compiled_sensitivity_decision_equals_evaluate_sensitivity_decision() {
     let program = compile_sensitivity_decision(contract, artifact, spec, &ctx).unwrap();
     routed(
         "SensitivityDecision",
-        "decision.sensitivity_composition",
+        "propagation_chain.sensitivity_decision",
         program.lowered().route(),
         &program.plan_view(),
     );
@@ -373,7 +373,7 @@ fn compiled_sensitivity_decision_equals_evaluate_sensitivity_decision() {
     assert_eq!(compiled.outcome, SensitivityOutcome::InvariantAction { action: "A".into() });
 }
 
-// ---- inverse queries (decision.functional_inverse) ----------------------------------------
+// ---- inverse queries (propagation_chain.inverse_query_decision) ----------------------------------------
 
 const REGIMES: [&str; 3] = ["do(a=0)", "do(a=1)", "do(a=2)"];
 const IDS: [&str; 3] = ["a0", "a1", "a2"];
@@ -423,7 +423,7 @@ fn compiled_inverse_query_equals_evaluate_inverse_query() {
     let program = compile_inverse_query(inverse_query(), forward(), &ctx).unwrap();
     routed(
         "InverseQueryDecision",
-        "decision.functional_inverse",
+        "propagation_chain.inverse_query_decision",
         program.lowered().route(),
         &program.plan_view(),
     );
@@ -454,7 +454,7 @@ fn compiled_finite_enumeration_baseline_equals_the_direct_baseline() {
         compile_finite_enumeration_baseline(points, 0.5, Comparison::AtLeast, 1e-12, &ctx).unwrap();
     routed(
         "InverseQueryDecision",
-        "decision.functional_inverse",
+        "propagation_chain.inverse_query_decision",
         program.lowered().route(),
         &program.plan_view(),
     );
@@ -472,7 +472,7 @@ fn compiled_finite_enumeration_baseline_equals_the_direct_baseline() {
     );
 }
 
-// ---- ranking statements (decision_reliability.ranking_statement) --------------------------
+// ---- ranking statements (propagation_chain.decision_draws_ranking) --------------------------
 
 fn carrier(columns: &[(&str, Vec<f64>)]) -> DecisionDraws {
     let n = columns[0].1.len();
@@ -517,7 +517,7 @@ fn compiled_decision_draws_ranking_equals_rank() {
     let program = compile_decision_draws_ranking(draws, request, &ctx).unwrap();
     routed(
         "DecisionDrawsRanking",
-        "decision_reliability.ranking_statement",
+        "propagation_chain.decision_draws_ranking",
         program.lowered().route(),
         &program.plan_view(),
     );
@@ -530,7 +530,7 @@ fn compiled_decision_draws_ranking_equals_rank() {
     assert_eq!(compiled.best_by_expected_utility, "A");
 }
 
-// ---- prior adapted to a future signal (design.prior_signal_planning) ----------------------
+// ---- prior adapted to a future signal (planning.prior_signal_adaptation) ----------------------
 
 fn meta(id: &str, outcome: &str) -> PriorSourceMeta {
     PriorSourceMeta::new(
@@ -585,7 +585,7 @@ fn compiled_prior_signal_adaptation_equals_adapt_prior_to_signal() {
     let program = compile_prior_signal_adaptation(catalog, target, signal_request(), &ctx).unwrap();
     routed(
         "PriorSignalAdaptation",
-        "design.prior_signal_planning",
+        "planning.prior_signal_adaptation",
         program.lowered().route(),
         &program.plan_view(),
     );
@@ -598,7 +598,7 @@ fn compiled_prior_signal_adaptation_equals_adapt_prior_to_signal() {
     assert!((compiled.diagnostics.pooled_mean - 0.5).abs() < 1e-12);
 }
 
-// ---- evidence obligations (design.evidence_obligations) -----------------------------------
+// ---- evidence obligations (planning.evidence_obligations) -----------------------------------
 
 fn v(raw: u32) -> VariableId {
     VariableId::from_raw(raw)
@@ -625,7 +625,7 @@ fn compiled_evidence_obligations_equal_identification_failure_obligations() {
     let program = compile_evidence_obligations(failed, graph, observed, "pop", None, &ctx).unwrap();
     routed(
         "EvidenceObligations",
-        "design.evidence_obligations",
+        "planning.evidence_obligations",
         program.lowered().route(),
         &program.plan_view(),
     );
@@ -746,13 +746,13 @@ fn prepared_search() -> PreparedAdaptivePolicySearch {
 /// in-sample value near 0, by hand
 #[test]
 fn compiled_adaptive_policy_search_equals_the_prepared_search() {
-    antecedent::evidence_unit!("capability", "design.adaptive_policy_search");
+    antecedent::evidence_unit!("capability", "planning.adaptive_policy_search");
     let ctx = ExecutionContext::for_tests(5);
     let direct = prepared_search().execute(&Quadratic, &ctx).unwrap();
     let program = compile_adaptive_policy_search(prepared_search(), &ctx).unwrap();
     routed(
         "AdaptivePolicySearch",
-        "design.adaptive_policy_search",
+        "planning.adaptive_policy_search",
         program.lowered().route(),
         &program.plan_view(),
     );

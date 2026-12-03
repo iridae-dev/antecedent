@@ -131,7 +131,7 @@ fn mapped(
 /// This verifies exact conditional means/covariance, not draw approximation or coverage.
 #[test]
 fn named_gaussian_transfer_matches_independent_dense_precision_grid() {
-    antecedent::evidence_unit!("capability", "distribution.mapped_posterior_transfer");
+    antecedent::evidence_unit!("capability", "propagation_chain.mapped_posterior_transfer");
     for source_scale in [0.25_f64, 1., 4.] {
         for residual_variance in [0.5_f64, 1., 2.] {
             for n in [8_usize, 32, 128] {

@@ -48,11 +48,13 @@ pub(super) fn synthetic_query_plan_ids(
     let identifier = synthetic_query_identifier(query).as_str();
     match (query.rollout.as_ref().map(|rollout| rollout.interval), query.method) {
         (Some(SyntheticInterval::Conformal), _) => {
-            ("quasi.synthetic_control", identifier, "quasi.synthetic_control_conformal")
+            ("temporal.synthetic_control_point", identifier, "quasi.synthetic_control_conformal")
         }
-        (Some(SyntheticInterval::PlaceboVariance), SyntheticPanelMethod::Control) => {
-            ("quasi.synthetic_control", identifier, "quasi.multi_unit_synthetic_control_placebo")
-        }
+        (Some(SyntheticInterval::PlaceboVariance), SyntheticPanelMethod::Control) => (
+            "temporal.synthetic_control_point",
+            identifier,
+            "quasi.multi_unit_synthetic_control_placebo",
+        ),
         (
             Some(SyntheticInterval::PlaceboVariance),
             SyntheticPanelMethod::DifferenceInDifferences,
@@ -79,7 +81,7 @@ pub(super) fn synthetic_panel_plan_ids(
 ) -> (&'static str, &'static str, &'static str) {
     match method {
         antecedent_core::SyntheticPanelMethod::Control => (
-            "quasi.synthetic_control",
+            "temporal.synthetic_control_point",
             IdentifierId::for_synthetic_panel(method).as_str(),
             "quasi.synthetic_control_simplex",
         ),

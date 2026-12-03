@@ -55,7 +55,7 @@ fn variance_under(
 
 #[test]
 fn each_policy_reloads_the_decision_variance_its_posterior_correlation_implies() {
-    antecedent::evidence_unit!("capability", "composition.flagship_mixed");
+    antecedent::evidence_unit!("capability", "propagation_chain.flagship_mixed");
     let ctx = ExecutionContext::for_tests(0xF1A6);
     let base = FlagshipWorkflow::execute(&ctx, FlagshipDependence::Independent).expect("base");
     let decision = base.decision().expect("decision");

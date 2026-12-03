@@ -456,21 +456,25 @@ fn slot_for(owner: Option<&str>, basis: &CalibrationBasisWire) -> CalibrationSlo
 // Called only after an adapter independently replays this native route.
 fn publication_owner(route: &str) -> Option<&'static str> {
     Some(match route {
-        "joint_bayesian" => "transport.joint_bayesian",
-        "learned_joint" => "transport.learned_joint",
-        "nested_fisher" => "identify.binary_nested_markov_fisher",
+        "joint_bayesian" => "structural.joint_bayesian_transport",
+        "learned_joint" => "structural.learned_joint_transport",
+        "nested_fisher" => "structural.nested_markov_fisher_interval",
         "nested_bayesian" => "identify.binary_nested_markov",
         "sampled_recovery" => "recovery.sampled_observation",
-        "temporal_interval" => "temporal.dependent_interval",
-        "cohort_interval" => "cohort_decision.interval",
-        "count_fitted_interval" => "observation_query.calibrated_probability",
-        "choice_interval" => "choice_inference.interval_candidates",
-        "graph_imputation_interval" => "graph_imputation.compiled_candidate",
-        "mnar_fixed_shift_interval" => "mnar_fixed_shift.compiled_candidate",
-        "categorical_prior_predictive_interval" => "categorical_treatment.compiled_candidate",
-        "sampled_counterfactual_transport" => "counterfactual.transport_sampled_interval",
+        "temporal_interval" => "temporal.temporal_dependent_interval",
+        "cohort_interval" => "structural.cohort_mean_interval",
+        "count_fitted_interval" => "structural.count_fitted_interval",
+        "choice_interval" => "design_based.choice_result_interval",
+        "graph_imputation_interval" => "graph_imputation.graph_imputation",
+        "mnar_fixed_shift_interval" => "design_based.mnar_fixed_shift",
+        "categorical_prior_predictive_interval" => {
+            "categorical_posterior_candidate.categorical_posterior_candidate"
+        }
+        "sampled_counterfactual_transport" => {
+            "structural.sampled_counterfactual_transport_interval"
+        }
         "split_effect" => "discovery.sample_split_effect",
-        "split_parent_set_effect" => "discovery.sample_split_parent_set_effect",
+        "split_parent_set_effect" => "structural.sample_split_parent_set_effect",
         _ => return None,
     })
 }
@@ -505,10 +509,14 @@ fn authorize_adaptive(
     executions: Vec<ScalarExecution>,
 ) -> Result<MeasuredInference, IoError> {
     let owner = match owner {
-        AdaptiveIntervalOwner::Thompson => "adaptive_inference.unsupported_guarantees",
-        AdaptiveIntervalOwner::Weighted => "adaptive_inference.repeated_measures_weighting",
-        AdaptiveIntervalOwner::Anytime => "adaptive_inference.anytime_valid_sequence",
-        AdaptiveIntervalOwner::GroupSequential => "adaptive_inference.group_sequential",
+        AdaptiveIntervalOwner::Thompson => "design_based.adaptive_result_interval",
+        AdaptiveIntervalOwner::Weighted => {
+            "propagation_chain.adaptive_live_repeated_measures_weighting"
+        }
+        AdaptiveIntervalOwner::Anytime => "propagation_chain.adaptive_live_confidence_sequence",
+        AdaptiveIntervalOwner::GroupSequential => {
+            "propagation_chain.adaptive_live_group_sequential"
+        }
     };
     authorize_for(Some(owner), "adaptive_interval", source, premises, data, scope, executions)
 }

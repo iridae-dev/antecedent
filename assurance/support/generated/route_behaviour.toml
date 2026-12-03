@@ -6,7 +6,7 @@
 version = 1
 
 [[record]]
-id = "transport.multi_source_limited_experiment"
+id = "design_based.mz_transport_identification"
 lowered = true
 refusals = [
   { code = "transport_not_certified", detail = "mz_transport.search_incomplete" },
@@ -90,7 +90,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.learned_continuous_trial"
+id = "design_based.learned_continuous_trial_point"
 lowered = true
 refusals = [
   { code = "transport_support_failure", detail = "learned_transport.membership_overlap" },
@@ -120,7 +120,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.two_step_temporal"
+id = "structural.two_step_temporal_estimate"
 lowered = true
 refusals = [
   { code = "transport_missing_evidence", detail = "temporal_transport.target_law_missing" },
@@ -175,7 +175,7 @@ routes = [
 ]
 
 [[record]]
-id = "identify.mixed_source_proof_search"
+id = "design_based.mixed_source_identification"
 lowered = true
 refusals = [
   { code = "transport_not_certified", detail = "mixed_search.not_certified" },
@@ -252,7 +252,7 @@ routes = [
 ]
 
 [[record]]
-id = "design.study_planning"
+id = "planning.study_addition_planning"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "study_plan.bounds_exceeded" },
@@ -314,7 +314,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.smoothed_dose_response"
+id = "design_based.smoothed_dose_response"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "dose_response.invalid_declared_rows" },
@@ -401,7 +401,7 @@ routes = [
 ]
 
 [[record]]
-id = "sensitivity.joint_uncertainty"
+id = "structural.joint_z_transport_sensitivity_interval"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "joint_sensitivity.no_interval_method" },
@@ -437,7 +437,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.matched_case_control_odds_ratio"
+id = "design_based.matched_case_control"
 lowered = true
 refusals = [
   { code = "effect_not_identified", detail = "matched_case_control.absolute_risk_not_identified" },
@@ -461,12 +461,12 @@ routes = [
 ]
 
 [[record]]
-id = "decision.finite_action_inverse"
+id = "propagation_chain.finite_action_inverse"
 lowered = true
 refusals = [
   { code = "inverse_functional_unsupported", detail = "inverse.probability_target" },
   { code = "inverse_functional_unsupported", detail = "inverse.quantile_target" },
-  { code = "inverse_functional_unsupported", detail = "inverse.observational_scenarios" },
+  { code = "inverse_functional_unsupported", detail = "propagation_chain.observational_scenario_inverse" },
   { code = "route_not_supported", detail = "inverse.forward_not_mean_response" },
   { code = "route_not_supported", detail = "inverse.forward_not_point_identified" },
   { code = "not_supported", detail = "inverse.forward_not_supported" },
@@ -486,7 +486,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.penalized_propensity_aipw"
+id = "design_based.penalized_propensity_aipw"
 lowered = true
 refusals = [
   { code = "execution_resource_limit", detail = "penalized_propensity.grid_allocation" },
@@ -513,7 +513,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.clustered_dml_aipw"
+id = "design_based.clustered_dml_aipw"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "cluster_dml.invalid_min_clusters" },
@@ -550,7 +550,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.descriptive_comparison"
+id = "design_based.descriptive_comparison"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "descriptive_comparison.scale_not_supported" },
@@ -585,7 +585,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.tier_diagnostics"
+id = "static_effect.tier_diagnostics_reading"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "tier_diagnostics.not_a_tiered_average_result" },
@@ -607,7 +607,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.factorized_joint_cells"
+id = "design_based.factorized_joint_cells"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "joint_cells.publication_not_supported" },
@@ -660,7 +660,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.batch_retarget_covariance"
+id = "design_based.batch_retarget_covariance"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "batch_retarget.empty_family" },
@@ -694,7 +694,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.weighted_target_effect"
+id = "design_based.weighted_target_effect"
 lowered = true
 refusals = [
   { code = "transport_target_overlap_failed", detail = "weighted_target.overlap_failed" },
@@ -710,7 +710,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.dml_score_covariance"
+id = "design_based.dml_score_covariance"
 lowered = true
 refusals = [
   { code = "arm_not_populated", detail = "dml.arm_not_populated" },
@@ -725,7 +725,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.preflight_rank_drop"
+id = "static_effect.rank_drop_estimate"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "rank_drop_estimate.estimator_not_supported" },
@@ -744,7 +744,7 @@ routes = [
 ]
 
 [[record]]
-id = "distribution.joint_alignment"
+id = "propagation_chain.joint_distribution_moments"
 lowered = true
 refusals = [
   { code = "joint_law_required", detail = "aligned_joint_draws.marginals_not_joint" },
@@ -754,7 +754,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.cpdag_completion"
+id = "structural.cpdag_completion_estimate"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "cpdag_scenarios.selection_or_latent" },
@@ -805,7 +805,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.joint_bayesian"
+id = "structural.joint_bayesian_transport"
 lowered = true
 refusals = [
   { code = "execution_resource_limit", detail = "bayesian_transport.support_resource_limit" },
@@ -872,7 +872,7 @@ routes = [
 ]
 
 [[record]]
-id = "temporal.dependent_interval"
+id = "temporal.temporal_dependent_interval"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "temporal_interval.unknown_units" },
@@ -897,7 +897,7 @@ routes = [
 ]
 
 [[record]]
-id = "temporal.uncertain_initial_state"
+id = "temporal.temporal_uncertain_initial_state"
 lowered = true
 refusals = [
   { code = "transport_missing_evidence", detail = "initial_state.target_law_missing" },
@@ -996,7 +996,7 @@ routes = [
 ]
 
 [[record]]
-id = "distribution.mapped_posterior_transfer"
+id = "propagation_chain.mapped_posterior_transfer"
 lowered = true
 refusals = [
   { code = "quantity_semantics_mismatch", detail = "mapped_posterior_transfer.coefficient_map" },
@@ -1064,7 +1064,7 @@ routes = [
 ]
 
 [[record]]
-id = "composition.language_parity"
+id = "propagation_chain.loaded_joint_moments"
 lowered = true
 refusals = [
   { code = "quantity_semantics_mismatch", detail = "aligned_joint_draws.identity_expected" },
@@ -1075,7 +1075,7 @@ routes = [
 ]
 
 [[record]]
-id = "temporal.effect_constancy"
+id = "temporal.effect_constancy_test"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "effect_constancy.invalid_alpha" },
@@ -1118,7 +1118,7 @@ routes = [
 ]
 
 [[record]]
-id = "decision.functionals"
+id = "propagation_chain.decision_functional_value"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "decision_evaluation.analytic_law_unsupported" },
@@ -1136,7 +1136,7 @@ routes = [
 ]
 
 [[record]]
-id = "decision.structural_policy"
+id = "propagation_chain.decision_structural_policy"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "decision_structural.invalid_atoms" },
@@ -1148,7 +1148,7 @@ routes = [
 ]
 
 [[record]]
-id = "design.evidence_obligations"
+id = "planning.evidence_obligations"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "evidence_obligations.invalid_obligation" },
@@ -1159,7 +1159,7 @@ routes = [
 ]
 
 [[record]]
-id = "design.study_candidate"
+id = "planning.design_study_candidate"
 lowered = true
 refusals = [
   { code = "design_signal_invalid", detail = "study_candidate.declarations_required" },
@@ -1185,7 +1185,7 @@ routes = [
 ]
 
 [[record]]
-id = "design.repair_search_receipt"
+id = "design_based.repair_search_receipt"
 lowered = true
 refusals = [
   { code = "transport_not_certified", detail = "repair_artifact.invalid_artifact" },
@@ -1199,7 +1199,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.dose_grid_functional"
+id = "design_based.dose_grid_functional_estimate"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "dose_grid.too_few_clusters" },
@@ -1229,7 +1229,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.dose_grid_bias_aware"
+id = "design_based.dose_grid_bias_aware"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "dose_grid.invalid_request" },
@@ -1242,7 +1242,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.smoothed_dose_caller_learners"
+id = "design_based.smoothed_dose_learner_transport"
 lowered = true
 refusals = [
   { code = "transport_support_failure", detail = "dose_response.grid_outside_dose_support" },
@@ -1257,7 +1257,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.trial_aipw_caller_learners"
+id = "design_based.trial_aipw_learner_transport"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "trial_aipw_caller_learners.bootstrap_not_supported" },
@@ -1269,7 +1269,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.joint_cells_caller_learners"
+id = "design_based.joint_cells_learner_fit"
 lowered = true
 refusals = [
   { code = "option_not_applicable", detail = "joint_cells_caller_learners.built_in_learner_declared" },
@@ -1305,7 +1305,7 @@ routes = [
 ]
 
 [[record]]
-id = "design.external_signal"
+id = "planning.design_external_signal"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "signal_provider.invalid_request" },
@@ -1359,7 +1359,7 @@ routes = [
 ]
 
 [[record]]
-id = "design.ranking_artifact"
+id = "planning.design_ranking_evaluation"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "design_ranking.unsupported_version" },
@@ -1388,7 +1388,7 @@ routes = [
 ]
 
 [[record]]
-id = "decision.sensitivity_composition"
+id = "propagation_chain.sensitivity_decision"
 lowered = true
 refusals = [
   { code = "decision_contract_unsatisfied", detail = "sensitivity_decision_composition.wrong_contract" },
@@ -1405,7 +1405,7 @@ routes = [
 ]
 
 [[record]]
-id = "decision.functional_inverse"
+id = "propagation_chain.inverse_query_decision"
 lowered = true
 refusals = [
   { code = "inverse_functional_unsupported", detail = "functional_inverse_query.wrong_contract" },
@@ -1458,7 +1458,7 @@ routes = [
 ]
 
 [[record]]
-id = "decision.robust_verdicts"
+id = "propagation_chain.decision_robust_verdicts"
 lowered = true
 refusals = [
   { code = "decision_contract_unsatisfied", detail = "decision_robustness.contract_mismatch" },
@@ -1470,7 +1470,7 @@ routes = [
 ]
 
 [[record]]
-id = "design.prior_signal_planning"
+id = "planning.prior_signal_adaptation"
 lowered = true
 refusals = [
   { code = "design_signal_invalid", detail = "prior_signal.incomplete_posterior" },
@@ -1509,7 +1509,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.vector_treatment"
+id = "design_based.vector_treatment_fit"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "vector_treatment.too_few_clusters" },
@@ -1551,7 +1551,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.categorical_treatment"
+id = "design_based.categorical_treatment_declared"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "categorical_treatment.posterior_declared_rows" },
@@ -1582,7 +1582,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.compact_runtime_export"
+id = "design_based.compact_export_evaluation"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "compact_export.unsupported_version" },
@@ -1634,7 +1634,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.nonlinear_mediation"
+id = "structural.nonlinear_mediation_estimate"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "nonlinear_mediation.degree_above_limit" },
@@ -1677,7 +1677,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.latent_class_effects"
+id = "design_based.latent_class_effects"
 lowered = true
 refusals = [
   { code = "population_not_estimable", detail = "latent_class.degenerate_class" },
@@ -1714,7 +1714,7 @@ routes = [
 ]
 
 [[record]]
-id = "composition.native_response_claims"
+id = "propagation_chain.native_response_claim_source"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "native_claims.invalid_context" },
@@ -1741,7 +1741,7 @@ routes = [
 ]
 
 [[record]]
-id = "composition.boundary"
+id = "propagation_chain.supported_input_decision"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "composition_boundary.invalid_input" },
@@ -1772,7 +1772,7 @@ routes = [
 ]
 
 [[record]]
-id = "recalculation.selective"
+id = "propagation_chain.recalculation_selective"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "recalc.joint_bayesian_graph_unsupported" },
@@ -1999,7 +1999,7 @@ routes = [
 ]
 
 [[record]]
-id = "composition.verifiers"
+id = "propagation_chain.composition_verifiers"
 lowered = true
 refusals = [
   { code = "quantity_semantics_mismatch", detail = "composition_bundle.tampered_quantity" },
@@ -2019,7 +2019,7 @@ routes = [
 ]
 
 [[record]]
-id = "decision.scenario_claims"
+id = "propagation_chain.decision_scenario_claims"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "decision_claims.unsupported_claim_shape" },
@@ -2036,7 +2036,7 @@ routes = [
 ]
 
 [[record]]
-id = "design.proposal_receipt"
+id = "planning.proposal_receipt_arrival"
 lowered = true
 refusals = [
   { code = "transport_missing_evidence", detail = "proposal_receipt.hypothetical_not_evidence" },
@@ -2079,7 +2079,7 @@ routes = [
 ]
 
 [[record]]
-id = "composition.multi_source"
+id = "propagation_chain.composition_multi_source"
 lowered = true
 refusals = [
   { code = "joint_law_required", detail = "composition_bundle.unsupported_law" },
@@ -2091,7 +2091,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.scenario_invariance"
+id = "structural.scenario_invariance_report"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "scenario_invariance.derivation_inconsistent" },
@@ -2105,7 +2105,7 @@ routes = [
 ]
 
 [[record]]
-id = "counterfactual.transported_additive"
+id = "structural.transported_path_specific"
 lowered = true
 refusals = [
   { code = "transport_missing_evidence", detail = "transported_counterfactual.prerequisite_missing" },
@@ -2131,7 +2131,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.learned_joint"
+id = "structural.learned_joint_transport"
 lowered = true
 refusals = [
   { code = "execution_resource_limit", detail = "learned_joint_transport.support_resource_limit" },
@@ -2162,7 +2162,7 @@ routes = [
 ]
 
 [[record]]
-id = "sensitivity.mechanism_discrepancy"
+id = "propagation_chain.mechanism_discrepancy_diagnostic"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "mechanism_discrepancy.invalid_alpha" },
@@ -2189,7 +2189,7 @@ routes = [
 ]
 
 [[record]]
-id = "sensitivity.marginal_structural_model"
+id = "design_based.msm_bounds_estimate"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "msm_sensitivity.composition_not_supported" },
@@ -2211,7 +2211,7 @@ routes = [
 ]
 
 [[record]]
-id = "recalculation.frozen_scores"
+id = "propagation_chain.recalculation_frozen_scores"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "recalc.invalid_query" },
@@ -2366,7 +2366,7 @@ routes = [
 ]
 
 [[record]]
-id = "recalculation.frozen_scores_artifact"
+id = "propagation_chain.recalculation_frozen_scores_artifact"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "frozen_scores.identity_mismatch" },
@@ -2383,7 +2383,7 @@ routes = [
 ]
 
 [[record]]
-id = "recalculation.adjusted"
+id = "propagation_chain.recalculation_adjusted"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "recalc.invalid_query" },
@@ -2538,7 +2538,7 @@ routes = [
 ]
 
 [[record]]
-id = "recalculation.doubly_robust"
+id = "propagation_chain.recalculation_doubly_robust"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "recalc.dr_source_mismatch" },
@@ -2696,7 +2696,7 @@ routes = [
 ]
 
 [[record]]
-id = "identify.binary_nested_markov_fisher"
+id = "structural.nested_markov_fisher_interval"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "nested_markov.outside_binary_scope" },
@@ -2734,7 +2734,7 @@ routes = [
 ]
 
 [[record]]
-id = "recalculation.static_response"
+id = "propagation_chain.recalculation_static_response"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "recalc.static_graph_unsupported" },
@@ -2889,7 +2889,7 @@ routes = [
 ]
 
 [[record]]
-id = "recalculation.design_specific"
+id = "propagation_chain.recalculation_design_specific"
 lowered = true
 refusals = [
   { code = "cancelled_no_claim", detail = "recalc.cancelled" },
@@ -3044,7 +3044,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.quadratic_dose"
+id = "design_based.quadratic_dose_estimate"
 lowered = true
 refusals = [
   { code = "transport_budget_cancel", detail = "dose_grid.cancelled" },
@@ -3073,7 +3073,7 @@ routes = [
 ]
 
 [[record]]
-id = "recalculation.bayesian"
+id = "propagation_chain.recalculation_bayesian"
 lowered = true
 refusals = [
   { code = "arm_not_populated", detail = "recalc.adjusted_arm_not_populated" },
@@ -3227,7 +3227,7 @@ routes = [
 ]
 
 [[record]]
-id = "recalculation.temporal"
+id = "propagation_chain.recalculation_temporal"
 lowered = true
 refusals = [
   { code = "arm_not_populated", detail = "recalc.adjusted_arm_not_populated" },
@@ -3391,7 +3391,7 @@ routes = [
 ]
 
 [[record]]
-id = "composition.rollout_state"
+id = "propagation_chain.rollout_state_consumption"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "rollout.artifact_id_missing" },
@@ -3445,7 +3445,7 @@ routes = [
 ]
 
 [[record]]
-id = "design.proposal_arrival"
+id = "design_based.proposal_arrival"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "proposal_arrival.assignment_mismatch" },
@@ -3477,7 +3477,7 @@ routes = [
 ]
 
 [[record]]
-id = "recalculation.composite"
+id = "propagation_chain.recalculation_composite"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "composite_recalc.request_unsupported" },
@@ -3491,7 +3491,7 @@ routes = [
 ]
 
 [[record]]
-id = "composition.source_evidence"
+id = "propagation_chain.source_evidence_resolution"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "source_evidence.action_mismatch" },
@@ -3548,7 +3548,7 @@ routes = [
 ]
 
 [[record]]
-id = "design.conditional_study_ranking"
+id = "planning.conditional_study_ranking"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "conditional_study_ranking.source_unavailable" },
@@ -3579,7 +3579,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.vector_treatment.bayesian"
+id = "design_based.vector_treatment_bayesian"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "vector_posterior.non_positive_scale" },
@@ -3592,7 +3592,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.categorical_treatment.bayesian"
+id = "design_based.categorical_treatment_bayesian"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "categorical_posterior.non_positive_scale" },
@@ -3605,7 +3605,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.quadratic_dose.bayesian"
+id = "design_based.quadratic_dose_bayesian"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "quadratic_posterior.non_positive_scale" },
@@ -3619,7 +3619,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.dose_grid_functional.bayesian"
+id = "design_based.dose_grid_functional_bayesian"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "dose_grid_posterior.non_positive_scale" },
@@ -3633,7 +3633,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.dose_grid_posterior"
+id = "design_based.dose_grid_posterior_row"
 lowered = true
 refusals = [
   { code = "transport_budget_cancel", detail = "dose_grid.cancelled" },
@@ -3648,7 +3648,7 @@ routes = [
 ]
 
 [[record]]
-id = "decision.functionals.bayesian"
+id = "propagation_chain.decision_functionals_bayesian"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "decision_posterior.non_positive_scale" },
@@ -3662,7 +3662,7 @@ routes = [
 ]
 
 [[record]]
-id = "decision.functional_inverse.bayesian"
+id = "propagation_chain.functional_inverse_bayesian"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "functional_inverse_posterior.non_positive_scale" },
@@ -3676,7 +3676,7 @@ routes = [
 ]
 
 [[record]]
-id = "decision.finite_action_inverse.bayesian"
+id = "propagation_chain.finite_action_inverse_bayesian"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "finite_action_posterior.non_positive_scale" },
@@ -3690,7 +3690,7 @@ routes = [
 ]
 
 [[record]]
-id = "recovery.binary_observation.bayesian"
+id = "design_based.binary_observation_recovery_bayesian"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "binary_recovery_posterior.non_positive_scale" },
@@ -3704,7 +3704,7 @@ routes = [
 ]
 
 [[record]]
-id = "recovery.chain_observation.bayesian"
+id = "design_based.chain_observation_recovery_bayesian"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "chain_recovery_posterior.non_positive_scale" },
@@ -3718,7 +3718,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.penalized_propensity_aipw.bayesian"
+id = "design_based.penalized_propensity_aipw_bayesian"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "penalized_posterior.non_positive_scale" },
@@ -3732,7 +3732,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.clustered_dml_aipw.bayesian"
+id = "design_based.clustered_dml_aipw_bayesian"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "clustered_posterior.non_positive_scale" },
@@ -3746,7 +3746,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.batch_retarget_covariance.bayesian"
+id = "design_based.batch_retarget_covariance_bayesian"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "batch_retarget_posterior.non_positive_scale" },
@@ -3760,7 +3760,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.multi_source_limited_experiment.bayesian"
+id = "structural.multi_source_limited_experiment_bayesian"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "multi_source_posterior.non_positive_scale" },
@@ -3774,7 +3774,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.two_step_temporal.bayesian"
+id = "structural.two_step_temporal_bayesian"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "two_step_posterior.non_positive_scale" },
@@ -3788,7 +3788,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.admg_conditional.bayesian"
+id = "structural.admg_conditional_bayesian"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "admg_conditional_posterior.non_positive_scale" },
@@ -3802,7 +3802,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.shared_scenario_covariance.bayesian"
+id = "structural.shared_scenario_covariance_bayesian"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "scenario_covariance_posterior.non_positive_scale" },
@@ -3816,7 +3816,7 @@ routes = [
 ]
 
 [[record]]
-id = "temporal.uncertain_initial_state.bayesian"
+id = "temporal.uncertain_initial_state_bayesian"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "initial_state_posterior.non_positive_scale" },
@@ -3830,7 +3830,7 @@ routes = [
 ]
 
 [[record]]
-id = "temporal.new_period_refresh.bayesian"
+id = "temporal.new_period_refresh_bayesian"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "refresh_posterior.non_positive_scale" },
@@ -3844,7 +3844,7 @@ routes = [
 ]
 
 [[record]]
-id = "temporal.effect_constancy.bayesian"
+id = "temporal.effect_constancy_bayesian"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "constancy_posterior.non_positive_scale" },
@@ -3858,7 +3858,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.nonlinear_mediation.bayesian"
+id = "structural.nonlinear_mediation_bayesian"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "mediation_posterior.non_positive_scale" },
@@ -3872,7 +3872,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.latent_class_effects.bayesian"
+id = "design_based.latent_class_effects_bayesian"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "latent_class_posterior.non_positive_scale" },
@@ -3886,7 +3886,7 @@ routes = [
 ]
 
 [[record]]
-id = "sensitivity.mechanism_discrepancy.bayesian"
+id = "design_based.mechanism_discrepancy_bayesian"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "mechanism_posterior.non_positive_scale" },
@@ -3900,7 +3900,7 @@ routes = [
 ]
 
 [[record]]
-id = "sensitivity.marginal_structural_model.bayesian"
+id = "design_based.marginal_structural_model_bayesian"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "msm_posterior.non_positive_scale" },
@@ -3914,7 +3914,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.learned_continuous_trial.bayesian"
+id = "structural.learned_continuous_trial_bayesian"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "learned_continuous_posterior.non_positive_scale" },
@@ -3928,7 +3928,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.smoothed_dose_response.bayesian"
+id = "structural.smoothed_dose_response_bayesian"
 lowered = true
 refusals = [
   { code = "transport_budget_cancel", detail = "smoothed_dose_posterior.resource_limit" },
@@ -3947,7 +3947,7 @@ routes = [
 ]
 
 [[record]]
-id = "mechanism_composition.acyclic_joint_model"
+id = "structural.mechanism_composition_acyclic_joint_model"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "mechanism_composition.publication_not_supported" },
@@ -4061,7 +4061,7 @@ routes = [
 ]
 
 [[record]]
-id = "evidence_ledger.statistical_pooling"
+id = "propagation_chain.evidence_ledger_statistical_pooling"
 lowered = true
 refusals = [
   { code = "evidence_double_counted", detail = "evidence_ledger.repeated_source" },
@@ -4082,7 +4082,7 @@ routes = [
 ]
 
 [[record]]
-id = "evidence_ledger.random_effects"
+id = "propagation_chain.evidence_ledger_random_effects"
 lowered = true
 refusals = [
   { code = "evidence_double_counted", detail = "evidence_ledger.shared_observations" },
@@ -4098,7 +4098,7 @@ routes = [
 ]
 
 [[record]]
-id = "evidence_ledger.hierarchical_borrowing"
+id = "propagation_chain.evidence_ledger_hierarchical_borrowing"
 lowered = true
 refusals = [
   { code = "evidence_double_counted", detail = "evidence_ledger.reentry_prior_plus_likelihood" },
@@ -4144,7 +4144,7 @@ routes = [
 ]
 
 [[record]]
-id = "evidence_ledger.dependence_range"
+id = "propagation_chain.evidence_ledger_dependence_range"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "evidence_ledger.invalid_declaration" },
@@ -4160,7 +4160,7 @@ routes = [
 ]
 
 [[record]]
-id = "evidence_ledger.pooled_interval"
+id = "propagation_chain.evidence_ledger_pooled_interval"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "evidence_ledger.interval_construction_unavailable" },
@@ -4172,7 +4172,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.temporal_linear_prediction"
+id = "associational.temporal_linear_prediction"
 lowered = true
 refusals = [
   { code = "public_builder_reentry", detail = "temporal_linear_prediction.reentry" },
@@ -4184,7 +4184,7 @@ routes = [
 ]
 
 [[record]]
-id = "sensitivity.matched_hidden_bias"
+id = "design_based.matched_design_sensitivity"
 lowered = true
 refusals = [
   { code = "public_builder_reentry", detail = "matched_design_sensitivity.reentry" },
@@ -4196,7 +4196,7 @@ routes = [
 ]
 
 [[record]]
-id = "sensitivity.supplied_estimate_evalue"
+id = "propagation_chain.supplied_estimate_e_value"
 lowered = true
 refusals = [
   { code = "public_builder_reentry", detail = "supplied_estimate_evalue.reentry" },
@@ -4210,7 +4210,7 @@ routes = [
 ]
 
 [[record]]
-id = "measurement.model_contract"
+id = "structural.pooled_differential_transport"
 lowered = true
 refusals = [
   { code = "measurement_model_invalid", detail = "measurement_model.indicator_observed" },
@@ -4265,7 +4265,7 @@ routes = [
 ]
 
 [[record]]
-id = "measurement.classical_continuous_error"
+id = "propagation_chain.classical_measurement_error"
 lowered = true
 refusals = [
   { code = "measurement_not_identified", detail = "measurement_model.error_variance_not_identified" },
@@ -4298,7 +4298,7 @@ routes = [
 ]
 
 [[record]]
-id = "measurement.repeated_measurements"
+id = "propagation_chain.repeated_measurement_error"
 lowered = true
 refusals = [
   { code = "measurement_model_invalid", detail = "measurement_model.invalid_model" },
@@ -4324,7 +4324,7 @@ routes = [
 ]
 
 [[record]]
-id = "measurement.binary_misclassification"
+id = "propagation_chain.binary_misclassification"
 lowered = true
 refusals = [
   { code = "measurement_model_invalid", detail = "measurement_model.invalid_model" },
@@ -4351,7 +4351,7 @@ routes = [
 ]
 
 [[record]]
-id = "measurement.probabilistic_categorical"
+id = "propagation_chain.probabilistic_categorical_measurement"
 lowered = true
 refusals = [
   { code = "measurement_model_invalid", detail = "measurement_model.invalid_model" },
@@ -4376,7 +4376,7 @@ routes = [
 ]
 
 [[record]]
-id = "measurement.external_latent_posterior"
+id = "propagation_chain.external_latent_posterior_measurement"
 lowered = true
 refusals = [
   { code = "measurement_model_invalid", detail = "measurement_model.invalid_model" },
@@ -4448,7 +4448,7 @@ routes = [
 ]
 
 [[record]]
-id = "counterfactual.transport_sampled"
+id = "structural.sampled_counterfactual_transport"
 lowered = true
 refusals = [
   { code = "transport_support_failure", detail = "counterfactual_transport_sampled.interval_not_computable" },
@@ -4480,7 +4480,7 @@ routes = [
 ]
 
 [[record]]
-id = "counterfactual.transport_sampled_interval"
+id = "structural.sampled_counterfactual_transport_interval"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "measured_interval.variance_assumption_not_met" },
@@ -4548,7 +4548,7 @@ routes = [
 ]
 
 [[record]]
-id = "cohort_decision.declared_shift"
+id = "structural.cohort_declared_shift"
 lowered = true
 refusals = [
   { code = "transport_missing_evidence", detail = "cohort_decision.shift_declaration_required" },
@@ -4564,7 +4564,7 @@ routes = [
 ]
 
 [[record]]
-id = "cohort_decision.interval"
+id = "structural.cohort_mean_interval"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "cohort_decision.interval_requires_native_fit" },
@@ -4626,7 +4626,7 @@ routes = [
 ]
 
 [[record]]
-id = "decision_reliability.ranking_statement"
+id = "propagation_chain.decision_draws_ranking"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "decision_reliability.memory_budget_exceeded" },
@@ -4643,7 +4643,7 @@ routes = [
 ]
 
 [[record]]
-id = "decision_reliability.selection_aware_evaluation"
+id = "design_based.decision_reliability_selection_aware_evaluation"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "decision_reliability.memory_budget_exceeded" },
@@ -4657,7 +4657,7 @@ routes = [
 ]
 
 [[record]]
-id = "decision_reliability.ranking_probability_interval"
+id = "propagation_chain.decision_reliability_ranking_probability_interval"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "decision_reliability.memory_budget_exceeded" },
@@ -4675,7 +4675,7 @@ routes = [
 ]
 
 [[record]]
-id = "predictive_assessment.proper_scores"
+id = "design_based.predictive_proper_scores"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "predictive_assessment.invalid_law" },
@@ -4701,7 +4701,7 @@ routes = [
 ]
 
 [[record]]
-id = "predictive_assessment.score_differences"
+id = "design_based.predictive_score_differences"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "predictive_assessment.invalid_law" },
@@ -4725,7 +4725,7 @@ routes = [
 ]
 
 [[record]]
-id = "predictive_assessment.calibration_diagnostics"
+id = "design_based.predictive_calibration_diagnostics"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "predictive_assessment.invalid_law" },
@@ -4753,7 +4753,7 @@ routes = [
 ]
 
 [[record]]
-id = "predictive_assessment.distribution_drift"
+id = "design_based.predictive_distribution_drift"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "predictive_assessment.diagnostic_not_defined" },
@@ -4767,7 +4767,7 @@ routes = [
 ]
 
 [[record]]
-id = "predictive_assessment.score_interval"
+id = "design_based.predictive_score_interval"
 lowered = true
 refusals = [
   { code = "quantity_semantics_mismatch", detail = "predictive_assessment.interval_not_supported" },
@@ -4894,7 +4894,7 @@ routes = [
 ]
 
 [[record]]
-id = "observation_query.posterior_update"
+id = "structural.observation_posterior_update"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "observation_query.invalid_declaration" },
@@ -4911,7 +4911,7 @@ routes = [
 ]
 
 [[record]]
-id = "observation_query.evidence_requirement"
+id = "structural.observation_evidence_requirement"
 lowered = true
 refusals = [
   { code = "evidence_cannot_reach_level", detail = "observation_query.level_unreachable" },
@@ -4931,7 +4931,7 @@ routes = [
 ]
 
 [[record]]
-id = "observation_query.calibrated_probability"
+id = "structural.count_fitted_interval"
 lowered = true
 refusals = [
   { code = "uncertainty_representation_insufficient", detail = "observation_query.declared_model_has_no_sampling_interval" },
@@ -5090,7 +5090,7 @@ routes = [
 ]
 
 [[record]]
-id = "scientific_bridge.interval"
+id = "propagation_chain.scientific_bridge_interval"
 lowered = true
 refusals = [
   { code = "scientific_bridge_invalid", detail = "scientific_bridge.source_dependence_invalid" },
@@ -5123,7 +5123,7 @@ routes = [
 ]
 
 [[record]]
-id = "sequential_evaluation.policy_evaluation"
+id = "structural.sequential_policy_evaluation"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "sequential_evaluation.model_work" },
@@ -5274,7 +5274,7 @@ routes = [
 ]
 
 [[record]]
-id = "adaptive_inference.bayesian_posterior"
+id = "propagation_chain.adaptive_live_bayesian_posterior"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "adaptive_inference.result_evidence_owed" },
@@ -5290,7 +5290,7 @@ routes = [
 ]
 
 [[record]]
-id = "adaptive_inference.decision_theoretic_stopping"
+id = "propagation_chain.adaptive_live_stopping"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "adaptive_inference.result_evidence_owed" },
@@ -5307,7 +5307,7 @@ routes = [
 ]
 
 [[record]]
-id = "adaptive_inference.adaptive_weighting"
+id = "propagation_chain.adaptive_live_weighting"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "adaptive_inference.result_evidence_owed" },
@@ -5324,7 +5324,7 @@ routes = [
 ]
 
 [[record]]
-id = "adaptive_inference.repeated_measures_weighting"
+id = "propagation_chain.adaptive_live_repeated_measures_weighting"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "adaptive_inference.result_evidence_owed" },
@@ -5339,7 +5339,7 @@ routes = [
 ]
 
 [[record]]
-id = "adaptive_inference.anytime_valid_sequence"
+id = "propagation_chain.adaptive_live_confidence_sequence"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "adaptive_inference.result_evidence_owed" },
@@ -5358,7 +5358,7 @@ routes = [
 ]
 
 [[record]]
-id = "adaptive_inference.group_sequential"
+id = "propagation_chain.adaptive_live_group_sequential"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "adaptive_inference.result_evidence_owed" },
@@ -5375,7 +5375,7 @@ routes = [
 ]
 
 [[record]]
-id = "adaptive_inference.unsupported_guarantees"
+id = "design_based.adaptive_result_interval"
 lowered = true
 refusals = [
   { code = "quantity_semantics_mismatch", detail = "adaptive_inference.interval_names_no_quantity" },
@@ -5412,7 +5412,7 @@ routes = [
 ]
 
 [[record]]
-id = "joint_law.linear_moment_propagation"
+id = "propagation_chain.joint_law_linear_moments"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "joint_law_propagation.invalid_request" },
@@ -5447,7 +5447,7 @@ routes = [
 ]
 
 [[record]]
-id = "joint_law.aligned_nonlinear_functional"
+id = "propagation_chain.joint_law_aligned_functional"
 lowered = true
 refusals = [
   { code = "joint_law_required", detail = "joint_law_propagation.horizon_draws_not_joint" },
@@ -5471,7 +5471,7 @@ routes = [
 ]
 
 [[record]]
-id = "joint_law.known_weight_mixture"
+id = "propagation_chain.joint_law_mixture"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "joint_law_propagation.mixture_weights_unknown" },
@@ -5486,7 +5486,7 @@ routes = [
 ]
 
 [[record]]
-id = "joint_law.dependence_envelope"
+id = "propagation_chain.joint_law_dependence_envelope"
 lowered = true
 refusals = [
   { code = "uncertainty_representation_insufficient", detail = "joint_law_propagation.envelope_is_not_a_point" },
@@ -5515,7 +5515,7 @@ routes = [
 ]
 
 [[record]]
-id = "joint_law.transported_composition"
+id = "propagation_chain.joint_law_transported"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "joint_law_propagation.publication_not_supported" },
@@ -5533,7 +5533,7 @@ routes = [
 ]
 
 [[record]]
-id = "joint_law.composed_interval"
+id = "propagation_chain.joint_law_composed_interval"
 lowered = true
 refusals = [
   { code = "uncertainty_representation_insufficient", detail = "joint_law_propagation.no_interval_construction" },
@@ -5632,7 +5632,7 @@ routes = [
 ]
 
 [[record]]
-id = "cross_world_execution.temporal_selective"
+id = "temporal.temporal_selective_execution"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "temporal_counterfactual.unpaired_histories" },
@@ -5651,7 +5651,7 @@ routes = [
 ]
 
 [[record]]
-id = "cross_world_execution.sampled_and_interval_readings"
+id = "structural.cross_world_sampled_and_interval_readings"
 lowered = true
 refusals = [
   { code = "estimator_inference_mismatch", detail = "cross_world_execution.sampled_abduction_not_supported" },
@@ -5668,7 +5668,7 @@ routes = [
 ]
 
 [[record]]
-id = "provider_callback.law_posterior_protocol"
+id = "propagation_chain.provider_callback_law_posterior_protocol"
 lowered = true
 refusals = [
   { code = "callback_protocol_invalid", detail = "callback_protocol.blank_field" },
@@ -5714,7 +5714,7 @@ routes = [
 ]
 
 [[record]]
-id = "provider_callback.replay_policy"
+id = "propagation_chain.provider_callback_replay_policy"
 lowered = true
 refusals = [
   { code = "callback_reuse_ineligible", detail = "callback_protocol.opaque_dependencies" },
@@ -5737,7 +5737,7 @@ routes = [
 ]
 
 [[record]]
-id = "provider_callback.portable_result"
+id = "propagation_chain.provider_callback_portable_result"
 lowered = true
 refusals = [
   { code = "callback_provider_unavailable", detail = "callback_protocol.provider_unavailable" },
@@ -5834,7 +5834,7 @@ routes = [
 ]
 
 [[record]]
-id = "provider_callback.consumers"
+id = "propagation_chain.provider_callback_consumers"
 lowered = true
 refusals = [
   { code = "callback_reuse_ineligible", detail = "callback_protocol.diagnostic_only" },
@@ -5958,7 +5958,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.fitted_linear_gaussian_mechanism"
+id = "structural.fitted_mechanism_transport"
 lowered = true
 refusals = [
   { code = "mechanism_composition_incoherent", detail = "mechanism_transport.origin_not_fitted" },
@@ -5990,7 +5990,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.synthesis_pooling"
+id = "structural.synthesis_pooling"
 lowered = true
 refusals = [
   { code = "transport_missing_evidence", detail = "transported_synthesis.transport_variance_undeclared" },
@@ -6009,7 +6009,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.synthesis_borrowing"
+id = "structural.synthesis_borrowing"
 lowered = true
 refusals = [
   { code = "transport_missing_evidence", detail = "transported_synthesis.transport_variance_undeclared" },
@@ -6029,7 +6029,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.synthesis_transported_prior"
+id = "structural.synthesis_transported_prior"
 lowered = true
 refusals = [
   { code = "transport_missing_evidence", detail = "transported_synthesis.transport_variance_undeclared" },
@@ -6049,7 +6049,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.surrogate_bridge_premise"
+id = "structural.surrogate_bridge"
 lowered = true
 refusals = [
   { code = "bridge_assumption_missing", detail = "scientific_bridge.transport_premise_contradicted_by_selection_diagram" },
@@ -6062,7 +6062,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.policy_evaluation"
+id = "structural.transported_policy_evaluation"
 lowered = true
 refusals = [
   { code = "transport_missing_evidence", detail = "transported_policy.selection_diagram_missing" },
@@ -6094,7 +6094,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.period_shift_policy"
+id = "structural.temporal_policy_evaluation"
 lowered = true
 refusals = [
   { code = "transport_missing_evidence", detail = "temporal_policy_transport.time_invariance_missing" },
@@ -6122,7 +6122,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.adaptive_trial_source"
+id = "structural.adaptive_trial_transport"
 lowered = true
 refusals = [
   { code = "adaptive_contract_incomplete", detail = "adaptive_transport.assignment_monitoring_contract_missing" },
@@ -6201,7 +6201,7 @@ routes = [
 ]
 
 [[record]]
-id = "discovery.per_population"
+id = "discovery.per_population_structure_search"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "selective_discovery.pooled_population_search" },
@@ -6226,7 +6226,7 @@ routes = [
 ]
 
 [[record]]
-id = "discovery.sample_split_analysis"
+id = "discovery.sample_split_discovery"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "selective_discovery.split_rows_repeated" },
@@ -6279,7 +6279,7 @@ routes = [
 ]
 
 [[record]]
-id = "discovery.sample_split_parent_set_effect"
+id = "structural.sample_split_parent_set_effect"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "parent_set_effect.source_invalid" },
@@ -6321,7 +6321,7 @@ routes = [
 ]
 
 [[record]]
-id = "adaptive_inference.procedure_law"
+id = "propagation_chain.adaptive_procedure_law"
 lowered = true
 refusals = [
   { code = "adaptive_assumption_violated", detail = "adaptive_inference.selection_not_ignorable" },
@@ -6356,7 +6356,7 @@ routes = [
 ]
 
 [[record]]
-id = "adaptive_inference.procedure_bayesian_martingale_gap"
+id = "propagation_chain.adaptive_bayesian_martingale_gap"
 lowered = true
 refusals = [
   { code = "adaptive_assumption_violated", detail = "adaptive_inference.posterior_premise_outcome_dependent_delay" },
@@ -6370,7 +6370,7 @@ routes = [
 ]
 
 [[record]]
-id = "adaptive_inference.procedure_decision_report"
+id = "propagation_chain.adaptive_decision_report"
 lowered = true
 refusals = [
   { code = "adaptive_assumption_violated", detail = "adaptive_inference.paradigm_rule_mismatch" },
@@ -6383,7 +6383,7 @@ routes = [
 ]
 
 [[record]]
-id = "adaptive_inference.procedure_anytime_exclusion"
+id = "propagation_chain.adaptive_anytime_exclusion"
 lowered = true
 refusals = [
   { code = "adaptive_assumption_violated", detail = "adaptive_inference.selection_not_ignorable" },
@@ -6401,7 +6401,7 @@ routes = [
 ]
 
 [[record]]
-id = "adaptive_inference.procedure_ordered_p_value"
+id = "propagation_chain.adaptive_ordered_p_value"
 lowered = true
 refusals = [
   { code = "adaptive_assumption_violated", detail = "adaptive_inference.fixed_sample_design_adaptive" },
@@ -6419,7 +6419,7 @@ routes = [
 ]
 
 [[record]]
-id = "adaptive_inference.procedure_weighting_simulation"
+id = "propagation_chain.adaptive_weighting_simulation"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "adaptive_inference.rule_mismatch" },
@@ -6435,7 +6435,7 @@ routes = [
 ]
 
 [[record]]
-id = "decision_reliability.derived_numerical_interval"
+id = "propagation_chain.decision_reliability_derivation"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "decision_reliability.effective_sample_size_too_small" },
@@ -6456,7 +6456,7 @@ routes = [
 ]
 
 [[record]]
-id = "decision_reliability.optimality_confidence_set"
+id = "propagation_chain.decision_reliability_optimality_confidence_set"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "decision_reliability.memory_budget_exceeded" },
@@ -6469,7 +6469,7 @@ routes = [
 ]
 
 [[record]]
-id = "decision_reliability.selection_corrected_interval"
+id = "propagation_chain.decision_reliability_selection_corrected_interval"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "decision_reliability.memory_budget_exceeded" },
@@ -6495,7 +6495,7 @@ routes = [
 ]
 
 [[record]]
-id = "joint_law.composed_spread_linear"
+id = "propagation_chain.joint_law_linear_spread"
 lowered = true
 refusals = [
   { code = "uncertainty_representation_insufficient", detail = "joint_law_propagation.spread_needs_supported_dependence" },
@@ -6531,7 +6531,7 @@ routes = [
 ]
 
 [[record]]
-id = "joint_law.composed_exceedance"
+id = "propagation_chain.joint_law_exceedance"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "joint_law_propagation.mixture_weights_unknown" },
@@ -6546,7 +6546,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.assumption_range"
+id = "propagation_chain.transport_assumption_range"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "transport_sensitivity.no_scalar_family" },
@@ -6583,7 +6583,7 @@ routes = [
 ]
 
 [[record]]
-id = "decision.transported_source"
+id = "propagation_chain.transported_source_decision"
 lowered = true
 refusals = [
   { code = "transport_missing_evidence", detail = "transported_decision.transport_identity_incomplete" },
@@ -6644,7 +6644,7 @@ routes = [
 ]
 
 [[record]]
-id = "inverse.cohort_forward_source"
+id = "propagation_chain.cohort_source_inverse"
 lowered = true
 refusals = [
   { code = "decision_contract_unsatisfied", detail = "inverse_forward_source.transported_not_accepted" },
@@ -6657,7 +6657,7 @@ routes = [
 ]
 
 [[record]]
-id = "inverse.transported_forward_source"
+id = "propagation_chain.transported_source_inverse"
 lowered = true
 refusals = [
   { code = "decision_contract_unsatisfied", detail = "inverse_forward_source.transported_not_accepted" },
@@ -6671,7 +6671,7 @@ routes = [
 ]
 
 [[record]]
-id = "inverse.observational_scenarios"
+id = "propagation_chain.observational_scenario_inverse"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "inverse_observational_scenarios.unknown_scenario" },
@@ -6782,7 +6782,7 @@ routes = [
 ]
 
 [[record]]
-id = "joint_law.ledger_overlap_and_row_pairing"
+id = "propagation_chain.joint_law_row_pairing"
 lowered = true
 refusals = [
   { code = "sampling_dependence_unknown", detail = "joint_law_propagation.evidence_overlap_unknown" },
@@ -6796,7 +6796,7 @@ routes = [
 ]
 
 [[record]]
-id = "joint_law.composed_spread_transported"
+id = "propagation_chain.joint_law_transported_spread"
 lowered = true
 refusals = [
   { code = "joint_law_required", detail = "joint_law_propagation.horizon_draws_not_joint" },
@@ -6816,7 +6816,7 @@ routes = [
 ]
 
 [[record]]
-id = "joint_law.composed_interval_check"
+id = "propagation_chain.joint_law_composed_interval_check"
 lowered = true
 refusals = [
   { code = "quantity_semantics_mismatch", detail = "joint_law_propagation.coverage_record_coordinate_mismatch" },
@@ -6827,7 +6827,7 @@ routes = [
 ]
 
 [[record]]
-id = "adaptive_inference.procedure_repeated_measures"
+id = "propagation_chain.adaptive_repeated_measures"
 lowered = true
 refusals = [
   { code = "adaptive_assumption_violated", detail = "adaptive_inference.selection_not_ignorable" },
@@ -6863,7 +6863,7 @@ routes = [
 ]
 
 [[record]]
-id = "adaptive_inference.participant_family"
+id = "propagation_chain.adaptive_participant_procedure"
 lowered = true
 refusals = [
   { code = "adaptive_contract_incomplete", detail = "adaptive_inference.outcome_structure_missing" },
@@ -6911,7 +6911,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.generalized_propensity_aipw"
+id = "design_based.generalized_propensity_aipw"
 lowered = true
 refusals = [
   { code = "treatment_level_undeclared", detail = "treatment_levels.full_population_undeclared_level" },
@@ -6931,7 +6931,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.randomized_missing_outcomes"
+id = "design_based.randomized_missing_outcomes_itt"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "multiple_imputation.ambiguous_variable_domain" },
@@ -6987,7 +6987,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.sampling_weights"
+id = "design_based.sampling_weights_estimate"
 lowered = true
 refusals = [
   { code = "sampling_weights_invalid", detail = "sampling_weights.invalid" },
@@ -7001,7 +7001,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.observational_survival_effect"
+id = "design_based.observational_survival_effect"
 lowered = true
 refusals = [
   { code = "required_option_missing", detail = "survival_effect.horizon_missing" },
@@ -7029,7 +7029,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.observational_policy_value"
+id = "design_based.observational_policy"
 lowered = true
 refusals = [
   { code = "required_option_missing", detail = "policy_value.support_missing" },
@@ -7068,7 +7068,7 @@ routes = [
 ]
 
 [[record]]
-id = "gcm.model.graph_falsification"
+id = "structural.graph_falsification"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "graph_falsification.invalid_level" },
@@ -7088,7 +7088,7 @@ routes = [
 ]
 
 [[record]]
-id = "gcm.attribution.intrinsic_influence"
+id = "structural.intrinsic_influence_attribution"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "intrinsic_influence.invalid_settings" },
@@ -7120,7 +7120,7 @@ routes = [
 ]
 
 [[record]]
-id = "design.fallback_evidence_needs"
+id = "planning.fallback_evidence_needs"
 lowered = true
 refusals = [
 ]
@@ -7129,7 +7129,7 @@ routes = [
 ]
 
 [[record]]
-id = "design.evidence_plan"
+id = "planning.evidence_plan_over_routes"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "evidence_plan.invalid_request" },
@@ -7145,7 +7145,7 @@ routes = [
 ]
 
 [[record]]
-id = "sensitivity.missing_outcome_departure"
+id = "design_based.missing_outcome_departure_sensitivity"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "mnar_sensitivity.composition_not_supported" },
@@ -7178,7 +7178,7 @@ routes = [
 ]
 
 [[record]]
-id = "decision.experimental_margin.interval_candidates"
+id = "planning.decision_margin_interval_candidates"
 lowered = true
 refusals = [
   { code = "decision_evidence_scope_mismatch", detail = "decision_evidence.incompatible_population" },
@@ -7200,7 +7200,7 @@ routes = [
 ]
 
 [[record]]
-id = "choice_inference.interval_candidates"
+id = "design_based.choice_result_interval"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "measured_interval.no_interval_of_this_kind" },
@@ -7212,7 +7212,7 @@ routes = [
 ]
 
 [[record]]
-id = "graph_imputation.compiled_candidate"
+id = "graph_imputation.graph_imputation"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "graph_imputation.interval_unsupported" },
@@ -7270,7 +7270,7 @@ routes = [
 ]
 
 [[record]]
-id = "categorical_treatment.compiled_candidate"
+id = "categorical_posterior_candidate.categorical_posterior_candidate"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "compiled_categorical_posterior.source_invalid" },
@@ -7288,7 +7288,7 @@ routes = [
 ]
 
 [[record]]
-id = "mnar_fixed_shift.compiled_candidate"
+id = "design_based.mnar_fixed_shift"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "mnar_fixed_shift.interval_not_supported" },
@@ -7315,7 +7315,7 @@ routes = [
 ]
 
 [[record]]
-id = "validate.discovery_stability"
+id = "discovery.discovery_validation"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "discovery_validation.not_a_search" },
@@ -7330,7 +7330,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.randomized_quantile"
+id = "design_based.randomized_quantile_grid"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "randomized_quantile_effect.scope" },
@@ -7342,7 +7342,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.response_gam_derivative"
+id = "static_effect.response_gam_derivative"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "response_gam_derivative.shared_complete_case_rows" },
@@ -7352,7 +7352,7 @@ routes = [
 ]
 
 [[record]]
-id = "recalculation.prepared_score_retarget"
+id = "design_based.prepared_score_retarget"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "prepared_score_retarget.evidence_owed" },
@@ -7362,7 +7362,7 @@ routes = [
 ]
 
 [[record]]
-id = "recalculation.prepared_adjusted"
+id = "design_based.prepared_adjusted_recalculation"
 lowered = true
 refusals = [
   { code = "score_table_unavailable", detail = "recalc.score_table_unavailable" },
@@ -7373,7 +7373,7 @@ routes = [
 ]
 
 [[record]]
-id = "decision.compiled_joint_scenarios"
+id = "propagation_chain.joint_scenario_attached_decision"
 lowered = true
 refusals = [
   { code = "decision_contract_unsatisfied", detail = "decision_joint_scenarios.carrier" },
@@ -7414,7 +7414,7 @@ routes = [
 ]
 
 [[record]]
-id = "attribution.mechanism_change_detection"
+id = "structural.mechanism_change_detection"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "mechanism_change.population_too_small" },
@@ -7440,7 +7440,7 @@ routes = [
 ]
 
 [[record]]
-id = "gcm.model.mechanism_selection"
+id = "structural.gcm_mechanism_selection"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "mechanism_selection.constraint_contradictory" },
@@ -7451,7 +7451,7 @@ routes = [
 ]
 
 [[record]]
-id = "attribution.unit_change"
+id = "structural.unit_change_attribution"
 lowered = true
 refusals = [
   { code = "route_not_supported", detail = "unit_change.outcome_without_parents" },
@@ -7485,7 +7485,7 @@ routes = [
 ]
 
 [[record]]
-id = "quasi.synthetic_control"
+id = "temporal.synthetic_control_point"
 lowered = true
 refusals = [
   { code = "option_not_applicable", detail = "synthetic_control_panel.observed_window_option" },
@@ -7586,7 +7586,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.outcome_nuisance_prior"
+id = "design_based.outcome_nuisance_prior"
 lowered = true
 refusals = [
   { code = "quantity_semantics_mismatch", detail = "mapped_posterior_transfer.coefficient_map" },
@@ -7604,7 +7604,7 @@ routes = [
 ]
 
 [[record]]
-id = "prior.composed_named_coordinates"
+id = "associational.power_prior_linear_selection"
 lowered = true
 refusals = [
   { code = "quantity_semantics_mismatch", detail = "mapped_posterior_transfer.coefficient_map" },
@@ -7667,7 +7667,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.latent_soft_intervention"
+id = "structural.latent_soft_intervention"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "latent_soft_intervention.invalid_request" },
@@ -7682,7 +7682,7 @@ routes = [
 ]
 
 [[record]]
-id = "forecast.event_process"
+id = "structural.event_process"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "events.invalid_request" },
@@ -7706,7 +7706,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.graph_selection_per_imputation"
+id = "discovery.graph_selection_per_imputation"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "imputation_selection.evidence_owed" },
@@ -7716,7 +7716,7 @@ routes = [
 ]
 
 [[record]]
-id = "forecast.event_count_interval"
+id = "temporal.event_count_interval"
 lowered = true
 refusals = [
   { code = "uncertainty_representation_insufficient", detail = "events.interval_unmeasured" },
@@ -7726,7 +7726,7 @@ routes = [
 ]
 
 [[record]]
-id = "forecast.marked_event_process"
+id = "structural.marked_event_process"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "events.invalid_request" },
@@ -7742,7 +7742,7 @@ routes = [
 ]
 
 [[record]]
-id = "forecast.hawkes_excitation"
+id = "structural.hawkes_excitation"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "events.invalid_request" },
@@ -7761,7 +7761,7 @@ routes = [
 ]
 
 [[record]]
-id = "forecast.hawkes_parameter_bridge"
+id = "structural.hawkes_parameter_bridge"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "events.invalid_request" },
@@ -7800,7 +7800,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.bridge_decision"
+id = "structural.bridge_transport_decision"
 lowered = true
 refusals = [
   { code = "bridge_binding_mismatch", detail = "scientific_bridge.transport_premise_mismatch" },
@@ -7817,7 +7817,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.bridge_decision.assessed"
+id = "structural.assessed_bridge_transport_decision"
 lowered = true
 refusals = [
   { code = "bridge_binding_mismatch", detail = "scientific_bridge.transport_premise_mismatch" },
@@ -7829,7 +7829,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.bridge_decision.robust"
+id = "structural.assessed_bridge_robust_decision"
 lowered = true
 refusals = [
   { code = "bridge_binding_mismatch", detail = "scientific_bridge.transport_premise_mismatch" },
@@ -7841,7 +7841,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.bridge_decision.posterior"
+id = "structural.assessed_bridge_posterior_decision"
 lowered = true
 refusals = [
   { code = "sampling_dependence_unknown", detail = "scientific_bridge.source_dependence_missing" },
@@ -7855,7 +7855,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.bridge_premise_assessment"
+id = "structural.bridge_transport_premise_assessment"
 lowered = true
 refusals = [
   { code = "bridge_mapping_not_supported", detail = "scientific_bridge.validation_trials_too_few" },
@@ -7871,7 +7871,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.single_source_z_transport"
+id = "design_based.z_transport_estimate"
 lowered = true
 refusals = [
   { code = "transport_missing_provider", detail = "z_transport_estimate.empirical_counts_required" },
@@ -7930,7 +7930,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.augmented_response_grid"
+id = "structural.transport_response_grid"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "transport_response_grid.grid_columns_mismatch" },
@@ -7942,7 +7942,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.temporal_path_specific"
+id = "temporal.temporal_path_transport"
 lowered = true
 refusals = [
   { code = "transport_proven_non_transportable", detail = "counterfactual_transport.checked_obstruction" },
@@ -7959,7 +7959,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.temporal_path_sampled"
+id = "temporal.sampled_temporal_path_transport"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "counterfactual_transport.invalid_query" },
@@ -7971,7 +7971,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.temporal_path_continuous"
+id = "temporal.continuous_chain_transport"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "counterfactual_transport.invalid_query" },
@@ -8001,7 +8001,7 @@ routes = [
 ]
 
 [[record]]
-id = "composition.sampling_assumption_union.stratified_cluster"
+id = "propagation_chain.stratified_cluster_sampling_assumption_union"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "sampling_assumption_union.not_supported" },
@@ -8011,7 +8011,7 @@ routes = [
 ]
 
 [[record]]
-id = "composition.sampling_assumption_union.stratified_moving_block"
+id = "propagation_chain.stratified_moving_block_sampling_assumption_union"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "sampling_assumption_union.not_supported" },
@@ -8021,7 +8021,7 @@ routes = [
 ]
 
 [[record]]
-id = "composition.sampling_assumption_union.panel_block"
+id = "propagation_chain.panel_block_sampling_assumption_union"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "sampling_assumption_union.not_supported" },
@@ -8031,7 +8031,7 @@ routes = [
 ]
 
 [[record]]
-id = "composition.propagation_chain"
+id = "propagation_chain.propagation_chain"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "propagation_chain.ancestry_bytes" },
@@ -8110,7 +8110,7 @@ routes = [
 ]
 
 [[record]]
-id = "design.adaptive_policy_search"
+id = "planning.adaptive_policy_search"
 lowered = true
 refusals = [
   { code = "adaptive_policy_unobserved_feature", detail = "adaptive_policy_search.unobserved_feature" },
@@ -8124,7 +8124,7 @@ routes = [
 ]
 
 [[record]]
-id = "design.experiment_planning"
+id = "planning.experiment_planning"
 lowered = true
 refusals = [
   { code = "adaptive_contract_incomplete", detail = "planning.adaptive" },
@@ -8174,7 +8174,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.classical_identification"
+id = "design_based.classical_transport_identification"
 lowered = true
 refusals = [
   { code = "public_builder_reentry", detail = "transport_identification.reentry" },
@@ -8185,7 +8185,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.exact_law"
+id = "structural.exact_law_transport"
 lowered = true
 refusals = [
 ]
@@ -8194,7 +8194,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.z_identification"
+id = "design_based.z_transport_identification"
 lowered = true
 refusals = [
   { code = "public_builder_reentry", detail = "transport_identification.reentry" },
@@ -8455,7 +8455,7 @@ routes = [
 ]
 
 [[record]]
-id = "preference_learning.compatible_set"
+id = "associational.preference_compatible_set"
 lowered = true
 refusals = [
   { code = "cancelled_no_claim", detail = "preference_set_learning.cancelled" },
@@ -8554,7 +8554,7 @@ routes = [
 ]
 
 [[record]]
-id = "preference_learning.choice_model"
+id = "associational.preference_choice_model"
 lowered = true
 refusals = [
   { code = "cancelled_no_claim", detail = "preference_choice_model.cancelled" },
@@ -8682,7 +8682,7 @@ routes = [
 ]
 
 [[record]]
-id = "identify.patient_surrogate"
+id = "design_based.patient_surrogate_identification"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "patient_surrogate.declaration" },
@@ -8701,7 +8701,7 @@ routes = [
 ]
 
 [[record]]
-id = "identify.pag_direct"
+id = "structural.direct_pag_identification"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "pag_identification.invalid_declaration" },
@@ -8717,7 +8717,7 @@ routes = [
 ]
 
 [[record]]
-id = "sensitivity.longitudinal_joint"
+id = "propagation_chain.longitudinal_joint_sensitivity"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "longitudinal_joint_sensitivity.invalid_declaration" },
@@ -8733,7 +8733,7 @@ routes = [
 ]
 
 [[record]]
-id = "design.integrated_schedule_decision"
+id = "propagation_chain.integrated_schedule_decision"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "integrated_schedule.artifact_refused" },
@@ -8751,7 +8751,7 @@ routes = [
 ]
 
 [[record]]
-id = "discovery.learned_rpcmci_replay"
+id = "discovery.learned_rpcmci_discovery"
 lowered = true
 refusals = [
   { code = "invalid_argument", detail = "rpcmci_learned.portable_refusal" },
@@ -8766,7 +8766,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.batch_joint_family"
+id = "design_based.batch_joint_family_inference"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "batch_joint_family.evidence_owed" },
@@ -8776,7 +8776,7 @@ routes = [
 ]
 
 [[record]]
-id = "choice_inference.pooled_posterior"
+id = "propagation_chain.choice_pooled_posterior"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "choice_inference.result_evidence_owed" },
@@ -8786,7 +8786,7 @@ routes = [
 ]
 
 [[record]]
-id = "choice_inference.pooled_stopping"
+id = "propagation_chain.choice_pooled_stopping"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "choice_inference.result_evidence_owed" },
@@ -8796,7 +8796,7 @@ routes = [
 ]
 
 [[record]]
-id = "choice_inference.hierarchical_posterior"
+id = "propagation_chain.choice_hierarchical_posterior"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "choice_inference.result_evidence_owed" },
@@ -8806,7 +8806,7 @@ routes = [
 ]
 
 [[record]]
-id = "choice_inference.hierarchical_stopping"
+id = "propagation_chain.choice_hierarchical_stopping"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "choice_inference.result_evidence_owed" },
@@ -8816,7 +8816,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.z_transport.independent_components"
+id = "structural.z_transport_independent_components"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "z_transport_composition.independent_components" },
@@ -8831,7 +8831,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.z_transport.intervention_factorized_components"
+id = "structural.z_transport_factorized_components"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "z_transport_composition.intervention_factorized_components" },
@@ -8846,7 +8846,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.mz_exact_point"
+id = "design_based.mz_transport_point"
 lowered = true
 refusals = [
 ]
@@ -8855,7 +8855,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.mz_empirical"
+id = "design_based.mz_transport_empirical"
 lowered = true
 refusals = [
 ]
@@ -8864,7 +8864,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.typed_mechanism_fit"
+id = "structural.typed_mechanism_fit"
 lowered = true
 refusals = [
 ]
@@ -8873,7 +8873,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.typed_mechanism_refit"
+id = "structural.typed_mechanism_refit"
 lowered = true
 refusals = [
 ]
@@ -8882,7 +8882,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.typed_mechanism_composition"
+id = "structural.typed_mechanism_transport"
 lowered = true
 refusals = [
 ]
@@ -8891,7 +8891,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.typed_mechanism_point"
+id = "structural.typed_transport_contrast"
 lowered = true
 refusals = [
 ]
@@ -8900,7 +8900,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.typed_mechanism_uncertainty"
+id = "structural.typed_transport_uncertainty"
 lowered = true
 refusals = [
 ]
@@ -8909,7 +8909,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.typed_mechanism_interval"
+id = "structural.typed_transport_interval"
 lowered = true
 refusals = [
 ]
@@ -8918,7 +8918,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.learned_trial_aipw.point"
+id = "design_based.learned_trial_aipw_point"
 lowered = true
 refusals = [
 ]
@@ -8927,7 +8927,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.learned_trial_aipw.bootstrap"
+id = "design_based.learned_trial_aipw_bootstrap"
 lowered = true
 refusals = [
 ]
@@ -8936,7 +8936,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.learned_continuous_trial.analytic_interval"
+id = "design_based.learned_continuous_trial_analytic"
 lowered = true
 refusals = [
 ]
@@ -8945,7 +8945,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.learned_continuous_trial.bootstrap_interval"
+id = "design_based.learned_continuous_trial_bootstrap"
 lowered = true
 refusals = [
 ]
@@ -8954,7 +8954,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.discovered_trial_compatible_estimate"
+id = "design_based.discovered_trial_compatible_estimate"
 lowered = true
 refusals = [
 ]
@@ -8963,7 +8963,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.discovered_trial_confidence_set"
+id = "design_based.discovered_trial_confidence_set"
 lowered = true
 refusals = [
 ]
@@ -8972,7 +8972,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.observational_policy_value.subsampling"
+id = "design_based.policy_subsampling"
 lowered = true
 refusals = [
 ]
@@ -8981,7 +8981,7 @@ routes = [
 ]
 
 [[record]]
-id = "decision_evidence.excursion"
+id = "design_based.joint_excursion_evidence"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "decision_evidence.publication_not_supported" },
@@ -8991,7 +8991,7 @@ routes = [
 ]
 
 [[record]]
-id = "decision_evidence.static_regime"
+id = "design_based.joint_static_regime_evidence"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "decision_evidence.publication_not_supported" },
@@ -9001,7 +9001,7 @@ routes = [
 ]
 
 [[record]]
-id = "decision_evidence.static_regime_bootstrap"
+id = "design_based.joint_static_regime_bootstrap_evidence"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "decision_evidence.publication_not_supported" },
@@ -9011,7 +9011,7 @@ routes = [
 ]
 
 [[record]]
-id = "decision_evidence.matched_pairs"
+id = "design_based.matched_pair_evidence"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "decision_evidence.publication_not_supported" },
@@ -9021,7 +9021,7 @@ routes = [
 ]
 
 [[record]]
-id = "decision_evidence.switchback"
+id = "design_based.switchback_evidence"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "decision_evidence.publication_not_supported" },
@@ -9031,7 +9031,7 @@ routes = [
 ]
 
 [[record]]
-id = "decision_evidence.cluster"
+id = "design_based.cluster_evidence"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "decision_evidence.publication_not_supported" },
@@ -9041,7 +9041,7 @@ routes = [
 ]
 
 [[record]]
-id = "decision_evidence.adaptive_regime"
+id = "design_based.adaptive_regime_evidence"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "decision_evidence.publication_not_supported" },
@@ -9051,7 +9051,7 @@ routes = [
 ]
 
 [[record]]
-id = "decision_evidence.excursion_panel_bridge"
+id = "design_based.excursion_panel_bridge"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "decision_evidence.publication_not_supported" },
@@ -9061,7 +9061,7 @@ routes = [
 ]
 
 [[record]]
-id = "decision_evidence.joint_excursion_panel_bridge"
+id = "design_based.joint_excursion_panel_bridge"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "decision_evidence.publication_not_supported" },
@@ -9071,7 +9071,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.mixed_source_point"
+id = "structural.mixed_source_point"
 lowered = true
 refusals = [
 ]
@@ -9080,7 +9080,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.discovered_static_estimate"
+id = "design_based.discovered_static_transport_estimate"
 lowered = true
 refusals = [
 ]
@@ -9089,7 +9089,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.discovered_temporal_estimate"
+id = "temporal.discovered_temporal_transport_estimate"
 lowered = true
 refusals = [
 ]
@@ -9098,7 +9098,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.grid_exact"
+id = "design_based.transport_grid_exact"
 lowered = true
 refusals = [
 ]
@@ -9107,7 +9107,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.grid_empirical"
+id = "design_based.transport_grid_empirical"
 lowered = true
 refusals = [
 ]
@@ -9116,7 +9116,7 @@ routes = [
 ]
 
 [[record]]
-id = "measurement.continuous_regression_calibration"
+id = "design_based.continuous_regression_calibration"
 lowered = true
 refusals = [
 ]
@@ -9125,7 +9125,7 @@ routes = [
 ]
 
 [[record]]
-id = "measurement.continuous_simex"
+id = "design_based.continuous_simex"
 lowered = true
 refusals = [
 ]
@@ -9134,7 +9134,7 @@ routes = [
 ]
 
 [[record]]
-id = "measurement.continuous_outcome_error"
+id = "design_based.continuous_outcome_error"
 lowered = true
 refusals = [
 ]
@@ -9143,7 +9143,7 @@ routes = [
 ]
 
 [[record]]
-id = "discovery.pooled_imputation_posterior"
+id = "graph_imputation.pooled_imputation_posterior"
 lowered = true
 refusals = [
 ]
@@ -9152,7 +9152,7 @@ routes = [
 ]
 
 [[record]]
-id = "measurement.measured_exposure_structure_effect"
+id = "design_based.measured_exposure_structure_effect"
 lowered = true
 refusals = [
 ]
@@ -9161,7 +9161,7 @@ routes = [
 ]
 
 [[record]]
-id = "choice_inference.operating_characteristics"
+id = "propagation_chain.choice_operating_characteristics"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "choice_inference.result_evidence_owed" },
@@ -9171,7 +9171,7 @@ routes = [
 ]
 
 [[record]]
-id = "choice_inference.pooled_study_ranking"
+id = "propagation_chain.choice_pooled_study_ranking"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "choice_inference.result_evidence_owed" },
@@ -9181,7 +9181,7 @@ routes = [
 ]
 
 [[record]]
-id = "choice_inference.hierarchical_study_ranking"
+id = "propagation_chain.choice_hierarchical_study_ranking"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "choice_inference.result_evidence_owed" },
@@ -9191,7 +9191,7 @@ routes = [
 ]
 
 [[record]]
-id = "evidence_ledger.equal_study_gaussian"
+id = "propagation_chain.evidence_ledger_equal_study_gaussian"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "evidence_ledger.support_not_earned" },
@@ -9201,7 +9201,7 @@ routes = [
 ]
 
 [[record]]
-id = "composition.chain_decision"
+id = "propagation_chain.chain_decision"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "propagation_chain.not_supported" },
@@ -9211,7 +9211,7 @@ routes = [
 ]
 
 [[record]]
-id = "composition.chain_robust_decision"
+id = "propagation_chain.chain_robust_decision"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "propagation_chain.not_supported" },
@@ -9221,7 +9221,7 @@ routes = [
 ]
 
 [[record]]
-id = "design.contract_bound_ranking"
+id = "planning.contract_bound_design_ranking"
 lowered = true
 refusals = [
 ]
@@ -9230,7 +9230,7 @@ routes = [
 ]
 
 [[record]]
-id = "design.repair_bound_ranking"
+id = "planning.repair_bound_design_ranking"
 lowered = true
 refusals = [
 ]
@@ -9239,7 +9239,7 @@ routes = [
 ]
 
 [[record]]
-id = "design.objective_ranking"
+id = "planning.design_ranking"
 lowered = true
 refusals = [
 ]
@@ -9248,7 +9248,7 @@ routes = [
 ]
 
 [[record]]
-id = "design.structure_identification"
+id = "planning.structure_identification"
 lowered = true
 refusals = [
 ]
@@ -9257,7 +9257,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.statistical_plugin"
+id = "structural.statistical_plugin"
 lowered = true
 refusals = [
 ]
@@ -9266,7 +9266,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.statistical_learned_categorical"
+id = "structural.statistical_learned_categorical"
 lowered = true
 refusals = [
 ]
@@ -9275,7 +9275,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.statistical_empirical_support_posterior"
+id = "structural.statistical_empirical_support_posterior"
 lowered = true
 refusals = [
 ]
@@ -9284,7 +9284,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.statistical_state_space_posterior"
+id = "structural.statistical_state_space_posterior"
 lowered = true
 refusals = [
 ]
@@ -9293,7 +9293,7 @@ routes = [
 ]
 
 [[record]]
-id = "sensitivity.fixed_graph.outcome_kernel"
+id = "design_based.fixed_graph_outcome_kernel_sensitivity"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "evidence_ledger.support_not_earned" },
@@ -9303,7 +9303,7 @@ routes = [
 ]
 
 [[record]]
-id = "sensitivity.fixed_graph.treatment_level_kernel"
+id = "design_based.fixed_graph_treatment_level_kernel_sensitivity"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "evidence_ledger.support_not_earned" },
@@ -9313,7 +9313,7 @@ routes = [
 ]
 
 [[record]]
-id = "sensitivity.fixed_graph.root_mechanism"
+id = "design_based.fixed_graph_root_mechanism_sensitivity"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "evidence_ledger.support_not_earned" },
@@ -9323,7 +9323,7 @@ routes = [
 ]
 
 [[record]]
-id = "sensitivity.fixed_graph.conditional_mechanism"
+id = "design_based.fixed_graph_conditional_mechanism_sensitivity"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "evidence_ledger.support_not_earned" },
@@ -9333,7 +9333,7 @@ routes = [
 ]
 
 [[record]]
-id = "discovery.sample_split_analysis_effect_hc3"
+id = "design_based.sample_split_effect_hc3"
 lowered = true
 refusals = [
 ]
@@ -9342,7 +9342,7 @@ routes = [
 ]
 
 [[record]]
-id = "discovery.sample_split_analysis_effect_hc1"
+id = "design_based.sample_split_effect_hc1"
 lowered = true
 refusals = [
 ]
@@ -9351,7 +9351,7 @@ routes = [
 ]
 
 [[record]]
-id = "discovery.sample_split_analysis_effect_cluster"
+id = "design_based.sample_split_effect_cluster"
 lowered = true
 refusals = [
 ]
@@ -9360,7 +9360,7 @@ routes = [
 ]
 
 [[record]]
-id = "data.file_weighted_gaussian"
+id = "associational.file_weighted_gaussian"
 lowered = true
 refusals = [
 ]
@@ -9369,7 +9369,7 @@ routes = [
 ]
 
 [[record]]
-id = "counterfactual.admg_exact_evaluation"
+id = "structural.counterfactual_id_evaluation"
 lowered = true
 refusals = [
 ]
@@ -9378,7 +9378,7 @@ routes = [
 ]
 
 [[record]]
-id = "counterfactual.dag_edge_effect"
+id = "structural.cross_world_edge_contrast"
 lowered = true
 refusals = [
 ]
@@ -9387,7 +9387,7 @@ routes = [
 ]
 
 [[record]]
-id = "cross_world_execution.whole_path_spread"
+id = "temporal.cross_world_whole_path_spread"
 lowered = true
 refusals = [
 ]
@@ -9396,7 +9396,7 @@ routes = [
 ]
 
 [[record]]
-id = "response.joint_linear_worlds"
+id = "static_response.joint_linear_response_worlds"
 lowered = true
 refusals = [
 ]
@@ -9405,7 +9405,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.recipe_logistic_standardization"
+id = "design_based.recipe_logistic_standardization"
 lowered = true
 refusals = [
 ]
@@ -9414,7 +9414,7 @@ routes = [
 ]
 
 [[record]]
-id = "gcm.root_cause_ranking"
+id = "structural.root_cause_ranking"
 lowered = true
 refusals = [
 ]
@@ -9423,7 +9423,7 @@ routes = [
 ]
 
 [[record]]
-id = "counterfactual.gcm_contrast_set"
+id = "structural.gcm_contrast_set"
 lowered = true
 refusals = [
 ]
@@ -9432,7 +9432,7 @@ routes = [
 ]
 
 [[record]]
-id = "gcm.prepared_policy_value"
+id = "design_based.prepared_policy_value"
 lowered = true
 refusals = [
 ]
@@ -9441,7 +9441,7 @@ routes = [
 ]
 
 [[record]]
-id = "predictive_assessment.sealed_report"
+id = "design_based.predictive_assessment_sealed_report"
 lowered = true
 refusals = [
 ]
@@ -9450,7 +9450,7 @@ routes = [
 ]
 
 [[record]]
-id = "composition.flagship_mixed"
+id = "propagation_chain.flagship_mixed"
 lowered = true
 refusals = [
 ]
@@ -9459,7 +9459,7 @@ routes = [
 ]
 
 [[record]]
-id = "composition.flagship_utility_update"
+id = "propagation_chain.flagship_utility_update"
 lowered = true
 refusals = [
 ]
@@ -9468,7 +9468,7 @@ routes = [
 ]
 
 [[record]]
-id = "composition.flagship_prior_update"
+id = "propagation_chain.flagship_prior_update"
 lowered = true
 refusals = [
 ]
@@ -9477,7 +9477,7 @@ routes = [
 ]
 
 [[record]]
-id = "composition.flagship_period_update"
+id = "propagation_chain.flagship_period_update"
 lowered = true
 refusals = [
 ]
@@ -9486,7 +9486,7 @@ routes = [
 ]
 
 [[record]]
-id = "data.diagnostics"
+id = "associational.retained_data_diagnostics"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "evidence_ledger.support_not_earned" },
@@ -9496,7 +9496,7 @@ routes = [
 ]
 
 [[record]]
-id = "data.diagnostics_prepared"
+id = "associational.prepared_data_diagnostics"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "evidence_ledger.support_not_earned" },
@@ -9506,7 +9506,7 @@ routes = [
 ]
 
 [[record]]
-id = "data.diagnostics_batch"
+id = "associational.batch_data_diagnostics"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "evidence_ledger.support_not_earned" },
@@ -9516,7 +9516,7 @@ routes = [
 ]
 
 [[record]]
-id = "validate.staleness_baseline"
+id = "associational.staleness_baseline"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "evidence_ledger.support_not_earned" },
@@ -9526,7 +9526,7 @@ routes = [
 ]
 
 [[record]]
-id = "validate.staleness_prepared"
+id = "associational.prepared_staleness_report"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "evidence_ledger.support_not_earned" },
@@ -9536,7 +9536,7 @@ routes = [
 ]
 
 [[record]]
-id = "validate.staleness_artifact"
+id = "associational.artifact_staleness_report"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "evidence_ledger.support_not_earned" },
@@ -9546,7 +9546,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.smoothed_dose_response.outcome_posterior"
+id = "design_based.smoothed_dose_outcome_posterior"
 lowered = true
 refusals = [
 ]
@@ -9556,7 +9556,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.finite_discrete_contrast"
+id = "static_effect.finite_discrete_contrast_estimate"
 lowered = true
 refusals = [
 ]
@@ -9565,7 +9565,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.fitted_mechanism_query"
+id = "structural.fitted_mechanism_query"
 lowered = true
 refusals = [
 ]
@@ -9574,7 +9574,7 @@ routes = [
 ]
 
 [[record]]
-id = "validate.target_refutation"
+id = "design_based.target_refutation"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "evidence_ledger.support_not_earned" },
@@ -9584,7 +9584,7 @@ routes = [
 ]
 
 [[record]]
-id = "validate.target_refutation_retained"
+id = "design_based.target_refutation_retained"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "evidence_ledger.support_not_earned" },
@@ -9594,7 +9594,7 @@ routes = [
 ]
 
 [[record]]
-id = "recalculation.joint_bayesian_candidate"
+id = "propagation_chain.joint_bayesian_recalculation"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "evidence_ledger.support_not_earned" },
@@ -9604,7 +9604,7 @@ routes = [
 ]
 
 [[record]]
-id = "estimate.trajectory_survival"
+id = "design_based.trajectory_survival_bootstrap"
 lowered = true
 refusals = [
 ]
@@ -9614,7 +9614,7 @@ routes = [
 ]
 
 [[record]]
-id = "composition.checked_study_claim"
+id = "propagation_chain.checked_study_claim_composition"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "evidence_ledger.support_not_earned" },
@@ -9624,7 +9624,7 @@ routes = [
 ]
 
 [[record]]
-id = "prior.outcome_alpha_selection"
+id = "associational.outcome_prior_alpha_selection"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "evidence_ledger.support_not_earned" },
@@ -9675,7 +9675,7 @@ routes = [
 ]
 
 [[record]]
-id = "sensitivity.retained_mediation_component_evalue"
+id = "propagation_chain.retained_mediation_component_e_value_range"
 lowered = true
 refusals = [
 ]
@@ -9684,7 +9684,7 @@ routes = [
 ]
 
 [[record]]
-id = "sensitivity.retained_mediation_component_ovb"
+id = "propagation_chain.retained_mediation_component_bias_range"
 lowered = true
 refusals = [
 ]
@@ -9693,7 +9693,7 @@ routes = [
 ]
 
 [[record]]
-id = "sensitivity.retained_empirical_msm"
+id = "design_based.retained_sensitivity_empirical_msm"
 lowered = true
 refusals = [
 ]
@@ -9702,7 +9702,7 @@ routes = [
 ]
 
 [[record]]
-id = "sensitivity.retained_evalue_posterior"
+id = "design_based.retained_sensitivity_e_value_posterior"
 lowered = true
 refusals = [
 ]
@@ -9711,7 +9711,7 @@ routes = [
 ]
 
 [[record]]
-id = "sensitivity.retained_omitted_variable_bias_posterior"
+id = "design_based.retained_sensitivity_omitted_variable_bias_posterior"
 lowered = true
 refusals = [
 ]
@@ -9720,7 +9720,7 @@ routes = [
 ]
 
 [[record]]
-id = "sensitivity.retained_mediation_correlation_posterior"
+id = "design_based.retained_sensitivity_mediation_correlation_posterior"
 lowered = true
 refusals = [
 ]
@@ -9729,7 +9729,7 @@ routes = [
 ]
 
 [[record]]
-id = "sensitivity.retained_mediation_component_evalue_posterior"
+id = "design_based.retained_sensitivity_mediation_component_e_value_posterior"
 lowered = true
 refusals = [
 ]
@@ -9738,7 +9738,7 @@ routes = [
 ]
 
 [[record]]
-id = "sensitivity.retained_mediation_component_ovb_posterior"
+id = "design_based.retained_sensitivity_mediation_component_ovb_posterior"
 lowered = true
 refusals = [
 ]
@@ -9747,7 +9747,7 @@ routes = [
 ]
 
 [[record]]
-id = "sensitivity.retained_msm_parameters_ovb"
+id = "design_based.retained_sensitivity_msm_parameters_ovb"
 lowered = true
 refusals = [
 ]
@@ -9756,7 +9756,7 @@ routes = [
 ]
 
 [[record]]
-id = "sensitivity.retained_msm_parameters_evalue"
+id = "design_based.retained_sensitivity_msm_parameters_e_value"
 lowered = true
 refusals = [
 ]
@@ -9765,7 +9765,7 @@ routes = [
 ]
 
 [[record]]
-id = "sensitivity.retained_msm_parameters_refit_ovb"
+id = "design_based.retained_sensitivity_msm_parameters_refit_ovb"
 lowered = true
 refusals = [
 ]
@@ -9774,7 +9774,7 @@ routes = [
 ]
 
 [[record]]
-id = "sensitivity.retained_msm_parameters_evalue_posterior"
+id = "design_based.retained_sensitivity_msm_parameters_e_value_posterior"
 lowered = true
 refusals = [
 ]
@@ -9783,7 +9783,7 @@ routes = [
 ]
 
 [[record]]
-id = "sensitivity.retained_msm_parameters_ovb_posterior"
+id = "design_based.retained_sensitivity_msm_parameters_ovb_posterior"
 lowered = true
 refusals = [
 ]
@@ -9792,7 +9792,7 @@ routes = [
 ]
 
 [[record]]
-id = "design.caller_repair_ranking"
+id = "design_based.caller_repair_ranking"
 lowered = true
 refusals = [
   { code = "not_supported", detail = "evidence_ledger.support_not_earned" },
@@ -9802,7 +9802,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.smoothed_dose_response.weighted"
+id = "design_based.smoothed_dose_weighted"
 lowered = true
 refusals = [
 ]
@@ -9812,7 +9812,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.smoothed_dose_response.clustered"
+id = "design_based.smoothed_dose_clustered"
 lowered = true
 refusals = [
 ]
@@ -9822,7 +9822,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.smoothed_dose_response.clustered_weighted"
+id = "design_based.smoothed_dose_clustered_weighted"
 lowered = true
 refusals = [
 ]
@@ -9832,7 +9832,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.smoothed_dose_response.serial"
+id = "design_based.smoothed_dose_serial"
 lowered = true
 refusals = [
 ]
@@ -9842,7 +9842,7 @@ routes = [
 ]
 
 [[record]]
-id = "transport.smoothed_dose_response.serial_weighted"
+id = "design_based.smoothed_dose_serial_weighted"
 lowered = true
 refusals = [
 ]

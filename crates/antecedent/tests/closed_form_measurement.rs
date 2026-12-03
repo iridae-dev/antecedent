@@ -100,8 +100,8 @@ fn quantity() -> ScientificQuantity {
 }
 
 #[doc = "antecedent-measurement-group 1999 once"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.missing_outcome_departure mnar_sensitivity.1 cov.mnar_tipping.not_applicable.frequentist.none.l95.closed_form_matches_the_fixture.v2_validation_not_applicable.mnar"]
-#[doc = "antecedent-measurement-assay capability:transport.assumption_range transport.assumption_range.values.1 cov.transport_range.not_applicable.frequentist.none.l95.closed_form_matches_the_fixture.v2_validation_not_applicable.range"]
+#[doc = "antecedent-measurement-assay capability:design_based.missing_outcome_departure_sensitivity mnar_sensitivity.1 cov.mnar_tipping.not_applicable.frequentist.none.l95.closed_form_matches_the_fixture.v2_validation_not_applicable.mnar"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.transport_assumption_range transport.assumption_range.values.1 cov.transport_range.not_applicable.frequentist.none.l95.closed_form_matches_the_fixture.v2_validation_not_applicable.range"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn closed_form_matches_the_fixture() {
@@ -120,7 +120,7 @@ fn closed_form_matches_the_fixture() {
     let treated_spec = treated;
     score(
         "mnar",
-        "sensitivity.missing_outcome_departure",
+        "design_based.missing_outcome_departure_sensitivity",
         "mnar_sensitivity.1",
         "shift_table_treated_mean_3_5_control_mean_2",
         "MnarTipping",
@@ -189,7 +189,7 @@ fn closed_form_matches_the_fixture() {
     };
     score(
         "range",
-        "transport.assumption_range",
+        "propagation_chain.transport_assumption_range",
         "transport.assumption_range.values.1",
         "additive_bound_2_and_proportional_bound_0_5",
         "TransportRange",

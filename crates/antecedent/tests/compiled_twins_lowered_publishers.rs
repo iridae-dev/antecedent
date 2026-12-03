@@ -155,7 +155,7 @@ fn accepting() -> SupportPolicy {
 /// route
 #[test]
 fn compiled_transported_decision_equals_the_direct_kernel_call() {
-    antecedent::evidence_unit!("capability", "decision.transported_source");
+    antecedent::evidence_unit!("capability", "propagation_chain.transported_source_decision");
     let response = transported_point(2.0);
     let direct = evaluate_transported_decision(
         &transported_contract(),
@@ -172,7 +172,11 @@ fn compiled_transported_decision_equals_the_direct_kernel_call() {
         &ctx(),
     )
     .unwrap();
-    routed("TransportedSourceDecision", "decision.transported_source", &program.plan_view());
+    routed(
+        "TransportedSourceDecision",
+        "propagation_chain.transported_source_decision",
+        &program.plan_view(),
+    );
     let Some(compiled) = owed(program.execute(&ctx())) else { return };
     same(&compiled, &direct);
     // 4 x 2 - 1.5.
@@ -203,7 +207,11 @@ fn compiled_bound_transported_decision_equals_the_deprecated_method() {
         &ctx(),
     )
     .unwrap();
-    routed("TransportedSourceDecision", "decision.transported_source", &program.plan_view());
+    routed(
+        "TransportedSourceDecision",
+        "propagation_chain.transported_source_decision",
+        &program.plan_view(),
+    );
     let Some(compiled) = owed(program.execute(&ctx())) else { return };
     same(&compiled, &direct);
     assert_eq!(compiled.decision().decision.outcomes[0].expected_utility, 6.5);
@@ -243,7 +251,11 @@ fn compiled_inverse_on_a_transported_source_equals_the_direct_entries() {
     let demand = InverseDemand::default();
     let direct = antecedent::analysis::inverse_sources::evaluate(&query, &source, demand).unwrap();
     let program = compile_inverse_on_source(query.clone(), source.clone(), demand, &ctx()).unwrap();
-    routed("TransportedSourceInverse", "inverse.transported_forward_source", &program.plan_view());
+    routed(
+        "TransportedSourceInverse",
+        "propagation_chain.transported_source_inverse",
+        &program.plan_view(),
+    );
     let Some(compiled) = owed(program.execute(&ctx())) else { return };
     same(&compiled, &direct);
     // `treat` reaches 4 x 2 - 1.5 = 6.5 >= 5 and is first in grid order.
@@ -266,7 +278,7 @@ fn compiled_inverse_outcome_equals_the_direct_classification() {
         ActionSpec, ForwardEvaluation, InverseQuery as OutcomeQuery, SupportBasis, TargetDirection,
         classify_inverse_outcome,
     };
-    antecedent::evidence_unit!("capability", "decision.finite_action_inverse");
+    antecedent::evidence_unit!("capability", "propagation_chain.finite_action_inverse");
     let forward = ForwardEvaluation {
         outcome: "y".into(),
         population: "target".into(),
@@ -298,7 +310,7 @@ fn compiled_inverse_outcome_equals_the_direct_classification() {
     let program =
         compile_inverse_outcome(query, forward.clone(), actions.clone(), None, 1e-9, &ctx())
             .unwrap();
-    routed("FiniteActionInverse", "decision.finite_action_inverse", &program.plan_view());
+    routed("FiniteActionInverse", "propagation_chain.finite_action_inverse", &program.plan_view());
     let Some(compiled) = owed(program.execute(&ctx())) else { return };
     assert_eq!(compiled, direct);
     // 2.5 and 4.0 reach the threshold of 2; the cheaper of them is `mid`.
@@ -374,7 +386,11 @@ fn compiled_observational_scenarios_equal_the_direct_inversion() {
     };
     let direct = evaluate_observational(&query, &law).unwrap();
     let program = compile_observational_scenarios(query, law, &ctx()).unwrap();
-    routed("ObservationalScenarioInverse", "inverse.observational_scenarios", &program.plan_view());
+    routed(
+        "ObservationalScenarioInverse",
+        "propagation_chain.observational_scenario_inverse",
+        &program.plan_view(),
+    );
     let Some(compiled) = owed(program.execute(&ctx())) else { return };
     same(&compiled, &direct);
     // P(x = 1 | y >= 1) = 2 / 3.
@@ -420,7 +436,7 @@ fn compiled_cross_world_effect_equals_the_direct_evaluation() {
     );
     let program =
         compile_cross_world_effect(dag, data, query, CrossWorldOptions::default(), &ctx()).unwrap();
-    routed("CrossWorldEdgeContrast", "counterfactual.dag_edge_effect", &program.plan_view());
+    routed("CrossWorldEdgeContrast", "structural.cross_world_edge_contrast", &program.plan_view());
     if let Some(compiled) = agree(program.execute(&ctx()), direct) {
         assert!((compiled.point - 1.7).abs() < 1e-9);
     }
@@ -473,7 +489,7 @@ fn compiled_counterfactual_id_evaluation_equals_the_direct_evaluation() {
     let program = prepared.compile_evaluation(law, &ctx()).unwrap();
     routed(
         "CounterfactualIdEvaluation",
-        "counterfactual.admg_exact_evaluation",
+        "structural.counterfactual_id_evaluation",
         &program.plan_view(),
     );
     if let Some(compiled) = agree(program.execute(&ctx()), direct) {
@@ -527,7 +543,7 @@ fn compiled_typed_mechanism_routes_equal_the_direct_entries() {
         &ctx(),
     )
     .unwrap();
-    routed("TypedMechanismFit", "transport.typed_mechanism_fit", &program.plan_view());
+    routed("TypedMechanismFit", "structural.typed_mechanism_fit", &program.plan_view());
     if let Some(fit) = agree(program.execute(&ctx()), direct) {
         assert!((fit.parameters()[0] - 0.5).abs() < 1e-12);
     }
@@ -558,7 +574,7 @@ fn compiled_typed_mechanism_routes_equal_the_direct_entries() {
         &ctx(),
     )
     .unwrap();
-    routed("TypedMechanismRefit", "transport.typed_mechanism_refit", &program.plan_view());
+    routed("TypedMechanismRefit", "structural.typed_mechanism_refit", &program.plan_view());
     if let Some(fit) = agree(program.execute(&ctx()), direct) {
         assert!((fit.parameters()[0] - 3.5).abs() < 1e-12);
     }
@@ -579,11 +595,7 @@ fn compiled_typed_mechanism_routes_equal_the_direct_entries() {
     };
     let direct = transport_typed_mechanisms(&request, &ctx());
     let program = compile_typed_mechanism_transport(request, &ctx()).unwrap();
-    routed(
-        "TypedMechanismTransport",
-        "transport.typed_mechanism_composition",
-        &program.plan_view(),
-    );
+    routed("TypedMechanismTransport", "structural.typed_mechanism_transport", &program.plan_view());
     let Some(composition) = agree(program.execute(&ctx()), direct) else {
         return;
     };
@@ -592,7 +604,7 @@ fn compiled_typed_mechanism_routes_equal_the_direct_entries() {
         arms: vec![ContrastArm { weight: 1.0, interventions: vec![] }],
     };
     let point = composition.compile_contrast(contrast.clone(), 64, &ctx()).unwrap();
-    routed("TypedTransportContrast", "transport.typed_mechanism_point", &point.plan_view());
+    routed("TypedTransportContrast", "structural.typed_transport_contrast", &point.plan_view());
     if let Some(point) =
         agree(point.point(&ctx()), composition.mean_contrast(&contrast, 64, &ctx()))
     {
@@ -602,7 +614,7 @@ fn compiled_typed_mechanism_routes_equal_the_direct_entries() {
         composition.compile_contrast_uncertainty(contrast.clone(), 64, &ctx()).unwrap();
     routed(
         "TypedTransportUncertainty",
-        "transport.typed_mechanism_uncertainty",
+        "structural.typed_transport_uncertainty",
         &uncertainty.plan_view(),
     );
     if let Some(uncertainty) = agree(
@@ -612,7 +624,7 @@ fn compiled_typed_mechanism_routes_equal_the_direct_entries() {
         assert!((uncertainty.variance - 5.0 / 12.0).abs() < 1e-8);
     }
     let interval = composition.compile_interval(contrast.clone(), 64, 0.95, &ctx()).unwrap();
-    routed("TypedTransportInterval", "transport.typed_mechanism_interval", &interval.plan_view());
+    routed("TypedTransportInterval", "structural.typed_transport_interval", &interval.plan_view());
     if let Some(interval) =
         agree(interval.interval(&ctx()), composition.interval(&contrast, 64, &ctx(), 0.95))
     {

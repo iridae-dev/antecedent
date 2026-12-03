@@ -185,7 +185,7 @@ fn replay_binds_passing_consistency_evidence_and_its_diagnostic() {
     assert!(matches!(
         &standing.support,
         antecedent_contract::composition_verification::SupportStanding::Unsupported { coordinates }
-            if coordinates == &["transport.typed_mechanism_composition"]
+            if coordinates == &["structural.typed_mechanism_transport"]
     ));
     assert_eq!(replayed.composition_node("replayed").support, standing.support);
 

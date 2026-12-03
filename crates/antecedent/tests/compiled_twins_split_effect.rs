@@ -167,7 +167,7 @@ fn the_compiled_parent_set_effect_measures_the_source_as_the_direct_path_does() 
     assert_bound(
         &compiled.plan_view(),
         "SampleSplitParentSetEffect",
-        "discovery.sample_split_parent_set_effect",
+        "structural.sample_split_parent_set_effect",
     );
     let via_compiled = compiled.measure(&ctx()).unwrap();
     assert_same_measured(&estimate.measure(&ctx()).unwrap(), &via_compiled);

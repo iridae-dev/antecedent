@@ -906,9 +906,11 @@ pub const POSTERIOR_ROW_UNCERTAINTY: &str = "posterior";
 #[must_use]
 pub fn posterior_row_calibration(estimator: &str) -> &'static str {
     match estimator {
-        "bayesian.dose_grid" => crate::unit_calibration::capability("estimate.dose_grid_posterior"),
+        "bayesian.dose_grid" => {
+            crate::unit_calibration::capability("design_based.dose_grid_posterior_row")
+        }
         "bayesian.smoothed_dose" => {
-            crate::unit_calibration::capability("transport.smoothed_dose_response.bayesian")
+            crate::unit_calibration::capability("structural.smoothed_dose_response_bayesian")
         }
         _ => crate::unit_calibration::NOT_MEASURED,
     }

@@ -40,7 +40,7 @@
 //!   `joint_response.interval_readings.reference_region`.
 //!
 //! The `multiple_imputation` refusal namespace the imputation route raises is owned by
-//! `estimate.randomized_missing_outcomes`; that record names the namespace's sources and does
+//! `design_based.randomized_missing_outcomes_itt`; that record names the namespace's sources and does
 //! not gate the route.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0

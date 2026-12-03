@@ -1,0 +1,17 @@
+feature_id = "design_based.fixed_graph_outcome_kernel_sensitivity"
+implementation_crate = "antecedent-validate"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+papers = []
+implementation_deviations = [
+  "In-repository finite categorical contamination construction. It uses a checked source/target derivation and explicitly bound graph, regimes and snapshots. The result is an assumption range under those premises.",
+  "The direct Rust facade assertion reuses the known synthetic mechanism and independently calculated numerical targets from the existing validator tests.",
+]
+upstream_implementations_observed = []
+test_sources = [
+  "crates/antecedent/src/analysis/exact/sensitivity_tests.rs::shared_outcome_kernel_matches_the_finite_contamination_extrema",
+  "crates/antecedent-validate/src/mechanism_sensitivity.rs",
+]

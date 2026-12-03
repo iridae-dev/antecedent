@@ -572,7 +572,7 @@ crate::support::statement! {
         a point: no standard error, interval or posterior is inherited from the fit. The value is \
         exact given the retained model and cohort. No utility standard error or interval is \
         inherited. The model-based variance of a linear compact model is a separate record \
-        (cohort_decision.interval).",
+        (structural.cohort_mean_interval).",
 }
 
 crate::support::statement! {
@@ -1448,7 +1448,7 @@ crate::support::statement! {
         kernel and the shared parent marginal it cites deviate together from their source values, \
         and which joint deviations cross a decision threshold? The answer is an exact assumption \
         range; this record does not offer sampling uncertainty. The separate \
-        sensitivity.joint_uncertainty record exposes a supported Rust/Python interval route with \
+        structural.joint_z_transport_sensitivity_interval record exposes a supported Rust/Python interval route with \
         two historical coverage measurements; those measurements do not attest the current \
         branch. The version-3 range artifact remains range-only and withholds sampling endpoints. \
         Estimand: Target active-minus-control mean outcome contrast; output is the baseline, the \
@@ -1487,7 +1487,7 @@ crate::support::statement! {
         lo does not), not in exact arithmetic. Conditional on the existing checked z derivation \
         and binding (the formula and its catalog binding are verified by the existing route). \
         Sampling uncertainty is separate from this range record. The conservative composition and \
-        one-sided target belong to sensitivity.joint_uncertainty, whose Rust/Python interval \
+        one-sided target belong to structural.joint_z_transport_sensitivity_interval, whose Rust/Python interval \
         route is supported and has two historical measurements; those measurements do not attest \
         the current branch. The composition's interior coverage argument remains paper-inherited. \
         The range is never a confidence interval. The range is an assumption range over the \
@@ -1497,7 +1497,7 @@ crate::support::statement! {
         carry a sampling descriptor (status no_interval_method) (method name, coverage target, \
         uncertainty_representation_insufficient / joint_sensitivity.no_interval_method, no \
         interval value), and the artifact consumer refuses an artifact carrying an interval. The \
-        separate sensitivity.joint_uncertainty record exposes supported Rust/Python interval \
+        separate structural.joint_z_transport_sensitivity_interval record exposes supported Rust/Python interval \
         routes; its zero-box two-sided and positive-box one-sided-upper measurements are \
         historical and do not attest the current branch.",
 }
@@ -1960,7 +1960,7 @@ crate::support::statement! {
         standardization); an ADMG or a graph posterior refuses. Scope: Named source trials and a \
         target covariate sample with separate lineage; sources and the target own disjoint units \
         (independent samples only). Posterior draws preserve source-target coupling through the \
-        shared invariant block. The learned counterpart of transport.joint_bayesian \
+        shared invariant block. The learned counterpart of structural.joint_bayesian_transport \
         (antecedent_estimate::learned_joint_transport), the model-provider row. Per source s, Y | \
         A, X ~ Normal(w'theta + v'gamma_s, sigma_s^2) with w = [A, A phi(x)] (plus phi(x) when \
         the basis main effects are invariant) over a polynomial basis phi of declared degree 1 to \

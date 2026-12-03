@@ -224,7 +224,7 @@ fn request(x: bool) -> Assignment {
 /// identify to the enumerated structural risks for both do(X) values at 1e-12
 #[test]
 fn the_sufficient_pair_s_arriving_data_identify_and_match_the_enumerated_truth() {
-    antecedent::evidence_unit!("capability", "design.study_planning");
+    antecedent::evidence_unit!("capability", "planning.study_addition_planning");
     let plan = mz_plan();
     let top = plan.proposal(0).expect("the complementary pair is sufficient");
     assert_eq!(top.proposal().candidates, [Arc::from("a_do_z2"), Arc::from("b_do_z1")]);

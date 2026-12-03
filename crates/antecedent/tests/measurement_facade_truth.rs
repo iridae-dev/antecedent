@@ -139,7 +139,7 @@ fn estimate(
 
 #[test]
 fn published_binary_prevalence_inverts_the_misclassification_algebra() {
-    antecedent::evidence_unit!("capability", "measurement.binary_misclassification");
+    antecedent::evidence_unit!("capability", "propagation_chain.binary_misclassification");
     // pi = 0.3, Se = 0.9, Sp = 0.8: p* = 0.27 + 0.14 = 0.41.
     let m = model(
         MeasurementRoute::BinaryMisclassification,
@@ -192,7 +192,7 @@ fn classical_world(n: usize, seed: u64) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
 
 #[test]
 fn published_classical_correction_recovers_the_coefficient_the_naive_fit_attenuates() {
-    antecedent::evidence_unit!("capability", "measurement.classical_continuous_error");
+    antecedent::evidence_unit!("capability", "propagation_chain.classical_measurement_error");
     let (y, w, z) = classical_world(20_000, 424_242);
     let m = model(
         MeasurementRoute::ClassicalContinuousError,
@@ -234,7 +234,7 @@ fn published_classical_correction_recovers_the_coefficient_the_naive_fit_attenua
 
 #[test]
 fn published_repeated_measurements_estimate_the_icc_and_recover_the_coefficient() {
-    antecedent::evidence_unit!("capability", "measurement.repeated_measurements");
+    antecedent::evidence_unit!("capability", "propagation_chain.repeated_measurement_error");
     // X ~ N(0,1), replicates W_ij = X_i + N(0, 0.5): ICC = 1 / 1.5.
     let mut rng = CausalRng::from_seed(2024);
     let (mut y, mut counts, mut values) = (Vec::new(), Vec::new(), Vec::new());
@@ -277,7 +277,10 @@ fn published_repeated_measurements_estimate_the_icc_and_recover_the_coefficient(
 
 #[test]
 fn published_categorical_inversion_recovers_proportions_and_outcome_means() {
-    antecedent::evidence_unit!("capability", "measurement.probabilistic_categorical");
+    antecedent::evidence_unit!(
+        "capability",
+        "propagation_chain.probabilistic_categorical_measurement"
+    );
     // Rows are the observed label, columns the true category.
     let c = [0.8, 0.1, 0.0, 0.1, 0.8, 0.2, 0.1, 0.1, 0.8];
     let pi = [0.5, 0.3, 0.2];
@@ -350,7 +353,10 @@ fn provider_object() -> ExternalScientificObject {
 
 #[test]
 fn published_outcome_conditioned_draws_combine_by_rubins_rules_and_recover_the_slope() {
-    antecedent::evidence_unit!("capability", "measurement.external_latent_posterior");
+    antecedent::evidence_unit!(
+        "capability",
+        "propagation_chain.external_latent_posterior_measurement"
+    );
     // X ~ N(0,1), W = X + N(0,1), Y = 1 + 2 X + N(0,1); the posterior of X given (W, Y) has
     // precision 1 + 1 + 4 = 6 and mean (W + 2 (Y - 1)) / 6.
     let (n, draws) = (3_000, 30);
@@ -420,7 +426,7 @@ fn sigmoid(x: f64) -> f64 {
 
 #[test]
 fn published_pooled_transport_of_invariant_sources_inverts_the_misclassification_algebra() {
-    antecedent::evidence_unit!("capability", "measurement.model_contract");
+    antecedent::evidence_unit!("capability", "structural.pooled_differential_transport");
     // Three sources with identical validation counts: Se about 0.9, Sp about 0.8. Identical
     // logits give a Paule-Mandel between-population variance of zero in every draw, so the
     // pooled rates are the Haldane-corrected source rates and the corrected prevalence is the
@@ -437,7 +443,7 @@ fn published_pooled_transport_of_invariant_sources_inverts_the_misclassification
         PooledDifferentialTransportRequest::new(sources, "target", 4_100, 10_000, 4_000),
     )
     .unwrap();
-    assert_plan_unit(&compiled.plan_view(), "measurement.model_contract");
+    assert_plan_unit(&compiled.plan_view(), "structural.pooled_differential_transport");
     let run = compiled.execute(&ExecutionContext::for_tests(3)).unwrap();
     let c = &run.correction;
 

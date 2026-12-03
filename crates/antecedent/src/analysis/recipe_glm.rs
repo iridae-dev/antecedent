@@ -281,7 +281,7 @@ mod tests {
 
     #[test]
     fn the_recipe_fit_recovers_the_two_by_two_log_odds_and_risk_difference() {
-        crate::evidence_unit!("capability", "estimate.recipe_logistic_standardization");
+        crate::evidence_unit!("capability", "design_based.recipe_logistic_standardization");
         let (data, t, y) = trial();
         let ctx = ExecutionContext::for_tests(1);
         let provider = logistic_provider(1, "logistic").unwrap();

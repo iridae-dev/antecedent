@@ -35,7 +35,7 @@ use common::measurement::{
 use counterfactual_transport_adapter as adapter;
 use counterfactual_transport_cases::{Case, Target, all_cases};
 
-const UNIT: &str = "transport.temporal_path_sampled";
+const UNIT: &str = "temporal.sampled_temporal_path_transport";
 const TEST: &str = "sampled_temporal_path_transport_l95";
 const DGP: &str = "finite_scm_mediation_covariate_shift_independent_regime_samples";
 const INTERVAL: &str = "paired_delta_wald_clamped_95";
@@ -189,7 +189,7 @@ fn replicate(seed: u64, n: usize) -> Option<((f64, f64), f64, CalibrationBasis)>
 }
 
 #[doc = "antecedent-measurement-group 1820 grid whole"]
-#[doc = "antecedent-measurement-assay capability:transport.temporal_path_sampled target_path_contrast:outcome=3:scope=0183d8c84127fea2e649f5bc1323103cba0f5fe1aeb0aa40591eb91ef36feb18 cov.path_specific.time_ordered_selection_admg.frequentist.paired_delta_wald_clamped_95.l95.sampled_temporal_path_transport_l95.v2_validation_none"]
+#[doc = "antecedent-measurement-assay capability:temporal.sampled_temporal_path_transport target_path_contrast:outcome=3:scope=0183d8c84127fea2e649f5bc1323103cba0f5fe1aeb0aa40591eb91ef36feb18 cov.path_specific.time_ordered_selection_admg.frequentist.paired_delta_wald_clamped_95.l95.sampled_temporal_path_transport_l95.v2_validation_none"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn sampled_temporal_path_transport_l95() {

@@ -51,7 +51,7 @@ fn score(
     let mut tally =
         CoverageTally::for_record(RecordKey { test: TEST, dgp, interval: "none" }, LEVEL)
             .labelled(label)
-            .measures("capability", "sequential_evaluation.policy_evaluation")
+            .measures("capability", "structural.sequential_policy_evaluation")
             .for_product(product);
     let construction = Construction {
         query: query.into(),
@@ -67,7 +67,7 @@ fn score(
         functional: String::new(),
         identification: "point".into(),
         reported_level: LEVEL,
-        unit: Some("capability\tsequential_evaluation.policy_evaluation".to_owned()),
+        unit: Some("capability\tstructural.sequential_policy_evaluation".to_owned()),
     };
     let scope = ScopeFacts {
         row_count: 1,
@@ -229,8 +229,8 @@ fn value(table: &Table) -> f64 {
 }
 
 #[doc = "antecedent-measurement-group 1997 once"]
-#[doc = "antecedent-measurement-assay capability:sequential_evaluation.policy_evaluation sequential_evaluation.policy_evaluation.exact_value.1 cov.policy_value.not_applicable.frequentist.none.l95.sequential_policy_matches_the_fixture.v2_validation_not_applicable.values"]
-#[doc = "antecedent-measurement-assay capability:sequential_evaluation.policy_evaluation sequential_evaluation.policy_evaluation.rollout.1 cov.policy_rollout.not_applicable.frequentist.none.l95.sequential_policy_matches_the_fixture.v2_validation_not_applicable.rollout"]
+#[doc = "antecedent-measurement-assay capability:structural.sequential_policy_evaluation sequential_evaluation.policy_evaluation.exact_value.1 cov.policy_value.not_applicable.frequentist.none.l95.sequential_policy_matches_the_fixture.v2_validation_not_applicable.values"]
+#[doc = "antecedent-measurement-assay capability:structural.sequential_policy_evaluation sequential_evaluation.policy_evaluation.rollout.1 cov.policy_rollout.not_applicable.frequentist.none.l95.sequential_policy_matches_the_fixture.v2_validation_not_applicable.rollout"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn sequential_policy_matches_the_fixture() {

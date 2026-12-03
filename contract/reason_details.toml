@@ -7371,7 +7371,7 @@ meaning = "The bracketing tolerance is non-finite or outside [1e-12, 1e-2]."
 id = "joint_sensitivity.no_interval_method"
 family = "joint_sensitivity"
 codes = ["route_not_supported"]
-meaning = "A consumer receives a version-3 range artifact carrying a sampling interval (this range record never produces one); range results retain the sampling descriptor (status no_interval_method). The separate sensitivity.joint_uncertainty record exposes supported Rust/Python interval routes, while its historical measurements do not attest the current branch."
+meaning = "A consumer receives a version-3 range artifact carrying a sampling interval (this range record never produces one); range results retain the sampling descriptor (status no_interval_method). The separate structural.joint_z_transport_sensitivity_interval record exposes supported Rust/Python interval routes, while its historical measurements do not attest the current branch."
 
 [[detail]]
 id = "joint_sensitivity.premises_mismatch"

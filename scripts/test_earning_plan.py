@@ -182,7 +182,7 @@ macro_rules! generate {
         }
         interval = {
             "kind": "capability",
-            "id": "transport.typed_mechanism_interval",
+            "id": "structural.typed_transport_interval",
             "claim": "typed-interval",
             "publishes_product": True,
             "verification_owed": [],
@@ -196,7 +196,7 @@ macro_rules! generate {
             "package": "antecedent", "target_args": ["--test", "typed"],
             "libtest": "typed_transported_poisson_mechanism_first_order_interval",
             "features": [],
-            "declared_unit": "capability:transport.typed_mechanism_interval",
+            "declared_unit": "capability:structural.typed_transport_interval",
             "declared_product": "mean_contrast_do_x_0_5",
         }
         document = plan(
@@ -210,7 +210,7 @@ macro_rules! generate {
         self.assertEqual(by_unit["capability:transport.typed_mechanism_transport"]["reason"],
                          "missing_product_declaration")
         self.assertNotIn("historical_assays", by_unit["capability:transport.typed_mechanism_transport"])
-        owned = by_unit["capability:transport.typed_mechanism_interval"]
+        owned = by_unit["capability:structural.typed_transport_interval"]
         self.assertEqual(owned["status"], "runnable")
         self.assertEqual(owned["product"], "mean_contrast_do_x_0_5")
 

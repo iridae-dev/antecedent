@@ -65,7 +65,7 @@ fn exceeded(report: &StalenessReport, kind: FindingKind) -> bool {
 
 #[test]
 fn prepared_baseline_seals_exact_row_counts_and_covariate_moments() {
-    antecedent::evidence_unit!("capability", "validate.staleness_baseline");
+    antecedent::evidence_unit!("capability", "associational.staleness_baseline");
     let mut old = columns(400, 1, 0.0, 0.5);
     old[2].1 = (0..400).map(|i| if i % 2 == 0 { -2. } else { 2. }).collect();
     let prepared = prepare(table(&old));
@@ -86,7 +86,7 @@ fn prepared_baseline_seals_exact_row_counts_and_covariate_moments() {
 
 #[test]
 fn the_retained_data_is_reused() {
-    antecedent::evidence_unit!("capability", "validate.staleness_prepared");
+    antecedent::evidence_unit!("capability", "associational.prepared_staleness_report");
     let old = columns(600, 2, 0.0, 0.5);
     let prepared = prepare(table(&old));
     let report = prepared.staleness(&table(&old), &policy(), &ctx()).unwrap();
@@ -100,7 +100,7 @@ fn the_retained_data_is_reused() {
 
 #[test]
 fn exported_baseline_detects_an_added_column_after_the_producer_is_gone() {
-    antecedent::evidence_unit!("capability", "validate.staleness_artifact");
+    antecedent::evidence_unit!("capability", "associational.artifact_staleness_report");
     let old = columns(400, 12, 0.0, 0.5);
     let old_data = table(&old);
     let policy = policy();

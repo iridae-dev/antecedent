@@ -120,7 +120,7 @@ fn envelope(ctx: &ExecutionContext) -> [f64; 2] {
 }
 
 #[doc = "antecedent-measurement-group 2144 once"]
-#[doc = "antecedent-measurement-assay capability:composition.propagation_chain composition.propagation_chain.values.1 cov.chain_values.not_applicable.frequentist.none.l95.chain_values_match_the_hand_algebra.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.propagation_chain composition.propagation_chain.values.1 cov.chain_values.not_applicable.frequentist.none.l95.chain_values_match_the_hand_algebra.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn chain_values_match_the_hand_algebra() {
@@ -139,7 +139,7 @@ fn chain_values_match_the_hand_algebra() {
         LEVEL,
     )
     .labelled("hand_value")
-    .measures("capability", "composition.propagation_chain")
+    .measures("capability", "propagation_chain.propagation_chain")
     .for_product("composition.propagation_chain.values.1");
     tally.bind_validation(
         &Construction {
@@ -156,7 +156,7 @@ fn chain_values_match_the_hand_algebra() {
             functional: String::new(),
             identification: "point".into(),
             reported_level: LEVEL,
-            unit: Some("capability\tcomposition.propagation_chain".into()),
+            unit: Some("capability\tpropagation_chain.propagation_chain".into()),
         },
         ScopeFacts {
             row_count: got.len() as u64,

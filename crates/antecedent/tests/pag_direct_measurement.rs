@@ -139,7 +139,7 @@ fn published_atoms() -> Vec<f64> {
 }
 
 #[doc = "antecedent-measurement-group 2154 once"]
-#[doc = "antecedent-measurement-assay capability:identify.pag_direct identify.pag_direct.beyond_adjustment cov.pag_beyond_adjustment.not_applicable.frequentist.none.l95.equation_14_atoms_match_the_factor_product.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.direct_pag_identification identify.pag_direct.beyond_adjustment cov.pag_beyond_adjustment.not_applicable.frequentist.none.l95.equation_14_atoms_match_the_factor_product.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn equation_14_atoms_match_the_factor_product() {
@@ -153,7 +153,7 @@ fn equation_14_atoms_match_the_factor_product() {
         LEVEL,
     )
     .labelled("hand_value")
-    .measures("capability", "identify.pag_direct")
+    .measures("capability", "structural.direct_pag_identification")
     .for_product("identify.pag_direct.beyond_adjustment");
     tally.bind_validation(
         &Construction {
@@ -170,7 +170,7 @@ fn equation_14_atoms_match_the_factor_product() {
             functional: String::new(),
             identification: "point".into(),
             reported_level: LEVEL,
-            unit: Some("capability\tidentify.pag_direct".into()),
+            unit: Some("capability\tstructural.direct_pag_identification".into()),
         },
         ScopeFacts {
             row_count: got.len() as u64,

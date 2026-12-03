@@ -77,12 +77,12 @@ def test_unknown_ids_are_unlinked_and_capabilities_resolve() -> None:
     unknown = method_provenance(estimator="no.such.estimator")
     assert unknown.records == ()
     assert unknown.unlinked == (("estimator", "no.such.estimator"),)
-    capability = capability_provenance("adaptive_inference.group_sequential")
+    capability = capability_provenance("propagation_chain.adaptive_live_group_sequential")
     assert capability.unlinked == ()
-    assert capability.records[0].id == "adaptive_inference.group_sequential"
+    assert capability.records[0].id == "propagation_chain.adaptive_live_group_sequential"
     assert capability.records[0].cited_for[0] == (
         "capability",
-        "adaptive_inference.group_sequential",
+        "propagation_chain.adaptive_live_group_sequential",
     )
 
 

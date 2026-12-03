@@ -81,7 +81,7 @@ fn target() -> RefutationTarget {
 }
 
 #[doc = "antecedent-measurement-group 2123 once"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.supplied_estimate_evalue sensitivity.supplied_estimate_evalue.values.1 cov.e_value.not_applicable.frequentist.none.l95.evalue_matches_the_vanderweele_ding_form.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.supplied_estimate_e_value sensitivity.supplied_estimate_evalue.values.1 cov.e_value.not_applicable.frequentist.none.l95.evalue_matches_the_vanderweele_ding_form.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn evalue_matches_the_vanderweele_ding_form() {
@@ -104,7 +104,7 @@ fn evalue_matches_the_vanderweele_ding_form() {
     let got = [bounds.point, bounds.limit.unwrap()];
     assert!((got[0] - point).abs() < 1e-12 && (got[1] - limit).abs() < 1e-12, "{got:?}");
     score(
-        "sensitivity.supplied_estimate_evalue",
+        "propagation_chain.supplied_estimate_e_value",
         "evalue_matches_the_vanderweele_ding_form",
         "sensitivity.supplied_estimate_evalue.values.1",
         "EValue",
@@ -113,7 +113,7 @@ fn evalue_matches_the_vanderweele_ding_form() {
 }
 
 #[doc = "antecedent-measurement-group 2124 once"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.matched_hidden_bias sensitivity.matched_hidden_bias.values.1 cov.matched_pairs.not_applicable.frequentist.none.l95.positive_pairs_match_the_gamma_power.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.matched_design_sensitivity sensitivity.matched_hidden_bias.values.1 cov.matched_pairs.not_applicable.frequentist.none.l95.positive_pairs_match_the_gamma_power.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn positive_pairs_match_the_gamma_power() {
@@ -136,7 +136,7 @@ fn positive_pairs_match_the_gamma_power() {
     let want = [0.5_f64.powi(6), (2.0_f64 / 3.0).powi(6)];
     assert!(got.iter().zip(want).all(|(a, b)| (a - b).abs() < 1e-12), "{got:?}");
     score(
-        "sensitivity.matched_hidden_bias",
+        "design_based.matched_design_sensitivity",
         "positive_pairs_match_the_gamma_power",
         "sensitivity.matched_hidden_bias.values.1",
         "MatchedPairs",
@@ -214,7 +214,7 @@ fn observational_xy()
 }
 
 #[doc = "antecedent-measurement-group 2125 once"]
-#[doc = "antecedent-measurement-assay capability:transport.statistical_learned_categorical transport.statistical_learned_categorical.point.1 cov.learned_categorical.not_applicable.frequentist.none.l95.learned_categorical_matches_the_group_proportion.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.statistical_learned_categorical transport.statistical_learned_categorical.point.1 cov.learned_categorical.not_applicable.frequentist.none.l95.learned_categorical_matches_the_group_proportion.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn learned_categorical_matches_the_group_proportion() {
@@ -253,7 +253,7 @@ fn learned_categorical_matches_the_group_proportion() {
     .unwrap();
     assert!((reported - 0.75).abs() < 1e-6, "{reported}");
     score(
-        "transport.statistical_learned_categorical",
+        "structural.statistical_learned_categorical",
         "learned_categorical_matches_the_group_proportion",
         "transport.statistical_learned_categorical.point.1",
         "LearnedCategorical",

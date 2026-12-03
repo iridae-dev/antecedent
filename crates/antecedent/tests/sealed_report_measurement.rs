@@ -27,7 +27,7 @@ use common::measurement::{Construction, CoverageTally, RecordKey, ScopeFacts};
 const LEVEL: f64 = 0.95;
 
 #[doc = "antecedent-measurement-group 2133 once"]
-#[doc = "antecedent-measurement-assay capability:predictive_assessment.sealed_report predictive_assessment.sealed_report.point.1 cov.sealed_report.not_applicable.frequentist.none.l95.sealed_report_matches_the_gaussian_scores.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.predictive_assessment_sealed_report predictive_assessment.sealed_report.point.1 cov.sealed_report.not_applicable.frequentist.none.l95.sealed_report_matches_the_gaussian_scores.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn sealed_report_matches_the_gaussian_scores() {
@@ -90,7 +90,7 @@ fn sealed_report_matches_the_gaussian_scores() {
         LEVEL,
     )
     .labelled("hand_value")
-    .measures("capability", "predictive_assessment.sealed_report")
+    .measures("capability", "design_based.predictive_assessment_sealed_report")
     .for_product("predictive_assessment.sealed_report.point.1");
     tally.bind_validation(
         &Construction {
@@ -107,7 +107,7 @@ fn sealed_report_matches_the_gaussian_scores() {
             functional: String::new(),
             identification: "point".into(),
             reported_level: LEVEL,
-            unit: Some("capability\tpredictive_assessment.sealed_report".into()),
+            unit: Some("capability\tdesign_based.predictive_assessment_sealed_report".into()),
         },
         ScopeFacts {
             row_count: got.len() as u64,

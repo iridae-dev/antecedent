@@ -227,13 +227,13 @@ fn construction() -> Construction {
         functional: "mean_contrast_do_x_0_5".into(),
         identification: "point".into(),
         reported_level: REPORTED_LEVEL,
-        unit: Some("capability\ttransport.typed_mechanism_interval".into()),
+        unit: Some("capability\tstructural.typed_transport_interval".into()),
     }
 }
 
 #[cfg(feature = "development")]
 #[doc = "antecedent-measurement-group 795 grid"]
-#[doc = "antecedent-measurement-assay capability:transport.typed_mechanism_interval mean_contrast_do_x_0_5 cov.typed_transported_mechanism_contrast.dag.frequentist.delta_method_wald.l95.typed_transported_poisson_mechanism_first_order_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.typed_transport_interval mean_contrast_do_x_0_5 cov.typed_transported_mechanism_contrast.dag.frequentist.delta_method_wald.l95.typed_transported_poisson_mechanism_first_order_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn typed_transported_poisson_mechanism_first_order_interval() {
@@ -247,7 +247,7 @@ fn typed_transported_poisson_mechanism_first_order_interval() {
         },
         REPORTED_LEVEL,
     )
-    .measures("capability", "transport.typed_mechanism_interval")
+    .measures("capability", "structural.typed_transport_interval")
     .for_product("mean_contrast_do_x_0_5");
     let runs = map_replicates(n_sim(), |rep| interval(n, grid_seed(SEED_BASE + rep)));
     for run in runs {

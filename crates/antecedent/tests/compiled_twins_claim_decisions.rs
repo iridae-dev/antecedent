@@ -523,7 +523,7 @@ fn compiled_decision_functional_equals_evaluate_functional() {
             compile_decision_functional(xyk_contract(), "X", functional, xyk_law(), &ctx).unwrap();
         assert_runs_under(program.lowered(), "DecisionFunctionalValue");
         let unit = program.plan_view().unit_support().expect("the family is bound to a unit");
-        assert_eq!(unit.unit(), "decision.functionals");
+        assert_eq!(unit.unit(), "propagation_chain.decision_functional_value");
         let compiled = program.execute(&ctx).unwrap();
         let direct = evaluate_functional(&xyk_contract(), "X", functional, &xyk_law());
         assert_same(&compiled, &direct.unwrap());

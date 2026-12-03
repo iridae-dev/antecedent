@@ -84,7 +84,7 @@ fn history(events: Vec<Arrival>) -> EventHistory {
 }
 
 #[doc = "antecedent-measurement-group 2120 once"]
-#[doc = "antecedent-measurement-assay capability:forecast.event_process forecast.event_process.values.1 cov.event_likelihood.not_applicable.frequentist.none.l95.event_likelihood_matches_the_poisson_and_the_intensity.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.event_process forecast.event_process.values.1 cov.event_likelihood.not_applicable.frequentist.none.l95.event_likelihood_matches_the_poisson_and_the_intensity.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn event_likelihood_matches_the_poisson_and_the_intensity() {
@@ -122,7 +122,7 @@ fn event_likelihood_matches_the_poisson_and_the_intensity() {
     let want = [poisson_want, asymmetric_want];
     assert!(got.iter().zip(want).all(|(a, b)| (a - b).abs() < 1e-12), "{got:?} vs {want:?}");
     score(
-        "forecast.event_process",
+        "structural.event_process",
         "event_likelihood_matches_the_poisson_and_the_intensity",
         "forecast.event_process.values.1",
         "EventLikelihood",

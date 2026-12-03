@@ -114,7 +114,7 @@ fn executable_mean(ctx: &ExecutionContext) -> f64 {
 }
 
 #[doc = "antecedent-measurement-group 2147 once"]
-#[doc = "antecedent-measurement-assay capability:transport.grid_exact transport.grid_exact.values.1 cov.exact_grid_mean.not_applicable.frequentist.none.l95.executable_coordinate_matches_the_supplied_mean.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.transport_grid_exact transport.grid_exact.values.1 cov.exact_grid_mean.not_applicable.frequentist.none.l95.executable_coordinate_matches_the_supplied_mean.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn executable_coordinate_matches_the_supplied_mean() {
@@ -130,7 +130,7 @@ fn executable_coordinate_matches_the_supplied_mean() {
         LEVEL,
     )
     .labelled("hand_value")
-    .measures("capability", "transport.grid_exact")
+    .measures("capability", "design_based.transport_grid_exact")
     .for_product("transport.grid_exact.values.1");
     tally.bind_validation(
         &Construction {
@@ -147,7 +147,7 @@ fn executable_coordinate_matches_the_supplied_mean() {
             functional: String::new(),
             identification: "point".into(),
             reported_level: LEVEL,
-            unit: Some("capability\ttransport.grid_exact".into()),
+            unit: Some("capability\tdesign_based.transport_grid_exact".into()),
         },
         ScopeFacts {
             row_count: got.len() as u64,

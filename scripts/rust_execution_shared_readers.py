@@ -309,7 +309,7 @@ _REVIEWS = (
             'crates/antecedent-design/src/repair_artifact.rs':
                 'f30e2f3b74a0af209d721b6373bcef5a1c3f23462043d1557aad1ff6219fcfe8',
         },
-        # The reader opens the `design.repair_search_receipt` publication around the replay,
+        # The reader opens the `design_based.repair_search_receipt` publication around the replay,
         # so it publishes that unit rather than only consuming a retained result.
         disposition="computed",
     ),

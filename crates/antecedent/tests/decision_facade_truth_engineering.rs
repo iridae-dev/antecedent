@@ -112,11 +112,11 @@ fn contract_of(
 
 // ----------------------------------------------------------------------- decision.contract
 
-// -------------------------------------------------------------------- decision.functionals
+// -------------------------------------------------------------------- propagation_chain.decision_functional_value
 
-// -------------------------------------------------------------- decision.functional_inverse
+// -------------------------------------------------------------- propagation_chain.inverse_query_decision
 
-// --------------------------------------------------------- decision.sensitivity_composition
+// --------------------------------------------------------- propagation_chain.sensitivity_decision
 
 // ---------------------------------------------------------- decision.structural_robustness
 
@@ -137,7 +137,7 @@ fn ab_contract(
     }
 }
 
-// ------------------------------------- decision.structural_policy, decision.robust_verdicts
+// ------------------------------------- propagation_chain.decision_structural_policy, propagation_chain.decision_robust_verdicts
 
 fn structure_law(a: f64, b: f64) -> Box<DistributionArtifact> {
     let columns = [quantity("a", "do(a=1)", "outcome"), quantity("b", "do(a=0)", "outcome")];
@@ -201,7 +201,7 @@ fn leaders(pairs: &[(&str, &[&str])]) -> Vec<(String, Vec<String>)> {
 
 #[test]
 fn compiled_supplied_claims_report_only_shows_graph_dependence_and_no_weighted_winner() {
-    antecedent::evidence_unit!("capability", "decision.structural_policy");
+    antecedent::evidence_unit!("capability", "propagation_chain.decision_structural_policy");
     let claims = || {
         SuppliedClaimSet::GraphDependent(vec![
             unprobed("s1", (2.0, 0.0), AtomSupport::supported()),
@@ -235,7 +235,7 @@ fn compiled_supplied_claims_report_only_shows_graph_dependence_and_no_weighted_w
 
 #[test]
 fn compiled_supplied_claims_keep_unevaluated_mass_unnormalized_under_bayes() {
-    antecedent::evidence_unit!("capability", "decision.structural_policy");
+    antecedent::evidence_unit!("capability", "propagation_chain.decision_structural_policy");
     let claims = SuppliedClaimSet::WeightedGraphAtoms(vec![
         claim("s1", ClaimProbability::Genuine(0.5), (2.0, 0.0), AtomSupport::supported()),
         claim("s2", ClaimProbability::Genuine(0.25), (-1.0, 1.0), AtomSupport::supported()),
@@ -270,7 +270,7 @@ fn compiled_supplied_claims_keep_unevaluated_mass_unnormalized_under_bayes() {
 
 #[test]
 fn compiled_supplied_claims_refuse_bayes_without_genuine_probabilities() {
-    antecedent::evidence_unit!("capability", "decision.structural_policy");
+    antecedent::evidence_unit!("capability", "propagation_chain.decision_structural_policy");
     let claims = SuppliedClaimSet::GraphDependent(vec![
         unprobed("s1", (2.0, 0.0), AtomSupport::supported()),
         unprobed("s2", (-1.0, 1.0), AtomSupport::supported()),
@@ -290,7 +290,7 @@ fn compiled_supplied_claims_refuse_bayes_without_genuine_probabilities() {
 
 #[test]
 fn compiled_supplied_claims_with_opposite_leaders_are_graph_dependent_and_list_each_leader() {
-    antecedent::evidence_unit!("capability", "decision.robust_verdicts");
+    antecedent::evidence_unit!("capability", "propagation_chain.decision_robust_verdicts");
     let contract = with_rules(
         DecisionCriterion::PosteriorExpectedUtility,
         StructuralPolicy::RequireInvariantBestAction,
@@ -310,7 +310,7 @@ fn compiled_supplied_claims_with_opposite_leaders_are_graph_dependent_and_list_e
 
 #[test]
 fn compiled_supplied_claims_set_aside_an_unsupported_structure_that_agrees_as_support_robust() {
-    antecedent::evidence_unit!("capability", "decision.robust_verdicts");
+    antecedent::evidence_unit!("capability", "propagation_chain.decision_robust_verdicts");
     let contract = with_rules(
         DecisionCriterion::PosteriorExpectedUtility,
         StructuralPolicy::RequireInvariantBestAction,
@@ -332,7 +332,7 @@ fn compiled_supplied_claims_set_aside_an_unsupported_structure_that_agrees_as_su
 
 #[test]
 fn compiled_supplied_claims_are_support_dependent_when_ignoring_support_changes_the_choice() {
-    antecedent::evidence_unit!("capability", "decision.robust_verdicts");
+    antecedent::evidence_unit!("capability", "propagation_chain.decision_robust_verdicts");
     let contract = with_rules(
         DecisionCriterion::PosteriorExpectedUtility,
         StructuralPolicy::RequireInvariantBestAction,
@@ -353,7 +353,7 @@ fn compiled_supplied_claims_are_support_dependent_when_ignoring_support_changes_
 
 #[test]
 fn compiled_supplied_claims_with_no_supported_structure_are_unsupported_extrapolation() {
-    antecedent::evidence_unit!("capability", "decision.robust_verdicts");
+    antecedent::evidence_unit!("capability", "propagation_chain.decision_robust_verdicts");
     let contract = with_rules(
         DecisionCriterion::PosteriorExpectedUtility,
         StructuralPolicy::RequireInvariantBestAction,

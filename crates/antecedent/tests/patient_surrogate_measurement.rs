@@ -59,7 +59,7 @@ fn request(control: [u32; 4], treatment: [u32; 4]) -> PatientSurrogateRequest {
 }
 
 #[doc = "antecedent-measurement-group 2142 once"]
-#[doc = "antecedent-measurement-assay capability:identify.patient_surrogate identify.patient_surrogate.values.1 cov.surrogate_bounds.randomized_trial.frequentist.none.l95.surrogate_bounds_match_the_frechet_margins.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.patient_surrogate_identification identify.patient_surrogate.values.1 cov.surrogate_bounds.randomized_trial.frequentist.none.l95.surrogate_bounds_match_the_frechet_margins.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn surrogate_bounds_match_the_frechet_margins() {
@@ -86,7 +86,7 @@ fn surrogate_bounds_match_the_frechet_margins() {
         LEVEL,
     )
     .labelled("hand_value")
-    .measures("capability", "identify.patient_surrogate")
+    .measures("capability", "design_based.patient_surrogate_identification")
     .for_product("identify.patient_surrogate.values.1");
     tally.bind_validation(
         &Construction {
@@ -103,7 +103,7 @@ fn surrogate_bounds_match_the_frechet_margins() {
             functional: String::new(),
             identification: "point".into(),
             reported_level: LEVEL,
-            unit: Some("capability\tidentify.patient_surrogate".into()),
+            unit: Some("capability\tdesign_based.patient_surrogate_identification".into()),
         },
         ScopeFacts {
             row_count: got.len() as u64,

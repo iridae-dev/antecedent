@@ -91,12 +91,12 @@ fn close(actual: f64, expected: f64, tol: f64) -> bool {
 }
 
 #[doc = "antecedent-measurement-group 2065 once"]
-#[doc = "antecedent-measurement-assay capability:counterfactual.gcm_contrast_set counterfactual.gcm_contrast_set.point.1 cov.exact_point.not_applicable.frequentist.none.l95.contrast_means_match_the_hand_worlds.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.gcm_contrast_set counterfactual.gcm_contrast_set.point.1 cov.exact_point.not_applicable.frequentist.none.l95.contrast_means_match_the_hand_worlds.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn contrast_means_match_the_hand_worlds() {
     score(
-        "counterfactual.gcm_contrast_set",
+        "structural.gcm_contrast_set",
         "counterfactual.gcm_contrast_set.point.1",
         "contrast_means_match_the_hand_worlds",
         3,
@@ -189,12 +189,12 @@ fn finite_scm() -> FiniteScm {
 }
 
 #[doc = "antecedent-measurement-group 2066 once"]
-#[doc = "antecedent-measurement-assay capability:cross_world_execution.whole_path_spread cross_world_execution.whole_path_spread.point.1 cov.exact_point.not_applicable.frequentist.none.l95.path_spread_matches_the_enumerated_mean.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:temporal.cross_world_whole_path_spread cross_world_execution.whole_path_spread.point.1 cov.exact_point.not_applicable.frequentist.none.l95.path_spread_matches_the_enumerated_mean.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn path_spread_matches_the_enumerated_mean() {
     score(
-        "cross_world_execution.whole_path_spread",
+        "temporal.cross_world_whole_path_spread",
         "cross_world_execution.whole_path_spread.point.1",
         "path_spread_matches_the_enumerated_mean",
         3,

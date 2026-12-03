@@ -58,7 +58,7 @@ fn prepare_model(
 /// Independent four-cell logit algebra. Intentionally owed; excluded from engineering runs.
 #[test]
 fn adjusted_retarget_matches_independent_logit_standardization_and_fisher_covariance() {
-    antecedent::evidence_unit!("capability", "recalculation.prepared_adjusted");
+    antecedent::evidence_unit!("capability", "design_based.prepared_adjusted_recalculation");
     let ctx = ExecutionContext::for_tests(31);
     let (prepared, weights) = prepare_model(true, AnalyticSeKind::Homoskedastic, &ctx);
     prepared.estimate_retained(&ctx).unwrap();

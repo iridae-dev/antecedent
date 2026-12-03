@@ -283,7 +283,7 @@ struct PagConfidenceInterval {
 }
 
 /// The unit the trial confidence set is published under, and the product this test scores.
-const PAG_UNIT: &str = "transport.discovered_trial_confidence_set";
+const PAG_UNIT: &str = "design_based.discovered_trial_confidence_set";
 const PAG_PRODUCT: &str =
     "transport.discovered_trial_confidence_set.trial_bounded_outcome_confidence_set";
 
@@ -338,7 +338,7 @@ fn pag_interval(
 }
 
 #[doc = "antecedent-measurement-group 697 grid"]
-#[doc = "antecedent-measurement-assay capability:transport.discovered_trial_confidence_set transport.discovered_trial_confidence_set.trial_bounded_outcome_confidence_set cov.discovered_transport.pag.frequentist.percentile_bootstrap_or_logical_support.l95.discovered_pag_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.fci_cutoff_0_05_sparse_1023_trial_compatibility_fisher_exact_alpha_0_01_declared_selection_joint_pretreatment_standardization_bounded_outcome_confidence_set"]
+#[doc = "antecedent-measurement-assay capability:design_based.discovered_trial_confidence_set transport.discovered_trial_confidence_set.trial_bounded_outcome_confidence_set cov.discovered_transport.pag.frequentist.percentile_bootstrap_or_logical_support.l95.discovered_pag_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.fci_cutoff_0_05_sparse_1023_trial_compatibility_fisher_exact_alpha_0_01_declared_selection_joint_pretreatment_standardization_bounded_outcome_confidence_set"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn discovered_pag_transport_contrast_complete_procedure_coverage() {
@@ -809,7 +809,7 @@ fn exact_trial_scope() -> ScopeFacts {
 }
 
 #[doc = "antecedent-measurement-group 1852 once"]
-#[doc = "antecedent-measurement-assay capability:transport.discovered_trial_compatible_estimate trial_refined_arm_means_and_contrast cov.discovered_transport.pag.frequentist.none.l99.discovered_trial_compatible_exact_arm_accuracy.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.discovered_trial_compatible_estimate trial_refined_arm_means_and_contrast cov.discovered_transport.pag.frequentist.none.l99.discovered_trial_compatible_exact_arm_accuracy.v2_validation_not_applicable"]
 #[test]
 #[ignore = "performance: measure with assurance/measurement.sh"]
 fn discovered_trial_compatible_exact_arm_accuracy() {
@@ -829,7 +829,7 @@ fn discovered_trial_compatible_exact_arm_accuracy() {
         let fixture = exact_trial_fixture((seed % 200) as usize, counts, false, &ctx);
         let result = trial_estimate(&fixture, &ctx);
         let unit = result.publication_unit().unwrap();
-        assert_eq!(unit, "transport.discovered_trial_compatible_estimate");
+        assert_eq!(unit, "design_based.discovered_trial_compatible_estimate");
         let answer = result.answer();
         assert_eq!(answer.levels.len(), 2);
         assert!(answer.interval.is_none());
@@ -860,7 +860,7 @@ fn discovered_trial_compatible_exact_arm_accuracy() {
 }
 
 #[doc = "antecedent-measurement-group 1853 once"]
-#[doc = "antecedent-measurement-assay capability:transport.discovered_trial_confidence_set trial_confidence_set_exact_branch_and_bounds cov.discovered_transport.pag.frequentist.none.l99.discovered_trial_confidence_set_exact_branch_accuracy.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.discovered_trial_confidence_set trial_confidence_set_exact_branch_and_bounds cov.discovered_transport.pag.frequentist.none.l99.discovered_trial_confidence_set_exact_branch_accuracy.v2_validation_not_applicable"]
 #[test]
 #[ignore = "performance: measure with assurance/measurement.sh"]
 fn discovered_trial_confidence_set_exact_branch_accuracy() {
@@ -891,7 +891,7 @@ fn discovered_trial_confidence_set_exact_branch_accuracy() {
         };
         let set = trial_set(&fixture, support, &ctx);
         let unit = set.publication_unit().unwrap();
-        assert_eq!(unit, "transport.discovered_trial_confidence_set");
+        assert_eq!(unit, "design_based.discovered_trial_confidence_set");
         let identified = set.kind() == TrialConfidenceSetKind::IdentifiedSamplingInterval;
         let (low, high) = set.bounds();
         // In the identified branch every evaluable bootstrap sample has the
@@ -926,7 +926,7 @@ fn discovered_trial_confidence_set_exact_branch_accuracy() {
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn a_trial_refined_class_publishes_the_exact_arm_means_and_contrast() {
-    antecedent::evidence_unit!("capability", "transport.discovered_trial_compatible_estimate");
+    antecedent::evidence_unit!("capability", "design_based.discovered_trial_compatible_estimate");
     // The trial arms hold exactly 15 and 80 events in 100 rows each: the arm means and the
     // contrast are those counts over 100, with no sampling interval.
     for counts in [[15_usize, 80], [80, 15]] {
@@ -963,7 +963,7 @@ fn a_trial_confidence_set_is_the_exact_effect_or_the_declared_support_difference
         TrialConfidenceSetKind, TrialLogicalBoundReason,
     };
 
-    antecedent::evidence_unit!("capability", "transport.discovered_trial_confidence_set");
+    antecedent::evidence_unit!("capability", "design_based.discovered_trial_confidence_set");
     let support = TransportOutcomeSupport { lower: -0.25, upper: 1.5 };
     for (discover_null, effect) in [(false, 1.0), (false, -1.0), (true, 1.0)] {
         let ctx = ExecutionContext::for_tests(11);

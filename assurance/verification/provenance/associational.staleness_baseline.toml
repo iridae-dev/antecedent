@@ -1,0 +1,10 @@
+feature_id = "associational.staleness_baseline"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = ["Builds the row, treatment and column profiles required for a later drift comparison and seals them under the retained scientific roles and policy.", "Descriptive diagnostic under the declared policy, with unmeasured sampling performance. See docs/guides/staleness.md."]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/tests/staleness_facade.rs::prepared_baseline_seals_exact_row_counts_and_covariate_moments"]

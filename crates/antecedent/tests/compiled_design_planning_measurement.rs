@@ -94,7 +94,7 @@ fn flag(value: GraphIdentFlag, want: GraphIdentFlag) -> f64 {
 }
 
 #[doc = "antecedent-measurement-group 2017 once"]
-#[doc = "antecedent-measurement-assay capability:design.structure_identification design.structure_identification.product.1 cov.structure_identification.not_applicable.frequentist.none.l95.structure_identification_matches_the_fixture.v2_validation_not_applicable.bidirected"]
+#[doc = "antecedent-measurement-assay capability:planning.structure_identification design.structure_identification.product.1 cov.structure_identification.not_applicable.frequentist.none.l95.structure_identification_matches_the_fixture.v2_validation_not_applicable.bidirected"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn structure_identification_matches_the_fixture() {
@@ -102,7 +102,7 @@ fn structure_identification_matches_the_fixture() {
     score(
         "structure_identification_matches_the_fixture",
         "bidirected",
-        "design.structure_identification",
+        "planning.structure_identification",
         "design.structure_identification.product.1",
         "plain_edge_and_bidirected_edge",
         "StructureIdentification",
@@ -127,7 +127,7 @@ fn structure_identification_matches_the_fixture() {
 }
 
 #[doc = "antecedent-measurement-group 2018 once"]
-#[doc = "antecedent-measurement-assay capability:design.objective_ranking design.objective_ranking.product.1 cov.objective_ranking.not_applicable.frequentist.none.l95.objective_ranking_matches_the_fixture.v2_validation_not_applicable.mass_gain"]
+#[doc = "antecedent-measurement-assay capability:planning.design_ranking design.objective_ranking.product.1 cov.objective_ranking.not_applicable.frequentist.none.l95.objective_ranking_matches_the_fixture.v2_validation_not_applicable.mass_gain"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn objective_ranking_matches_the_fixture() {
@@ -135,7 +135,7 @@ fn objective_ranking_matches_the_fixture() {
     score(
         "objective_ranking_matches_the_fixture",
         "mass_gain",
-        "design.objective_ranking",
+        "planning.design_ranking",
         "design.objective_ranking.product.1",
         "half_identified_until_treatment_is_set",
         "ObjectiveRanking",

@@ -23,7 +23,7 @@
 //! small is outside the measured scope and refused, so is not a coverage cell.
 //!
 //! The trial-level, correction and affine cells score the interval
-//! `ScientificBridgeResult::bridged_interval` publishes, owned by `scientific_bridge.interval`,
+//! `ScientificBridgeResult::bridged_interval` publishes, owned by `propagation_chain.scientific_bridge_interval`,
 //! each replicate bound under the key `construct_bridged_claim_interval` builds for the same
 //! derived claim; the trial-refit percentile cells score the compiled route that
 //! `scientific_bridge.distribution_bridges` publishes.
@@ -260,7 +260,7 @@ struct Scored {
 /// The claim is derived through `PreparedScientificBridge` and the scored endpoints are the
 /// published ones; the construction key is the basis the same derived claim builds, and the
 /// published endpoints must equal that construction's, so the key names what was published.
-/// The attempt is owned by `scientific_bridge.interval`, the unit that publishes it.
+/// The attempt is owned by `propagation_chain.scientific_bridge_interval`, the unit that publishes it.
 fn score_published_contract(
     contract: &BridgeContract,
     source_value: f64,
@@ -298,7 +298,7 @@ fn score_published_contract(
             functional: format!("{}{functional_suffix}", key.functional),
             identification: key.identification,
             reported_level: key.level,
-            unit: Some("capability\tscientific_bridge.interval".to_owned()),
+            unit: Some("capability\tpropagation_chain.scientific_bridge_interval".to_owned()),
         },
         scope: ScopeFacts {
             row_count: built.basis.scope.row_count,
@@ -378,7 +378,7 @@ fn run(
 ) {
     let mut tally =
         CoverageTally::for_record(RecordKey { test, dgp, interval: interval_method }, LEVEL)
-            .measures("capability", "scientific_bridge.interval");
+            .measures("capability", "propagation_chain.scientific_bridge_interval");
     if let Some(product) = product {
         tally = tally.for_product(product);
     }
@@ -400,7 +400,7 @@ fn run(
 }
 
 #[doc = "antecedent-measurement-group 689 grid"]
-#[doc = "antecedent-measurement-assay capability:scientific_bridge.interval scientific_bridge.interval.trial_level_prediction cov.bridged_claim_interval.not_applicable.frequentist.student_t_prediction_interval.l95.surrogate_trial_level_prediction_interval_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.scientific_bridge_interval scientific_bridge.interval.trial_level_prediction cov.bridged_claim_interval.not_applicable.frequentist.student_t_prediction_interval.l95.surrogate_trial_level_prediction_interval_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn surrogate_trial_level_prediction_interval_l95() {
@@ -417,7 +417,7 @@ fn surrogate_trial_level_prediction_interval_l95() {
 }
 
 #[doc = "antecedent-measurement-group 690 grid"]
-#[doc = "antecedent-measurement-assay capability:scientific_bridge.interval scientific_bridge.interval.measurement_correction cov.bridged_claim_interval.not_applicable.frequentist.normal_delta_method_clipped.l95.latent_measured_correction_prevalence_0_2_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.scientific_bridge_interval scientific_bridge.interval.measurement_correction cov.bridged_claim_interval.not_applicable.frequentist.normal_delta_method_clipped.l95.latent_measured_correction_prevalence_0_2_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn latent_measured_correction_prevalence_0_2_l95() {
@@ -434,7 +434,7 @@ fn latent_measured_correction_prevalence_0_2_l95() {
 }
 
 #[doc = "antecedent-measurement-group 691 grid"]
-#[doc = "antecedent-measurement-assay capability:scientific_bridge.interval scientific_bridge.interval.measurement_correction cov.bridged_claim_interval.not_applicable.frequentist.normal_delta_method_clipped.l95.latent_measured_correction_prevalence_0_5_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.scientific_bridge_interval scientific_bridge.interval.measurement_correction cov.bridged_claim_interval.not_applicable.frequentist.normal_delta_method_clipped.l95.latent_measured_correction_prevalence_0_5_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn latent_measured_correction_prevalence_0_5_l95() {
@@ -451,7 +451,7 @@ fn latent_measured_correction_prevalence_0_5_l95() {
 }
 
 #[doc = "antecedent-measurement-group 692 grid"]
-#[doc = "antecedent-measurement-assay capability:scientific_bridge.interval scientific_bridge.interval.named_boundaries cov.bridged_claim_interval.not_applicable.frequentist.normal_delta_method_clipped.l95.latent_measured_correction_low_prevalence_boundary_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.scientific_bridge_interval scientific_bridge.interval.named_boundaries cov.bridged_claim_interval.not_applicable.frequentist.normal_delta_method_clipped.l95.latent_measured_correction_low_prevalence_boundary_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn latent_measured_correction_low_prevalence_boundary_l95() {
@@ -523,7 +523,7 @@ fn affine_contract() -> BridgeContract {
 }
 
 #[doc = "antecedent-measurement-group 1979 grid"]
-#[doc = "antecedent-measurement-assay capability:scientific_bridge.interval scientific_bridge.interval.exact_transform cov.bridged_claim_interval.not_applicable.frequentist.normal_exact_transform.l95.affine_bridge_interval_contains_the_fixture_value.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.scientific_bridge_interval scientific_bridge.interval.exact_transform cov.bridged_claim_interval.not_applicable.frequentist.normal_exact_transform.l95.affine_bridge_interval_contains_the_fixture_value.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn affine_bridge_interval_contains_the_fixture_value() {

@@ -652,7 +652,7 @@ fn the_compiled_compatible_set_equals_the_direct_learner() {
     let program = compile_compatible_set(model.clone(), records.clone(), options, &ctx).unwrap();
     assert_eq!(program.lowered().route(), "PreferenceCompatibleSet");
     let unit = program.plan_view().unit_support().expect("bound to a unit").unit().to_owned();
-    assert_eq!(unit, "preference_learning.compatible_set");
+    assert_eq!(unit, "associational.preference_compatible_set");
     let compiled = program.execute(&ctx).unwrap();
     let direct = learn_compatible_set_with_context(&model, &records, options, &ctx).unwrap();
     assert_same(&compiled, &direct);
@@ -747,7 +747,7 @@ fn the_compiled_choice_model_equals_the_direct_estimator() {
     let program = compile_choice_model(model.clone(), records.clone(), options, &ctx).unwrap();
     assert_eq!(program.lowered().route(), "PreferenceChoiceModel");
     let unit = program.plan_view().unit_support().expect("bound to a unit").unit().to_owned();
-    assert_eq!(unit, "preference_learning.choice_model");
+    assert_eq!(unit, "associational.preference_choice_model");
     let compiled = program.execute(&ctx).unwrap();
     let direct = estimate_choice_model_with_context(&model, &records, options, &ctx).unwrap();
     assert_same(&compiled, &direct);

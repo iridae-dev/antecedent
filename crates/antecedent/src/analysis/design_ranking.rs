@@ -771,7 +771,7 @@ pub(super) fn evaluate_for_evidence_plan(
 ) -> Result<DesignRankingEvaluation, DesignRankingError> {
     require_program(
         ctx,
-        &SupportKey::Unit(UnitId::new("design.ranking_artifact")),
+        &SupportKey::Unit(UnitId::new("planning.design_ranking_evaluation")),
         "evidence_plan ranking dependency",
     )?;
     evaluate_prepared(&Prepared::try_from(wire)?, ctx, None)

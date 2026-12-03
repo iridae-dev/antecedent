@@ -219,7 +219,7 @@ impl CompiledZTransport {
         let publication = self.gate(ctx)?;
         publication.finish(self.prepared().estimate_with(None, 0, ctx).map(|result| {
             result.with_publication_unit(crate::support::UnitId::new(
-                "transport.single_source_z_transport",
+                "design_based.z_transport_estimate",
             ))
         }))
     }
@@ -240,7 +240,7 @@ impl CompiledZTransport {
         publication.finish(self.prepared().estimate_with(Some(provider), draws, ctx).map(
             |result| {
                 result.with_publication_unit(crate::support::UnitId::new(
-                    "transport.single_source_z_transport",
+                    "design_based.z_transport_estimate",
                 ))
             },
         ))

@@ -1,0 +1,10 @@
+feature_id = "design_based.predictive_assessment_sealed_report"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = ["Checked predictive scores and diagnostics under the declared law and validation evidence. Live publication is admitted for the exact Rust result.", "crates/antecedent/src/analysis/predictive_assessment.rs"]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/tests/predictive_assessment_facade.rs"]

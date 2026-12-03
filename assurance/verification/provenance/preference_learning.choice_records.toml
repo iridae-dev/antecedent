@@ -13,8 +13,8 @@ copied_tests = false
 # one observation row across records, and computes the expectation of the fixed part and of each
 # linear-form term of a value model under each option's belief: a weighted mean, or the value at the
 # means for a term affine in the attributes. No primary paper introduces this bookkeeping. The
-# methods that consume the features carry the citations: preference_learning.compatible_set
-# (revealed-preference inequalities) and preference_learning.choice_model (conditional logit).
+# methods that consume the features carry the citations: associational.preference_compatible_set
+# (revealed-preference inequalities) and associational.preference_choice_model (conditional logit).
 papers = []
 implementation_deviations = [
  "An expectation from attribute means is the term evaluated at the means, which is exact only for a term affine in the attributes; any other term requires joint draws and is refused from means.",

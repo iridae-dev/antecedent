@@ -53,9 +53,9 @@ fn construction_for_protocol(version: u32) -> Construction {
 /// The capability the protocol's sandwich publishes under: HC3 now, HC1 for legacy replay.
 fn protocol_unit(version: u32) -> &'static str {
     if version == 3 {
-        "discovery.sample_split_analysis_effect_hc3"
+        "design_based.sample_split_effect_hc3"
     } else {
-        "discovery.sample_split_analysis_effect_hc1"
+        "design_based.sample_split_effect_hc1"
     }
 }
 

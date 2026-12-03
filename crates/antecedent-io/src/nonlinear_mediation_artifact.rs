@@ -600,7 +600,7 @@ fn result_wire(
                 lower,
                 upper,
                 calibration: antecedent_io_core::calibration::capability_interval_slot(
-                    "estimate.nonlinear_mediation",
+                    "structural.nonlinear_mediation_estimate",
                     &antecedent_io_core::calibration::CalibrationBasisWire::from(
                         &estimate.calibration_basis(effect),
                     ),
@@ -858,7 +858,7 @@ impl NonlinearMediationArtifact {
             .iter()
             .map(|interval| {
                 antecedent_io_core::calibration::capability_interval_slot(
-                    "estimate.nonlinear_mediation",
+                    "structural.nonlinear_mediation_estimate",
                     &antecedent_io_core::calibration::CalibrationBasisWire::from(
                         &self.estimate.calibration_basis(&interval.effect),
                     ),

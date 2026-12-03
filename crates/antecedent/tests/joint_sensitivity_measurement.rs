@@ -1,5 +1,5 @@
 //! Coverage of the conservative endpoint percentile bootstrap of the joint mechanism
-//! sensitivity range (record `sensitivity.joint_uncertainty`).
+//! sensitivity range (record `structural.joint_z_transport_sensitivity_interval`).
 //!
 //! The registered surrogate formula's cited joint is `P(W) P(X) P(Y | W, X)`
 //! under `do(Z = 0)` with a W-dependent effect. The truth is `psi(delta0)` at
@@ -50,7 +50,7 @@ use common::measurement::{
 
 const INTERVAL: &str = "percentile_bootstrap";
 /// The capability that publishes the scored interval, and the product it publishes.
-const UNIT: &str = "sensitivity.joint_uncertainty";
+const UNIT: &str = "structural.joint_z_transport_sensitivity_interval";
 const PRODUCT: &str = "joint_sensitivity_endpoint_interval.1";
 const REPLICATES: u32 = 199;
 /// The positive-box record's one-sided target.
@@ -275,7 +275,7 @@ fn measure(tally: &mut CoverageTally, fraction: f64, n: usize) {
 }
 
 #[doc = "antecedent-measurement-group 710 grid"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.joint_uncertainty joint_sensitivity_endpoint_interval.1 cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.z_joint_sensitivity_zero_box.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.joint_z_transport_sensitivity_interval joint_sensitivity_endpoint_interval.1 cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.z_joint_sensitivity_zero_box.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn z_joint_sensitivity_zero_box() {
@@ -295,7 +295,7 @@ fn z_joint_sensitivity_zero_box() {
 }
 
 #[doc = "antecedent-measurement-group 711 grid"]
-#[doc = "antecedent-measurement-assay capability:sensitivity.joint_uncertainty joint_sensitivity_endpoint_interval.1 cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.z_joint_sensitivity_positive_box.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.joint_z_transport_sensitivity_interval joint_sensitivity_endpoint_interval.1 cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.z_joint_sensitivity_positive_box.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn z_joint_sensitivity_positive_box() {

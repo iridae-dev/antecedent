@@ -8,7 +8,7 @@
 //! for every replicate. Ordinary tests do not run these measurement experiments.
 //!
 //! Every replicate compiles the `LearnedJointTransport` route and scores the target-effect scalar
-//! it publishes with its calibration basis (owned by `transport.learned_joint`). The designs, seeds
+//! it publishes with its calibration basis (owned by `structural.learned_joint_transport`). The designs, seeds
 //! and record keys are those of the kernel suite in `antecedent-estimate`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -29,7 +29,7 @@ use antecedent_estimate::joint_bayesian_transport::{
 use antecedent_estimate::learned_joint_transport::LearnedJointModel;
 use measurement::{CoverageTally, RecordKey, grid_n, grid_seed, map_replicates, n_sim};
 
-const UNIT: &str = "transport.learned_joint";
+const UNIT: &str = "structural.learned_joint_transport";
 const PRODUCT: &str = "learned_joint_transport.1.measured_scalar";
 
 #[path = "../../antecedent-estimate/tests/common/joint_transport_design.rs"]
@@ -111,7 +111,7 @@ fn measure(
     tally.assert();
 }
 #[doc = "antecedent-measurement-group 27 grid"]
-#[doc = "antecedent-measurement-assay capability:transport.learned_joint learned_joint_transport.1.measured_scalar cov.classical_transport.dag.bayesian.posterior_quantile.l95.learned_degree2_gaussian_one_source_intercept_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.learned_joint_transport learned_joint_transport.1.measured_scalar cov.classical_transport.dag.bayesian.posterior_quantile.l95.learned_degree2_gaussian_one_source_intercept_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn learned_degree2_gaussian_one_source_intercept_l95() {
@@ -124,7 +124,7 @@ fn learned_degree2_gaussian_one_source_intercept_l95() {
     );
 }
 #[doc = "antecedent-measurement-group 28 grid"]
-#[doc = "antecedent-measurement-assay capability:transport.learned_joint learned_joint_transport.1.measured_scalar cov.classical_transport.dag.bayesian.posterior_quantile.l95.learned_degree2_gaussian_two_independent_intercepts_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.learned_joint_transport learned_joint_transport.1.measured_scalar cov.classical_transport.dag.bayesian.posterior_quantile.l95.learned_degree2_gaussian_two_independent_intercepts_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn learned_degree2_gaussian_two_independent_intercepts_l95() {
@@ -137,7 +137,7 @@ fn learned_degree2_gaussian_two_independent_intercepts_l95() {
     );
 }
 #[doc = "antecedent-measurement-group 29 grid"]
-#[doc = "antecedent-measurement-assay capability:transport.learned_joint learned_joint_transport.1.measured_scalar cov.classical_transport.dag.bayesian.posterior_quantile.l95.learned_degree2_gaussian_two_shared_intercepts_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.learned_joint_transport learned_joint_transport.1.measured_scalar cov.classical_transport.dag.bayesian.posterior_quantile.l95.learned_degree2_gaussian_two_shared_intercepts_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn learned_degree2_gaussian_two_shared_intercepts_l95() {
@@ -150,7 +150,7 @@ fn learned_degree2_gaussian_two_shared_intercepts_l95() {
     );
 }
 #[doc = "antecedent-measurement-group 30 grid"]
-#[doc = "antecedent-measurement-assay capability:transport.learned_joint learned_joint_transport.1.measured_scalar cov.classical_transport.dag.bayesian.posterior_quantile.l95.learned_degree2_gaussian_two_varying_covariates_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.learned_joint_transport learned_joint_transport.1.measured_scalar cov.classical_transport.dag.bayesian.posterior_quantile.l95.learned_degree2_gaussian_two_varying_covariates_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: run only at the final measurement step"]
 fn learned_degree2_gaussian_two_varying_covariates_l95() {

@@ -449,7 +449,7 @@ fn measurement_categorical_proportion_wald_l95() {
     measure(
         "measurement_categorical_proportion_wald_l95",
         "three_categories_proportions_0_5_0_3_0_2_confusion_estimated_from_validation_proportion_low",
-        Some("measurement.probabilistic_categorical"),
+        Some("propagation_chain.probabilistic_categorical_measurement"),
         WALD,
         CATEGORY_PROPORTIONS[0],
         0x4D20_0000,
@@ -470,7 +470,7 @@ fn measurement_categorical_outcome_mean_wald_l95() {
     measure(
         "measurement_categorical_outcome_mean_wald_l95",
         "three_categories_outcome_means_1_2_4_confusion_estimated_from_validation_mean_high",
-        Some("measurement.probabilistic_categorical"),
+        Some("propagation_chain.probabilistic_categorical_measurement"),
         WALD,
         CATEGORY_MEANS[2],
         0x4D21_0000,
@@ -491,7 +491,7 @@ fn measurement_categorical_outcome_contrast_wald_l95() {
     measure(
         "measurement_categorical_outcome_contrast_wald_l95",
         "three_categories_outcome_means_1_2_4_confusion_estimated_from_validation_high_minus_low",
-        Some("measurement.probabilistic_categorical"),
+        Some("propagation_chain.probabilistic_categorical_measurement"),
         WALD,
         CATEGORY_MEANS[2] - CATEGORY_MEANS[0],
         0x4D22_0000,
@@ -511,7 +511,7 @@ fn measurement_regression_calibration_linear_wald_l95() {
     measure(
         "measurement_regression_calibration_linear_wald_l95",
         "linear_outcome_classical_error_variance_0_25_declared_exactly_coefficient_2",
-        Some("measurement.classical_continuous_error"),
+        Some("propagation_chain.classical_measurement_error"),
         WALD,
         ContinuousWorld::LinearTreatment.truth(),
         0x4D23_0000,
@@ -525,7 +525,7 @@ fn measurement_regression_calibration_covariate_error_wald_l95() {
     measure(
         "measurement_regression_calibration_covariate_error_wald_l95",
         "linear_outcome_error_prone_confounder_variance_0_25_declared_exactly_treatment_coefficient_1",
-        Some("measurement.classical_continuous_error"),
+        Some("propagation_chain.classical_measurement_error"),
         WALD,
         ContinuousWorld::LinearCovariate.truth(),
         0x4D24_0000,
@@ -540,7 +540,7 @@ fn measurement_regression_calibration_logistic_wald_l95() {
     measure(
         "measurement_regression_calibration_logistic_wald_l95",
         "logistic_outcome_classical_error_variance_0_25_declared_exactly_logit_coefficient_1",
-        Some("measurement.classical_continuous_error"),
+        Some("propagation_chain.classical_measurement_error"),
         WALD,
         ContinuousWorld::Logistic.truth(),
         0x4D25_0000,
@@ -555,7 +555,7 @@ fn measurement_simex_linear_wald_l95() {
     measure(
         "measurement_simex_linear_wald_l95",
         "linear_outcome_classical_error_variance_0_25_declared_exactly_default_simex_coefficient_2",
-        Some("measurement.classical_continuous_error"),
+        Some("propagation_chain.classical_measurement_error"),
         WALD,
         ContinuousWorld::LinearTreatment.truth(),
         0x4D26_0000,
@@ -649,7 +649,7 @@ fn measurement_simex_linear_quadratic_extrapolation_limit_wald_l95() {
     measure(
         "measurement_simex_linear_quadratic_extrapolation_limit_wald_l95",
         "linear_outcome_classical_error_variance_0_25_declared_exactly_explicit_quadratic_simex_extrapolation_limit",
-        Some("measurement.classical_continuous_error"),
+        Some("propagation_chain.classical_measurement_error"),
         WALD,
         polynomial_extrapolation_limit(SimexExtrapolant::Quadratic),
         0x4D28_0000,
@@ -670,7 +670,7 @@ fn measurement_simex_linear_linear_extrapolation_limit_wald_l95() {
     measure(
         "measurement_simex_linear_linear_extrapolation_limit_wald_l95",
         "linear_outcome_classical_error_variance_0_25_declared_exactly_explicit_linear_simex_extrapolation_limit",
-        Some("measurement.classical_continuous_error"),
+        Some("propagation_chain.classical_measurement_error"),
         WALD,
         polynomial_extrapolation_limit(SimexExtrapolant::Linear),
         0x4D29_0000,
@@ -691,7 +691,7 @@ fn measurement_simex_logistic_wald_l95() {
     measure(
         "measurement_simex_logistic_wald_l95",
         "logistic_outcome_classical_error_variance_0_25_declared_exactly_default_simex_logit_coefficient_1",
-        Some("measurement.classical_continuous_error"),
+        Some("propagation_chain.classical_measurement_error"),
         WALD,
         ContinuousWorld::Logistic.truth(),
         0x4D27_0000,
@@ -1256,7 +1256,7 @@ fn aligned_composition(
         .expect("claim");
         reading_of(&claim, n)
     });
-    let capability = composition.linear().map(|_| "joint_law.composed_interval");
+    let capability = composition.linear().map(|_| "propagation_chain.joint_law_composed_interval");
     score_composition(test, dgp, capability, composition.truth(law), results);
 }
 
@@ -1301,7 +1301,7 @@ fn shared_rows_composition(
         .expect("claim");
         reading_of(&claim, n)
     });
-    let capability = Some("joint_law.composed_interval");
+    let capability = Some("propagation_chain.joint_law_composed_interval");
     score_composition(test, dgp, capability, composition.truth(law), results);
 }
 

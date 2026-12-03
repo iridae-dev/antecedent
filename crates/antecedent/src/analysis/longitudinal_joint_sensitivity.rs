@@ -472,7 +472,7 @@ impl LongitudinalSensitivityArtifact {
         } else {
             calibration_slots_for(
                 "capability",
-                "sensitivity.longitudinal_joint",
+                "propagation_chain.longitudinal_joint_sensitivity",
                 &bases.iter().map(CalibrationBasisWire::from).collect::<Vec<_>>(),
             )
         }

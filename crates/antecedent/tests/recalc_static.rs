@@ -33,7 +33,7 @@ fn utility() -> UtilitySpec {
 }
 #[test]
 fn verma_checked_scalar_functionals_match_enumerated_latent_scm() {
-    antecedent::evidence_unit!("capability", "recalculation.static_response");
+    antecedent::evidence_unit!("capability", "propagation_chain.recalculation_static_response");
     let mut columns: Vec<(String, Vec<f64>)> =
         (1..=4).map(|i| (format!("x{i}"), Vec::new())).collect();
     for u in 0..=1 {

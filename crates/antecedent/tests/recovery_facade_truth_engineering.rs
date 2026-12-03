@@ -52,7 +52,7 @@ fn prepared(model: &MModel) -> antecedent::PreparedObservationRecovery {
 
 // -- recovery.binary_observation ----------------------------------------------------------------
 
-// -- recovery.binary_observation.bayesian -------------------------------------------------------
+// -- design_based.binary_observation_recovery_bayesian -------------------------------------------------------
 
 /// Counts whose Dirichlet posterior mean (concentration `c` per positive cell) is `u`.
 fn binary_preimage(u: &[f64], c: f64) -> Vec<f64> {
@@ -91,7 +91,10 @@ fn the_published_binary_posterior_mean_recovers_the_enumerated_truth() {
             &ctx(),
         )
         .expect("the posterior mean is published");
-        antecedent::evidence_unit!("capability", "recovery.binary_observation.bayesian");
+        antecedent::evidence_unit!(
+            "capability",
+            "design_based.binary_observation_recovery_bayesian"
+        );
         for (m, u) in mean.iter().zip(observed.probabilities()) {
             assert!((m - u).abs() < 1e-12, "{m} vs {u}");
         }
@@ -195,7 +198,7 @@ fn assert_chain_truth(law: &ChainRecoveredLaw, truth: &[[f64; 2]; 2], tolerance:
     }
 }
 
-// -- recovery.chain_observation.bayesian --------------------------------------------------------
+// -- design_based.chain_observation_recovery_bayesian --------------------------------------------------------
 
 fn chain_cells(law: &ChainPatternLaw) -> Vec<f64> {
     law.both()
@@ -238,7 +241,10 @@ fn the_published_chain_posterior_mean_recovers_the_enumerated_truth() {
                 &ctx(),
             )
             .expect("the posterior mean is published");
-            antecedent::evidence_unit!("capability", "recovery.chain_observation.bayesian");
+            antecedent::evidence_unit!(
+                "capability",
+                "design_based.chain_observation_recovery_bayesian"
+            );
             for (m, p) in mean.iter().zip(&u) {
                 assert!((m - p).abs() < 1e-12, "{m} vs {p}");
             }

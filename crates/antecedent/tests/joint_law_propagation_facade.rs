@@ -104,7 +104,7 @@ fn correlated_normals(n: usize, seed: u64) -> (Vec<f64>, Vec<f64>, f64) {
 
 #[test]
 fn an_aligned_nonlinear_functional_matches_the_joint_moment_truth() {
-    antecedent::evidence_unit!("capability", "joint_law.aligned_nonlinear_functional");
+    antecedent::evidence_unit!("capability", "propagation_chain.joint_law_aligned_functional");
     let n = 100_000;
     let (x, y, band) = correlated_normals(n, 20_240_917);
     let truth = 0.6 * 1.5 * 0.5 + 1.0 * 2.0;
@@ -129,7 +129,7 @@ fn an_aligned_nonlinear_functional_matches_the_joint_moment_truth() {
 
 #[test]
 fn a_covariance_aware_contrast_agrees_between_moments_and_aligned_draws() {
-    antecedent::evidence_unit!("capability", "joint_law.linear_moment_propagation");
+    antecedent::evidence_unit!("capability", "propagation_chain.joint_law_linear_moments");
     // Enumerated joint law, ten rows: (0,0) x1, (0,2) x4, (1,0) x3, (1,2) x2.
     let (mut x, mut y) = (Vec::new(), Vec::new());
     for (xv, yv, count) in [(0.0, 0.0, 1), (0.0, 2.0, 4), (1.0, 0.0, 3), (1.0, 2.0, 2)] {

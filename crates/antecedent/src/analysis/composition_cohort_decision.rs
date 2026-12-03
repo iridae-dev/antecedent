@@ -31,6 +31,7 @@ use super::composition_decision_terminal::{
     DecisionBundleRecomputationReceipt, DecisionBundleRecomputeError,
 };
 use super::composition_ledger_decision::{self, LedgerPoolSelection, node_error, score_selection};
+use crate::analysis::composition::bundle_unit;
 use crate::planner::PlanView;
 use crate::planner::lowered::{
     CarrierDemand, ClaimDemand, Composition, DecisionProgram, DesignShape, EvidenceDecisionProgram,
@@ -40,7 +41,6 @@ use crate::planner::lowered::{
 };
 use crate::planner::statistical::{Realization, StatisticalProgram};
 use crate::support::unit::{SupportKey, require_program, require_program_unscoped};
-use crate::support::units_generated::COMPOSITION_BUNDLE;
 
 const COMPILE: &str = "antecedent.composition.compile_cohort_decision_bundle_recomputation";
 const CONSUME: &str =
@@ -179,7 +179,10 @@ pub fn cohort_decision_bytes(
     source: &CohortDecisionSource,
     artifact_id: &str,
 ) -> Result<Vec<u8>, Error> {
-    require_program_unscoped(&SupportKey::Unit(COMPOSITION_BUNDLE), PRODUCE)?;
+    require_program_unscoped(
+        &SupportKey::Unit(bundle_unit(ProgramCell::CohortDecisionBundleRecomputation)),
+        PRODUCE,
+    )?;
     let result = score(contract, source)?;
     Ok(bound_mean_result_to_bytes(&result, &cohort_mean_binding(source), artifact_id)?)
 }
@@ -286,7 +289,10 @@ pub(super) fn compile_affine_decision_bundle(
     terminal_node: &str,
     carrier: AffineDecisionSource,
 ) -> Result<CompiledAffineDecisionBundleRecomputation, Error> {
-    require_program_unscoped(&SupportKey::Unit(COMPOSITION_BUNDLE), carrier.compile_route())?;
+    require_program_unscoped(
+        &SupportKey::Unit(bundle_unit(carrier.cell())),
+        carrier.compile_route(),
+    )?;
     let terminal = by_id(&bundle, terminal_node)?;
     if terminal.kind != NodeKind::DecisionResult {
         return Err(Error::Invalid("the terminal must be a decision result node"));
@@ -485,7 +491,7 @@ impl CompiledAffineDecisionBundleRecomputation {
         let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
         require_program(
             &scoped,
-            &SupportKey::Unit(COMPOSITION_BUNDLE),
+            &SupportKey::Unit(bundle_unit(self.carrier.cell())),
             self.carrier.compile_route(),
         )?;
         if scoped.cancellation.is_cancelled() {
@@ -715,7 +721,7 @@ pub(super) fn consume_portable_affine_decision_bundle(
     ctx: &ExecutionContext,
     carrier: AffineDecisionSource,
 ) -> Result<DecisionBundleRecomputationReceipt, Error> {
-    require_program(ctx, &SupportKey::Unit(COMPOSITION_BUNDLE), carrier.consume_route())?;
+    require_program(ctx, &SupportKey::Unit(bundle_unit(carrier.cell())), carrier.consume_route())?;
     if bytes.len() > MAX_PORTABLE_BYTES {
         return Err(refused(
             BundleStage::Oversized,

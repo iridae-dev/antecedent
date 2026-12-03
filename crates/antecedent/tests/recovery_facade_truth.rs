@@ -115,7 +115,7 @@ fn cross_censoring_recovered_through_the_facade_matches_the_enumerated_truth() {
     }
 }
 
-// -- recovery.binary_observation.bayesian -------------------------------------------------------
+// -- design_based.binary_observation_recovery_bayesian -------------------------------------------------------
 
 // -- recovery.chain_observation -----------------------------------------------------------------
 
@@ -211,7 +211,7 @@ fn the_compiled_chain_recovery_equals_the_enumerated_truth_for_every_chain_shape
     }
 }
 
-// -- recovery.chain_observation.bayesian --------------------------------------------------------
+// -- design_based.chain_observation_recovery_bayesian --------------------------------------------------------
 
 // -- recovery.sampled_observation ---------------------------------------------------------------
 

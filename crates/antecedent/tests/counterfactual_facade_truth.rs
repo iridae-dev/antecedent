@@ -225,7 +225,7 @@ fn point(estimate: &SampledCounterfactualTransportEstimate) -> f64 {
 
 #[test]
 fn compiled_sampled_transport_pools_an_unread_coordinate_to_the_hand_computed_plug_in() {
-    antecedent::evidence_unit!("capability", "counterfactual.transport_sampled");
+    antecedent::evidence_unit!("capability", "structural.sampled_counterfactual_transport");
     let case = chain_case();
     let data = laws_of(&case);
     let derivation = derive(&case);
@@ -249,7 +249,7 @@ fn compiled_sampled_transport_pools_an_unread_coordinate_to_the_hand_computed_pl
     assert_bound(
         &compiled.plan_view(),
         "SampledCounterfactualTransport",
-        "counterfactual.transport_sampled",
+        "structural.sampled_counterfactual_transport",
     );
     let (_, result) = compiled.estimate(&ctx).unwrap();
     // Cells are ordered X (slowest), M, Y. The independent hand computation of
@@ -275,7 +275,10 @@ fn compiled_sampled_transport_pools_an_unread_coordinate_to_the_hand_computed_pl
 
 #[test]
 fn compiled_sampled_transport_interval_equals_the_multiprecision_delta_wald_reference() {
-    antecedent::evidence_unit!("capability", "counterfactual.transport_sampled_interval");
+    antecedent::evidence_unit!(
+        "capability",
+        "structural.sampled_counterfactual_transport_interval"
+    );
     let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!(
         "../../antecedent-estimate/tests/oracle_data/sampled_transport_delta_reference.json"
     ))
@@ -322,7 +325,7 @@ fn compiled_sampled_transport_interval_equals_the_multiprecision_delta_wald_refe
         assert_bound(
             &interval.plan_view(),
             "SampledCounterfactualTransportInterval",
-            "counterfactual.transport_sampled_interval",
+            "structural.sampled_counterfactual_transport_interval",
         );
         let measured = interval.measure(&ctx).unwrap();
         let scalar = &measured.report().scalars[0];
@@ -421,7 +424,7 @@ fn transported(plus: &[&str], minus: &[&str]) -> TransportedCounterfactualReques
 
 #[test]
 fn compiled_transported_contrasts_equal_the_noise_space_enumeration_of_the_target_model() {
-    antecedent::evidence_unit!("capability", "counterfactual.transported_additive");
+    antecedent::evidence_unit!("capability", "structural.transported_path_specific");
     // An enumeration over the target covariate law and a two-point noise law per mechanism of
     // the structural model itself, with its own nested counterfactuals.
     let m_fn = |z: f64, a: f64, u: f64| 0.5 * z + (2.0 - 0.5 * z) * a + u;
@@ -443,7 +446,7 @@ fn compiled_transported_contrasts_equal_the_noise_space_enumeration_of_the_targe
     assert_bound(
         &direct.plan_view(),
         "TransportedPathSpecific",
-        "counterfactual.transported_additive",
+        "structural.transported_path_specific",
     );
     assert!(
         (direct.target_contrast() - nde_sum).abs() < 1e-12,
@@ -493,7 +496,7 @@ fn linear_mediation_table(n: usize) -> antecedent_data::TabularData {
 fn compiled_cross_world_edge_contrast_equals_the_exact_linear_truth_for_every_edge_set() {
     use antecedent_core::{CrossWorldQuery, VariableId};
     use antecedent_graph::{Dag, DenseNodeId};
-    antecedent::evidence_unit!("capability", "counterfactual.dag_edge_effect");
+    antecedent::evidence_unit!("capability", "structural.cross_world_edge_contrast");
     let edges: [(u32, u32); 3] = [(0, 1), (0, 2), (1, 2)];
     let (control, active) = (-1.0, 2.0);
     let delta = active - control;

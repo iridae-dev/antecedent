@@ -8,7 +8,7 @@
 //!
 //! No coverage is scored here. The transported prior's added variance is the sampling variance
 //! of the reweighted mean, a widening of the prior that `prior.external_composition` declares
-//! point-only, and it is not the `estimate.weighted_target_effect` influence interval, whose
+//! point-only, and it is not the `design_based.weighted_target_effect` influence interval, whose
 //! coverage `weighted_target_effect_measurement.rs` measures.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0

@@ -92,7 +92,7 @@ fn action(id: &str, regime: &str) -> DecisionAction {
 }
 
 #[doc = "antecedent-measurement-group 2137 once"]
-#[doc = "antecedent-measurement-assay capability:composition.boundary composition_boundary.1 cov.boundary.not_applicable.frequentist.none.l95.boundary_matches_the_four_draw_law.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.supported_input_decision composition_boundary.1 cov.boundary.not_applicable.frequentist.none.l95.boundary_matches_the_four_draw_law.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn boundary_matches_the_four_draw_law() {
@@ -154,7 +154,7 @@ fn boundary_matches_the_four_draw_law() {
         LEVEL,
     )
     .labelled("hand_value")
-    .measures("capability", "composition.boundary")
+    .measures("capability", "propagation_chain.supported_input_decision")
     .for_product("composition_boundary.1");
     tally.bind_validation(
         &Construction {
@@ -171,7 +171,7 @@ fn boundary_matches_the_four_draw_law() {
             functional: String::new(),
             identification: "point".into(),
             reported_level: LEVEL,
-            unit: Some("capability\tcomposition.boundary".into()),
+            unit: Some("capability\tpropagation_chain.supported_input_decision".into()),
         },
         ScopeFacts {
             row_count: got.len() as u64,

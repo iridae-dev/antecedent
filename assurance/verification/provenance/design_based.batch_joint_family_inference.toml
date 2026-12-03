@@ -1,0 +1,13 @@
+feature_id = "design_based.batch_joint_family_inference"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = [
+  "The batch facade embeds centered influence values from the member fits into their common row universe. The joint sampling covariance uses the paired rows and preserves each member's complete-case variance.",
+  "The interval construction uses simulated max-t critical values from the paired covariance. The facade applies Benjamini–Hochberg and Benjamini–Yekutieli adjustments to the member tests. The reference checks the two-claim covariance, bivariate Gaussian probability mass, and both adjustments. Coverage has a separate evidence requirement.",
+]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/tests/batch_analyze_many.rs"]

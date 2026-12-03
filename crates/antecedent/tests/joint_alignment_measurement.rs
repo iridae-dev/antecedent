@@ -64,7 +64,7 @@ fn two_point_law() -> DistributionArtifact {
 }
 
 #[doc = "antecedent-measurement-group 2155 once"]
-#[doc = "antecedent-measurement-assay capability:distribution.joint_alignment joint_distribution_semantics.1 cov.joint_alignment_moments.not_applicable.frequentist.none.l95.moments_match_the_two_point_law.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.joint_distribution_moments joint_distribution_semantics.1 cov.joint_alignment_moments.not_applicable.frequentist.none.l95.moments_match_the_two_point_law.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn moments_match_the_two_point_law() {
@@ -78,7 +78,7 @@ fn moments_match_the_two_point_law() {
         LEVEL,
     )
     .labelled("hand_value")
-    .measures("capability", "distribution.joint_alignment")
+    .measures("capability", "propagation_chain.joint_distribution_moments")
     .for_product("joint_distribution_semantics.1");
     tally.bind_validation(
         &Construction {
@@ -95,7 +95,7 @@ fn moments_match_the_two_point_law() {
             functional: String::new(),
             identification: "point".into(),
             reported_level: LEVEL,
-            unit: Some("capability\tdistribution.joint_alignment".into()),
+            unit: Some("capability\tpropagation_chain.joint_distribution_moments".into()),
         },
         ScopeFacts {
             row_count: got.len() as u64,

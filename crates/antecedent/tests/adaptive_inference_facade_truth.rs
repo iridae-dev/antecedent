@@ -168,7 +168,7 @@ fn efficacy() -> (StoppingRuleKind, StoppingSpec) {
     (StoppingRuleKind::Efficacy, StoppingSpec::PosteriorProbabilityBest { threshold: 0.95 })
 }
 
-// -- adaptive_inference.bayesian_posterior ------------------------------------------------------
+// -- propagation_chain.adaptive_live_bayesian_posterior ------------------------------------------------------
 
 #[test]
 fn the_published_posterior_superiority_matches_the_closed_forms_and_the_integer_sum() {
@@ -186,7 +186,10 @@ fn the_published_posterior_superiority_matches_the_closed_forms_and_the_integer_
         let request =
             AdaptiveRequest::BayesianPosterior { look: 1, prior_alpha: 1.0, prior_beta: 1.0 };
         let outcome = session.analyse(&request, &ctx()).expect("the posterior is published");
-        antecedent::evidence_unit!("capability", "adaptive_inference.bayesian_posterior");
+        antecedent::evidence_unit!(
+            "capability",
+            "propagation_chain.adaptive_live_bayesian_posterior"
+        );
         let v = &outcome.result.values;
         assert_eq!(v.len(), 12, "six values per arm");
         for (arm, (s, f)) in [(s0, f0), (s1, f1)].into_iter().enumerate() {
@@ -209,7 +212,7 @@ fn the_published_posterior_superiority_matches_the_closed_forms_and_the_integer_
     }
 }
 
-// -- adaptive_inference.decision_theoretic_stopping ---------------------------------------------
+// -- propagation_chain.adaptive_live_stopping ---------------------------------------------
 
 #[test]
 fn the_published_stopping_decision_uses_the_hand_integrated_expected_losses() {
@@ -231,7 +234,7 @@ fn the_published_stopping_decision_uses_the_hand_integrated_expected_losses() {
         let request =
             AdaptiveRequest::PosteriorStopping { look, prior_alpha: 1.0, prior_beta: 1.0 };
         let outcome = session.analyse(&request, &ctx()).expect("the decision is published");
-        antecedent::evidence_unit!("capability", "adaptive_inference.decision_theoretic_stopping");
+        antecedent::evidence_unit!("capability", "propagation_chain.adaptive_live_stopping");
         let v = &outcome.result.values;
         close(v[0], 0.0, 0.0, "best arm");
         close(v[1], best, 1e-10, "probability best");
@@ -240,7 +243,7 @@ fn the_published_stopping_decision_uses_the_hand_integrated_expected_losses() {
     }
 }
 
-// -- adaptive_inference.adaptive_weighting ------------------------------------------------------
+// -- propagation_chain.adaptive_live_weighting ------------------------------------------------------
 
 #[test]
 fn the_published_weighted_estimates_match_the_exact_fraction_scores() {
@@ -314,7 +317,7 @@ fn the_published_weighted_estimates_match_the_exact_fraction_scores() {
             size_weighted: false,
         };
         let outcome = session.analyse(&request, &ctx()).expect("the estimate is published");
-        antecedent::evidence_unit!("capability", "adaptive_inference.adaptive_weighting");
+        antecedent::evidence_unit!("capability", "propagation_chain.adaptive_live_weighting");
         let v = &outcome.result.values;
         let what = format!("{scheme} {plus_arm} - {minus_arm:?}");
         close(v[0], estimate, tolerance, &format!("{what}: estimate"));
@@ -324,7 +327,7 @@ fn the_published_weighted_estimates_match_the_exact_fraction_scores() {
     }
 }
 
-// -- adaptive_inference.repeated_measures_weighting ---------------------------------------------
+// -- propagation_chain.adaptive_live_repeated_measures_weighting ---------------------------------------------
 
 #[test]
 fn the_published_subject_weighting_reweights_the_hand_scores_by_measurements() {
@@ -363,12 +366,15 @@ fn the_published_subject_weighting_reweights_the_hand_scores_by_measurements() {
             size_weighted,
         };
         let outcome = session.analyse(&request, &ctx()).expect("the estimate is published");
-        antecedent::evidence_unit!("capability", "adaptive_inference.repeated_measures_weighting");
+        antecedent::evidence_unit!(
+            "capability",
+            "propagation_chain.adaptive_live_repeated_measures_weighting"
+        );
         close(outcome.result.values[0], estimate, 1e-12, "arm-1 subject mean");
     }
 }
 
-// -- adaptive_inference.anytime_valid_sequence --------------------------------------------------
+// -- propagation_chain.adaptive_live_confidence_sequence --------------------------------------------------
 
 /// The mixture-Hoeffding radius of the `[0, 1]` mean, `0.5 sqrt((m + n0) ln((m + n0) /
 /// (n0 alpha^2))) / m`.
@@ -433,7 +439,7 @@ fn the_published_confidence_sequences_match_the_closed_form_radius() {
         contrast: None,
     };
     let outcome = session.analyse(&single, &ctx()).expect("the sequences are published");
-    antecedent::evidence_unit!("capability", "adaptive_inference.anytime_valid_sequence");
+    antecedent::evidence_unit!("capability", "propagation_chain.adaptive_live_confidence_sequence");
     let v = &outcome.result.values;
     assert_eq!(v.len(), 8, "count, mean, lower, upper per arm");
     // The frozen running intersection of arm 0 (150 ones then 50 zeros).
@@ -467,7 +473,7 @@ fn the_published_confidence_sequences_match_the_closed_form_radius() {
     close(v[9], 0.576_952_590_434_661_8, 1e-12, "frozen contrast upper");
 }
 
-// -- adaptive_inference.group_sequential --------------------------------------------------------
+// -- propagation_chain.adaptive_live_group_sequential --------------------------------------------------------
 
 /// Balanced fixed randomization with normal outcomes of sd one, looks at 80, 160 and 240.
 fn group_sequential(
@@ -530,7 +536,7 @@ fn the_published_boundaries_reproduce_the_spending_closed_form_and_published_val
         group_sequential(0.3, 9, 0.05, BoundarySidedness::TwoSidedSymmetric);
     let request = AdaptiveRequest::GroupSequential { look: 2, control_arm: 0, treatment_arm: 1 };
     let outcome = session.analyse(&request, &ctx()).expect("the decision is published");
-    antecedent::evidence_unit!("capability", "adaptive_inference.group_sequential");
+    antecedent::evidence_unit!("capability", "propagation_chain.adaptive_live_group_sequential");
     let v = &outcome.result.values;
     assert_eq!(v.len(), 1 + 3 * 3);
     let spend = [0.000_686_894_868_224_039_7, 0.015_687_771_581_824_175, 0.033_625_333_549_951_83];
@@ -632,7 +638,7 @@ fn tree(
     }
 }
 
-// -- adaptive_inference.procedure_law -----------------------------------------------------------
+// -- propagation_chain.adaptive_procedure_law -----------------------------------------------------------
 
 #[test]
 fn the_published_epsilon_greedy_law_matches_the_integer_arithmetic_enumeration() {
@@ -646,7 +652,7 @@ fn the_published_epsilon_greedy_law_matches_the_integer_arithmetic_enumeration()
     );
     let theta = [0.4, 0.6];
     let report = declared.law(&theta, &ctx()).expect("the law is published");
-    antecedent::evidence_unit!("capability", "adaptive_inference.procedure_law");
+    antecedent::evidence_unit!("capability", "propagation_chain.adaptive_procedure_law");
     // Running mean (1 + s) / (2 + n), compared by integer cross-multiplication; tied arms
     // share the greedy mass.
     let arm_zero = |c: &Counts| -> f64 {
@@ -675,7 +681,7 @@ fn the_published_epsilon_greedy_law_matches_the_integer_arithmetic_enumeration()
     }
 }
 
-// -- adaptive_inference.procedure_decision_report -----------------------------------------------
+// -- propagation_chain.adaptive_decision_report -----------------------------------------------
 
 #[test]
 fn the_published_decision_report_matches_the_closed_form_regret() {
@@ -693,7 +699,7 @@ fn the_published_decision_report_matches_the_closed_form_regret() {
     let report = declared
         .report(&ProcedureReportRequest::DecisionTheoretic { truth: truth.to_vec() }, &ctx())
         .expect("the decision report is published");
-    antecedent::evidence_unit!("capability", "adaptive_inference.procedure_decision_report");
+    antecedent::evidence_unit!("capability", "propagation_chain.adaptive_decision_report");
     let ProcedureReportBody::DecisionTheoretic(d) = &report.body else {
         panic!("a decision-theoretic body")
     };
@@ -707,7 +713,7 @@ fn the_published_decision_report_matches_the_closed_form_regret() {
     close(d.expected_regret, decide_zero * (truth[1] - truth[0]), 1e-9, "regret");
 }
 
-// -- adaptive_inference.procedure_bayesian_martingale_gap ---------------------------------------
+// -- propagation_chain.adaptive_bayesian_martingale_gap ---------------------------------------
 
 #[test]
 fn the_published_bayesian_report_matches_the_conjugate_closed_forms() {
@@ -729,10 +735,7 @@ fn the_published_bayesian_report_matches_the_conjugate_closed_forms() {
             &ctx(),
         )
         .expect("the Bayesian report is published");
-    antecedent::evidence_unit!(
-        "capability",
-        "adaptive_inference.procedure_bayesian_martingale_gap"
-    );
+    antecedent::evidence_unit!("capability", "propagation_chain.adaptive_bayesian_martingale_gap");
     let ProcedureReportBody::Bayesian { posterior, mean_gaps } = &report.body else {
         panic!("a Bayesian body")
     };
@@ -749,7 +752,7 @@ fn the_published_bayesian_report_matches_the_conjugate_closed_forms() {
     }
 }
 
-// -- adaptive_inference.procedure_anytime_exclusion ---------------------------------------------
+// -- propagation_chain.adaptive_anytime_exclusion ---------------------------------------------
 
 #[test]
 fn the_published_exclusion_probability_matches_the_binomial_enumeration() {
@@ -774,7 +777,7 @@ fn the_published_exclusion_probability_matches_the_binomial_enumeration() {
             &ctx(),
         )
         .expect("the exclusion probability is published");
-    antecedent::evidence_unit!("capability", "adaptive_inference.procedure_anytime_exclusion");
+    antecedent::evidence_unit!("capability", "propagation_chain.adaptive_anytime_exclusion");
     let ProcedureReportBody::AnytimeValid { exclusion_probability, .. } = &report.body else {
         panic!("an anytime body")
     };
@@ -808,7 +811,7 @@ fn the_published_exclusion_probability_matches_the_binomial_enumeration() {
     close(exclusion_probability.expect("a truth was given"), expected, 1e-12, "exclusion");
 }
 
-// -- adaptive_inference.procedure_ordered_p_value -----------------------------------------------
+// -- propagation_chain.adaptive_ordered_p_value -----------------------------------------------
 
 const UCB_UNITS: usize = 6;
 /// Not a value any small-count statistic hits exactly, so no boundary tie depends on rounding.
@@ -983,7 +986,7 @@ fn the_published_inversion_interval_matches_the_enumerated_ordering_tails() {
                 &ctx(),
             )
             .expect("the inversion is published");
-        antecedent::evidence_unit!("capability", "adaptive_inference.procedure_ordered_p_value");
+        antecedent::evidence_unit!("capability", "propagation_chain.adaptive_ordered_p_value");
         let ProcedureReportBody::WholeProcedureInversion(interval) = &report.body else {
             panic!("an inversion body")
         };
@@ -1015,7 +1018,7 @@ fn the_published_inversion_interval_matches_the_enumerated_ordering_tails() {
     }
 }
 
-// -- adaptive_inference.procedure_weighting_simulation ------------------------------------------
+// -- propagation_chain.adaptive_weighting_simulation ------------------------------------------
 
 #[test]
 fn the_published_simulation_reports_the_estimator_stopped_by_the_rule() {
@@ -1036,7 +1039,7 @@ fn the_published_simulation_reports_the_estimator_stopped_by_the_rule() {
     };
     let report =
         declared.simulate(&[0.2, 0.8], &request, &ctx()).expect("the simulation is published");
-    antecedent::evidence_unit!("capability", "adaptive_inference.procedure_weighting_simulation");
+    antecedent::evidence_unit!("capability", "propagation_chain.adaptive_weighting_simulation");
     let law = &report.law;
     assert_eq!(law.replicates.len(), 200);
     // Recounted from the replicates, independently of the law's own summaries.
@@ -1055,7 +1058,7 @@ fn the_published_simulation_reports_the_estimator_stopped_by_the_rule() {
     );
 }
 
-// -- adaptive_inference.procedure_repeated_measures ---------------------------------------------
+// -- propagation_chain.adaptive_repeated_measures ---------------------------------------------
 
 fn autoregressive_report(measurements: u32, rho: f64, summary: UnitSummary) -> f64 {
     let declared = RepeatedMeasuresProcedure::declare(RepeatedMeasuresDeclaration {
@@ -1079,7 +1082,7 @@ fn autoregressive_report(measurements: u32, rho: f64, summary: UnitSummary) -> f
     let report = declared
         .report(&RepeatedMeasuresReportRequest::ClosedForm { arm_means: vec![0.0, 0.5] }, &ctx())
         .expect("the closed forms are published");
-    antecedent::evidence_unit!("capability", "adaptive_inference.procedure_repeated_measures");
+    antecedent::evidence_unit!("capability", "propagation_chain.adaptive_repeated_measures");
     let RepeatedMeasuresReportBody::ClosedForm { unit_summary_variance, measurements: m, .. } =
         report.body
     else {
@@ -1091,7 +1094,7 @@ fn autoregressive_report(measurements: u32, rho: f64, summary: UnitSummary) -> f
 
 #[test]
 fn the_published_autoregressive_variances_match_the_hand_summed_matrix_and_gls_form() {
-    antecedent::evidence_unit!("capability", "adaptive_inference.procedure_repeated_measures");
+    antecedent::evidence_unit!("capability", "propagation_chain.adaptive_repeated_measures");
     // m = 3, rho = 0.5: the correlation matrix sums to 3 + 2 (2 * 0.5 + 0.25) = 5.5, so the
     // mean has variance 5.5 / 9.
     let mean = autoregressive_report(3, 0.5, UnitSummary::Mean);
@@ -1104,7 +1107,7 @@ fn the_published_autoregressive_variances_match_the_hand_summed_matrix_and_gls_f
     close(autoregressive_report(2, 0.4, UnitSummary::Gls), 0.7, 1e-12, "AR(1) m = 2");
 }
 
-// -- adaptive_inference.participant_family ------------------------------------------------------
+// -- propagation_chain.adaptive_participant_procedure ------------------------------------------------------
 
 #[test]
 fn at_zero_correlation_the_published_readings_are_the_conjugate_beta_of_the_history() {
@@ -1134,7 +1137,7 @@ fn at_zero_correlation_the_published_readings_are_the_conjugate_beta_of_the_hist
     .expect("a complete declaration");
     let history =
         declared.simulate_history(&[0.3, 0.5], None, 7, &ctx()).expect("the history is published");
-    antecedent::evidence_unit!("capability", "adaptive_inference.participant_family");
+    antecedent::evidence_unit!("capability", "propagation_chain.adaptive_participant_procedure");
     let report = declared.read_history(&history, &ctx()).expect("the history replays");
     assert!(!report.readings.is_empty());
     let mut through = 0_usize;

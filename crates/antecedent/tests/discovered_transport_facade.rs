@@ -242,7 +242,7 @@ fn effect_query() -> TransportQuery {
 #[test]
 fn an_identified_pag_class_is_estimated_and_covers_the_enumerated_truth() {
     antecedent::evidence_unit!("capability", "transport.cpdag_class_envelope");
-    antecedent::evidence_unit!("capability", "transport.discovered_static_estimate");
+    antecedent::evidence_unit!("capability", "design_based.discovered_static_transport_estimate");
     let fci = latent_contract(StaticAlgorithm::Fci, "dsep:latent:fci", latent_parents(), 8);
     let source = study_table(30_000, false, 11);
     let target = study_table(30_000, true, 12);
@@ -331,7 +331,7 @@ fn series_table(steps: usize, target: bool, seed: u64) -> TabularData {
 #[test]
 fn a_lagged_class_is_estimated_at_the_declared_horizon_against_the_stationary_truth() {
     antecedent::evidence_unit!("capability", "transport.cpdag_class_envelope");
-    antecedent::evidence_unit!("capability", "transport.discovered_temporal_estimate");
+    antecedent::evidence_unit!("capability", "temporal.discovered_temporal_transport_estimate");
     let template = temporal_template();
     let horizon = TemporalHorizon { horizon_steps: 1, history: None };
     let report = transport_temporal_class(
@@ -416,7 +416,7 @@ fn strong_effects_table(rows: usize, target: bool, seed: u64) -> TabularData {
 #[test]
 fn fci_on_simulated_rows_then_transport_recovers_the_enumerated_target_effect() {
     antecedent::evidence_unit!("capability", "transport.cpdag_class_envelope");
-    antecedent::evidence_unit!("capability", "transport.discovered_static_estimate");
+    antecedent::evidence_unit!("capability", "design_based.discovered_static_transport_estimate");
     let source = strong_effects_table(20_000, false, 71);
     let target = strong_effects_table(20_000, true, 72);
     let mut fci = StaticDiscoveryContract::new(

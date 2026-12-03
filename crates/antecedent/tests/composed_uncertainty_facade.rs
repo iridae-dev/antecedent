@@ -135,7 +135,7 @@ fn piece_draws(snapshot: &str) -> [PropagationDraws; 3] {
 
 #[test]
 fn a_linear_moments_spread_agrees_with_the_aligned_rows() {
-    antecedent::evidence_unit!("capability", "joint_law.composed_spread_linear");
+    antecedent::evidence_unit!("capability", "propagation_chain.joint_law_linear_spread");
     let inputs = [
         MomentInput {
             id: "x".into(),
@@ -174,7 +174,7 @@ fn contrast_claim() -> antecedent::analysis::joint_law_propagation::PropagationC
 
 #[test]
 fn a_composed_interval_is_reported_with_its_calibration_at_its_coordinate() {
-    antecedent::evidence_unit!("capability", "joint_law.composed_interval_check");
+    antecedent::evidence_unit!("capability", "propagation_chain.joint_law_composed_interval_check");
     let claim = contrast_claim();
     let coordinate = claim.coordinate_id().expect("coordinate");
     assert_eq!(coordinate, "contrast|aligned_joint_law|estimate,estimate");
@@ -230,7 +230,7 @@ fn a_composed_interval_is_reported_with_its_calibration_at_its_coordinate() {
     reason = "one scenario kept in one body: the pinned reference, each propagation and its exact comparisons for the transported composition"
 )]
 fn a_transported_composition_equals_the_independent_moment_truth() {
-    antecedent::evidence_unit!("capability", "joint_law.transported_composition");
+    antecedent::evidence_unit!("capability", "propagation_chain.joint_law_transported");
     use antecedent::analysis::joint_law_propagation::propagate;
     use antecedent_contract::{
         InputAlignment, PropagationDependence, PropagationInput, PropagationRequest,
@@ -344,7 +344,7 @@ fn a_transported_composition_equals_the_independent_moment_truth() {
 
 #[test]
 fn a_transported_spread_from_aligned_pieces_matches_the_row_sums() {
-    antecedent::evidence_unit!("capability", "joint_law.composed_spread_transported");
+    antecedent::evidence_unit!("capability", "propagation_chain.joint_law_transported_spread");
     let [s, t, f] = piece_draws("snap-pieces");
     let claim =
         propagate_transported_spread_aligned(&s, &t, &f, [1.0, 1.0, 1.0], &ctx()).expect("spread");

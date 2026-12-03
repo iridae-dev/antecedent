@@ -660,7 +660,7 @@ pub fn bootstrap_off_policy(
         seed,
         source_paradigm: "sampling_distribution",
         calibration: antecedent_io_core::unit_calibration::capability(
-            "sequential_evaluation.policy_evaluation",
+            "structural.sequential_policy_evaluation",
         ),
     })
 }

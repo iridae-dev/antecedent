@@ -32,7 +32,7 @@ fn chain_publications() -> Option<usize> {
                                 name,
                                 "PropagationChain",
                                 "capability",
-                                "composition.propagation_chain",
+                                "propagation_chain.propagation_chain",
                             ][..],
                         )
             })

@@ -135,7 +135,7 @@ def test_policy_subsampling_compiles_its_schedule_and_replays_every_refit() -> N
     assert candidate.value.evaluation_rows == 300
     assert candidate.lower <= candidate.upper
     assert candidate.level == 0.95
-    assert candidate.unit_support()["unit"] == "estimate.observational_policy_value.subsampling"
+    assert candidate.unit_support()["unit"] == "design_based.policy_subsampling"
     assert candidate.calibration == candidate.slot["status"]
     assert candidate.basis["key"]["interval_method"] == "cross_fitted_policy_subsampling_basic_v2"
 

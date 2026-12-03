@@ -88,7 +88,7 @@ def _publication(root, definition, name):
     bindings = ["use crate::support::unit::UnitId;",
                 "use crate::analysis::supplied_terminal::{enter_family, enter_family_unscoped, rendered_question};"]
     if constant is not None:
-        bindings.append(f'const {constant}: UnitId = UnitId::new("transport.smoothed_dose_response");')
+        bindings.append(f'const {constant}: UnitId = UnitId::new("design_based.smoothed_dose_response");')
     if (
         _digest(_entry_contents(definition, root)) == fingerprint
         and all(_has_binding(root, _SOURCE, binding) for binding in bindings)

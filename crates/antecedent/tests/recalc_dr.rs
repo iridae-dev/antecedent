@@ -120,7 +120,7 @@ fn dr_recalculation_session_publishes_the_hand_effect_decision_and_weighted_reta
     use antecedent::analysis::recalc_receipt::{TargetWeights, UtilitySpec};
     use antecedent_estimate::{DmlAte, DrLearner};
     use antecedent_learn::{LearnerSpec, LinearSpec};
-    antecedent::evidence_unit!("capability", "recalculation.doubly_robust");
+    antecedent::evidence_unit!("capability", "propagation_chain.recalculation_doubly_robust");
     for dr in [false, true] {
         let outcome = LearnerSpec::Linear(LinearSpec::default());
         let mut request = DrRequest {
@@ -288,20 +288,23 @@ fn dr_cate_predictions_reuse_portable_final_model_and_validate_feature_schema() 
     };
     let mut session = DrSession::new();
     #[cfg(feature = "evidence-trace")]
-    let retarget_before = publications("recalculation.prepared_score_retarget");
+    let retarget_before = publications("design_based.prepared_score_retarget");
     run(&mut session, &request(true));
     #[cfg(feature = "evidence-trace")]
-    assert_eq!(publications("recalculation.prepared_score_retarget"), retarget_before);
+    assert_eq!(publications("design_based.prepared_score_retarget"), retarget_before);
     assert_eq!(session.prediction_columns().unwrap(), vec!["z"]);
     let fitted = session.fitted_effect().unwrap();
     let bytes = serde_json::to_vec(fitted).unwrap();
     let portable: antecedent_estimate::FittedEffect = serde_json::from_slice(&bytes).unwrap();
     #[cfg(feature = "evidence-trace")]
-    let before = publications("recalculation.doubly_robust");
+    let before = publications("propagation_chain.recalculation_doubly_robust");
     let predicted =
         session.predict(&[VariableId::from_raw(2)], &[&[-1.0, 1.0]], 2, &ctx()).unwrap();
     #[cfg(feature = "evidence-trace")]
-    assert_eq!(publications("recalculation.doubly_robust"), before.map(|count| count + 1));
+    assert_eq!(
+        publications("propagation_chain.recalculation_doubly_robust"),
+        before.map(|count| count + 1)
+    );
     let independent =
         portable.predict(&[VariableId::from_raw(2)], &[&[-1.0, 1.0]], 2, &ctx()).unwrap();
     close(predicted[0], 1.5);
@@ -378,7 +381,10 @@ fn dr_cate_predictions_reuse_portable_final_model_and_validate_feature_schema() 
         ))
     ));
     #[cfg(feature = "evidence-trace")]
-    assert_eq!(publications("recalculation.doubly_robust"), before.map(|count| count + 1));
+    assert_eq!(
+        publications("propagation_chain.recalculation_doubly_robust"),
+        before.map(|count| count + 1)
+    );
     assert_eq!(run(&mut session, &request(true)).receipt.totals().total(), 0);
     let mut dml = DrSession::new();
     run(&mut dml, &request(false));

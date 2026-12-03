@@ -3312,7 +3312,7 @@ evidence_test = "crates/antecedent/tests/gcm_facade_truth.rs"
 evidence_assertion = "published_prepared_policy_value_equals_the_hand_value_of_a_set_outcome"
 basis = ["declares"]
 fixtures = []
-why = "`gcm.prepared_policy_value`: a variable set by a prepared policy reports the set value with no simulation error, and a policy on its cause reaches the downstream mean. With `demand = 50 - 0.8 price` plus a deterministic noise pattern of mean zero, `do(price = 10)` has `E[demand] = 42` (the observational mean 41.2 misses it by more than the tolerance)."
+why = "`design_based.prepared_policy_value`: a variable set by a prepared policy reports the set value with no simulation error, and a policy on its cause reaches the downstream mean. With `demand = 50 - 0.8 price` plus a deterministic noise pattern of mean zero, `do(price = 10)` has `E[demand] = 42` (the observational mean 41.2 misses it by more than the tolerance)."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/gcm_facade_truth.rs"

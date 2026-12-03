@@ -1529,8 +1529,8 @@ fn scenario_invariance_envelope() -> (f64, f64) {
 #[cfg(feature = "development")]
 #[doc = "antecedent-measurement-group 1977 once"]
 #[doc = "antecedent-measurement-assay capability:transport.finite_scenario_envelope ~ cov.transport.admg.frequentist.none.l95.structural_envelope_contains_the_fixture_truth.v2_validation_not_applicable.finite_scenario"]
-#[doc = "antecedent-measurement-assay capability:transport.cpdag_completion cpdag_completion_scenarios.1 cov.transport.admg.frequentist.none.l95.structural_envelope_contains_the_fixture_truth.v2_validation_not_applicable.cpdag_completion"]
-#[doc = "antecedent-measurement-assay capability:transport.scenario_invariance scenario_invariance_report.1 cov.transport.admg.frequentist.none.l95.structural_envelope_contains_the_fixture_truth.v2_validation_not_applicable.scenario_invariance"]
+#[doc = "antecedent-measurement-assay capability:structural.cpdag_completion_estimate cpdag_completion_scenarios.1 cov.transport.admg.frequentist.none.l95.structural_envelope_contains_the_fixture_truth.v2_validation_not_applicable.cpdag_completion"]
+#[doc = "antecedent-measurement-assay capability:structural.scenario_invariance_report scenario_invariance_report.1 cov.transport.admg.frequentist.none.l95.structural_envelope_contains_the_fixture_truth.v2_validation_not_applicable.scenario_invariance"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn structural_envelope_contains_the_fixture_truth() {
@@ -1546,7 +1546,7 @@ fn structural_envelope_contains_the_fixture_truth() {
     );
     score_structural_envelope(
         "cpdag_completion",
-        "transport.cpdag_completion",
+        "structural.cpdag_completion_estimate",
         Some("cpdag_completion_scenarios.1"),
         "chain_cpdag_completion_envelope",
         cpdag_completion_envelope,
@@ -1555,7 +1555,7 @@ fn structural_envelope_contains_the_fixture_truth() {
     );
     score_structural_envelope(
         "scenario_invariance",
-        "transport.scenario_invariance",
+        "structural.scenario_invariance_report",
         Some("scenario_invariance_report.1"),
         "selection_invariance_envelope",
         scenario_invariance_envelope,

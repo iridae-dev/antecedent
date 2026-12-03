@@ -135,7 +135,7 @@ impl FittedDependentMeasurementReport {
             lower,
             upper,
             calibration: crate::support::unit_calibration(&crate::support::UnitRef::Capability(
-                crate::support::units_generated::OBSERVATION_QUERY_FINITE_LAW_CONDITIONING,
+                crate::support::units_generated::STRUCTURAL_FITTED_DEPENDENT_MEASURED_OBSERVATION,
             ))
             .into(),
         })

@@ -263,9 +263,9 @@ fn assert_posterior_coverage_over(test: &'static str, centre: f64, bandwidths: &
 }
 
 #[doc = "antecedent-measurement-group 1770 grid"]
-#[doc = "antecedent-measurement-assay capability:estimate.weighted_target_effect custom_distribution.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.graph_posterior_weighted_target_credible_interval_covers_across_bandwidths.v2_validation_none.v2_structure_graph_posterior.centre_0_5_bandwidth_0_5"]
-#[doc = "antecedent-measurement-assay capability:estimate.weighted_target_effect custom_distribution.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.graph_posterior_weighted_target_credible_interval_covers_across_bandwidths.v2_validation_none.v2_structure_graph_posterior.centre_0_5_bandwidth_1"]
-#[doc = "antecedent-measurement-assay capability:estimate.weighted_target_effect custom_distribution.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.graph_posterior_weighted_target_credible_interval_covers_across_bandwidths.v2_validation_none.v2_structure_graph_posterior.centre_0_5_bandwidth_2"]
+#[doc = "antecedent-measurement-assay capability:design_based.weighted_target_effect custom_distribution.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.graph_posterior_weighted_target_credible_interval_covers_across_bandwidths.v2_validation_none.v2_structure_graph_posterior.centre_0_5_bandwidth_0_5"]
+#[doc = "antecedent-measurement-assay capability:design_based.weighted_target_effect custom_distribution.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.graph_posterior_weighted_target_credible_interval_covers_across_bandwidths.v2_validation_none.v2_structure_graph_posterior.centre_0_5_bandwidth_1"]
+#[doc = "antecedent-measurement-assay capability:design_based.weighted_target_effect custom_distribution.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.graph_posterior_weighted_target_credible_interval_covers_across_bandwidths.v2_validation_none.v2_structure_graph_posterior.centre_0_5_bandwidth_2"]
 #[test]
 #[ignore = "measurement: run via assurance/measurement.sh"]
 fn graph_posterior_weighted_target_credible_interval_covers_across_bandwidths() {

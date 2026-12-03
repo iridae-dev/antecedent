@@ -144,7 +144,7 @@ fn disjoint_validation_trials() -> SourceMappingDependence {
 /// one compiler identity and a portable replay artifact. This source assertion is unearned.
 #[test]
 fn predictive_transport_bridge_and_nonlinear_utility_compile_together() {
-    crate::evidence_unit!("capability", "transport.bridge_decision");
+    crate::evidence_unit!("capability", "structural.bridge_transport_decision");
     let mut declaration =
         contract(BridgeMapping::Affine { intercept: 0.5, slope: 2.0 }, None, None);
     declaration.source_value = ValueKind::PredictiveLaw;
@@ -221,8 +221,8 @@ fn predictive_transport_bridge_and_nonlinear_utility_compile_together() {
 #[test]
 #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
 fn matched_trial_validation_and_bridge_decision_replay_together() {
-    crate::evidence_unit!("capability", "transport.bridge_decision.assessed");
-    crate::evidence_unit!("capability", "transport.bridge_decision.robust");
+    crate::evidence_unit!("capability", "structural.assessed_bridge_transport_decision");
+    crate::evidence_unit!("capability", "structural.assessed_bridge_robust_decision");
     let trials = |offset: f64| TrialLevelValidation {
         trials: (0..20)
             .map(|index| {
@@ -719,7 +719,7 @@ fn independent_target_posterior_and_source_innovation_replay_together() {
         BundleBuilder, NodeKind, compile_assessed_bridge_posterior_node_decision_bundle,
         consume_portable_predictive_fit_decision_bundle,
     };
-    crate::evidence_unit!("capability", "transport.bridge_decision.posterior");
+    crate::evidence_unit!("capability", "structural.assessed_bridge_posterior_decision");
     crate::evidence_unit!("capability", "composition.bundle");
     let trials = |offset: f64| TrialLevelValidation {
         trials: (0..20)

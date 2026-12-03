@@ -1665,7 +1665,7 @@ pub(super) const fn estimator_data(id: EstimatorId) -> EstimatorData {
             name: "randomized.quantile",
             parallel_task_dimension: "analysis",
             kernel_label: "randomized_quantile.empirical_cdf_inversion",
-            provenance: same_step("estimate.randomized_quantile"),
+            provenance: same_step("design_based.randomized_quantile_grid"),
         },
         EstimatorId::BayesianRandomizedQuantile => EstimatorData {
             sealing: FamilySealing::Specialised,

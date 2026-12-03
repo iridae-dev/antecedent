@@ -75,7 +75,7 @@ pub const VECTOR_TREATMENT_ARTIFACT_FEATURE: &str = "vector_treatment_v1";
 /// The calibration state of the vector-treatment unit: coverage, Type I error and power.
 #[must_use]
 pub fn vector_treatment_calibration() -> &'static str {
-    antecedent_io_core::unit_calibration::capability("estimate.vector_treatment")
+    antecedent_io_core::unit_calibration::capability("design_based.vector_treatment_fit")
 }
 /// Most bytes an artifact may occupy: the largest export budget, enforced on consumption.
 pub const MAX_VECTOR_TREATMENT_ARTIFACT_BYTES: usize = 16 * 1024 * 1024;

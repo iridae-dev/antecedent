@@ -446,7 +446,10 @@ fn completed_batch_shares_actual_fits_and_retains_final_family_evidence() {
         assert_eq!(shared_design_field(result, "shares_propensity"), "true");
         let effect = result.estimate().as_effect().unwrap();
         assert!(effect.joint.covariance.is_some());
-        assert_eq!(effect.family.publication.map(|p| p.0), Some("estimate.batch_joint_family"));
+        assert_eq!(
+            effect.family.publication.map(|p| p.0),
+            Some("design_based.batch_joint_family_inference")
+        );
         let (_, body) = completed.prepared().plans()[index]
             .execution_record_with_quantity_labels(result, &ctx, None)
             .unwrap();

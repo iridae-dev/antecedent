@@ -168,7 +168,7 @@ fn record(design: Design, test: &'static str, dgp_name: &'static str) {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 706 grid"]
-#[doc = "antecedent-measurement-assay capability:transport.smoothed_dose_response smoothed_dose_response cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.smoothed_dose_transport_nested_cohort_psi_h.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.smoothed_dose_response smoothed_dose_response cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.smoothed_dose_transport_nested_cohort_psi_h.v2_validation_not_applicable"]
 fn smoothed_dose_transport_nested_cohort_psi_h() {
     record(
         Design::NestedCohort,
@@ -180,7 +180,7 @@ fn smoothed_dose_transport_nested_cohort_psi_h() {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 707 grid"]
-#[doc = "antecedent-measurement-assay capability:transport.smoothed_dose_response smoothed_dose_response cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.smoothed_dose_transport_independent_samples_psi_h.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.smoothed_dose_response smoothed_dose_response cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.smoothed_dose_transport_independent_samples_psi_h.v2_validation_not_applicable"]
 fn smoothed_dose_transport_independent_samples_psi_h() {
     record(
         Design::IndependentSamples,

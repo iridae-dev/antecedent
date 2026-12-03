@@ -409,7 +409,7 @@ fn fit_joint(samples: &[Sample]) -> JointTransportFit {
         .enumerate()
         .map(|(i, sample)| source_data(&format!("s{}", i + 1), sample))
         .collect();
-    // The compiled `JointBayesianTransport` program gates `transport.joint_bayesian` and
+    // The compiled `JointBayesianTransport` program gates `structural.joint_bayesian_transport` and
     // publishes through `measure`, the route's only executing entry point.
     let (_, fit, _) = antecedent::Study::compile_joint_bayesian_transport(
         proof(),
@@ -624,7 +624,7 @@ fn declared_scenario_covariance_matches_the_multinomial() {
 }
 
 #[doc = "antecedent-measurement-group 2184 once"]
-#[doc = "antecedent-measurement-assay capability:transport.joint_bayesian joint_bayesian_transport.1 cov.joint_bayesian_transport.not_applicable.frequentist.none.l95.joint_bayesian_posterior_matches_the_conjugate.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.joint_bayesian_transport joint_bayesian_transport.1 cov.joint_bayesian_transport.not_applicable.frequentist.none.l95.joint_bayesian_posterior_matches_the_conjugate.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn joint_bayesian_posterior_matches_the_conjugate() {
@@ -646,7 +646,7 @@ fn joint_bayesian_posterior_matches_the_conjugate() {
     }
     want.extend([(effect, 1e-8), (variance, 1e-8), (variance, 1e-8), (DRAWS as f64, 0.0)]);
     score_exact(
-        "transport.joint_bayesian",
+        "structural.joint_bayesian_transport",
         "joint_bayesian_transport.1",
         "joint_bayesian_posterior_matches_the_conjugate",
         "joint_bayesian_transport",
@@ -659,7 +659,7 @@ fn joint_bayesian_posterior_matches_the_conjugate() {
 }
 
 #[doc = "antecedent-measurement-group 2185 once"]
-#[doc = "antecedent-measurement-assay capability:transport.joint_bayesian joint_bayesian_transport.2 cov.joint_bayesian_diagnostics.not_applicable.frequentist.none.l95.joint_bayesian_disagreement_matches_the_source_posteriors.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.joint_bayesian_transport joint_bayesian_transport.2 cov.joint_bayesian_diagnostics.not_applicable.frequentist.none.l95.joint_bayesian_disagreement_matches_the_source_posteriors.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn joint_bayesian_disagreement_matches_the_source_posteriors() {
@@ -690,7 +690,7 @@ fn joint_bayesian_disagreement_matches_the_source_posteriors() {
         (DRAWS as f64, 0.0),
     ];
     score_exact(
-        "transport.joint_bayesian",
+        "structural.joint_bayesian_transport",
         "joint_bayesian_transport.2",
         "joint_bayesian_disagreement_matches_the_source_posteriors",
         "joint_bayesian_diagnostics",
@@ -703,7 +703,7 @@ fn joint_bayesian_disagreement_matches_the_source_posteriors() {
 }
 
 #[doc = "antecedent-measurement-group 2186 once"]
-#[doc = "antecedent-measurement-assay capability:transport.learned_joint learned_joint_transport.1 cov.learned_joint_transport.not_applicable.frequentist.none.l95.learned_joint_posterior_matches_the_quadratic_truth.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.learned_joint_transport learned_joint_transport.1 cov.learned_joint_transport.not_applicable.frequentist.none.l95.learned_joint_posterior_matches_the_quadratic_truth.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn learned_joint_posterior_matches_the_quadratic_truth() {
@@ -714,7 +714,7 @@ fn learned_joint_posterior_matches_the_quadratic_truth() {
         1.0 + 0.5 * x + 0.4 * x * x + a * (2.0 + 1.5 * x + 1.2 * x * x)
     });
     let source = source_data("s1", &rows);
-    // The compiled `LearnedJointTransport` program, which gates `transport.learned_joint`
+    // The compiled `LearnedJointTransport` program, which gates `structural.learned_joint_transport`
     // and fits through the producer the public route calls.
     let (_, fit) = antecedent::Study::compile_learned_joint_transport(
         proof(),
@@ -754,7 +754,7 @@ fn learned_joint_posterior_matches_the_quadratic_truth() {
     want.push((truth, 1e-5));
     want.push((DRAWS as f64, 0.0));
     score_exact(
-        "transport.learned_joint",
+        "structural.learned_joint_transport",
         "learned_joint_transport.1",
         "learned_joint_posterior_matches_the_quadratic_truth",
         "learned_joint_transport",
@@ -852,11 +852,11 @@ enum DeclaredRows {
 impl DeclaredRows {
     const fn unit(self) -> &'static str {
         match self {
-            Self::Weighted => "transport.smoothed_dose_response.weighted",
-            Self::Clustered => "transport.smoothed_dose_response.clustered",
-            Self::ClusteredWeighted => "transport.smoothed_dose_response.clustered_weighted",
-            Self::Serial => "transport.smoothed_dose_response.serial",
-            Self::SerialWeighted => "transport.smoothed_dose_response.serial_weighted",
+            Self::Weighted => "design_based.smoothed_dose_weighted",
+            Self::Clustered => "design_based.smoothed_dose_clustered",
+            Self::ClusteredWeighted => "design_based.smoothed_dose_clustered_weighted",
+            Self::Serial => "design_based.smoothed_dose_serial",
+            Self::SerialWeighted => "design_based.smoothed_dose_serial_weighted",
         }
     }
 
@@ -1051,7 +1051,7 @@ fn cover_declared_dose(rows: DeclaredRows, test: &'static str, record: &str) {
 }
 
 #[doc = "antecedent-measurement-group 2268 once"]
-#[doc = "antecedent-measurement-assay capability:transport.smoothed_dose_response.weighted transport.smoothed_dose_response.weighted.percentile_interval cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.weighted_smoothed_dose_interval_covers_the_tilted_target.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.smoothed_dose_weighted transport.smoothed_dose_response.weighted.percentile_interval cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.weighted_smoothed_dose_interval_covers_the_tilted_target.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_smoothed_dose_interval_covers_the_tilted_target() {
@@ -1063,7 +1063,7 @@ fn weighted_smoothed_dose_interval_covers_the_tilted_target() {
 }
 
 #[doc = "antecedent-measurement-group 2269 once"]
-#[doc = "antecedent-measurement-assay capability:transport.smoothed_dose_response.clustered transport.smoothed_dose_response.clustered.percentile_interval cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.clustered_smoothed_dose_interval_covers_the_target.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.smoothed_dose_clustered transport.smoothed_dose_response.clustered.percentile_interval cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.clustered_smoothed_dose_interval_covers_the_target.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn clustered_smoothed_dose_interval_covers_the_target() {
@@ -1075,7 +1075,7 @@ fn clustered_smoothed_dose_interval_covers_the_target() {
 }
 
 #[doc = "antecedent-measurement-group 2270 once"]
-#[doc = "antecedent-measurement-assay capability:transport.smoothed_dose_response.clustered_weighted transport.smoothed_dose_response.clustered_weighted.percentile_interval cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.clustered_weighted_smoothed_dose_interval_covers_the_tilted_target.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.smoothed_dose_clustered_weighted transport.smoothed_dose_response.clustered_weighted.percentile_interval cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.clustered_weighted_smoothed_dose_interval_covers_the_tilted_target.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn clustered_weighted_smoothed_dose_interval_covers_the_tilted_target() {
@@ -1087,7 +1087,7 @@ fn clustered_weighted_smoothed_dose_interval_covers_the_tilted_target() {
 }
 
 #[doc = "antecedent-measurement-group 2271 once"]
-#[doc = "antecedent-measurement-assay capability:transport.smoothed_dose_response.serial transport.smoothed_dose_response.serial.percentile_interval cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.serial_smoothed_dose_interval_covers_the_target.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.smoothed_dose_serial transport.smoothed_dose_response.serial.percentile_interval cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.serial_smoothed_dose_interval_covers_the_target.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn serial_smoothed_dose_interval_covers_the_target() {
@@ -1099,7 +1099,7 @@ fn serial_smoothed_dose_interval_covers_the_target() {
 }
 
 #[doc = "antecedent-measurement-group 2272 once"]
-#[doc = "antecedent-measurement-assay capability:transport.smoothed_dose_response.serial_weighted transport.smoothed_dose_response.serial_weighted.percentile_interval cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.serial_weighted_smoothed_dose_interval_covers_the_tilted_target.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.smoothed_dose_serial_weighted transport.smoothed_dose_response.serial_weighted.percentile_interval cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.serial_weighted_smoothed_dose_interval_covers_the_tilted_target.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn serial_weighted_smoothed_dose_interval_covers_the_tilted_target() {
@@ -1155,7 +1155,7 @@ fn outcome_posterior_interval(rep: u64) -> Option<Covered> {
     let posterior = prepared.posterior_with_context(model, &ctx).ok()?;
     assert_eq!(
         posterior.unit().map(|unit| unit.as_str()),
-        Some("transport.smoothed_dose_response.outcome_posterior")
+        Some("design_based.smoothed_dose_outcome_posterior")
     );
     let result = posterior.result();
     let band = (*result.lower.first()?, *result.upper.first()?);
@@ -1169,11 +1169,11 @@ fn outcome_posterior_interval(rep: u64) -> Option<Covered> {
 }
 
 #[doc = "antecedent-measurement-group 2273 once"]
-#[doc = "antecedent-measurement-assay capability:transport.smoothed_dose_response.outcome_posterior transport.smoothed_dose_response.outcome_posterior.credible_interval cov.classical_transport.admg.bayesian.posterior_quantile.l95.outcome_posterior_interval_covers_the_smoothed_target.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.smoothed_dose_outcome_posterior transport.smoothed_dose_response.outcome_posterior.credible_interval cov.classical_transport.admg.bayesian.posterior_quantile.l95.outcome_posterior_interval_covers_the_smoothed_target.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn outcome_posterior_interval_covers_the_smoothed_target() {
-    let unit = "transport.smoothed_dose_response.outcome_posterior";
+    let unit = "design_based.smoothed_dose_outcome_posterior";
     let construction = Construction {
         query: "ClassicalTransport".into(),
         graph_class: "Admg".into(),
@@ -1271,11 +1271,11 @@ fn learned_continuous_band(rep: u64) -> Option<Covered> {
 }
 
 #[doc = "antecedent-measurement-group 2274 once"]
-#[doc = "antecedent-measurement-assay capability:transport.learned_continuous_trial.bootstrap_interval transport.learned_continuous_trial.bootstrap_interval.percentile_interval cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.learned_continuous_bootstrap_interval_covers_the_contrast.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.learned_continuous_trial_bootstrap transport.learned_continuous_trial.bootstrap_interval.percentile_interval cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.learned_continuous_bootstrap_interval_covers_the_contrast.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn learned_continuous_bootstrap_interval_covers_the_contrast() {
-    let unit = "transport.learned_continuous_trial.bootstrap_interval";
+    let unit = "design_based.learned_continuous_trial_bootstrap";
     let runs = map_replicates(n_sim(), learned_continuous_band);
     score_coverage(
         unit,
@@ -1321,11 +1321,11 @@ fn learned_trial_band(rep: u64) -> Option<Covered> {
 }
 
 #[doc = "antecedent-measurement-group 2275 once"]
-#[doc = "antecedent-measurement-assay capability:transport.learned_trial_aipw.bootstrap transport.learned_trial_aipw.bootstrap.percentile_interval cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.learned_trial_bootstrap_interval_covers_the_contrast.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:design_based.learned_trial_aipw_bootstrap transport.learned_trial_aipw.bootstrap.percentile_interval cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.learned_trial_bootstrap_interval_covers_the_contrast.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn learned_trial_bootstrap_interval_covers_the_contrast() {
-    let unit = "transport.learned_trial_aipw.bootstrap";
+    let unit = "design_based.learned_trial_aipw_bootstrap";
     let runs = map_replicates(n_sim(), learned_trial_band);
     score_coverage(
         unit,
@@ -1340,7 +1340,7 @@ fn learned_trial_bootstrap_interval_covers_the_contrast() {
 }
 
 #[doc = "antecedent-measurement-group 2276 once"]
-#[doc = "antecedent-measurement-assay capability:transport.learned_trial_aipw.point transport.learned_trial_aipw.point.mean_contrast cov.learned_trial_aipw_point.not_applicable.frequentist.none.l95.learned_trial_point_matches_the_known_contrast.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.learned_trial_aipw_point transport.learned_trial_aipw.point.mean_contrast cov.learned_trial_aipw_point.not_applicable.frequentist.none.l95.learned_trial_point_matches_the_known_contrast.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn learned_trial_point_matches_the_known_contrast() {
@@ -1369,7 +1369,7 @@ fn learned_trial_point_matches_the_known_contrast() {
     let fit = result.estimate();
     assert!(fit.interval.is_none(), "a point request attaches no interval");
     score_exact(
-        "transport.learned_trial_aipw.point",
+        "design_based.learned_trial_aipw_point",
         "transport.learned_trial_aipw.point.mean_contrast",
         "learned_trial_point_matches_the_known_contrast",
         "learned_trial_aipw_point",
@@ -1382,7 +1382,7 @@ fn learned_trial_point_matches_the_known_contrast() {
 }
 
 #[doc = "antecedent-measurement-group 2329 once"]
-#[doc = "antecedent-measurement-assay capability:transport.learned_continuous_trial transport.learned_continuous_trial.point.mean_contrast cov.learned_continuous_point.not_applicable.frequentist.none.l95.learned_continuous_point_matches_the_known_contrast.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.learned_continuous_trial_point transport.learned_continuous_trial.point.mean_contrast cov.learned_continuous_point.not_applicable.frequentist.none.l95.learned_continuous_point_matches_the_known_contrast.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn learned_continuous_point_matches_the_known_contrast() {
@@ -1412,10 +1412,10 @@ fn learned_continuous_point_matches_the_known_contrast() {
     )
     .and_then(|prepared| prepared.estimate(&ctx))
     .unwrap_or_else(|err| panic!("learned continuous point refused: {err:?}"));
-    assert_eq!(result.publication_unit(), Some("transport.learned_continuous_trial"));
+    assert_eq!(result.publication_unit(), Some("design_based.learned_continuous_trial_point"));
     let fit = result.estimate();
     score_exact(
-        "transport.learned_continuous_trial",
+        "design_based.learned_continuous_trial_point",
         "transport.learned_continuous_trial.point.mean_contrast",
         "learned_continuous_point_matches_the_known_contrast",
         "learned_continuous_point",
@@ -1516,11 +1516,11 @@ fn temporal_band(rep: u64) -> Option<Covered> {
 }
 
 #[doc = "antecedent-measurement-group 2330 once"]
-#[doc = "antecedent-measurement-assay capability:temporal.dependent_interval dependent_temporal_interval.studentized cov.temporal_transport.selection_admg.frequentist.bootstrap_studentized.l95.temporal_dependent_interval_covers_the_marginalized_response.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:temporal.temporal_dependent_interval dependent_temporal_interval.studentized cov.temporal_transport.selection_admg.frequentist.bootstrap_studentized.l95.temporal_dependent_interval_covers_the_marginalized_response.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_dependent_interval_covers_the_marginalized_response() {
-    let unit = "temporal.dependent_interval";
+    let unit = "temporal.temporal_dependent_interval";
     let runs = map_replicates(n_sim(), temporal_band);
     score_coverage(
         unit,
@@ -1718,7 +1718,7 @@ fn class_report(source: &TabularData, seed: u64) -> Result<DiscoveredTransportRe
 }
 
 #[doc = "antecedent-measurement-group 2277 once"]
-#[doc = "antecedent-measurement-assay capability:transport.discovered_static_estimate transport.discovered_static_estimate.point cov.discovered_static_estimate.not_applicable.frequentist.none.l95.discovered_static_point_matches_the_enumerated_target.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.discovered_static_transport_estimate transport.discovered_static_estimate.point cov.discovered_static_estimate.not_applicable.frequentist.none.l95.discovered_static_point_matches_the_enumerated_target.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn discovered_static_point_matches_the_enumerated_target() {
@@ -1754,7 +1754,7 @@ fn discovered_static_point_matches_the_enumerated_target() {
         (contrast, 0.012),
     ];
     score_exact(
-        "transport.discovered_static_estimate",
+        "design_based.discovered_static_transport_estimate",
         "transport.discovered_static_estimate.point",
         "discovered_static_point_matches_the_enumerated_target",
         "discovered_static_estimate",
@@ -1867,7 +1867,7 @@ fn lagged_rows(steps: usize, target: bool, seed: u64) -> TabularData {
 }
 
 #[doc = "antecedent-measurement-group 2279 once"]
-#[doc = "antecedent-measurement-assay capability:transport.discovered_temporal_estimate transport.discovered_temporal_estimate.point cov.discovered_temporal_estimate.not_applicable.frequentist.none.l95.discovered_temporal_point_matches_the_stationary_target.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:temporal.discovered_temporal_transport_estimate transport.discovered_temporal_estimate.point cov.discovered_temporal_estimate.not_applicable.frequentist.none.l95.discovered_temporal_point_matches_the_stationary_target.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn discovered_temporal_point_matches_the_stationary_target() {
@@ -1915,7 +1915,7 @@ fn discovered_temporal_point_matches_the_stationary_target() {
         (contrast, 0.012),
     ];
     score_exact(
-        "transport.discovered_temporal_estimate",
+        "temporal.discovered_temporal_transport_estimate",
         "transport.discovered_temporal_estimate.point",
         "discovered_temporal_point_matches_the_stationary_target",
         "discovered_temporal_estimate",
@@ -1930,7 +1930,7 @@ fn discovered_temporal_point_matches_the_stationary_target() {
 // -- empirical transport grid ---------------------------------------------------------------------
 
 #[doc = "antecedent-measurement-group 2280 once"]
-#[doc = "antecedent-measurement-assay capability:transport.grid_empirical transport.grid_empirical.point cov.transport_grid_empirical.not_applicable.frequentist.none.l95.grid_empirical_points_match_the_sample_means.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:design_based.transport_grid_empirical transport.grid_empirical.point cov.transport_grid_empirical.not_applicable.frequentist.none.l95.grid_empirical_points_match_the_sample_means.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn grid_empirical_points_match_the_sample_means() {
@@ -2028,7 +2028,7 @@ fn grid_empirical_points_match_the_sample_means() {
         .map(|(_, outcomes)| (outcomes.iter().sum::<f64>() / outcomes.len() as f64, 1e-12))
         .collect();
     score_exact(
-        "transport.grid_empirical",
+        "design_based.transport_grid_empirical",
         "transport.grid_empirical.point",
         "grid_empirical_points_match_the_sample_means",
         "transport_grid_empirical",
@@ -2044,7 +2044,7 @@ fn grid_empirical_points_match_the_sample_means() {
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_empirical_grid_publishes_the_hand_sample_means_per_world() {
-    antecedent::evidence_unit!("capability", "transport.grid_empirical");
+    antecedent::evidence_unit!("capability", "design_based.transport_grid_empirical");
     // `x -> y` with `x <-> y` and no selection: the target answer is the source experiment.
     // Each intervention world supplies its own rows, so `E[y | do(x)]` is that world's sample
     // mean of `y`: 3/8 under `do(x = 0)` and 7/10 under `do(x = 1)`.
@@ -2238,7 +2238,7 @@ fn wald(source: &FittedMechanism, target: &FittedMechanism) -> (f64, usize) {
 }
 
 #[doc = "antecedent-measurement-group 2281 once"]
-#[doc = "antecedent-measurement-assay capability:transport.typed_mechanism_composition transport.typed_mechanism_composition.consistency cov.typed_mechanism_composition.not_applicable.frequentist.none.l95.typed_composition_consistency_matches_the_wald_statistic.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.typed_mechanism_transport transport.typed_mechanism_composition.consistency cov.typed_mechanism_composition.not_applicable.frequentist.none.l95.typed_composition_consistency_matches_the_wald_statistic.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn typed_composition_consistency_matches_the_wald_statistic() {
@@ -2312,7 +2312,7 @@ fn typed_composition_consistency_matches_the_wald_statistic() {
         (1.0, 0.0),
     ];
     score_exact(
-        "transport.typed_mechanism_composition",
+        "structural.typed_mechanism_transport",
         "transport.typed_mechanism_composition.consistency",
         "typed_composition_consistency_matches_the_wald_statistic",
         "typed_mechanism_composition",

@@ -80,10 +80,7 @@ fn posterior_artifact_context_controls_replay_and_preserves_results() {
     let bytes = legacy.export().unwrap();
     let ctx = ExecutionContext::for_tests(1);
     let produced = prepared.posterior_with_context(model(200), &ctx).unwrap();
-    assert_eq!(
-        produced.unit().unwrap().as_str(),
-        "transport.smoothed_dose_response.outcome_posterior"
-    );
+    assert_eq!(produced.unit().unwrap().as_str(), "design_based.smoothed_dose_outcome_posterior");
     assert_eq!(legacy.unit(), produced.unit());
     assert_eq!(produced.export().unwrap(), bytes);
     let consumed = antecedent::analysis::consume_smoothed_dose_posterior_artifact_with_context(

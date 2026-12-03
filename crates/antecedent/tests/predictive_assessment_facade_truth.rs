@@ -108,7 +108,7 @@ fn generator_spec(n: usize) -> PredictiveAssessmentSpec {
 
 #[test]
 fn the_facade_diagnostics_flag_overconfident_and_biased_generators() {
-    antecedent::evidence_unit!("capability", "predictive_assessment.calibration_diagnostics");
+    antecedent::evidence_unit!("capability", "design_based.predictive_calibration_diagnostics");
     let report = calibration_diagnostics(&generator_spec(2000), &ctx()).unwrap();
     let calibrated = report.predictors[0].diagnostics.pit.as_ref().unwrap();
     let overconfident = report.predictors[1].diagnostics.pit.as_ref().unwrap();
@@ -135,7 +135,7 @@ fn the_facade_diagnostics_flag_overconfident_and_biased_generators() {
 
 #[test]
 fn the_facade_drift_of_two_pit_windows_is_zero_for_equal_and_one_for_disjoint() {
-    antecedent::evidence_unit!("capability", "predictive_assessment.distribution_drift");
+    antecedent::evidence_unit!("capability", "design_based.predictive_distribution_drift");
     let same =
         distribution_drift_diagnostic(&[0.1, 0.4, 0.6, 0.9], &[0.1, 0.4, 0.6, 0.9], 4, &ctx())
             .unwrap();
@@ -153,7 +153,7 @@ fn the_facade_drift_of_two_pit_windows_is_zero_for_equal_and_one_for_disjoint() 
 
 #[test]
 fn the_facade_bernoulli_brier_log_and_crps_equal_their_hand_values() {
-    antecedent::evidence_unit!("capability", "predictive_assessment.proper_scores");
+    antecedent::evidence_unit!("capability", "design_based.predictive_proper_scores");
     let law = ForecastLaw::bernoulli(0.7);
     let form = EnsembleCrpsForm::EmpiricalLaw;
     let hit = Outcome::Category(1);
@@ -171,7 +171,7 @@ fn the_facade_bernoulli_brier_log_and_crps_equal_their_hand_values() {
 
 #[test]
 fn the_facade_variance_of_a_mean_difference_follows_the_declared_dependence() {
-    antecedent::evidence_unit!("capability", "predictive_assessment.score_differences");
+    antecedent::evidence_unit!("capability", "design_based.predictive_score_differences");
     // iid: s^2 / n = 2.5 / 5.
     let iid = score_difference_variance(
         &[1.0, 2.0, 3.0, 4.0, 5.0],
@@ -211,7 +211,7 @@ fn the_facade_variance_of_a_mean_difference_follows_the_declared_dependence() {
 /// artifact consumed against its retained identity replays the same report.
 #[test]
 fn the_sealed_assessment_publishes_the_hand_mean_crps_and_replays_from_its_artifact() {
-    antecedent::evidence_unit!("capability", "predictive_assessment.sealed_report");
+    antecedent::evidence_unit!("capability", "design_based.predictive_assessment_sealed_report");
     use antecedent::analysis::predictive_assessment::{
         PredictiveAssessmentConsumeLimits, PreparedPredictiveAssessment,
         consume_predictive_assessment_artifact,

@@ -275,7 +275,7 @@ fn each_selection_names_its_route_and_its_supported_record() {
         (
             linear.plan_view(),
             PlanRoute::PowerPriorLinearSelection,
-            "prior.composed_named_coordinates",
+            "associational.power_prior_linear_selection",
         ),
     ] {
         assert_eq!(view.route(), route);

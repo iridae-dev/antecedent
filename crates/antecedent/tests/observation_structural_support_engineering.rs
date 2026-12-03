@@ -201,7 +201,7 @@ fn every_structural_route_reports_the_unit_it_runs_under() {
     cases.push((
         "latent soft intervention",
         prepared.plan_view(),
-        "estimate.latent_soft_intervention",
+        "structural.latent_soft_intervention",
     ));
 
     let history = EventHistory {
@@ -221,7 +221,7 @@ fn every_structural_route_reports_the_unit_it_runs_under() {
     // A Poisson process of rate 2 on [0, 2] with two events: 2 ln 2 - 4.
     let value = prepared.execute(&ctx()).expect("the route runs");
     assert!((value - (2.0 * 2.0_f64.ln() - 4.0)).abs() < 1e-13);
-    cases.push(("event process", prepared.plan_view(), "forecast.event_process"));
+    cases.push(("event process", prepared.plan_view(), "structural.event_process"));
 
     let rows: Vec<SourceRow> = (0..40_u64)
         .map(|index| SourceRow {
@@ -240,11 +240,7 @@ fn every_structural_route_reports_the_unit_it_runs_under() {
     )
     .expect("a valid declared-shift source");
     let prepared = Study::prepare_mnar_fixed_shift(source, &ctx()).expect("the study compiles");
-    cases.push((
-        "declared-shift candidate",
-        prepared.plan_view(),
-        "mnar_fixed_shift.compiled_candidate",
-    ));
+    cases.push(("declared-shift candidate", prepared.plan_view(), "design_based.mnar_fixed_shift"));
 
     for (label, view, unit) in &cases {
         assert_unit_binding(label, view, unit);

@@ -142,9 +142,9 @@ fn construction_for_protocol(version: u32) -> Construction {
 /// The capability the protocol's sandwich publishes under: HC3 now, HC1 for legacy replay.
 fn protocol_unit(version: u32) -> &'static str {
     if version == 3 {
-        "discovery.sample_split_analysis_effect_hc3"
+        "design_based.sample_split_effect_hc3"
     } else {
-        "discovery.sample_split_analysis_effect_hc1"
+        "design_based.sample_split_effect_hc1"
     }
 }
 
@@ -254,7 +254,7 @@ fn replicate(rep: u64, version: u32) -> Option<((f64, f64), f64)> {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 #[doc = "antecedent-measurement-group 610 grid"]
-#[doc = "antecedent-measurement-assay capability:discovery.sample_split_analysis_effect_hc3 discovery.sample_split_analysis_effect_hc3.product.1 cov.sample_split_weighted_effect.cpdag.frequentist.student_t_sandwich_effective_n.l95.weighted_split_effect_interval_calibrated.v2_validation_not_applicable.discovery_fraction_0_75_conflict_resolution_treatment_invariant_variance_hc3"]
+#[doc = "antecedent-measurement-assay capability:design_based.sample_split_effect_hc3 discovery.sample_split_analysis_effect_hc3.product.1 cov.sample_split_weighted_effect.cpdag.frequentist.student_t_sandwich_effective_n.l95.weighted_split_effect_interval_calibrated.v2_validation_not_applicable.discovery_fraction_0_75_conflict_resolution_treatment_invariant_variance_hc3"]
 fn weighted_split_effect_interval_calibrated() {
     let version = protocol_version();
     if version < 3 {

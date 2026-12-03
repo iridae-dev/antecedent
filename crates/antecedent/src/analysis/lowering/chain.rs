@@ -718,7 +718,7 @@ crate::support::statement! {
         Scope: Subjects enrolled sequentially, each with its measurements; assignment per \
         subject. Subject-level reduction: with assignment made per subject and each subject's \
         measurements reduced to its mean (or weighted by its measurement count), the subject is \
-        the unit of the martingale of adaptive_inference.adaptive_weighting, so arbitrary \
+        the unit of the martingale of propagation_chain.adaptive_live_weighting, so arbitrary \
         within-subject dependence is absorbed in the subject-level score and no independence \
         between measurements is assumed. NOT inherited: any result for hierarchical clustered \
         assignment (assignment by cluster with member outcomes), which is a separate cell; any \
@@ -1565,7 +1565,7 @@ crate::support::statement! {
         source, coupling and serial dependence. Scope: Whatever population and horizon the \
         producer computed the utilities for; this record reasons about the draws and their stream \
         identities, never about the population. Adjacent variant of \
-        decision_reliability.ranking_statement and \
+        propagation_chain.decision_draws_ranking and \
         decision_reliability.selection_aware_evaluation. A published ranking probability (Wilson \
         interval at the effective sample size), utility interval (Wald), optimality confidence \
         set (Bonferroni over the retained candidates) and selection-corrected interval \
@@ -1987,7 +1987,7 @@ crate::support::statement! {
         interval at the claim's own composed coordinate (operation, route, input roles) and named \
         construction, re-derived from the sealed claim at every call. The caller offers no \
         record: the key is derived from the claim and resolved against the shipped coverage \
-        records (joint_law.composed_interval). A measured record at that coordinate, \
+        records (propagation_chain.joint_law_composed_interval). A measured record at that coordinate, \
         construction, nominal level and evidence size makes the interval calibrated; without one \
         the interval is still reported, annotated with the status that names why (calibration \
         annotates, it never refuses). A record measured at another coordinate or for another \

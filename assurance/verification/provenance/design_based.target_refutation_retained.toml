@@ -1,0 +1,10 @@
+feature_id = "design_based.target_refutation_retained"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = ["Reads the exact retained data modality and executes checked target refits and certification against the verified producing program.", "Sampling performance for this operation is unmeasured. See docs/guides/target-native-validation.md."]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/tests/compiled_twins_sensitivity_ranges.rs::compiled_prior_sensitivity_equals_the_direct_check_on_the_refit_posteriors"]

@@ -35,7 +35,7 @@ status = "justified_non_algorithm"
 kind = "contract"
 rationale = "Declared admissibility rules (action exclusions, per-input support floors, an uncertainty requirement) that remove actions from the admissible set and never add a penalty. Scoped re-review compared all bound item definitions across both paths; search contract definitions are unchanged. Admissibility definitions were likewise compared across both paths and are unchanged."
 no_independent_algorithm = "Rules read the results of the structural evaluation and the supplied support; no estimator and no numeric routine of its own."
-covered_by = ["decision.contract", "decision.structural_policy"]
+covered_by = ["decision.contract", "propagation_chain.decision_structural_policy"]
 record_sha256 = "4bfb952fa6488dc835381370c22f6c5ab363532e5dc27975109c0f7820727da6"
 
 [[non_algorithm_review.artifacts]]

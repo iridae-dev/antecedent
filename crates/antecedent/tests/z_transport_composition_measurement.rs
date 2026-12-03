@@ -202,7 +202,7 @@ fn score(unit: &str, test: &'static str, product_name: &'static str, query: &str
 }
 
 #[doc = "antecedent-measurement-group 2110 once"]
-#[doc = "antecedent-measurement-assay capability:transport.z_transport.independent_components transport.z_transport.independent_components.values.1 cov.independent_components.not_applicable.frequentist.none.l95.independent_components_match_the_product.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.z_transport_independent_components transport.z_transport.independent_components.values.1 cov.independent_components.not_applicable.frequentist.none.l95.independent_components_match_the_product.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn independent_components_match_the_product() {
@@ -227,7 +227,7 @@ fn independent_components_match_the_product() {
     let want = product(0.25, 0.60);
     assert!(got.iter().zip(want).all(|(a, b)| (a - b).abs() < 1e-12), "{got:?} vs {want:?}");
     score(
-        "transport.z_transport.independent_components",
+        "structural.z_transport_independent_components",
         "independent_components_match_the_product",
         "transport.z_transport.independent_components.values.1",
         "IndependentComponents",
@@ -236,7 +236,7 @@ fn independent_components_match_the_product() {
 }
 
 #[doc = "antecedent-measurement-group 2111 once"]
-#[doc = "antecedent-measurement-assay capability:transport.z_transport.intervention_factorized_components transport.z_transport.intervention_factorized_components.values.1 cov.factorized_components.not_applicable.frequentist.none.l95.factorized_components_match_the_product.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.z_transport_factorized_components transport.z_transport.intervention_factorized_components.values.1 cov.factorized_components.not_applicable.frequentist.none.l95.factorized_components_match_the_product.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn factorized_components_match_the_product() {
@@ -256,7 +256,7 @@ fn factorized_components_match_the_product() {
     let want = product(0.3, 0.6);
     assert!(got.iter().zip(want).all(|(a, b)| (a - b).abs() < 1e-12), "{got:?} vs {want:?}");
     score(
-        "transport.z_transport.intervention_factorized_components",
+        "structural.z_transport_factorized_components",
         "factorized_components_match_the_product",
         "transport.z_transport.intervention_factorized_components.values.1",
         "FactorizedComponents",
@@ -268,7 +268,7 @@ fn factorized_components_match_the_product() {
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn independent_components_publish_the_product_of_their_laws() {
-    antecedent::evidence_unit!("capability", "transport.z_transport.independent_components");
+    antecedent::evidence_unit!("capability", "structural.z_transport_independent_components");
     let ctx = ExecutionContext::for_tests(0);
     let mut graph = Admg::with_variables(4);
     graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
@@ -296,10 +296,7 @@ fn independent_components_publish_the_product_of_their_laws() {
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn factorized_components_publish_the_product_of_their_laws() {
-    antecedent::evidence_unit!(
-        "capability",
-        "transport.z_transport.intervention_factorized_components"
-    );
+    antecedent::evidence_unit!("capability", "structural.z_transport_factorized_components");
     let ctx = ExecutionContext::for_tests(0);
     let mut graph = Admg::with_variables(3);
     graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();

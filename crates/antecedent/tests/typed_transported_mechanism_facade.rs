@@ -162,12 +162,12 @@ fn resolve_publication<T: std::fmt::Debug>(
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn a_shifted_count_mechanism_is_refit_and_the_invariant_covariate_is_carried() {
-    antecedent::evidence_unit!("capability", "transport.typed_mechanism_composition");
+    antecedent::evidence_unit!("capability", "structural.typed_mechanism_transport");
     let f = fits();
     let ctx = ExecutionContext::for_tests(1);
     let req = request(&f, &["n"], vec![f.target_x.clone(), f.target_n.clone()]);
     let Some(composition) = resolve_publication(
-        "transport.typed_mechanism_composition",
+        "structural.typed_mechanism_transport",
         transport_typed_mechanisms(&req, &ctx),
     ) else {
         return;
@@ -210,7 +210,7 @@ fn check_gaussian_fit(fit: &FittedMechanism, mean: f64) {
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn typed_fit_matches_the_gaussian_sample_moments() {
-    antecedent::evidence_unit!("capability", "transport.typed_mechanism_fit");
+    antecedent::evidence_unit!("capability", "structural.typed_mechanism_fit");
     let ctx = ExecutionContext::for_tests(1);
     let result = fit_typed_mechanism(
         &spec("x"),
@@ -220,14 +220,14 @@ fn typed_fit_matches_the_gaussian_sample_moments() {
         None,
         &ctx,
     );
-    if let Some(fit) = resolve_publication("transport.typed_mechanism_fit", result) {
+    if let Some(fit) = resolve_publication("structural.typed_mechanism_fit", result) {
         check_gaussian_fit(&fit, 0.5);
     }
 }
 
 #[test]
 fn typed_refit_matches_the_shifted_gaussian_sample_moments() {
-    antecedent::evidence_unit!("capability", "transport.typed_mechanism_refit");
+    antecedent::evidence_unit!("capability", "structural.typed_mechanism_refit");
     let ctx = ExecutionContext::for_tests(1);
     let mut columns = gaussian_columns();
     let source =
@@ -243,7 +243,7 @@ fn typed_refit_matches_the_shifted_gaussian_sample_moments() {
         provenance("target", "x"),
         &ctx,
     );
-    if let Some(fit) = resolve_publication("transport.typed_mechanism_refit", result) {
+    if let Some(fit) = resolve_publication("structural.typed_mechanism_refit", result) {
         check_gaussian_fit(&fit, 3.5);
     }
 }
@@ -281,11 +281,11 @@ fn gaussian_composition(ctx: &ExecutionContext) -> (TypedTransportedComposition,
 
 #[test]
 fn typed_point_matches_the_gaussian_sample_mean() {
-    antecedent::evidence_unit!("capability", "transport.typed_mechanism_point");
+    antecedent::evidence_unit!("capability", "structural.typed_transport_contrast");
     let ctx = ExecutionContext::for_tests(1);
     let (composition, contrast) = gaussian_composition(&ctx);
     let result = composition.mean_contrast(&contrast, 64, &ctx);
-    if let Some(point) = resolve_publication("transport.typed_mechanism_point", result) {
+    if let Some(point) = resolve_publication("structural.typed_transport_contrast", result) {
         assert!((point.value - 0.5).abs() < 1e-12);
         assert!(point.monte_carlo_se.abs() < 1e-12);
     }
@@ -293,11 +293,11 @@ fn typed_point_matches_the_gaussian_sample_mean() {
 
 #[test]
 fn typed_uncertainty_matches_the_gaussian_mean_variance() {
-    antecedent::evidence_unit!("capability", "transport.typed_mechanism_uncertainty");
+    antecedent::evidence_unit!("capability", "structural.typed_transport_uncertainty");
     let ctx = ExecutionContext::for_tests(1);
     let (composition, contrast) = gaussian_composition(&ctx);
     let result = composition.mean_contrast_uncertainty(&contrast, 64, &ctx);
-    if let Some(uncertainty) = resolve_publication("transport.typed_mechanism_uncertainty", result)
+    if let Some(uncertainty) = resolve_publication("structural.typed_transport_uncertainty", result)
     {
         assert!((uncertainty.estimate.value - 0.5).abs() < 1e-12);
         assert!((uncertainty.variance - 5.0 / 12.0).abs() < 1e-8);
@@ -307,11 +307,11 @@ fn typed_uncertainty_matches_the_gaussian_mean_variance() {
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn typed_interval_matches_the_gaussian_wald_endpoints() {
-    antecedent::evidence_unit!("capability", "transport.typed_mechanism_interval");
+    antecedent::evidence_unit!("capability", "structural.typed_transport_interval");
     let ctx = ExecutionContext::for_tests(1);
     let (composition, contrast) = gaussian_composition(&ctx);
     let result = composition.interval(&contrast, 64, &ctx, 0.95);
-    if let Some(interval) = resolve_publication("transport.typed_mechanism_interval", result) {
+    if let Some(interval) = resolve_publication("structural.typed_transport_interval", result) {
         let half = 1.959_963_984_540_054 * (5.0_f64 / 12.0).sqrt();
         assert!((interval.point - 0.5).abs() < 1e-12);
         assert!((interval.lower - (0.5 - half)).abs() < 1e-8);

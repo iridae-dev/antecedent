@@ -259,7 +259,7 @@ fn binding(bound: &BoundDecisionContract) -> ScenarioClaimBinding {
 
 #[test]
 fn per_scenario_leaders_and_policies_follow_the_hand_derived_utilities() {
-    antecedent::evidence_unit!("capability", "decision.scenario_claims");
+    antecedent::evidence_unit!("capability", "propagation_chain.decision_scenario_claims");
     let report = two_report();
     let leaders = vec![
         ("a_direct".to_owned(), vec!["hold".to_owned()]),
@@ -278,7 +278,7 @@ fn per_scenario_leaders_and_policies_follow_the_hand_derived_utilities() {
                 .filter(|line| {
                     // A compiled route publishes `route <binary> <test> <route> <kind> <unit> ...`.
                     let fields: Vec<_> = line.split('\t').take(6).collect();
-                    matches!(fields.as_slice(), ["route", _, test, _, "capability", "decision.scenario_claims"] if *test == name)
+                    matches!(fields.as_slice(), ["route", _, test, _, "capability", "propagation_chain.decision_scenario_claims"] if *test == name)
                 })
                 .count(),
         )

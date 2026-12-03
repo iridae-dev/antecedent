@@ -60,7 +60,7 @@ fn compiled_transport_assumption_range_equals_the_kernel() {
     let program = compile_transport_assumption_range(additive, &ctx).unwrap();
     assert_eq!(program.lowered().route(), "TransportAssumptionRange");
     let support = program.plan_view().unit_support().expect("the route is bound to a unit");
-    assert_eq!(support.unit(), "transport.assumption_range");
+    assert_eq!(support.unit(), "propagation_chain.transport_assumption_range");
     let compiled = program.execute(&ctx).unwrap();
     assert_eq!(compiled, direct);
     same(&compiled, &direct);

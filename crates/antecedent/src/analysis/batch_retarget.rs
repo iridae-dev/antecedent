@@ -55,7 +55,7 @@ use crate::support::{UnitId, UnitRef};
 use super::batch::BatchQuery;
 use super::prepared::PreparedStudy;
 
-pub(super) const RETARGET_UNIT: UnitId = UnitId::new("estimate.batch_retarget_covariance");
+pub(super) const RETARGET_UNIT: UnitId = UnitId::new("design_based.batch_retarget_covariance");
 
 /// What a batch retarget is and is not, carried on every report.
 pub const BATCH_RETARGET_SCOPE_NOTE: &str = "Points and plug-in score covariance of retargeted claims over one row snapshot, under iid rows or declared independent cluster units, caller-declared fixed weights, positivity and nuisance convergence; selection or weight-estimation uncertainty is excluded. The family-level simultaneous interval is a nominal max-t band on that plug-in covariance (Student-t reference for cluster units), available for a complete family only.";
@@ -1702,7 +1702,7 @@ mod tests {
 
     #[test]
     fn one_claim_is_the_two_sided_normal_quantile() {
-        crate::evidence_unit!("capability", "estimate.batch_retarget_covariance");
+        crate::evidence_unit!("capability", "design_based.batch_retarget_covariance");
         let one = equicorrelation(1, 1.0);
         for level in [0.80, 0.90, 0.95, 0.99] {
             let c = critical(&one, level, 11);
@@ -1714,7 +1714,7 @@ mod tests {
     /// Independent claims: `P(max |Z_j| <= c) = (2 Φ(c) − 1)^k = level`.
     #[test]
     fn independent_claims_solve_the_product_equation() {
-        crate::evidence_unit!("capability", "estimate.batch_retarget_covariance");
+        crate::evidence_unit!("capability", "design_based.batch_retarget_covariance");
         for k in 1..=5_usize {
             for level in [0.90, 0.95] {
                 let c = critical(&equicorrelation(k, 0.0), level, 21);
@@ -1856,7 +1856,7 @@ mod tests {
 
     #[test]
     fn a_cluster_family_uses_the_declared_student_t_reference() {
-        crate::evidence_unit!("capability", "estimate.batch_retarget_covariance");
+        crate::evidence_unit!("capability", "design_based.batch_retarget_covariance");
         let corr = equicorrelation(1, 0.0);
         let level = 0.95;
         let draws = 100_000;
@@ -1896,7 +1896,7 @@ mod tests {
 
     #[test]
     fn the_band_half_widths_are_the_critical_value_times_each_standard_error() {
-        crate::evidence_unit!("capability", "estimate.batch_retarget_covariance");
+        crate::evidence_unit!("capability", "design_based.batch_retarget_covariance");
         let report = two_claim_report();
         let band = report.simultaneous_interval(0.95, 17, DRAWS, &ctx()).unwrap();
         // The critical value is the evaluator's value on the hand-computed correlation 0.2.

@@ -68,19 +68,19 @@ pub use study::{
 use crate::support::UnitId;
 
 pub(crate) const CAPABILITY: &str =
-    crate::support::units_generated::FORECAST_EVENT_PROCESS.as_str();
+    crate::support::units_generated::STRUCTURAL_EVENT_PROCESS.as_str();
 pub(super) const COUNT_INTERVAL_UNIT: UnitId =
-    crate::support::units_generated::FORECAST_EVENT_COUNT_INTERVAL;
+    crate::support::units_generated::TEMPORAL_EVENT_COUNT_INTERVAL;
 pub(crate) const COUNT_INTERVAL: &str = COUNT_INTERVAL_UNIT.as_str();
 /// The support unit of the finite-rank marked kernel routes.
 pub(crate) const MARKED_UNIT: &str =
-    crate::support::units_generated::FORECAST_MARKED_EVENT_PROCESS.as_str();
+    crate::support::units_generated::STRUCTURAL_MARKED_EVENT_PROCESS.as_str();
 /// The support unit of the offspring, immigrant-challenge and release-comparison routes.
 pub(crate) const EXCITATION_UNIT: &str =
-    crate::support::units_generated::FORECAST_HAWKES_EXCITATION.as_str();
+    crate::support::units_generated::STRUCTURAL_HAWKES_EXCITATION.as_str();
 /// The support unit of the parameter-intervention bridge and what it composes.
 pub(crate) const BRIDGE_UNIT: &str =
-    crate::support::units_generated::FORECAST_HAWKES_PARAMETER_BRIDGE.as_str();
+    crate::support::units_generated::STRUCTURAL_HAWKES_PARAMETER_BRIDGE.as_str();
 const MAX_BYTES: u64 = 64 * 1024 * 1024;
 /// Operation charges for one event-process invocation, shared with the Hawkes work counter.
 pub(super) const OPERATION_BUDGET: usize = 250_000_000;

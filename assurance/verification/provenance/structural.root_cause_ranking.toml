@@ -1,0 +1,10 @@
+feature_id = "structural.root_cause_ranking"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = ["Root-cause rank of a retained change attribution under the declared ranking rule. Live publication is admitted for the exact Rust result.", "crates/antecedent/src/gcm/attribution_routes.rs"]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/tests/compiled_twins_gcm_attribution.rs"]

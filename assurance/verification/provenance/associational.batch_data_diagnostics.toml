@@ -1,0 +1,10 @@
+feature_id = "associational.batch_data_diagnostics"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = ["The shared Rust profile is reused only for compatible table and policy inputs. Per-member contexts bind each exact query. Publication requires an ordered sequence of table-backed reports.", "Descriptive diagnostic under the declared policy, with unmeasured sampling performance. See docs/guides/data-diagnostics.md."]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/tests/data_diagnostics.rs::batch_diagnostic_keeps_member_order_and_distinct_arm_counts"]

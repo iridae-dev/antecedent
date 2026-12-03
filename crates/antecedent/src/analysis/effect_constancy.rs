@@ -40,7 +40,7 @@ pub struct EffectConstancy {
 
 impl EffectConstancy {
     /// Run the global constancy test on a declared request and seal it with its identity,
-    /// published as `temporal.effect_constancy`.
+    /// published as `temporal.effect_constancy_test`.
     ///
     /// # Errors
     /// The support refusal of the unit in a release build; `route_not_supported` (`effect_constancy.incompatible_partitions`,

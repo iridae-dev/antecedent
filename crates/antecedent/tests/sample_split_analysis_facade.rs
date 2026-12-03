@@ -144,9 +144,9 @@ fn weighted_slope(x: &[f64], y: &[f64], weights: &[f64], hc3: bool) -> (f64, f64
 
 #[test]
 fn the_analysis_part_is_estimated_under_its_own_weights_with_its_effective_size() {
-    antecedent::evidence_unit!("capability", "discovery.sample_split_analysis");
-    antecedent::evidence_unit!("capability", "discovery.sample_split_analysis_effect_hc3");
-    antecedent::evidence_unit!("capability", "discovery.sample_split_analysis_effect_hc1");
+    antecedent::evidence_unit!("capability", "discovery.sample_split_discovery");
+    antecedent::evidence_unit!("capability", "design_based.sample_split_effect_hc3");
+    antecedent::evidence_unit!("capability", "design_based.sample_split_effect_hc1");
     let data = table(9);
     let weights: Vec<f64> = (0..ROWS).map(|i| [0.0, 1.0, 2.5, 4.0][i % 4]).collect();
     let weighted = with_rows(&data, Some(weights.clone()), None);
@@ -200,7 +200,7 @@ fn the_analysis_part_is_estimated_under_its_own_weights_with_its_effective_size(
 
 #[test]
 fn clustered_split_uses_grouped_scores_under_either_public_request() {
-    antecedent::evidence_unit!("capability", "discovery.sample_split_analysis_effect_cluster");
+    antecedent::evidence_unit!("capability", "design_based.sample_split_effect_cluster");
     let data = table(10);
     let split = discover_on_split(&contract(), &data, rule(4), &ctx()).unwrap();
     let x = split.analysis_rows().float64_values(VariableId::from_raw(0)).unwrap();

@@ -39,8 +39,10 @@ mod fisher;
 
 use fisher::fisher_exact;
 
-const TRIAL_ESTIMATE_UNIT: UnitId = UnitId::new("transport.discovered_trial_compatible_estimate");
-const TRIAL_CONFIDENCE_SET_UNIT: UnitId = UnitId::new("transport.discovered_trial_confidence_set");
+const TRIAL_ESTIMATE_UNIT: UnitId =
+    UnitId::new("design_based.discovered_trial_compatible_estimate");
+const TRIAL_CONFIDENCE_SET_UNIT: UnitId =
+    UnitId::new("design_based.discovered_trial_confidence_set");
 
 const PROOF_FORMAT: &str = "antecedent.discovered_transport.trial_compatibility.v1";
 const ESTIMATE_FORMAT: &str = "antecedent.discovered_transport.trial_estimate.v1";
@@ -1349,7 +1351,7 @@ mod tests {
 
     #[test]
     fn deterministic_trial_arms_give_an_exact_sampling_set_and_neutral_replay() {
-        crate::evidence_unit!("capability", "transport.discovered_trial_confidence_set");
+        crate::evidence_unit!("capability", "design_based.discovered_trial_confidence_set");
         let (report, query, _, ctx) = confidence_fixture(false);
         let x: Vec<f64> = (0..200).map(|i| f64::from(i >= 100)).collect();
         let source = TabularData::from_f64_columns([("x", &x[..]), ("y", &x[..])]).unwrap();
@@ -1862,7 +1864,7 @@ mod tests {
 
     #[test]
     fn a_real_trial_refines_an_ambiguous_class_and_replays_every_decision() {
-        crate::evidence_unit!("capability", "transport.discovered_trial_compatible_estimate");
+        crate::evidence_unit!("capability", "design_based.discovered_trial_compatible_estimate");
         let x: Vec<f64> = (0..200).map(|i| f64::from(i >= 100)).collect();
         let y: Vec<f64> = (0..200).map(|i| f64::from(i < 20 || (100..180).contains(&i))).collect();
         let source =

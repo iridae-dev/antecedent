@@ -1,6 +1,6 @@
 """Sampling uncertainty of the joint mechanism sensitivity range.
 
-Claim ``sensitivity.joint_uncertainty``. The interval is the conservative
+Claim ``structural.joint_z_transport_sensitivity_interval``. The interval is the conservative
 endpoint percentile bootstrap of the joint range. The assumption range itself
 is ``joint_mechanism_sensitivity`` (``_joint_sensitivity``) and does not carry
 this interval.

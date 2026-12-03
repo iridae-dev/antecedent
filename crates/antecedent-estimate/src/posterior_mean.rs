@@ -139,9 +139,9 @@ pub fn local_quadratic_posterior(
 /// Which local-quadratic route is refusing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LocalQuadraticNamespace {
-    /// `estimate.quadratic_dose`.
+    /// `design_based.quadratic_dose_estimate`.
     QuadraticDose,
-    /// `estimate.dose_grid_functional`.
+    /// `design_based.dose_grid_functional_estimate`.
     DoseGrid,
 }
 

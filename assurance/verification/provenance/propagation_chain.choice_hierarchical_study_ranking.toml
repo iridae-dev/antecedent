@@ -1,0 +1,10 @@
+feature_id = "propagation_chain.choice_hierarchical_study_ranking"
+implementation_crate = "antecedent"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+papers = []
+implementation_deviations = ["Value a new independent respondent while preserving dependence between their repeated choices. Posterior integration is conditional on the retained counts and the supplied hierarchy."]
+upstream_implementations_observed = []
+test_sources = ["crates/antecedent/tests/compiled_twins_interval_families.rs (live_hierarchical_study_has_zero_value_when_new_data_cannot_change_the_action)"]

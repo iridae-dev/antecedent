@@ -236,7 +236,7 @@ impl CheckedMeasuredTemporal {
             "units":result.units,"histories_per_unit":16,"reported_scalar":name
         });
         let report = build_report_for(
-            Some("recalculation.temporal"),
+            Some("propagation_chain.recalculation_temporal"),
             "checked_temporal",
             &bytes,
             &source.premises_digest,
@@ -344,7 +344,7 @@ impl CheckedMeasuredTemporal {
         let bundle: CheckedSource = antecedent_io::from_cbor(&self.source)?;
         let source = TemporalRecalcArtifactWire::decode(&bundle.source)?;
         Ok(
-            serde_json::json!({"calibration":crate::support::capability_calibration("recalculation.temporal"),"source":source,"config":bundle.config,"result":bundle.result}),
+            serde_json::json!({"calibration":crate::support::capability_calibration("propagation_chain.recalculation_temporal"),"source":source,"config":bundle.config,"result":bundle.result}),
         )
     }
 }
@@ -472,7 +472,7 @@ mod tests {
         assert_eq!(live.export(), historical.export());
         assert_eq!(
             live.source_report().unwrap()["calibration"],
-            crate::support::capability_calibration("recalculation.temporal")
+            crate::support::capability_calibration("propagation_chain.recalculation_temporal")
         );
 
         let mut archived_report = historical.report().clone();

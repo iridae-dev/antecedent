@@ -9,7 +9,7 @@
 //!   whether its smallest set of at least the stated mass holds the class of the chain.
 //! * The bounded-lag template posterior of `x_t` iid, `y_t = 2 x_{t-1} + e / 2`, scored by
 //!   whether its smallest set of at least the stated mass holds the single-lagged-edge template.
-//! * The `discovery.pooled_imputation_posterior` weights over four completed chain tables,
+//! * The `graph_imputation.pooled_imputation_posterior` weights over four completed chain tables,
 //!   compared with the equal-weight mixture of each table's separately enumerated exact
 //!   posterior.
 //!
@@ -392,7 +392,7 @@ fn dbn_posterior_set_holds_the_lagged_template() {
 
 /// The unit of the pooled structure posterior over completed tables.
 #[cfg(feature = "development")]
-const POOLED_UNIT: &str = "discovery.pooled_imputation_posterior";
+const POOLED_UNIT: &str = "graph_imputation.pooled_imputation_posterior";
 /// Completed tables the pooled posterior reads.
 #[cfg(feature = "development")]
 const POOLED_TABLES: u64 = 4;
@@ -410,7 +410,7 @@ fn mass_by_atom(atoms: &[AdjacencyMask], weights: &[f64]) -> Option<BTreeMap<u64
 /// The pooling route is closed outside a development build, as the measured-exposure chain is.
 #[cfg(feature = "development")]
 #[doc = "antecedent-measurement-group 2328 once"]
-#[doc = "antecedent-measurement-assay capability:discovery.pooled_imputation_posterior discovery.pooled_imputation_posterior.pooled_weights cov.discover.dag.bayesian.none.l95.pooled_posterior_matches_the_equal_weight_mixture.v2_validation_not_applicable.enumerated_mixture"]
+#[doc = "antecedent-measurement-assay capability:graph_imputation.pooled_imputation_posterior discovery.pooled_imputation_posterior.pooled_weights cov.discover.dag.bayesian.none.l95.pooled_posterior_matches_the_equal_weight_mixture.v2_validation_not_applicable.enumerated_mixture"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn pooled_posterior_matches_the_equal_weight_mixture() {

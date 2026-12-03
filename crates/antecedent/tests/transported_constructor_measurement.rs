@@ -254,12 +254,12 @@ fn contribution(
 }
 
 #[doc = "antecedent-measurement-group 2075 once"]
-#[doc = "antecedent-measurement-assay capability:transport.policy_evaluation transport.policy_evaluation.values.1 cov.policy_value.not_applicable.frequentist.none.l95.policy_value_matches_the_hand_law.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.transported_policy_evaluation transport.policy_evaluation.values.1 cov.policy_value.not_applicable.frequentist.none.l95.policy_value_matches_the_hand_law.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn policy_value_matches_the_hand_law() {
     score(
-        "transport.policy_evaluation",
+        "structural.transported_policy_evaluation",
         "transport.policy_evaluation.values.1",
         "policy_value_matches_the_hand_law",
         "PolicyValue",
@@ -295,12 +295,12 @@ fn policy_value_matches_the_hand_law() {
 }
 
 #[doc = "antecedent-measurement-group 2076 once"]
-#[doc = "antecedent-measurement-assay capability:transport.period_shift_policy transport.period_shift_policy.values.1 cov.period_value.not_applicable.frequentist.none.l95.period_shift_matches_the_hand_law.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.temporal_policy_evaluation transport.period_shift_policy.values.1 cov.period_value.not_applicable.frequentist.none.l95.period_shift_matches_the_hand_law.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn period_shift_matches_the_hand_law() {
     score(
-        "transport.period_shift_policy",
+        "structural.temporal_policy_evaluation",
         "transport.period_shift_policy.values.1",
         "period_shift_matches_the_hand_law",
         "PeriodValue",
@@ -341,12 +341,12 @@ fn period_shift_matches_the_hand_law() {
 }
 
 #[doc = "antecedent-measurement-group 2077 once"]
-#[doc = "antecedent-measurement-assay capability:transport.adaptive_trial_source transport.adaptive_trial_source.values.1 cov.trial_contrast.not_applicable.frequentist.none.l95.adaptive_trial_matches_the_stratum_law.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.adaptive_trial_transport transport.adaptive_trial_source.values.1 cov.trial_contrast.not_applicable.frequentist.none.l95.adaptive_trial_matches_the_stratum_law.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn adaptive_trial_matches_the_stratum_law() {
     score(
-        "transport.adaptive_trial_source",
+        "structural.adaptive_trial_transport",
         "transport.adaptive_trial_source.values.1",
         "adaptive_trial_matches_the_stratum_law",
         "TrialContrast",
@@ -435,12 +435,12 @@ fn adaptive_trial_matches_the_stratum_law() {
 }
 
 #[doc = "antecedent-measurement-group 2078 once"]
-#[doc = "antecedent-measurement-assay capability:transport.synthesis_pooling transport.synthesis_pooling.values.1 cov.pooled_estimate.not_applicable.frequentist.none.l95.pooled_estimate_matches_the_inverse_variance.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.synthesis_pooling transport.synthesis_pooling.values.1 cov.pooled_estimate.not_applicable.frequentist.none.l95.pooled_estimate_matches_the_inverse_variance.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn pooled_estimate_matches_the_inverse_variance() {
     score(
-        "transport.synthesis_pooling",
+        "structural.synthesis_pooling",
         "transport.synthesis_pooling.values.1",
         "pooled_estimate_matches_the_inverse_variance",
         "PooledEstimate",
@@ -489,12 +489,12 @@ fn pooled_estimate_matches_the_inverse_variance() {
 }
 
 #[doc = "antecedent-measurement-group 2079 once"]
-#[doc = "antecedent-measurement-assay capability:transport.synthesis_borrowing transport.synthesis_borrowing.values.1 cov.borrowed_posterior.not_applicable.frequentist.none.l95.borrowed_posterior_matches_the_point_mass.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.synthesis_borrowing transport.synthesis_borrowing.values.1 cov.borrowed_posterior.not_applicable.frequentist.none.l95.borrowed_posterior_matches_the_point_mass.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn borrowed_posterior_matches_the_point_mass() {
     score(
-        "transport.synthesis_borrowing",
+        "structural.synthesis_borrowing",
         "transport.synthesis_borrowing.values.1",
         "borrowed_posterior_matches_the_point_mass",
         "BorrowedPosterior",
@@ -556,12 +556,12 @@ fn borrowed_posterior_matches_the_point_mass() {
 }
 
 #[doc = "antecedent-measurement-group 2080 once"]
-#[doc = "antecedent-measurement-assay capability:transport.synthesis_transported_prior transport.synthesis_transported_prior.values.1 cov.transported_prior.not_applicable.frequentist.none.l95.transported_prior_matches_the_precision_update.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.synthesis_transported_prior transport.synthesis_transported_prior.values.1 cov.transported_prior.not_applicable.frequentist.none.l95.transported_prior_matches_the_precision_update.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn transported_prior_matches_the_precision_update() {
     score(
-        "transport.synthesis_transported_prior",
+        "structural.synthesis_transported_prior",
         "transport.synthesis_transported_prior.values.1",
         "transported_prior_matches_the_precision_update",
         "TransportedPrior",
@@ -609,12 +609,12 @@ fn transported_prior_matches_the_precision_update() {
 }
 
 #[doc = "antecedent-measurement-group 2081 once"]
-#[doc = "antecedent-measurement-assay capability:transport.surrogate_bridge_premise transport.surrogate_bridge_premise.values.1 cov.bridged_value.not_applicable.frequentist.none.l95.bridged_value_matches_the_trial_line.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-measurement-assay capability:structural.surrogate_bridge transport.surrogate_bridge_premise.values.1 cov.bridged_value.not_applicable.frequentist.none.l95.bridged_value_matches_the_trial_line.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bridged_value_matches_the_trial_line() {
     score(
-        "transport.surrogate_bridge_premise",
+        "structural.surrogate_bridge",
         "transport.surrogate_bridge_premise.values.1",
         "bridged_value_matches_the_trial_line",
         "BridgedValue",

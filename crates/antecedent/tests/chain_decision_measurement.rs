@@ -92,7 +92,7 @@ fn score(
 }
 
 #[doc = "antecedent-measurement-group 2015 once"]
-#[doc = "antecedent-measurement-assay capability:composition.chain_decision composition.chain_decision.product.1 cov.chain_decision.not_applicable.frequentist.none.l95.chain_decision_matches_the_fixture.v2_validation_not_applicable.finite_sum"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.chain_decision composition.chain_decision.product.1 cov.chain_decision.not_applicable.frequentist.none.l95.chain_decision_matches_the_fixture.v2_validation_not_applicable.finite_sum"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn chain_decision_matches_the_fixture() {
@@ -100,7 +100,7 @@ fn chain_decision_matches_the_fixture() {
     score(
         "chain_decision_matches_the_fixture",
         "finite_sum",
-        "composition.chain_decision",
+        "propagation_chain.chain_decision",
         "composition.chain_decision.product.1",
         "predictive_rows_1_2_3_4",
         "ChainDecision",
@@ -163,7 +163,7 @@ fn chain_decision_matches_the_fixture() {
 }
 
 #[doc = "antecedent-measurement-group 2016 once"]
-#[doc = "antecedent-measurement-assay capability:composition.chain_robust_decision composition.chain_robust_decision.product.1 cov.chain_robust.not_applicable.frequentist.none.l95.chain_robust_matches_the_fixture.v2_validation_not_applicable.dominance"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.chain_robust_decision composition.chain_robust_decision.product.1 cov.chain_robust.not_applicable.frequentist.none.l95.chain_robust_matches_the_fixture.v2_validation_not_applicable.dominance"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn chain_robust_matches_the_fixture() {
@@ -171,7 +171,7 @@ fn chain_robust_matches_the_fixture() {
     score(
         "chain_robust_matches_the_fixture",
         "dominance",
-        "composition.chain_robust_decision",
+        "propagation_chain.chain_robust_decision",
         "composition.chain_robust_decision.product.1",
         "bounded_shift_on_three_traffic_rows",
         "ChainRobust",

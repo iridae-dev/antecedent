@@ -183,14 +183,14 @@ fn observation(
 /// descendant of the treatment, which must never be adjusted for.
 #[test]
 fn compiled_obligations_name_the_minimal_backdoor_set_and_not_the_irrelevant_nodes() {
-    antecedent::evidence_unit!("capability", "design.evidence_obligations");
+    antecedent::evidence_unit!("capability", "planning.evidence_obligations");
     let graph =
         Admg::from_dag(&dag(6, &[(0, 1), (2, 0), (2, 1), (3, 0), (3, 1), (4, 2), (0, 5)])).unwrap();
     let ctx = ctx();
     let program =
         compile_evidence_obligations(failed(0, 1), graph, vec![v(0), v(1)], "pop", None, &ctx)
             .unwrap();
-    assert_eq!(routed_unit(&program.plan_view()), "design.evidence_obligations");
+    assert_eq!(routed_unit(&program.plan_view()), "planning.evidence_obligations");
     let obligations = program.execute(&ctx).unwrap();
     let backdoor: Vec<_> =
         obligations.iter().filter(|o| o.provenance.family.as_ref() == "backdoor").collect();
@@ -260,7 +260,7 @@ fn compiled_repair_owes_the_front_door_mediator_as_a_joint_law_and_verifies_the_
 /// budget, {full} (100), although `decoy` (cost 1) is the cheapest single study.
 #[test]
 fn consumed_repair_receipt_replays_exactly_the_hand_derived_sufficient_subsets_and_best() {
-    antecedent::evidence_unit!("capability", "design.repair_search_receipt");
+    antecedent::evidence_unit!("capability", "design_based.repair_search_receipt");
     let family = || {
         BackdoorRepairFamily::try_new(
             dag(6, &[(2, 0), (2, 1), (3, 0), (3, 1), (0, 1), (4, 2), (0, 5)]),
@@ -537,7 +537,7 @@ fn three_signals() -> Vec<serde_json::Value> {
 /// orders them B, A, C. EVPI is 1/5. The declaration order does not change the ranking.
 #[test]
 fn design_ranking_orders_by_net_value_matching_the_enumerated_evsi_and_cost() {
-    antecedent::evidence_unit!("capability", "design.ranking_artifact");
+    antecedent::evidence_unit!("capability", "planning.design_ranking_evaluation");
     close(enumerated_evsi(|t| t), 3.0 / 25.0, 1e-12, "A by enumeration");
     close(enumerated_evsi(step), 4.0 / 25.0, 1e-12, "B by enumeration");
     close(enumerated_evsi(|t| 0.25 + t / 2.0), 3.0 / 50.0, 1e-12, "C by enumeration");
@@ -613,7 +613,7 @@ fn bet_value(per_cost: f64) -> EvidenceValueRequest {
 /// verified pair reverses; the study that cannot identify is last either way.
 #[test]
 fn evidence_plan_puts_verified_studies_first_ordered_by_net_value_under_the_cost_map() {
-    antecedent::evidence_unit!("capability", "design.evidence_plan");
+    antecedent::evidence_unit!("capability", "planning.evidence_plan_over_routes");
     let graph = Admg::from_dag(&dag(3, &[(0, 1), (2, 0), (2, 1)])).unwrap();
     let routes =
         failure_routes(&failed(0, 1), &graph, &[v(0), v(1)], STUDY_POPULATION, None).unwrap();
@@ -707,7 +707,7 @@ fn prior_source(id: &str, draws: &[f64], observations: &[&str]) -> PriorSourceIn
 /// `0.5 * 0.3 + 0.5 * 0.7 = 1/2`. Three source observations are checked and none overlaps.
 #[test]
 fn compiled_prior_signal_adaptation_pools_equal_sources_into_the_enumerated_draws_and_a_signal() {
-    antecedent::evidence_unit!("capability", "design.prior_signal_planning");
+    antecedent::evidence_unit!("capability", "planning.prior_signal_adaptation");
     let catalog = PriorCatalog::from_sources(vec![source_meta("A"), source_meta("B")]);
     let target = TargetDesign::new(EstimandFingerprint::new("ate", "t", "y"), ["t", "y"]);
     let request = PriorSignalRequest {
@@ -724,7 +724,7 @@ fn compiled_prior_signal_adaptation_pools_equal_sources_into_the_enumerated_draw
     };
     let ctx = ctx();
     let program = compile_prior_signal_adaptation(catalog, target, request, &ctx).unwrap();
-    assert_eq!(routed_unit(&program.plan_view()), "design.prior_signal_planning");
+    assert_eq!(routed_unit(&program.plan_view()), "planning.prior_signal_adaptation");
     let adapted = program.execute(&ctx).unwrap();
     let DecisionPrior::Draws(draws) = &adapted.prior else {
         panic!("the adapter emits equally weighted draws");
@@ -804,7 +804,7 @@ fn guess_ranking_wire(candidate: serde_json::Value) -> DesignRankingRequestWire 
 
 #[test]
 fn external_likelihood_and_posterior_signals_give_the_frozen_update_values() {
-    antecedent::evidence_unit!("capability", "design.external_signal");
+    antecedent::evidence_unit!("capability", "planning.design_external_signal");
     let (evsi, evpi) = frozen_signal_truth();
     close(evsi, 0.25, 1e-15, "enumerated EVSI");
     close(evpi, 0.5, 1e-15, "enumerated EVPI");
@@ -914,7 +914,7 @@ fn joint_obligation() -> EvidenceObligation {
 /// while observing separate regimes is refused.
 #[test]
 fn declared_joint_candidate_offers_the_joint_law_its_obligation_needs() {
-    antecedent::evidence_unit!("capability", "design.study_candidate");
+    antecedent::evidence_unit!("capability", "planning.design_study_candidate");
     let wrong =
         ("design_signal_invalid", antecedent_core::reason_details::study_candidate::WRONG_CONTRACT);
     let candidate = joint_candidate();
@@ -1112,7 +1112,7 @@ fn arrived_law(measured: &[u32]) -> receipts::Arrival {
 /// refuses a different ranking, and on arrival the checker derives adjustment set {Z1, Z2}.
 #[test]
 fn proposal_receipts_rank_sufficiency_before_net_value_and_reidentify_on_arrival() {
-    antecedent::evidence_unit!("capability", "design.proposal_receipt");
+    antecedent::evidence_unit!("capability", "planning.proposal_receipt_arrival");
     let fx = receipt_fixture();
     let bundle = receipts::build_bundle(&fx.repair, &fx.ranking).unwrap();
     let minimal = bundle.proposal(fx.minimal.semantic_id().as_ref()).expect("minimal proposed");
@@ -1169,7 +1169,7 @@ fn compiled_planning_reproduces_the_textbook_two_sample_sizes() {
     use antecedent::design::{
         PlannedDesign, PlanningAssumptions, PlanningCriterion, PlanningGoal, PlanningRequest,
     };
-    antecedent::evidence_unit!("capability", "design.experiment_planning");
+    antecedent::evidence_unit!("capability", "planning.experiment_planning");
     let ctx = ctx();
     let plan = |assumptions: PlanningAssumptions| {
         let request = PlanningRequest::new(

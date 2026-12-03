@@ -1578,7 +1578,7 @@ fn a_capability_route_runs_only_as_an_entry_point_of_a_supported_unit() {
     // A listed unit's route runs exactly when the derived status supports the unit. A
     // development build supports it on its admitted compile recipe and records what a release
     // build would refuse while its records are owed.
-    for unit in ["composition.bundle", "estimate.observational_policy_value"] {
+    for unit in ["composition.bundle", "design_based.observational_policy"] {
         let ctx = antecedent_core::ExecutionContext::for_tests(1);
         let gated = require_capability_route(&ctx, unit, "antecedent.test.route");
         assert_eq!(gated.is_ok(), capability_supported(unit) || cfg!(feature = "development"));
@@ -1599,8 +1599,8 @@ fn a_capability_route_runs_only_as_an_entry_point_of_a_supported_unit() {
 fn release_support_is_the_release_standing_in_every_build() {
     use super::gate::{capability_release_supported, capability_supported};
     for unit in [
-        crate::support::units_generated::ESTIMATE_LATENT_SOFT_INTERVENTION.as_str(),
-        crate::support::units_generated::FORECAST_EVENT_PROCESS.as_str(),
+        crate::support::units_generated::STRUCTURAL_LATENT_SOFT_INTERVENTION.as_str(),
+        crate::support::units_generated::STRUCTURAL_EVENT_PROCESS.as_str(),
         "composition.bundle",
         "unlisted.capability",
     ] {
@@ -1616,7 +1616,7 @@ fn release_support_is_the_release_standing_in_every_build() {
     assert_eq!(
         crate::analysis::lowering::latent_soft_intervention::release_supported(),
         capability_release_supported(
-            crate::support::units_generated::ESTIMATE_LATENT_SOFT_INTERVENTION.as_str()
+            crate::support::units_generated::STRUCTURAL_LATENT_SOFT_INTERVENTION.as_str()
         )
     );
 }

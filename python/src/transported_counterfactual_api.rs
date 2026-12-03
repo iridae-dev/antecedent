@@ -49,7 +49,7 @@ fn check_size(text: &str) -> PyResult<()> {
 }
 
 /// Evaluate the transported contrast and seal it through its compiled program
-/// (`TransportedCounterfactual::compile`, support unit `counterfactual.transported_additive`):
+/// (`TransportedCounterfactual::compile`, support unit `structural.transported_path_specific`):
 /// `(report json, artifact bytes, refusal json)`.
 #[pyfunction]
 fn evaluate_transported_counterfactual(
