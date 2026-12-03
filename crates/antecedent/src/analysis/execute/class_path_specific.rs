@@ -235,24 +235,12 @@ impl super::Study {
             }
             let estimand = select_estimand(&case.result, estimator_id)?;
             first_estimand.get_or_insert_with(|| estimand.clone());
-            let (estimate, posterior) = match resampling {
-                Some(resampling) => self.estimate_functional_effect_resampled(
-                    data,
-                    &estimand,
-                    &case.result,
-                    roles,
-                    resampling,
-                    ctx,
-                )?,
-                None => {
-                    self.estimate_functional_effect(data, &estimand, &case.result, roles, ctx)?
-                }
-            };
-            outcomes[index] = ClassAtomOutcome::Evaluated(estimate.ate);
-            if evaluated.is_empty() {
-                assumptions = estimate.provenance.assumptions.clone();
-            }
-            if self.settings.bootstrap_replicates > 0 && !self.settings.inference.is_bayesian() {
+            let (estimate, posterior) = if self.settings.bootstrap_replicates > 0
+                && !self.settings.inference.is_bayesian()
+            {
+                // The interval refits every completion on shared resampled rows, so the
+                // completion is prepared once: its point and its bootstrap preparation are
+                // the same value.
                 let (row_resampling, sampling_design) = match resampling {
                     Some(resampling) => resampling,
                     None => self.functional_row_resampling()?,
@@ -271,7 +259,43 @@ impl super::Study {
                         roles,
                     )
                     .map_err(CausalError::from)?;
+                let fitted = super::run_functional(
+                    &fitter,
+                    &prepared,
+                    &self.settings.inference,
+                    case.result.status,
+                    ctx,
+                )?;
+                if crate::analysis::target_validation::capturing() {
+                    // A target-native refuter is reading which functionals this program fits.
+                    crate::analysis::target_validation::record_fit(
+                        &fitter,
+                        &prepared,
+                        fitted.0.ate,
+                        super::functional_bayesian_draws(&self.settings.inference)?,
+                        ctx,
+                    );
+                }
                 prepared_completions.push((fitter, prepared));
+                fitted
+            } else {
+                match resampling {
+                    Some(resampling) => self.estimate_functional_effect_resampled(
+                        data,
+                        &estimand,
+                        &case.result,
+                        roles,
+                        resampling,
+                        ctx,
+                    )?,
+                    None => {
+                        self.estimate_functional_effect(data, &estimand, &case.result, roles, ctx)?
+                    }
+                }
+            };
+            outcomes[index] = ClassAtomOutcome::Evaluated(estimate.ate);
+            if evaluated.is_empty() {
+                assumptions = estimate.provenance.assumptions.clone();
             }
             evaluated.push((case.weight.0, estimate, posterior));
         }

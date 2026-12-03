@@ -352,17 +352,7 @@ impl FunctionalEffect {
             .map(|p| {
                 self.resample(ctx, 0xF02D_u64, p.bootstrap_columns.n(), |idx| {
                     let columns = p.bootstrap_columns.gather(idx);
-                    let provider = provider_from_columns(
-                        &columns,
-                        idx.len(),
-                        &p.bootstrap_factors,
-                        &p.bootstrap_signatures,
-                        None,
-                    )?;
-                    match p.evaluate(&provider) {
-                        Ok(v) if v.is_finite() => Ok(Some(v)),
-                        _ => Ok(None),
-                    }
+                    replicate_value(p, &columns, idx.len())
                 })
             })
             .collect()
@@ -449,27 +439,55 @@ impl FunctionalEffect {
             ));
         }
         let draws = std::sync::Mutex::new(Vec::<Vec<f64>>::new());
-        self.resample(ctx, 0xF02D_u64, n, |idx| {
-            let mut row = Vec::with_capacity(prepared.len());
-            for p in prepared {
-                let columns = p.bootstrap_columns.gather(idx);
-                let provider = provider_from_columns(
-                    &columns,
-                    idx.len(),
-                    &p.bootstrap_factors,
-                    &p.bootstrap_signatures,
-                    None,
-                )?;
-                match p.evaluate(&provider) {
-                    Ok(v) if v.is_finite() => row.push(v),
-                    _ => return Ok(None),
-                }
-            }
-            let head = row[0];
+        let store = |row: Vec<f64>| -> Result<(), EstimationError> {
             draws
                 .lock()
                 .map_err(|_| EstimationError::data_msg("shared replicate store poisoned"))?
                 .push(row);
+            Ok(())
+        };
+        // Independent rows with no adaptive stopping are drawn as the cell counts of the one
+        // table the functionals share (the union of the columns they read), at a cost in cells;
+        // a replicate where any functional has no finite value is dropped for all of them.
+        if self.row_resampling.block_length(n).is_none() {
+            crate::util::require_row_draw(self.sampling_design)?;
+            if !ctx.adaptive_bootstrap.enabled
+                && let Some(law) = super::FunctionalCellLaw::over_union(prepared, None)
+            {
+                let draw = |rng: &mut antecedent_core::CausalRng, out: &mut Vec<u64>| {
+                    law.draw_bootstrap(rng, out);
+                };
+                let evaluate = |counts: &[u64]| {
+                    let values = law.evaluate_counts(counts)?;
+                    if let Some(row) = values.iter().copied().collect::<Option<Vec<f64>>>() {
+                        store(row)?;
+                    }
+                    Ok(values)
+                };
+                crate::util::bootstrap_cell_counts(
+                    ctx,
+                    self.bootstrap_replicates,
+                    0xF02D_u64,
+                    (law.cells(), law.levels()),
+                    &draw,
+                    &evaluate,
+                )?;
+                return draws
+                    .into_inner()
+                    .map_err(|_| EstimationError::data_msg("shared replicate store poisoned"));
+            }
+        }
+        self.resample(ctx, 0xF02D_u64, n, |idx| {
+            let mut row = Vec::with_capacity(prepared.len());
+            for p in prepared {
+                let columns = p.bootstrap_columns.gather(idx);
+                match replicate_value(p, &columns, idx.len())? {
+                    Some(v) => row.push(v),
+                    None => return Ok(None),
+                }
+            }
+            let head = row[0];
+            store(row)?;
             Ok(Some(head))
         })?;
         draws.into_inner().map_err(|_| EstimationError::data_msg("shared replicate store poisoned"))
@@ -627,4 +645,30 @@ impl FunctionalEffect {
         }
         Ok(())
     }
+}
+
+/// The value of `p` on the resampled rows `columns`: the dense tables of their law, or the
+/// keyed provider where the dense tables do not apply; `None` where it has no finite value.
+fn replicate_value(
+    p: &PreparedFunctionalEffect,
+    columns: &EncodedColumns,
+    rows: usize,
+) -> Result<Option<f64>, EstimationError> {
+    let value = match dense_provider_from_columns(
+        columns,
+        rows,
+        &p.bootstrap_factors,
+        &p.bootstrap_signatures,
+        None,
+    )? {
+        Some(provider) => p.evaluate_on(&provider),
+        None => p.evaluate(&provider_from_columns(
+            columns,
+            rows,
+            &p.bootstrap_factors,
+            &p.bootstrap_signatures,
+            None,
+        )?),
+    };
+    Ok(value.ok().filter(|v| v.is_finite()))
 }
