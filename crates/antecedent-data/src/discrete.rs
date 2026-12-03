@@ -41,6 +41,9 @@ impl DiscreteColumn {
     }
 }
 
+/// Level count up to which a row's level is found by scanning the levels, not hashing.
+const LINEAR_LEVELS: usize = 16;
+
 impl TabularData {
     /// Read column `id` as a discrete variable: float64, int64 or categorical cells become
     /// level codes; rows that are invalid or outside the analysis mask are
@@ -60,7 +63,14 @@ impl TabularData {
         let mut levels: Vec<Value> = Vec::new();
         let mut codes = Vec::with_capacity(n);
         let mut push = |value: Value| -> Result<u32, DataError> {
-            if let Some(&code) = index.get(&value) {
+            // A short level list is searched in place: the same `Eq` the index uses, without
+            // hashing every row.
+            if levels.len() <= LINEAR_LEVELS {
+                if let Some(code) = levels.iter().position(|level| *level == value) {
+                    // Bounded by `LINEAR_LEVELS`, so the code fits.
+                    return Ok(u32::try_from(code).unwrap_or(DiscreteColumn::MISSING));
+                }
+            } else if let Some(&code) = index.get(&value) {
                 return Ok(code);
             }
             let code = u32::try_from(levels.len())
@@ -132,5 +142,19 @@ mod tests {
         let full = data.discrete_column(VariableId::from_raw(0)).unwrap();
         assert_eq!(full.levels, vec![Value::f64(5.0), Value::f64(2.0), Value::f64(9.0)]);
         assert_eq!(full.codes, vec![0, 1, 2, 0, 1]);
+    }
+
+    #[test]
+    fn codes_are_first_appearance_past_the_scanned_level_count() {
+        // Levels arrive in descending order and repeat, crossing from the scanned list to the
+        // index: every row's code is its value's first-appearance rank either way.
+        let levels = 2 * LINEAR_LEVELS + 3;
+        let values: Vec<f64> = (0..3 * levels).map(|i| -((i % levels) as f64)).collect();
+        let data = TabularData::from_f64_columns([("x", values.as_slice())]).unwrap();
+        let col = data.discrete_column(VariableId::from_raw(0)).unwrap();
+        let expected: Vec<u32> =
+            (0..3 * levels).map(|i| u32::try_from(i % levels).unwrap()).collect();
+        assert_eq!(col.codes, expected);
+        assert_eq!(col.levels.len(), levels);
     }
 }
