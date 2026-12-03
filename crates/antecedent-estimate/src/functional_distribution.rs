@@ -32,9 +32,9 @@
 mod cell_law;
 mod effect;
 mod empirical_provider;
-use effect::push_free_variable_law;
 pub use cell_law::{CellCounts, FunctionalCellLaw};
-pub use effect::{FunctionalEffect, PreparedFunctionalEffect};
+use effect::push_free_variable_law;
+pub use effect::{FunctionalEffect, PreparedFunctionalEffect, SharedPieceFits};
 mod probability_interval;
 pub use empirical_provider::EmpiricalFactorCache;
 use empirical_provider::{
@@ -1844,6 +1844,41 @@ mod tests {
         for level in &together {
             assert_eq!(level.se_bootstrap(), Some(cells));
             assert_eq!(level.uncertainty.bootstrap.replicates_ok, Some(replicates));
+        }
+    }
+
+    /// Pieces read from one shared pass carry the point of their own fit and a standard error
+    /// of the same estimator as their own bootstrap, with every replicate counted.
+    #[test]
+    fn shared_pieces_match_each_pieces_own_bootstrap() {
+        let (data, _) = edge_gformula_table();
+        let res = edge_gformula_identification();
+        let replicates = 3_000;
+        let est = FunctionalEffect::new().with_bootstrap_replicates(replicates);
+        let roles = [VariableId::from_raw(0), VariableId::from_raw(1), VariableId::from_raw(2)];
+        let prepare = || {
+            est.prepare(
+                &data,
+                &res.estimands[0],
+                &res.arena,
+                res.required_assumptions.clone(),
+                &roles,
+            )
+            .unwrap()
+        };
+        let (first, second) = (prepare(), prepare());
+        let ctx = ExecutionContext::for_tests(5);
+        assert!(est.estimate_shared_pieces(&[&first], &ctx).unwrap().is_none());
+        let shared = est.estimate_shared_pieces(&[&first, &second], &ctx).unwrap().unwrap();
+        assert_eq!(shared.draws.len(), replicates as usize);
+        let own =
+            est.estimate(&first, &mut FunctionalDistributionWorkspace::default(), &ctx).unwrap();
+        for piece in &shared.estimates {
+            assert_eq!(piece.ate, own.ate);
+            assert_eq!(piece.uncertainty.bootstrap.replicates_ok, Some(replicates));
+            assert_eq!(piece.uncertainty.bootstrap.replicates_failed, Some(0));
+            let ratio = piece.se_bootstrap().unwrap() / own.se_bootstrap().unwrap();
+            assert!((ratio - 1.0).abs() < 0.08, "ratio {ratio}");
         }
     }
 

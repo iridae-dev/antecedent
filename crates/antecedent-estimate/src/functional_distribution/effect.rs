@@ -354,6 +354,63 @@ impl FunctionalEffect {
         Ok(self.finish_estimate(prepared, ate, boot))
     }
 
+    /// [`Self::estimate`] of several functionals of one table whose bootstrap standard errors
+    /// all read one shared pass of [`Self::shared_replicate_draws`], so the pieces are not each
+    /// bootstrapped and then bootstrapped again together.
+    ///
+    /// Each piece's standard error is the sample standard deviation (`n - 1`) of its column of
+    /// the shared replicates, the estimator its own bootstrap applies, with every requested
+    /// replicate counted as evaluated. `None` when the shared pass cannot reproduce what a
+    /// piece's own bootstrap reports: fewer than two pieces, no replicates requested, a
+    /// point-only or adaptive context, a cancelled pass, or a replicate where some piece had no
+    /// finite value (a piece's own bootstrap would drop only its own failures). The caller then
+    /// fits each piece on its own.
+    ///
+    /// # Errors
+    ///
+    /// Evaluation / missing CPT entries of any point estimate, or a resampling the design
+    /// refuses.
+    pub fn estimate_shared_pieces(
+        &self,
+        prepared: &[&PreparedFunctionalEffect],
+        ctx: &ExecutionContext,
+    ) -> Result<Option<SharedPieceFits>, EstimationError> {
+        if prepared.len() < 2
+            || self.bootstrap_replicates == 0
+            || ctx.point_only()
+            || ctx.adaptive_bootstrap.enabled
+        {
+            return Ok(None);
+        }
+        let points = prepared
+            .iter()
+            .map(|p| p.evaluate(&p.provider).map_err(eval_err))
+            .collect::<Result<Vec<_>, _>>()?;
+        let draws = self.shared_replicate_draws(prepared, ctx)?;
+        if ctx.cancellation.is_cancelled()
+            || draws.len() != self.bootstrap_replicates as usize
+            || draws.iter().flatten().any(|v| !v.is_finite())
+        {
+            return Ok(None);
+        }
+        let estimates = prepared
+            .iter()
+            .zip(points)
+            .enumerate()
+            .map(|(column, (p, ate))| {
+                let values: Vec<f64> = draws.iter().map(|row| row[column]).collect();
+                let boot = crate::util::finalize_bootstrap_se_ex(
+                    &values,
+                    self.bootstrap_replicates,
+                    false,
+                    false,
+                );
+                self.finish_estimate(p, ate, Some(boot))
+            })
+            .collect();
+        Ok(Some(SharedPieceFits { estimates, draws }))
+    }
+
     /// The bootstrap of each prepared functional of one table, level by level.
     ///
     /// Independent rows (no block resampling, no adaptive stopping) are drawn as the cell
@@ -735,4 +792,13 @@ fn drawn_rows_value(
         }
     }
     replicate_value(p, &p.bootstrap_columns.gather(idx), idx.len(), None)
+}
+
+/// The estimates of several pieces read from one shared bootstrap, with the replicates they read.
+#[derive(Clone, Debug)]
+pub struct SharedPieceFits {
+    /// One estimate per piece, in input order.
+    pub estimates: Vec<crate::adjustment::EffectEstimate>,
+    /// Row `b` holds each piece's value on replicate `b`, as [`FunctionalEffect::shared_replicate_draws`].
+    pub draws: Vec<Vec<f64>>,
 }
