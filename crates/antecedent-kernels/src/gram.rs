@@ -213,6 +213,37 @@ pub fn invert_square(a_in: &[f64], n: usize) -> Option<Vec<f64>> {
     Some(inv)
 }
 
+/// Solve `A x = b` for a small dense row-major matrix without forming its inverse.
+///
+/// The same equilibration and pivot policy as [`invert_square`], so the two refuse the same
+/// matrices; the solution is the elimination applied to `b` directly, not the inverse
+/// multiplied by `b`, so it can differ from `invert_square(a) * b` in the last bits. `None` on a
+/// short or non-finite buffer, a zero dimension, a singular pivot, or a solution that is not
+/// finite.
+#[must_use]
+pub fn solve_square(a_in: &[f64], n: usize, b: &[f64]) -> Option<Vec<f64>> {
+    let nn = n.checked_mul(n)?;
+    if n == 0
+        || a_in.len() < nn
+        || b.len() < n
+        || a_in[..nn].iter().chain(&b[..n]).any(|v| !v.is_finite())
+    {
+        return None;
+    }
+    let scales = symmetric_scales(a_in, n);
+    if scales.len() != n || scales.iter().any(|d| !(d.is_finite() && *d > 0.0)) {
+        return None;
+    }
+    let mut a = vec![0.0; nn];
+    equilibrate_into(a_in, &scales, n, &mut a);
+    let mut rhs: Vec<f64> = b[..n].iter().zip(&scales).map(|(value, scale)| value / scale).collect();
+    if !gauss_jordan_solve(&mut a, &mut rhs, n, 1) {
+        return None;
+    }
+    let x: Vec<f64> = rhs.iter().zip(&scales).map(|(value, scale)| value / scale).collect();
+    x.iter().all(|value| value.is_finite()).then_some(x)
+}
+
 #[cfg(test)]
 #[allow(
     clippy::float_cmp,
@@ -220,6 +251,22 @@ pub fn invert_square(a_in: &[f64], n: usize) -> Option<Vec<f64>> {
 )]
 mod tests {
     use super::*;
+
+    #[test]
+    fn solve_square_matches_the_inverse_product_and_refuses_the_same_matrices() {
+        let a = [100.0, 1.5e8, -2.0, 1.5e8, 9e14, 3.0, -2.0, 3.0, 5.0];
+        let b = [1.0, -2.0, 0.5];
+        let inverse = invert_square(&a, 3).unwrap();
+        let x = solve_square(&a, 3, &b).unwrap();
+        for i in 0..3 {
+            let product: f64 = (0..3).map(|j| inverse[i * 3 + j] * b[j]).sum();
+            assert!((x[i] - product).abs() <= 1e-9 * product.abs().max(x[i].abs()).max(1e-300));
+        }
+        let singular = [1.0, 2.0, 2.0, 4.0];
+        assert!(invert_square(&singular, 2).is_none());
+        assert!(solve_square(&singular, 2, &[1.0, 1.0]).is_none());
+        assert!(solve_square(&[1.0, 0.0, 0.0, 1.0], 2, &[1.0]).is_none());
+    }
 
     #[test]
     fn solve_refuses_nonfinite_entries_and_unrepresentable_solutions() {

@@ -112,6 +112,26 @@ pub trait DenseLinearAlgebra: Send + Sync {
         }
         self.least_squares(&scaled, nrows, ncols, y, workspace)
     }
+
+    /// The coefficients of [`Self::row_scaled_least_squares`], bit for bit, for a caller that
+    /// reads nothing else. A backend can skip the residual vector and its copy.
+    ///
+    /// # Errors
+    ///
+    /// The failures of [`Self::row_scaled_least_squares`].
+    fn row_scaled_coefficients(
+        &self,
+        x_colmajor: &[f64],
+        nrows: usize,
+        ncols: usize,
+        row_scale: &[f64],
+        y: &[f64],
+        workspace: &mut LeastSquaresWorkspace,
+    ) -> Result<Vec<f64>, StatsError> {
+        Ok(self
+            .row_scaled_least_squares(x_colmajor, nrows, ncols, row_scale, y, workspace)?
+            .coefficients)
+    }
 }
 
 /// Reusable scratch for repeated least-squares fits.

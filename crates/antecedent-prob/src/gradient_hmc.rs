@@ -317,10 +317,18 @@ struct Phase {
     gradient: Vec<f64>,
 }
 
-/// A subtree: its two ends (`inner` adjacent to the tree it extends, `outer` its far end),
-/// its multinomial proposal, the log of its total weight and its summed momentum.
+impl Phase {
+    /// A placeholder for the ends of a subtree that is invalid: its ends are never read.
+    const fn empty() -> Self {
+        Self { q: Vec::new(), p: Vec::new(), logp: 0.0, gradient: Vec::new() }
+    }
+}
+
+/// A subtree: the momentum at its end adjacent to the tree it extends (`inner_p`), its far end
+/// (`outer`), its multinomial proposal (position, log density and gradient; the momentum is
+/// not kept), the log of its total weight and its summed momentum.
 struct Subtree {
-    inner: Phase,
+    inner_p: Vec<f64>,
     outer: Phase,
     proposal: Phase,
     log_weight: f64,
@@ -376,6 +384,21 @@ fn leapfrog(
     Ok(Some(Phase { q, p, logp, gradient }))
 }
 
+/// A one-step subtree that stopped the trajectory. The caller reads only its validity, its
+/// acceptance sum and its step count.
+const fn invalid_leaf() -> Subtree {
+    Subtree {
+        inner_p: Vec::new(),
+        outer: Phase::empty(),
+        proposal: Phase::empty(),
+        log_weight: f64::NEG_INFINITY,
+        momentum: Vec::new(),
+        valid: false,
+        accept_sum: 0.0,
+        steps: 1,
+    }
+}
+
 fn hamiltonian(phase: &Phase) -> f64 {
     -phase.logp + 0.5 * dot(&phase.p, &phase.p)
 }
@@ -393,36 +416,24 @@ fn build(
 ) -> Result<Subtree, MetropolisError> {
     if depth == 0 {
         let Some(next) = leapfrog(from, step, target)? else {
-            return Ok(Subtree {
-                inner: from.clone(),
-                outer: from.clone(),
-                proposal: from.clone(),
-                log_weight: f64::NEG_INFINITY,
-                momentum: from.p.clone(),
-                valid: false,
-                accept_sum: 0.0,
-                steps: 1,
-            });
+            return Ok(invalid_leaf());
         };
         let energy = hamiltonian(&next);
         let error = energy - h0;
         if !error.is_finite() || error > DIVERGENCE {
-            return Ok(Subtree {
-                inner: next.clone(),
-                outer: next.clone(),
-                proposal: next.clone(),
-                log_weight: f64::NEG_INFINITY,
-                momentum: next.p.clone(),
-                valid: false,
-                accept_sum: 0.0,
-                steps: 1,
-            });
+            return Ok(invalid_leaf());
         }
+        let proposal = Phase {
+            q: next.q.clone(),
+            p: Vec::new(),
+            logp: next.logp,
+            gradient: next.gradient.clone(),
+        };
         return Ok(Subtree {
             momentum: next.p.clone(),
-            inner: next.clone(),
-            outer: next.clone(),
-            proposal: next,
+            inner_p: next.p.clone(),
+            outer: next,
+            proposal,
             log_weight: -error,
             valid: true,
             accept_sum: (-error).exp().min(1.0),
@@ -447,9 +458,9 @@ fn build(
     };
     let momentum: Vec<f64> =
         first.momentum.iter().zip(&second.momentum).map(|(a, b)| a + b).collect();
-    let valid = !turned(&momentum, &first.inner.p, &second.outer.p);
+    let valid = !turned(&momentum, &first.inner_p, &second.outer.p);
     Ok(Subtree {
-        inner: first.inner,
+        inner_p: first.inner_p,
         outer: second.outer,
         proposal,
         log_weight,
@@ -489,7 +500,7 @@ fn nuts_transition(
             break;
         }
         if rng.next_f64().ln() < subtree.log_weight - log_weight {
-            sample = subtree.proposal.clone();
+            sample = subtree.proposal;
         }
         log_weight = log_add(log_weight, subtree.log_weight);
         for (m, s) in momentum.iter_mut().zip(&subtree.momentum) {

@@ -764,11 +764,14 @@ fn bootstrap_draws(
     ctx: &ExecutionContext,
 ) -> Result<Vec<Option<PanelDraw>>, PanelError> {
     let mut output = Vec::with_capacity(draws);
+    // One simulated panel serves every replicate: each replicate rewrites every outcome cell
+    // (an excluded period is rewritten to NaN) and reads no other outcome, so the covariates
+    // are copied once instead of once per replicate.
+    let mut simulated = data.source.clone();
     for replicate in 0..draws {
         check_cancelled(ctx)?;
         let mut rng =
             ctx.rng.stream(antecedent_core::derive_stream(0x5830_3242_4f4f_5453, replicate as u64));
-        let mut simulated = data.source.clone();
         let p = &fitted.parameters;
         // Spatially correlated intercepts are drawn jointly before any group's innovations.
         let spatial = likelihood::spatial_prior_intercepts(data, p, &mut rng)

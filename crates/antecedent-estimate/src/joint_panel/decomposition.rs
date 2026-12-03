@@ -674,6 +674,17 @@ fn evaluate(
         let population = if mask & 4 == 0 { &request.before } else { &request.after };
         let mechanism = if mask & 8 == 0 { &path.before } else { &path.after };
         let saturation = if mask & 2 == 0 { &path.before } else { &path.after };
+        // The saturated parameters of a mask depend on the period alone, so each is built once
+        // here instead of once per group and period.
+        let saturated: Vec<_> = (0..request.time_weights.len())
+            .map(|time| {
+                let draw = &mechanism[if mechanism.len() == 1 { 0 } else { time }];
+                let sat = &saturation[if saturation.len() == 1 { 0 } else { time }];
+                let mut parameters = draw.parameters.clone();
+                parameters.copy_saturation_from(&sat.parameters);
+                parameters
+            })
+            .collect();
         // Scenarios are matched by stable group identity, never by input ordering.
         for (group, weight) in data.groups.iter().zip(&population.population_weights) {
             let context = population
@@ -698,14 +709,11 @@ fn evaluate(
             for (time, time_weight) in request.time_weights.iter().enumerate() {
                 check_cancelled(ctx)?;
                 let draw = &mechanism[if mechanism.len() == 1 { 0 } else { time }];
-                let sat = &saturation[if saturation.len() == 1 { 0 } else { time }];
-                let mut parameters = draw.parameters.clone();
-                parameters.copy_saturation_from(&sat.parameters);
                 *response += weight
                     * time_weight
                     * (likelihood::program_response(
                         data,
-                        &parameters,
+                        &saturated[time],
                         &exposure.program,
                         &scenario,
                         time,
