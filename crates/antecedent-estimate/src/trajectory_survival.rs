@@ -568,7 +568,19 @@ mod tests {
             (state >> 11) as f64 / (1_u64 << 53) as f64
         };
         let n = subjects * periods;
-        let treatment: Vec<bool> = (0..n).map(|_| next() < 0.7).collect();
+        // Each subject mostly follows one of the three regimes below (all treated, all
+        // control, alternating) so every regime keeps a followed risk set in every period.
+        let treatment: Vec<bool> = (0..n)
+            .map(|j| {
+                let (subject, period) = (j / periods, j % periods);
+                let pattern = match subject % 3 {
+                    0 => true,
+                    1 => false,
+                    _ => period % 2 == 0,
+                };
+                pattern ^ (next() < 0.03)
+            })
+            .collect();
         let event: Vec<bool> = (0..n).map(|_| next() < 0.1).collect();
         let at_risk: Vec<bool> = (0..n).map(|_| next() < 0.97).collect();
         let probability: Vec<f64> = (0..n).map(|_| 0.3 + 0.6 * next()).collect();
