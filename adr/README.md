@@ -43,3 +43,4 @@ compatibility analysis where applicable. See [how Antecedent works](../docs/conc
 | [0036](0036-exact-exposure-probabilities.md) | Exact exposure probabilities (each unit's neighbourhood law; Monte Carlo only for real-weighted subset sums out of reach) and an exact unbiasedness check of the published interference estimator |
 | [0037](0037-exact-posterior-mean-of-neutral-functionals.md) | Exact posterior mean of neutral counterfactual functionals (the Dirichlet posterior mean of a multilinear functional is its plug-in on the empirical law; derived from the derivation) |
 | [0038](0038-adaptive-policy-held-out-violation-bound.md) | Held-out violation bound of the adaptive policy search (Wilson upper bound stated and measured) |
+| [0039](0039-curve-levels-share-one-identification.md) | The levels of a response curve share one identification (the ID recursion does not read the level; the result at one level carried to another by value) |
