@@ -180,7 +180,7 @@ class ShardRunTests(unittest.TestCase):
             self.assertEqual((failed["status"], failed["seconds"]), (er.FAIL, 2.0))
             self.assertIn("panicked at", failed["reason"])
             self.assertEqual(rows["antecedent-stats::oracle::t.2"]["status"], er.CANT_START)
-            builds = [json.loads(line) for line in (directory / "builds.jsonl").read_text().splitlines()]
+            builds = [json.loads(line) for line in (directory / "builds.jsonl").read_text(encoding="utf-8").splitlines()]
             self.assertEqual(builds[0]["probes"], 3)
 
     def test_interrupted_run_leaves_unrun_probes_pending(self):

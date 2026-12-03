@@ -111,7 +111,7 @@ class RunTests(unittest.TestCase):
         self.calls.clear()
         self.run_cmd(verdicts, {})
         self.assertEqual(self.calls, [])  # everything finished; the baseline is cached by head
-        baseline = json.loads((self.root / "out/shard-1-of-1/baseline.json").read_text())
+        baseline = json.loads((self.root / "out/shard-1-of-1/baseline.json").read_text(encoding="utf-8"))
         self.assertEqual(baseline["head"], "abc123")
 
     def test_survivor_is_reported(self):
@@ -119,19 +119,21 @@ class RunTests(unittest.TestCase):
         self.run_cmd(verdicts, {"c1": "passed", "c2": "passed"})
         self.assertEqual(self.calls, ["m_a1", "m_a2", "m_b"])
         mp.cmd_report(self.root, argparse.Namespace(out=Path("out")))
-        summary = json.loads((self.root / "out/summary.json").read_text())
+        summary = json.loads((self.root / "out/summary.json").read_text(encoding="utf-8"))
         self.assertEqual(summary["survivors"], ["m_a2"])
         self.assertEqual(summary["verdicts"], {"detected": 2, "undetected": 1})
-        self.assertIn("`m_a2` in `src/a.rs`", (self.root / "out/survivors.md").read_text())
+        self.assertIn("`m_a2` in `src/a.rs`", (self.root / "out/survivors.md").read_text(encoding="utf-8"))
 
     def test_a_killed_mutation_is_restored_on_the_next_start(self):
         directory = self.root / "out/shard-1-of-1"
         directory.mkdir(parents=True)
         (directory / "in_flight.orig").write_text("fn a() { x }\n", encoding="utf-8")
-        (directory / "in_flight.json").write_text(json.dumps({"id": "m_a1", "file": "src/a.rs"}))
+        (directory / "in_flight.json").write_text(
+            json.dumps({"id": "m_a1", "file": "src/a.rs"}), encoding="utf-8"
+        )
         (self.checkout / "src/a.rs").write_text("fn a() { y }\n", encoding="utf-8")
         mp.restore_in_flight(self.checkout, directory)
-        self.assertEqual((self.checkout / "src/a.rs").read_text(), "fn a() { x }\n")
+        self.assertEqual((self.checkout / "src/a.rs").read_text(encoding="utf-8"), "fn a() { x }\n")
         self.assertFalse((directory / "in_flight.json").exists())
 
 
