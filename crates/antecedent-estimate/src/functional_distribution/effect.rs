@@ -366,7 +366,8 @@ impl FunctionalEffect {
         ctx: &ExecutionContext,
     ) -> Result<Vec<crate::util::BootstrapSeResult>, EstimationError> {
         let n = prepared.first().map_or(0, |p| p.bootstrap_columns.n());
-        if self.row_resampling.block_length(n).is_none() {
+        let independent = self.row_resampling.block_length(n).is_none();
+        if independent {
             crate::util::require_row_draw(self.sampling_design)?;
             if !ctx.adaptive_bootstrap.enabled
                 && let Some(law) = super::FunctionalCellLaw::new(prepared, None)
@@ -389,8 +390,7 @@ impl FunctionalEffect {
             .iter()
             .map(|p| {
                 self.resample(ctx, 0xF02D_u64, p.bootstrap_columns.n(), |idx| {
-                    let columns = p.bootstrap_columns.gather(idx);
-                    replicate_value(p, &columns, idx.len())
+                    drawn_rows_value(p, idx, independent)
                 })
             })
             .collect()
@@ -487,7 +487,8 @@ impl FunctionalEffect {
         // Independent rows with no adaptive stopping are drawn as the cell counts of the one
         // table the functionals share (the union of the columns they read), at a cost in cells;
         // a replicate where any functional has no finite value is dropped for all of them.
-        if self.row_resampling.block_length(n).is_none() {
+        let independent = self.row_resampling.block_length(n).is_none();
+        if independent {
             crate::util::require_row_draw(self.sampling_design)?;
             if !ctx.adaptive_bootstrap.enabled
                 && let Some(law) = super::FunctionalCellLaw::over_union(prepared, None)
@@ -518,8 +519,7 @@ impl FunctionalEffect {
         self.resample(ctx, 0xF02D_u64, n, |idx| {
             let mut row = Vec::with_capacity(prepared.len());
             for p in prepared {
-                let columns = p.bootstrap_columns.gather(idx);
-                match replicate_value(p, &columns, idx.len())? {
+                match drawn_rows_value(p, idx, independent)? {
                     Some(v) => row.push(v),
                     None => return Ok(None),
                 }
@@ -688,19 +688,21 @@ impl FunctionalEffect {
     }
 }
 
-/// The value of `p` on the resampled rows `columns`: the dense tables of their law, or the
-/// keyed provider where the dense tables do not apply; `None` where it has no finite value.
+/// The value of `p` on the resampled rows `columns` (weighted by `weights` where given): the
+/// dense tables of their law, or the keyed provider where the dense tables do not apply; `None`
+/// where it has no finite value.
 fn replicate_value(
     p: &PreparedFunctionalEffect,
     columns: &EncodedColumns,
     rows: usize,
+    weights: Option<&[f64]>,
 ) -> Result<Option<f64>, EstimationError> {
     let value = match dense_provider_from_columns(
         columns,
         rows,
         &p.bootstrap_factors,
         &p.bootstrap_signatures,
-        None,
+        weights,
     )? {
         Some(provider) => p.evaluate_on(&provider),
         None => p.evaluate(&provider_from_columns(
@@ -708,8 +710,29 @@ fn replicate_value(
             rows,
             &p.bootstrap_factors,
             &p.bootstrap_signatures,
-            None,
+            weights,
         )?),
     };
     Ok(value.ok().filter(|v| v.is_finite()))
+}
+
+/// The value of `p` on the rows `idx` of its own table. Independent row draws (`weighted`)
+/// are read as multiplicities on the original columns, which keep their cached keys, when
+/// every level of every column survives in the draw; any other draw gathers its rows.
+fn drawn_rows_value(
+    p: &PreparedFunctionalEffect,
+    idx: &[usize],
+    weighted: bool,
+) -> Result<Option<f64>, EstimationError> {
+    let n = p.bootstrap_columns.n();
+    if weighted && idx.iter().all(|&i| i < n) {
+        let mut weights = vec![0.0_f64; n];
+        for &i in idx {
+            weights[i] += 1.0;
+        }
+        if p.bootstrap_columns.support_survives(&weights) {
+            return replicate_value(p, &p.bootstrap_columns, n, Some(&weights));
+        }
+    }
+    replicate_value(p, &p.bootstrap_columns.gather(idx), idx.len(), None)
 }
