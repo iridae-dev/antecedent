@@ -354,6 +354,26 @@ impl super::super::Study {
         result: &IdentificationResult,
         estimand: &IdentifiedEstimand,
     ) -> Result<(CausalResponse, Option<antecedent_estimate::ResponseInfluence>), CausalError> {
+        // The fit reads the rows, the query, the completion's adjustment set and claim, the
+        // response options and the inference settings; never the suite or the class weights.
+        self.response_fit_sharing_base(
+            "response.class_completion",
+            inputs.data_est,
+            inputs.query,
+            (&result.status, &result.required_assumptions),
+            &estimand.adjustment_set,
+            inputs.ctx,
+            || self.fit_class_completion_unshared(inputs, result, estimand),
+        )
+    }
+
+    /// One completion's response fit ([`Self::fit_class_completion`] computes it).
+    fn fit_class_completion_unshared(
+        &self,
+        inputs: &ClassResponseInputs<'_>,
+        result: &IdentificationResult,
+        estimand: &IdentifiedEstimand,
+    ) -> Result<(CausalResponse, Option<antecedent_estimate::ResponseInfluence>), CausalError> {
         let mut response_estimator =
             ContinuousResponseEstimator::new(Arc::clone(&estimand.adjustment_set));
         if let Some(options) = &self.response_options {

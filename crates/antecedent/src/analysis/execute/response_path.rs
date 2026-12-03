@@ -268,6 +268,34 @@ impl super::Study {
         block: usize,
         ctx: &ExecutionContext,
     ) -> Result<CausalResponse, CausalError> {
+        // The fit reads the rows, the query, the claim's adjustment set and mediators, the
+        // response options, the inference settings, the bootstrap budget and the block length.
+        self.response_fit_sharing_base(
+            "response.front_door_derivative",
+            data,
+            query,
+            (&claim.status, &claim.assumptions),
+            &(
+                &claim.estimand.adjustment_set,
+                &claim.estimand.mediators,
+                self.settings.bootstrap_replicates,
+                block,
+            ),
+            ctx,
+            || self.fit_front_door_derivative_response(data, query, &claim, block, ctx),
+        )
+    }
+
+    /// A front-door derivative's base fit
+    /// ([`Self::estimate_front_door_derivative_response`] computes it).
+    fn fit_front_door_derivative_response(
+        &self,
+        data: &TabularData,
+        query: &ResponseQuery,
+        claim: &FrontDoorClaim<'_>,
+        block: usize,
+        ctx: &ExecutionContext,
+    ) -> Result<CausalResponse, CausalError> {
         let mut estimator =
             ContinuousResponseEstimator::new(Arc::clone(&claim.estimand.adjustment_set));
         if let Some(options) = &self.response_options {
@@ -293,11 +321,48 @@ impl super::Study {
                 &query.functional,
                 &claim.estimand.mediators,
                 claim.status,
-                claim.assumptions,
+                claim.assumptions.clone(),
                 inference,
                 ctx,
             )
             .map_err(CausalError::from)
+    }
+
+    /// `compute`, a response fit on `data`, served from a prepared handle's base fits when the
+    /// handle already ran `site` on the same inputs, computed and kept otherwise. The key is
+    /// every input a response fit reads: the rows, the query, the identification claim, the
+    /// site's own `fit_inputs`, the response options, the inference settings and the numerical
+    /// settings of the context.
+    ///
+    /// # Errors
+    ///
+    /// `compute`'s error.
+    #[allow(clippy::too_many_arguments, reason = "the key names every input the fit is handed")]
+    pub(super) fn response_fit_sharing_base<T: Clone + Send + Sync + 'static>(
+        &self,
+        site: &'static str,
+        data: &TabularData,
+        query: &ResponseQuery,
+        (status, assumptions): (&IdentificationStatus, &antecedent_core::AssumptionSet),
+        fit_inputs: &impl std::fmt::Debug,
+        ctx: &ExecutionContext,
+        compute: impl FnOnce() -> Result<T, CausalError>,
+    ) -> Result<T, CausalError> {
+        crate::analysis::prepared::base_reuse::reuse(
+            site,
+            |key| {
+                key.debug("schema", data.schema())
+                    .bytes("rows", &data.storage().content_digest())
+                    .debug("query", query)
+                    .debug("status", status)
+                    .debug("assumptions", assumptions)
+                    .debug("fit_inputs", fit_inputs)
+                    .debug("response_options", &self.response_options)
+                    .debug("inference", &self.settings.inference)
+                    .context(ctx);
+            },
+            compute,
+        )
     }
 
     /// Result of a derivative identified by the front-door criterion.
@@ -760,6 +825,41 @@ impl super::Study {
 
     /// Fits the continuous response on the projected table under the study's inference mode.
     fn estimate_continuous_response(
+        &self,
+        data_est: &TabularData,
+        query: &ResponseQuery,
+        estimand: &IdentifiedEstimand,
+        identification: &IdentificationResult,
+        ctx: &ExecutionContext,
+    ) -> Result<(CausalResponse, Option<antecedent_estimate::ResponseInfluence>), CausalError> {
+        // The fit reads the rows, the query, the adjustment set, the claim, the response and
+        // observation options, the inference settings and, for a derivative on a declared DAG,
+        // the DAG's structural zeros; never the suite.
+        let structural_zeros = self
+            .graph_posterior
+            .is_none()
+            .then(|| {
+                self.graph.as_dag().map(|dag| (dag.node_count(), dag.directed_edge_pairs_sorted()))
+            })
+            .flatten();
+        self.response_fit_sharing_base(
+            "response.continuous",
+            data_est,
+            query,
+            (&identification.status, &identification.required_assumptions),
+            &(
+                &estimand.adjustment_set,
+                &self.observation_options,
+                &self.observation_delayed_entry,
+                &structural_zeros,
+            ),
+            ctx,
+            || self.fit_continuous_response(data_est, query, estimand, identification, ctx),
+        )
+    }
+
+    /// A continuous response's base fit ([`Self::estimate_continuous_response`] computes it).
+    fn fit_continuous_response(
         &self,
         data_est: &TabularData,
         query: &ResponseQuery,
@@ -1364,7 +1464,8 @@ pub(super) fn estimate_general_id_response(
     bootstrap: FunctionalBootstrap,
     ctx: &ExecutionContext,
 ) -> Result<(CausalResponse, Option<antecedent_estimate::ResponseInfluence>), CausalError> {
-    let mut level = prepare_general_id_level(data, query, identification, estimand, bootstrap, ctx)?;
+    let mut level =
+        prepare_general_id_level(data, query, identification, estimand, bootstrap, ctx)?;
     let uncertainty = level.separate_interval(ctx);
     Ok((level.into_response(uncertainty), None))
 }

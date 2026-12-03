@@ -190,6 +190,8 @@ impl FitKey {
             .debug("temporal_materialization_limits", &ctx.temporal_materialization_limits())
             .debug("randomization_test_limits", &ctx.randomization_test_limits())
             .debug("memory_limit_bytes", &ctx.memory_limit_bytes())
+            // A point-only refit skips the Frequentist interval a full fit publishes.
+            .debug("point_only", &ctx.point_only())
     }
 }
 
@@ -324,5 +326,73 @@ mod tests {
         assert_eq!(first, second);
         assert_eq!(digest(&first), digest(&second));
         assert_ne!(digest(&first), digest(&build(&[])));
+    }
+
+    /// A Bayesian average derivative on an ADMG under a second suite of the same handle is served
+    /// its base posterior, and the result is the result a fresh run under that suite returns.
+    #[test]
+    fn a_derivative_under_a_second_suite_is_served_its_base_posterior() {
+        use antecedent_core::{
+            CausalQuery, DerivativeWeighting, ExecutionContext, ResponseFunctional, ResponseQuery,
+            VariableId,
+        };
+        use antecedent_graph::{Admg, DenseNodeId};
+        let n = 400;
+        let mut state = 23_u64;
+        let mut normal = || {
+            let mut uniform = || {
+                state = state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+                ((state >> 11) as f64 + 0.5) / (1_u64 << 53) as f64
+            };
+            let (u, v) = (uniform(), uniform());
+            (-2.0 * u.ln()).sqrt() * (std::f64::consts::TAU * v).cos()
+        };
+        let z: Vec<f64> = (0..n).map(|_| normal()).collect();
+        let t: Vec<f64> = z.iter().map(|z| 0.5 * z + normal()).collect();
+        let y: Vec<f64> =
+            t.iter().zip(&z).map(|(t, z)| t + 0.3 * t * t + z + 0.5 * normal()).collect();
+        let data = antecedent_data::TabularData::from_f64_columns([
+            ("z", z.as_slice()),
+            ("t", t.as_slice()),
+            ("y", y.as_slice()),
+        ])
+        .unwrap();
+        let node = DenseNodeId::from_raw;
+        let mut graph = Admg::with_variables(3);
+        for (from, to) in [(0, 1), (0, 2), (1, 2)] {
+            graph.insert_directed(node(from), node(to)).unwrap();
+        }
+        let study = |suite: crate::RefuteSuite| {
+            crate::Study::tabular(data.clone())
+                .graph(graph.clone())
+                .query(CausalQuery::Response(ResponseQuery::new(
+                    ResponseFunctional::AverageDerivative {
+                        outcome: VariableId::from_raw(2),
+                        treatment: VariableId::from_raw(1),
+                        weighting: DerivativeWeighting::Observed,
+                    },
+                )))
+                .inference(crate::InferenceMode::Bayesian(
+                    crate::BayesianConfig::laplace().n_draws(16),
+                ))
+                .bootstrap_replicates(0)
+                .refute(suite)
+                .build()
+                .unwrap()
+        };
+        let ctx = ExecutionContext::for_tests(31);
+        let (none, cheap) = (study(crate::RefuteSuite::None), study(crate::RefuteSuite::Cheap));
+        let prepared = none.prepare_deferred(&ctx).unwrap();
+        let response = |result: &crate::StudyResult| {
+            let response = result.response().expect("a response payload");
+            format!("{:?} {:?}", response.estimate, response.uncertainty)
+        };
+        let first = prepared.run_sharing_base(&none, &ctx).unwrap();
+        let before = served();
+        let second = prepared.run_sharing_base(&cheap, &ctx).unwrap();
+        assert!(served() > before, "the second suite is served the base posterior");
+        let fresh = cheap.run(&ctx).unwrap();
+        assert_eq!(response(&second), response(&fresh));
+        assert_eq!(response(&first), response(&fresh));
     }
 }
