@@ -139,6 +139,7 @@ pub mod compiled_adaptive_interval;
 pub mod compiled_choice_interval;
 pub mod compiled_cohort_interval;
 pub mod compiled_count_fitted_interval;
+pub mod compiled_discovered_temporal_transport;
 pub mod compiled_discovered_transport;
 pub mod compiled_dose_grid_bias_aware;
 pub mod compiled_external_feedback;

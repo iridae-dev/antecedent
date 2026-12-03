@@ -42,8 +42,8 @@ use antecedent_core::{
     ByteEstimates, CanonicalEncode, CanonicalWriter, ExecutionContext, PhysicalEffect,
     PhysicalOperator, SemanticDigest, TargetSampling, TransportQuery, VariableId,
 };
-use antecedent_data::TabularData;
-use antecedent_discovery::selective::identity::static_data_identity;
+use antecedent_data::{TabularData, TimeSeriesData};
+use antecedent_discovery::selective::identity::{static_data_identity, temporal_data_identity};
 use antecedent_discovery::selective::{
     DiscoveryOutcome, PortableDiscoveryState, SelectiveRunReport, StaticDiscoveryContract,
 };
@@ -136,7 +136,7 @@ impl DiscoveredClassEvidence {
     }
 
     /// The evidence the kernels read, borrowing the tables.
-    fn borrowed(&self) -> TransportEvidence<'_> {
+    pub(super) fn borrowed(&self) -> TransportEvidence<'_> {
         let mut evidence = TransportEvidence::new(&self.source, &self.target);
         evidence.target_sampling = self.target_sampling;
         evidence.rows_independent = self.rows_independent;
@@ -345,7 +345,7 @@ impl std::error::Error for DiscoveredClassTransportError {}
 // -- identity -------------------------------------------------------------------------------------
 
 /// A 32-byte digest written as length-prefixed bytes.
-struct Digest32([u8; 32]);
+pub(super) struct Digest32(pub(super) [u8; 32]);
 
 impl Canonical for Digest32 {
     fn encode(&self, out: &mut CanonicalWriter) {
@@ -354,7 +354,7 @@ impl Canonical for Digest32 {
 }
 
 /// A value with its own canonical encoding in `antecedent_core`.
-struct Encoded<'a, T: CanonicalEncode>(&'a T);
+pub(super) struct Encoded<'a, T: CanonicalEncode>(pub(super) &'a T);
 
 impl<T: CanonicalEncode> Canonical for Encoded<'_, T> {
     fn encode(&self, out: &mut CanonicalWriter) {
@@ -364,18 +364,26 @@ impl<T: CanonicalEncode> Canonical for Encoded<'_, T> {
 
 /// The selective data identity of a table's searched columns (rows and digest), or the reason
 /// it has none (the kernel that reads the table refuses it when the program runs).
-struct RowSet(Result<(u64, [u8; 32]), antecedent_discovery::DiscoveryError>);
+pub(super) struct RowSet(Result<(u64, [u8; 32]), antecedent_discovery::DiscoveryError>);
 
 impl RowSet {
-    fn of(data: &TabularData, variables: &[VariableId]) -> Self {
+    pub(super) fn of(data: &TabularData, variables: &[VariableId]) -> Self {
         Self(static_data_identity(data, variables).map(|identity| (identity.rows, identity.digest)))
     }
 
-    fn rows(&self) -> u64 {
+    /// [`Self::of`] for a searched time series, with its sampling index.
+    pub(super) fn of_series(data: &TimeSeriesData, variables: &[VariableId]) -> Self {
+        Self(
+            temporal_data_identity(data, variables)
+                .map(|identity| (identity.rows, identity.digest)),
+        )
+    }
+
+    pub(super) fn rows(&self) -> u64 {
         self.0.as_ref().map_or(0, |(rows, _)| *rows)
     }
 
-    fn digest(&self) -> [u8; 32] {
+    pub(super) fn digest(&self) -> [u8; 32] {
         let mut writer = CanonicalWriter::new(ROWS_TAG);
         self.encode(&mut writer);
         writer.finish()
@@ -399,14 +407,14 @@ impl Canonical for RowSet {
 }
 
 /// Every declared setting of the evidence and the data identity of both tables.
-struct EvidenceIdentity<'a> {
-    evidence: &'a DiscoveredClassEvidence,
-    source: RowSet,
-    target: RowSet,
+pub(super) struct EvidenceIdentity<'a> {
+    pub(super) evidence: &'a DiscoveredClassEvidence,
+    pub(super) source: RowSet,
+    pub(super) target: RowSet,
 }
 
 impl<'a> EvidenceIdentity<'a> {
-    fn of(evidence: &'a DiscoveredClassEvidence, variables: &[VariableId]) -> Self {
+    pub(super) fn of(evidence: &'a DiscoveredClassEvidence, variables: &[VariableId]) -> Self {
         Self {
             evidence,
             source: RowSet::of(&evidence.source, variables),
@@ -483,13 +491,15 @@ impl Canonical for StageIdentity<'_> {
 }
 
 /// A contract's identity, or the refusal that prevents one.
-struct ContractIdentity<'a>(&'a StaticDiscoveryContract);
+pub(super) struct ContractIdentity(
+    pub(super) Result<[u8; 32], antecedent_discovery::selective::SelectiveDiscoveryError>,
+);
 
-impl Canonical for ContractIdentity<'_> {
+impl Canonical for ContractIdentity {
     fn encode(&self, out: &mut CanonicalWriter) {
-        match self.0.identity() {
+        match &self.0 {
             Ok(digest) => {
-                out.text("contract").bytes(&digest);
+                out.text("contract").bytes(digest);
             }
             Err(error) => {
                 // The refusal's registered code and detail, never its message.
@@ -547,7 +557,7 @@ fn resampling_plan(evidence: &DiscoveredClassEvidence) -> Option<ResamplingPlan>
 }
 
 /// The read of the searched and evidence rows and the transport request over the class.
-fn physical_layer(
+pub(super) fn physical_layer(
     plan_id: &str,
     rows: u64,
     columns: u64,
@@ -588,7 +598,7 @@ fn lower(
     let mut question = Declaration::new(QUESTION_TAG);
     question
         .field("search_program", &Digest32(*search_program.as_bytes()))
-        .field("contract", &ContractIdentity(&request.contract))
+        .field("contract", &ContractIdentity(request.contract.identity()))
         .field("searched_rows", &searched)
         .field("selection_targets", &SetOf(request.selection_targets.as_slice()))
         .field("query", &Encoded(&request.query))

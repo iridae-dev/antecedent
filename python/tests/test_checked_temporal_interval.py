@@ -157,6 +157,13 @@ def test_configuration_and_identity_refusals_are_typed(build, error):
         build()
 
 
+def test_default_replicates_are_the_measured_protocol_count_of_each_method():
+    assert Config(method="percentile").replicates == 2000
+    assert Config(method="basic").replicates == 500
+    assert Config(method="studentized").replicates == 500
+    assert Config(method="percentile", replicates=500).replicates == 500
+
+
 def test_identity_is_exact_config_and_paired_functional_and_immutable():
     original = identity()
     restored = Identity._from_wire(json.loads(json.dumps(original._wire())))

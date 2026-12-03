@@ -112,11 +112,8 @@ fn measure(
         .ok()?;
         let published = session
             .dependent_interval(&DependentIntervalConfig {
-                // A percentile endpoint at 500 replicates is too coarse for a 95% claim.
-                replicates: if method == IntervalMethod::Percentile { 2000 } else { 500 },
                 seed: seed + 100_000,
-                method,
-                ..DependentIntervalConfig::default()
+                ..DependentIntervalConfig::for_method(method)
             })
             .ok()?;
         let scalar = published.report().scalars.first()?;

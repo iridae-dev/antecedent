@@ -11,6 +11,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent::Study;
+use antecedent::analysis::compiled_discovered_temporal_transport::{
+    DiscoveredTemporalClassStage, DiscoveredTemporalClassTransportRequest,
+};
 use antecedent::analysis::compiled_discovered_transport::{
     DiscoveredClassEvidence, DiscoveredClassStage, DiscoveredClassStageResult,
     DiscoveredClassTransportError, DiscoveredClassTransportRequest, DiscoveredClassTransportRun,
@@ -18,6 +21,7 @@ use antecedent::analysis::compiled_discovered_transport::{
 use antecedent::analysis::discovered_transport::{
     DEFAULT_ENVELOPE_MEMBER_BOUND, DiscoveredTransportError,
 };
+use antecedent::analysis::discovered_transport_temporal::TemporalHorizon;
 use antecedent::analysis::discovered_transport_trial::TransportOutcomeSupport;
 use antecedent::prelude::VariableId;
 use pyo3::prelude::*;
@@ -26,7 +30,9 @@ use serde_json::json;
 
 use super::{estimation, options, proof_json, set_reply};
 use crate::NumericColumn;
-use crate::discovered_transport_api::{envelope_json, estimate_json, query_of, refusal_of};
+use crate::discovered_transport_api::{
+    envelope_json, estimate_json, query_of, refusal_of, temporal_envelope_json,
+};
 use crate::selective_discovery_api as sd;
 use crate::{py_err, value_err};
 
@@ -223,7 +229,116 @@ fn discovered_class_transport_compiled(
     }
 }
 
+/// Run a transport request at a declared horizon over the class a temporal selective search
+/// of `columns` (a time-ordered series) returns, through the compiled
+/// `DiscoveredTemporalClassEnvelope` program.
+///
+/// `stage` is `envelope` or `estimate`; the estimate reads `source_columns` and
+/// `target_columns` (time ordered), `bootstrap_replicates` and `block_length`. Returns
+/// `(body, transport refusal, discovery, program identity, artifact)` like the static route;
+/// the body is the temporal envelope or the estimate the direct bridges return.
+#[pyfunction]
+#[pyo3(signature = (stage, contract_json, names, columns, query_json, selection_targets, horizon_steps, history=None, member_bound=None, *, source_columns=None, target_columns=None, bootstrap_replicates=0, block_length=None, threads=None, cancel=None))]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "one request: contract, series, query, horizon, stage settings"
+)]
+fn discovered_temporal_class_transport_compiled(
+    py: Python<'_>,
+    stage: &str,
+    contract_json: &str,
+    names: Vec<String>,
+    columns: Vec<NumericColumn<'_>>,
+    query_json: &str,
+    selection_targets: Vec<u32>,
+    horizon_steps: u32,
+    history: Option<u32>,
+    member_bound: Option<usize>,
+    source_columns: Option<Vec<NumericColumn<'_>>>,
+    target_columns: Option<Vec<NumericColumn<'_>>>,
+    bootstrap_replicates: u32,
+    block_length: Option<u32>,
+    threads: Option<u32>,
+    cancel: Option<crate::PyCancellationToken>,
+) -> PyResult<CompiledReply> {
+    let parsed = sd::parse_json(contract_json)?;
+    let map = sd::contract_map(&parsed, "temporal")?;
+    let seed = sd::get_u64(map, "seed")?;
+    let contract = sd::temporal_contract(map, names.len())?;
+    let query = query_of(query_json)?;
+    let ids: Vec<VariableId> = selection_targets.into_iter().map(VariableId::from_raw).collect();
+    let bound = member_bound.unwrap_or(DEFAULT_ENVELOPE_MEMBER_BOUND);
+    let horizon = TemporalHorizon { horizon_steps, history };
+    let batch = crate::numeric_columns_to_batch(&names, &columns)?;
+    let estimate = match stage {
+        "envelope" => false,
+        "estimate" => true,
+        other => {
+            return Err(value_err(format!(
+                "unknown temporal discovered-transport stage {other:?}"
+            )));
+        }
+    };
+    let evidence_batches = match (&source_columns, &target_columns) {
+        (Some(source), Some(target)) if estimate => Some((
+            crate::numeric_columns_to_batch(&names, source)?,
+            crate::numeric_columns_to_batch(&names, target)?,
+        )),
+        _ if estimate => {
+            return Err(value_err("the estimate stage reads source and target columns"));
+        }
+        _ => None,
+    };
+    let ctx =
+        crate::py_execution_context_cancel(seed, crate::resolve_user_threads(threads), cancel);
+    let (run, program) = crate::detach_catch(py, move || {
+        let (series, _) = crate::discovery_api::series_from_batch(&batch)?;
+        let stage = match &evidence_batches {
+            Some((source, target)) => {
+                let (source, _) = crate::discovery_api::tabular_from_batch(source)?;
+                let (target, _) = crate::discovery_api::tabular_from_batch(target)?;
+                let mut evidence = DiscoveredClassEvidence::new(source, target);
+                evidence.bootstrap_replicates = bootstrap_replicates;
+                evidence.block_length = block_length;
+                DiscoveredTemporalClassStage::Estimate { evidence }
+            }
+            None => DiscoveredTemporalClassStage::Envelope,
+        };
+        let request = DiscoveredTemporalClassTransportRequest::new(
+            contract, series, horizon, ids, query, stage,
+        )
+        .with_member_bound(bound);
+        let compiled =
+            Study::compile_discovered_temporal_class_transport(request, &ctx).map_err(py_err)?;
+        let program = compiled.lowered().identity().to_hex();
+        let run = compiled.execute(&ctx).map_err(program_error)?;
+        Ok((run, program))
+    })?;
+    let discovery =
+        sd::discovery_value(&sd::report_json(&run.discovery), &sd::outcome_json(&run.outcome))?
+            .to_string();
+    let body: StageBody = match (&run.transport, &run.estimate) {
+        (Err(error), _) | (Ok(_), Some(Err(error))) => Err(error.clone()),
+        (Ok(report), None) => Ok((temporal_envelope_json(report).to_string(), None)),
+        (Ok(_), Some(Ok(estimate))) => estimate
+            .export()
+            .map_err(estimation)
+            .map(|bytes| (estimate_json(estimate).to_string(), Some(bytes))),
+    };
+    match body {
+        Ok((body, artifact)) => Ok((
+            Some(body),
+            None,
+            discovery,
+            program,
+            artifact.map(|bytes| PyBytes::new(py, &bytes).unbind()),
+        )),
+        Err(error) => Ok((None, Some(refusal_of(&error)?), discovery, program, None)),
+    }
+}
+
 pub(super) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(discovered_class_transport_compiled, module)?)?;
+    module.add_function(wrap_pyfunction!(discovered_temporal_class_transport_compiled, module)?)?;
     Ok(())
 }

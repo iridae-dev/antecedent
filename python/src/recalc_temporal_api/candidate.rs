@@ -381,8 +381,27 @@ fn consume_checked_temporal_interval_candidate(
     })
 }
 
+/// Replicates a checked temporal interval method runs with by default; its measured protocol
+/// fixes the same count.
+#[pyfunction]
+fn checked_temporal_interval_default_replicates(method: &str) -> PyResult<usize> {
+    use antecedent::estimate::temporal_dependent_interval::IntervalMethod;
+    let method = match method {
+        "percentile" => IntervalMethod::Percentile,
+        "basic" => IntervalMethod::Basic,
+        "studentized" => IntervalMethod::Studentized,
+        _ => {
+            return Err(pyo3::exceptions::PyValueError::new_err(
+                "method must be percentile, basic or studentized",
+            ));
+        }
+    };
+    Ok(method.default_replicates())
+}
+
 pub(super) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<NativeCheckedTemporalIntervalCandidate>()?;
+    module.add_function(wrap_pyfunction!(checked_temporal_interval_default_replicates, module)?)?;
     module.add_function(wrap_pyfunction!(consume_checked_temporal_interval_candidate, module)?)
 }
 

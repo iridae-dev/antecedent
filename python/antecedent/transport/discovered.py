@@ -62,10 +62,13 @@ coverage design is measured.
 and :func:`transport_temporal_graph` (a ``TemporalDag``, ``TemporalCpdag`` or ``TemporalPag``, for
 example an LPCMCI result) answer at a declared ``horizon_steps``: the stationary completions
 never point backward in time, a selection target applies at every slice, and the template's
-largest lag is reported as ``max_lag``. :func:`estimate_discovered_temporal_transport` discovers
-on a source series, unrolls the class and estimates from two integer-coded series; its interval,
-when ``bootstrap_replicates`` is requested, is a circular block bootstrap of each series' window
-rows (``block_length``, default twice the window span) and is not_measured like the static one.
+largest lag is reported as ``max_lag``. :func:`analyze_discovered_temporal_transport` searches a
+series under a ``TemporalContract`` and returns the envelope at the horizon, and
+:func:`analyze_discovered_temporal_transport_estimate` searches the source series, unrolls the
+class and estimates from two integer-coded series, both through the compiled
+``DiscoveredTemporalClassEnvelope`` program composed over the compiled temporal search. The
+estimate's interval, when ``bootstrap_replicates`` is requested, is a circular block bootstrap of
+each series' window rows (``block_length``, default twice the window span).
 
 **Lifecycle.** The envelope is derived on every call from the class and the declared query.
 Outcome-only data leaves the class and so the envelope's content unchanged; a rerun that yields
@@ -99,6 +102,7 @@ from ..selective_discovery import (
 from ._controls import call_native
 
 __all__ = [
+    "DiscoveredTemporalTransport",
     "DiscoveredTransport",
     "DiscoveredTransportRefusal",
     "DiscoveredTransportEstimate",
@@ -109,6 +113,8 @@ __all__ = [
     "TemporalStructuralEnvelope",
     "TransportAnswer",
     "VerifiedEstimate",
+    "analyze_discovered_temporal_transport",
+    "analyze_discovered_temporal_transport_estimate",
     "analyze_discovered_transport",
     "analyze_discovered_transport_estimate",
     "discover_and_transport",
@@ -209,6 +215,20 @@ class DiscoveredTransport(ScientificResult):
     """
 
     envelope: StructuralTransportEnvelope
+    outcome: Outcome
+    report: RunReport
+
+
+@dataclass(repr=False, frozen=True, slots=True)
+class DiscoveredTemporalTransport(ScientificResult):
+    """A temporal discovery run and the structural envelope at a horizon across its class.
+
+    Returned by :func:`analyze_discovered_temporal_transport`. ``envelope`` is the
+    :class:`TemporalStructuralEnvelope`; ``outcome`` and ``report`` are the discovery's
+    :class:`~antecedent.selective_discovery.Outcome` and run report.
+    """
+
+    envelope: TemporalStructuralEnvelope
     outcome: Outcome
     report: RunReport
 
@@ -1159,7 +1179,15 @@ def estimate_discovered_temporal_transport(
         DiscoveredTransportRefusal: a refusal of the transport request or of the estimate.
         SelectiveDiscoveryRefusal: a refused contract.
         CausalDiscoveryError: the algorithm failed or was cancelled.
+
+    Deprecated: :func:`analyze_discovered_temporal_transport_estimate` takes the same arguments
+    and returns the identical estimate through the compiled ``DiscoveredTemporalClassEnvelope``
+    program.
     """
+    _deprecation.direct_path_deprecated(
+        "antecedent.transport.discovered.estimate_discovered_temporal_transport",
+        "antecedent.transport.discovered.analyze_discovered_temporal_transport_estimate(...)",
+    )
     from ..selective_discovery import SelectiveDiscoveryRefusal
 
     if not isinstance(contract, TemporalContract):
@@ -1204,3 +1232,176 @@ def estimate_discovered_temporal_transport(
     _raise_transport(refusal, names, outcome=found, report=report)
     assert estimate_text is not None and artifact is not None
     return _estimate_of(json.loads(estimate_text), bytes(artifact), found, report)
+
+
+def _compiled_temporal_class_transport(
+    stage: str,
+    contract: TemporalContract,
+    columns: Any,
+    query: str,
+    targets: list[int],
+    horizon: tuple[int, int | None],
+    bound: int | None,
+    execution: Execution | None,
+    **settings: Any,
+) -> tuple[str, bytes | None, Outcome, RunReport]:
+    """Run ``stage`` through the compiled ``DiscoveredTemporalClassEnvelope`` program.
+
+    ``columns`` are the searched series' columns; ``settings`` the estimate's evidence columns
+    and settings. A transport or estimate refusal raises :class:`DiscoveredTransportRefusal`
+    with the discovery attached; a refusal of the search is the compiler's error.
+    """
+    names = tuple(contract.variables)
+    steps, window = horizon
+    body, refusal, discovery_text, _program, artifact = call_native(
+        execution,
+        _native.discovered_temporal_class_transport_compiled,
+        stage,
+        json.dumps(contract.to_wire(), sort_keys=True),
+        list(names),
+        columns,
+        query,
+        targets,
+        steps,
+        window,
+        bound,
+        cancel="cancel",
+        memory=None,
+        threads="threads",
+        **settings,
+    )
+    discovery = json.loads(discovery_text)
+    report = _report(json.dumps(discovery["report"]))
+    found = _outcome(json.dumps(discovery["outcome"]), names)
+    _raise_transport(refusal, names, outcome=found, report=report)
+    assert body is not None
+    return body, None if artifact is None else bytes(artifact), found, report
+
+
+def analyze_discovered_temporal_transport(
+    contract: TemporalContract,
+    data: Mapping[str, Any],
+    *,
+    outcome: str,
+    treatment: str,
+    grid: Sequence[float],
+    selection_targets: Sequence[str],
+    horizon_steps: int,
+    history: int | None = None,
+    source_population: str = "source",
+    target_population: str = "target",
+    source_experiments: Sequence[str] = (),
+    member_bound: int | None = None,
+    execution: Execution | None = None,
+) -> DiscoveredTemporalTransport:
+    """Search the series ``data`` and request the envelope at ``horizon_steps``, compiled.
+
+    The study searches ``data`` (time-ordered, integer-coded columns named like
+    ``contract.variables``) under ``contract`` with the compiled temporal search program of its
+    algorithm, and the request over the temporal class it returns runs as the
+    ``DiscoveredTemporalClassEnvelope`` program composed over that search. ``horizon_steps``,
+    ``history`` and the query parameters are those of :func:`transport_across_temporal_class`,
+    and the envelope is the one it returns for the same search.
+
+    Returns:
+        A :class:`DiscoveredTemporalTransport`; read ``envelope.status`` first.
+
+    Raises:
+        DiscoveredTransportRefusal: see the module documentation; the discovery that ran is
+            attached.
+        CausalError: the compiler's refusal of the contract or of the series, or a failed or
+            cancelled search.
+        CausalTypeError: ``contract`` is not a ``TemporalContract``.
+        CausalValueError: a variable name is not in the contract, ``grid`` is empty, or a count
+            is negative.
+    """
+    if not isinstance(contract, TemporalContract):
+        raise CausalTypeError("contract must be a TemporalContract")
+    names = tuple(contract.variables)
+    query = _query_wire(
+        names,
+        outcome=outcome,
+        treatment=treatment,
+        grid=grid,
+        source_population=source_population,
+        target_population=target_population,
+        source_experiments=source_experiments,
+    )
+    targets = _target_ids(names, selection_targets)
+    horizon = _horizon(horizon_steps, history)
+    bound = None if member_bound is None else count(member_bound, "member_bound", minimum=0)
+    body, _, found, report = _compiled_temporal_class_transport(
+        "envelope", contract, _columns(contract, data), query, targets, horizon, bound, execution
+    )
+    return DiscoveredTemporalTransport(_temporal_envelope(body, names), found, report)
+
+
+def analyze_discovered_temporal_transport_estimate(
+    contract: TemporalContract,
+    source: Mapping[str, Any],
+    target: Mapping[str, Any],
+    *,
+    outcome: str,
+    treatment: str,
+    grid: Sequence[float],
+    selection_targets: Sequence[str],
+    horizon_steps: int,
+    history: int | None = None,
+    source_population: str = "source",
+    target_population: str = "target",
+    member_bound: int | None = None,
+    bootstrap_replicates: int = 0,
+    block_length: int | None = None,
+    execution: Execution | None = None,
+) -> DiscoveredTransportEstimate:
+    """Search the ``source`` series and estimate across its class at the horizon, compiled.
+
+    The ``DiscoveredTemporalClassEnvelope`` program searches ``source`` with the compiled
+    temporal search program and estimates the transported response in every windowed member
+    from ``source`` and ``target``. Arguments and the result are those of
+    :func:`estimate_discovered_temporal_transport`, and the estimate and its artifact are
+    identical.
+
+    Returns:
+        A :class:`DiscoveredTransportEstimate`; read ``answer.kind`` first.
+
+    Raises:
+        DiscoveredTransportRefusal: a refusal of the transport request or of the estimate.
+        CausalError: the compiler's refusal of the contract or of the series, or a failed or
+            cancelled search.
+        CausalTypeError: ``contract`` is not a ``TemporalContract``.
+    """
+    if not isinstance(contract, TemporalContract):
+        raise CausalTypeError("contract must be a TemporalContract")
+    names = tuple(contract.variables)
+    query = _query_wire(
+        names,
+        outcome=outcome,
+        treatment=treatment,
+        grid=grid,
+        source_population=source_population,
+        target_population=target_population,
+        source_experiments=[treatment],
+    )
+    targets = _target_ids(names, selection_targets)
+    horizon = _horizon(horizon_steps, history)
+    bound = None if member_bound is None else count(member_bound, "member_bound", minimum=0)
+    replicates = count(bootstrap_replicates, "bootstrap_replicates", minimum=0)
+    block = None if block_length is None else count(block_length, "block_length", minimum=1)
+    source_columns = _columns(contract, source)
+    body, artifact, found, report = _compiled_temporal_class_transport(
+        "estimate",
+        contract,
+        source_columns,
+        query,
+        targets,
+        horizon,
+        bound,
+        execution,
+        source_columns=source_columns,
+        target_columns=_columns(contract, target),
+        bootstrap_replicates=replicates,
+        block_length=block,
+    )
+    assert artifact is not None
+    return _estimate_of(json.loads(body), artifact, found, report)

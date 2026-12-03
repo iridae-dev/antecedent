@@ -630,6 +630,21 @@ pub enum IntervalMethod {
     Studentized,
 }
 
+impl IntervalMethod {
+    /// Replicates this method is run with by default, and the count its measured protocol fixes.
+    ///
+    /// A percentile endpoint is a single tail order statistic of the replicate points, so at
+    /// a 95% level it needs 2000 replicates (50 points beyond each endpoint) to be read
+    /// stably; basic and studentized intervals use 500.
+    #[must_use]
+    pub const fn default_replicates(self) -> usize {
+        match self {
+            Self::Percentile => 2000,
+            Self::Basic | Self::Studentized => 500,
+        }
+    }
+}
+
 /// Resampling design and bounds of one dependent interval.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DependentIntervalConfig {
@@ -647,16 +662,26 @@ pub struct DependentIntervalConfig {
     pub max_failed_fraction: f64,
 }
 
-impl Default for DependentIntervalConfig {
-    fn default() -> Self {
+impl DependentIntervalConfig {
+    /// The default design for `method`, with [`IntervalMethod::default_replicates`] replicates.
+    #[must_use]
+    pub const fn for_method(method: IntervalMethod) -> Self {
         Self {
-            replicates: 500,
+            replicates: method.default_replicates(),
             seed: 0,
             level: 0.95,
-            method: IntervalMethod::Studentized,
+            method,
             min_units: DEFAULT_MIN_UNITS,
             max_failed_fraction: 0.05,
         }
+    }
+}
+
+impl Default for DependentIntervalConfig {
+    /// The studentized design: [`DependentIntervalConfig::for_method`] with
+    /// [`IntervalMethod::Studentized`].
+    fn default() -> Self {
+        Self::for_method(IntervalMethod::Studentized)
     }
 }
 

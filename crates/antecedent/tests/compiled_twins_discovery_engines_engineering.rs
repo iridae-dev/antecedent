@@ -765,3 +765,252 @@ fn a_transport_refusal_keeps_the_discovery() {
         assert_eq!(run.outcome.structure.edges().len(), 2);
     });
 }
+
+// -- temporal class transport ---------------------------------------------------------------------
+
+mod temporal {
+    use super::*;
+    use antecedent::analysis::compiled_discovered_temporal_transport::{
+        DiscoveredTemporalClassStage, DiscoveredTemporalClassTransportRequest,
+        DiscoveredTemporalClassTransportRun,
+    };
+    use antecedent::analysis::discovered_transport_estimate::AnswerKind;
+    use antecedent::analysis::discovered_transport_temporal::{
+        DiscoveredTemporalTransportReport, TemporalHorizon, estimate_discovered_temporal_transport,
+        transport_discovered_temporal_structure_with_context,
+    };
+    use antecedent::{CompiledExecution, DiscoveredStructure, DiscoverySpec};
+    use antecedent_data::TimeSeriesData;
+    use antecedent_discovery::selective::{TemporalAlgorithm, TemporalDiscoveryContract};
+
+    const TEMPORAL_SEED: u64 = 1;
+
+    fn temporal_ctx() -> ExecutionContext {
+        ExecutionContext::for_tests(TEMPORAL_SEED)
+    }
+
+    /// `P(y_t = 1) = 0.1 + 0.4 x + 0.3 z + 0.1 x z` at `t - 1`; `z` is a two-state chain whose
+    /// transition is the population's (the selected mechanism), `x` is randomized every step.
+    fn p_y(x: f64, z: f64) -> f64 {
+        0.1 + 0.4 * x + 0.3 * z + 0.1 * x * z
+    }
+
+    fn lagged(steps: usize, target: bool, seed: u64) -> (TimeSeriesData, TabularData) {
+        let mut draws = Lcg(seed);
+        let (mut xs, mut ys, mut zs) = (vec![0.0], vec![0.0], vec![0.0]);
+        for t in 1..steps {
+            let pz = if target { 0.6 - 0.4 * zs[t - 1] } else { 0.2 + 0.5 * zs[t - 1] };
+            zs.push(f64::from(u8::from(draws.uniform() < pz)));
+            xs.push(f64::from(u8::from(draws.uniform() < 0.5)));
+            ys.push(f64::from(u8::from(draws.uniform() < p_y(xs[t - 1], zs[t - 1]))));
+        }
+        let columns = [("v0", xs.as_slice()), ("v1", ys.as_slice()), ("v2", zs.as_slice())];
+        (
+            TimeSeriesData::from_f64_columns(columns, 1_000_000_000).unwrap(),
+            TabularData::from_f64_columns(columns).unwrap(),
+        )
+    }
+
+    struct Lcg(u64);
+
+    impl Lcg {
+        fn uniform(&mut self) -> f64 {
+            self.0 = self
+                .0
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            (self.0 >> 11) as f64 / (1_u64 << 53) as f64
+        }
+    }
+
+    fn contract() -> TemporalDiscoveryContract {
+        TemporalDiscoveryContract::new(
+            TemporalAlgorithm::PcmciPlus,
+            vars(3),
+            CiTestSpec::named("parcorr"),
+            TEMPORAL_SEED,
+        )
+    }
+
+    fn temporal_query() -> TransportQuery {
+        TransportQuery::new(
+            ResponseQuery::new(ResponseFunctional::MeanCurve {
+                outcome: v(1),
+                treatment: ContinuousDomain::new(v(0), GridSpec::Values(Arc::from([0.0, 1.0]))),
+            }),
+            "trial",
+            "clinic",
+            [v(0)],
+        )
+    }
+
+    const HORIZON: TemporalHorizon = TemporalHorizon { horizon_steps: 1, history: None };
+
+    fn evidence(source: &TabularData, target: &TabularData) -> DiscoveredClassEvidence {
+        let mut evidence = DiscoveredClassEvidence::new(source.clone(), target.clone());
+        evidence.bootstrap_replicates = 40;
+        evidence
+    }
+
+    fn compiled(
+        series: &TimeSeriesData,
+        stage: DiscoveredTemporalClassStage,
+    ) -> DiscoveredTemporalClassTransportRun {
+        let request = DiscoveredTemporalClassTransportRequest::new(
+            contract(),
+            series.clone(),
+            HORIZON,
+            vec![v(2)],
+            temporal_query(),
+            stage,
+        )
+        .with_member_bound(64);
+        Study::compile_discovered_temporal_class_transport(request, &temporal_ctx())
+            .unwrap()
+            .execute(&temporal_ctx())
+            .unwrap()
+    }
+
+    /// The direct path: the compiled search, then the temporal kernels on its outcome.
+    fn direct(
+        series: &TimeSeriesData,
+        source: &TabularData,
+        target: &TabularData,
+    ) -> (DiscoveredTemporalTransportReport, DiscoveredTransportEstimate) {
+        let ctx = temporal_ctx();
+        let study = Study::series(series.clone())
+            .discovery(DiscoverySpec::selective_temporal(contract()).unwrap(), vars(3))
+            .build()
+            .unwrap();
+        let execution = CompiledExecution::run(&study, &ctx).unwrap();
+        let Some(DiscoveredStructure::Selective(found)) =
+            execution.result().discovery().map(|payload| payload.structure.clone())
+        else {
+            panic!("the temporal search returned no selective outcome");
+        };
+        let report = transport_discovered_temporal_structure_with_context(
+            &found.outcome,
+            HORIZON,
+            &[v(2)],
+            &temporal_query(),
+            64,
+            &ctx,
+        )
+        .unwrap();
+        let mut evidence = TransportEvidence::new(source, target);
+        evidence.bootstrap_replicates = 40;
+        let estimate =
+            estimate_discovered_temporal_transport(&report, &temporal_query(), &evidence, &ctx)
+                .unwrap();
+        (report, estimate)
+    }
+
+    #[test]
+    fn the_compiled_temporal_route_is_the_direct_envelope_and_estimate() {
+        on_large_stack(|| {
+            let (series, source) = lagged(20_000, false, 41);
+            let (_, target) = lagged(20_000, true, 42);
+            let (report, estimate) = direct(&series, &source, &target);
+
+            let envelope = compiled(&series, DiscoveredTemporalClassStage::Envelope);
+            assert!(envelope.estimate.is_none(), "the envelope stage estimates nothing");
+            assert_eq!(envelope.transport.as_ref().unwrap(), &report);
+
+            let run = compiled(
+                &series,
+                DiscoveredTemporalClassStage::Estimate { evidence: evidence(&source, &target) },
+            );
+            assert_eq!(run.transport.as_ref().unwrap(), &report);
+            assert_eq!(run.discovery_program_identity, envelope.discovery_program_identity);
+            assert_ne!(run.lowered_program_identity, envelope.lowered_program_identity);
+            let compiled = run.estimate.unwrap().unwrap();
+            assert_eq!(compiled.identity(), estimate.identity());
+            assert_eq!(answer_bits(compiled.answer()), answer_bits(estimate.answer()));
+            assert_eq!(compiled.export().unwrap(), estimate.export().unwrap());
+
+            // Independent check: the target chain's stationary law solves pi = 0.6 - 0.4 pi,
+            // so E*[y | do(x = a)] = (1 - pi) p(a, 0) + pi p(a, 1). At 20 000 steps each level's
+            // standard error is about 0.004; 0.02 is five of them.
+            let answer = compiled.answer();
+            assert_eq!(answer.kind, AnswerKind::Point);
+            let pi = 0.6 / 1.4;
+            for (level, a) in answer.levels.iter().zip([0.0, 1.0]) {
+                let truth = (1.0 - pi) * p_y(a, 0.0) + pi * p_y(a, 1.0);
+                assert!((level.low - truth).abs() < 0.02, "level {a}: {} vs {truth}", level.low);
+            }
+            let interval = answer.interval.as_ref().expect("a block-bootstrap interval");
+            assert!(interval.low <= interval.high);
+        });
+    }
+
+    #[test]
+    fn a_refused_temporal_request_keeps_the_discovery() {
+        on_large_stack(|| {
+            let (series, _) = lagged(2_000, false, 43);
+            let request = DiscoveredTemporalClassTransportRequest::new(
+                contract(),
+                series,
+                HORIZON,
+                vec![v(2)],
+                temporal_query(),
+                DiscoveredTemporalClassStage::Envelope,
+            )
+            .with_member_bound(0);
+            let run = Study::compile_discovered_temporal_class_transport(request, &temporal_ctx())
+                .unwrap()
+                .execute(&temporal_ctx())
+                .unwrap();
+            let Err(DiscoveredTransportError::Refused(refusal)) = &run.transport else {
+                panic!("a zero member bound is refused");
+            };
+            assert_eq!(
+                refusal.detail,
+                antecedent::reason::reason_details::discovered_transport::MEMBER_BOUND_ZERO
+            );
+            assert!(run.estimate.is_none());
+            assert!(run.discovery_program_identity.is_some());
+        });
+    }
+
+    #[test]
+    fn the_temporal_identity_binds_the_horizon_the_series_and_the_stage() {
+        on_large_stack(|| {
+            let (series, source) = lagged(400, false, 44);
+            let (other, _) = lagged(400, false, 45);
+            let identity = |series: &TimeSeriesData, horizon, stage| {
+                let request = DiscoveredTemporalClassTransportRequest::new(
+                    contract(),
+                    series.clone(),
+                    horizon,
+                    vec![v(2)],
+                    temporal_query(),
+                    stage,
+                );
+                Study::compile_discovered_temporal_class_transport(request, &temporal_ctx())
+                    .unwrap()
+                    .lowered()
+                    .identity()
+                    .to_hex()
+            };
+            let envelope = || DiscoveredTemporalClassStage::Envelope;
+            let base = identity(&series, HORIZON, envelope());
+            assert_eq!(base, identity(&series, HORIZON, envelope()));
+            let two = TemporalHorizon { horizon_steps: 2, history: None };
+            let ids = [
+                base,
+                identity(&other, HORIZON, envelope()),
+                identity(&series, two, envelope()),
+                identity(
+                    &series,
+                    HORIZON,
+                    DiscoveredTemporalClassStage::Estimate { evidence: evidence(&source, &source) },
+                ),
+            ];
+            for (i, a) in ids.iter().enumerate() {
+                for b in &ids[i + 1..] {
+                    assert_ne!(a, b);
+                }
+            }
+        });
+    }
+}

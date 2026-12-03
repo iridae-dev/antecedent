@@ -17,21 +17,21 @@ mod common;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use antecedent::Study;
+use antecedent::analysis::compiled_discovered_temporal_transport::{
+    DiscoveredTemporalClassStage, DiscoveredTemporalClassTransportRequest,
+};
 use antecedent::analysis::compiled_discovered_transport::{
     DiscoveredClassEvidence, DiscoveredClassStage, DiscoveredClassStageResult,
     DiscoveredClassTransportRequest, DiscoveredClassTransportRun,
 };
 use antecedent::analysis::discovered_transport::DiscoveredTransportError;
-use antecedent::analysis::discovered_transport_estimate::{AnswerKind, TransportEvidence};
-use antecedent::analysis::discovered_transport_temporal::{
-    TemporalHorizon, estimate_discovered_temporal_transport,
-    transport_discovered_temporal_structure_with_context,
-};
+use antecedent::analysis::discovered_transport_estimate::AnswerKind;
+use antecedent::analysis::discovered_transport_temporal::TemporalHorizon;
 use antecedent::analysis::discovered_transport_trial::{
     TransportOutcomeSupport, TrialCompatibilityOptions, TrialCompatibleTransportConfidenceSet,
     TrialRandomization,
 };
-use antecedent::{CompiledExecution, DiscoveredStructure, DiscoverySpec, Study};
 use antecedent_core::{
     ContinuousDomain, ExecutionContext, GridSpec, Lag, ResponseFunctional, ResponseQuery,
     TransportQuery, VariableId,
@@ -461,10 +461,11 @@ struct TemporalReplicate {
     published: bool,
 }
 
-/// The whole temporal procedure on one replicate: the class the compiled PCMCI+ search returns
-/// on the source series, the temporal class at `horizon` read under the caller's context
-/// (which publishes the class envelope), identification in every member, the windowed estimate
-/// and its block-bootstrap interval; or why the replicate reported none.
+/// The whole temporal procedure on one replicate through its compiled route
+/// (`Study::compile_discovered_temporal_class_transport`): the class the compiled PCMCI+ search
+/// returns on the source series, the temporal class at `horizon` read inside the transport
+/// program (which publishes the class envelope's unit), identification in every member, the
+/// windowed estimate and its block-bootstrap interval; or why the replicate reported none.
 fn temporal_interval(
     contract: &TemporalDiscoveryContract,
     source: &TimeSeriesData,
@@ -474,37 +475,36 @@ fn temporal_interval(
     ctx: &ExecutionContext,
 ) -> TemporalReplicate {
     let unpublished = |reason: String| TemporalReplicate { outcome: Err(reason), published: false };
-    let search = DiscoverySpec::selective_temporal(contract.clone())
-        .and_then(|spec| {
-            Study::series(source.clone()).discovery(spec, contract.variables.clone()).build()
-        })
-        .and_then(|study| CompiledExecution::run(&study, ctx));
-    let execution = match search {
-        Ok(execution) => execution,
-        Err(error) => return unpublished(discovery_label(&error)),
-    };
-    let Some(DiscoveredStructure::Selective(found)) =
-        execution.result().discovery().map(|payload| payload.structure.clone())
-    else {
-        return unpublished("discovery: no outcome".to_owned());
-    };
-    let report = match transport_discovered_temporal_structure_with_context(
-        &found.outcome,
-        horizon,
-        &[v(2)],
-        &query(),
-        256,
-        ctx,
-    ) {
-        Ok(report) => report,
-        Err(error) => return unpublished(refusal_label(&error)),
-    };
-    let mut evidence = TransportEvidence::new(source_table, target_table);
+    let mut evidence = DiscoveredClassEvidence::new(source_table.clone(), target_table.clone());
     evidence.bootstrap_replicates = REPLICATES;
     evidence.limits.operations = 2_000_000_000;
-    match estimate_discovered_temporal_transport(&report, &query(), &evidence, ctx) {
-        Ok(estimate) => TemporalReplicate { outcome: point_interval(&estimate), published: true },
-        Err(error) => TemporalReplicate { outcome: Err(refusal_label(&error)), published: true },
+    let request = DiscoveredTemporalClassTransportRequest::new(
+        contract.clone(),
+        source.clone(),
+        horizon,
+        vec![v(2)],
+        query(),
+        DiscoveredTemporalClassStage::Estimate { evidence },
+    )
+    .with_member_bound(256);
+    let run = match Study::compile_discovered_temporal_class_transport(request, ctx)
+        .map_err(|error| discovery_label(&error))
+        .and_then(|compiled| compiled.execute(ctx).map_err(|error| discovery_label(&error)))
+    {
+        Ok(run) => run,
+        Err(reason) => return unpublished(reason),
+    };
+    if let Err(error) = &run.transport {
+        return unpublished(refusal_label(error));
+    }
+    match run.estimate {
+        Some(Ok(estimate)) => {
+            TemporalReplicate { outcome: point_interval(&estimate), published: true }
+        }
+        Some(Err(error)) => {
+            TemporalReplicate { outcome: Err(refusal_label(&error)), published: true }
+        }
+        None => unpublished("stage: none".to_owned()),
     }
 }
 

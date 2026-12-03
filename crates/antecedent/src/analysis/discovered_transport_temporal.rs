@@ -282,6 +282,27 @@ pub fn transport_discovered_temporal_structure_with_context(
         ),
     )
     .map_err(discovered_support_refusal)?;
+    publication.finish(evaluate_discovered_temporal_envelope(
+        outcome,
+        horizon,
+        selection_targets,
+        query,
+        member_bound,
+        ctx,
+    ))
+}
+
+/// The envelope [`transport_discovered_temporal_structure_with_context`] returns, computed
+/// under `ctx` without entering its own program: the compiled transport program over a
+/// temporal search runs it inside its own dispatch.
+pub(super) fn evaluate_discovered_temporal_envelope(
+    outcome: &DiscoveryOutcome,
+    horizon: TemporalHorizon,
+    selection_targets: &[VariableId],
+    query: &TransportQuery,
+    member_bound: usize,
+    ctx: &ExecutionContext,
+) -> Result<DiscoveredTemporalTransportReport, DiscoveredTransportError> {
     let exhausted = exhausted_bounds(outcome);
     let class = match &outcome.native {
         NativeResult::TemporalDag(result) => TemporalClass::Dag(&result.evidence.graph),
@@ -302,12 +323,12 @@ pub fn transport_discovered_temporal_structure_with_context(
         }
     };
     let envelope = across(class, exhausted, member_bound, horizon, selection_targets, query, ctx)?;
-    publication.finish(Ok(finish(
+    Ok(finish(
         envelope,
         outcome.structure_identity,
         Some(outcome.result_identity),
         selection_targets,
-    )))
+    ))
 }
 
 /// The structural transport verdict of `query` at `horizon` across a temporal class held as a
