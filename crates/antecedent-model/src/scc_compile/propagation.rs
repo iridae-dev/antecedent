@@ -1,10 +1,10 @@
 //! Blockwise propagation of equilibrium means and covariance.
 
 use super::{
-    BlockDiagnostic, GaussianDisturbance, LinearStructuralMap, SccCompileError,
+    BlockDiagnostic, BlockLu, GaussianDisturbance, LinearStructuralMap, SccCompileError,
     add_times_transpose, block_residual, condition_of, eye_minus_block, finite_matrix, matmul,
-    pivots_regular, positions, solve_row_major, structural_coefficient, structural_residual,
-    symmetrize, transpose, zeros,
+    pivots_regular, positions, structural_coefficient, structural_residual, symmetrize, transpose,
+    zeros,
 };
 
 pub(super) struct Propagated {
@@ -102,7 +102,10 @@ fn solve_block(
             rhs[base + eps_at + col] = cov_u_eps[row * n + col];
         }
     }
-    let solved = solve_row_major(&matrix, &rhs, m, cols, members)?;
+    // One factorization serves the batched solve, the covariance solve and the condition
+    // estimate below.
+    let lu = BlockLu::factor(&matrix, members)?;
+    let solved = lu.solve(&rhs, cols, members)?;
     for (local, &node) in members.iter().enumerate() {
         moments.mean[node] = solved[local * cols];
     }
@@ -114,7 +117,7 @@ fn solve_block(
     }
     // `W = A^{-1} Cov(u)`. `Cov(X_S) = W A^{-T} = (A^{-1} W^T)^T`.
     let cov_factor = transpose(&solved_cov_u, m, m)?;
-    let solved_cov = solve_row_major(&matrix, &cov_factor, m, m, members)?;
+    let solved_cov = lu.solve(&cov_factor, m, members)?;
     let cov_block = transpose(&solved_cov, m, m)?;
     for (row, &into_node) in members.iter().enumerate() {
         for (col, &from_node) in members.iter().enumerate() {
@@ -130,7 +133,7 @@ fn solve_block(
         }
     }
     let residual_inf = block_residual(&matrix, &solved, cols, &mean_rhs, m)?;
-    let (kappa_inf, exact) = condition_of(&matrix, m, members)?;
+    let (kappa_inf, exact) = condition_of(&matrix, m, &lu, members)?;
     Ok(BlockDiagnostic { members: members.to_vec(), residual_inf, kappa_inf, exact })
 }
 

@@ -200,6 +200,10 @@ pub struct ExactDiscreteLaw {
     /// Marginal mass tables per sorted axis subset, built on first use. The probabilities are
     /// immutable, so a table never goes stale and is shared by clones of the law.
     marginals: Arc<MarginalTables>,
+    /// Per sorted axis subset, whether each level combination holds an observed (positive
+    /// count) cell, built in one pass over the counts on first use; `1.0` marks observed.
+    /// Replaced whenever the counts are.
+    observed: Arc<MarginalTables>,
 }
 
 /// Most axis subsets whose marginal table one law retains. A full shard evicts its
@@ -328,6 +332,7 @@ impl ExactDiscreteLaw {
                     origin: LawOrigin::SuppliedExact,
                     empirical_counts: None,
                     marginals: Arc::default(),
+                    observed: Arc::default(),
                 };
                 law.check_cancelled()?;
                 if law.population.is_empty()
@@ -497,6 +502,8 @@ impl ExactDiscreteLaw {
     fn with_counts(mut self, counts: Vec<u64>, origin: LawOrigin) -> Self {
         self.origin = origin;
         self.empirical_counts = Some(counts.into());
+        // A clone shares its source's tables; these counts need their own.
+        self.observed = Arc::default();
         self
     }
     /// Observed cell counts for a model-based law; fitted mass never certifies support.
@@ -780,20 +787,52 @@ impl ExactDiscreteLaw {
     /// Mass of every level combination of the distinct, ascending `axes`, summed in table order
     /// exactly as a filtered scan would, so a lookup equals the scan it replaces.
     fn marginal_table(&self, axes: &[usize]) -> Arc<[f64]> {
+        self.cached_table(&self.marginals, axes, compute_marginal)
+    }
+
+    /// Whether some cell with a positive empirical count matches every `(axis, level)`
+    /// constraint, or `None` for a law without counts. An axis constrained to two levels
+    /// matches no cell. One pass over the counts builds the table for an axis subset; each
+    /// lookup is then one read instead of a walk from the first cell.
+    fn observed(&self, constraints: &[(usize, usize)]) -> Option<bool> {
+        let counts = self.empirical_counts.as_deref()?;
+        let mut by_axis = constraints.to_vec();
+        by_axis.sort_unstable();
+        by_axis.dedup();
+        if by_axis.windows(2).any(|pair| pair[0].0 == pair[1].0) {
+            return Some(false);
+        }
+        let axes: Vec<usize> = by_axis.iter().map(|(axis, _)| *axis).collect();
+        let table = self
+            .cached_table(&self.observed, &axes, |law, axes| compute_observed(law, counts, axes));
+        let index = by_axis
+            .iter()
+            .fold(0usize, |index, (axis, level)| index * self.axes[*axis].values.len() + level);
+        Some(table[index] > 0.0)
+    }
+
+    /// The table `compute` builds for `axes`, retained in `tables` when the axes are distinct
+    /// and ascending.
+    fn cached_table(
+        &self,
+        tables: &MarginalTables,
+        axes: &[usize],
+        compute: impl Fn(&Self, &[usize]) -> Arc<[f64]>,
+    ) -> Arc<[f64]> {
         if !axes.windows(2).all(|pair| pair[0] < pair[1]) {
-            return compute_marginal(self, axes);
+            return compute(self, axes);
         }
         let shard_index =
             axes.iter().fold(0usize, |h, axis| h.wrapping_mul(31).wrapping_add(*axis))
                 % MARGINAL_SHARDS;
-        let shard = &self.marginals.shards[shard_index];
+        let shard = &tables.shards[shard_index];
         {
             let mut cache = shard.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
             if let Some(table) = cache.touch(axes) {
                 return table;
             }
         }
-        let table = compute_marginal(self, axes);
+        let table = compute(self, axes);
         let mut cache = shard.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         cache.insert(axes, &table, MAX_MARGINAL_TABLES / MARGINAL_SHARDS);
         table
@@ -842,6 +881,23 @@ fn compute_marginal(law: &ExactDiscreteLaw, axes: &[usize]) -> Arc<[f64]> {
         }
     }
     sums.into_iter().map(CompensatedSum::total).collect()
+}
+
+/// `1.0` for every level combination of the distinct, ascending `axes` that a cell with a
+/// positive count reaches, `0.0` otherwise, in one pass over the counts.
+fn compute_observed(law: &ExactDiscreteLaw, counts: &[u64], axes: &[usize]) -> Arc<[f64]> {
+    let cells: usize = axes.iter().map(|a| law.axes[*a].values.len()).product();
+    let mut observed = vec![0.0; cells];
+    let mut cursors: Vec<AxisCursor> = axes.iter().map(|a| AxisCursor::new(law, *a)).collect();
+    for count in counts {
+        if *count > 0 {
+            observed[cursors.iter().fold(0usize, |cell, c| cell * c.len + c.level)] = 1.0;
+        }
+        for cursor in &mut cursors {
+            cursor.advance();
+        }
+    }
+    observed.into()
 }
 
 fn finite(v: &Value) -> bool {
@@ -1078,6 +1134,92 @@ mod tests {
             LawTolerance::default(),
         )
     }
+    /// The one-pass observed-context table decides exactly as the walk from the first cell it
+    /// replaced, for every constraint list of up to three `(axis, level)` pairs (repeats and
+    /// conflicts included) on every count pattern of a 2 x 3 x 2 law, and a clone given new
+    /// counts never reads its source's tables.
+    #[test]
+    fn observed_contexts_equal_the_walk_from_the_first_cell() {
+        fn walk(law: &ExactDiscreteLaw, counts: &[u64], conditions: &[(usize, usize)]) -> bool {
+            let mut cursors: Vec<AxisCursor> =
+                conditions.iter().map(|(axis, _)| AxisCursor::new(law, *axis)).collect();
+            for count in counts {
+                if *count > 0
+                    && cursors.iter().zip(conditions).all(|(c, (_, level))| c.level == *level)
+                {
+                    return true;
+                }
+                for cursor in &mut cursors {
+                    cursor.advance();
+                }
+            }
+            false
+        }
+        let axes: Vec<DiscreteAxis> = [(0_u32, 2_i64), (1, 3), (2, 2)]
+            .iter()
+            .map(|&(i, n)| DiscreteAxis {
+                variable: v(i),
+                values: (0..n).map(Value::Int64).collect(),
+            })
+            .collect();
+        let table = ExactDiscreteLaw::try_new(
+            "target",
+            RegimeId::from_raw(0),
+            [],
+            axes,
+            vec![1.0 / 12.0; 12],
+            "s",
+            LawTolerance::default(),
+        )
+        .unwrap();
+        let pairs: Vec<(usize, usize)> = [(0, 2), (1, 3), (2, 2)]
+            .iter()
+            .flat_map(|&(a, n)| (0..n).map(move |l| (a, l)))
+            .collect();
+        let mut lists: Vec<Vec<(usize, usize)>> = vec![Vec::new()];
+        for _ in 0..3 {
+            let longer: Vec<_> = lists
+                .iter()
+                .filter(|list| list.len() == lists.last().unwrap().len())
+                .flat_map(|list| {
+                    pairs.iter().map(move |pair| {
+                        let mut next = list.clone();
+                        next.push(*pair);
+                        next
+                    })
+                })
+                .collect();
+            lists.extend(longer);
+        }
+        assert_eq!(lists.len(), 1 + 7 + 49 + 343);
+        let mut seed = 17_u64;
+        let mut previous: Option<ExactDiscreteLaw> = None;
+        for pattern in 0..48 {
+            let counts: Vec<u64> = (0..12)
+                .map(|cell| {
+                    seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+                    // Sparse patterns first: one counted cell, then random zeros.
+                    if pattern < 12 { u64::from(cell == pattern) } else { (seed >> 61) & 3 }
+                })
+                .collect();
+            if counts.iter().all(|c| *c == 0) {
+                continue;
+            }
+            // A clone of the last law, whose tables are warm, given new counts.
+            let source = previous.take().unwrap_or_else(|| table.clone());
+            let law = source.clone().with_learned_support(counts.clone()).unwrap();
+            for list in &lists {
+                assert_eq!(
+                    law.observed(list),
+                    Some(walk(&law, &counts, list)),
+                    "{counts:?} {list:?}"
+                );
+            }
+            previous = Some(law);
+        }
+        assert_eq!(table.observed(&[]), None);
+    }
+
     #[test]
     fn inherited_cancellation_interrupts_law_validation_and_identity_encoding() {
         let table = law("source", &[0.1, 0.2, 0.3, 0.4]).unwrap();

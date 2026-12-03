@@ -9,9 +9,11 @@
 //! Free variables under a hard clamp obey
 //! [`FREE_BLOCK_EQUATION`](crate::linear_solution::FREE_BLOCK_EQUATION). Each strongly
 //! connected component of the free support is one square block `I - K_SS`,
-//! scheduled sources before sinks. Each block is passed to
-//! [`antecedent_kernels::gauss_jordan_solve`]. That call overwrites the block;
-//! the inverse is not formed and is not stored. The block diagonal of `I - K`
+//! scheduled sources before sinks. Each block's pivots are tested by
+//! [`antecedent_kernels::gauss_jordan_solve`], then the block is factored once by LU
+//! with the same partial pivoting, and every solve with it (the moments, the
+//! covariance and the condition estimate) is a pair of triangular solves; the
+//! inverse is not formed and is not stored. The block diagonal of `I - K`
 //! is 1, so the kernel's diagonal scale is 1 and a pivot at or below
 //! [`antecedent_kernels::EQUILIBRATED_PIVOT_FLOOR`] is numerically singular. The
 //! same test decides [`assess`](crate::linear_solution::assess), so the two
@@ -56,6 +58,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use antecedent_graph::{CyclicDigraph, DenseNodeId};
+#[cfg(test)]
 use antecedent_kernels::gauss_jordan_solve;
 use thiserror::Error;
 
@@ -78,8 +81,8 @@ mod propagation;
 mod routing;
 use admission::{plan_bytes, plan_work, work_overflow};
 use numerics::{
-    block_residual, condition_of, finite_matrix, positions, solve_row_major,
-    structural_coefficient, structural_residual, symmetrize,
+    BlockLu, block_residual, condition_of, finite_matrix, positions, structural_coefficient,
+    structural_residual, symmetrize,
 };
 pub(crate) use numerics::{eye_minus_block, require_psd};
 use propagation::propagate;

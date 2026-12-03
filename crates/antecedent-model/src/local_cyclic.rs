@@ -163,13 +163,22 @@ impl LocalCyclicModel {
         evaluations: &mut usize,
         policy: LocalCyclicPolicy,
         ctx: &ExecutionContext,
-    ) -> Result<(Vec<f64>, Vec<f64>), EquilibriumError> {
+    ) -> Result<(Vec<f64>, Vec<Vec<f64>>), EquilibriumError> {
         let mut residual = Vec::with_capacity(block.len());
-        let mut jacobian = Vec::with_capacity(block.len() * block.len());
+        let mut gradients = Vec::with_capacity(block.len());
         for &i in block {
             let (value, gradient) =
                 self.evaluate(i, state, evaluations, policy.max_evaluations, ctx)?;
             residual.push(state[i] - value - noise[i]);
+            gradients.push(gradient);
+        }
+        Ok((residual, gradients))
+    }
+    /// `I - df/dx` over `block`, row-major, from the callbacks' gradients at one state (each in
+    /// its mechanism's read order), as `residual` returned them.
+    fn block_jacobian(&self, block: &[usize], gradients: &[Vec<f64>]) -> Vec<f64> {
+        let mut jacobian = Vec::with_capacity(block.len() * block.len());
+        for (&i, gradient) in block.iter().zip(gradients) {
             for &j in block {
                 let derivative = self.mechanisms[i]
                     .reads()
@@ -179,7 +188,7 @@ impl LocalCyclicModel {
                 jacobian.push((if i == j { 1.0 } else { 0.0 }) - derivative);
             }
         }
-        Ok((residual, jacobian))
+        jacobian
     }
     /// Damped Newton execution with bounded residual checks and no uniqueness claim.
     pub fn solve(
@@ -216,9 +225,14 @@ impl LocalCyclicModel {
         let mut iterations = 0;
         for block in &inspection.blocks {
             let mut converged = false;
+            // The residual and gradients at the accepted line-search point, which is the next
+            // iterate: callbacks are pure, so evaluating them there again gives these numbers.
+            let mut carried: Option<(Vec<f64>, Vec<Vec<f64>>)> = None;
             for _ in 0..policy.max_iterations {
-                let (residual, mut jacobian) =
-                    self.residual(&values, noise, block, &mut evaluations, policy, ctx)?;
+                let (residual, gradients) = match carried.take() {
+                    Some(at_values) => at_values,
+                    None => self.residual(&values, noise, block, &mut evaluations, policy, ctx)?,
+                };
                 let norm = max_abs(&residual);
                 if norm <= policy.tolerance {
                     converged = true;
@@ -227,6 +241,7 @@ impl LocalCyclicModel {
                 if !norm.is_finite() {
                     return Err(EquilibriumError::Nonconvergence { residual: norm });
                 }
+                let mut jacobian = self.block_jacobian(block, &gradients);
                 let mut direction: Vec<_> = residual.iter().map(|r| -r).collect();
                 if !gauss_jordan_solve(&mut jacobian, &mut direction, block.len(), 1) {
                     return Err(EquilibriumError::Singular);
@@ -238,20 +253,27 @@ impl LocalCyclicModel {
                     for (&i, &delta) in block.iter().zip(&direction) {
                         next[i] += step * delta;
                     }
-                    let (candidate, _) =
+                    // Only the accepted point's Jacobian is ever needed; it is built once, at
+                    // the next iteration, from the gradients kept here.
+                    let (candidate, gradients) =
                         self.residual(&next, noise, block, &mut evaluations, policy, ctx)?;
                     if max_abs(&candidate) < norm {
-                        accepted = Some(next);
+                        accepted = Some((next, candidate, gradients));
                         break;
                     }
                     step *= 0.5;
                 }
-                values = accepted.ok_or(EquilibriumError::Nonconvergence { residual: norm })?;
+                let (next, candidate, gradients) =
+                    accepted.ok_or(EquilibriumError::Nonconvergence { residual: norm })?;
+                values = next;
+                carried = Some((candidate, gradients));
                 iterations += 1;
             }
             if !converged {
-                let (residual, _) =
-                    self.residual(&values, noise, block, &mut evaluations, policy, ctx)?;
+                let (residual, _) = match carried.take() {
+                    Some(at_values) => at_values,
+                    None => self.residual(&values, noise, block, &mut evaluations, policy, ctx)?,
+                };
                 if max_abs(&residual) > policy.tolerance {
                     return Err(EquilibriumError::Nonconvergence { residual: max_abs(&residual) });
                 }
@@ -461,6 +483,90 @@ mod tests {
             .solve(&noise, &[Clamp { variable: 0, value: 2.0 }], &[0.3, 0.7], policy, &ctx)
             .unwrap();
         assert!((cf.values[1] - 1.55).abs() < 1e-10);
+    }
+    /// `a = tanh(2 b) + 0.3`, `b = sin(a) - 0.2 a`, counting callback evaluations.
+    struct Saturating {
+        id: &'static str,
+        reads: Vec<usize>,
+        calls: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    }
+    impl LocalCyclicMechanism for Saturating {
+        fn id(&self) -> &str {
+            self.id
+        }
+        fn reads(&self) -> &[usize] {
+            &self.reads
+        }
+        fn evaluate(&self, x: &[f64]) -> Result<(f64, Vec<f64>), EquilibriumError> {
+            self.calls.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            Ok(if self.id == "a" {
+                ((2.0 * x[0]).tanh() + 0.3, vec![2.0 * (1.0 - (2.0 * x[0]).tanh().powi(2))])
+            } else {
+                (x[0].sin() - 0.2 * x[0], vec![x[0].cos() - 0.2])
+            })
+        }
+    }
+    /// The damped Newton iteration as it ran before the accepted point's residual and
+    /// gradients were carried: every iteration evaluates the callbacks at its iterate.
+    fn reevaluating_solve(model: &LocalCyclicModel, initial: &[f64]) -> (Vec<f64>, usize) {
+        let ctx = ExecutionContext::for_tests(1);
+        let policy = LocalCyclicPolicy::default();
+        let noise = vec![0.0; initial.len()];
+        let block = model.inspect(&[]).unwrap().blocks.remove(0);
+        assert_eq!(block.len(), initial.len(), "one feedback block");
+        let (mut values, mut evaluations, mut iterations) = (initial.to_vec(), 0, 0);
+        loop {
+            let (residual, gradients) =
+                model.residual(&values, &noise, &block, &mut evaluations, policy, &ctx).unwrap();
+            let norm = max_abs(&residual);
+            if norm <= policy.tolerance {
+                return (values, iterations);
+            }
+            let mut jacobian = model.block_jacobian(&block, &gradients);
+            let mut direction: Vec<_> = residual.iter().map(|r| -r).collect();
+            assert!(gauss_jordan_solve(&mut jacobian, &mut direction, block.len(), 1));
+            let mut step = 1.0;
+            for attempt in 0.. {
+                assert!(attempt < 48, "line search failed");
+                let mut next = values.clone();
+                for (&i, &delta) in block.iter().zip(&direction) {
+                    next[i] += step * delta;
+                }
+                let (candidate, _) =
+                    model.residual(&next, &noise, &block, &mut evaluations, policy, &ctx).unwrap();
+                if max_abs(&candidate) < norm {
+                    values = next;
+                    break;
+                }
+                step *= 0.5;
+            }
+            iterations += 1;
+        }
+    }
+    /// Carrying the accepted point's residual and gradients into the next iteration gives the
+    /// same iterates, bit for bit, with one block evaluation fewer per accepted step.
+    #[test]
+    fn carried_line_search_point_reproduces_the_reevaluating_iteration() {
+        let calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let model = LocalCyclicModel {
+            mechanisms: vec![
+                Box::new(Saturating { id: "a", reads: vec![1], calls: calls.clone() }),
+                Box::new(Saturating { id: "b", reads: vec![0], calls: calls.clone() }),
+            ],
+        };
+        let initial = [2.5, -3.0];
+        let (expected, steps) = reevaluating_solve(&model, &initial);
+        assert!(steps >= 3, "{steps} Newton steps");
+        let reference_calls = calls.swap(0, std::sync::atomic::Ordering::Relaxed);
+        let ctx = ExecutionContext::for_tests(1);
+        let result =
+            model.solve(&[0.0, 0.0], &[], &initial, LocalCyclicPolicy::default(), &ctx).unwrap();
+        let bits = |x: &[f64]| x.iter().map(|v| v.to_bits()).collect::<Vec<_>>();
+        assert_eq!(bits(&result.values), bits(&expected));
+        assert_eq!(result.iterations, steps);
+        // The solve's final whole-system check evaluates both callbacks once more.
+        let solve_calls = calls.load(std::sync::atomic::Ordering::Relaxed);
+        assert_eq!(solve_calls, reference_calls - 2 * steps + 2);
     }
     #[test]
     fn local_callback_models_refuse_replay_export() {

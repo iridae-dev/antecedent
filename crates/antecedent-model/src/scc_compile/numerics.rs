@@ -1,8 +1,10 @@
 //! Matrix factorization, residual and covariance checks for SCC compilation.
 
+#[cfg(test)]
+use super::gauss_jordan_solve;
 use super::{
     GaussianDisturbance, LinearStructuralMap, SccCompileError, eye_minus_determinant2,
-    gauss_jordan_solve, max_abs_row_sum, transpose, unit_diagonal_infinity_kappa2, zeros,
+    max_abs_row_sum, unit_diagonal_infinity_kappa2, zeros,
 };
 
 /// `I - K_SS` for a block of the free support. `LinearStructuralMap::try_new` guarantees the
@@ -26,9 +28,12 @@ pub(crate) fn eye_minus_block(
     Ok(matrix)
 }
 
+/// `κ_∞(A)` of a block: the closed form for orders one and two, otherwise `‖A‖_∞` times
+/// Hager's estimate of `‖A^{-1}‖_∞`, whose solves reuse the block's one factorization.
 pub(super) fn condition_of(
     matrix: &[f64],
     m: usize,
+    lu: &BlockLu,
     members: &[usize],
 ) -> Result<(f64, bool), SccCompileError> {
     if m == 0 {
@@ -37,8 +42,7 @@ pub(super) fn condition_of(
     if let Some(kappa) = exact_infinity_kappa(matrix, m) {
         return Ok((kappa, true));
     }
-    let transposed = transpose(matrix, m, m)?;
-    let inverse_inf = hager_one_norm_inverse(&transposed, members)?;
+    let inverse_inf = hager_one_norm_inverse(lu, members)?;
     let kappa = max_abs_row_sum(matrix, m) * inverse_inf;
     if !kappa.is_finite() {
         return Err(SccCompileError::NonFiniteEquilibrium);
@@ -46,10 +50,9 @@ pub(super) fn condition_of(
     Ok((kappa, false))
 }
 
-/// Hager's 1-norm estimate of `||A^{-1}||_1` (Higham, 1988).
-///
-/// Applied to `A^T`, the estimate is `||A^{-1}||_∞`.
-fn hager_one_norm_inverse(matrix: &[f64], members: &[usize]) -> Result<f64, SccCompileError> {
+/// Hager's 1-norm estimate of `||A^{-T}||_1 = ||A^{-1}||_∞` (Higham, 1988), from the
+/// factorization of `A`: its solves with `A^T` and `A` are triangular solves.
+fn hager_one_norm_inverse(lu: &BlockLu, members: &[usize]) -> Result<f64, SccCompileError> {
     let m = members.len();
     let Ok(count) = u32::try_from(m) else {
         return Err(SccCompileError::NonFiniteEquilibrium);
@@ -58,10 +61,9 @@ fn hager_one_norm_inverse(matrix: &[f64], members: &[usize]) -> Result<f64, SccC
         return Err(SccCompileError::NonFiniteEquilibrium);
     }
     let mut x = vec![1.0 / f64::from(count); m];
-    let transposed = transpose(matrix, m, m)?;
     let mut estimate = 0.0_f64;
     for _step in 0..4 {
-        let y = solve_vector(matrix, &x, members)?;
+        let y = lu.solve_transpose(&x, members)?;
         let norm_y = y.iter().fold(0.0_f64, |acc, value| acc + value.abs());
         if norm_y <= estimate {
             break;
@@ -71,7 +73,7 @@ fn hager_one_norm_inverse(matrix: &[f64], members: &[usize]) -> Result<f64, SccC
         for value in &y {
             xi.push(if *value >= 0.0 { 1.0 } else { -1.0 });
         }
-        let z = solve_vector(&transposed, &xi, members)?;
+        let z = lu.solve(&xi, 1, members)?;
         let mut dot = 0.0_f64;
         let mut peak = 0.0_f64;
         let mut peak_at = 0_usize;
@@ -92,15 +94,6 @@ fn hager_one_norm_inverse(matrix: &[f64], members: &[usize]) -> Result<f64, SccC
         return Err(SccCompileError::NonFiniteEquilibrium);
     }
     Ok(estimate)
-}
-
-fn solve_vector(
-    matrix: &[f64],
-    rhs: &[f64],
-    members: &[usize],
-) -> Result<Vec<f64>, SccCompileError> {
-    let m = members.len();
-    solve_row_major(matrix, rhs, m, 1, members)
 }
 
 fn exact_infinity_kappa(matrix: &[f64], m: usize) -> Option<f64> {
@@ -164,6 +157,167 @@ pub(super) fn structural_residual(
     Ok(residual)
 }
 
+/// One LU factorization `P A = L U` of a block with partial pivoting, reused by every solve
+/// with the block and its transpose: the batched moment solve, the covariance solve and each
+/// step of Hager's estimate, which previously re-ran Gauss-Jordan on the same block.
+///
+/// Rows are chosen as [`antecedent_kernels::gauss_jordan_solve`] chooses them (the first
+/// largest magnitude at or below the diagonal). Elimination and the triangular solves visit
+/// only the nonzero entries of `L` and `U`, so a sparse block costs its fill, not `m^3`.
+/// Whether a block is numerically singular stays decided by
+/// [`pivots_regular`](crate::linear_solution::pivots_regular) before factorization; a
+/// factorization meeting an exactly zero or non-finite pivot refuses as that test does.
+pub(super) struct BlockLu {
+    m: usize,
+    /// `L` strictly below and `U` on and above the diagonal, row-major.
+    factor: Vec<f64>,
+    /// Original row of each factored row.
+    rows: Vec<usize>,
+    /// Columns of the nonzero entries of `L` in each row.
+    lower: Vec<Vec<usize>>,
+    /// Columns of the nonzero entries of `U` strictly right of the diagonal in each row.
+    upper: Vec<Vec<usize>>,
+}
+
+impl BlockLu {
+    pub(super) fn factor(matrix: &[f64], members: &[usize]) -> Result<Self, SccCompileError> {
+        let m = members.len();
+        let singular = || SccCompileError::NumericallySingularBlock { members: members.to_vec() };
+        let mut factor = matrix.to_vec();
+        let mut rows: Vec<usize> = (0..m).collect();
+        let mut lower = vec![Vec::new(); m];
+        let mut upper = vec![Vec::new(); m];
+        for col in 0..m {
+            let mut best_row = col;
+            let mut best = factor[col * m + col].abs();
+            for row in (col + 1)..m {
+                let value = factor[row * m + col].abs();
+                if value > best {
+                    best = value;
+                    best_row = row;
+                }
+            }
+            if !best.is_finite() || best == 0.0 {
+                return Err(singular());
+            }
+            if best_row != col {
+                for j in 0..m {
+                    factor.swap(col * m + j, best_row * m + j);
+                }
+                rows.swap(col, best_row);
+                lower.swap(col, best_row);
+            }
+            let pivot = factor[col * m + col];
+            let pivot_row: Vec<usize> =
+                ((col + 1)..m).filter(|&j| factor[col * m + j] != 0.0).collect();
+            for row in (col + 1)..m {
+                let entry = factor[row * m + col];
+                if entry == 0.0 {
+                    continue;
+                }
+                let multiplier = entry / pivot;
+                factor[row * m + col] = multiplier;
+                lower[row].push(col);
+                for &j in &pivot_row {
+                    factor[row * m + j] -= multiplier * factor[col * m + j];
+                }
+            }
+            upper[col] = pivot_row;
+        }
+        if factor.iter().any(|value| !value.is_finite()) {
+            return Err(singular());
+        }
+        Ok(Self { m, factor, rows, lower, upper })
+    }
+
+    /// Solve `A X = B` for `cols` right-hand sides held row-major (`m x cols`). A non-finite
+    /// right-hand side or solution refuses as the Gauss-Jordan solve did.
+    pub(super) fn solve(
+        &self,
+        rhs: &[f64],
+        cols: usize,
+        members: &[usize],
+    ) -> Result<Vec<f64>, SccCompileError> {
+        let m = self.m;
+        if m == 0 {
+            return Ok(Vec::new());
+        }
+        let singular = || SccCompileError::NumericallySingularBlock { members: members.to_vec() };
+        if rhs.iter().any(|value| !value.is_finite()) {
+            return Err(singular());
+        }
+        let mut x = zeros(m, cols)?;
+        for (i, &row) in self.rows.iter().enumerate() {
+            x[i * cols..(i + 1) * cols].copy_from_slice(&rhs[row * cols..(row + 1) * cols]);
+        }
+        for i in 0..m {
+            for &c in &self.lower[i] {
+                let l = self.factor[i * m + c];
+                let (done, rest) = x.split_at_mut(i * cols);
+                for (target, source) in rest[..cols].iter_mut().zip(&done[c * cols..(c + 1) * cols])
+                {
+                    *target -= l * source;
+                }
+            }
+        }
+        for i in (0..m).rev() {
+            for &j in &self.upper[i] {
+                let u = self.factor[i * m + j];
+                let (head, tail) = x.split_at_mut(j * cols);
+                for (target, source) in head[i * cols..(i + 1) * cols].iter_mut().zip(&tail[..cols])
+                {
+                    *target -= u * source;
+                }
+            }
+            let pivot = self.factor[i * m + i];
+            for value in &mut x[i * cols..(i + 1) * cols] {
+                *value /= pivot;
+            }
+        }
+        if x.iter().any(|value| !value.is_finite()) {
+            return Err(singular());
+        }
+        Ok(x)
+    }
+
+    /// Solve `A^T x = b` for one right-hand side: `U^T z = b`, `L^T w = z`, `x = P^T w`.
+    pub(super) fn solve_transpose(
+        &self,
+        rhs: &[f64],
+        members: &[usize],
+    ) -> Result<Vec<f64>, SccCompileError> {
+        let m = self.m;
+        let singular = || SccCompileError::NumericallySingularBlock { members: members.to_vec() };
+        if rhs.iter().any(|value| !value.is_finite()) {
+            return Err(singular());
+        }
+        let mut w = rhs.to_vec();
+        for i in 0..m {
+            w[i] /= self.factor[i * m + i];
+            let value = w[i];
+            for &j in &self.upper[i] {
+                w[j] -= self.factor[i * m + j] * value;
+            }
+        }
+        for i in (0..m).rev() {
+            let value = w[i];
+            for &c in &self.lower[i] {
+                w[c] -= self.factor[i * m + c] * value;
+            }
+        }
+        let mut x = vec![0.0; m];
+        for (i, &row) in self.rows.iter().enumerate() {
+            x[row] = w[i];
+        }
+        if x.iter().any(|value| !value.is_finite()) {
+            return Err(singular());
+        }
+        Ok(x)
+    }
+}
+
+/// The Gauss-Jordan block solve [`BlockLu`] replaced, kept as the oracle its tests compare to.
+#[cfg(test)]
 pub(super) fn solve_row_major(
     matrix: &[f64],
     rhs_row_major: &[f64],
