@@ -12,11 +12,16 @@ use super::{
 
 impl PreparedRefit<'_> {
     /// Re-execute this handle's program on `data`.
+    ///
+    /// Every refit reads only the target's point vector, so it runs under
+    /// [`ExecutionContext::with_point_only`]: a Frequentist route skips its resampling interval
+    /// and keeps its point bit for bit; a Bayesian point is the posterior mean and keeps its draws.
     pub(super) fn reestimate(
         &self,
         data: &Modal,
         ctx: &ExecutionContext,
     ) -> Result<Vec<f64>, TargetRefitError> {
+        let ctx = &ctx.with_point_only();
         let refitted = match data {
             Modal::Tabular(data) => self.prepared.estimate(data, ctx),
             Modal::Series(data) => self.prepared.estimate_series(data, ctx),
@@ -33,6 +38,7 @@ impl PreparedRefit<'_> {
         provenance: Option<&crate::analysis::execute::TemporalRowProvenance>,
         ctx: &ExecutionContext,
     ) -> Result<Vec<f64>, TargetRefitError> {
+        let ctx = &ctx.with_point_only();
         let result = self
             .prepared
             .estimate_series_with_provenance(data, provenance, ctx)
@@ -57,6 +63,7 @@ impl PreparedRefit<'_> {
             ctx,
         )
         .map_err(|error| failed(&error))?;
+        let ctx = &ctx.with_point_only();
         let result = self
             .prepared
             .estimate_series_with_provenance(data, Some(&provenance), ctx)
@@ -218,12 +225,17 @@ impl PreparedRefit<'_> {
     }
 
     /// Prepare `study` (a one-change copy of this handle's study) on `data` and execute it.
+    ///
+    /// The refit runs under [`ExecutionContext::with_point_only`]: its consumers read the point
+    /// (a curve's levels, a target vector) or, under prior sensitivity, the posterior draws,
+    /// which the flag never removes; no consumer reads a Frequentist interval.
     pub(super) fn compile_and_run(
         mut study: crate::analysis::execute::Study,
         data: &Modal,
         ctx: &ExecutionContext,
     ) -> Result<StudyResult, CausalError> {
         study.settings.refute = crate::analysis::builder::RefuteSuite::None;
+        let ctx = &ctx.with_point_only();
         study.data = match data {
             Modal::Tabular(d) => DataInput::Tabular(d.clone()),
             Modal::Series(d) => match &study.data {

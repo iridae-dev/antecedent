@@ -409,7 +409,7 @@ impl GlmAdjustmentAte {
         ctx: &ExecutionContext,
         point: EffectEstimate,
     ) -> Result<EffectEstimate, EstimationError> {
-        if self.inference.bootstrap_replicates == 0 {
+        if self.inference.bootstrap_replicates == 0 || ctx.point_only() {
             return Ok(point);
         }
         let t_col = problem

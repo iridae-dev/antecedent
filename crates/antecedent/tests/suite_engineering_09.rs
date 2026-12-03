@@ -88,6 +88,8 @@ mod recalc_external;
 mod recalc_joint_bayesian_standing;
 #[path = "recalc_receipt.rs"]
 mod recalc_receipt;
+#[path = "refit_point_only_engineering.rs"]
+mod refit_point_only_engineering;
 #[path = "refusal_fields_existing_sites.rs"]
 mod refusal_fields_existing_sites;
 #[path = "refusal_remedy.rs"]
