@@ -639,6 +639,9 @@ impl CausalExprArena {
     /// built for `do(variable = a)` becomes the same functional at `do(variable = b)` without
     /// being derived again. This holds only for an arena in which `variable` is assigned one
     /// level, which is why a merge of sets is refused.
+    ///
+    /// Internal to compiled execution; not a supported entry point.
+    #[doc(hidden)]
     #[must_use]
     pub fn with_intervention_value(&self, variable: VariableId, value: &Value) -> Option<Self> {
         let mut rebound = self.clone();

@@ -22,9 +22,10 @@ pub use draw_controls::{
     endpoint_mcse_from_notes, endpoint_monte_carlo_error, supported_min_draws,
 };
 pub use evaluator::{CompiledGCompAte, GCompAteEvaluator, PosteriorFunctionalEvaluator};
+pub(crate) use gcomp::PreparedBayesianFit;
 pub use gcomp::{
     BayesianBackendKind, BayesianGCompWorkspace, BayesianGComputationAte, BayesianTemporalGcomp,
-    LAPLACE_RANK_INTERVAL_BELOW_DRAWS, PreparedBayesianFit, PreparedBayesianProblem, TargetMoments,
+    LAPLACE_RANK_INTERVAL_BELOW_DRAWS, PreparedBayesianProblem, TargetMoments,
 };
 #[cfg(test)]
 pub(crate) use hydrate::HYDRATED_COEFFICIENT_COVARIANCE_ID;

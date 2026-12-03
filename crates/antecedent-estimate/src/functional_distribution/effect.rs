@@ -366,10 +366,13 @@ impl FunctionalEffect {
     /// finite value (a piece's own bootstrap would drop only its own failures). The caller then
     /// fits each piece on its own.
     ///
+    /// Internal to compiled execution; not a supported entry point.
+    ///
     /// # Errors
     ///
     /// Evaluation / missing CPT entries of any point estimate, or a resampling the design
     /// refuses.
+    #[doc(hidden)]
     pub fn estimate_shared_pieces(
         &self,
         prepared: &[&PreparedFunctionalEffect],
@@ -795,6 +798,9 @@ fn drawn_rows_value(
 }
 
 /// The estimates of several pieces read from one shared bootstrap, with the replicates they read.
+///
+/// Internal to compiled execution; not a supported entry point.
+#[doc(hidden)]
 #[derive(Clone, Debug)]
 pub struct SharedPieceFits {
     /// One estimate per piece, in input order.

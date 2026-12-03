@@ -450,7 +450,7 @@ pub(super) struct MechanismFitMemo {
     ncols: usize,
     serial_dependence: SerialDependence,
     unit_ids: Option<Vec<u32>>,
-    prepared: crate::PreparedBayesianFit,
+    prepared: crate::bayesian::PreparedBayesianFit,
     workspace: BayesianGCompWorkspace,
 }
 

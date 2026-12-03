@@ -304,9 +304,12 @@ pub fn estimate_sustained_window_gaps_if_within(
 /// caches) is kept there, so a later fit of the same mechanism at another estimator seed redraws
 /// only. The posterior is the one a fresh call at that seed returns, draw for draw.
 ///
+/// Internal to compiled execution; not a supported entry point.
+///
 /// # Errors
 ///
 /// As [`estimate_sustained_window_gaps_if`].
+#[doc(hidden)]
 pub fn estimate_sustained_window_gaps_if_reusing(
     problem: &SequentialProblem<'_>,
     query: &TemporalEffectQuery,
@@ -380,6 +383,9 @@ fn sustained_window_within(
 /// The seed-free stage of each stationary mechanism's Bayesian fit, kept across fits of the
 /// same sequential problem at different estimator seeds (see
 /// [`estimate_sustained_window_gaps_if_reusing`]).
+///
+/// Internal to compiled execution; not a supported entry point.
+#[doc(hidden)]
 #[derive(Debug, Default)]
 pub struct SequentialFitReuse {
     entries: Vec<bayesian::MechanismFitMemo>,

@@ -1277,6 +1277,9 @@ impl EquilibriumModel {
     /// # Errors
     ///
     /// An index outside `rows` is invalid; otherwise the errors of [`Self::likelihood_score`].
+    ///
+    /// Internal to compiled execution; not a supported entry point.
+    #[doc(hidden)]
     pub fn likelihood_score_selected(
         &self,
         rows: &[RegimeRow],

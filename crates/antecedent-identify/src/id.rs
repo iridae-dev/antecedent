@@ -1048,6 +1048,9 @@ fn expectation_contrast(
 /// emits, so the identified functional, its derivation and its performance record are those of
 /// `result`, with `query` as the query answered. `None` when `result` is not an identified
 /// single-level result or the assignment sets cannot be rebound one to one.
+///
+/// Internal to compiled execution; not a supported entry point.
+#[doc(hidden)]
 #[must_use]
 pub fn rebind_set_level(
     result: &IdentificationResult,

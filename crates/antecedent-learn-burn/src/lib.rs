@@ -217,7 +217,7 @@ impl TrainedMlp {
     /// # Errors
     ///
     /// Shape mismatch, or a row at or beyond `stride`.
-    pub fn predict_rows(
+    pub(crate) fn predict_rows(
         &self,
         x_colmajor: &[f64],
         stride: usize,

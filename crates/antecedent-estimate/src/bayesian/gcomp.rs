@@ -591,7 +591,7 @@ impl BayesianGComputationAte {
     /// # Errors
     ///
     /// Prior, draw-budget, tempering or whitening failures, as [`Self::fit`].
-    pub fn prepare_fit(
+    pub(crate) fn prepare_fit(
         &self,
         problem: &PreparedBayesianProblem,
         ctx: &ExecutionContext,
@@ -629,7 +629,7 @@ impl BayesianGComputationAte {
     /// # Errors
     ///
     /// Backend / evaluation failures.
-    pub fn fit_prepared(
+    pub(crate) fn fit_prepared(
         &self,
         problem: &PreparedBayesianProblem,
         prepared: &PreparedBayesianFit,
@@ -1718,7 +1718,7 @@ fn center_interactions_on_weights(
 /// [`BayesianGComputationAte::prepare_fit`] and read by
 /// [`BayesianGComputationAte::fit_prepared`].
 #[derive(Clone, Debug)]
-pub struct PreparedBayesianFit {
+pub(crate) struct PreparedBayesianFit {
     prior: PriorSet,
     assumptions: AssumptionSet,
     likelihood: BayesLikelihood,

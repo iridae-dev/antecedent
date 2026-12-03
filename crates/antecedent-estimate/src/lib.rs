@@ -285,8 +285,8 @@ pub use bayesian::{
     CausalPosterior, CompiledGCompAte, DRAW_CONTROL_NOTE_PREFIX, EndpointMonteCarloError,
     GCompAteEvaluator, HydrateMapping, HydrateSource, HydrateTarget,
     LAPLACE_RANK_INTERVAL_BELOW_DRAWS, MIN_CONTROLLED_DRAWS, PosteriorFunctionalEvaluator,
-    PreparedBayesianFit, PreparedBayesianProblem, coefficient_covariance_from_draws,
-    endpoint_mcse_from_notes, endpoint_monte_carlo_error, hmc_draw_floor_from_notes, hydrate_prior,
+    PreparedBayesianProblem, coefficient_covariance_from_draws, endpoint_mcse_from_notes,
+    endpoint_monte_carlo_error, hmc_draw_floor_from_notes, hydrate_prior,
     hydrate_prior_from_coefficient_moments, nonidentified_with_prior, supported_min_draws,
 };
 pub use causal_forest::CausalForest;

@@ -119,6 +119,9 @@ pub trait DenseLinearAlgebra: Send + Sync {
     /// # Errors
     ///
     /// The failures of [`Self::row_scaled_least_squares`].
+    ///
+    /// Internal to compiled execution; not a supported entry point.
+    #[doc(hidden)]
     fn row_scaled_coefficients(
         &self,
         x_colmajor: &[f64],
