@@ -5,7 +5,7 @@
 //! already-decided edges cannot be ancestral, and verifies that each survivor is
 //! ancestral, maximal, agrees with the PAG's unshielded colliders, and is Markov
 //! equivalent to the first such member (the polynomial criterion of
-//! [`mags_markov_equivalent`]).  A PAG whose marks admit multiple equivalence
+//! `mags_markov_equivalent`).  A PAG whose marks admit multiple equivalence
 //! classes is refused rather than sampled from an unproved superset.
 //!
 //! No count of circle endpoints or nodes bounds the walk.  A [`SearchBudget`]
@@ -780,6 +780,9 @@ fn mark_table(g: &Pag) -> Vec<Option<Endpoint>> {
 ///
 /// Both graphs must be MAGs (directed and bidirected edges, ancestral and maximal); for other
 /// graphs the criterion is not an equivalence test.
+///
+/// Internal to compiled execution; not a supported entry point.
+#[doc(hidden)]
 #[must_use]
 pub fn mags_markov_equivalent(g: &Pag, h: &Pag) -> bool {
     let n = g.node_count();
@@ -991,7 +994,7 @@ impl Iterator for CompletionSampler {
 }
 
 /// Whether finite directed/bidirected MAGs share one m-separation model (are Markov
-/// equivalent), decided by the polynomial criterion of [`mags_markov_equivalent`].
+/// equivalent), decided by the polynomial criterion of `mags_markov_equivalent`.
 ///
 /// `Some(false)` when a graph is not a MAG over the same nodes; `None` only for an empty
 /// slice. This certifies only the supplied finite graphs, not an infinite temporal model.
