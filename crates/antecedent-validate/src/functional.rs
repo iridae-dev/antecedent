@@ -9,7 +9,7 @@ use antecedent_core::{
 };
 use antecedent_data::{TableView, TabularData};
 use antecedent_estimate::{
-    FunctionalDistribution, FunctionalDistributionWorkspace, FunctionalEffect,
+    FunctionalCellLaw, FunctionalDistribution, FunctionalDistributionWorkspace, FunctionalEffect,
     InterventionalDistributionEstimate, RowResampling,
 };
 use antecedent_expr::IdentifiedEstimand;
@@ -25,6 +25,13 @@ use crate::common::{
 /// Refit the identified path functional on independent 80% row subsets.
 /// Full validation also probes 50% subsets. The path assignment and natural
 /// contrast remain frozen; these are never backdoor ATE refits.
+///
+/// Each subset keeps every row independently with the subset's fraction, drawn row by row from
+/// the replicate's stream. The plug-in reads a complete discrete table only through its joint
+/// cell counts, so on such a table the functional is prepared once and each subset is
+/// evaluated on the counts of the rows it keeps. A subset whose counts give no finite value (a
+/// cell the functional needs left empty), and every subset of a table the cells cannot carry
+/// (a missing value, an analysis mask), is prepared from its rows.
 pub fn refute_path(
     data: &TabularData,
     query: &PathSpecificEffectQuery,
@@ -37,6 +44,19 @@ pub fn refute_path(
     let mut extra = vec![query.treatment, query.outcome];
     extra.extend(query.path_nodes.iter().copied());
     let estimator = FunctionalEffect::new();
+    let whole = estimator
+        .prepare(
+            data,
+            estimand,
+            &identification.arena,
+            identification.required_assumptions.clone(),
+            &extra,
+        )
+        .ok();
+    let law = whole
+        .as_ref()
+        .and_then(|prepared| FunctionalCellLaw::new(&[prepared], None))
+        .filter(|law| usize::try_from(law.base().rows()).ok() == Some(data.row_count()));
     let mut reports = Vec::new();
     for (slot, &(fraction, id)) in (if full {
         &[(0.8, "path.subset"), (0.5, "path.half_sample")][..]
@@ -52,12 +72,20 @@ pub fn refute_path(
             || (),
             |(), ctx, replicate| {
                 let replicate = u64::from(replicate);
-                let subset = with_row_subset(
-                    data,
-                    fraction,
-                    ctx,
-                    subset_stream(crate::streams::FUNCTIONAL_SUBSET_80, slot, replicate),
-                )?;
+                let stream = subset_stream(crate::streams::FUNCTIONAL_SUBSET_80, slot, replicate);
+                if let Some(law) = &law {
+                    // The mask `with_row_subset` draws: one uniform per row of the stream.
+                    let mut rng = ctx.rng.stream(stream);
+                    let kept =
+                        law.kept_rows((0..data.row_count()).map(|_| rng.next_f64() < fraction));
+                    if let Some(value) = kept
+                        .and_then(|kept| law.evaluate(&kept).ok())
+                        .and_then(|values| values.first().copied().flatten())
+                    {
+                        return Ok(value);
+                    }
+                }
+                let subset = with_row_subset(data, fraction, ctx, stream)?;
                 let prepared = estimator.prepare(
                     &subset,
                     estimand,
