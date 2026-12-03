@@ -9,6 +9,7 @@ use std::hash::{Hash, Hasher};
 use std::sync::{Arc, PoisonError, RwLock};
 
 use antecedent_core::{RegimeId, Value, VariableId};
+use rustc_hash::FxHashMap;
 
 use crate::{DomainRef, FactorRequirement, InterventionAssignment};
 
@@ -446,8 +447,11 @@ const MAX_EMPIRICAL_SUPPORT_ROWS: usize = 1 << 22;
 /// Tabular empirical distribution provider (discrete factors + domains).
 #[derive(Debug, Default)]
 pub struct EmpiricalTableProvider {
-    domains: HashMap<VariableId, Arc<[Value]>>,
-    tables: HashMap<FactorKey, f64>,
+    domains: FxHashMap<VariableId, Arc<[Value]>>,
+    /// Factor cells keyed by factor and assignment. Every evaluation reads its
+    /// probabilities through this map; the keys are local table cells, never
+    /// iterated, so a fast non-keyed hash is used.
+    tables: FxHashMap<FactorKey, f64>,
     /// Memoized cartesian supports keyed by the queried variable list.
     ///
     /// `support` takes `&self` (trait signature), so interior mutability is
@@ -455,7 +459,7 @@ pub struct EmpiricalTableProvider {
     /// callers that share it across threads. A cache hit is a cheap `Arc`
     /// clone. Only `set_domain` changes what `support` would return, so it is
     /// the one invalidation point.
-    support_cache: RwLock<HashMap<Vec<VariableId>, SupportRows>>,
+    support_cache: RwLock<FxHashMap<Vec<VariableId>, SupportRows>>,
 }
 
 /// One declared finite domain needed by a portable empirical factor snapshot.
