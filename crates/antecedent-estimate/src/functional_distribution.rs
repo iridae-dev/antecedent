@@ -1441,11 +1441,27 @@ mod tests {
                 for row in keyed.support(&all, &ctx).unwrap().iter() {
                     let assignment =
                         Assignment::from_pairs(all.iter().copied().zip(row.iter().cloned()));
-                    assert_eq!(
-                        keyed.probability(&spec, &assignment, &ctx).map(f64::to_bits),
-                        dense.probability(&spec, &assignment, &ctx).map(f64::to_bits),
-                        "{variables:?} | {conditioned_on:?} at {row:?}"
+                    // Unit weights are integer counts, exact in either summation order; a
+                    // weighted draw sums the dense tables' margins cell by cell instead of row
+                    // by row, so they agree to rounding.
+                    let (k, d) = (
+                        keyed.probability(&spec, &assignment, &ctx),
+                        dense.probability(&spec, &assignment, &ctx),
                     );
+                    if weights.is_none() {
+                        assert_eq!(
+                            k.map(f64::to_bits),
+                            d.map(f64::to_bits),
+                            "{variables:?} | {conditioned_on:?} at {row:?}"
+                        );
+                    } else if let (Ok(k), Ok(d)) = (&k, &d) {
+                        assert!(
+                            (k - d).abs() <= 64.0 * f64::EPSILON * k.abs().max(d.abs()),
+                            "{variables:?} | {conditioned_on:?} at {row:?}: {k} vs {d}"
+                        );
+                    } else {
+                        assert_eq!(k, d, "{variables:?} | {conditioned_on:?} at {row:?}");
+                    }
                     compared += 1;
                 }
             }
