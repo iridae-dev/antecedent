@@ -660,6 +660,13 @@ fn ensure_validation_none(refute: RefuteSuite) -> Result<(), CausalError> {
     Ok(())
 }
 
+/// A class counterfactual's result, with whether its published point is the exact posterior
+/// mean of its draws (ADR 0037).
+pub(super) struct ClassCounterfactualAnswer {
+    pub(super) result: StudyResult,
+    pub(super) exact_posterior_mean: bool,
+}
+
 impl super::Study {
     /// Execute a counterfactual query on a structure other than a supplied DAG.
     pub(super) fn execute_counterfactual_class(
@@ -669,11 +676,24 @@ impl super::Study {
         physical: &Arc<PhysicalExecutionPlan>,
         ctx: &ExecutionContext,
     ) -> Result<StudyResult, CausalError> {
+        self.execute_counterfactual_class_answer(data, query, physical, ctx)
+            .map(|answer| answer.result)
+    }
+
+    /// [`Self::execute_counterfactual_class`], with whether the published point is the exact
+    /// posterior mean of its draws (ADR 0037).
+    pub(super) fn execute_counterfactual_class_answer(
+        &self,
+        data: &TabularData,
+        query: &CounterfactualQuery,
+        physical: &Arc<PhysicalExecutionPlan>,
+        ctx: &ExecutionContext,
+    ) -> Result<ClassCounterfactualAnswer, CausalError> {
         ensure_validation_none(self.settings.refute)?;
         match self.graph.graph_ref() {
-            GraphRef::Cpdag(cpdag) => {
-                self.execute_counterfactual_cpdag(data, cpdag, query, physical, ctx)
-            }
+            GraphRef::Cpdag(cpdag) => self
+                .execute_counterfactual_cpdag(data, cpdag, query, physical, ctx)
+                .map(|result| ClassCounterfactualAnswer { result, exact_posterior_mean: false }),
             GraphRef::Admg(_) | GraphRef::TemporalAdmg(_) | GraphRef::Pag(_) => {
                 self.execute_counterfactual_latent(data, query, physical, ctx)
             }
@@ -878,7 +898,7 @@ impl super::Study {
         query: &CounterfactualQuery,
         physical: &PhysicalExecutionPlan,
         ctx: &ExecutionContext,
-    ) -> Result<StudyResult, CausalError> {
+    ) -> Result<ClassCounterfactualAnswer, CausalError> {
         let started = Instant::now();
         let shape = shape_of(query)?;
         let width = shape.outcomes.len();
@@ -932,6 +952,7 @@ impl super::Study {
             n_draws,
             means,
             standard_errors,
+            exact_posterior_mean,
         } = latent_sampling_uncertainty(
             LatentSamplingInput {
                 shape: &shape,
@@ -1043,7 +1064,7 @@ impl super::Study {
         result.diagnostics.retain(|diagnostic| {
             diagnostic.code.as_ref() != "estimate.functional.free_variables_averaged"
         });
-        Ok(result)
+        Ok(ClassCounterfactualAnswer { result, exact_posterior_mean })
     }
 
     fn fit_counterfactual_completions(
@@ -1382,6 +1403,8 @@ struct LatentSamplingOutput {
     n_draws: Option<u32>,
     means: Vec<f64>,
     standard_errors: Vec<Option<f64>>,
+    /// Every outcome's published point is its exact posterior mean (ADR 0037).
+    exact_posterior_mean: bool,
 }
 
 #[allow(clippy::too_many_lines, reason = "the three sampling routes share one uncertainty result")]
@@ -1403,6 +1426,10 @@ fn latent_sampling_uncertainty(
         mixture,
     } = input;
     let width = shape.outcomes.len();
+    // The published point of every outcome is its exact posterior mean (ADR 0037) when the
+    // route publishes its own uncertainty and every outcome's functional is neutral.
+    let exact_posterior_mean =
+        publishes_own_uncertainty && !exact.is_empty() && exact.iter().all(|&exact| exact);
     // Sampling uncertainty of the identified functional.
     let mut estimate =
         EffectEstimate::new(pooled, f64::NAN, required.clone(), OverlapPolicy::ExplicitOverride);
@@ -1533,7 +1560,6 @@ fn latent_sampling_uncertainty(
                     }
                 }
             }
-            let exact_mean = publishes_own_uncertainty && exact.iter().all(|&exact| exact);
             diagnostics.push(
                 Diagnostic::new(
                     "estimate.counterfactual.bayesian_bootstrap",
@@ -1546,7 +1572,7 @@ fn latent_sampling_uncertainty(
                          posterior is conditional on the supplied structure and carries \
                          sampling uncertainty only; it does not address misspecification of \
                          the graph. {}",
-                        if exact_mean {
+                        if exact_posterior_mean {
                             "The published posterior mean is exact: the draws are \
                              Dirichlet(counts) on the cells and the identified functional is \
                              multilinear in independent conditionals of the joint, so its \
@@ -1559,7 +1585,7 @@ fn latent_sampling_uncertainty(
                 )
                 .with_fields([(
                     "posterior_mean",
-                    if exact_mean { "exact" } else { "draws" }.to_owned(),
+                    if exact_posterior_mean { "exact" } else { "draws" }.to_owned(),
                 )]),
             );
         }
@@ -1572,6 +1598,7 @@ fn latent_sampling_uncertainty(
         n_draws,
         means,
         standard_errors,
+        exact_posterior_mean,
     })
 }
 
