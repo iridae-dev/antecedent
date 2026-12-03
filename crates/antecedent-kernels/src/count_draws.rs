@@ -87,7 +87,8 @@ pub fn sample_binomial(rng: &mut CausalRng, trials: u64, p: f64) -> u64 {
     let odds = p / (1.0 - p);
     let n = trials as f64;
     let mode = (((n + 1.0) * p).floor() as u64).min(trials);
-    let ln_pmf = ln_choose(trials, mode) + mode as f64 * p.ln() + (trials - mode) as f64 * (-p).ln_1p();
+    let ln_pmf =
+        ln_choose(trials, mode) + mode as f64 * p.ln() + (trials - mode) as f64 * (-p).ln_1p();
     invert_from_mode(
         (0, trials, mode),
         ln_pmf.exp(),
@@ -113,14 +114,16 @@ pub fn sample_hypergeometric(
         return lo;
     }
     let u = rng.next_f64();
-    let mode =
-        ((((d + 1) as f64 * (k + 1) as f64) / (population + 2) as f64).floor() as u64).clamp(lo, hi);
-    let ln_pmf = ln_choose(k, mode) + ln_choose(population - k, d - mode) - ln_choose(population, d);
+    let mode = ((((d + 1) as f64 * (k + 1) as f64) / (population + 2) as f64).floor() as u64)
+        .clamp(lo, hi);
+    let ln_pmf =
+        ln_choose(k, mode) + ln_choose(population - k, d - mode) - ln_choose(population, d);
     invert_from_mode(
         (lo, hi, mode),
         ln_pmf.exp(),
         |x| {
-            ((k - x) as f64 * (d - x) as f64) / ((x + 1) as f64 * (population - k - d + x + 1) as f64)
+            ((k - x) as f64 * (d - x) as f64)
+                / ((x + 1) as f64 * (population + x + 1 - k - d) as f64)
         },
         u,
     )
