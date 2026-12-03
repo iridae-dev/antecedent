@@ -667,7 +667,7 @@ impl FunctionalDistribution {
             ));
         }
         let mut out = self.estimate_point(prepared, conditioning_values, workspace)?;
-        if self.bootstrap_replicates == 0 || out.atoms.is_empty() {
+        if self.bootstrap_replicates == 0 || ctx.point_only() || out.atoms.is_empty() {
             return Ok(out);
         }
         let has_mean = out.mean.is_finite();

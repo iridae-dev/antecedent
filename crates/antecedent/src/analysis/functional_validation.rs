@@ -155,8 +155,11 @@ const fn target_suite(suite: RefuteSuite) -> TargetSuite {
 
 /// Replicate count of a refuter on a target of `dimension` coordinates.
 ///
-/// The study's own bootstrap budget belongs to the interval of the estimate, which every
-/// refit recomputes; the refuters' replicates are their own.
+/// The study's own bootstrap budget belongs to the interval of the estimate. A refit reads only
+/// the point vector, so it runs under [`ExecutionContext::with_point_only`] and skips that
+/// interval (a Bayesian point, the posterior mean, keeps its draws); the refuters' replicates are
+/// their own. A refit whose interval would have failed but whose point succeeds is a successful
+/// replicate.
 fn replicates(suite: TargetSuite, dimension: usize) -> u32 {
     let base = match suite {
         TargetSuite::Full => FULL_REPLICATES,

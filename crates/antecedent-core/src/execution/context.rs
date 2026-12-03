@@ -63,6 +63,10 @@ pub struct ExecutionContext {
     /// analytic variance, inside each completed table. Private, set by
     /// [`Self::with_imputation_bootstrap`]; every constructor leaves it unset.
     pub(super) imputation_bootstrap: Option<u32>,
+    /// Whether the consumer of this run reads only its point estimate (a refuter's refit): a
+    /// Frequentist resampling interval is then skipped. Private, set by
+    /// [`Self::with_point_only`]; every constructor leaves it unset.
+    pub(super) point_only: bool,
     /// Most observed treatment ranges a pulse's active level may lie beyond the observed
     /// treatment interval. Private, set by [`Self::with_pulse_extrapolation_ranges`]; every
     /// constructor leaves it unset, which reads as [`Self::DEFAULT_PULSE_EXTRAPOLATION_RANGES`].
@@ -149,6 +153,26 @@ impl ExecutionContext {
         let mut scoped = self.clone();
         scoped.imputation_bootstrap = (replicates > 0).then_some(replicates);
         scoped
+    }
+
+    /// This context running a refit whose consumer reads only the point estimate.
+    ///
+    /// Frequentist resampling intervals (bootstraps of the estimate's own uncertainty) are
+    /// skipped under it; the point, which never reads the interval's random draws, is
+    /// bit-identical to the point of the same run with the interval. Posterior draws are not an
+    /// interval in this sense: a Bayesian point is the posterior mean and keeps its draws.
+    #[must_use]
+    pub fn with_point_only(&self) -> Self {
+        let mut scoped = self.clone();
+        scoped.point_only = true;
+        scoped
+    }
+
+    /// Whether this context runs a refit that reads only the point estimate (see
+    /// [`Self::with_point_only`]).
+    #[must_use]
+    pub const fn point_only(&self) -> bool {
+        self.point_only
     }
 
     /// Default exposure-probability logical-operation ceiling, shared with bounded
@@ -272,6 +296,7 @@ impl ExecutionContext {
             adaptive_draws: AdaptiveDrawBudget::disabled(),
             lowered_scope: None,
             imputation_bootstrap: None,
+            point_only: false,
             pulse_extrapolation_ranges: None,
             exposure_probability_work_limit: None,
             hmc_work_limit: None,
@@ -333,6 +358,7 @@ impl ExecutionContext {
             adaptive_draws: AdaptiveDrawBudget::disabled(),
             lowered_scope: None,
             imputation_bootstrap: None,
+            point_only: false,
             pulse_extrapolation_ranges: None,
             exposure_probability_work_limit: None,
             hmc_work_limit: None,
@@ -541,6 +567,7 @@ impl core::fmt::Debug for ExecutionContext {
             .field("adaptive_draws", &self.adaptive_draws)
             .field("lowered_scope", &self.lowered_scope)
             .field("imputation_bootstrap", &self.imputation_bootstrap)
+            .field("point_only", &self.point_only)
             .field("pulse_extrapolation_ranges", &self.pulse_extrapolation_ranges)
             .field("exposure_probability_work_limit", &self.exposure_probability_work_limit)
             .field("hmc_work_limit", &self.hmc_work_limit)
