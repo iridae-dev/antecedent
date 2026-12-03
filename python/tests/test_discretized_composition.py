@@ -106,6 +106,24 @@ def test_a_refresh_keeps_the_plan_and_recomputes_the_grid_the_bound_and_the_iden
     assert refusal.detail == reason_details.discretized_scm.LEVELS_UNDECLARED
 
 
+def test_a_refresh_is_the_compiled_discretization_of_the_refit_under_the_kept_plan() -> None:
+    # Both run the compiled DiscretizedLinearGaussianScm program over the refit composition and
+    # the same plan, so they agree on every number and identity.
+    bridged = compose(gaussian_chain()).discretize(4)
+    refit = compose(gaussian_chain(1.0, 3.0))
+    refreshed = require_success(bridged.refresh(refit))
+    fresh = dc.discretize(refit, {"X": 4, "M": 4, "Y": 4})
+    assert refreshed.identity == fresh.identity
+    assert refreshed.source_plan_identity == fresh.source_plan_identity == refit.plan_identity
+    for name in ("X", "M", "Y"):
+        assert refreshed.variable(name).level_values == fresh.variable(name).level_values
+        assert refreshed.variable(name).mean_error == fresh.variable(name).mean_error
+    assert (
+        require_success(refreshed.mean_contrast(top_minus_bottom())).value
+        == require_success(fresh.mean_contrast(top_minus_bottom())).value
+    )
+
+
 def test_the_plan_and_the_composition_are_refused_with_their_own_reasons() -> None:
     composition = compose(gaussian_chain())
     # A level count is never defaulted.
