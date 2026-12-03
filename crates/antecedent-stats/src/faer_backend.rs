@@ -13,7 +13,7 @@ use faer::linalg::qr::col_pivoting::solve::{
     solve_lstsq_in_place_scratch, solve_lstsq_in_place_with_conj,
 };
 use faer::linalg::svd::{ComputeSvdVectors, SvdError, svd, svd_scratch};
-use faer::{Conj, Mat, MatRef, Spec};
+use faer::{Conj, Mat, MatMut, MatRef, Spec};
 
 use crate::error::StatsError;
 use antecedent_core::execution::AdmissionLease;
@@ -218,7 +218,7 @@ impl DenseLinearAlgebra for FaerBackend {
     }
 }
 
-/// Row-scaled equilibrated QR solve. The `n x p` factor is the workspace's own buffer, refilled
+/// Row-scaled equilibrated QR solve. The `n x p` factor is a view of the workspace's scratch, refilled
 /// in place on every call of the same shape, so an IRLS loop allocates it once.
 fn solve_row_scaled(
     x_colmajor: &[f64],
@@ -257,25 +257,74 @@ fn solve_row_scaled(
         }
         *scale = if largest == 0.0 { 1.0 } else { largest };
     }
+    use faer::reborrow::{Reborrow, ReborrowMut};
     let scope = serial_scope();
     let mut scratch = FactorScratch::new();
-    let factored = factor_equilibrated_rows(
-        x_colmajor,
-        nrows,
-        ncols,
-        Some(row_scale),
-        &scales,
-        scope,
-        &mut scratch,
-        workspace.factor.take(),
-    )?;
-    let (rank, rcond) = factored.rank_and_rcond(nrows);
+    // The equilibrated factor lives in the workspace's own scratch vector, which keeps its size
+    // from one IRLS iteration to the next, so no design-sized matrix is allocated per solve.
+    let cells = nrows * ncols;
+    if workspace.scratch.len() < cells {
+        workspace.scratch.resize(cells, 0.0);
+    }
+    let buffer = &mut workspace.scratch[..cells];
+    let mut qr = MatMut::from_column_major_slice_mut(buffer, nrows, ncols);
+    for column in 0..ncols {
+        for row in 0..nrows {
+            qr[(row, column)] = (x_colmajor[column * nrows + row] * row_scale[row]) / scales[column];
+        }
+    }
+    record_traffic(|traffic| {
+        traffic.design_gathers = traffic.design_gathers.saturating_add(1);
+        traffic.gathered_cells =
+            traffic.gathered_cells.saturating_add(u64::try_from(cells).unwrap_or(u64::MAX));
+    });
+    let par = scope.parallelism();
+    let block_size = recommended_block_size::<f64>(nrows, ncols);
+    let required = StackReq::and(
+        qr_in_place_scratch::<usize, f64>(nrows, ncols, block_size, par, Spec::default()),
+        solve_lstsq_in_place_scratch::<usize, f64>(nrows, ncols, block_size, 1, par),
+    );
+    scratch.ensure(scope, required)?;
+    let mut q_coeff = Mat::<f64>::zeros(block_size, ncols);
+    let mut perm_forward = vec![0usize; ncols];
+    let mut perm_inverse = vec![0usize; ncols];
+    let _ = qr_in_place(
+        qr.rb_mut(),
+        q_coeff.as_mut(),
+        &mut perm_forward,
+        &mut perm_inverse,
+        par,
+        MemStack::new(scratch.buffer_mut()?),
+        Spec::default(),
+    );
+    // `nrows >= ncols`: the basis is the unit lower trapezoid of the factored view and `R` the
+    // upper triangle, as `split_triangular` separates them for an owned factor.
+    let mut r_full = Mat::<f64>::zeros(ncols, ncols);
+    r_full.copy_from_triangular_upper(qr.rb().get(..ncols, ..ncols));
+    let (rank, rcond) = rank_and_rcond_of(r_full.as_ref(), nrows);
     if rank < ncols {
-        workspace.factor = Some(factored.into_factor_buffer());
         return Err(StatsError::RankDeficient { rank, ncols });
     }
-    let coefficients = solve_equilibrated(&factored, y, &scales, scope, &mut scratch)?;
-    workspace.factor = Some(factored.into_factor_buffer());
+    for c in 0..ncols {
+        for r in 0..c {
+            qr[(r, c)] = 0.0;
+        }
+        qr[(c, c)] = 1.0;
+    }
+    let mut rhs = Mat::<f64>::from_fn(nrows, 1, |row, _| y[row]);
+    solve_qr_parts(
+        qr.rb(),
+        q_coeff.as_ref(),
+        r_full.as_ref(),
+        (&perm_forward[..], &perm_inverse[..]),
+        rhs.as_mut(),
+        scope,
+        &mut scratch,
+    )?;
+    let mut coefficients = vec![0.0; ncols];
+    for column in 0..ncols {
+        coefficients[column] = rhs[(column, 0)] / scales[column];
+    }
     Ok((coefficients, rank, rcond))
 }
 
@@ -560,18 +609,18 @@ pub(crate) struct ScopedQr {
 }
 
 impl ScopedQr {
-    /// The `nrows x ncols` basis buffer, kept so the next factor of this shape reuses it.
-    pub(crate) fn into_factor_buffer(self) -> Mat<f64> {
-        self.q_basis
-    }
-
     /// Numerical rank and `min|R_ii| / max|R_ii|` from the leading triangle.
     ///
     /// The tolerance is `sqrt(nrows) · ε · max|R_ii|`, the same rule as
     /// [`DenseLinearAlgebra::least_squares`].
     #[must_use]
     pub(crate) fn rank_and_rcond(&self, nrows: usize) -> (usize, Option<f64>) {
-        let r_factor = self.thin_r.as_ref();
+        rank_and_rcond_of(self.thin_r.as_ref(), nrows)
+    }
+}
+
+/// [`ScopedQr::rank_and_rcond`] of a leading triangle held anywhere.
+fn rank_and_rcond_of(r_factor: MatRef<'_, f64>, nrows: usize) -> (usize, Option<f64>) {
         let size = r_factor.nrows().min(r_factor.ncols());
         let mut max_diag = 0.0_f64;
         let mut min_diag = f64::INFINITY;
@@ -592,7 +641,6 @@ impl ScopedQr {
         let rcond =
             if max_diag > 0.0 && min_diag.is_finite() { Some(min_diag / max_diag) } else { None };
         (rank, rcond)
-    }
 }
 
 /// One scratch buffer reused across QR, the triangular solve, and a fallback SVD.
@@ -725,30 +773,14 @@ pub(crate) fn factor_equilibrated_rows(
     scales: &[f64],
     scope: FaerScope,
     scratch: &mut FactorScratch,
-    recycled: Option<Mat<f64>>,
 ) -> Result<ScopedQr, StatsError> {
-    // A recycled buffer of the same shape is refilled cell by cell with the values `from_fn`
-    // would produce.
-    let matrix = match recycled {
-        Some(mut matrix) if matrix.shape() == (nrows, ncols) => {
-            for column in 0..ncols {
-                for row in 0..nrows {
-                    matrix[(row, column)] = match row_scale {
-                        None => design[column * nrows + row] / scales[column],
-                        Some(rows) => (design[column * nrows + row] * rows[row]) / scales[column],
-                    };
-                }
-            }
-            matrix
-        }
-        _ => match row_scale {
-            None => Mat::<f64>::from_fn(nrows, ncols, |row, column| {
-                design[column * nrows + row] / scales[column]
-            }),
-            Some(rows) => Mat::<f64>::from_fn(nrows, ncols, |row, column| {
-                (design[column * nrows + row] * rows[row]) / scales[column]
-            }),
-        },
+    let matrix = match row_scale {
+        None => Mat::<f64>::from_fn(nrows, ncols, |row, column| {
+            design[column * nrows + row] / scales[column]
+        }),
+        Some(rows) => Mat::<f64>::from_fn(nrows, ncols, |row, column| {
+            (design[column * nrows + row] * rows[row]) / scales[column]
+        }),
     };
     record_traffic(|traffic| {
         traffic.design_gathers = traffic.design_gathers.saturating_add(1);
@@ -961,19 +993,39 @@ fn solve_scoped_qr(
     scope: FaerScope,
     scratch: &mut FactorScratch,
 ) -> Result<(), StatsError> {
+    solve_qr_parts(
+        factored.q_basis.as_ref(),
+        factored.q_coeff.as_ref(),
+        factored.r_full.as_ref(),
+        (&factored.perm_forward[..], &factored.perm_inverse[..]),
+        rhs,
+        scope,
+        scratch,
+    )
+}
+
+/// Least-squares solve from the parts of a column-pivoted QR, wherever they are held.
+fn solve_qr_parts(
+    q_basis: MatRef<'_, f64>,
+    q_coeff: MatRef<'_, f64>,
+    r_full: MatRef<'_, f64>,
+    (perm_forward, perm_inverse): (&[usize], &[usize]),
+    rhs: faer::MatMut<'_, f64>,
+    scope: FaerScope,
+    scratch: &mut FactorScratch,
+) -> Result<(), StatsError> {
     let par = scope.parallelism();
-    let (nrows, ncols) = factored.q_basis.shape();
-    let block_size = factored.q_coeff.nrows();
+    let (nrows, ncols) = q_basis.shape();
+    let block_size = q_coeff.nrows();
     let required =
         solve_lstsq_in_place_scratch::<usize, f64>(nrows, ncols, block_size, rhs.ncols(), par);
     scratch.ensure(scope, required)?;
     let buffer = scratch.buffer_mut()?;
-    let perm =
-        faer::perm::PermRef::new_checked(&factored.perm_forward, &factored.perm_inverse, ncols);
+    let perm = faer::perm::PermRef::new_checked(perm_forward, perm_inverse, ncols);
     solve_lstsq_in_place_with_conj(
-        factored.q_basis.as_ref(),
-        factored.q_coeff.as_ref(),
-        factored.r_full.as_ref(),
+        q_basis,
+        q_coeff,
+        r_full,
         perm,
         Conj::No,
         rhs,

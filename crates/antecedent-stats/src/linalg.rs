@@ -145,9 +145,6 @@ pub struct LeastSquaresWorkspace {
     pub residuals: Vec<f64>,
     /// Times [`Self::prepare`] grew any buffer (reuse diagnostics).
     pub grow_count: u32,
-    /// The `nrows x ncols` equilibrated factor of the last row-scaled solve, refilled in place
-    /// by the next solve of the same shape.
-    pub(crate) factor: Option<faer::Mat<f64>>,
 }
 
 impl LeastSquaresWorkspace {
