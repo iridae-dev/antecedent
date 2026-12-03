@@ -209,6 +209,18 @@ impl MechanismTape {
         state: &[f64],
         parameters: &[f64],
     ) -> Result<MechanismEvaluation, EquilibriumError> {
+        let mut evaluation = MechanismEvaluation::empty();
+        self.evaluate_into(state, parameters, &mut evaluation)?;
+        Ok(evaluation)
+    }
+    /// [`Self::evaluate`] into a caller-owned evaluation, whose buffers are reused. Every entry
+    /// is written before it is read, so a recycled evaluation gives the same bits.
+    pub(crate) fn evaluate_into(
+        &self,
+        state: &[f64],
+        parameters: &[f64],
+        evaluation: &mut MechanismEvaluation,
+    ) -> Result<(), EquilibriumError> {
         if state.len() != self.variables
             || parameters.len() != self.parameters
             || state.iter().chain(parameters).any(|v| !v.is_finite())
@@ -216,8 +228,11 @@ impl MechanismTape {
             return Err(invalid("expression evaluation bindings"));
         }
         let n = self.variables;
-        let mut values = vec![0.0; self.nodes.len()];
-        let mut gradients = vec![0.0; self.nodes.len() * n];
+        evaluation.values.resize(self.nodes.len(), 0.0);
+        evaluation.gradients.resize(self.nodes.len() * n, 0.0);
+        evaluation.variables = n;
+        let values = &mut evaluation.values;
+        let gradients = &mut evaluation.gradients;
         for (i, op) in self.nodes.iter().enumerate() {
             values[i] = match *op {
                 Op::Constant(v) => v,
@@ -249,10 +264,10 @@ impl MechanismTape {
                 };
             }
         }
-        if values.iter().chain(&gradients).any(|v| !v.is_finite()) {
+        if values.iter().chain(gradients.iter()).any(|v| !v.is_finite()) {
             return Err(invalid("nonfinite mechanism expression/derivative"));
         }
-        Ok(MechanismEvaluation { values, gradients, variables: n })
+        Ok(())
     }
     /// Differentiate `value_adjoint*f + sum_j gradient_adjoint[j]*df/dx_j`
     /// with respect to local parameters. This includes the mixed derivatives
@@ -384,6 +399,9 @@ fn next_up(value: f64) -> f64 {
     if value.is_infinite() { value } else { f64::from_bits(value.to_bits() + 1) }
 }
 impl MechanismEvaluation {
+    pub(crate) const fn empty() -> Self {
+        Self { values: Vec::new(), gradients: Vec::new(), variables: 0 }
+    }
     /// Final mechanism value.
     #[must_use]
     pub fn value(&self) -> f64 {
