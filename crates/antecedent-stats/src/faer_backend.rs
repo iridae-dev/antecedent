@@ -270,7 +270,8 @@ fn solve_row_scaled(
     let mut qr = MatMut::from_column_major_slice_mut(buffer, nrows, ncols);
     for column in 0..ncols {
         for row in 0..nrows {
-            qr[(row, column)] = (x_colmajor[column * nrows + row] * row_scale[row]) / scales[column];
+            qr[(row, column)] =
+                (x_colmajor[column * nrows + row] * row_scale[row]) / scales[column];
         }
     }
     record_traffic(|traffic| {
@@ -354,6 +355,31 @@ impl FaerBackend {
                 Ok(coefficients)
             },
         )
+    }
+
+    /// A design that is factored on its first solve and reused for every later outcome.
+    ///
+    /// Internal to compiled execution and not a supported entry point.
+    ///
+    /// Each [`SharedDesignLeastSquares::coefficients`] call returns exactly what
+    /// [`Self::least_squares_coefficients`] returns for the same design and outcome:
+    /// the same equilibrated, column-pivoted QR and numerical-rank check are run once,
+    /// and only the right-hand side is replaced.
+    #[doc(hidden)]
+    #[must_use]
+    pub const fn shared_design_least_squares<'a>(
+        &self,
+        x_colmajor: &'a [f64],
+        nrows: usize,
+        ncols: usize,
+    ) -> SharedDesignLeastSquares<'a> {
+        SharedDesignLeastSquares {
+            design: x_colmajor,
+            nrows,
+            ncols,
+            factor: None,
+            scratch: FactorScratch::new(),
+        }
     }
 
     /// Least squares by column-pivoted QR, falling back to the minimum-norm solution when the
@@ -574,6 +600,82 @@ fn solve_full_rank_in(
     Ok((coefficients, rank, rcond))
 }
 
+/// Full-rank least squares over one design and many outcomes.
+///
+/// Internal to compiled execution and not a supported entry point.
+///
+/// Built by [`FaerBackend::shared_design_least_squares`]. The first successful solve keeps
+/// the design's column scales and equilibrated QR; a solve that fails keeps nothing, so the
+/// next one starts again from the design exactly as a fresh solve would.
+#[doc(hidden)]
+pub struct SharedDesignLeastSquares<'a> {
+    design: &'a [f64],
+    nrows: usize,
+    ncols: usize,
+    factor: Option<(Vec<f64>, ScopedQr)>,
+    scratch: FactorScratch,
+}
+
+impl SharedDesignLeastSquares<'_> {
+    /// Coefficients for `y`, identical to [`FaerBackend::least_squares_coefficients`] on the
+    /// same design and outcome.
+    ///
+    /// Internal to compiled execution and not a supported entry point.
+    ///
+    /// # Errors
+    ///
+    /// Shape mismatch, non-finite design or outcome values, or a rank below the column count.
+    #[doc(hidden)]
+    pub fn coefficients(&mut self, y: &[f64]) -> Result<Vec<f64>, StatsError> {
+        antecedent_core::execution_attempt::run_operation(
+            antecedent_core::execution_attempt::Operation::LeastSquaresSolve,
+            || {
+                let scope = serial_scope();
+                let (nrows, ncols) = (self.nrows, self.ncols);
+                if let Some((scales, factored)) = &self.factor {
+                    // The design passed every check when it was factored, so only the
+                    // outcome's checks remain, in the order a fresh solve makes them.
+                    if y.len() != nrows {
+                        return Err(StatsError::Shape { message: "y length != nrows" });
+                    }
+                    if y.iter().any(|value| !value.is_finite()) {
+                        return Err(StatsError::Unsupported {
+                            message: "least squares requires finite design and outcome values",
+                        });
+                    }
+                    let coefficients =
+                        solve_equilibrated(factored, y, scales, scope, &mut self.scratch)?;
+                    crate::fit_counts::completed_solve();
+                    return Ok(coefficients);
+                }
+                checked_design_cells(self.design, nrows, ncols, y)?;
+                if nrows < ncols {
+                    return Err(StatsError::RankDeficient { rank: nrows, ncols });
+                }
+                let mut scales = Vec::new();
+                write_column_scales(self.design, nrows, ncols, &mut scales);
+                let factored = factor_equilibrated(
+                    self.design,
+                    nrows,
+                    ncols,
+                    &scales,
+                    scope,
+                    &mut self.scratch,
+                )?;
+                let (rank, _) = factored.rank_and_rcond(nrows);
+                if rank < ncols {
+                    return Err(StatsError::RankDeficient { rank, ncols });
+                }
+                let coefficients =
+                    solve_equilibrated(&factored, y, &scales, scope, &mut self.scratch)?;
+                self.factor = Some((scales, factored));
+                crate::fit_counts::completed_solve();
+                Ok(coefficients)
+            },
+        )
+    }
+}
+
 /// Cells of a `nrows × ncols` design after the shape checks every solve makes.
 fn checked_design_cells(
     x: &[f64],
@@ -621,26 +723,26 @@ impl ScopedQr {
 
 /// [`ScopedQr::rank_and_rcond`] of a leading triangle held anywhere.
 fn rank_and_rcond_of(r_factor: MatRef<'_, f64>, nrows: usize) -> (usize, Option<f64>) {
-        let size = r_factor.nrows().min(r_factor.ncols());
-        let mut max_diag = 0.0_f64;
-        let mut min_diag = f64::INFINITY;
-        for index in 0..size {
-            let diagonal = r_factor[(index, index)].abs();
-            max_diag = max_diag.max(diagonal);
-            if diagonal > 0.0 {
-                min_diag = min_diag.min(diagonal);
-            }
+    let size = r_factor.nrows().min(r_factor.ncols());
+    let mut max_diag = 0.0_f64;
+    let mut min_diag = f64::INFINITY;
+    for index in 0..size {
+        let diagonal = r_factor[(index, index)].abs();
+        max_diag = max_diag.max(diagonal);
+        if diagonal > 0.0 {
+            min_diag = min_diag.min(diagonal);
         }
-        let tolerance = (nrows as f64).sqrt() * f64::EPSILON * max_diag;
-        let mut rank = 0usize;
-        for index in 0..size {
-            if r_factor[(index, index)].abs() > tolerance {
-                rank += 1;
-            }
+    }
+    let tolerance = (nrows as f64).sqrt() * f64::EPSILON * max_diag;
+    let mut rank = 0usize;
+    for index in 0..size {
+        if r_factor[(index, index)].abs() > tolerance {
+            rank += 1;
         }
-        let rcond =
-            if max_diag > 0.0 && min_diag.is_finite() { Some(min_diag / max_diag) } else { None };
-        (rank, rcond)
+    }
+    let rcond =
+        if max_diag > 0.0 && min_diag.is_finite() { Some(min_diag / max_diag) } else { None };
+    (rank, rcond)
 }
 
 /// One scratch buffer reused across QR, the triangular solve, and a fallback SVD.
@@ -1332,6 +1434,58 @@ mod tests {
             }
         }
         (x, y)
+    }
+
+    #[test]
+    fn shared_design_solves_equal_fresh_solves_bit_for_bit() {
+        let (n, p) = (120usize, 5usize);
+        let (x, y) = smooth_design(n, p);
+        let outcomes: Vec<Vec<f64>> = (0..19)
+            .map(|step| {
+                let cut = 0.5 + 0.05 * f64::from(step) - 0.45;
+                y.iter().map(|&value| f64::from(value > cut)).collect()
+            })
+            .chain(std::iter::once(y.clone()))
+            .collect();
+        let ((), traffic) = observe_solver_traffic(|| {
+            let mut shared = FaerBackend.shared_design_least_squares(&x, n, p);
+            for outcome in &outcomes {
+                let fresh = FaerBackend
+                    .least_squares(&x, n, p, outcome, &mut LeastSquaresWorkspace::default())
+                    .unwrap()
+                    .coefficients;
+                let reused = shared.coefficients(outcome).unwrap();
+                assert_eq!(
+                    fresh.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
+                    reused.iter().map(|v| v.to_bits()).collect::<Vec<_>>()
+                );
+            }
+        });
+        // One gather per fresh solve plus the shared design's single factorization.
+        assert_eq!(traffic.design_gathers, outcomes.len() as u64 + 1);
+
+        // Refusals match a fresh solve's after the design is factored.
+        let mut shared = FaerBackend.shared_design_least_squares(&x, n, p);
+        shared.coefficients(&y).unwrap();
+        let mut bad = y.clone();
+        bad[3] = f64::NAN;
+        let fresh = FaerBackend.least_squares_coefficients(&x, n, p, &bad).unwrap_err();
+        assert_eq!(format!("{:?}", shared.coefficients(&bad).unwrap_err()), format!("{fresh:?}"));
+        let fresh = FaerBackend.least_squares_coefficients(&x, n, p, &y[1..]).unwrap_err();
+        assert_eq!(
+            format!("{:?}", shared.coefficients(&y[1..]).unwrap_err()),
+            format!("{fresh:?}")
+        );
+        // A rank-deficient design refuses on every solve, as a fresh solve does.
+        let mut collinear = x.clone();
+        for row in 0..n {
+            collinear[4 * n + row] = 2.0 * collinear[n + row];
+        }
+        let mut shared = FaerBackend.shared_design_least_squares(&collinear, n, p);
+        let fresh = FaerBackend.least_squares_coefficients(&collinear, n, p, &y).unwrap_err();
+        for _ in 0..2 {
+            assert_eq!(format!("{:?}", shared.coefficients(&y).unwrap_err()), format!("{fresh:?}"));
+        }
     }
 
     #[test]
