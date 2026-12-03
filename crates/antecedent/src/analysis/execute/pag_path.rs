@@ -26,6 +26,10 @@ struct AdmgLevelRun<'a> {
     admg: &'a Admg,
     curve: bool,
     bayesian: bool,
+    /// Whether each frequentist level publishes its bootstrap interval. A curve refit reads
+    /// only the level points, which the plug-in evaluates before (and apart from) the
+    /// bootstrap, so its refits skip the interval.
+    interval: bool,
     identifier_id: IdentifierId,
     estimator_id: EstimatorId,
     treatment: VariableId,
@@ -532,6 +536,7 @@ impl super::Study {
             admg,
             curve,
             bayesian: self.settings.inference.is_bayesian(),
+            interval: true,
             identifier_id,
             estimator_id,
             treatment,
@@ -717,7 +722,11 @@ impl super::Study {
                 level_query,
                 level_id,
                 level_est,
-                self.functional_bootstrap(self.settings.bootstrap_replicates)?,
+                self.functional_bootstrap(if run.interval {
+                    self.settings.bootstrap_replicates
+                } else {
+                    0
+                })?,
                 run.ctx,
             )?;
             fits.extra_diagnostics.extend(response.support.warnings.iter().cloned());
@@ -765,6 +774,7 @@ impl super::Study {
                 admg: run.admg,
                 curve: true,
                 bayesian: run.bayesian,
+                interval: false,
                 identifier_id: run.identifier_id,
                 estimator_id: run.estimator_id,
                 treatment: run.treatment,
