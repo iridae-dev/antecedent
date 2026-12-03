@@ -32,10 +32,10 @@
 
 mod common;
 
+use antecedent::Study;
 use antecedent::analysis::cross_world_execution::{
-    CrossWorldExecution, ExogenousInference, ExogenousVariable, FactualUnit,
-    FiniteExecutionRequest, FiniteQuantity, FiniteScm, FiniteVariable, FiniteWorld, NoiseCoupling,
-    UnitSampling, WorldAtom,
+    ExogenousInference, ExogenousVariable, FactualUnit, FiniteExecutionRequest, FiniteQuantity,
+    FiniteScm, FiniteVariable, FiniteWorld, NoiseCoupling, UnitSampling, WorldAtom,
 };
 use antecedent::analysis::cross_world_interval::{
     CROSS_WORLD_CONSTRUCTION, CROSS_WORLD_LEVEL, whole_path_interval, whole_path_interval_basis,
@@ -135,8 +135,10 @@ fn design(test: &'static str, dgp: &'static str, q: [f64; 4], sampling: UnitSamp
         let (units, realized_mean) = simulate(q, n, seed);
         let req = request(units, q);
         let ctx = ExecutionContext::for_tests(seed);
-        #[allow(deprecated, reason = "the measured interval is recorded on the direct seal")]
-        let execution = CrossWorldExecution::seal(&req, &ctx).expect("seal");
+        let execution = Study::compile_cross_world_execution((&req).into(), &ctx)
+            .expect("compile")
+            .seal(&ctx)
+            .expect("seal");
         let account = execution.whole_path_uncertainty(sampling, &ctx).expect("account");
         let interval =
             whole_path_interval(account.uncertainty(), CROSS_WORLD_LEVEL).map(|(_, ends, _)| ends);

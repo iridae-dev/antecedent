@@ -284,7 +284,6 @@ fn multi_source_mz_shared_units() {
 #[doc = "antecedent-measurement-assay capability:transport.mz_empirical target_interventional_mean cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.multi_source_mz_live_independent_studies.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
-#[allow(deprecated, reason = "exercises the direct prepared MZ Rust publisher")]
 fn multi_source_mz_live_independent_studies() {
     let (catalog, exact) = evidence();
     let catalog = with_studies(&catalog);

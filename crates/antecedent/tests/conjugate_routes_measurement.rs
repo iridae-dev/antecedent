@@ -9,8 +9,9 @@
 //!   two-sided band applies.
 //! * `select_alpha_prior_beta_binomial`, `select_alpha_prior_gamma_poisson` and
 //!   `select_alpha_prior_linear` (also the route `prior.composed_named_coordinates`): the whole
-//!   select-then-estimate procedure of `antecedent::inference::select_beta_power_prior`,
-//!   `select_gamma_power_prior` and `select_linear_power_prior`. The uniform interval (no declared
+//!   select-then-estimate procedure of the compiled `Study::compile_beta_power_prior_selection`,
+//!   `compile_gamma_power_prior_selection` and `compile_linear_power_prior_selection` routes.
+//!   The uniform interval (no declared
 //!   discrepancy bound) is scored at a truth displaced from the source, and the bias-aware
 //!   interval at a truth inside the declared bound. Both are conservative constructions, so each
 //!   record is gated one-sided: coverage at least the level, with no upper band.
@@ -27,7 +28,6 @@
     clippy::too_many_lines,
     reason = "bounded simulation sizes, small indices and one design table per test"
 )]
-#![allow(deprecated, reason = "exercises the deprecated direct facade path")]
 
 mod common;
 
@@ -36,8 +36,7 @@ use std::sync::Arc;
 use antecedent::inference::{
     AlphaCriterion, AlphaSelectionOptions, BetaHyperparameters, BetaSource, ExternalPriorSource,
     ExternalPriorWeight, GammaHyperparameters, GammaSource, GaussianCoefficientPrior, LinearTarget,
-    PriorSet, PriorSpec, select_beta_power_prior, select_gamma_power_prior,
-    select_linear_power_prior,
+    PriorSet, PriorSpec,
 };
 use antecedent::{
     AssociationFunctional, AssociationOutcome, AssociationQuery, BayesianConfig, CausalQuery,
@@ -335,8 +334,16 @@ fn beta_selected(trials: usize, theta: f64, bound: Option<f64>, seed: u64) -> Op
         successes: 300,
         trials: 1_000,
     };
-    let report =
-        select_beta_power_prior(source, &outcomes, &selection_options(bound, seed)).ok()?;
+    let ctx = ExecutionContext::for_tests(seed);
+    let report = Study::compile_beta_power_prior_selection(
+        source,
+        outcomes,
+        selection_options(bound, seed),
+        &ctx,
+    )
+    .ok()?
+    .select_power_prior(&ctx)
+    .ok()?;
     Some(report.interval)
 }
 
@@ -403,7 +410,16 @@ fn gamma_selected(rows: usize, lambda: f64, bound: Option<f64>, seed: u64) -> Op
         total_count: 600,
         exposure: 300.0,
     };
-    let report = select_gamma_power_prior(source, &counts, &selection_options(bound, seed)).ok()?;
+    let ctx = ExecutionContext::for_tests(seed);
+    let report = Study::compile_gamma_power_prior_selection(
+        source,
+        counts,
+        selection_options(bound, seed),
+        &ctx,
+    )
+    .ok()?
+    .select_power_prior(&ctx)
+    .ok()?;
     Some(report.interval)
 }
 
@@ -501,12 +517,16 @@ fn linear_selected(
         weight: ExternalPriorWeight::power(1.0).ok()?,
         ess: None,
     }];
-    let report = select_linear_power_prior(
-        &sources,
-        &baseline,
+    let ctx = ExecutionContext::for_tests(seed);
+    let report = Study::compile_linear_power_prior_selection(
+        sources.to_vec(),
+        baseline,
         LinearTarget { x: &x, y: &y, n_rows: rows, n_cols: 2, functional: &[0.0, 1.0] },
-        &selection_options(bound, seed),
+        selection_options(bound, seed),
+        &ctx,
     )
+    .ok()?
+    .select_power_prior(&ctx)
     .ok()?;
     Some(report.interval)
 }

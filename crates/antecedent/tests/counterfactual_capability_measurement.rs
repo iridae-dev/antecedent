@@ -18,8 +18,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#![allow(deprecated, reason = "the cross-world evaluator is the published path-specific producer")]
-
 #[path = "common/mod.rs"]
 mod calibration_support;
 #[path = "../../antecedent-estimate/tests/common/mod.rs"]
@@ -29,13 +27,14 @@ mod mixed_fixture;
 
 use std::sync::Arc;
 
-use antecedent::cross_world::{CrossWorldOptions, evaluate_cross_world_effect};
+use antecedent::analysis::compile_inverse_outcome;
+use antecedent::cross_world::{CrossWorldOptions, compile_cross_world_effect};
 use antecedent::{
     ActionSpec, ActionStatus, EnumeratedStatus, ForwardEvaluation, InferenceMode, InverseQuery,
-    RefuteSuite, Study, StudyBuilder, SupportBasis, TargetDirection, classify_inverse_outcome,
+    RefuteSuite, Study, StudyBuilder, SupportBasis, TargetDirection,
 };
 use antecedent_core::{
-    AssumptionSet, CancellationToken, Conditioning, CrossWorldQuery, ExecutionContext, GraphFamily,
+    AssumptionSet, Conditioning, CrossWorldQuery, ExecutionContext, GraphFamily,
     InferenceSelection, Intervention, InterventionContrast, InterventionWorld, ModelAssumptions,
     ObservationUnit, OutcomeQuantity, QuantityUnits, ScientificTarget, ScientificWorldId,
     SupportStatus, TargetForm, TargetPopulation, TimeFrame, Value, VariableId, WorldAction,
@@ -171,13 +170,15 @@ fn edge_contrasts_match_the_linear_scm() {
         let chosen: Vec<_> = set.iter().map(|&(a, b)| (v(a), v(b))).collect();
         let query = CrossWorldQuery::path_specific(v(X), v(Y), control, active, &all, &chosen)
             .expect("edge query");
-        let got = evaluate_cross_world_effect(
+        let ctx = ExecutionContext::for_tests(11);
+        let got = compile_cross_world_effect(
             mediation_dag(),
-            &data,
-            &query,
+            data.clone(),
+            query,
             CrossWorldOptions::default(),
-            &ExecutionContext::for_tests(11),
+            &ctx,
         )
+        .and_then(|program| program.execute(&ctx))
         .unwrap_or_else(|error| panic!("{test}: edge set {set:?}: {error}"))
         .point;
         passed &= (got - truth).abs() < 1e-9;
@@ -354,15 +355,17 @@ fn inverse_classification_matches_the_analytic_inverse() {
     let mut values = Vec::with_capacity(12);
     let mut passed = true;
     for direction in [TargetDirection::AtLeast, TargetDirection::AtMost] {
-        let report = classify_inverse_outcome(
-            &InverseQuery::TargetMean { threshold: 3.0, direction },
-            &forward,
-            &actions,
+        let ctx = ExecutionContext::for_tests(11);
+        let program = compile_inverse_outcome(
+            InverseQuery::TargetMean { threshold: 3.0, direction },
+            forward.clone(),
+            actions.clone(),
             None,
             1e-12,
-            &CancellationToken::new(),
+            &ctx,
         )
         .unwrap_or_else(|error| panic!("{test}: {error}"));
+        let report = program.execute(&ctx).unwrap_or_else(|error| panic!("{test}: {error}"));
         for (dose, outcome) in grid.iter().zip(&report.outcomes) {
             let meets = match direction {
                 TargetDirection::AtLeast => *dose >= 1.0,
