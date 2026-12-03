@@ -346,7 +346,31 @@ fn hash_factor_view<H: Hasher>(v: &FactorKeyView<'_>, state: &mut H) {
     v.domain.hash(state);
     v.population.hash(state);
     v.regime.hash(state);
-    v.values.hash(state);
+    state.write_usize(v.values.len());
+    for value in v.values {
+        hash_level(value, state);
+    }
+}
+
+/// Hash one level of a factor row so its distinguishing bits reach the bucket index.
+///
+/// The tables use a multiplicative hasher, whose low output bits depend only on the low
+/// input bits. Two `f64` levels that differ only in sign and exponent (`0.0` and `1.0`, the
+/// levels of every binary variable) then hash to the same bucket, and every cell of a binary
+/// factor lands in one probe chain. Byte-swapping the bits moves the sign, exponent and high
+/// mantissa to the low end; equal levels still hash equally, so the table's identity is
+/// unchanged.
+fn hash_level<H: Hasher>(value: &Value, state: &mut H) {
+    match value {
+        Value::Float64(level) => {
+            state.write_u8(0);
+            state.write_u64(level.to_bits().swap_bytes());
+        }
+        other => {
+            state.write_u8(1);
+            other.hash(state);
+        }
+    }
 }
 
 impl Hash for FactorKey {
@@ -427,18 +451,39 @@ fn canonical_interventions(
     }
 }
 
-/// Owned key for table inserts (cold path; lookups use [`FactorKeyView`]).
-fn factor_key(spec: &FactorSpec<'_>, assignment: &Assignment) -> Result<FactorKey, EvalError> {
-    let values = factor_values(spec, assignment)?;
-    Ok(FactorKey {
-        variables: Arc::from(spec.variables),
-        conditioned_on: Arc::from(spec.conditioned_on),
-        intervention: Arc::from(canonical_interventions(spec.intervention).into_owned()),
-        domain: spec.domain,
-        population: Arc::from(spec.population),
-        regime: spec.regime,
-        values: Arc::from(values),
-    })
+/// The identity every cell of one factor shares: its variables, conditioners, intervention,
+/// domain, population and regime. A table is inserted cell by cell, so the provider keeps the
+/// last factor's identity and shares it with the next cell of the same factor.
+#[derive(Clone, Debug)]
+struct FactorIdentity {
+    variables: Arc<[VariableId]>,
+    conditioned_on: Arc<[VariableId]>,
+    intervention: Arc<[InterventionAssignment]>,
+    domain: DomainRef,
+    population: Arc<str>,
+    regime: Option<RegimeId>,
+}
+
+impl FactorIdentity {
+    fn of(spec: &FactorSpec<'_>) -> Self {
+        Self {
+            variables: Arc::from(spec.variables),
+            conditioned_on: Arc::from(spec.conditioned_on),
+            intervention: Arc::from(canonical_interventions(spec.intervention).into_owned()),
+            domain: spec.domain,
+            population: Arc::from(spec.population),
+            regime: spec.regime,
+        }
+    }
+
+    fn describes(&self, spec: &FactorSpec<'_>) -> bool {
+        self.variables.as_ref() == spec.variables
+            && self.conditioned_on.as_ref() == spec.conditioned_on
+            && self.intervention.as_ref() == canonical_interventions(spec.intervention).as_ref()
+            && self.domain == spec.domain
+            && self.population.as_ref() == spec.population
+            && self.regime == spec.regime
+    }
 }
 
 /// Most joint rows one memoized cartesian support may hold.
@@ -460,6 +505,9 @@ pub struct EmpiricalTableProvider {
     /// clone. Only `set_domain` changes what `support` would return, so it is
     /// the one invalidation point.
     support_cache: RwLock<FxHashMap<Vec<VariableId>, SupportRows>>,
+    /// The factor identity of the last inserted cell, shared with the next cell of the same
+    /// factor so a table inserted cell by cell builds its identity once.
+    last_identity: Option<FactorIdentity>,
 }
 
 /// One declared finite domain needed by a portable empirical factor snapshot.
@@ -576,6 +624,7 @@ impl Clone for EmpiricalTableProvider {
             support_cache: RwLock::new(
                 self.support_cache.read().unwrap_or_else(PoisonError::into_inner).clone(),
             ),
+            last_identity: self.last_identity.clone(),
         }
     }
 }
@@ -616,7 +665,21 @@ impl EmpiricalTableProvider {
         if !probability.is_finite() || !(0.0..=1.0).contains(&probability) {
             return Err(EvalError::InvalidParameter("probability must be finite and in [0, 1]"));
         }
-        let key = factor_key(spec, assignment)?;
+        let values = factor_values(spec, assignment)?;
+        let identity = match self.last_identity.take() {
+            Some(identity) if identity.describes(spec) => identity,
+            _ => FactorIdentity::of(spec),
+        };
+        let key = FactorKey {
+            variables: Arc::clone(&identity.variables),
+            conditioned_on: Arc::clone(&identity.conditioned_on),
+            intervention: Arc::clone(&identity.intervention),
+            domain: identity.domain,
+            population: Arc::clone(&identity.population),
+            regime: identity.regime,
+            values: Arc::from(values),
+        };
+        self.last_identity = Some(identity);
         self.tables.insert(key, probability);
         Ok(())
     }
@@ -833,31 +896,230 @@ impl DistributionProvider for EmpiricalTableProvider {
         {
             return Ok(Arc::clone(hit));
         }
-        // `vars.is_empty()` needs no special case: the fold below yields the
-        // single empty row, matching the pre-memoization behavior.
-        let mut rows: Vec<Vec<Value>> = vec![Vec::new()];
-        for &v in vars {
-            let domain = self.domains.get(&v).ok_or(EvalError::EmptySupport(v))?;
-            if domain.is_empty() {
-                return Err(EvalError::EmptySupport(v));
-            }
-            let size = rows.len().saturating_mul(domain.len());
-            if size > MAX_EMPIRICAL_SUPPORT_ROWS {
-                return Err(EvalError::InvalidParameter(
-                    "empirical support exceeds the supported number of joint rows",
-                ));
-            }
-            let mut next = Vec::with_capacity(size);
-            for prefix in &rows {
-                for val in domain.iter() {
-                    let mut row = prefix.clone();
-                    row.push(val.clone());
-                    next.push(row);
-                }
-            }
-            rows = next;
+        let out = cartesian_support(vars, |v| self.domains.get(&v))?;
+        self.support_cache
+            .write()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(vars.to_vec(), Arc::clone(&out));
+        Ok(out)
+    }
+
+    fn outcome(
+        &self,
+        var: VariableId,
+        assignment: &Assignment,
+        _ctx: &EvalContext,
+    ) -> Result<f64, EvalError> {
+        let value = assignment.get(var).ok_or(EvalError::MissingBinding(var))?;
+        value.as_f64().ok_or(EvalError::MissingBinding(var))
+    }
+
+    fn n_draws(&self) -> Option<usize> {
+        None
+    }
+}
+
+/// Every row of the cartesian product of the domains of `vars`, first variable slowest.
+fn cartesian_support<'d>(
+    vars: &[VariableId],
+    domain_of: impl Fn(VariableId) -> Option<&'d Arc<[Value]>>,
+) -> Result<SupportRows, EvalError> {
+    // `vars.is_empty()` needs no special case: the fold below yields the
+    // single empty row, matching the pre-memoization behavior.
+    let mut rows: Vec<Vec<Value>> = vec![Vec::new()];
+    for &v in vars {
+        let domain = domain_of(v).ok_or(EvalError::EmptySupport(v))?;
+        if domain.is_empty() {
+            return Err(EvalError::EmptySupport(v));
         }
-        let out: Arc<[Arc<[Value]>]> = rows.into_iter().map(Arc::from).collect();
+        let size = rows.len().saturating_mul(domain.len());
+        if size > MAX_EMPIRICAL_SUPPORT_ROWS {
+            return Err(EvalError::InvalidParameter(
+                "empirical support exceeds the supported number of joint rows",
+            ));
+        }
+        let mut next = Vec::with_capacity(size);
+        for prefix in &rows {
+            for val in domain.iter() {
+                let mut row = prefix.clone();
+                row.push(val.clone());
+                next.push(row);
+            }
+        }
+        rows = next;
+    }
+    Ok(rows.into_iter().map(Arc::from).collect())
+}
+
+/// Position of `value` in `domain` under the level identity of [`EmpiricalTableProvider`]
+/// (`-0.0` is the level `0.0`; other values compare as [`Value`] does).
+fn level_position(domain: &[Value], value: &Value) -> Option<usize> {
+    match value {
+        Value::Float64(x) if *x == 0.0 => {
+            domain.iter().position(|level| matches!(level, Value::Float64(y) if y.to_bits() == 0))
+        }
+        other => domain.iter().position(|level| level == other),
+    }
+}
+
+/// One whole factor table of a [`DenseTableProvider`].
+#[derive(Clone, Debug)]
+struct DenseFactorTable {
+    identity: FactorIdentity,
+    /// The domain of each variable then each conditioning variable.
+    domains: Vec<Arc<[Value]>>,
+    /// Cells in row-major order over `domains` (last fastest); `NaN` marks an absent cell.
+    cells: Arc<[f64]>,
+}
+
+/// Tabular provider whose factors are whole dense tables over declared finite domains.
+///
+/// It answers exactly as an [`EmpiricalTableProvider`] holding the same cells inserted one by
+/// one: the same level identity, the same support rows, the same errors, and a cell that
+/// [`EmpiricalTableProvider::insert_probability`] would refuse (non-finite or outside
+/// `[0, 1]`) is absent. A table is stored as one array and read by index, so a provider
+/// rebuilt for every law of a posterior costs one pass over each table rather than one keyed
+/// insert per cell.
+#[derive(Debug, Default)]
+pub struct DenseTableProvider {
+    domains: FxHashMap<VariableId, Arc<[Value]>>,
+    tables: Vec<DenseFactorTable>,
+    support_cache: RwLock<FxHashMap<Vec<VariableId>, SupportRows>>,
+}
+
+impl DenseTableProvider {
+    /// Empty provider.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Declare the discrete domain of a variable, as [`EmpiricalTableProvider::set_domain`].
+    pub fn set_domain(&mut self, var: VariableId, values: impl IntoIterator<Item = Value>) {
+        let mut v: Vec<Value> = values.into_iter().collect();
+        for x in &mut v {
+            *x = canonical_level(x);
+        }
+        let mut seen = std::collections::HashSet::new();
+        v.retain(|x| seen.insert(x.clone()));
+        self.domains.insert(var, Arc::from(v));
+        self.support_cache.write().unwrap_or_else(PoisonError::into_inner).clear();
+    }
+
+    /// Insert the whole table of `spec`: one cell per assignment of its variables then its
+    /// conditioning variables over their declared domains, last fastest. It replaces any
+    /// table of the same factor.
+    ///
+    /// # Errors
+    ///
+    /// [`EvalError::EmptySupport`] for a variable without a declared domain, and
+    /// [`EvalError::InvalidParameter`] when `cells` is not one value per assignment.
+    pub fn insert_table(
+        &mut self,
+        spec: &FactorSpec<'_>,
+        cells: impl Into<Arc<[f64]>>,
+    ) -> Result<(), EvalError> {
+        let domains = spec
+            .variables
+            .iter()
+            .chain(spec.conditioned_on)
+            .map(|v| self.domains.get(v).cloned().ok_or(EvalError::EmptySupport(*v)))
+            .collect::<Result<Vec<_>, _>>()?;
+        let cells: Arc<[f64]> = cells.into();
+        if cells.len() != domains.iter().map(|d| d.len()).product::<usize>() {
+            return Err(EvalError::InvalidParameter(
+                "a dense table needs one cell per assignment of its variables",
+            ));
+        }
+        let cells = if cells.iter().all(|p| p.is_finite() && (0.0..=1.0).contains(p)) {
+            cells
+        } else {
+            cells
+                .iter()
+                .map(|&p| if p.is_finite() && (0.0..=1.0).contains(&p) { p } else { f64::NAN })
+                .collect()
+        };
+        let table = DenseFactorTable { identity: FactorIdentity::of(spec), domains, cells };
+        match self.tables.iter_mut().find(|t| t.identity.describes(spec)) {
+            Some(slot) => *slot = table,
+            None => self.tables.push(table),
+        }
+        Ok(())
+    }
+}
+
+impl Clone for DenseTableProvider {
+    fn clone(&self) -> Self {
+        Self {
+            domains: self.domains.clone(),
+            tables: self.tables.clone(),
+            support_cache: RwLock::new(
+                self.support_cache.read().unwrap_or_else(PoisonError::into_inner).clone(),
+            ),
+        }
+    }
+}
+
+impl DistributionProvider for DenseTableProvider {
+    fn probability(
+        &self,
+        spec: &FactorSpec<'_>,
+        assignment: &Assignment,
+        _ctx: &EvalContext,
+    ) -> Result<f64, EvalError> {
+        antecedent_core::execution_attempt::run_operation(
+            antecedent_core::execution_attempt::Operation::ProviderInvocation,
+            || {
+                crate::execution_counts::note_static_work(
+                    crate::execution_counts::StaticWork::ProviderCall,
+                );
+                crate::execution_counts::note_static_work(
+                    crate::execution_counts::StaticWork::FactorEvaluation,
+                );
+                let factor_attempt = antecedent_core::execution_attempt::OperationGuard::begin(
+                    antecedent_core::execution_attempt::Operation::FactorEvaluation,
+                );
+                // Bindings are checked before the factor, as the keyed lookup does.
+                for &v in spec.variables.iter().chain(spec.conditioned_on) {
+                    if assignment.get(v).is_none() {
+                        return Err(EvalError::MissingBinding(v));
+                    }
+                }
+                let table = self
+                    .tables
+                    .iter()
+                    .find(|t| t.identity.describes(spec))
+                    .ok_or(EvalError::MissingTableEntry)?;
+                let mut flat = 0usize;
+                for (&v, domain) in
+                    spec.variables.iter().chain(spec.conditioned_on).zip(&table.domains)
+                {
+                    let value = assignment.get(v).ok_or(EvalError::MissingBinding(v))?;
+                    let level =
+                        level_position(domain, value).ok_or(EvalError::MissingTableEntry)?;
+                    flat = flat * domain.len() + level;
+                }
+                let value = table.cells[flat];
+                if value.is_nan() {
+                    return Err(EvalError::MissingTableEntry);
+                }
+                factor_attempt.complete();
+                Ok(value)
+            },
+        )
+    }
+
+    fn support(
+        &self,
+        vars: &[VariableId],
+        _ctx: &EvalContext,
+    ) -> Result<Arc<[Arc<[Value]>]>, EvalError> {
+        if let Some(hit) =
+            self.support_cache.read().unwrap_or_else(PoisonError::into_inner).get(vars)
+        {
+            return Ok(Arc::clone(hit));
+        }
+        let out = cartesian_support(vars, |v| self.domains.get(&v))?;
         self.support_cache
             .write()
             .unwrap_or_else(PoisonError::into_inner)
@@ -1463,5 +1725,47 @@ mod tests {
             p.probability(&spec, &assign, &EvalContext::default()),
             Err(EvalError::EmptySupport(y))
         );
+    }
+
+    #[test]
+    fn a_dense_table_answers_as_the_same_cells_inserted_one_by_one() {
+        let (y, x) = (v(0), v(1));
+        let (y_vars, x_vars) = ([y], [x]);
+        let spec = FactorSpec::new(&y_vars, &x_vars, &[], DomainRef::Observational);
+        // `-0.0` declares the level `0.0`; one cell is out of range and so is absent.
+        let cells = [0.25, 0.5, 0.75, 1.5, 0.0, f64::NAN];
+        let mut dense = DenseTableProvider::new();
+        let mut keyed = EmpiricalTableProvider::new();
+        dense.set_domain(y, [f(-0.0), f(1.0), f(2.0)]);
+        keyed.set_domain(y, [f(-0.0), f(1.0), f(2.0)]);
+        dense.set_domain(x, [f(0.0), f(1.0)]);
+        keyed.set_domain(x, [f(0.0), f(1.0)]);
+        dense.insert_table(&spec, cells.to_vec()).unwrap();
+        for (cell, &p) in cells.iter().enumerate() {
+            let assignment =
+                Assignment::from_pairs([(y, f((cell / 2) as f64)), (x, f((cell % 2) as f64))]);
+            let _ = keyed.insert_probability(&spec, &assignment, p);
+        }
+        let ctx = EvalContext::default();
+        for yv in [-0.0, 0.0, 1.0, 2.0, 3.0] {
+            for xv in [0.0, -0.0, 1.0] {
+                let assignment = Assignment::from_pairs([(y, f(yv)), (x, f(xv))]);
+                assert_eq!(
+                    dense.probability(&spec, &assignment, &ctx).map(f64::to_bits),
+                    keyed.probability(&spec, &assignment, &ctx).map(f64::to_bits),
+                    "y = {yv}, x = {xv}"
+                );
+            }
+        }
+        let unbound = Assignment::from_pairs([(y, f(1.0))]);
+        assert_eq!(
+            dense.probability(&spec, &unbound, &ctx),
+            keyed.probability(&spec, &unbound, &ctx)
+        );
+        let other = FactorSpec::new(&x_vars, &[], &[], DomainRef::Observational);
+        let at = Assignment::from_pairs([(x, f(0.0))]);
+        assert_eq!(dense.probability(&other, &at, &ctx), keyed.probability(&other, &at, &ctx));
+        assert_eq!(dense.support(&[y, x], &ctx).unwrap(), keyed.support(&[y, x], &ctx).unwrap());
+        assert!(dense.insert_table(&spec, vec![0.5; 5]).is_err());
     }
 }

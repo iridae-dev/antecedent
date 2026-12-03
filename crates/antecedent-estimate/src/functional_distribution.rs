@@ -36,7 +36,8 @@ pub use effect::{FunctionalEffect, PreparedFunctionalEffect};
 mod probability_interval;
 pub use empirical_provider::EmpiricalFactorCache;
 use empirical_provider::{
-    EncodedColumns, provider_from_bayesian_bootstrap, provider_from_columns, resample_rows,
+    EncodedColumns, bayesian_bootstrap_row_weights, dense_provider_from_columns,
+    provider_from_bayesian_bootstrap, provider_from_columns, resample_rows,
 };
 #[cfg(test)]
 use empirical_provider::{MAX_RETAINED_FITS, cpt_entries, cpt_entries_uncached, factor_identity};
@@ -57,8 +58,8 @@ use antecedent_core::{
 use antecedent_data::{DataError, DiscreteColumn, TableView, TabularData};
 use antecedent_expr::provider::EmpiricalProviderSnapshot;
 use antecedent_expr::{
-    Assignment, CausalExprArena, CompiledEvaluator, DistributionProvider, DomainRef,
-    EmpiricalTableProvider, EstimandMethod, EvalContext, EvalError, ExprId, ExprNode,
+    Assignment, CausalExprArena, CompiledEvaluator, DenseTableProvider, DistributionProvider,
+    DomainRef, EmpiricalTableProvider, EstimandMethod, EvalContext, EvalError, ExprId, ExprNode,
     FactorRequirement, FactorSpec, FunctionalProgram, IdentifiedEstimand, InterventionAssignment,
     ProgramEvaluator, ProgramLimits, ProgramSchema, ProgramVariable,
 };
@@ -1369,6 +1370,87 @@ mod tests {
             provider_from_columns(&columns, 6, &factors, &signatures, Some(&weights)).unwrap();
         assert!((lookup(&weighted, &[]) - 0.4).abs() < 1e-15);
         assert!((lookup(&weighted, &interv) - 0.4).abs() < 1e-15);
+    }
+
+    #[test]
+    fn dense_draw_tables_answer_exactly_as_the_keyed_tables() {
+        let (x, m, y) = (VariableId::from_raw(0), VariableId::from_raw(1), VariableId::from_raw(2));
+        // X levels 2, 0, 1 in order of first appearance; M never reaches 2 under X = 0 in the
+        // second row block, so one conditioning cell of P(Y | M, X) has no mass.
+        let x_cells = [2, 0, 1, 1, 0, 2, 2, 0, 1, 0, 1, 2];
+        let m_cells = [0, 1, 1, 2, 0, 1, 2, 0, 0, 1, 2, 2];
+        let y_cells = [1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 1, 0];
+        let column = |cells: &[i64]| cells.iter().map(|&v| Some(Value::Int64(v))).collect();
+        let columns = EncodedColumns::from_values(HashMap::from([
+            (x, column(&x_cells)),
+            (m, column(&m_cells)),
+            (y, column(&y_cells)),
+        ]));
+        let factors: Vec<FactorKey> = vec![
+            (Arc::from([x]), Arc::from([])),
+            (Arc::from([m]), Arc::from([x])),
+            (Arc::from([y]), Arc::from([m, x])),
+            (Arc::from([y, m]), Arc::from([])),
+        ];
+        let interv: Arc<[InterventionAssignment]> =
+            Arc::from([InterventionAssignment { variable: x, value: Value::Int64(1) }]);
+        let signatures: Vec<FactorSignature> =
+            vec![(Arc::from([m]), Arc::from([x]), Arc::clone(&interv), DomainRef::Interventional)];
+        let mut rng = CausalRng::from_seed(5);
+        for weights in
+            [None, Some(antecedent_kernels::bayesian_bootstrap_weights(&mut rng, 12, false))]
+        {
+            let keyed =
+                provider_from_columns(&columns, 12, &factors, &signatures, weights.as_deref())
+                    .unwrap();
+            let dense = dense_provider_from_columns(
+                &columns,
+                12,
+                &factors,
+                &signatures,
+                weights.as_deref(),
+            )
+            .unwrap()
+            .unwrap();
+            let ctx = EvalContext::default();
+            let mut specs: Vec<(
+                Vec<VariableId>,
+                Vec<VariableId>,
+                &[InterventionAssignment],
+                DomainRef,
+            )> = factors
+                .iter()
+                .map(|(v, c)| (v.to_vec(), c.to_vec(), &[][..], DomainRef::Observational))
+                .collect();
+            specs.push((vec![m], vec![x], &interv, DomainRef::Interventional));
+            specs.push((vec![], vec![], &[], DomainRef::Observational));
+            specs.push((vec![m], vec![x], &[], DomainRef::Interventional));
+            let mut compared = 0;
+            for (variables, conditioned_on, intervention, domain) in &specs {
+                let spec = FactorSpec {
+                    variables,
+                    conditioned_on,
+                    intervention,
+                    domain: *domain,
+                    population: "",
+                    regime: None,
+                };
+                let all: Vec<VariableId> =
+                    variables.iter().chain(conditioned_on).copied().collect();
+                assert_eq!(keyed.support(&all, &ctx).unwrap(), dense.support(&all, &ctx).unwrap());
+                for row in keyed.support(&all, &ctx).unwrap().iter() {
+                    let assignment =
+                        Assignment::from_pairs(all.iter().copied().zip(row.iter().cloned()));
+                    assert_eq!(
+                        keyed.probability(&spec, &assignment, &ctx).map(f64::to_bits),
+                        dense.probability(&spec, &assignment, &ctx).map(f64::to_bits),
+                        "{variables:?} | {conditioned_on:?} at {row:?}"
+                    );
+                    compared += 1;
+                }
+            }
+            assert!(compared > 30);
+        }
     }
 
     #[test]

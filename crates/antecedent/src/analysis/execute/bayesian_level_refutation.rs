@@ -196,9 +196,14 @@ pub(super) fn refute_bayesian_intervention_level(
     out.refutations.push(post_rep.to_refutation_report(input.level, PPC_ALPHA));
     out.predictive_checks.push(post_rep);
 
+    let reads_prior = ContinuousResponseEstimator::bayesian_reads_prior(&input.query.functional);
     if matches!(input.suite, RefuteSuite::Full) {
-        let (sensitivity, summary) = level_prior_sensitivity(input, ctx)?;
-        out.refutations.push(sensitivity.to_report(&summary, input.level));
+        if reads_prior {
+            let (sensitivity, summary) = level_prior_sensitivity(input, ctx)?;
+            out.refutations.push(sensitivity.to_report(&summary, input.level));
+        } else {
+            out.diagnostics.push(prior_sensitivity_not_applicable());
+        }
 
         check_cancelled(ctx)?;
         let suite = ValidationSuite::new().with(ValidatorId::McmcDiagnostics);
@@ -232,15 +237,40 @@ pub(super) fn refute_bayesian_intervention_level(
                 (true, false) => "plugin-level overlap on the posterior-mean level, ",
                 (false, _) => "",
             },
-            if full {
-                ", prior sensitivity refitting the whole response at each grid point and \
-                 reading back the target itself, and MCMC diagnostics"
-            } else {
-                ""
+            match (full, reads_prior) {
+                (true, true) =>
+                    ", prior sensitivity refitting the whole response at each grid point and \
+                     reading back the target itself, and MCMC diagnostics",
+                (true, false) =>
+                    ", and MCMC diagnostics (prior sensitivity is not applicable: the \
+                     posterior reads no prior)",
+                (false, _) => "",
             },
         ),
     ));
     Ok(out)
+}
+
+/// Stable reason code of a prior sensitivity check that does not apply because the
+/// estimator's posterior reads no prior.
+pub(super) const PRIOR_SENSITIVITY_NO_PRIOR: &str = "estimator_reads_no_prior";
+
+/// The prior sensitivity check reported as not applicable: the posterior reads no prior
+/// (the Rubin Bayesian bootstrap of a derivative), so every grid point is the same fit and a
+/// pass would assert a robustness the check never tested.
+fn prior_sensitivity_not_applicable() -> Diagnostic {
+    let mut diagnostic = super::validator_not_applicable_diagnostic(
+        antecedent_validate::ValidatorId::PriorSensitivity,
+        "the estimator's posterior reads no prior, so there is no prior to perturb",
+    );
+    diagnostic.fields = Arc::from([
+        (
+            Arc::from("validator"),
+            Arc::from(antecedent_validate::ValidatorId::PriorSensitivity.as_str()),
+        ),
+        (Arc::from("reason"), Arc::from(PRIOR_SENSITIVITY_NO_PRIOR)),
+    ]);
+    diagnostic
 }
 
 /// Refit the whole response at each prior-grid point and read back the posterior-mean

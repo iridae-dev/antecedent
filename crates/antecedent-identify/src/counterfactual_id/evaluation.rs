@@ -5,10 +5,11 @@
 use super::{
     Assignment, BTreeSet, CausalExprArena, CfTerm, CfValue, CounterfactualFunctional,
     CounterfactualIdDerivation, CounterfactualIdProblem, CounterfactualIdRefusal,
-    CounterfactualIdShape, DomainRef, EmpiricalTableProvider, EvalContext, ExactDiscreteLaw,
-    ExecutionContext, ExprId, ExprNode, FactorSpec, HashMap, SearchReceipt, SearchStop, Value,
-    VariableId,
+    CounterfactualIdShape, DomainRef, EvalContext, ExactDiscreteLaw, ExecutionContext, ExprId,
+    ExprNode, FactorSpec, HashMap, SearchReceipt, SearchStop, Value, VariableId,
 };
+use antecedent_expr::DenseTableProvider;
+use std::sync::Arc;
 
 /// The exact point of an identified derivation on one joint law.
 #[derive(Clone, Debug, PartialEq)]
@@ -81,6 +82,29 @@ impl DenseJoint {
             }
         }
         total
+    }
+
+    /// [`Self::mass`] of `fixed` with `variable` at each of its levels, in level order, from
+    /// one pass: each level's cells are added in the same order as `mass` adds them, so every
+    /// entry equals `mass` with `(variable, level)` appended, bit for bit.
+    #[must_use]
+    pub(crate) fn masses_by_level(&self, fixed: &[(usize, usize)], variable: usize) -> Vec<f64> {
+        let cards: Vec<usize> = self.levels.iter().map(Vec::len).collect();
+        let mut totals = vec![0.0; cards[variable]];
+        let mut index = vec![0usize; cards.len()];
+        for p in &self.probabilities {
+            if fixed.iter().all(|&(v, l)| index[v] == l) {
+                totals[index[variable]] += p;
+            }
+            for k in (0..cards.len()).rev() {
+                index[k] += 1;
+                if index[k] < cards[k] {
+                    break;
+                }
+                index[k] = 0;
+            }
+        }
+        totals
     }
 }
 
@@ -223,12 +247,10 @@ pub fn evaluate_counterfactual_functional(
         .map_or(f64::NAN, |(_, p)| p / conditioning);
     let counterfactual_mean =
         numerators.iter().map(|(level, p)| level * p).sum::<f64>() / conditioning;
-    let observed_mean = (0..joint.levels[variable_slot(outcome)].len())
-        .map(|l| {
-            let mut fixed = given.clone();
-            fixed.push((variable_slot(outcome), l));
-            joint.levels[variable_slot(outcome)][l] * joint.mass(&fixed)
-        })
+    let observed_mean = joint.levels[variable_slot(outcome)]
+        .iter()
+        .zip(joint.masses_by_level(&given, variable_slot(outcome)))
+        .map(|(level, mass)| level * mass)
         .sum::<f64>()
         / conditioning;
     if !probability.is_finite() || !counterfactual_mean.is_finite() {
@@ -250,11 +272,24 @@ pub fn evaluate_counterfactual_functional(
 /// term and null-event extension built from the joint.
 pub(super) struct TermEvaluator<'j> {
     joint: &'j DenseJoint,
+    /// The joint's declared domains, the start of every factor provider of this law.
+    domains: DenseTableProvider,
     /// Per term: the factor tables under every null-event extension (one when
     /// the law has no zero-mass conditioning cell for the term), and the plan.
-    compiled: HashMap<usize, (Vec<EmpiricalTableProvider>, antecedent_expr::CompiledEvaluator)>,
+    /// Per term also its free variables, read on every evaluation of the term.
+    compiled: HashMap<
+        usize,
+        (Vec<DenseTableProvider>, antecedent_expr::CompiledEvaluator, Vec<VariableId>),
+    >,
+    /// The conditional tables of this law, shared by every term that reads them.
+    tables: ConditionalTables,
     polls: usize,
 }
+
+/// Conditional tables of one law by `(variables, conditioning variables, extension)`: the
+/// cells and whether any conditioning assignment had zero mass.
+pub(super) type ConditionalTables =
+    HashMap<(Vec<VariableId>, Vec<VariableId>, NullExtension), (Arc<[f64]>, bool)>;
 
 /// How a conditional on a zero-mass conditioning event is extended. The
 /// functional is accepted only where its value is the same under every
@@ -268,7 +303,7 @@ pub(super) struct TermEvaluator<'j> {
 /// cell, and a joint conditional of several variables gets only the diagonal
 /// point masses, so a dependence that only a different point mass per cell or
 /// an off-diagonal configuration reveals is not detected.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(crate) enum NullExtension {
     /// Every value of the conditioned variables equally likely.
     Uniform,
@@ -280,7 +315,7 @@ pub(crate) enum NullExtension {
 impl NullExtension {
     /// The extensions tried on a law whose variables have at most
     /// `max_levels` levels.
-    fn all(max_levels: usize) -> Vec<Self> {
+    pub(super) fn all(max_levels: usize) -> Vec<Self> {
         std::iter::once(Self::Uniform).chain((0..max_levels.max(1)).map(Self::Level)).collect()
     }
 }
@@ -311,7 +346,13 @@ const fn variable_slot(variable: u32) -> usize {
 
 impl<'j> TermEvaluator<'j> {
     pub(super) fn new(joint: &'j DenseJoint) -> Self {
-        Self { joint, compiled: HashMap::new(), polls: 0 }
+        Self {
+            joint,
+            domains: domain_provider(joint),
+            compiled: HashMap::new(),
+            tables: HashMap::new(),
+            polls: 0,
+        }
     }
 
     fn functional(
@@ -440,35 +481,39 @@ impl<'j> TermEvaluator<'j> {
         let key = std::ptr::from_ref(term) as usize;
         let joint = self.joint;
         if let std::collections::hash_map::Entry::Vacant(slot) = self.compiled.entry(key) {
-            let (uniform, touched_null) =
-                factor_provider(joint, &term.arena, term.expression, NullExtension::Uniform);
+            let tables = &mut self.tables;
+            let domains = &self.domains;
+            let (uniform, null_cardinality) = factor_provider(
+                joint,
+                domains,
+                &term.arena,
+                term.expression,
+                NullExtension::Uniform,
+                tables,
+            );
             let mut providers = vec![uniform];
-            if touched_null {
-                let most = joint.levels.iter().map(Vec::len).max().unwrap_or(1);
-                providers.extend(
-                    NullExtension::all(most)
-                        .into_iter()
-                        .skip(1)
-                        .map(|fill| factor_provider(joint, &term.arena, term.expression, fill).0),
-                );
+            // Extensions past the largest conditioned cardinality of a table that met a
+            // zero-mass event repeat `Level(cardinality - 1)`: identical tables give
+            // identical values and errors, so the agreement check reads each distinct
+            // extension once.
+            if let Some(most) = null_cardinality {
+                providers.extend(NullExtension::all(most).into_iter().skip(1).map(|fill| {
+                    factor_provider(joint, domains, &term.arena, term.expression, fill, tables).0
+                }));
             }
             let compiled = term.arena.compile(term.expression).map_err(|e| {
                 CounterfactualIdRefusal::invalid_query(format!("the term does not compile: {e}"))
             })?;
-            slot.insert((providers, compiled));
+            let free = term.arena.free_variables(term.expression);
+            slot.insert((providers, compiled, free));
         }
         let mut env = Vec::new();
         for &(v, value) in term.intervention.iter().chain(&term.event) {
             env.push((VariableId::from_raw(v), Value::f64(self.level(v, value, symbols)?)));
         }
         let bound: BTreeSet<VariableId> = env.iter().map(|(v, _)| *v).collect();
-        let extra: Vec<VariableId> = term
-            .arena
-            .free_variables(term.expression)
-            .into_iter()
-            .filter(|v| !bound.contains(v))
-            .collect();
-        let (providers, compiled) = &self.compiled[&key];
+        let (providers, compiled, free) = &self.compiled[&key];
+        let extra: Vec<VariableId> = free.iter().copied().filter(|v| !bound.contains(v)).collect();
         // A variable the functional leaves free beyond the treatments and the
         // event (ID line 3 then 7) does not change its value wherever the
         // conditionals exist: the first level where the term is defined is used.
@@ -482,7 +527,7 @@ impl<'j> TermEvaluator<'j> {
                 full.push((*v, Value::f64(self.joint.levels[variable_slot(v.raw())][l])));
             }
             let assignment = Assignment::from_pairs(full);
-            let value = |provider: &EmpiricalTableProvider| {
+            let value = |provider: &DenseTableProvider| {
                 compiled.evaluate_with(&term.arena, provider, &EvalContext::default(), &assignment)
             };
             let values: Result<Vec<f64>, _> = providers.iter().map(value).collect();
@@ -519,18 +564,11 @@ impl<'j> TermEvaluator<'j> {
     }
 }
 
-/// Factor tables of every distribution the term's functional reads: the
-/// conditional of the joint on every conditioning assignment with positive
-/// mass, and `fill` on a zero-mass one. The flag says whether any zero-mass
-/// conditioning assignment was met (otherwise every fill gives these tables).
-pub(super) fn factor_provider(
-    joint: &DenseJoint,
-    arena: &CausalExprArena,
-    root: ExprId,
-    fill: NullExtension,
-) -> (EmpiricalTableProvider, bool) {
-    let mut touched_null = false;
-    let mut provider = EmpiricalTableProvider::new();
+/// A provider declaring the joint's level list of every variable and holding no table.
+/// Every term and null-event extension of one law starts from a clone of it, so the level
+/// lists are canonicalized once per law rather than once per provider.
+pub(super) fn domain_provider(joint: &DenseJoint) -> DenseTableProvider {
+    let mut provider = DenseTableProvider::new();
     for (v, levels) in joint.levels.iter().enumerate() {
         provider.set_domain(
             VariableId::from_raw(
@@ -539,6 +577,26 @@ pub(super) fn factor_provider(
             levels.iter().map(|x| Value::f64(*x)),
         );
     }
+    provider
+}
+
+/// Factor tables of every distribution the term's functional reads: the
+/// conditional of the joint on every conditioning assignment with positive
+/// mass, and `fill` on a zero-mass one. The second value is `None` when no
+/// zero-mass conditioning assignment was met (every fill then gives these tables),
+/// and otherwise the largest cardinality of a conditioned variable of a table that
+/// met one: `Level(k)` at or past it gives the same tables as `Level(cardinality - 1)`.
+/// Tables are taken from, and added to, the law's `tables`.
+pub(super) fn factor_provider(
+    joint: &DenseJoint,
+    domains: &DenseTableProvider,
+    arena: &CausalExprArena,
+    root: ExprId,
+    fill: NullExtension,
+    tables: &mut ConditionalTables,
+) -> (DenseTableProvider, Option<usize>) {
+    let mut null_cardinality: Option<usize> = None;
+    let mut provider = domains.clone();
     let mut seen = BTreeSet::new();
     let mut stack = vec![root];
     let mut visited = BTreeSet::new();
@@ -551,7 +609,26 @@ pub(super) fn factor_provider(
                 let vars = arena.var_set(*variables).to_vec();
                 let cond = arena.var_set(*conditioned_on).to_vec();
                 if seen.insert((vars.clone(), cond.clone())) {
-                    touched_null |= insert_conditional(&mut provider, joint, &vars, &cond, fill);
+                    let (cells, touched) = conditional_table(joint, &vars, &cond, fill, tables);
+                    if touched {
+                        let most = vars
+                            .iter()
+                            .map(|v| joint.levels[variable_slot(v.raw())].len())
+                            .max()
+                            .unwrap_or(1);
+                        null_cardinality = Some(null_cardinality.map_or(most, |m| m.max(most)));
+                    }
+                    let spec = FactorSpec {
+                        variables: &vars,
+                        conditioned_on: &cond,
+                        intervention: &[],
+                        domain: DomainRef::Observational,
+                        population: "",
+                        regime: None,
+                    };
+                    // Every variable has a declared domain and the table has one cell per
+                    // assignment of them.
+                    let _ = provider.insert_table(&spec, cells);
                 }
             }
             ExprNode::Product(list) => stack.extend(arena.list(*list).iter().copied()),
@@ -568,32 +645,49 @@ pub(super) fn factor_provider(
             }
         }
     }
-    (provider, touched_null)
+    (provider, null_cardinality)
 }
 
-fn insert_conditional(
-    provider: &mut EmpiricalTableProvider,
+/// The table `P(vars | cond)` of the joint under `fill`, from `tables` or computed and
+/// added there. A table with no zero-mass conditioning assignment is the same under every
+/// fill, so it is computed once.
+fn conditional_table(
     joint: &DenseJoint,
     vars: &[VariableId],
     cond: &[VariableId],
     fill: NullExtension,
-) -> bool {
+    tables: &mut ConditionalTables,
+) -> (Arc<[f64]>, bool) {
+    let key = (vars.to_vec(), cond.to_vec(), fill);
+    if let Some((cells, touched)) = tables.get(&key) {
+        return (Arc::clone(cells), *touched);
+    }
+    let uniform = (vars.to_vec(), cond.to_vec(), NullExtension::Uniform);
+    let entry = match tables.get(&uniform) {
+        Some((cells, false)) => (Arc::clone(cells), false),
+        _ => conditional_cells(joint, vars, cond, fill),
+    };
+    tables.insert(key, entry.clone());
+    entry
+}
+
+/// The cells of `P(vars | cond)` in row-major order over `vars` then `cond` (last fastest),
+/// and whether any conditioning assignment had zero mass.
+fn conditional_cells(
+    joint: &DenseJoint,
+    vars: &[VariableId],
+    cond: &[VariableId],
+    fill: NullExtension,
+) -> (Arc<[f64]>, bool) {
     let mut touched_null = false;
     let all: Vec<usize> = vars.iter().chain(cond).map(|v| variable_slot(v.raw())).collect();
     let cond_dense: Vec<usize> = cond.iter().map(|v| variable_slot(v.raw())).collect();
     let joint_table = joint.marginal(&all);
     let cond_table = joint.marginal(&cond_dense);
     let cond_size = cond_table.len();
-    let spec = FactorSpec {
-        variables: vars,
-        conditioned_on: cond,
-        intervention: &[],
-        domain: DomainRef::Observational,
-        population: "",
-        regime: None,
-    };
     let cards: Vec<usize> = all.iter().map(|&v| joint.levels[v].len()).collect();
     let mut index = vec![0usize; all.len()];
+    let mut cells = Vec::with_capacity(joint_table.len());
     for (flat, &numerator) in joint_table.iter().enumerate() {
         // The conditioning variables are the trailing axes of `all`.
         let denominator = cond_table[flat % cond_size.max(1)];
@@ -618,18 +712,7 @@ fn insert_conditional(
                 }
             }
         };
-        {
-            let assignment = Assignment::from_pairs(all.iter().zip(&index).map(|(&v, &l)| {
-                (
-                    VariableId::from_raw(
-                        u32::try_from(v).expect("counterfactual variable index fits in u32"),
-                    ),
-                    Value::f64(joint.levels[v][l]),
-                )
-            }));
-            // The key is built from the spec's own variables, which are all bound.
-            let _ = provider.insert_probability(&spec, &assignment, value);
-        }
+        cells.push(value);
         for k in (0..all.len()).rev() {
             index[k] += 1;
             if index[k] < cards[k] {
@@ -638,5 +721,56 @@ fn insert_conditional(
             index[k] = 0;
         }
     }
-    touched_null
+    (Arc::from(cells), touched_null)
+}
+
+/// The keyed provider of the same tables, cell by cell: the reference the dense tables are
+/// checked against.
+#[cfg(test)]
+pub(super) fn keyed_factor_provider(
+    joint: &DenseJoint,
+    arena: &CausalExprArena,
+    root: ExprId,
+    fill: NullExtension,
+) -> (antecedent_expr::EmpiricalTableProvider, bool) {
+    let mut tables = HashMap::new();
+    let (_, null_cardinality) =
+        factor_provider(joint, &domain_provider(joint), arena, root, fill, &mut tables);
+    let mut provider = antecedent_expr::EmpiricalTableProvider::new();
+    for (v, levels) in joint.levels.iter().enumerate() {
+        provider.set_domain(
+            VariableId::from_raw(u32::try_from(v).unwrap()),
+            levels.iter().map(|x| Value::f64(*x)),
+        );
+    }
+    for ((vars, cond, table_fill), (cells, _)) in &tables {
+        if *table_fill != fill {
+            continue;
+        }
+        let spec = FactorSpec {
+            variables: vars,
+            conditioned_on: cond,
+            intervention: &[],
+            domain: DomainRef::Observational,
+            population: "",
+            regime: None,
+        };
+        let all: Vec<usize> = vars.iter().chain(cond).map(|v| variable_slot(v.raw())).collect();
+        let cards: Vec<usize> = all.iter().map(|&v| joint.levels[v].len()).collect();
+        let mut index = vec![0usize; all.len()];
+        for &value in cells.iter() {
+            let assignment = Assignment::from_pairs(all.iter().zip(&index).map(|(&v, &l)| {
+                (VariableId::from_raw(u32::try_from(v).unwrap()), Value::f64(joint.levels[v][l]))
+            }));
+            let _ = provider.insert_probability(&spec, &assignment, value);
+            for k in (0..all.len()).rev() {
+                index[k] += 1;
+                if index[k] < cards[k] {
+                    break;
+                }
+                index[k] = 0;
+            }
+        }
+    }
+    (provider, null_cardinality.is_some())
 }

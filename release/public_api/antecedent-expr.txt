@@ -9,13 +9,16 @@
 #[non_exhaustive] pub enum antecedent_expr::provider::ProviderSnapshotError
 #[non_exhaustive] pub struct antecedent_expr::IdentifiedEstimand
 #[non_exhaustive] pub struct antecedent_expr::RdDesignParams
+impl !core::marker::Freeze for antecedent_expr::DenseTableProvider [auto]
 impl !core::marker::Freeze for antecedent_expr::EmpiricalTableProvider [auto]
+impl antecedent_expr::DistributionProvider for antecedent_expr::DenseTableProvider
 impl antecedent_expr::DistributionProvider for antecedent_expr::EmpiricalTableProvider
 impl antecedent_expr::DistributionProvider for antecedent_expr::ExactTransportData
 impl core::clone::Clone for antecedent_expr::Assignment
 impl core::clone::Clone for antecedent_expr::CausalExprArena
 impl core::clone::Clone for antecedent_expr::CompiledEvaluator
 impl core::clone::Clone for antecedent_expr::ContrastOp
+impl core::clone::Clone for antecedent_expr::DenseTableProvider
 impl core::clone::Clone for antecedent_expr::DerivationMeta
 impl core::clone::Clone for antecedent_expr::DiscreteAxis
 impl core::clone::Clone for antecedent_expr::DistributionLeaf
@@ -141,6 +144,7 @@ impl core::cmp::PartialOrd for antecedent_expr::PopulationKeyId
 impl core::cmp::PartialOrd for antecedent_expr::VarSetId
 impl core::default::Default for antecedent_expr::Assignment
 impl core::default::Default for antecedent_expr::CausalExprArena
+impl core::default::Default for antecedent_expr::DenseTableProvider
 impl core::default::Default for antecedent_expr::DerivationMeta
 impl core::default::Default for antecedent_expr::EmpiricalTableProvider
 impl core::default::Default for antecedent_expr::EvalContext
@@ -160,6 +164,7 @@ impl core::fmt::Debug for antecedent_expr::Assignment
 impl core::fmt::Debug for antecedent_expr::CausalExprArena
 impl core::fmt::Debug for antecedent_expr::CompiledEvaluator
 impl core::fmt::Debug for antecedent_expr::ContrastOp
+impl core::fmt::Debug for antecedent_expr::DenseTableProvider
 impl core::fmt::Debug for antecedent_expr::DerivationMeta
 impl core::fmt::Debug for antecedent_expr::DiscreteAxis
 impl core::fmt::Debug for antecedent_expr::DistributionLeaf
@@ -300,6 +305,7 @@ impl core::marker::Send for antecedent_expr::Assignment [auto]
 impl core::marker::Send for antecedent_expr::CausalExprArena [auto]
 impl core::marker::Send for antecedent_expr::CompiledEvaluator [auto]
 impl core::marker::Send for antecedent_expr::ContrastOp [auto]
+impl core::marker::Send for antecedent_expr::DenseTableProvider [auto]
 impl core::marker::Send for antecedent_expr::DerivationMeta [auto]
 impl core::marker::Send for antecedent_expr::DiscreteAxis [auto]
 impl core::marker::Send for antecedent_expr::DistributionLeaf [auto]
@@ -388,6 +394,7 @@ impl core::marker::Sync for antecedent_expr::Assignment [auto]
 impl core::marker::Sync for antecedent_expr::CausalExprArena [auto]
 impl core::marker::Sync for antecedent_expr::CompiledEvaluator [auto]
 impl core::marker::Sync for antecedent_expr::ContrastOp [auto]
+impl core::marker::Sync for antecedent_expr::DenseTableProvider [auto]
 impl core::marker::Sync for antecedent_expr::DerivationMeta [auto]
 impl core::marker::Sync for antecedent_expr::DiscreteAxis [auto]
 impl core::marker::Sync for antecedent_expr::DistributionLeaf [auto]
@@ -438,6 +445,7 @@ impl core::marker::Unpin for antecedent_expr::Assignment [auto]
 impl core::marker::Unpin for antecedent_expr::CausalExprArena [auto]
 impl core::marker::Unpin for antecedent_expr::CompiledEvaluator [auto]
 impl core::marker::Unpin for antecedent_expr::ContrastOp [auto]
+impl core::marker::Unpin for antecedent_expr::DenseTableProvider [auto]
 impl core::marker::Unpin for antecedent_expr::DerivationMeta [auto]
 impl core::marker::Unpin for antecedent_expr::DiscreteAxis [auto]
 impl core::marker::Unpin for antecedent_expr::DistributionLeaf [auto]
@@ -488,6 +496,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_expr::Assignment [au
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_expr::CausalExprArena [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_expr::CompiledEvaluator [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_expr::ContrastOp [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_expr::DenseTableProvider [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_expr::DerivationMeta [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_expr::DiscreteAxis [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_expr::DistributionLeaf [auto]
@@ -538,6 +547,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_expr::Assignment [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_expr::CausalExprArena [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_expr::CompiledEvaluator [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_expr::ContrastOp [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_expr::DenseTableProvider [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_expr::DerivationMeta [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_expr::DiscreteAxis [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_expr::DistributionLeaf [auto]
@@ -763,6 +773,9 @@ pub fn <antecedent_expr::CompiledEvaluator>::fn compile(arena: &antecedent_expr:
 pub fn <antecedent_expr::CompiledEvaluator>::fn evaluate(&self, arena: &antecedent_expr::CausalExprArena, provider: &dyn antecedent_expr::DistributionProvider, ctx: &antecedent_expr::EvalContext) -> core::result::Result<f64, antecedent_expr::EvalError>
 pub fn <antecedent_expr::CompiledEvaluator>::fn evaluate_batch(&self, arena: &antecedent_expr::CausalExprArena, provider: &dyn antecedent_expr::DistributionProvider) -> core::result::Result<alloc::vec::Vec<f64>, antecedent_expr::EvalError>
 pub fn <antecedent_expr::CompiledEvaluator>::fn evaluate_with(&self, arena: &antecedent_expr::CausalExprArena, provider: &dyn antecedent_expr::DistributionProvider, ctx: &antecedent_expr::EvalContext, env: &antecedent_expr::Assignment) -> core::result::Result<f64, antecedent_expr::EvalError>
+pub fn <antecedent_expr::DenseTableProvider>::fn insert_table(&mut self, spec: &antecedent_expr::FactorSpec<'_>, cells: impl core::convert::Into<alloc::sync::Arc<[f64]>>) -> core::result::Result<(), antecedent_expr::EvalError>
+pub fn <antecedent_expr::DenseTableProvider>::fn new() -> Self
+pub fn <antecedent_expr::DenseTableProvider>::fn set_domain(&mut self, var: antecedent_core::ids::VariableId, values: impl core::iter::traits::collect::IntoIterator<Item = antecedent_core::value::Value>)
 pub fn <antecedent_expr::DerivationMeta>::fn pretty(&self) -> alloc::string::String
 pub fn <antecedent_expr::DerivationMeta>::fn rule(rule: impl core::convert::Into<alloc::sync::Arc<str>>, note: core::option::Option<alloc::sync::Arc<str>>) -> Self
 pub fn <antecedent_expr::EmpiricalTableProvider>::fn insert_probability(&mut self, spec: &antecedent_expr::FactorSpec<'_>, assignment: &antecedent_expr::Assignment, probability: f64) -> core::result::Result<(), antecedent_expr::EvalError>
@@ -864,6 +877,8 @@ pub struct antecedent_expr::CausalExprArena
 pub struct antecedent_expr::CausalExprArena has private fields
 pub struct antecedent_expr::CompiledEvaluator
 pub struct antecedent_expr::CompiledEvaluator has private fields
+pub struct antecedent_expr::DenseTableProvider
+pub struct antecedent_expr::DenseTableProvider has private fields
 pub struct antecedent_expr::DerivationMeta
 pub struct antecedent_expr::DiscreteAxis
 pub struct antecedent_expr::DistributionLeaf
@@ -944,6 +959,7 @@ pub use antecedent_expr::program::ProgramMapping = antecedent_expr::ProgramMappi
 pub use antecedent_expr::program::ProgramSchema = antecedent_expr::ProgramSchema
 pub use antecedent_expr::program::ProgramVariable = antecedent_expr::ProgramVariable
 pub use antecedent_expr::provider::Assignment = antecedent_expr::Assignment
+pub use antecedent_expr::provider::DenseTableProvider = antecedent_expr::DenseTableProvider
 pub use antecedent_expr::provider::DistributionProvider = antecedent_expr::DistributionProvider
 pub use antecedent_expr::provider::EmpiricalTableProvider = antecedent_expr::EmpiricalTableProvider
 pub use antecedent_expr::provider::EvalContext = antecedent_expr::EvalContext

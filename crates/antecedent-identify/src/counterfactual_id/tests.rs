@@ -1,4 +1,7 @@
-use super::evaluation::{DenseJoint, NullExtension, TermEvaluator, factor_provider};
+use super::evaluation::{
+    DenseJoint, NullExtension, TermEvaluator, domain_provider, factor_provider,
+    keyed_factor_provider,
+};
 use super::*;
 
 fn engine<'p, 'c>(
@@ -167,8 +170,15 @@ fn a_summed_three_level_conditional_on_a_zero_mass_event_is_caught() {
     let assignment = Assignment::from_pairs([(x, Value::f64(1.0)), (y, Value::f64(1.0))]);
     let compiled = term.arena.compile(term.expression).unwrap();
     let under = |fill| {
-        let (provider, touched_null) = factor_provider(&joint, &term.arena, term.expression, fill);
-        assert!(touched_null);
+        let (provider, touched_null) = factor_provider(
+            &joint,
+            &domain_provider(&joint),
+            &term.arena,
+            term.expression,
+            fill,
+            &mut HashMap::new(),
+        );
+        assert!(touched_null.is_some());
         compiled
             .evaluate_with(&term.arena, &provider, &EvalContext::default(), &assignment)
             .unwrap()
@@ -176,6 +186,30 @@ fn a_summed_three_level_conditional_on_a_zero_mass_event_is_caught() {
     assert!((under(NullExtension::Uniform) - 0.5).abs() < 1e-12);
     assert!((under(NullExtension::Level(0)) - 0.5).abs() < 1e-12);
     assert!((under(NullExtension::Level(1)) - 0.25).abs() < 1e-12);
+    // The zero-mass table conditions the three-level M: every extension at or past level
+    // two gives the tables of level two, so the evaluator reads levels 0..3 only.
+    let tables_under = |fill| {
+        let mut tables = HashMap::new();
+        let (_, cardinality) = factor_provider(
+            &joint,
+            &domain_provider(&joint),
+            &term.arena,
+            term.expression,
+            fill,
+            &mut tables,
+        );
+        let cells: std::collections::BTreeMap<_, _> = tables
+            .into_iter()
+            .map(|((vars, cond, _), (cells, _))| ((vars, cond), cells.to_vec()))
+            .collect();
+        (cardinality, cells)
+    };
+    let last = tables_under(NullExtension::Level(2));
+    assert_eq!(last.0, Some(3));
+    for past in [3, 4, 9] {
+        assert_eq!(tables_under(NullExtension::Level(past)), last, "level {past}");
+    }
+    assert_ne!(tables_under(NullExtension::Level(1)).1, last.1);
     let ctx = ExecutionContext::for_tests(1);
     let refusal = TermEvaluator::new(&joint).term(&term, &HashMap::new(), &ctx).unwrap_err();
     assert_eq!(
@@ -229,5 +263,156 @@ fn a_context_cancelled_mid_decision_stops_with_a_receipt() {
         assert_eq!(receipt.stop, SearchStop::Cancelled);
         assert_eq!(receipt.operations_consumed, Some(after));
         assert_eq!(refusal.detail, antecedent_core::reason_details::counterfactual_id::BUDGET);
+    }
+}
+
+/// Every district term of `functional`.
+fn terms_of<'f>(functional: &'f CounterfactualFunctional, out: &mut Vec<&'f CfTerm>) {
+    match functional {
+        CounterfactualFunctional::One | CounterfactualFunctional::Zero => {}
+        CounterfactualFunctional::Term(term) => out.push(term),
+        CounterfactualFunctional::ConsistencyComplement { interventional, .. } => {
+            out.push(interventional);
+        }
+        CounterfactualFunctional::Sum { factors, .. } => {
+            for factor in factors {
+                terms_of(factor, out);
+            }
+        }
+    }
+}
+
+#[test]
+fn dense_factor_tables_answer_exactly_as_the_keyed_tables() {
+    // Front door with three-level mediator, X <-> Y; the law puts no mass on M = 2 under
+    // X = 0, so the conditionals on that cell exercise every null-event extension.
+    let problem = CounterfactualIdProblem::new(
+        vec![vec![0.0, 1.0], vec![0.0, 1.0, 2.0], vec![0.0, 1.0]],
+        &[(0, 1), (1, 2)],
+        &[(0, 2)],
+    )
+    .unwrap();
+    let mut probabilities = vec![0.0; 12];
+    let mut state = 0x9e37_79b9_u64;
+    for (cell, p) in probabilities.iter_mut().enumerate() {
+        state =
+            state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+        // Cells are (x, m, y) row-major; (x = 0, m = 2, *) carry no mass.
+        if cell / 6 == 0 && (cell / 2) % 3 == 2 {
+            continue;
+        }
+        *p = 0.05 + f64::from(u32::try_from(state >> 40).unwrap()) / f64::from(1_u32 << 24);
+    }
+    let total: f64 = probabilities.iter().sum();
+    for p in &mut probabilities {
+        *p /= total;
+    }
+    let joint = DenseJoint { levels: (0..3).map(|v| problem.levels(v)).collect(), probabilities };
+    let ctx = ExecutionContext::for_tests(3);
+    let query = CounterfactualEventQuery::effect_on_treated(
+        VariableId::from_raw(0),
+        1.0,
+        0.0,
+        VariableId::from_raw(2),
+        1.0,
+    )
+    .unwrap();
+    let derivation = decide_counterfactual_id(
+        &problem,
+        &query,
+        COUNTERFACTUAL_ID_DEFAULT_LIMITS,
+        COUNTERFACTUAL_ID_MEMORY_BYTES,
+        &ctx,
+    )
+    .unwrap();
+    let mut terms = Vec::new();
+    for (_, functional) in &derivation.numerators {
+        terms_of(functional, &mut terms);
+    }
+    assert!(!terms.is_empty());
+    let mut compared = 0;
+    let mut touched = false;
+    for term in terms {
+        let compiled = term.arena.compile(term.expression).unwrap();
+        let mut vars: Vec<VariableId> = term
+            .intervention
+            .iter()
+            .chain(&term.event)
+            .map(|&(v, _)| VariableId::from_raw(v))
+            .chain(term.arena.free_variables(term.expression))
+            .collect();
+        vars.sort_by_key(|v| v.raw());
+        vars.dedup();
+        for fill in NullExtension::all(3) {
+            let mut tables = HashMap::new();
+            let (dense, dense_touched) = factor_provider(
+                &joint,
+                &domain_provider(&joint),
+                &term.arena,
+                term.expression,
+                fill,
+                &mut tables,
+            );
+            let (keyed, keyed_touched) =
+                keyed_factor_provider(&joint, &term.arena, term.expression, fill);
+            assert_eq!(dense_touched.is_some(), keyed_touched);
+            touched |= keyed_touched;
+            let cards: Vec<usize> =
+                vars.iter().map(|v| joint.levels[v.raw() as usize].len()).collect();
+            let mut index = vec![0usize; vars.len()];
+            loop {
+                let assignment = Assignment::from_pairs(
+                    vars.iter()
+                        .zip(&index)
+                        .map(|(&v, &l)| (v, Value::f64(joint.levels[v.raw() as usize][l]))),
+                );
+                let eval = |provider: &dyn antecedent_expr::DistributionProvider| {
+                    compiled
+                        .evaluate_with(&term.arena, provider, &EvalContext::default(), &assignment)
+                        .map(f64::to_bits)
+                };
+                assert_eq!(eval(&dense), eval(&keyed), "{fill:?} at {index:?}");
+                compared += 1;
+                let mut k = vars.len();
+                loop {
+                    if k == 0 {
+                        break;
+                    }
+                    k -= 1;
+                    index[k] += 1;
+                    if index[k] < cards[k] {
+                        break;
+                    }
+                    index[k] = 0;
+                }
+                if index.iter().all(|&l| l == 0) {
+                    break;
+                }
+            }
+        }
+    }
+    assert!(touched, "the law must reach a zero-mass conditioning cell");
+    assert!(compared > 0);
+}
+
+#[test]
+fn per_level_masses_from_one_pass_are_the_masses_bit_for_bit() {
+    // Irregular masses over (3, 4, 2) levels, so a different addition order would round
+    // differently.
+    let probabilities: Vec<f64> = (0..24).map(|i| f64::from(i * 7 % 11 + 1) / 137.0).collect();
+    let joint = DenseJoint {
+        levels: vec![vec![0.0, 1.0, 2.0], vec![0.0, 1.0, 2.0, 3.0], vec![0.0, 1.0]],
+        probabilities,
+    };
+    for fixed in [vec![], vec![(0, 2)], vec![(0, 1), (2, 0)], vec![(1, 3)]] {
+        for variable in 0..3 {
+            let masses = joint.masses_by_level(&fixed, variable);
+            assert_eq!(masses.len(), joint.levels[variable].len());
+            for (level, mass) in masses.iter().enumerate() {
+                let mut with = fixed.clone();
+                with.push((variable, level));
+                assert_eq!(mass.to_bits(), joint.mass(&with).to_bits(), "{fixed:?} {variable}");
+            }
+        }
     }
 }

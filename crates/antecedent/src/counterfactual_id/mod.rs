@@ -108,6 +108,8 @@ pub struct PreparedCounterfactualId {
     query: CounterfactualEventQuery,
     derivation: CounterfactualIdDerivation,
     names: Vec<String>,
+    /// The derivation's canonical text, rendered once: every evaluation names it.
+    canonical: std::sync::Arc<str>,
 }
 
 /// Decide `query` on `graph` once.
@@ -149,7 +151,7 @@ pub fn prepare_counterfactual_id(
     let derivation =
         decide_counterfactual_id(&problem, query, options.limits, options.memory_limit_bytes, ctx)
             .map_err(|refusal| refusal_error(&refusal))?;
-    Ok(PreparedCounterfactualId { problem, query: query.clone(), derivation, names })
+    Ok(PreparedCounterfactualId::new(problem, query.clone(), derivation, names))
 }
 
 fn check_names(names: &[String], n: usize) -> Result<(), CounterfactualIdRefusal> {
@@ -164,6 +166,16 @@ fn check_names(names: &[String], n: usize) -> Result<(), CounterfactualIdRefusal
 }
 
 impl PreparedCounterfactualId {
+    pub(super) fn new(
+        problem: CounterfactualIdProblem,
+        query: CounterfactualEventQuery,
+        derivation: CounterfactualIdDerivation,
+        names: Vec<String>,
+    ) -> Self {
+        let canonical = std::sync::Arc::from(derivation.canonical_text());
+        Self { problem, query, derivation, names, canonical }
+    }
+
     /// The derivation (identified once, reused by every evaluation).
     #[must_use]
     pub const fn derivation(&self) -> &CounterfactualIdDerivation {
@@ -214,7 +226,7 @@ impl PreparedCounterfactualId {
             "PreparedCounterfactualId::evaluate",
             crate::analysis::supplied_terminal::rendered_question(
                 "antecedent.counterfactual_id.evaluate_published.v1",
-                &[&self.derivation.canonical_text(), law],
+                &[&self.canonical, law],
             ),
         )?;
         publication.finish(self.evaluate_retained(law, ctx))
@@ -234,7 +246,7 @@ impl PreparedCounterfactualId {
             antecedent_core::CanonicalWriter::new("antecedent.counterfactual_id.evaluation.v1");
         // The derivation's canonical text names the query, its identified functional and the
         // search accounting; the names are ordered by variable id.
-        writer.text(&self.derivation.canonical_text());
+        writer.text(&self.canonical);
         writer.word(self.names.len() as u64);
         for name in &self.names {
             writer.text(name);
