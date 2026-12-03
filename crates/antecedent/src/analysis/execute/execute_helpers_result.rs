@@ -469,6 +469,27 @@ pub(crate) fn run_functional(
     }
 }
 
+/// The inputs of one functional fit, in the order every functional fit site keys them. The
+/// caller adds the numerical settings of its context.
+pub(crate) fn functional_fit_key(
+    key: &mut crate::analysis::prepared::base_reuse::FitKey,
+    fitter: &FunctionalEffect,
+    table: &antecedent_data::TabularData,
+    (estimand, identification): (&IdentifiedEstimand, &IdentificationResult),
+    coordinates: &impl std::fmt::Debug,
+    inference: &InferenceMode,
+) {
+    key.debug("schema", table.schema())
+        .bytes("rows", &table.storage().content_digest())
+        .debug("estimand", estimand)
+        .arena("arena", &identification.arena)
+        .debug("assumptions", &identification.required_assumptions)
+        .debug("status", &identification.status)
+        .debug("coordinates", coordinates)
+        .debug("fitter", fitter)
+        .debug("inference", inference);
+}
+
 /// [`run_functional`] on `prepared`, the program `fitter` prepared on `table` for `estimand`,
 /// `identification` and `coordinates`: served from a prepared handle's base fits when that
 /// handle already fitted the same inputs (`site` names the caller's fit), computed otherwise.
@@ -486,16 +507,15 @@ pub(crate) fn run_functional_sharing_base(
     crate::analysis::prepared::base_reuse::reuse(
         site,
         |key| {
-            key.debug("schema", table.schema())
-                .bytes("rows", &table.storage().content_digest())
-                .debug("estimand", estimand)
-                .arena("arena", &identification.arena)
-                .debug("assumptions", &identification.required_assumptions)
-                .debug("status", &identification.status)
-                .debug("coordinates", coordinates)
-                .debug("fitter", fitter)
-                .debug("inference", inference)
-                .context(ctx);
+            functional_fit_key(
+                key,
+                fitter,
+                table,
+                (estimand, identification),
+                coordinates,
+                inference,
+            );
+            key.context(ctx);
         },
         || run_functional(fitter, prepared, inference, identification.status, ctx),
     )
