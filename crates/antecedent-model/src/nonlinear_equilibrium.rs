@@ -1077,6 +1077,11 @@ impl EquilibriumModel {
             .collect()
     }
 
+    /// Residual of the free equations at one state, with the tapes compiled for this call.
+    pub(crate) fn residual(&self, state: &[f64], noise: &[f64], free: &[usize]) -> Vec<f64> {
+        self.residual_with(&mut self.structural_tapes(), state, noise, free)
+    }
+
     /// Recover additive structural noise from a fully observed factual state.
     /// This conditions on a specified model; it does not identify that model from data.
     pub fn abduce(&self, factual: &[f64]) -> Result<Vec<f64>, EquilibriumError> {
