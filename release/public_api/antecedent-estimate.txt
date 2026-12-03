@@ -235,6 +235,7 @@ impl core::clone::Clone for antecedent_estimate::HydrateMapping
 impl core::clone::Clone for antecedent_estimate::IndependenceUnit
 impl core::clone::Clone for antecedent_estimate::InferenceSpec
 impl core::clone::Clone for antecedent_estimate::InterferenceEstimate
+impl core::clone::Clone for antecedent_estimate::InterferenceExposureProbabilities
 impl core::clone::Clone for antecedent_estimate::IntervalRequest
 impl core::clone::Clone for antecedent_estimate::InterventionalDistributionEstimate
 impl core::clone::Clone for antecedent_estimate::IpwTarget
@@ -1591,6 +1592,7 @@ impl core::cmp::PartialEq for antecedent_estimate::HistoryOperatorFault
 impl core::cmp::PartialEq for antecedent_estimate::HydrateMapping
 impl core::cmp::PartialEq for antecedent_estimate::IndependenceUnit
 impl core::cmp::PartialEq for antecedent_estimate::InterferenceEstimate
+impl core::cmp::PartialEq for antecedent_estimate::InterferenceExposureProbabilities
 impl core::cmp::PartialEq for antecedent_estimate::IntervalRequest
 impl core::cmp::PartialEq for antecedent_estimate::IpwTarget
 impl core::cmp::PartialEq for antecedent_estimate::IvBoundsEstimate
@@ -2795,6 +2797,7 @@ impl core::fmt::Debug for antecedent_estimate::HydrateMapping
 impl core::fmt::Debug for antecedent_estimate::IndependenceUnit
 impl core::fmt::Debug for antecedent_estimate::InferenceSpec
 impl core::fmt::Debug for antecedent_estimate::InterferenceEstimate
+impl core::fmt::Debug for antecedent_estimate::InterferenceExposureProbabilities
 impl core::fmt::Debug for antecedent_estimate::IntervalRequest
 impl core::fmt::Debug for antecedent_estimate::InterventionalDistributionEstimate
 impl core::fmt::Debug for antecedent_estimate::IpwTarget
@@ -4355,6 +4358,7 @@ impl core::marker::Freeze for antecedent_estimate::HydrateMapping [auto]
 impl core::marker::Freeze for antecedent_estimate::IndependenceUnit [auto]
 impl core::marker::Freeze for antecedent_estimate::InferenceSpec [auto]
 impl core::marker::Freeze for antecedent_estimate::InterferenceEstimate [auto]
+impl core::marker::Freeze for antecedent_estimate::InterferenceExposureProbabilities [auto]
 impl core::marker::Freeze for antecedent_estimate::IntervalRequest [auto]
 impl core::marker::Freeze for antecedent_estimate::InterventionalDistributionEstimate [auto]
 impl core::marker::Freeze for antecedent_estimate::IpwTarget [auto]
@@ -5484,6 +5488,7 @@ impl core::marker::Send for antecedent_estimate::HydrateMapping [auto]
 impl core::marker::Send for antecedent_estimate::IndependenceUnit [auto]
 impl core::marker::Send for antecedent_estimate::InferenceSpec [auto]
 impl core::marker::Send for antecedent_estimate::InterferenceEstimate [auto]
+impl core::marker::Send for antecedent_estimate::InterferenceExposureProbabilities [auto]
 impl core::marker::Send for antecedent_estimate::IntervalRequest [auto]
 impl core::marker::Send for antecedent_estimate::InterventionalDistributionEstimate [auto]
 impl core::marker::Send for antecedent_estimate::IpwTarget [auto]
@@ -6570,6 +6575,7 @@ impl core::marker::StructuralPartialEq for antecedent_estimate::HeldOutCase
 impl core::marker::StructuralPartialEq for antecedent_estimate::HydrateMapping
 impl core::marker::StructuralPartialEq for antecedent_estimate::IndependenceUnit
 impl core::marker::StructuralPartialEq for antecedent_estimate::InterferenceEstimate
+impl core::marker::StructuralPartialEq for antecedent_estimate::InterferenceExposureProbabilities
 impl core::marker::StructuralPartialEq for antecedent_estimate::IntervalRequest
 impl core::marker::StructuralPartialEq for antecedent_estimate::IpwTarget
 impl core::marker::StructuralPartialEq for antecedent_estimate::IvBoundsEstimate
@@ -7559,6 +7565,7 @@ impl core::marker::Sync for antecedent_estimate::HydrateMapping [auto]
 impl core::marker::Sync for antecedent_estimate::IndependenceUnit [auto]
 impl core::marker::Sync for antecedent_estimate::InferenceSpec [auto]
 impl core::marker::Sync for antecedent_estimate::InterferenceEstimate [auto]
+impl core::marker::Sync for antecedent_estimate::InterferenceExposureProbabilities [auto]
 impl core::marker::Sync for antecedent_estimate::IntervalRequest [auto]
 impl core::marker::Sync for antecedent_estimate::InterventionalDistributionEstimate [auto]
 impl core::marker::Sync for antecedent_estimate::IpwTarget [auto]
@@ -8694,6 +8701,7 @@ impl core::marker::Unpin for antecedent_estimate::HydrateMapping [auto]
 impl core::marker::Unpin for antecedent_estimate::IndependenceUnit [auto]
 impl core::marker::Unpin for antecedent_estimate::InferenceSpec [auto]
 impl core::marker::Unpin for antecedent_estimate::InterferenceEstimate [auto]
+impl core::marker::Unpin for antecedent_estimate::InterferenceExposureProbabilities [auto]
 impl core::marker::Unpin for antecedent_estimate::IntervalRequest [auto]
 impl core::marker::Unpin for antecedent_estimate::InterventionalDistributionEstimate [auto]
 impl core::marker::Unpin for antecedent_estimate::IpwTarget [auto]
@@ -9832,6 +9840,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::HydrateMap
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::IndependenceUnit [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::InferenceSpec [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::InterferenceEstimate [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::InterferenceExposureProbabilities [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::IntervalRequest [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::InterventionalDistributionEstimate [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::IpwTarget [auto]
@@ -10966,6 +10975,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::HydrateMappin
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::IndependenceUnit [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::InferenceSpec [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::InterferenceEstimate [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::InterferenceExposureProbabilities [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::IntervalRequest [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::InterventionalDistributionEstimate [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::IpwTarget [auto]
@@ -18650,6 +18660,7 @@ pub fn <antecedent_estimate::ConditionalLinearAdjustment>::fn new() -> Self
 pub fn <antecedent_estimate::ConditionalOddsRatio>::fn log_odds_ratio_interval(&self, level: f64) -> core::option::Option<(f64, f64)>
 pub fn <antecedent_estimate::ConditionalOddsRatio>::fn log_standard_error(&self) -> f64
 pub fn <antecedent_estimate::ConditionalOddsRatio>::fn odds_ratio_interval(&self, level: f64) -> core::option::Option<(f64, f64)>
+pub fn <antecedent_estimate::ContinuousResponseEstimator>::const fn bayesian_reads_prior(functional: &antecedent_core::query::response::ResponseFunctional) -> bool
 pub fn <antecedent_estimate::ContinuousResponseEstimator>::fn derivative_influence(&self, data: &antecedent_data::dataset::TabularData, query: &antecedent_core::query::response::ResponseQuery) -> core::result::Result<core::option::Option<antecedent_estimate::ResponseInfluence>, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::ContinuousResponseEstimator>::fn estimate_bayesian(&self, data: &antecedent_data::dataset::TabularData, query: &antecedent_core::query::response::ResponseQuery, identification_status: antecedent_core::identification::IdentificationStatus, assumptions: antecedent_core::assumption::AssumptionSet, estimator: &antecedent_estimate::BayesianGComputationAte, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_core::response::CausalResponse, antecedent_estimate::EstimationError>
 pub fn <antecedent_estimate::ContinuousResponseEstimator>::fn estimate_identified(&self, data: &antecedent_data::dataset::TabularData, query: &antecedent_core::query::response::ResponseQuery, identification_status: antecedent_core::identification::IdentificationStatus, assumptions: antecedent_core::assumption::AssumptionSet) -> core::result::Result<antecedent_core::response::CausalResponse, antecedent_estimate::EstimationError>
@@ -20023,6 +20034,7 @@ pub fn antecedent_estimate::estimate_cluster_interference_total_with_inference(q
 pub fn antecedent_estimate::estimate_interference(query: &antecedent_core::query::interference::InterferenceQuery, data: &antecedent_data::network::NetworkData, assignment: &[bool], seed: u64) -> core::result::Result<antecedent_estimate::InterferenceEstimate, antecedent_estimate::EstimationError>
 pub fn antecedent_estimate::estimate_interference_bayesian(query: &antecedent_core::query::interference::InterferenceQuery, data: &antecedent_data::network::NetworkData, assignment: &[bool], n_draws: usize, seed: u64, prior_sd: f64) -> core::result::Result<antecedent_estimate::BayesianInterferenceEstimate, antecedent_estimate::EstimationError>
 pub fn antecedent_estimate::estimate_interference_with_context(query: &antecedent_core::query::interference::InterferenceQuery, data: &antecedent_data::network::NetworkData, assignment: &[bool], seed: u64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::InterferenceEstimate, antecedent_estimate::EstimationError>
+pub fn antecedent_estimate::estimate_interference_with_probabilities(query: &antecedent_core::query::interference::InterferenceQuery, data: &antecedent_data::network::NetworkData, assignment: &[bool], probabilities: &antecedent_estimate::InterferenceExposureProbabilities) -> core::result::Result<antecedent_estimate::InterferenceEstimate, antecedent_estimate::EstimationError>
 pub fn antecedent_estimate::estimate_learned_continuous(id: &antecedent_identify::transport::TransportIdentification, input: &antecedent_estimate::TrialAipwInput, options: &antecedent_estimate::LearnedContinuousOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::LearnedContinuousEstimate, antecedent_estimate::EstimationError>
 pub fn antecedent_estimate::estimate_observational_exposure(data: &antecedent_data::network::NetworkData, outcome: antecedent_core::ids::VariableId, spec: &antecedent_estimate::ObservationalExposureSpec<'_>) -> core::result::Result<antecedent_estimate::ObservationalExposureEstimate, antecedent_estimate::EstimationError>
 pub fn antecedent_estimate::estimate_sampled_recovery(derivation: &antecedent_identify::recovery::RecoveryDerivation, input: &antecedent_estimate::SampledObservationInput, config: &antecedent_estimate::SampledRecoveryConfig, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::SampledRecoveryResult, antecedent_estimate::SampledRecoveryError>
@@ -20078,6 +20090,7 @@ pub fn antecedent_estimate::history_outcome_model::prepare_history_outcome_model
 pub fn antecedent_estimate::inference_from_influence_columns(raw_means: &[f64], columns: &[&[f64]], event_n_eff: &[f64], threshold_supported: &[bool], support: antecedent_estimate::WeightedSupport) -> core::result::Result<antecedent_estimate::ScoreInference, antecedent_estimate::EstimationError>
 pub fn antecedent_estimate::inflate_replicates(center: &[f64], draws: &mut [alloc::vec::Vec<f64>], factor: f64)
 pub fn antecedent_estimate::influence_se_under(inference: &antecedent_estimate::InferenceSpec, psi: &[f64]) -> core::result::Result<f64, antecedent_estimate::EstimationError>
+pub fn antecedent_estimate::interference_exposure_probabilities(query: &antecedent_core::query::interference::InterferenceQuery, data: &antecedent_data::network::NetworkData, seed: u64) -> core::result::Result<antecedent_estimate::InterferenceExposureProbabilities, antecedent_estimate::EstimationError>
 pub fn antecedent_estimate::is_temporal_coefficient_name(name: &str) -> bool
 pub fn antecedent_estimate::joint_bayesian_transport::fit_joint_bayesian_transport(id: &antecedent_identify::transport::TransportIdentification, model: &antecedent_estimate::joint_bayesian_transport::JointTransportModel, sources: &[antecedent_estimate::joint_bayesian_transport::SourceData], target: core::option::Option<&antecedent_estimate::joint_bayesian_transport::TargetData>, options: &antecedent_estimate::joint_bayesian_transport::JointTransportOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::joint_bayesian_transport::JointTransportFit, antecedent_estimate::joint_bayesian_transport::JointTransportRefusal>
 pub fn antecedent_estimate::joint_bayesian_transport::unsupported_graph_refusal() -> antecedent_estimate::joint_bayesian_transport::JointTransportRefusal
@@ -20782,6 +20795,8 @@ pub struct antecedent_estimate::HydrateSource<'a>
 pub struct antecedent_estimate::HydrateTarget<'a>
 pub struct antecedent_estimate::InferenceSpec
 pub struct antecedent_estimate::InterferenceEstimate
+pub struct antecedent_estimate::InterferenceExposureProbabilities
+pub struct antecedent_estimate::InterferenceExposureProbabilities has private fields
 pub struct antecedent_estimate::IntervalRequest
 pub struct antecedent_estimate::InterventionalDistributionEstimate
 pub struct antecedent_estimate::IvBoundsEstimate
