@@ -30,7 +30,7 @@ impl LinearAdjustmentAte {
         ctx: &ExecutionContext,
         point: EffectEstimate,
     ) -> Result<EffectEstimate, EstimationError> {
-        let boot = if self.inference.bootstrap_replicates == 0 {
+        let boot = if self.inference.bootstrap_replicates == 0 || ctx.point_only() {
             None
         } else {
             let t_col = problem
