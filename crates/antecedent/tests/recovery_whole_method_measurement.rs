@@ -153,7 +153,7 @@ fn measure(test: &'static str, expected_id: &str) {
 }
 
 #[doc = "antecedent-measurement-group 26 grid"]
-#[doc = "antecedent-measurement-assay capability:structural.sampled_observation_recovery sampled_observation_recovery.bca.measured_scalar cov.recovered_effect.m_graph.frequentist.bootstrap_bca.l95.binary_missingness_whole_row_recovery_bca_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-assay capability:structural.measured_sampled_observation_recovery sampled_observation_recovery.bca.measured_scalar cov.recovered_effect.m_graph.frequentist.bootstrap_bca.l95.binary_missingness_whole_row_recovery_bca_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "measurement: final measurement only"]
 fn binary_missingness_whole_row_recovery_bca_l95() {

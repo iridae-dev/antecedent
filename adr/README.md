@@ -39,3 +39,4 @@ compatibility analysis where applicable. See [how Antecedent works](../docs/conc
 | [0032](0032-units-derived-from-the-compiler.md) | Units derived from the compiler (a recipe function decides which units exist; one hand-authored claims file) |
 | [0033](0033-surface-robustness-records.md) | Surface robustness records (fuzz and adversarial evidence per derived surface element; unit changes flag the surfaces that reach them) |
 | [0034](0034-claims-composed-from-operation-statements.md) | Claims composed from operation statements (each operation states what it computes beside its code; scope and refusal prose generated from the recipe) |
+| [0035](0035-adaptive-policy-held-out-violation-bound.md) | Held-out violation bound of the adaptive policy search (Wilson upper bound stated and measured) |

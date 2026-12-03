@@ -164,7 +164,10 @@ crate::support::statement! {
         - 0.3)^2 on [0, 1] has its optimum at u = 0.3 with value 0. No global-optimality \
         certificate is claimed; an exhausted budget is reported as incomplete. Held-out standard \
         errors are reported; the selected in-sample value is optimistic and the optimism is \
-        reported.",
+        reported. Each chance constraint's held-out report carries a Wilson score upper bound \
+        (z = 1.96) on the selected policy's violation probability; on held-out draws independent \
+        of the selection it is stated to cover that probability one-sided at no less than 0.95, \
+        conditional on the selected policy.",
 }
 
 crate::support::statement! {
