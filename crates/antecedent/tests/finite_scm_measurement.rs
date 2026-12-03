@@ -106,6 +106,25 @@ fn expected_mean(x: f64, source: usize) -> f64 {
     0.75 * mediator_probability(source) + 0.25 * x
 }
 
+fn finite_construction(unit: &str) -> Construction {
+    Construction {
+        query: "FiniteScm".into(),
+        graph_class: "NotApplicable".into(),
+        structure: "fixed".into(),
+        modality: "tabular".into(),
+        inference: "Frequentist".into(),
+        estimator: String::new(),
+        interval_method: "none".into(),
+        se_kind: String::new(),
+        dependence: "iid".into(),
+        posterior: String::new(),
+        functional: String::new(),
+        identification: "point".into(),
+        reported_level: LEVEL,
+        unit: Some(format!("capability\t{unit}")),
+    }
+}
+
 #[doc = "antecedent-measurement-group 2100 once"]
 #[doc = "antecedent-measurement-assay capability:cross_world_execution.finite_markovian_scm cross_world_execution.finite_markovian_scm.values.1 cov.finite_scm.not_applicable.frequentist.none.l95.finite_scm_matches_the_mechanism_table.v2_validation_not_applicable.hand_value"]
 #[test]
@@ -160,6 +179,52 @@ fn finite_scm_matches_the_mechanism_table() {
             reported_level: LEVEL,
             unit: Some(format!("capability\t{unit}")),
         },
+        ScopeFacts {
+            row_count: 1,
+            replicates_ok: None,
+            posterior_draws: None,
+            unidentified_mass: 0.0,
+        },
+        "not_applicable",
+    );
+    tally.record_exact_fixture(&values, true);
+    tally.assert_exact_fixture("within_the_hand_tolerance");
+}
+
+#[doc = "antecedent-measurement-group 2498 once"]
+#[doc = "antecedent-measurement-assay capability:cross_world_execution.finite_markovian_scm cross_world_execution.finite_markovian_scm.values.1 cov.finite_scm.not_applicable.frequentist.none.l95.finite_scm_resume_matches_the_mechanism_table.v2_validation_not_applicable.hand_value"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn finite_scm_resume_matches_the_mechanism_table() {
+    let unit = "cross_world_execution.finite_markovian_scm";
+    let mut tally = CoverageTally::for_record(
+        RecordKey {
+            test: "finite_scm_resume_matches_the_mechanism_table",
+            dgp: "hand_value",
+            interval: "none",
+        },
+        LEVEL,
+    )
+    .labelled("hand_value")
+    .measures("capability", unit)
+    .for_product("cross_world_execution.finite_markovian_scm.values.1");
+    let ctx = ExecutionContext::for_tests(22);
+    let mut sealed =
+        Study::compile_cross_world_execution((&request(direct_worlds(), 0, 1)).into(), &ctx)
+            .expect("direct program")
+            .seal(&ctx)
+            .expect("direct seal");
+    // An action-only change: the indirect contrast resumes on the verified abduction.
+    let resumed = sealed.resume(&request(indirect_worlds(), 0, 2), &ctx).expect("resume");
+    assert_eq!(resumed.work.abductions, 0, "the resume reuses the verified abduction");
+    let values = vec![resumed.value];
+    let expected = [expected_mean(0.0, 1) - expected_mean(0.0, 0)];
+    assert!(
+        values.iter().zip(expected).all(|(got, want)| (got - want).abs() < 1e-12),
+        "{values:?} vs {expected:?}"
+    );
+    tally.bind_validation(
+        &finite_construction(unit),
         ScopeFacts {
             row_count: 1,
             replicates_ok: None,
