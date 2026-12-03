@@ -12158,9 +12158,6 @@
       "cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_binary_risk_difference_wald_l95.v2_validation_not_applicable": "owed",
       "cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_correction_wald_products.v2_validation_not_applicable.binary_prevalence_wald_interval": "owed"
     },
-    "capability:propagation_chain.bundle_recomputation": {
-      "cov.composition_bundle.not_applicable.frequentist.none.l95.bundle_reports_the_enumerated_decision.v2_validation_not_applicable.hand_value": "owed"
-    },
     "capability:propagation_chain.chain_decision": {
       "cov.chain_decision.not_applicable.frequentist.none.l95.chain_decision_matches_the_fixture.v2_validation_not_applicable.finite_sum": "owed"
     },
