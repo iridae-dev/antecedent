@@ -525,6 +525,22 @@ fn admit_bayesian_response(
 }
 
 impl ContinuousResponseEstimator {
+    /// Whether the posterior [`Self::estimate_bayesian`] fits for `functional` reads a prior.
+    ///
+    /// A derivative's posterior is a Rubin Bayesian bootstrap of its cross-fitted estimator:
+    /// it refuses an explicit coefficient prior and never reads `prior_scale`, so no prior
+    /// enters it and fits that differ only in the prior return the same posterior.
+    #[must_use]
+    pub const fn bayesian_reads_prior(functional: &ResponseFunctional) -> bool {
+        !matches!(
+            functional,
+            ResponseFunctional::AverageDerivative { .. }
+                | ResponseFunctional::PointDerivative { .. }
+                | ResponseFunctional::DirectionalDerivative { .. }
+                | ResponseFunctional::Jacobian { .. }
+        )
+    }
+
     /// Bayesian generalized-linear response levels, with posterior
     /// coefficient uncertainty propagated through every intervention coordinate.
     /// This estimator is parametric; it makes no doubly robust claim.
@@ -545,13 +561,7 @@ impl ContinuousResponseEstimator {
         estimator: &crate::BayesianGComputationAte,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<CausalResponse, EstimationError> {
-        if matches!(
-            &query.functional,
-            ResponseFunctional::AverageDerivative { .. }
-                | ResponseFunctional::PointDerivative { .. }
-                | ResponseFunctional::DirectionalDerivative { .. }
-                | ResponseFunctional::Jacobian { .. }
-        ) {
+        if !Self::bayesian_reads_prior(&query.functional) {
             return self.estimate_bayesian_derivative(
                 data,
                 query,

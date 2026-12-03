@@ -296,3 +296,40 @@ fn derivative_refuter_state_is_supported_and_checks_the_finite_difference() {
         .unwrap_err();
     assert!(error.to_string().contains("only the default Laplace/Gaussian settings"));
 }
+
+#[test]
+fn prior_sensitivity_is_not_applicable_to_a_posterior_that_reads_no_prior() {
+    // The Bayesian derivative is a Rubin Bayesian bootstrap: no prior enters its posterior,
+    // so the full state reports prior sensitivity as not applicable, with its reason, and
+    // never as a passed refuter. The intervention level reads its prior and still runs it
+    // (`bayesian_level_cheap_and_full_execute_supported_on_every_dag_structure`).
+    let derivative = ResponseQuery::new(ResponseFunctional::AverageDerivative {
+        outcome: VariableId::from_raw(1),
+        treatment: VariableId::from_raw(0),
+        weighting: antecedent_core::DerivativeWeighting::Observed,
+    });
+    let result = Study::tabular(continuous_data(59))
+        .graph(graph())
+        .query(CausalQuery::Response(derivative))
+        .inference(InferenceMode::Bayesian(BayesianConfig::laplace().n_draws(64)))
+        .refute(RefuteSuite::Full)
+        .build()
+        .unwrap()
+        .run(&ExecutionContext::for_tests(9))
+        .unwrap();
+    assert!(!has_refuter(&result, "prior_sensitivity"), "no prior sensitivity verdict");
+    assert!(has_refuter(&result, "derivative.bootstrap_stability"), "the full state ran");
+    let skipped = result
+        .diagnostics
+        .iter()
+        .find(|diagnostic| {
+            diagnostic.code.as_ref() == "refute.validator.not_applicable"
+                && diagnostic.fields.iter().any(|(key, value)| {
+                    key.as_ref() == "validator" && value.as_ref() == "prior_sensitivity"
+                })
+        })
+        .expect("prior sensitivity is reported not applicable");
+    assert!(skipped.fields.iter().any(
+        |(key, value)| key.as_ref() == "reason" && value.as_ref() == "estimator_reads_no_prior"
+    ));
+}
