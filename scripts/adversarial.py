@@ -72,14 +72,23 @@ def load(root: Path) -> dict:
 
 
 @cache
+def _runner_sources(root: Path, runner: str) -> tuple[tuple[Path, str], ...]:
+    """Every source file a runner declares its cases in, read once per process."""
+    directory, pattern, _ = SOURCES[runner]
+    return tuple((path, path.read_text(encoding="utf-8"))
+                 for path in sorted((root / directory).glob(pattern)))
+
+
+@cache
 def _case_files(root: Path, runner: str, name: str) -> tuple[Path, ...]:
     if runner in LEAN_MODULES:
         path = root / LEAN_MODULES[runner] / (name.replace(".", "/") + ".lean")
         return (path,) if path.is_file() else ()
-    directory, pattern, regex = SOURCES[runner]
+    _, _, regex = SOURCES[runner]
     rx = re.compile(regex.format(name=re.escape(name)), re.S)
-    return tuple(path for path in sorted((root / directory).glob(pattern))
-                 if rx.search(path.read_text(encoding="utf-8")))
+    # The declaration spells the name, so a file without it cannot declare the case.
+    return tuple(path for path, text in _runner_sources(root, runner)
+                 if name in text and rx.search(text))
 
 
 def validate(root: Path, campaign: dict) -> list[str]:

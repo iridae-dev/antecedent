@@ -686,7 +686,12 @@ def formats(root: Path, entry_surfaces: list[Surface]) -> list[Surface]:
     by_file: dict[Path, list] = defaultdict(list)
     for publisher in publishers(root):
         by_file[publisher.path].append(publisher)
-    words = {path: set(_TYPE_WORD.findall(index.texts[path])) for path in by_file}
+    words: dict[Path, set[str]] = {}
+
+    def words_of(path: Path) -> set[str]:
+        if path not in words:
+            words[path] = set(_TYPE_WORD.findall(index.texts[path]))
+        return words[path]
     found: list[Surface] = []
     for kind, paths in sorted(format_kinds(root).items()):
         defined: set[str] = set()
@@ -707,7 +712,7 @@ def formats(root: Path, entry_surfaces: list[Surface]) -> list[Surface]:
         spelled = re.compile("|".join([rf"\b{re.escape(module)}" for module in sorted(modules)]
                                       + [rf"\b{re.escape(name)}\b" for name in sorted(functions)]))
         for path, publishing in by_file.items():
-            names_format = (path in paths or not own.isdisjoint(words[path])
+            names_format = (path in paths or not own.isdisjoint(words_of(path))
                             or spelled.search(index.texts[path]) is not None)
             for publisher in publishing:
                 if names_format or publisher.types & carried:
@@ -723,7 +728,7 @@ def formats(root: Path, entry_surfaces: list[Surface]) -> list[Surface]:
             module_spelled = re.compile("|".join(rf"\b{re.escape(module)}" for module in sorted(modules)))
             readers = sorted(
                 other.relative_to(root).as_posix() for other, text in index.texts.items()
-                if other not in paths and (not own.isdisjoint(_TYPE_WORD.findall(text))
+                if other not in paths and (not own.isdisjoint(words_of(other))
                                            or module_spelled.search(text)))
             reason = ("no route's publishing function returns a type it carries and no publishing "
                       "file or entry point names its types, functions or module: it carries no "
