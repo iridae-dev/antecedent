@@ -112,9 +112,15 @@ The variance is smaller. Each factor is a table over its parents' cells. The cel
 that the full-history reading spends on 1,024 histories are shared across 8 cells. On the
 contrast process the delta-method `sqrt(n)` standard deviation of the pulse is 0.96 for
 the full-history plug-in and 0.46 for the parent-only one, both for independent windows.
-At the same precision, the parent-only plug-in therefore needs about a quarter of the rows,
-`(0.46 / 0.96)^2 = 0.23`. That ratio assumes overlap inflates both variances alike, and the
-measurement of the parent-only estimator settles it.
+The windows of one series overlap, so the variance that sets precision is the long-run
+variance of each plug-in's influence, summed over the autocovariances of consecutive windows
+(beyond the two-period overlap they are zero to simulation error on a 4,000,000-period
+series). Overlap does not inflate the two alike. For the pulse the long-run standard
+deviation is 0.928 at full history and 0.386 on window parents, a variance ratio of 0.173.
+For the sustained contrast it is 1.432 against 1.183, a ratio of 0.683: its outcome reads the
+treatment at two periods, so less of the history drops out. The conditional contrasts match
+their unconditional ones. At the same precision the parent-only plug-in needs that fraction
+of the rows, and the window-contrast measurements are sized by it.
 
 Evaluability no longer limits the sample size. The rarest parent cell is `1/8`, so each
 table is populated after a few hundred windows.
