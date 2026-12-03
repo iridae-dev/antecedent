@@ -539,6 +539,37 @@ fn a_point_only_run_of_a_neutral_functional_takes_no_resample_and_keeps_the_poin
     }
 }
 
+/// The counterfactual's Dirichlet posterior is a row-weight bootstrap that reads no prior: a full
+/// validation reports its prior sensitivity as not applicable, with its reason, and runs no
+/// prior-sensitivity refit. The functional-effect estimator's Rubin posterior is covered by the
+/// path-specific mixed-graph route evidence.
+#[test]
+fn prior_sensitivity_of_a_row_weight_posterior_is_not_applicable() {
+    let (_, data) = front_door();
+    let result = Study::tabular(data)
+        .graph(front_door_admg())
+        .query(query(2, 0))
+        .inference(InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(64)))
+        .refute(RefuteSuite::Full)
+        .bootstrap_replicates(0)
+        .build()
+        .unwrap()
+        .run(&ctx())
+        .unwrap();
+    assert!(
+        !result.refutations.iter().any(|r| r.refuter.contains("prior_sensitivity")),
+        "{:?}",
+        result.refutations.iter().map(|r| r.refuter.as_ref()).collect::<Vec<_>>()
+    );
+    let not_applicable = result.diagnostics.iter().any(|d| {
+        d.code.as_ref() == "refute.validator.not_applicable"
+            && d.fields
+                .iter()
+                .any(|(k, v)| k.as_ref() == "reason" && v.as_ref() == "estimator_reads_no_prior")
+    });
+    assert!(not_applicable, "{:?}", result.diagnostics);
+}
+
 /// A joint baseline of simultaneous interventions is refused on a latent-confounded structure
 /// with the reason the identification does not state it, not as a blanket one-outcome refusal.
 #[test]

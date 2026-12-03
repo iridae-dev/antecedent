@@ -598,12 +598,21 @@ pub use compile_preference::{
 pub use compile_preference::{RowProvenance, UnitKey};
 
 /// Whether the Bayesian posterior the study's route fits reads a prior, from the procedure that
-/// fits it: a counterfactual's Dirichlet row-weight posterior ([`CounterfactualProcedure`]) and
-/// a static response derivative's Rubin Bayesian bootstrap
-/// ([`antecedent_estimate::ContinuousResponseEstimator::bayesian_reads_prior`]) read none. Prior
-/// sensitivity of a posterior that reads no prior is not applicable: every alternative prior
-/// draws the same posterior.
-pub(crate) fn bayesian_posterior_reads_prior(study: &Study) -> bool {
+/// fits it. None is read by:
+/// - the functional-effect estimator ([`EstimatorId::FunctionalEffect`], named by the result's
+///   logical plan), whose posterior is a Rubin Bayesian bootstrap of the identified functional
+///   on the empirical law (`FunctionalEffect::estimate_bayesian` and its distribution form);
+/// - a counterfactual's Dirichlet row-weight posterior ([`CounterfactualProcedure`]);
+/// - a static response derivative's Rubin Bayesian bootstrap
+///   ([`antecedent_estimate::ContinuousResponseEstimator::bayesian_reads_prior`]).
+///
+/// Prior sensitivity of a posterior that reads no prior is not applicable: every alternative
+/// prior draws the same posterior.
+pub(crate) fn bayesian_posterior_reads_prior(study: &Study, result: &StudyResult) -> bool {
+    let estimator = result.logical_plan.estimator.as_deref().and_then(|id| id.parse().ok());
+    if estimator.is_some_and(|id: EstimatorId| !id.bayesian_reads_prior()) {
+        return false;
+    }
     match &study.query {
         CausalQuery::Counterfactual(_) => {
             !CounterfactualProcedure::for_inference(&study.settings.inference)

@@ -28,7 +28,7 @@ impl PreparedRefit<'_> {
         // A posterior that reads no prior (a Rubin or Dirichlet row-weight bootstrap) draws the
         // same posterior under every alternative prior: a rerun is no prior-sensitivity
         // evidence, and validation reports the check as not applicable.
-        if !crate::analysis::execute::bayesian_posterior_reads_prior(self.study()) {
+        if !crate::analysis::execute::bayesian_posterior_reads_prior(self.study(), self.result) {
             return Err(unsupported(
                 "the estimator's posterior reads no prior, so there is no prior to perturb",
                 "use a posterior route with an actually varied coefficient prior",
