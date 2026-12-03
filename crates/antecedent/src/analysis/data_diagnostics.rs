@@ -195,7 +195,9 @@ pub(crate) fn evaluate(
         .with(|slot| slot.borrow().as_ref().and_then(|cache| cache.get(&key).cloned()));
     let evaluated = match reused {
         Some(profile) => Ok((*profile).clone()),
-        None => antecedent_validate::data_diagnostics::diagnose_data(
+        // Every return below seals the final report once; intermediate identities would be
+        // overwritten unread.
+        None => antecedent_validate::data_diagnostics::diagnose_data_unsealed(
             &data,
             policy,
             &DataDiagnosticContext::default(),
@@ -224,7 +226,7 @@ pub(crate) fn evaluate(
             cache.entry(key).or_insert_with(|| Arc::new(report.clone()));
         }
     });
-    antecedent_validate::data_diagnostics::bind_context(&data, &mut report, &context, ctx)
+    antecedent_validate::data_diagnostics::bind_context_unsealed(&data, &mut report, &context, ctx)
         .map_err(causal)?;
     report.checks.retain(|check| check.code != "data.relationships");
     if !policy.relationships {

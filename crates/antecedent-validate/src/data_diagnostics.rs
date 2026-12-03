@@ -310,6 +310,17 @@ impl DataDiagnosticsReport {
         context: DataDiagnosticContext,
         reason: &str,
     ) -> Self {
+        let mut report = Self::unavailable_unsealed(policy, context, reason);
+        report.seal();
+        report
+    }
+
+    /// [`Self::unavailable`] before its identity is computed.
+    fn unavailable_unsealed(
+        policy: DataDiagnostics,
+        context: DataDiagnosticContext,
+        reason: &str,
+    ) -> Self {
         let mut report = Self {
             version: DATA_DIAGNOSTICS_VERSION,
             identity: String::new(),
@@ -335,7 +346,6 @@ impl DataDiagnosticsReport {
         ] {
             report.check(code, None, "not_evaluated", Some(reason), 0, false);
         }
-        report.seal();
         report
     }
 
@@ -420,23 +430,37 @@ fn float_key(value: f64) -> u64 {
     if value == 0.0 { 0 } else { value.to_bits() }
 }
 
+/// The equality token of one cell: one word for a scalar column, one word per component for a
+/// fixed vector. Every cell of a column has the same shape, so tokens compare as the words do.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum CellKey {
+    Scalar(u64),
+    Vector(Vec<u64>),
+}
+
 // Never cast integers to f64 for equality. Missing and non-finite values share one token.
-fn cell(column: ColumnView<'_>, row: usize) -> Option<Vec<u64>> {
+fn cell(column: ColumnView<'_>, row: usize) -> Option<CellKey> {
     if !column.validity().is_valid(row) {
         return None;
     }
     match column {
-        ColumnView::Float64(c) => c.values[row].is_finite().then(|| vec![float_key(c.values[row])]),
-        ColumnView::Int64(c) => Some(vec![u64::from_ne_bytes(c.values[row].to_ne_bytes())]),
-        ColumnView::Boolean(c) => Some(vec![u64::from(c.values[row])]),
-        ColumnView::Timestamp(c) => Some(vec![u64::from_ne_bytes(c.values_ns[row].to_ne_bytes())]),
-        ColumnView::Categorical(c) => Some(vec![c.codes[row].as_usize() as u64]),
+        ColumnView::Float64(c) => {
+            c.values[row].is_finite().then(|| CellKey::Scalar(float_key(c.values[row])))
+        }
+        ColumnView::Int64(c) => {
+            Some(CellKey::Scalar(u64::from_ne_bytes(c.values[row].to_ne_bytes())))
+        }
+        ColumnView::Boolean(c) => Some(CellKey::Scalar(u64::from(c.values[row]))),
+        ColumnView::Timestamp(c) => {
+            Some(CellKey::Scalar(u64::from_ne_bytes(c.values_ns[row].to_ne_bytes())))
+        }
+        ColumnView::Categorical(c) => Some(CellKey::Scalar(c.codes[row].as_usize() as u64)),
         ColumnView::FixedVector(c) => {
             let values = &c.values[row * c.dim..(row + 1) * c.dim];
             values
                 .iter()
                 .all(|v| v.is_finite())
-                .then(|| values.iter().map(|v| float_key(*v)).collect())
+                .then(|| CellKey::Vector(values.iter().map(|v| float_key(*v)).collect()))
         }
     }
 }
@@ -493,8 +517,26 @@ fn observation(key: &str, value: f64) -> BTreeMap<String, f64> {
 ///
 /// Sampling selects evenly spaced row indices, independent of execution seed and threads.
 /// Counts use all rows; sample statistics make no random-sampling confidence claim.
-#[allow(clippy::too_many_lines)]
 pub fn diagnose_data(
+    data: &TabularData,
+    policy: &DataDiagnostics,
+    context: &DataDiagnosticContext,
+    ctx: &ExecutionContext,
+) -> Result<DataDiagnosticsReport, DataDiagnosticsError> {
+    let mut report = diagnose_data_unsealed(data, policy, context, ctx)?;
+    report.seal();
+    Ok(report)
+}
+
+/// [`diagnose_data`] without computing the report identity, for a caller that appends its
+/// own observations and then calls [`DataDiagnosticsReport::seal`] once. The identity is a
+/// digest of the final report, so sealing only the final state gives the same identity.
+///
+/// # Errors
+/// As [`diagnose_data`].
+#[doc(hidden)]
+#[allow(clippy::too_many_lines)]
+pub fn diagnose_data_unsealed(
     data: &TabularData,
     policy: &DataDiagnostics,
     context: &DataDiagnosticContext,
@@ -562,7 +604,8 @@ pub fn diagnose_data(
     let sample: Vec<usize> =
         (0..k).map(|i| ((i as u128 * n as u128) / k as u128) as usize).collect();
     let sampled = k < n;
-    let mut report = DataDiagnosticsReport::unavailable(policy.clone(), context.clone(), "pending");
+    let mut report =
+        DataDiagnosticsReport::unavailable_unsealed(policy.clone(), context.clone(), "pending");
     report.checks.clear();
     report.snapshot_identity = Some(crate::staleness::snapshot_identity(data));
     report.rows_total = n;
@@ -597,7 +640,7 @@ pub fn diagnose_data(
         n,
         false,
     );
-    let mut row_keys: BTreeMap<Vec<Option<Vec<u64>>>, usize> = BTreeMap::new();
+    let mut row_keys: Vec<Vec<Option<CellKey>>> = Vec::new();
     let mut patterns: BTreeMap<Vec<String>, usize> = BTreeMap::new();
     if policy.duplicate_rows || policy.missingness {
         for (sample_index, &row) in sample.iter().enumerate() {
@@ -615,7 +658,7 @@ pub fn diagnose_data(
                 *patterns.entry(pattern).or_default() += 1;
             }
             if policy.duplicate_rows {
-                *row_keys.entry(key).or_default() += 1;
+                row_keys.push(key);
             }
         }
     }
@@ -629,6 +672,8 @@ pub fn diagnose_data(
         sampled,
     );
     if policy.duplicate_rows {
+        row_keys.sort_unstable();
+        row_keys.dedup();
         let duplicates = k - row_keys.len();
         report.duplicate_rows = Some(duplicates);
         if duplicates > 0 {
@@ -647,7 +692,7 @@ pub fn diagnose_data(
         sampled,
     );
     diagnose_columns(data, &views, &missing, &sample, policy, context, ctx, &mut report)?;
-    bind_context(data, &mut report, context, ctx)?;
+    bind_context_unsealed(data, &mut report, context, ctx)?;
     report.check(
         "data.relationships",
         None,
@@ -656,7 +701,6 @@ pub fn diagnose_data(
         0,
         false,
     );
-    report.seal();
     Ok(report)
 }
 
@@ -681,23 +725,28 @@ fn diagnose_columns(
     let sampled = k < n;
     for (index, (variable, view)) in data.schema().variables().iter().zip(views).enumerate() {
         let name = variable.name.to_string();
-        let mut frequencies = BTreeMap::new();
+        let mut keys = Vec::with_capacity(sample.len());
         let mut values = vec![];
         for (sample_index, &row) in sample.iter().enumerate() {
             if sample_index % 1024 == 0 && ctx.cancellation.is_cancelled() {
                 return Err(DataDiagnosticsError::Cancelled);
             }
             if let Some(key) = cell(*view, row) {
-                *frequencies.entry(key).or_insert(0_usize) += 1;
+                keys.push(key);
                 if let Some(value) = numeric(*view, row) {
                     values.push(value);
                 }
             }
         }
-        let observed: usize = frequencies.values().sum();
-        let distinct = frequencies.len();
-        let modal = (observed > 0)
-            .then(|| *frequencies.values().max().expect("observed") as f64 / observed as f64);
+        // Equal tokens are adjacent once sorted: each run is one distinct value and its length
+        // that value's frequency.
+        keys.sort_unstable();
+        let observed = keys.len();
+        let (distinct, largest) =
+            keys.chunk_by(|a, b| a == b).fold((0_usize, 0_usize), |(distinct, largest), run| {
+                (distinct + 1, largest.max(run.len()))
+            });
+        let modal = (observed > 0).then(|| largest as f64 / observed as f64);
         let (skew, kurtosis) = moments(&values);
         report.columns.push(DataDiagnosticColumn {
             column: name.clone(),
@@ -861,11 +910,32 @@ fn diagnose_columns(
 
 /// Bind an existing profile to new scientific roles and contrasts without repeating profiling.
 /// The caller must have matched table snapshot and diagnostic policy before reuse.
+///
+/// # Errors
+/// An undeclared role or contrast column, invalid contrast levels, storage failure or
+/// cancellation.
+pub fn bind_context(
+    data: &TabularData,
+    report: &mut DataDiagnosticsReport,
+    context: &DataDiagnosticContext,
+    ctx: &ExecutionContext,
+) -> Result<(), DataDiagnosticsError> {
+    bind_context_unsealed(data, report, context, ctx)?;
+    report.seal();
+    Ok(())
+}
+
+/// [`bind_context`] without recomputing the report identity; the caller seals the final
+/// report once.
+///
+/// # Errors
+/// As [`bind_context`].
+#[doc(hidden)]
 #[allow(
     clippy::too_many_lines,
     reason = "Rebinding applies one contrast counting and applicability policy without re-profiling."
 )]
-pub fn bind_context(
+pub fn bind_context_unsealed(
     data: &TabularData,
     report: &mut DataDiagnosticsReport,
     context: &DataDiagnosticContext,
@@ -1010,7 +1080,6 @@ pub fn bind_context(
             );
         }
     }
-    report.seal();
     Ok(())
 }
 
