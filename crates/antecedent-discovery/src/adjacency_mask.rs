@@ -71,6 +71,33 @@ pub(crate) fn fill_parents(mask: &AdjacencyMask, n: usize, node: usize, parents:
     }
 }
 
+/// Whether a directed path of `mask` runs from `from` to `to` (`from == to` counts).
+///
+/// A one-edge move checks acyclicity with this: adding `a → b` to a DAG closes a cycle exactly
+/// when `b` already reaches `a`, so the whole-graph peel is not needed. The search keeps its
+/// visited set in node bitsets and stops at `to`.
+pub(crate) fn reaches(mask: &AdjacencyMask, n: usize, from: usize, to: usize) -> bool {
+    if from == to {
+        return true;
+    }
+    let mut seen = AdjacencyMask::EMPTY;
+    let mut expanded = AdjacencyMask::EMPTY;
+    seen.set_bit(crate::indexing::dense_u32(from), true);
+    loop {
+        let Some(x) = seen.difference(&expanded).set_bits().next() else {
+            return false;
+        };
+        expanded.set_bit(x, true);
+        let x = x as usize;
+        for child in (0..n).filter(|&c| c != x && mask.has_edge(n, x, c)) {
+            if child == to {
+                return true;
+            }
+            seen.set_bit(crate::indexing::dense_u32(child), true);
+        }
+    }
+}
+
 /// Whether `mask` encodes a DAG on `n` nodes.
 ///
 /// A Kahn peel over the set edges, `O(n + edges)`.

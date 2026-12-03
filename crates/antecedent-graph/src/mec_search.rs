@@ -33,6 +33,8 @@ pub(crate) trait MecCpdag: Clone {
     fn edges(&self) -> Vec<MarkedEdge>;
     fn conflict_edge_count(&self) -> usize;
     fn orient_undirected(&mut self, from: DenseNodeId, to: DenseNodeId) -> Result<(), GraphError>;
+    /// Undo a successful [`Self::orient_undirected`] in place.
+    fn restore_undirected(&mut self, from: DenseNodeId, to: DenseNodeId) -> Result<(), GraphError>;
 }
 
 /// The DAG operations the membership test needs.
@@ -67,6 +69,13 @@ macro_rules! forward_mec_cpdag {
                 to: DenseNodeId,
             ) -> Result<(), GraphError> {
                 <$ty>::orient_undirected(self, from, to)
+            }
+            fn restore_undirected(
+                &mut self,
+                from: DenseNodeId,
+                to: DenseNodeId,
+            ) -> Result<(), GraphError> {
+                <$ty>::restore_undirected(self, from, to)
             }
         }
     };
@@ -226,8 +235,14 @@ pub(crate) struct MecSearch<G: MecCpdag> {
     allowed_colliders: Vec<(u32, u32, u32)>,
     pub(crate) max_completions: usize,
     pub(crate) next_index: usize,
-    /// Partial orientation and index of the next edge to orient.
-    stack: Vec<(G, usize)>,
+    /// Pending partial orientations, each as the orientation of edge `index - 1` (none for the
+    /// root) on top of its parent state, and the index of the next edge to orient. The states
+    /// themselves are not stored: one graph is oriented and restored along the search path.
+    stack: Vec<(Option<(DenseNodeId, DenseNodeId)>, usize)>,
+    /// `base` with the orientations of `path` applied, in order.
+    current: G,
+    /// The orientation of each of the first `path.len()` undirected edges in `current`.
+    path: Vec<(DenseNodeId, DenseNodeId)>,
     limits: SearchLimits,
     ctx: ReadOnlyContext,
     memory_limit_bytes: u64,
@@ -278,14 +293,16 @@ impl<G: MecCpdag> MecSearch<G> {
                 .saturating_mul(std::mem::size_of::<MarkedEdge>()),
         )
         .unwrap_or(u64::MAX);
-        let start = cpdag.clone();
+        let current = cpdag.clone();
         Ok(Self {
             base: cpdag,
             undirected,
             allowed_colliders,
             max_completions,
             next_index: 0,
-            stack: vec![(start, 0)],
+            stack: vec![(None, 0)],
+            current,
+            path: Vec::new(),
             limits,
             ctx: ReadOnlyContext(Arc::new(ctx.clone())),
             memory_limit_bytes: ctx
@@ -363,35 +380,63 @@ impl<G: MecCpdag> MecSearch<G> {
         found
     }
 
+    /// Bring `current` to the state of a popped entry: undo the path back to the entry's parent
+    /// (an ancestor of every state visited since the entry was pushed), then apply its
+    /// orientation, which was checked against that same parent when it was pushed.
+    fn enter(&mut self, orientation: Option<(DenseNodeId, DenseNodeId)>, edge_i: usize) -> bool {
+        let keep = if orientation.is_some() { edge_i - 1 } else { edge_i };
+        while self.path.len() > keep {
+            let Some((from, to)) = self.path.pop() else { break };
+            if self.current.restore_undirected(from, to).is_err() {
+                return false;
+            }
+        }
+        if let Some((from, to)) = orientation {
+            if self.current.orient_undirected(from, to).is_err() {
+                return false;
+            }
+            self.path.push((from, to));
+        }
+        true
+    }
+
     fn expand(&mut self, budget: &mut SearchBudget<'_>) -> Option<G> {
-        while let Some((g, edge_i)) = self.stack.pop() {
+        while let Some((orientation, edge_i)) = self.stack.pop() {
             let live = u64::try_from(self.stack.len().saturating_add(1)).unwrap_or(u64::MAX);
             if let Err(stop) = budget.charge(edge_i, live.saturating_mul(self.state_bytes)) {
                 self.stop = Some(stop);
-                self.stack.push((g, edge_i));
+                self.stack.push((orientation, edge_i));
                 return None;
             }
+            let entered = self.enter(orientation, edge_i);
+            debug_assert!(entered, "a pushed orientation re-applies to its parent state");
+            if !entered {
+                continue;
+            }
             if edge_i == self.undirected.len() {
-                return Some(g);
+                return Some(self.current.clone());
             }
             // The two states this expansion may push are funded by the pool before they exist.
             if let Err(stop) = self.lease_states(budget, self.stack.len().saturating_add(3)) {
                 self.stop = Some(stop);
-                self.stack.push((g, edge_i));
+                self.stack.push((orientation, edge_i));
                 return None;
             }
             let (a, b) = self.undirected[edge_i];
             // Push reverse first so a→b is explored first (LIFO).
             for (from, to) in [(b, a), (a, b)] {
-                let mut next_g = g.clone();
-                if next_g.orient_undirected(from, to).is_err() {
-                    continue; // cycle (or temporal future→past)
+                if self.current.orient_undirected(from, to).is_err() {
+                    continue; // cycle (or temporal future→past); `current` is unchanged
                 }
                 // A new arrow into `to` can only create colliders centred at `to`.
-                if has_forbidden_collider_at(&self.allowed_colliders, &next_g, to) {
+                let forbidden =
+                    has_forbidden_collider_at(&self.allowed_colliders, &self.current, to);
+                let restored = self.current.restore_undirected(from, to).is_ok();
+                debug_assert!(restored, "an oriented edge can be restored");
+                if forbidden || !restored {
                     continue;
                 }
-                self.stack.push((next_g, edge_i + 1));
+                self.stack.push((Some((from, to)), edge_i + 1));
             }
         }
         None
@@ -416,5 +461,106 @@ impl<G: MecCpdag> MecSearch<G> {
         let index = self.next_index;
         self.next_index += 1;
         index
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The search as it was before it oriented one graph in place: every pushed state a
+    /// clone of its parent. No budget, so it visits the same states in the same order.
+    fn clone_based_orientations(cpdag: &Cpdag) -> (Vec<Cpdag>, usize) {
+        let mut undirected: Vec<(DenseNodeId, DenseNodeId)> = cpdag
+            .edges()
+            .into_iter()
+            .filter(|e| e.is_undirected())
+            .map(|e| if e.a.raw() <= e.b.raw() { (e.a, e.b) } else { (e.b, e.a) })
+            .collect();
+        undirected.sort_by_key(|(a, b)| (a.raw(), b.raw()));
+        undirected.dedup();
+        let allowed = unshielded_colliders_cpdag(cpdag);
+        let mut stack = vec![(cpdag.clone(), 0usize)];
+        let (mut out, mut popped) = (Vec::new(), 0usize);
+        while let Some((g, edge_i)) = stack.pop() {
+            popped += 1;
+            if edge_i == undirected.len() {
+                out.push(g);
+                continue;
+            }
+            let (a, b) = undirected[edge_i];
+            for (from, to) in [(b, a), (a, b)] {
+                let mut next = g.clone();
+                if next.orient_undirected(from, to).is_err()
+                    || has_forbidden_collider_at(&allowed, &next, to)
+                {
+                    continue;
+                }
+                stack.push((next, edge_i + 1));
+            }
+        }
+        (out, popped)
+    }
+
+    fn fixtures() -> Vec<Cpdag> {
+        let id = DenseNodeId::from_raw;
+        let mut out = Vec::new();
+        // Chain a — b — c.
+        let mut chain = Cpdag::with_variables(3);
+        chain.insert_undirected(id(0), id(1)).unwrap();
+        chain.insert_undirected(id(1), id(2)).unwrap();
+        out.push(chain);
+        // Complete undirected graph on four nodes: every orientation that closes a cycle or
+        // a new collider is pruned.
+        let mut complete = Cpdag::with_variables(4);
+        for a in 0..4 {
+            for b in a + 1..4 {
+                complete.insert_undirected(id(a), id(b)).unwrap();
+            }
+        }
+        out.push(complete);
+        // A compelled collider 0 -> 2 <- 1 with an undirected tail 2 — 3 — 4 and a chord 3 — 5,
+        // 4 — 5 (a triangle the search must orient acyclically).
+        let mut mixed = Cpdag::with_variables(6);
+        mixed.insert_directed(id(0), id(2)).unwrap();
+        mixed.insert_directed(id(1), id(2)).unwrap();
+        mixed.insert_directed(id(2), id(3)).unwrap();
+        for (a, b) in [(3, 4), (3, 5), (4, 5)] {
+            mixed.insert_undirected(id(a), id(b)).unwrap();
+        }
+        out.push(mixed);
+        // A star with centre 0 and four leaves.
+        let mut star = Cpdag::with_variables(5);
+        for leaf in 1..5 {
+            star.insert_undirected(id(0), id(leaf)).unwrap();
+        }
+        out.push(star);
+        out
+    }
+
+    /// Orienting one graph and restoring it along the path enumerates the same oriented graphs,
+    /// in the same order and after the same number of visited states, as cloning every state;
+    /// the base is never touched, and unwinding the path returns the working graph to it.
+    #[test]
+    fn in_place_orientation_matches_the_clone_based_search() {
+        let (limits, ctx) = crate::completion::default_completion_search();
+        for (k, cpdag) in fixtures().into_iter().enumerate() {
+            let before = cpdag.clone();
+            let (want, popped) = clone_based_orientations(&cpdag);
+            let mut search = MecSearch::new(cpdag, usize::MAX, limits, &ctx, "conflict").unwrap();
+            let mut got = Vec::new();
+            while let Some(oriented) = search.next_oriented() {
+                got.push(oriented);
+            }
+            assert!(search.search_stop().is_none(), "fixture {k}");
+            assert_eq!(got, want, "fixture {k}");
+            assert!(!got.is_empty(), "fixture {k}");
+            assert_eq!(search.operations, popped, "fixture {k}");
+            assert_eq!(search.base, before, "fixture {k}");
+            while let Some((from, to)) = search.path.pop() {
+                search.current.restore_undirected(from, to).unwrap();
+            }
+            assert_eq!(search.current, before, "fixture {k}");
+        }
     }
 }

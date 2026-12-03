@@ -1567,6 +1567,18 @@ impl GraphPriorTable {
 
     /// Log prior of `mask`, `None` when it violates a constraint or is cyclic.
     pub(crate) fn log_prior(&self, mask: &AdjacencyMask) -> Option<f64> {
+        self.log_prior_checked(mask, true)
+    }
+
+    /// [`Self::log_prior`] of a mask the caller has already established is a DAG (a one-edge
+    /// move checked by reachability, or a mask consistent with a node order), without the Kahn
+    /// peel. The same value, bit for bit, for every DAG.
+    pub(crate) fn log_prior_of_dag(&self, mask: &AdjacencyMask) -> Option<f64> {
+        debug_assert!(crate::adjacency_mask::mask_is_dag(mask, self.n));
+        self.log_prior_checked(mask, false)
+    }
+
+    fn log_prior_checked(&self, mask: &AdjacencyMask, check_acyclic: bool) -> Option<f64> {
         let n = self.n;
         if mask.intersects(&self.forbidden) || !mask.contains_all(&self.required) {
             return None;
@@ -1580,7 +1592,7 @@ impl GraphPriorTable {
                 return None;
             }
         }
-        if !crate::adjacency_mask::mask_is_dag(mask, n) {
+        if check_acyclic && !crate::adjacency_mask::mask_is_dag(mask, n) {
             return None;
         }
         if let Some(pairs) = &self.pair_logs {

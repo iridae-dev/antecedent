@@ -16,6 +16,8 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use std::borrow::Cow;
+
 use antecedent_core::{ExecutionContext, SearchBudget, SearchLimits, SearchReceipt, SearchStop};
 
 use crate::admg::Admg;
@@ -91,6 +93,9 @@ pub struct CompletionValidationReport {
 #[derive(Clone, Debug)]
 pub struct CompletionSampler {
     completions: Vec<Pag>,
+    /// The audited projection of each retained completion, when the projection built a graph
+    /// of its own (the temporal window); empty when the audit read the candidate itself.
+    windows: Vec<Pag>,
     max_completions: usize,
     next_index: usize,
     n_circle_sites: usize,
@@ -134,7 +139,8 @@ impl CompletionSampler {
         limits: SearchLimits,
         ctx: &ExecutionContext,
     ) -> Result<Self, GraphError> {
-        Self::with_projection(pag, max_completions, limits, ctx, |g| Some(g.clone()))
+        // The static graph is audited as it is: borrowed, not copied for every candidate.
+        Self::with_projection(pag, max_completions, limits, ctx, |g| Some(Cow::Borrowed(g)))
     }
 
     pub(crate) fn with_projection(
@@ -142,7 +148,7 @@ impl CompletionSampler {
         max_completions: usize,
         limits: SearchLimits,
         ctx: &ExecutionContext,
-        project: impl Fn(&Pag) -> Option<Pag>,
+        project: impl Fn(&Pag) -> Option<Cow<'_, Pag>>,
     ) -> Result<Self, GraphError> {
         let audit_source = project(pag)
             .ok_or(GraphError::InvalidEndpoints { message: "PAG validation projection failed" })?;
@@ -171,6 +177,7 @@ impl CompletionSampler {
                 };
                 return Ok(Self {
                     completions: Vec::new(),
+                    windows: Vec::new(),
                     max_completions,
                     next_index: 0,
                     n_circle_sites: sites.len(),
@@ -206,17 +213,19 @@ impl CompletionSampler {
                 ..Default::default()
             },
             completions: Vec::new(),
+            windows: Vec::new(),
             represented_completions: 0,
             reference_signature: None,
             audit_allowance: limits.operations / 2,
             leases: Vec::new(),
         };
         let stop = walk.run(&mut budget)?;
-        let Walk { mut report, mut completions, represented_completions, .. } = walk;
+        let Walk { mut report, mut completions, mut windows, represented_completions, .. } = walk;
         if report.ambiguous_global_class {
             // A partial graph that admits multiple Markov classes is not a certified PAG for
             // this enumerator.  Keeping either class would invent membership information.
             completions.clear();
+            windows.clear();
         }
         report.represented_completions =
             if report.ambiguous_global_class { 0 } else { represented_completions };
@@ -235,6 +244,7 @@ impl CompletionSampler {
         });
         Ok(Self {
             completions,
+            windows,
             max_completions,
             next_index: 0,
             n_circle_sites: sites.len(),
@@ -330,7 +340,7 @@ fn signature_fits_budget(n: usize, operations: usize, memory_limit_bytes: u64) -
 }
 
 /// The depth-first walk over endpoint assignments and the state it classifies them with.
-struct Walk<'a, F: Fn(&Pag) -> Option<Pag>> {
+struct Walk<'a, F: Fn(&Pag) -> Option<Cow<'_, Pag>>> {
     pag: &'a Pag,
     sites: &'a [CircleSite],
     project: &'a F,
@@ -341,6 +351,7 @@ struct Walk<'a, F: Fn(&Pag) -> Option<Pag>> {
     signature_bytes: u64,
     report: CompletionValidationReport,
     completions: Vec<Pag>,
+    windows: Vec<Pag>,
     represented_completions: usize,
     reference_signature: Option<SeparationSignature>,
     /// Queries the audit may still charge before it is abandoned for the rest of the walk.
@@ -355,7 +366,7 @@ fn subtree_assignments(remaining: usize) -> u64 {
     u32::try_from(remaining).ok().and_then(|r| 1u64.checked_shl(r)).unwrap_or(u64::MAX)
 }
 
-impl<F: Fn(&Pag) -> Option<Pag>> Walk<'_, F> {
+impl<F: Fn(&Pag) -> Option<Cow<'_, Pag>>> Walk<'_, F> {
     /// Live bytes charged with each operation: the working graph, the retained completions
     /// and, when auditing, the reference and candidate signatures.
     fn live_bytes(&self) -> u64 {
@@ -485,6 +496,11 @@ impl<F: Fn(&Pag) -> Option<Pag>> Walk<'_, F> {
         self.represented_completions += 1;
         if retain {
             self.completions.push(candidate.clone());
+            // A projection that built its own graph (a temporal window) hands it to the caller
+            // instead of the caller building it again.
+            if let Cow::Owned(window) = audited {
+                self.windows.push(window);
+            }
         }
         Ok(())
     }
@@ -778,6 +794,14 @@ fn increment(subset: &mut BitSet) -> bool {
         }
     }
     false
+}
+
+impl CompletionSampler {
+    /// Move out the audited projection of retained completion `index`, if the projection kept
+    /// one (see `windows`). Each window is handed out once.
+    pub(crate) fn take_window(&mut self, index: usize) -> Option<Pag> {
+        self.windows.get_mut(index).map(|window| std::mem::replace(window, Pag::empty()))
+    }
 }
 
 impl Iterator for CompletionSampler {

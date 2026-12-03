@@ -15,7 +15,6 @@ use super::acyclicity::{AcyclicityWorkspace, grad_h, h_of_w};
 pub(crate) struct NotearsWorkspace {
     pub w: Vec<f64>,
     pub grad: Vec<f64>,
-    pub xw: Vec<f64>,
     pub xtx: Vec<f64>,
     pub xtx_w: Vec<f64>,
     pub free: Vec<f64>,
@@ -36,12 +35,10 @@ pub(crate) struct NotearsWorkspace {
 }
 
 impl NotearsWorkspace {
-    pub(crate) fn prepare(&mut self, n: usize, d: usize, n_free: usize, m_hist: usize) {
+    pub(crate) fn prepare(&mut self, d: usize, n_free: usize, m_hist: usize) {
         let d2 = d.saturating_mul(d);
-        let nd = n.saturating_mul(d);
         grow(&mut self.w, d2);
         grow(&mut self.grad, d2);
-        grow(&mut self.xw, nd);
         grow(&mut self.xtx, d2);
         grow(&mut self.xtx_w, d2);
         grow(&mut self.free, n_free);
@@ -153,7 +150,7 @@ pub(crate) fn solve_notears(
         }
     }
     let n_free = ws.free_idx.len();
-    ws.prepare(n, d, n_free, cfg.lbfgs_m);
+    ws.prepare(d, n_free, cfg.lbfgs_m);
 
     // Precompute G = X^T X / n  (d×d).
     form_xtx_over_n(x, n, d, &mut ws.xtx);
@@ -178,7 +175,7 @@ pub(crate) fn solve_notears(
             if cancelled() {
                 return Err(SolveFailure::Cancelled);
             }
-            lbfgs_minimize_al(x, n, d, cfg, (alpha, rho), ws, cancelled)?;
+            lbfgs_minimize_al(d, cfg, (alpha, rho), ws, cancelled)?;
             h_val = h_of_w(&ws.w[..d * d], d, &mut ws.acyclicity)?;
             if !h_val.is_finite() {
                 return Err("NOTEARS acyclicity h(W) non-finite".into());
@@ -235,8 +232,6 @@ fn form_xtx_over_n(x: &[f64], n: usize, d: usize, xtx: &mut [f64]) {
     reason = "index-based loop over parallel arrays; the subscript also names the matrix coordinate"
 )]
 fn al_value_and_grad(
-    x: &[f64],
-    n: usize,
     d: usize,
     lambda: f64,
     alpha: f64,
@@ -246,34 +241,32 @@ fn al_value_and_grad(
     pack_free_into_w(ws);
     let d2 = d * d;
 
-    // XW (column-major): (XW)[:,j] = sum_i X[:,i] * W[i,j]
-    for j in 0..d {
-        for r in 0..n {
-            ws.xw[j * n + r] = 0.0;
-        }
-        for i in 0..d {
-            let wij = ws.w[i * d + j];
-            if wij == 0.0 {
-                continue;
+    // xtx_w = G W, with G = X^T X / n. The loss and its gradient both read it, so the data
+    // matrix is never touched after `G` is formed.
+    for i in 0..d {
+        for j in 0..d {
+            let mut s = 0.0;
+            for k in 0..d {
+                s += ws.xtx[i * d + k] * ws.w[k * d + j];
             }
-            let col = &x[i * n..(i + 1) * n];
-            for r in 0..n {
-                ws.xw[j * n + r] += col[r] * wij;
-            }
+            ws.xtx_w[i * d + j] = s;
         }
     }
 
-    // LS = (1/(2n)) ||X - XW||_F^2
+    // LS = (1/(2n)) ||X - XW||_F^2 = (1/2) tr((I - W)^T G (I - W)), column by column:
+    // (1/n) ||x_j - X w_j||^2 = G_jj - 2 sum_i W_ij G_ij + sum_i W_ij (G W)_ij  (G symmetric).
     let mut ls = 0.0;
     for j in 0..d {
-        let xj = &x[j * n..(j + 1) * n];
-        let xwj = &ws.xw[j * n..(j + 1) * n];
-        for r in 0..n {
-            let e = xj[r] - xwj[r];
-            ls += e * e;
+        let mut cross = 0.0;
+        let mut quad = 0.0;
+        for i in 0..d {
+            let wij = ws.w[i * d + j];
+            cross += wij * ws.xtx[i * d + j];
+            quad += wij * ws.xtx_w[i * d + j];
         }
+        ls += ws.xtx[j * d + j] - 2.0 * cross + quad;
     }
-    ls *= 0.5 / n as f64;
+    ls *= 0.5;
 
     // L1
     let mut l1 = 0.0;
@@ -289,16 +282,6 @@ fn al_value_and_grad(
     }
 
     // ∇ LS = (1/n) X^T (XW - X) = G W - G  where G = X^T X / n
-    // xtx_w = G W
-    for i in 0..d {
-        for j in 0..d {
-            let mut s = 0.0;
-            for k in 0..d {
-                s += ws.xtx[i * d + k] * ws.w[k * d + j];
-            }
-            ws.xtx_w[i * d + j] = s;
-        }
-    }
     for i in 0..d2 {
         ws.grad[i] = ws.xtx_w[i] - ws.xtx[i];
     }
@@ -354,8 +337,6 @@ fn al_value_and_grad(
 }
 
 fn lbfgs_minimize_al(
-    x: &[f64],
-    n: usize,
     d: usize,
     cfg: &SolverConfig,
     penalty: (f64, f64),
@@ -369,7 +350,7 @@ fn lbfgs_minimize_al(
     }
     unpack_free_from_w(ws);
 
-    let mut f = al_value_and_grad(x, n, d, cfg.lambda, alpha, rho, ws)?;
+    let mut f = al_value_and_grad(d, cfg.lambda, alpha, rho, ws)?;
     let m = cfg.lbfgs_m;
     let mut hist_len = 0usize;
     let mut hist_pos = 0usize;
@@ -439,7 +420,7 @@ fn lbfgs_minimize_al(
             // long, not a failed solve: the penalty's exponential term is finite only near the
             // acyclic set, so the search backtracks. The restore below re-evaluates a point the
             // search has already accepted, where an error is a real failure.
-            if let Ok(f_new) = al_value_and_grad(x, n, d, cfg.lambda, alpha, rho, ws)
+            if let Ok(f_new) = al_value_and_grad(d, cfg.lambda, alpha, rho, ws)
                 && f_new <= f + 1e-4 * step * gtd
             {
                 // Update L-BFGS history
@@ -465,7 +446,7 @@ fn lbfgs_minimize_al(
             // Restore and stop inner solve.
             ws.free[..n_free].copy_from_slice(&ws.free_prev[..n_free]);
             pack_free_into_w(ws);
-            let _ = al_value_and_grad(x, n, d, cfg.lambda, alpha, rho, ws)?;
+            let _ = al_value_and_grad(d, cfg.lambda, alpha, rho, ws)?;
             return Ok(());
         }
     }
@@ -508,7 +489,7 @@ mod tests {
                 ws.free_idx.push(idx);
             }
         }
-        ws.prepare(n, d, ws.free_idx.len(), 8);
+        ws.prepare(d, ws.free_idx.len(), 8);
         form_xtx_over_n(&x, n, d, &mut ws.xtx);
         let g01 = ws.xtx[1].abs();
         assert!(g01 > 0.0, "fixture must have a nonzero cross-product");
@@ -521,7 +502,7 @@ mod tests {
         for v in &mut ws.free {
             *v = 0.0;
         }
-        al_value_and_grad(&x, n, d, lambda, 0.0, 1.0, &mut ws).unwrap();
+        al_value_and_grad(d, lambda, 0.0, 1.0, &mut ws).unwrap();
         for &idx in &[1usize, 2] {
             assert_eq!(
                 ws.grad[idx], 0.0,
@@ -539,7 +520,7 @@ mod tests {
         for v in &mut ws.free {
             *v = 0.0;
         }
-        al_value_and_grad(&x, n, d, lambda, 0.0, 1.0, &mut ws).unwrap();
+        al_value_and_grad(d, lambda, 0.0, 1.0, &mut ws).unwrap();
         assert!(
             ws.grad[1].abs() > 0.0,
             "a coordinate whose smooth gradient exceeds λ must not be pinned at zero"
@@ -550,6 +531,34 @@ mod tests {
             g01 - lambda,
             ws.grad[1].abs()
         );
+    }
+
+    /// The least-squares loss read from `G = X^T X / n` agrees with the residual form
+    /// `(1/(2n)) ||X - XW||_F^2` on the data (to rounding: the Gram form sums different terms).
+    #[test]
+    fn gram_loss_matches_the_residual_loss() {
+        let (n, d) = (7, 3);
+        let x: Vec<f64> = (0..n * d).map(|k| ((k * 37 % 11) as f64 - 5.0) / 3.0).collect();
+        let w = [0.0, 0.4, -0.3, 0.0, 0.0, 0.8, 0.1, 0.0, 0.0];
+        let mut ws = NotearsWorkspace::default();
+        ws.free_idx = (0..d * d).filter(|idx| idx % (d + 1) != 0).collect();
+        ws.prepare(d, ws.free_idx.len(), 8);
+        form_xtx_over_n(&x, n, d, &mut ws.xtx);
+        for (k, &idx) in ws.free_idx.iter().enumerate() {
+            ws.free[k] = w[idx];
+        }
+        // λ = 0, α = 0, ρ = 0 leave the least-squares term alone in the objective.
+        let got = al_value_and_grad(d, 0.0, 0.0, 0.0, &mut ws).unwrap();
+        let mut want = 0.0;
+        for j in 0..d {
+            for r in 0..n {
+                let fitted: f64 = (0..d).map(|i| x[i * n + r] * w[i * d + j]).sum();
+                let e = x[j * n + r] - fitted;
+                want += e * e;
+            }
+        }
+        want *= 0.5 / n as f64;
+        assert!((got - want).abs() <= 1e-12 * want.abs().max(1.0), "{got} vs {want}");
     }
 
     #[test]

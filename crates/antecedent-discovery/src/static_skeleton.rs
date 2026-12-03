@@ -381,7 +381,7 @@ fn static_ci_batch(
     input: &StaticSkeletonInput<'_>,
     x: VariableId,
     y: VariableId,
-    zs: &SetChunk,
+    zs: &SetChunk<'_>,
     workspace: &mut DiscoveryWorkspace,
     ctx: &ExecutionContext,
 ) -> Option<Vec<antecedent_stats::CiResult>> {
@@ -406,7 +406,7 @@ fn static_ci_batch(
 fn static_ci_batch_with(
     input: &StaticSkeletonInput<'_>,
     (xi, yi): (usize, usize),
-    zs: &SetChunk,
+    zs: &SetChunk<'_>,
     queries: &mut Vec<CiQuery>,
     z_flat: &mut Vec<usize>,
     workspace: &mut DiscoveryWorkspace,
@@ -471,17 +471,28 @@ pub(crate) fn record_sepset(
     sepsets.insert((y, Lag::CONTEMPORANEOUS, x, Lag::CONTEMPORANEOUS), sep_lagged);
 }
 
-/// Neighbours of `v` other than `other`, in ascending id order.
-fn sorted_neighbours(
+/// Write the neighbours of `v` other than `other`, in ascending id order, into `out`.
+fn sorted_neighbours_into(
     v: VariableId,
     other: VariableId,
     adj: &UndirectedAdj,
     variables: &[VariableId],
-) -> Vec<VariableId> {
-    let mut out: Vec<VariableId> =
-        adjacent_vars(v, adj, variables).into_iter().filter(|&u| u != other).collect();
+    out: &mut Vec<VariableId>,
+) {
+    out.clear();
+    out.extend(
+        variables.iter().copied().filter(|&u| u != v && u != other && adj.contains(edge_key(v, u))),
+    );
     out.sort_unstable();
-    out
+}
+
+/// Buffers one skeleton search reuses for every edge at every depth: the two neighbour lists
+/// and the flat store of a chunk of conditioning sets.
+#[derive(Default)]
+struct ScanScratch {
+    nx: Vec<VariableId>,
+    ny: Vec<VariableId>,
+    chunk: Vec<VariableId>,
 }
 
 /// Merge of the size-`k` combinations of two ascending item lists into one ascending stream
@@ -541,23 +552,24 @@ impl<'a> SortedUnionSets<'a> {
     }
 }
 
-/// A run of equal-size conditioning sets stored back to back in one buffer.
-struct SetChunk {
+/// A run of equal-size conditioning sets stored back to back in one borrowed buffer.
+struct SetChunk<'b> {
     size: usize,
     count: usize,
-    flat: Vec<VariableId>,
+    flat: &'b mut Vec<VariableId>,
 }
 
-impl SetChunk {
-    fn new(size: usize) -> Self {
-        Self { size, count: 0, flat: Vec::new() }
+impl<'b> SetChunk<'b> {
+    fn new(size: usize, flat: &'b mut Vec<VariableId>) -> Self {
+        flat.clear();
+        Self { size, count: 0, flat }
     }
 
     /// Replace the contents with up to `limit` next sets of `sets`.
     fn fill(&mut self, sets: &mut SortedUnionSets<'_>, limit: usize) {
         self.flat.clear();
         self.count = 0;
-        while self.count < limit && sets.next_into(&mut self.flat) {
+        while self.count < limit && sets.next_into(self.flat) {
             self.count += 1;
         }
     }
@@ -612,15 +624,17 @@ fn scan_edge(
     edge: EdgeScan,
     skel: &mut StaticSkeleton,
     depth_tests: &mut u64,
+    scratch: &mut ScanScratch,
     workspace: &mut DiscoveryWorkspace,
     ctx: &ExecutionContext,
 ) -> Result<EdgeScanOutcome, DiscoveryError> {
     let EdgeScan { x, y, key, depth } = edge;
     let alpha = input.constraints.alpha;
-    let nx = sorted_neighbours(x, y, &skel.adj, input.variables);
-    let ny = sorted_neighbours(y, x, &skel.adj, input.variables);
-    let mut cand_sets = SortedUnionSets::new(&nx, &ny, depth);
-    let mut chunk = SetChunk::new(depth);
+    let ScanScratch { nx, ny, chunk: flat } = scratch;
+    sorted_neighbours_into(x, y, &skel.adj, input.variables, nx);
+    sorted_neighbours_into(y, x, &skel.adj, input.variables, ny);
+    let mut cand_sets = SortedUnionSets::new(nx, ny, depth);
+    let mut chunk = SetChunk::new(depth, flat);
     let mut weakest: Option<(f64, f64)> = None;
     let mut schedule = ChunkSchedule::new(ctx);
     loop {
@@ -691,6 +705,7 @@ pub(crate) fn run_static_skeleton(
         }
     }
 
+    let mut scratch = ScanScratch::default();
     let mut depth = 0usize;
     loop {
         let mut depth_tests = 0u64;
@@ -714,6 +729,7 @@ pub(crate) fn run_static_skeleton(
                 EdgeScan { x, y, key, depth },
                 &mut skel,
                 &mut depth_tests,
+                &mut scratch,
                 workspace,
                 ctx,
             )?;
@@ -1005,7 +1021,8 @@ mod tests {
             expected.sort();
             expected.dedup();
             let mut sets = SortedUnionSets::new(&nx, &ny, depth);
-            let mut chunk = SetChunk::new(depth);
+            let mut buffer = Vec::new();
+            let mut chunk = SetChunk::new(depth, &mut buffer);
             let mut seen = Vec::new();
             loop {
                 chunk.fill(&mut sets, 2);

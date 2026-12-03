@@ -26,7 +26,7 @@ use crate::graph_posterior::{
     GraphPosterior, GraphPosteriorEngine, GraphPrior, GraphPriorTable, n_directed_edges,
 };
 use crate::graph_score::{
-    ChainTarget, ScoredTarget, SharedTarget, initial_scored_mask, tabular_score_data,
+    ChainTarget, NodeTerms, ScoredTarget, SharedTarget, initial_scored_mask, tabular_score_data,
 };
 use crate::structure_mcmc::StructureMcmc;
 
@@ -264,6 +264,9 @@ impl OrderMcmc {
                         pending_order: start_order.clone(),
                         pending_mask: start_mask.clone(),
                         pos_scratch: Vec::with_capacity(n),
+                        dp: OrderCountScratch::default(),
+                        terms: NodeTerms::default(),
+                        pending_terms: NodeTerms::default(),
                         max_parents: prior.constraints.max_parents,
                     })
                     .collect();
@@ -325,6 +328,12 @@ struct OrderWalker<T> {
     pending_order: Vec<usize>,
     pending_mask: AdjacencyMask,
     pos_scratch: Vec<usize>,
+    /// The subset DP's buffers, reused across proposals instead of a fresh `2^n` table per step.
+    dp: OrderCountScratch,
+    /// Per-node terms of `mask` and of the last scored proposal: a move rescores only the
+    /// nodes whose parents it changes.
+    terms: NodeTerms,
+    pending_terms: NodeTerms,
     /// The prior's cap on the parents of any node, which the edge move respects by exchange.
     max_parents: Option<usize>,
 }
@@ -349,10 +358,11 @@ impl<T: ChainTarget> OrderWalker<T> {
             return;
         }
         let proposal = reversed_edge(&self.mask, self.n, x, y);
+        // Reversing a covered edge keeps the graph acyclic (it follows the swapped order).
         let Some(score) = self
             .target
-            .score(&proposal)
-            .map(|score| score - log_topological_order_count(&proposal, self.n))
+            .score_dag_reusing(&proposal, &self.terms, &mut self.pending_terms)
+            .map(|score| score - self.dp.log_count(&proposal, self.n))
         else {
             return;
         };
@@ -360,6 +370,7 @@ impl<T: ChainTarget> OrderWalker<T> {
             self.order.swap(a, b);
             self.mask = proposal;
             self.cur = score;
+            std::mem::swap(&mut self.terms, &mut self.pending_terms);
         }
     }
 }
@@ -403,15 +414,17 @@ impl<T: ChainTarget> MaskChain for OrderWalker<T> {
     }
 
     fn proposed_score(&mut self) -> Option<f64> {
+        // Every proposal points its edges forward in `pending_order`, so it is a DAG.
         self.target
-            .score(&self.pending_mask)
-            .map(|score| score - log_topological_order_count(&self.pending_mask, self.n))
+            .score_dag_reusing(&self.pending_mask, &self.terms, &mut self.pending_terms)
+            .map(|score| score - self.dp.log_count(&self.pending_mask, self.n))
     }
 
     fn commit(&mut self, score: f64) {
         self.order.clone_from(&self.pending_order);
         self.mask = self.pending_mask.clone();
         self.cur = score;
+        std::mem::swap(&mut self.terms, &mut self.pending_terms);
     }
 
     fn record(&self, row: &mut [f64]) {
@@ -570,17 +583,41 @@ fn reorient_skeleton(
 /// `n = 20`, so the count is exact for every `n` the budget allows (`n <= order_dp_max_nodes()`)
 /// and the values are the same ones the sampler has always used.
 fn log_topological_order_count(mask: &AdjacencyMask, n: usize) -> f64 {
+    OrderCountScratch::default().log_count(mask, n)
+}
+
+/// The buffers of [`log_topological_order_count`], kept on a walker so each proposal reuses
+/// them. The values are those of the one-shot function: the table is zeroed before every count.
+#[derive(Default)]
+struct OrderCountScratch {
+    parents: Vec<usize>,
+    ways: Vec<u64>,
+}
+
+impl OrderCountScratch {
+    fn log_count(&mut self, mask: &AdjacencyMask, n: usize) -> f64 {
+        let Self { parents, ways } = self;
+        count_topological_orders(mask, n, parents, ways)
+    }
+}
+
+fn count_topological_orders(
+    mask: &AdjacencyMask,
+    n: usize,
+    parents: &mut Vec<usize>,
+    ways: &mut Vec<u64>,
+) -> f64 {
     debug_assert!(n <= order_dp_max_nodes(), "the subset DP is bounded by its state budget");
     let states = 1usize << n;
     // Per node, its parents as a subset index of the `n` nodes.
-    let parents: Vec<usize> = (0..n)
-        .map(|node| {
-            crate::adjacency_mask::parent_bits(mask, n, node)
-                .set_bits()
-                .fold(0usize, |subset, p| subset | (1 << p))
-        })
-        .collect();
-    let mut ways = vec![0u64; states];
+    parents.clear();
+    parents.extend((0..n).map(|node| {
+        crate::adjacency_mask::parent_bits(mask, n, node)
+            .set_bits()
+            .fold(0usize, |subset, p| subset | (1 << p))
+    }));
+    ways.clear();
+    ways.resize(states, 0);
     ways[0] = 1;
     for placed in 0..states {
         let w = ways[placed];
@@ -624,6 +661,25 @@ mod tests {
         assert!((log_topological_order_count(&v, n) - (2.0f64).ln()).abs() < 1e-12);
     }
 
+    /// The walker's reused DP buffers give the one-shot count bit for bit, whatever the
+    /// previous mask or node count left in them.
+    #[test]
+    fn reused_order_count_scratch_matches_the_one_shot_count() {
+        let mut scratch = OrderCountScratch::default();
+        let masks = [
+            (5, set_edge(set_edge(AdjacencyMask::EMPTY, 5, 0, 1, true), 5, 1, 2, true)),
+            (3, AdjacencyMask::EMPTY),
+            (5, set_edge(set_edge(AdjacencyMask::EMPTY, 5, 0, 4, true), 5, 3, 4, true)),
+            (4, set_edge(AdjacencyMask::EMPTY, 4, 2, 0, true)),
+            (5, AdjacencyMask::EMPTY),
+        ];
+        for (n, mask) in masks {
+            let reused = scratch.log_count(&mask, n);
+            let fresh = log_topological_order_count(&mask, n);
+            assert_eq!(reused.to_bits(), fresh.to_bits(), "n={n}");
+        }
+    }
+
     #[test]
     fn the_subset_dp_budget_sets_the_node_count_it_serves() {
         let max = order_dp_max_nodes();
@@ -659,6 +715,9 @@ mod tests {
                         pending_order: (0..n).collect(),
                         pending_mask: AdjacencyMask::EMPTY,
                         pos_scratch: Vec::with_capacity(n),
+                        dp: OrderCountScratch::default(),
+                        terms: NodeTerms::default(),
+                        pending_terms: NodeTerms::default(),
                         // The forest law caps every node at one parent: the parent exchange
                         // runs at every capped flip, so the exact law checks it too.
                         max_parents: Some(1),

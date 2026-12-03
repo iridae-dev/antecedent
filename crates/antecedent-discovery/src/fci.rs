@@ -25,7 +25,7 @@ use antecedent_data::TabularData;
 use antecedent_graph::{DenseNodeId, Endpoint, Pag, PagReview};
 use antecedent_stats::{ConditionalIndependence, FdrAdjustment, PartialCorrelation};
 
-use crate::combinations::for_each_combination_vars;
+use crate::combinations::Combinations;
 use crate::constraints::{DiscoveryConstraints, KnowledgeScope};
 use crate::discriminating_paths::DiscriminatingPathBudget;
 use crate::engine::DiscoveryWorkspace;
@@ -184,18 +184,22 @@ impl Fci {
             let mut best_sep: Arc<[VariableId]> = Arc::from([]);
 
             'pds_depth: for depth in 0..=max_cond.min(cand_pool.len()) {
-                let mut depth_sets = Vec::new();
-                for_each_combination_vars(&cand_pool, depth, &mut combo_scratch, |z| {
-                    depth_sets.push(z.to_vec());
-                    true
-                });
-                for z in &depth_sets {
+                // Lazily, into one reused buffer: the CI test is fallible, so the
+                // closure-based visitor cannot carry it, and materialising every subset of
+                // the depth up front wastes work when the first test already separates.
+                let mut combos = Combinations::new(&cand_pool, depth);
+                loop {
+                    combo_scratch.clear();
+                    if !combos.next_into(&mut combo_scratch) {
+                        break;
+                    }
+                    let z = combo_scratch.as_slice();
                     let outcome = static_ci_test(input, x, y, z, workspace, ctx)?;
                     pds_tests += 1;
                     // An untestable query carries no information and never separates.
                     if outcome.is_some_and(|(_stat, p)| p > alpha) {
                         independent = true;
-                        best_sep = Arc::from(z.as_slice());
+                        best_sep = Arc::from(z);
                         break 'pds_depth;
                     }
                 }
