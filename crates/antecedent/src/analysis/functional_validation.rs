@@ -485,6 +485,17 @@ fn validate(
             message: format!("no refuter of the requested suite could run: {first}"),
         });
     }
+    if outcome.run.reports.iter().any(|report| {
+        matches!(
+            report.kind,
+            antecedent_validate::target_native::TargetRefuterKind::PosteriorPredictive
+        )
+    }) {
+        result
+            .view
+            .diagnostics
+            .push(super::target_validation::reference_model_disclosure(data, result.outcome));
+    }
     let program = result.lowered_identity.as_ref().map(|identity| *identity.as_bytes());
     // Preserve the complete vector reports before the legacy scalar projection.
     // They remain descriptive and cannot by themselves certify a claim.

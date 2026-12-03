@@ -1149,6 +1149,7 @@ mod derivative;
 mod native_twin_tests;
 mod panel;
 mod predictive;
+pub(in crate::analysis) use predictive::reference_model_disclosure;
 mod refit;
 mod series;
 mod tabular;

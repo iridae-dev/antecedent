@@ -530,6 +530,7 @@ pub(super) use tuple_bootstrap::{
     TupleObservationTarget, TupleReplicates, TupleSurface, tuple_block_observation_replicates,
 };
 
+pub(crate) use dispatch::discrete_outcome_kind;
 pub(crate) use dispatch::push_gaussian_likelihood_disclosure;
 pub(crate) use dispatch::push_lag_zero_average_effect_disclosure;
 pub(crate) use dispatch::{
