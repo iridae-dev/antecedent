@@ -145,6 +145,16 @@ fn executed(test: &str, builder: StudyBuilder, seed: u64, estimator: &str) -> St
     result
 }
 
+/// A lag-aligned refit attribution (an Attribute query on a TemporalDag under a block bootstrap
+/// or block row weights) is decided under the Attribute-query unit this file scores it as.
+fn assert_lag_aligned_refit_unit(test: &str, result: &StudyResult) {
+    assert_eq!(
+        result.unit().map(antecedent::support::UnitRef::record_id).as_deref(),
+        Some("structural.gcm_attribute_dag"),
+        "{test}: deciding unit"
+    );
+}
+
 fn executed_in(
     test: &str,
     builder: StudyBuilder,
@@ -1041,6 +1051,7 @@ fn temporal_block_bootstrap_covers_the_intercept_shift() {
             seed,
             "gcm.fit",
         );
+        assert_lag_aligned_refit_unit(test, &result);
         vec![(scalar_normal_pair(&result), truth)]
     });
     score_runs(
@@ -1087,6 +1098,7 @@ fn temporal_block_posterior_covers_the_intercept_shift() {
             seed,
             "gcm.fit.bayesian",
         );
+        assert_lag_aligned_refit_unit(test, &result);
         vec![(posterior_pair(&result, 0), truth)]
     });
     score_runs(
