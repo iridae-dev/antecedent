@@ -36,6 +36,39 @@ use crate::{CausalExprArena, ContrastOp, InterventionAssignment};
 /// Level code of a bound variable: its position in the provider's declared domain.
 type Code = u32;
 
+/// Scopes with at most this many bound variables save their prior codes inline.
+const INLINE_SAVED: usize = 4;
+
+/// The prior codes of the variables a scope rebinds, held inline up to [`INLINE_SAVED`] of
+/// them (as the generic evaluator's scoped bindings are) so a scope allocates only when it
+/// binds more.
+struct SavedCodes {
+    inline: [Option<Code>; INLINE_SAVED],
+    spill: Vec<Option<Code>>,
+}
+
+impl SavedCodes {
+    fn save(env: &[Option<Code>], locals: impl IntoIterator<Item = usize>) -> Self {
+        let mut saved = Self { inline: [None; INLINE_SAVED], spill: Vec::new() };
+        for (i, local) in locals.into_iter().enumerate() {
+            if i < INLINE_SAVED {
+                saved.inline[i] = env[local];
+            } else {
+                saved.spill.push(env[local]);
+            }
+        }
+        saved
+    }
+
+    /// Put the saved codes back, over the same locals in the same order.
+    fn restore(self, env: &mut [Option<Code>], locals: impl IntoIterator<Item = usize>) {
+        for (i, local) in locals.into_iter().enumerate() {
+            env[local] =
+                if i < INLINE_SAVED { self.inline[i] } else { self.spill[i - INLINE_SAVED] };
+        }
+    }
+}
+
 /// Most do-value combinations a factor with symbolic interventions resolves tables for.
 const MAX_SYMBOLIC_TABLES: usize = 4096;
 
@@ -342,17 +375,14 @@ impl Run<'_, '_, '_> {
                     digit += 1;
                 }
                 // Interventions bind their targets for the lookup, restored after it.
-                let saved: Vec<Option<Code>> =
-                    interventions.iter().map(|b| self.env[b.local]).collect();
+                let saved = SavedCodes::save(&self.env, interventions.iter().map(|b| b.local));
                 for bound in interventions.iter() {
                     if let Some(code) = bound.constant {
                         self.env[bound.local] = Some(code);
                     }
                 }
                 let density = self.lookup(checks, tables[table].as_ref());
-                for (bound, prior) in interventions.iter().zip(saved) {
-                    self.env[bound.local] = prior;
-                }
+                saved.restore(&mut self.env, interventions.iter().map(|b| b.local));
                 match density {
                     Ok(value) => {
                         self.tally.completed += 1;
@@ -465,11 +495,9 @@ impl Run<'_, '_, '_> {
         body: usize,
         track: bool,
     ) -> Result<Quantity, EvalError> {
-        let saved: Vec<Option<Code>> = vars.iter().map(|&l| self.env[l]).collect();
+        let saved = SavedCodes::save(&self.env, vars.iter().copied());
         let result = self.fold_rows(vars, radices, track, |run, _| run.eval(body, track));
-        for (&local, prior) in vars.iter().zip(saved) {
-            self.env[local] = prior;
-        }
+        saved.restore(&mut self.env, vars.iter().copied());
         result
     }
 
@@ -532,11 +560,9 @@ impl Run<'_, '_, '_> {
             return weighted_outcome(self);
         }
         let radices = binding.support(&enum_vars)?;
-        let saved: Vec<Option<Code>> = enum_vars.iter().map(|&l| self.env[l]).collect();
+        let saved = SavedCodes::save(&self.env, enum_vars.iter().copied());
         let result = self.fold_rows(&enum_vars, &radices, track, |run, ()| weighted_outcome(run));
-        for (&local, prior) in enum_vars.iter().zip(saved) {
-            self.env[local] = prior;
-        }
+        saved.restore(&mut self.env, enum_vars.iter().copied());
         result
     }
 

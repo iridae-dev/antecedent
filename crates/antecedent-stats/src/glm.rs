@@ -427,20 +427,20 @@ fn irls_fit_scaled(
             weight[r] = w;
             z[r] = zw;
         }
-        let fit =
-            backend.row_scaled_least_squares(x_colmajor, nrows, ncols, &weight, &z, workspace)?;
-        linear_predictor_into(x_colmajor, nrows, ncols, &fit.coefficients, &mut eta_next);
+        let coefficients =
+            backend.row_scaled_coefficients(x_colmajor, nrows, ncols, &weight, &z, workspace)?;
+        linear_predictor_into(x_colmajor, nrows, ncols, &coefficients, &mut eta_next);
         let eta_scale = 1.0 + eta_next.iter().fold(0.0_f64, |m, v| m.max(v.abs()));
         let full_step_change =
             eta_next.iter().zip(&eta).fold(0.0_f64, |m, (new, old)| m.max((new - old).abs()));
         if full_step_change <= options.tol * eta_scale {
             // The full step is already below tolerance: accept it, nothing to damp.
-            beta.copy_from_slice(&fit.coefficients[..ncols]);
+            beta.copy_from_slice(&coefficients[..ncols]);
             converged = true;
             break;
         }
         let Some(objective) = objective else {
-            beta.copy_from_slice(&fit.coefficients[..ncols]);
+            beta.copy_from_slice(&coefficients[..ncols]);
             std::mem::swap(&mut eta, &mut eta_next);
             continue;
         };
@@ -450,7 +450,7 @@ fn irls_fit_scaled(
         let mut accepted = None;
         for _ in 0..=MAX_STEP_HALVINGS {
             for c in 0..ncols {
-                beta_try[c] = beta[c] + step * (fit.coefficients[c] - beta[c]);
+                beta_try[c] = beta[c] + step * (coefficients[c] - beta[c]);
             }
             for r in 0..nrows {
                 eta_try[r] = eta[r] + step * (eta_next[r] - eta[r]);

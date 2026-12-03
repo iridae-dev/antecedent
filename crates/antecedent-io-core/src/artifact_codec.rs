@@ -963,8 +963,7 @@ pub fn decode_container(
     }
     let mut payloads = Vec::with_capacity(section_ids.len());
     for id in section_ids {
-        let section = reader.load_section(id).map_err(CodecError::Decode)?;
-        payloads.push(section.as_bytes().to_vec());
+        payloads.push(reader.load_section_owned(id).map_err(CodecError::Decode)?);
     }
     Ok(payloads)
 }

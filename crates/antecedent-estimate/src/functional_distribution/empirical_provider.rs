@@ -109,6 +109,27 @@ impl EncodedColumns {
         }
     }
 
+    /// Whether every level any column observes is still held by a row of positive `weights`:
+    /// the weighted table then declares the domains the gathered rows of those weights would,
+    /// so reading it with the weights is reading the gathered table.
+    pub(super) fn support_survives(&self, weights: &[f64]) -> bool {
+        self.columns.values().all(|column| {
+            let total = column.observed_codes().len();
+            let mut seen = vec![false; column.levels.len()];
+            let mut count = 0;
+            for (&code, &weight) in column.codes.iter().zip(weights) {
+                if code != DiscreteColumn::MISSING && weight > 0.0 && !seen[code as usize] {
+                    seen[code as usize] = true;
+                    count += 1;
+                    if count == total {
+                        break;
+                    }
+                }
+            }
+            count == total
+        })
+    }
+
     /// The variables held, ascending.
     pub(super) fn sorted_ids(&self) -> Vec<VariableId> {
         let mut ids: Vec<VariableId> = self.columns.keys().copied().collect();

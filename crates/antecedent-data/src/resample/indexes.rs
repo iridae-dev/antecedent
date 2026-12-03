@@ -109,14 +109,14 @@ pub(super) fn fill_embargoed_contiguous_block(
             )
         });
     }
-    let mut indexes = vec![0usize; span];
-    fill_block_slice(span, length, false, rng, &mut indexes, Ok)?;
+    // Drawn straight into the output: no intermediate index buffer per replicate.
     out.clear();
-    out.reserve(span);
-    for index in indexes {
-        out.push(row_id(embargo + index)?);
+    out.resize(span, row_id(0)?);
+    let drawn = fill_block_slice(span, length, false, rng, out, |index| row_id(embargo + index));
+    if drawn.is_err() {
+        out.clear();
     }
-    Ok(())
+    drawn
 }
 
 /// Validate the plan / shape and, for clustered plans, build the replicate-invariant
@@ -194,11 +194,35 @@ pub(super) fn fill_indexes_prepared(
     out: &mut Vec<GlobalId>,
 ) -> Result<(), DataError> {
     out.clear();
-    out.reserve(n);
+    if let ResamplingPlan::ClusterBootstrap { .. } = plan {
+        let Some(clusters) = clusters else {
+            return Err(DataError::precondition("clustered resampling", "cluster_ids"));
+        };
+        out.reserve(n);
+        return fill_cluster_bootstrap(clusters, rng, out);
+    }
+    // Every other plan writes exactly `n` ids: draw them in place.
+    out.resize(n, row_id(0)?);
+    let drawn = fill_indexes_row(plan, n, clusters, rng, out);
+    if drawn.is_err() {
+        out.clear();
+    }
+    drawn
+}
+
+/// Fill the length-`n` slice `out` with one replicate's row ids, for every plan that writes
+/// exactly `n` ids. A cluster bootstrap whose clusters do not total `n` rows is refused.
+pub(super) fn fill_indexes_row(
+    plan: ResamplingPlan,
+    n: usize,
+    clusters: Option<&ClusterIndex>,
+    rng: &mut CausalRng,
+    out: &mut [GlobalId],
+) -> Result<(), DataError> {
     match plan {
         ResamplingPlan::IidBootstrap => {
-            for _ in 0..n {
-                out.push(row_id(unbiased_index(rng, n))?);
+            for slot in out.iter_mut() {
+                *slot = row_id(unbiased_index(rng, n))?;
             }
         }
         ResamplingPlan::BayesianBootstrap => {
@@ -208,31 +232,27 @@ pub(super) fn fill_indexes_prepared(
             ));
         }
         ResamplingPlan::MovingBlock { length } | ResamplingPlan::CircularBlock { length } => {
-            let mut indexes = vec![0usize; n];
             fill_block_slice(
                 n,
                 length,
                 matches!(plan, ResamplingPlan::CircularBlock { .. }),
                 rng,
-                &mut indexes,
-                Ok,
+                out,
+                row_id,
             )?;
-            for index in indexes {
-                out.push(row_id(index)?);
-            }
         }
         ResamplingPlan::StationaryBlock { expected_length } => {
-            fill_stationary(n, expected_length, rng, out)?;
+            fill_stationary(expected_length, rng, out)?;
         }
         ResamplingPlan::ClusterBootstrap { .. } => {
             let Some(clusters) = clusters else {
                 return Err(DataError::precondition("clustered resampling", "cluster_ids"));
             };
-            fill_cluster_bootstrap(clusters, rng, out)?;
+            fill_cluster_bootstrap_row(clusters, rng, out)?;
         }
         ResamplingPlan::Permutation(PermutationScheme::Full) => {
-            for index in 0..n {
-                out.push(row_id(index)?);
+            for (index, slot) in out.iter_mut().enumerate() {
+                *slot = row_id(index)?;
             }
             // Fisher–Yates
             for i in (1..n).rev() {
@@ -244,7 +264,7 @@ pub(super) fn fill_indexes_prepared(
             let Some(clusters) = clusters else {
                 return Err(DataError::precondition("clustered resampling", "cluster_ids"));
             };
-            fill_within_cluster_permutation(n, clusters, rng, out)?;
+            fill_within_cluster_permutation(clusters, rng, out)?;
         }
     }
     Ok(())
@@ -316,11 +336,11 @@ pub(super) fn fill_block_slice<T: Copy>(
     reason = "the block length is a non-negative integer-valued f64 below the series length"
 )]
 pub(super) fn fill_stationary(
-    n: usize,
     expected_length: f64,
     rng: &mut CausalRng,
-    out: &mut Vec<GlobalId>,
+    out: &mut [GlobalId],
 ) -> Result<(), DataError> {
+    let n = out.len();
     if !(expected_length.is_finite() && expected_length >= 1.0) {
         return Err(DataError::invalid_value(
             "stationary expected_length",
@@ -332,7 +352,8 @@ pub(super) fn fill_stationary(
     // p = 1 (every block is a single row).
     let p = 1.0 / expected_length;
     let log_continue = (-p).ln_1p();
-    while out.len() < n {
+    let mut written = 0usize;
+    while written < n {
         let len = if p >= 1.0 {
             1
         } else {
@@ -347,13 +368,13 @@ pub(super) fn fill_stationary(
         };
         let start = unbiased_index(rng, n);
         for k in 0..len {
-            if out.len() >= n {
+            if written >= n {
                 break;
             }
-            out.push(row_id((start + k) % n)?);
+            out[written] = row_id((start + k) % n)?;
+            written += 1;
         }
     }
-    out.truncate(n);
     Ok(())
 }
 
@@ -375,14 +396,49 @@ pub(super) fn fill_cluster_bootstrap(
     Ok(())
 }
 
-pub(super) fn fill_within_cluster_permutation(
-    n: usize,
+/// [`fill_cluster_bootstrap`] into a fixed-width row: the drawn clusters must total
+/// `out.len()` rows, as equal-sized clusters do.
+fn fill_cluster_bootstrap_row(
     clusters: &ClusterIndex,
     rng: &mut CausalRng,
-    out: &mut Vec<GlobalId>,
+    out: &mut [GlobalId],
 ) -> Result<(), DataError> {
-    for index in 0..n {
-        out.push(row_id(index)?);
+    let g = clusters.n_clusters();
+    if g == 0 {
+        return Err(DataError::empty("clusters"));
+    }
+    let mut written = 0usize;
+    for _ in 0..g {
+        let c = unbiased_index(rng, g);
+        let members = clusters.cluster(c);
+        let end = written + members.len();
+        if end > out.len() {
+            return Err(DataError::LengthMismatch {
+                expected: out.len(),
+                actual: end,
+                context: "cluster bootstrap row",
+            });
+        }
+        out[written..end].copy_from_slice(members);
+        written = end;
+    }
+    if written != out.len() {
+        return Err(DataError::LengthMismatch {
+            expected: out.len(),
+            actual: written,
+            context: "cluster bootstrap row",
+        });
+    }
+    Ok(())
+}
+
+pub(super) fn fill_within_cluster_permutation(
+    clusters: &ClusterIndex,
+    rng: &mut CausalRng,
+    out: &mut [GlobalId],
+) -> Result<(), DataError> {
+    for (index, slot) in out.iter_mut().enumerate() {
+        *slot = row_id(index)?;
     }
     // Shuffle each cluster's member rows among the slots that cluster occupies.
     let mut vals: Vec<GlobalId> = Vec::new();

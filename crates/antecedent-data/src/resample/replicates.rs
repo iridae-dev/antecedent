@@ -2,7 +2,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use super::indexes::{fill_indexes_prepared, prepare_clusters};
+use super::indexes::{fill_indexes_prepared, fill_indexes_row, prepare_clusters};
 use super::{
     CausalRng, DataError, ExecutionContext, GlobalId, ResamplingPlan, ScratchLease, ScratchRefusal,
     StreamDomain, derive_stream, fill_bayesian_bootstrap_weights,
@@ -25,14 +25,26 @@ pub(crate) fn fill_resample_weights(
     if n == 0 {
         return Err(DataError::invalid_value("resample n", "must be greater than zero"));
     }
+    out.clear();
+    out.resize(n, 0.0);
+    fill_resample_weights_row(plan, rng, out)
+}
+
+/// [`fill_resample_weights`] into a row whose length is the sample size.
+pub(super) fn fill_resample_weights_row(
+    plan: ResamplingPlan,
+    rng: &mut CausalRng,
+    out: &mut [f64],
+) -> Result<(), DataError> {
+    if out.is_empty() {
+        return Err(DataError::invalid_value("resample n", "must be greater than zero"));
+    }
     if !matches!(plan, ResamplingPlan::BayesianBootstrap) {
         return Err(DataError::precondition("fill_resample_weights", "BayesianBootstrap"));
     }
     // The workspace endpoint policy and mean-one normalization are the kernel's: one uniform
     // per slot in order, floored at `f64::MIN_POSITIVE` (only the exact-zero and `2^-53`
     // uniforms differ from a floor at `f64::EPSILON`), then `wᵢ *= n / Σw`.
-    out.clear();
-    out.resize(n, 0.0);
     fill_bayesian_bootstrap_weights(rng, out, true);
     // Every raw exponential is strictly positive and finite, so a non-positive or non-finite
     // weight can only come from a zero or non-finite total.
@@ -172,9 +184,9 @@ pub fn fill_resample_index_batch(
         }
     }
     let clusters = prepare_clusters(plan, n, cluster_ids)?;
-    fill_replicate_rows(ctx, n, n_replicates, out, |r, scratch| {
+    fill_replicate_rows(ctx, n, n_replicates, out, |r, row| {
         let mut rng = resample_rng(ctx, stream_base, r as u64);
-        fill_indexes_prepared(plan, n, clusters.as_ref(), &mut rng, scratch)
+        fill_indexes_row(plan, n, clusters.as_ref(), &mut rng, row)
     })
 }
 
@@ -204,17 +216,18 @@ pub(crate) fn fill_resample_weight_batch(
     if !matches!(plan, ResamplingPlan::BayesianBootstrap) {
         return Err(DataError::precondition("fill_resample_weight_batch", "BayesianBootstrap"));
     }
-    fill_replicate_rows(ctx, n, n_replicates, out, |r, scratch| {
+    fill_replicate_rows(ctx, n, n_replicates, out, |r, row| {
         let mut rng = resample_rng(ctx, stream_base, r as u64);
-        fill_resample_weights(plan, n, &mut rng, scratch)
+        fill_resample_weights_row(plan, &mut rng, row)
     })
 }
 
-/// Run `fill` for every replicate `r` and copy its length-`n` result into row `r` of the
-/// replicate-major `out`. Replicates are independent (each derives its own RNG stream), so
+/// Run `fill` for every replicate `r`, handing it row `r` of the replicate-major `out` to
+/// fill in place. Replicates are independent (each derives its own RNG stream), so
 /// the output does not depend on the thread count; the first error wins.
 ///
-/// Scratch is one length-`n` buffer per worker. The worker count does not exceed
+/// Admission still leases one length-`n` buffer per worker (kept conservative); rows are
+/// written in place with no scratch copy. The worker count does not exceed
 /// the admission pool. A product that overflows or a pool that cannot fund
 /// that scratch returns before `fill` runs and before any scratch buffer is
 /// allocated.
@@ -223,15 +236,13 @@ pub(super) fn fill_replicate_rows<T: Copy + Send>(
     n: usize,
     n_replicates: usize,
     out: &mut [T],
-    fill: impl Fn(usize, &mut Vec<T>) -> Result<(), DataError> + Sync,
+    fill: impl Fn(usize, &mut [T]) -> Result<(), DataError> + Sync,
 ) -> Result<(), DataError> {
     let lease = admit_resample_scratch::<T>(ctx, n, n_replicates)?;
     let workers = lease.workers();
     if workers == 1 {
-        let mut scratch = Vec::with_capacity(n);
         for r in 0..n_replicates {
-            fill(r, &mut scratch)?;
-            out[r * n..(r + 1) * n].copy_from_slice(&scratch);
+            fill(r, &mut out[r * n..(r + 1) * n])?;
         }
         return Ok(());
     }
@@ -247,9 +258,8 @@ pub(super) fn fill_replicate_rows<T: Copy + Send>(
             let err_slot = &err;
             let fill = &fill;
             scope.spawn(move || {
-                let mut scratch = Vec::with_capacity(n);
                 for (local, r) in (start..end).enumerate() {
-                    if let Err(e) = fill(r, &mut scratch) {
+                    if let Err(e) = fill(r, &mut this[local * n..(local + 1) * n]) {
                         let mut guard =
                             err_slot.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
                         if guard.is_none() {
@@ -257,7 +267,6 @@ pub(super) fn fill_replicate_rows<T: Copy + Send>(
                         }
                         return;
                     }
-                    this[local * n..(local + 1) * n].copy_from_slice(&scratch);
                 }
             });
             start = end;

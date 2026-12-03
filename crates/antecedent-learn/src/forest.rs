@@ -30,7 +30,7 @@ use smartcore::ensemble::random_forest_regressor::{
 use smartcore::linalg::basic::matrix::DenseMatrix;
 
 use crate::dense::{gather_physical, materialize_dense_colmajor, require_binary_labels};
-use crate::design::{DesignView, TargetView};
+use crate::design::{DesignView, Layout, TargetView};
 use crate::error::LearnError;
 use crate::learner::{
     FittedPredictor, LearnerCapabilities, LearnerFactory, LearnerProvenance, PredictionTask,
@@ -75,7 +75,8 @@ impl ForestLearner {
         let seed = rng.next_u64();
         let n_trees = self.spec.n_trees as usize;
         let leaf = self.spec.resolved_min_samples_leaf(self.task) as usize;
-        let matrix = dense_column_major(prepared.design, prepared.nrows, prepared.ncols)?;
+        let (packed, packed_rows, packed_cols) = materialize_dense_colmajor(prepared.x)?;
+        let matrix = dense_column_major(packed, packed_rows, packed_cols)?;
         let model = if self.spec.extra_trees {
             FittedForest::Extra(
                 ExtraTreesRegressor::fit(
@@ -107,7 +108,7 @@ impl ForestLearner {
     fn prepare<'a>(
         &self,
         x: DesignView<'a>,
-        y: TargetView<'_>,
+        y: TargetView<'a>,
         weights: Option<&[f64]>,
     ) -> Result<Prepared<'a>, LearnError> {
         if weights.is_some() {
@@ -119,7 +120,23 @@ impl ForestLearner {
             return Err(LearnError::Shape { message: "target length != physical rows" });
         }
         crate::spec::LearnerSpec::RandomForest(self.spec).validate()?;
-        let (design, nrows, ncols) = materialize_dense_colmajor(x)?;
+        // A column-major design is grown in place: the trees address physical rows through the
+        // fold's row ids instead of packing an `n_train x p` copy per fit.
+        let (design, nrows, ncols, stride, ids) = if x.dense().layout() == Layout::ColumnMajor {
+            let (nrows, ncols, stride) = (x.nrows(), x.ncols(), x.physical_nrows());
+            let ids = x.row_selection().map(|selection| {
+                selection
+                    .indices()
+                    .iter()
+                    .map(|&row| usize::try_from(row).expect("row id"))
+                    .collect::<Vec<usize>>()
+            });
+            let cells = stride.saturating_mul(ncols);
+            (std::borrow::Cow::Borrowed(&x.dense().values()[..cells]), nrows, ncols, stride, ids)
+        } else {
+            let (design, nrows, ncols) = materialize_dense_colmajor(x)?;
+            (design, nrows, ncols, nrows, None)
+        };
         if nrows == 0 || ncols == 0 {
             return Err(LearnError::Shape { message: "forest design must be non-empty" });
         }
@@ -130,7 +147,8 @@ impl ForestLearner {
         if gathered_y.iter().any(|value| !value.is_finite()) {
             return Err(LearnError::NonFinite { message: "forest target" });
         }
-        Ok(Prepared { design, y: gathered_y, nrows, ncols })
+        let y_physical = ids.is_some().then_some(y.values());
+        Ok(Prepared { x, design, stride, ids, y: gathered_y, y_physical, nrows, ncols })
     }
 
     fn fit_per_tree(
@@ -142,7 +160,9 @@ impl ForestLearner {
         let min_leaf = self.spec.resolved_min_samples_leaf(self.task) as usize;
         let grow = Grow {
             design: &prepared.design,
-            y: &prepared.y,
+            y: prepared.y_physical.unwrap_or(&prepared.y),
+            stride: prepared.stride,
+            ids: prepared.ids.as_deref(),
             nrows: prepared.nrows,
             ncols: prepared.ncols,
             min_leaf,
@@ -203,8 +223,16 @@ impl LearnerFactory for ForestLearner {
 }
 
 struct Prepared<'a> {
+    x: DesignView<'a>,
+    /// Column-major values: the physical buffer when `ids` is set, else the logical rows.
     design: std::borrow::Cow<'a, [f64]>,
+    /// Column stride of `design`.
+    stride: usize,
+    /// Physical row of each logical row when the design is a fold of a larger buffer.
+    ids: Option<Vec<usize>>,
     y: Vec<f64>,
+    /// The target aligned with the physical rows, kept only when `ids` is set.
+    y_physical: Option<&'a [f64]>,
     nrows: usize,
     ncols: usize,
 }
@@ -212,6 +240,8 @@ struct Prepared<'a> {
 struct Grow<'a> {
     design: &'a [f64],
     y: &'a [f64],
+    stride: usize,
+    ids: Option<&'a [usize]>,
     nrows: usize,
     ncols: usize,
     min_leaf: usize,
@@ -262,7 +292,12 @@ fn assemble_forest(
 }
 
 fn grow_tree(data: &Grow<'_>, rng: &mut CausalRng) -> Vec<PredictionNode> {
-    let sample = sample_rows(data.nrows, !data.random_splits, rng);
+    let mut sample = sample_rows(data.nrows, !data.random_splits, rng);
+    if let Some(ids) = data.ids {
+        for row in &mut sample {
+            *row = ids[*row];
+        }
+    }
     let mut nodes = vec![leaf_node(mean_of(&sample, data.y))];
     let mut stack = vec![Work { index: 0, rows: sample }];
     while let Some(work) = stack.pop() {
@@ -326,8 +361,9 @@ fn find_split(data: &Grow<'_>, rows: &[usize], rng: &mut CausalRng) -> Option<Sp
     }
     let features = choose_features(data.ncols, rng);
     let mut best: Option<(Split, f64)> = None;
+    let mut finite = Vec::with_capacity(rows.len());
     for feature in features {
-        let Some((threshold, score)) = candidate_cut(data, rows, feature, rng) else {
+        let Some((threshold, score)) = candidate_cut(data, rows, feature, rng, &mut finite) else {
             continue;
         };
         if best.as_ref().is_none_or(|(_, kept)| score > *kept) {
@@ -342,11 +378,12 @@ fn candidate_cut(
     rows: &[usize],
     feature: usize,
     rng: &mut CausalRng,
+    finite: &mut Vec<usize>,
 ) -> Option<(f64, f64)> {
     if data.random_splits {
         random_cut(data, rows, feature, rng)
     } else {
-        best_cut(data, rows, feature)
+        best_cut(data, rows, feature, finite)
     }
 }
 
@@ -354,10 +391,15 @@ fn candidate_cut(
     clippy::float_cmp,
     reason = "finite split values use the same numerical equality as the partition"
 )]
-fn best_cut(data: &Grow<'_>, rows: &[usize], feature: usize) -> Option<(f64, f64)> {
+fn best_cut(
+    data: &Grow<'_>,
+    rows: &[usize],
+    feature: usize,
+    finite: &mut Vec<usize>,
+) -> Option<(f64, f64)> {
     let column = data.column(feature);
-    let mut finite: Vec<usize> =
-        rows.iter().copied().filter(|&row| column[row].is_finite()).collect();
+    finite.clear();
+    finite.extend(rows.iter().copied().filter(|&row| column[row].is_finite()));
     finite.sort_by(|&a, &b| column[a].total_cmp(&column[b]));
     let n = rows.len();
     let total: f64 = rows.iter().map(|&row| data.y[row]).sum();
@@ -485,8 +527,8 @@ fn mtry(p: usize) -> usize {
 
 impl Grow<'_> {
     fn column(&self, feature: usize) -> &[f64] {
-        let start = feature * self.nrows;
-        &self.design[start..start + self.nrows]
+        let start = feature * self.stride;
+        &self.design[start..start + self.stride]
     }
 }
 
@@ -744,6 +786,47 @@ mod tests {
         let prepared = forest.prepare(design, TargetView::new(&outcomes), None).unwrap();
         assert_eq!(prepared.design.as_ptr(), matrix.as_ptr());
         forest.fit_per_tree(&prepared, &ExecutionContext::for_tests(4)).unwrap();
+    }
+
+    #[test]
+    fn forest_fold_fit_grows_in_place_and_matches_the_packed_fold() {
+        use crate::design::RowSelection;
+        let n = 40usize;
+        let mut matrix = vec![0.0; n * 2];
+        let mut outcomes = vec![0.0; n];
+        for i in 0..n {
+            matrix[i] = ((i * 7) % 11) as f64;
+            matrix[n + i] = i as f64;
+            outcomes[i] = (i % 5) as f64 + matrix[i];
+        }
+        let ids: Vec<u64> = (0..n as u64).filter(|i| i % 3 != 0).collect();
+        let m = ids.len();
+        let mut packed = vec![0.0; m * 2];
+        let mut packed_y = vec![0.0; m];
+        for (r, &id) in ids.iter().enumerate() {
+            packed[r] = matrix[id as usize];
+            packed[m + r] = matrix[n + id as usize];
+            packed_y[r] = outcomes[id as usize];
+        }
+        for extra in [false, true] {
+            let forest = ForestLearner::new(spec(8, 2, extra), PredictionTask::Regression);
+            let fold = DesignView::from_column_major(&matrix, n, 2)
+                .unwrap()
+                .with_rows(RowSelection::new(&ids))
+                .unwrap();
+            let in_place = forest.prepare(fold, TargetView::new(&outcomes), None).unwrap();
+            assert_eq!(in_place.design.as_ptr(), matrix.as_ptr());
+            let whole = DesignView::from_column_major(&packed, m, 2).unwrap();
+            let copied = forest.prepare(whole, TargetView::new(&packed_y), None).unwrap();
+            let ctx = ExecutionContext::for_tests(4);
+            let a = forest.fit_per_tree(&in_place, &ctx).unwrap();
+            let b = forest.fit_per_tree(&copied, &ctx).unwrap();
+            let probe = DesignView::from_column_major(&matrix, n, 2).unwrap();
+            let (mut pa, mut pb) = (vec![0.0; n], vec![0.0; n]);
+            a.predict(probe, &mut pa, &ctx).unwrap();
+            b.predict(probe, &mut pb, &ctx).unwrap();
+            assert_eq!(pa, pb);
+        }
     }
 
     fn spec(n_trees: u32, leaf: u32, extra_trees: bool) -> ForestSpec {

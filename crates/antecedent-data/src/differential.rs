@@ -67,7 +67,7 @@ fn with_mask(storage: &OwnedColumnarStorage, mask: ValidityBitmap) -> OwnedColum
         storage.schema().clone(),
         storage.columns().to_vec(),
         Some(mask),
-        storage.weights().map(Arc::from),
+        storage.weights_arc().cloned(),
     )
     .unwrap()
 }

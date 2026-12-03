@@ -98,7 +98,7 @@ impl TabularData {
             new_schema,
             cols,
             storage.analysis_mask().cloned(),
-            storage.weights().map(std::sync::Arc::from),
+            storage.weights_arc().cloned(),
         )?;
         Ok((Self::new(new_storage), IdRemap { old_to_new }))
     }
@@ -193,5 +193,18 @@ mod tests {
             _ => panic!("float"),
         };
         assert_eq!(before, after);
+    }
+
+    #[test]
+    fn project_and_mask_share_the_weight_allocation() {
+        let data =
+            float_table(&["t", "y"], 4).with_weights(Arc::from(vec![1.0, 2.0, 3.0, 4.0])).unwrap();
+        let before = data.storage().weights().unwrap().as_ptr();
+        let (proj, _) = data.project(&[VariableId::from_raw(1)]).unwrap();
+        assert_eq!(proj.storage().weights().unwrap().as_ptr(), before);
+        assert_eq!(proj.storage().weights().unwrap(), &[1.0, 2.0, 3.0, 4.0]);
+        let mask = ValidityBitmap::from_bools(&[true, false, true, true]);
+        let masked = data.with_analysis_mask(mask).unwrap();
+        assert_eq!(masked.storage().weights().unwrap().as_ptr(), before);
     }
 }

@@ -22,9 +22,10 @@ use antecedent_estimate::{
 use super::{
     BootstrapAccounting, CausalError, CausalQuery, Diagnostic, DiagnosticKind, DiagnosticSeverity,
     EffectEstimate, EstimatorId, ExecutionContext, IdentificationEnvelope, IdentificationStatus,
-    IdentifiedExecuteExtras, IdentifiedExecuteFinish, Instant, PhysicalExecutionPlan, Strategy,
-    StudyResult, TabularData, elapsed_ns, envelope_to_identification_result_for,
-    identification_status_ok_for_case, report_identify_compute, select_estimand,
+    IdentifiedExecuteExtras, IdentifiedExecuteFinish, InferenceMode, Instant,
+    PhysicalExecutionPlan, Strategy, StudyResult, TabularData, elapsed_ns,
+    envelope_to_identification_result_for, identification_status_ok_for_case,
+    report_identify_compute, select_estimand,
 };
 use crate::planner::RouteDefaults;
 
@@ -240,6 +241,9 @@ impl super::Study {
             ..FunctionalDistribution::new()
         }
         .with_row_resampling(row_resampling, sampling_design);
+        let frequentist_bootstrap = self.settings.bootstrap_replicates > 0
+            && !matches!(self.settings.inference, InferenceMode::Bayesian(_));
+        let point_fitter = FunctionalDistribution { bootstrap_replicates: 0, ..fitter.clone() };
         let mut members: Vec<(
             f64,
             InterventionalDistributionEstimate,
@@ -253,8 +257,13 @@ impl super::Study {
             let prepared = fitter
                 .prepare(data, query, &estimand, &result.arena, result.required_assumptions.clone())
                 .map_err(CausalError::from)?;
+            // Only the first member's estimate is ever published (alone when the members agree,
+            // as the template of the mixture otherwise), so the other members are fitted for
+            // their points and the bootstrap runs once.
+            let member_fitter =
+                if frequentist_bootstrap && !members.is_empty() { &point_fitter } else { &fitter };
             let (dist, posterior) =
-                self.estimate_distribution(&fitter, &prepared, result.status, ctx)?;
+                self.estimate_distribution(member_fitter, &prepared, result.status, ctx)?;
             members.push((*weight, dist, posterior));
         }
         if members.is_empty() {

@@ -699,8 +699,9 @@ impl ColumnView<'_> {
         let validity = self.validity().gather_rows(rows)?;
         Ok(match self {
             Self::Float64(c) => {
-                let values: Vec<f64> = rows.iter().map(|&r| c.values[r]).collect();
-                let mut values = F64Buffer::owned(Arc::<[f64]>::from(values));
+                // Collected straight into the retained allocation: one copy, not two.
+                let values: Arc<[f64]> = rows.iter().map(|&r| c.values[r]).collect();
+                let mut values = F64Buffer::owned(values);
                 // Rows gathered from a NaN-free column are NaN-free: skip the rescan.
                 if c.values.is_nan_free() {
                     values.mark_nan_free();
@@ -709,24 +710,24 @@ impl ColumnView<'_> {
             }
             Self::Int64(c) => OwnedColumn::Int64(Int64Column::new(
                 c.id,
-                rows.iter().map(|&r| c.values[r]).collect::<Vec<i64>>(),
+                rows.iter().map(|&r| c.values[r]).collect::<Arc<[i64]>>(),
                 validity,
             )?),
             Self::Boolean(c) => OwnedColumn::Boolean(BooleanColumn::new(
                 c.id,
-                rows.iter().map(|&r| c.values[r]).collect::<Vec<u8>>(),
+                rows.iter().map(|&r| c.values[r]).collect::<Arc<[u8]>>(),
                 validity,
             )?),
             Self::Categorical(c) => OwnedColumn::Categorical(CategoricalColumn {
                 id: c.id,
-                codes: rows.iter().map(|&r| c.codes[r]).collect::<Vec<_>>().into(),
+                codes: rows.iter().map(|&r| c.codes[r]).collect(),
                 validity,
                 domain: Arc::clone(&c.domain),
                 n_remapped_unknown: c.n_remapped_unknown,
             }),
             Self::Timestamp(c) => OwnedColumn::Timestamp(TimestampColumn::new(
                 c.id,
-                rows.iter().map(|&r| c.values_ns[r]).collect::<Vec<i64>>(),
+                rows.iter().map(|&r| c.values_ns[r]).collect::<Arc<[i64]>>(),
                 validity,
             )?),
             Self::FixedVector(c) => {

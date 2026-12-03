@@ -120,6 +120,54 @@ pub(crate) trait ChainTarget {
     /// Log target of `node` having parent set `parents`; `None` when that is invalid. The sum
     /// over a valid graph's nodes is [`Self::score`].
     fn node_score(&mut self, node: usize, parents: &AdjacencyMask) -> Option<f64>;
+    /// [`Self::score`] of `mask`, which the caller has established is a DAG, reusing the
+    /// per-node terms in `from` for every node whose parent set `mask` leaves as it was, and
+    /// leaving `mask`'s own terms in `into`. Equal to [`Self::score`] bit for bit.
+    ///
+    /// A target without per-node terms scores the whole mask and leaves `into` empty.
+    fn score_dag_reusing(
+        &mut self,
+        mask: &AdjacencyMask,
+        from: &NodeTerms,
+        into: &mut NodeTerms,
+    ) -> Option<f64> {
+        let _ = from;
+        into.clear();
+        self.score(mask)
+    }
+}
+
+/// The per-node local scores of one graph, with the graph they belong to.
+///
+/// A one-edge move changes the parent set of one node (two for a reversal), so a walker keeps
+/// the terms of its current graph and the next proposal looks up only the nodes it changes.
+/// The other terms are copied, and the total is summed afresh in node order from the log
+/// prior, exactly as a full rescore adds them: no score difference is ever formed. The terms
+/// carry their graph, so terms left behind by a move that bypassed them only cost reuse.
+#[derive(Default)]
+pub(crate) struct NodeTerms {
+    mask: Option<AdjacencyMask>,
+    terms: Vec<f64>,
+}
+
+impl NodeTerms {
+    /// Invalidate the terms. The graph's allocation is kept for the next fill; terms are
+    /// only read back once all `n` of them are present.
+    fn clear(&mut self) {
+        self.terms.clear();
+    }
+
+    /// The stored term of `node` when `mask` gives it the parents it had in the stored graph.
+    fn reusable(&self, mask: &AdjacencyMask, n: usize, node: usize) -> Option<f64> {
+        let base = self.mask.as_ref()?;
+        if self.terms.len() != n {
+            return None;
+        }
+        (0..n)
+            .filter(|&p| p != node)
+            .all(|p| base.has_edge(n, p, node) == mask.has_edge(n, p, node))
+            .then(|| self.terms[node])
+    }
 }
 
 /// [`ChainTarget`] scoring Gaussian BIC + prior, with its own local-score cache and parent-list
@@ -161,6 +209,41 @@ impl ChainTarget for ScoredTarget<'_> {
         )
     }
 
+    fn score_dag_reusing(
+        &mut self,
+        mask: &AdjacencyMask,
+        from: &NodeTerms,
+        into: &mut NodeTerms,
+    ) -> Option<f64> {
+        into.clear();
+        let mut total = self.prior.log_prior_of_dag(mask)?;
+        for node in 0..self.n {
+            let s = match from.reusable(mask, self.n, node) {
+                Some(s) => s,
+                None => {
+                    fill_parents(mask, self.n, node, &mut self.parents);
+                    let pa = Arc::<[u32]>::from(self.parents.as_slice());
+                    let s = self
+                        .cache
+                        .local_score(self.data, crate::indexing::dense_u32(node), &pa)
+                        .ok();
+                    let Some(s) = s.filter(|s| s.is_finite()) else {
+                        into.clear();
+                        return None;
+                    };
+                    s
+                }
+            };
+            into.terms.push(s);
+            total += s;
+        }
+        match &mut into.mask {
+            Some(stored) => stored.clone_from(mask),
+            None => into.mask = Some(mask.clone()),
+        }
+        Some(total)
+    }
+
     fn node_score(&mut self, node: usize, parents: &AdjacencyMask) -> Option<f64> {
         let prior = self.prior.node_log_prior(node, parents)?;
         let set: Arc<[u32]> = parents.set_bits().filter(|&p| (p as usize) < self.n).collect();
@@ -186,6 +269,15 @@ impl<T: ChainTarget> ChainTarget for SharedTarget<T> {
 
     fn node_score(&mut self, node: usize, parents: &AdjacencyMask) -> Option<f64> {
         self.0.borrow_mut().node_score(node, parents)
+    }
+
+    fn score_dag_reusing(
+        &mut self,
+        mask: &AdjacencyMask,
+        from: &NodeTerms,
+        into: &mut NodeTerms,
+    ) -> Option<f64> {
+        self.0.borrow_mut().score_dag_reusing(mask, from, into)
     }
 }
 
@@ -274,4 +366,79 @@ pub(crate) fn initial_scored_mask(
             )
         })?;
     Ok((mask, score))
+}
+
+#[cfg(test)]
+mod tests {
+    use antecedent_core::CausalRng;
+
+    use super::*;
+    use crate::adjacency_mask::mask_is_dag;
+
+    /// Along a walk of one-edge moves (adds, deletions, reversals, kept or discarded), scoring a
+    /// DAG from the previous graph's per-node terms gives the full rescore bit for bit, under a
+    /// flat prior and under an edge-inclusion prior with a forbidden edge.
+    #[test]
+    fn reusing_node_terms_matches_the_full_rescore_bit_for_bit() {
+        let n = 6;
+        let mut source = CausalRng::from_seed(5);
+        let mut cols: Vec<Vec<f64>> = Vec::new();
+        for k in 0..n {
+            let col: Vec<f64> = (0..80)
+                .map(|r| {
+                    let noise = source.next_f64() * 2.0 - 1.0;
+                    if k == 0 { noise } else { 0.7 * cols[k - 1][r] + noise }
+                })
+                .collect();
+            cols.push(col);
+        }
+        let names: Vec<String> = (0..n).map(|i| format!("v{i}")).collect();
+        let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+        let table = crate::test_tables::continuous_table(&refs, cols);
+        let vars: Vec<VariableId> =
+            (0..n).map(|i| VariableId::from_raw(u32::try_from(i).unwrap())).collect();
+        let data = tabular_score_data(&table, &vars).unwrap();
+        let mut forbidding = GraphPrior::uniform();
+        forbidding.edge_inclusion = Some(0.3);
+        forbidding.constraints.forbidden =
+            Arc::from([crate::graph_posterior::static_link(&vars, 2, 4)]);
+        for prior in [GraphPrior::uniform(), forbidding] {
+            let prior_table = GraphPriorTable::new(n, &prior, &vars);
+            let mut full = ScoredTarget::new(n, &data, GraphScoreFamily::GaussianBic, &prior_table);
+            let mut reusing =
+                ScoredTarget::new(n, &data, GraphScoreFamily::GaussianBic, &prior_table);
+            let (mut terms, mut pending) = (NodeTerms::default(), NodeTerms::default());
+            let mut mask = AdjacencyMask::EMPTY;
+            let mut rng = CausalRng::from_seed(11);
+            let mut compared = 0usize;
+            for _ in 0..2_000 {
+                let i = crate::indexing::bounded_index(rng.next_u64(), n);
+                let j = crate::indexing::bounded_index(rng.next_u64(), n);
+                if i == j {
+                    continue;
+                }
+                let mut next = mask.clone();
+                if next.has_edge(n, i, j) {
+                    next.set_edge(n, i, j, false);
+                    if rng.next_f64() < 0.5 {
+                        next.set_edge(n, j, i, true);
+                    }
+                } else if !next.has_edge(n, j, i) {
+                    next.set_edge(n, i, j, true);
+                }
+                if !mask_is_dag(&next, n) {
+                    continue;
+                }
+                let want = full.score(&next);
+                let got = reusing.score_dag_reusing(&next, &terms, &mut pending);
+                assert_eq!(want.map(f64::to_bits), got.map(f64::to_bits));
+                compared += 1;
+                if got.is_some() && rng.next_f64() < 0.7 {
+                    mask = next;
+                    std::mem::swap(&mut terms, &mut pending);
+                }
+            }
+            assert!(compared > 500, "{compared}");
+        }
+    }
 }

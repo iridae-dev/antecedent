@@ -9,7 +9,7 @@ use antecedent_data::TabularData;
 use antecedent_state::GraphScoreFamily;
 
 use crate::adjacency_mask::AdjacencyMask;
-use crate::adjacency_mask::{mask_is_dag, parent_bits};
+use crate::adjacency_mask::{mask_is_dag, parent_bits, reaches};
 use crate::engine::DiscoveryWorkspace;
 use crate::error::DiscoveryError;
 use crate::graph_mcmc::{
@@ -22,7 +22,7 @@ use crate::graph_posterior::{
     GraphPosterior, GraphPosteriorEngine, GraphPrior, GraphPriorTable, edge_bit,
 };
 use crate::graph_score::{
-    ChainTarget, ScoredTarget, SharedTarget, initial_scored_mask, tabular_score_data,
+    ChainTarget, NodeTerms, ScoredTarget, SharedTarget, initial_scored_mask, tabular_score_data,
 };
 
 /// Probability that an iteration resamples the parent sets of a random node pair exactly.
@@ -234,6 +234,8 @@ impl StructureMcmc {
                         mask: initial_mask.clone(),
                         cur: initial_score,
                         pending: initial_mask.clone(),
+                        terms: NodeTerms::default(),
+                        pending_terms: NodeTerms::default(),
                     })
                     .collect();
                 let run = run_tempered_mask_chain(
@@ -420,6 +422,10 @@ struct StructureWalker<'a, T> {
     mask: AdjacencyMask,
     cur: f64,
     pending: AdjacencyMask,
+    /// Per-node terms of `mask` and of the last scored proposal: a one-edge move looks up only
+    /// the nodes whose parents it changes.
+    terms: NodeTerms,
+    pending_terms: NodeTerms,
 }
 
 impl<T: ChainTarget> StructureWalker<'_, T> {
@@ -431,12 +437,15 @@ impl<T: ChainTarget> StructureWalker<'_, T> {
         };
         let proposal = reversed_edge(&self.mask, self.n, x, y);
         debug_assert!(mask_is_dag(&proposal, self.n));
-        let Some(score) = self.target.score(&proposal) else {
+        let Some(score) =
+            self.target.score_dag_reusing(&proposal, &self.terms, &mut self.pending_terms)
+        else {
             return;
         };
         if accept_covered_reversal((beta, self.cur, score), covered, &proposal, self.n, rng) {
             self.mask = proposal;
             self.cur = score;
+            std::mem::swap(&mut self.terms, &mut self.pending_terms);
         }
     }
 
@@ -623,12 +632,15 @@ impl<T: ChainTarget> MaskChain for StructureWalker<'_, T> {
     }
 
     fn proposed_score(&mut self) -> Option<f64> {
-        self.target.score(&self.pending)
+        // `propose` hands over a DAG: the current graph, or one edge added or reversed after a
+        // reachability check, or one edge removed.
+        self.target.score_dag_reusing(&self.pending, &self.terms, &mut self.pending_terms)
     }
 
     fn commit(&mut self, score: f64) {
         self.mask = self.pending.clone();
         self.cur = score;
+        std::mem::swap(&mut self.terms, &mut self.pending_terms);
     }
 
     fn record(&self, row: &mut [f64]) {
@@ -678,25 +690,35 @@ fn propose_structure_at(
         }
         next
     };
+    // `mask` is a DAG (every state the walker holds is), so adding `a → b` to it, or to it with
+    // one edge removed, closes a cycle exactly when `b` already reaches `a` there: a
+    // reachability search from the edited edge replaces a peel of the whole graph.
+    let acyclic_with = |base: &AdjacencyMask, a: usize, b: usize| {
+        let acyclic = !reaches(base, n, b, a);
+        debug_assert_eq!(acyclic, mask_is_dag(&base.clone().with_bit(edge_bit(n, a, b), true), n));
+        acyclic
+    };
     if !forward && !backward {
         let prop = edited(&[(i, j, true)]);
         let ratio = structure_kernel_ratio(StructureMove::Add);
-        if mask_is_dag(&prop, n) { (prop, ratio, 0) } else { (mask.clone(), ratio, 1) }
+        if acyclic_with(mask, i, j) { (prop, ratio, 0) } else { (mask.clone(), ratio, 1) }
     } else if forward && !backward {
         if u < 0.5 {
             (edited(&[(i, j, false)]), structure_kernel_ratio(StructureMove::Delete), 0)
         } else {
+            let removed = edited(&[(i, j, false)]);
             let prop = edited(&[(i, j, false), (j, i, true)]);
             let ratio = structure_kernel_ratio(StructureMove::Reverse);
-            if mask_is_dag(&prop, n) { (prop, ratio, 0) } else { (mask.clone(), ratio, 1) }
+            if acyclic_with(&removed, j, i) { (prop, ratio, 0) } else { (mask.clone(), ratio, 1) }
         }
     } else if backward && !forward {
         if u < 0.5 {
             (edited(&[(j, i, false)]), structure_kernel_ratio(StructureMove::Delete), 0)
         } else {
+            let removed = edited(&[(j, i, false)]);
             let prop = edited(&[(j, i, false), (i, j, true)]);
             let ratio = structure_kernel_ratio(StructureMove::Reverse);
-            if mask_is_dag(&prop, n) { (prop, ratio, 0) } else { (mask.clone(), ratio, 1) }
+            if acyclic_with(&removed, i, j) { (prop, ratio, 0) } else { (mask.clone(), ratio, 1) }
         }
     } else {
         (edited(&[(i, j, false)]), structure_kernel_ratio(StructureMove::Delete), 1)
@@ -827,6 +849,8 @@ mod tests {
                         mask: AdjacencyMask::EMPTY,
                         cur: 0.0,
                         pending: AdjacencyMask::EMPTY,
+                        terms: NodeTerms::default(),
+                        pending_terms: NodeTerms::default(),
                     })
                     .collect();
                 let plan = MaskChainPlan {
@@ -870,6 +894,8 @@ mod tests {
             mask: start.clone(),
             cur: 0.0,
             pending: start,
+            terms: NodeTerms::default(),
+            pending_terms: NodeTerms::default(),
         };
         let mut rng = CausalRng::from_seed(21);
         let steps = 80_000usize;
@@ -913,6 +939,8 @@ mod tests {
             mask: start.clone(),
             cur: 0.0,
             pending: start.clone(),
+            terms: NodeTerms::default(),
+            pending_terms: NodeTerms::default(),
         };
         // Brute force: every parent set of u and of v, others fixed.
         let others_parents: Vec<u64> =
@@ -1003,6 +1031,8 @@ mod tests {
             mask: start.clone(),
             cur: 0.0,
             pending: start.clone(),
+            terms: NodeTerms::default(),
+            pending_terms: NodeTerms::default(),
         };
         let fixed: Vec<u64> =
             (0..n).map(|k| parent_bits(&start, n, k).to_word().unwrap()).collect();
@@ -1129,6 +1159,8 @@ mod tests {
                     mask: start.clone(),
                     cur: 0.0,
                     pending: start.clone(),
+                    terms: NodeTerms::default(),
+                    pending_terms: NodeTerms::default(),
                 };
                 let draws = 1500usize;
                 let mut hits = std::collections::HashMap::new();
@@ -1245,6 +1277,8 @@ mod tests {
                         mask: AdjacencyMask::EMPTY,
                         cur: 0.0,
                         pending: AdjacencyMask::EMPTY,
+                        terms: NodeTerms::default(),
+                        pending_terms: NodeTerms::default(),
                     })
                     .collect();
                 let plan = MaskChainPlan {
@@ -1269,6 +1303,51 @@ mod tests {
             wide |= mask.words().len() > 4 || mask.edges(n).any(|(from, to)| from.max(to) >= 16);
         }
         assert!(wide, "no sample used an edge of the nodes past the sixteenth");
+    }
+
+    /// The reachability test from the edited edge accepts and rejects exactly the proposals the
+    /// whole-graph peel did, from every DAG on four nodes and every pair and branch.
+    #[test]
+    fn reachability_acyclicity_matches_the_whole_graph_peel_on_four_nodes() {
+        let n = 4;
+        let pairs = candidate_directed_list(n, None);
+        let reference = |mask: &AdjacencyMask, idx: usize, u: f64| {
+            let (i, j) = pairs[idx];
+            let (forward, backward) = (mask.has_edge(n, i, j), mask.has_edge(n, j, i));
+            let edited = |edits: &[(usize, usize, bool)]| {
+                let mut next = mask.clone();
+                for &(from, to, present) in edits {
+                    next.set_edge(n, from, to, present);
+                }
+                next
+            };
+            let checked = |prop: AdjacencyMask| {
+                if mask_is_dag(&prop, n) { (prop, 0) } else { (mask.clone(), 1) }
+            };
+            match (forward, backward) {
+                (false, false) => checked(edited(&[(i, j, true)])),
+                (true, false) if u < 0.5 => (edited(&[(i, j, false)]), 0),
+                (true, false) => checked(edited(&[(i, j, false), (j, i, true)])),
+                (false, true) if u < 0.5 => (edited(&[(j, i, false)]), 0),
+                (false, true) => checked(edited(&[(j, i, false), (i, j, true)])),
+                (true, true) => (edited(&[(i, j, false)]), 1),
+            }
+        };
+        let mut dags = 0usize;
+        for word in 0u64..(1 << 12) {
+            let mask = AdjacencyMask::from_word(word);
+            if !mask_is_dag(&mask, n) {
+                continue;
+            }
+            dags += 1;
+            for idx in 0..pairs.len() {
+                for u in [0.25, 0.75] {
+                    let (next, _, rejected) = propose_structure_at(&mask, n, &pairs, idx, u);
+                    assert_eq!((next, rejected), reference(&mask, idx, u), "{word:#x} {idx} {u}");
+                }
+            }
+        }
+        assert_eq!(dags, 543);
     }
 
     #[test]

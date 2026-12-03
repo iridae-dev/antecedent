@@ -15,7 +15,7 @@ use crate::directed::StaticLabels;
 use crate::error::GraphError;
 use crate::marked_storage::{self, AdjEntry};
 use crate::temporal::TemporalDag;
-use crate::types::{DenseNodeId, MarkedEdge, NodeRef};
+use crate::types::{DenseNodeId, Endpoint, MarkedEdge, NodeRef};
 use crate::workspace::GraphWorkspace;
 
 /// Static CPDAG over variables .
@@ -155,6 +155,22 @@ impl Cpdag {
             Arc::make_mut(&mut self.adj).as_mut_slice(),
             from,
             to,
+        )
+    }
+
+    /// Undo [`Self::orient_undirected`]: return the edge `from -> to` it oriented to `Tail–Tail`
+    /// in place, so the adjacency lists are what they were before the orientation.
+    pub(crate) fn restore_undirected(
+        &mut self,
+        from: DenseNodeId,
+        to: DenseNodeId,
+    ) -> Result<(), GraphError> {
+        marked_storage::set_marks(
+            Arc::make_mut(&mut self.adj).as_mut_slice(),
+            from,
+            to,
+            Endpoint::Tail,
+            Endpoint::Tail,
         )
     }
 
@@ -550,6 +566,16 @@ impl TemporalCpdag {
         self.validate_node(to)?;
         self.reject_invalid_orientation(from, to)?;
         marked_storage::orient_undirected_finish(&mut self.adj, from, to)
+    }
+
+    /// Undo [`Self::orient_undirected`]: return the edge `from -> to` it oriented to `Tail–Tail`
+    /// in place, so the adjacency lists are what they were before the orientation.
+    pub(crate) fn restore_undirected(
+        &mut self,
+        from: DenseNodeId,
+        to: DenseNodeId,
+    ) -> Result<(), GraphError> {
+        marked_storage::set_marks(&mut self.adj, from, to, Endpoint::Tail, Endpoint::Tail)
     }
     ///
     /// # Errors

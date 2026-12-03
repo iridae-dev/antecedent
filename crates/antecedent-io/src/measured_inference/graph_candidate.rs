@@ -854,7 +854,9 @@ fn reconstruct(bytes: &[u8], ctx: &ExecutionContext) -> Result<Reconstructed, Io
         let variable = table.schema().get(id).map_err(invalid)?;
         columns.push(ImputationColumn::new(
             Arc::clone(&variable.name),
-            table.float64_values(id).map_err(invalid)?,
+            // The table's own values, copied once into the column: a native float column's
+            // invalid rows already hold NaN, so the slice is what `float64_values` would copy.
+            Arc::<[f64]>::from(table.float64_slice(id).map_err(invalid)?),
         ));
         domains.push((
             Arc::clone(&variable.name),

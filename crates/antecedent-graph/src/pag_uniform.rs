@@ -31,7 +31,7 @@ use antecedent_core::{
 
 use crate::completion::{is_maximal_ancestral_graph, m_separation_signature};
 use crate::mec_uniform::first_word;
-use crate::pag::Pag;
+use crate::pag::{MarksUndo, Pag};
 use crate::types::{DenseNodeId, Endpoint};
 
 const MAG_MEMBER_TAG: &str = "antecedent.graph.mag_member.v1";
@@ -143,12 +143,19 @@ fn circle_sites(pag: &Pag) -> Vec<CircleSite> {
     sites
 }
 
-fn set_endpoint(graph: &mut Pag, (a, b, at_a_circle): CircleSite, endpoint: Endpoint) -> bool {
+/// Set the circle at `site` to `endpoint`, recording in `undo` how to reverse it. `false` when
+/// the graph rejects the marks.
+fn set_endpoint(
+    graph: &mut Pag,
+    (a, b, at_a_circle): CircleSite,
+    endpoint: Endpoint,
+    undo: &mut Vec<MarksUndo>,
+) -> bool {
     let Some(edge) = graph.edge_between(a, b) else {
         return false;
     };
     let marks = if at_a_circle { (endpoint, edge.at_b) } else { (edge.at_a, endpoint) };
-    graph.set_marks(a, b, marks.0, marks.1).is_ok()
+    graph.set_marks_undoable(a, b, marks, undo).is_ok()
 }
 
 /// Whether `mag` has exactly the PAG's skeleton and agrees with it on every unshielded triple:
@@ -254,10 +261,15 @@ pub fn sample_pag_members(
     let mut state = derive_stream(seed, stream);
     let mut members = Vec::with_capacity(draws);
     let mut attempts: u64 = 0;
+    // One working graph for every attempt: each assignment is made in place and undone after
+    // the attempt, so the graph is `pag` again, adjacency order included, at the top of the
+    // loop and an accepted member is the graph a fresh copy would have produced.
+    let mut graph = pag.clone();
+    let mut undo = Vec::with_capacity(sites.len());
     while members.len() < draws {
         budget.charge(1, bytes).map_err(|stop| exhausted(members.len(), attempts, stop))?;
         attempts += 1;
-        let mut graph = pag.clone();
+        debug_assert!(graph == *pag && undo.is_empty());
         let mut assigned = true;
         let mut word = 0_u64;
         for (i, site) in sites.iter().enumerate() {
@@ -266,23 +278,25 @@ pub fn sample_pag_members(
             }
             let endpoint =
                 if (word >> (i % 64)) & 1 == 1 { Endpoint::Arrow } else { Endpoint::Tail };
-            if !set_endpoint(&mut graph, *site, endpoint) {
+            if !set_endpoint(&mut graph, *site, endpoint, &mut undo) {
                 assigned = false;
                 break;
             }
         }
-        if !assigned
-            || !keeps_skeleton_and_colliders(pag, &graph)
-            || !is_maximal_ancestral_graph(&graph)
+        if assigned
+            && keeps_skeleton_and_colliders(pag, &graph)
+            && is_maximal_ancestral_graph(&graph)
         {
-            continue;
+            let model = m_separation_signature(&graph, || budget.charge(1, bytes))
+                .map_err(|stop| exhausted(members.len(), attempts, stop))?;
+            if model != reference_model {
+                return Err(PagUniformError::AmbiguousClass);
+            }
+            members.push(graph.clone());
         }
-        let model = m_separation_signature(&graph, || budget.charge(1, bytes))
-            .map_err(|stop| exhausted(members.len(), attempts, stop))?;
-        if model != reference_model {
-            return Err(PagUniformError::AmbiguousClass);
+        while let Some(step) = undo.pop() {
+            graph.undo_marks(step);
         }
-        members.push(graph);
     }
     Ok(PagUniformSample { members, attempts })
 }
@@ -320,6 +334,65 @@ mod tests {
         for member in &first.members {
             assert!(is_maximal_ancestral_graph(member));
             assert!(keeps_skeleton_and_colliders(&pag, member));
+        }
+    }
+
+    /// The draws as they were made before the sampler reused one graph: a fresh copy of the
+    /// PAG per attempt, assigned with plain `set_marks`. Same stream, same acceptance.
+    fn clone_based_members(pag: &Pag, reference: &Pag, draws: usize, seed: (u64, u64)) -> Vec<Pag> {
+        let sites = circle_sites(pag);
+        let reference_model = m_separation_signature(reference, || Ok(())).unwrap();
+        let mut state = derive_stream(seed.0, seed.1);
+        let mut members = Vec::new();
+        while members.len() < draws {
+            let mut graph = pag.clone();
+            let mut assigned = true;
+            let mut word = 0_u64;
+            for (i, &(a, b, at_a_circle)) in sites.iter().enumerate() {
+                if i % 64 == 0 {
+                    word = splitmix64(&mut state);
+                }
+                let endpoint =
+                    if (word >> (i % 64)) & 1 == 1 { Endpoint::Arrow } else { Endpoint::Tail };
+                let edge = graph.edge_between(a, b).unwrap();
+                let marks = if at_a_circle { (endpoint, edge.at_b) } else { (edge.at_a, endpoint) };
+                if graph.set_marks(a, b, marks.0, marks.1).is_err() {
+                    assigned = false;
+                    break;
+                }
+            }
+            if !assigned
+                || !keeps_skeleton_and_colliders(pag, &graph)
+                || !is_maximal_ancestral_graph(&graph)
+            {
+                continue;
+            }
+            assert_eq!(m_separation_signature(&graph, || Ok(())).unwrap(), reference_model);
+            members.push(graph);
+        }
+        members
+    }
+
+    /// Assigning in place and undoing after each attempt accepts the same members, equal as
+    /// graphs (adjacency order included), as a fresh copy per attempt. The fixtures complete
+    /// directed edges (which move in the adjacency lists) and reject assignments that close a
+    /// directed cycle part-way through.
+    #[test]
+    fn in_place_draws_match_the_clone_based_draws() {
+        let id = DenseNodeId::from_raw;
+        let mut triangle_tail = Pag::with_variables(4);
+        for (a, b) in [(0, 1), (0, 2), (1, 2), (2, 3)] {
+            triangle_tail.insert_circle_circle(id(a), id(b)).unwrap();
+        }
+        let limits = SearchLimits { operations: 10_000_000, depth: usize::MAX };
+        let ctx = ExecutionContext::for_tests(0);
+        for (k, pag) in [chain(4), chain(6), triangle_tail].into_iter().enumerate() {
+            let reference = reference_of(&pag);
+            for seed in [(3, 9), (7, 1)] {
+                let got = sample_pag_members(&pag, &reference, 40, seed, limits, &ctx).unwrap();
+                let want = clone_based_members(&pag, &reference, 40, seed);
+                assert_eq!(got.members, want, "fixture {k} seed {seed:?}");
+            }
         }
     }
 

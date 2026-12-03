@@ -571,6 +571,9 @@ fn crossfit_cell_scores(
                 },
                 |FoldRows { train, valid, .. }, nuisance| {
                     let CellFoldNuisance { design_valid, e_valid, floor } = nuisance;
+                    // Each cell's training rows, design and weight roots do not depend on the
+                    // threshold: they are built by the first threshold and reused by the rest.
+                    let mut cell_training: Vec<CellTraining> = Vec::with_capacity(n_cells);
                     for (t_idx, &threshold) in thresholds.iter().enumerate() {
                         for c in 0..n_cells {
                             for (k, &i) in valid.iter().enumerate() {
@@ -585,41 +588,53 @@ fn crossfit_cell_scores(
                             }
                         };
                         for c in 0..n_cells {
-                            let cell_train: Vec<usize> = train
-                                .iter()
-                                .copied()
-                                .filter(|&i| prepared.cell[i] as usize == c)
-                                .collect();
-                            // The per-cell OLS needs residual degrees of freedom: a cell with no
-                            // more training rows than design columns is an exact interpolant (or
-                            // underdetermined), and swapping in a cell mean would silently leave
-                            // double robustness resting on the propensity alone. Refuse instead.
-                            if cell_train.len() <= prepared.ncols {
-                                return Err(EstimationError::unsupported(
-                                    "sparse cell: a cross-fit training cell has no more rows than design columns, so its outcome model has no residual degrees of freedom",
-                                ));
-                            }
-                            let mut design_c =
-                                rows_colmajor(&prepared.design, n, prepared.ncols, &cell_train);
-                            let mut y_c: Vec<f64> = cell_train.iter().map(|&i| y_all[i]).collect();
-                            if let Some(w) = row_weights {
-                                // Weighted least squares: every row of the design and the
-                                // outcome scaled by the root of its weight.
-                                let root: Vec<f64> =
-                                    cell_train.iter().map(|&i| w[i].sqrt()).collect();
-                                for column in design_c.chunks_exact_mut(cell_train.len()) {
-                                    for (value, scale) in column.iter_mut().zip(&root) {
-                                        *value *= scale;
+                            if t_idx == 0 {
+                                let cell_train: Vec<usize> = train
+                                    .iter()
+                                    .copied()
+                                    .filter(|&i| prepared.cell[i] as usize == c)
+                                    .collect();
+                                // The per-cell OLS needs residual degrees of freedom: a cell with no
+                                // more training rows than design columns is an exact interpolant (or
+                                // underdetermined), and swapping in a cell mean would silently leave
+                                // double robustness resting on the propensity alone. Refuse instead.
+                                if cell_train.len() <= prepared.ncols {
+                                    return Err(EstimationError::unsupported(
+                                        "sparse cell: a cross-fit training cell has no more rows than design columns, so its outcome model has no residual degrees of freedom",
+                                    ));
+                                }
+                                let mut design = rows_colmajor(
+                                    &prepared.design,
+                                    n,
+                                    prepared.ncols,
+                                    &cell_train,
+                                );
+                                let root: Option<Vec<f64>> = row_weights.map(|w| {
+                                    cell_train.iter().map(|&i| w[i].sqrt()).collect()
+                                });
+                                if let Some(root) = &root {
+                                    // Weighted least squares: every row of the design and the
+                                    // outcome scaled by the root of its weight.
+                                    for column in design.chunks_exact_mut(cell_train.len()) {
+                                        for (value, scale) in column.iter_mut().zip(root) {
+                                            *value *= scale;
+                                        }
                                     }
                                 }
-                                for (value, scale) in y_c.iter_mut().zip(&root) {
+                                cell_training.push(CellTraining { rows: cell_train, design, root });
+                            }
+                            let CellTraining { rows: cell_train, design: design_c, root } =
+                                &cell_training[c];
+                            let mut y_c: Vec<f64> = cell_train.iter().map(|&i| y_all[i]).collect();
+                            if let Some(root) = root {
+                                for (value, scale) in y_c.iter_mut().zip(root) {
                                     *value *= scale;
                                 }
                             }
                             let fit = est
                                 .backend
                                 .least_squares(
-                                    &design_c,
+                                    design_c,
                                     cell_train.len(),
                                     prepared.ncols,
                                     &y_c,
@@ -682,6 +697,13 @@ fn crossfit_cell_scores(
             })
         },
     )
+}
+
+/// One cell's cross-fit training rows with their (weight-scaled) design and weight roots.
+struct CellTraining {
+    rows: Vec<usize>,
+    design: Vec<f64>,
+    root: Option<Vec<f64>>,
 }
 
 fn multinomial_workspace_cells(n: usize, nv: usize, p: usize, k: usize) -> Option<usize> {

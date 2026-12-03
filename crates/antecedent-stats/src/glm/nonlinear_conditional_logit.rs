@@ -396,6 +396,9 @@ struct Fitter<'a> {
     /// Rows of the design.
     rows: usize,
     evaluations: std::cell::Cell<usize>,
+    /// Per-option gradient rows (`rows x q`) and linear predictors, rewritten in full by every
+    /// evaluation of the score and information.
+    buffers: std::cell::RefCell<(Vec<f64>, Vec<f64>)>,
 }
 
 /// Fit a conditional logit whose option value is nonlinear in the shape parameters; see the
@@ -438,7 +441,15 @@ pub fn fit_nonlinear_conditional_logit(
     }
     let rows = utility.set_starts().last().copied().unwrap_or(0);
     let fitter =
-        Fitter { utility, bounds, options, ctx, rows, evaluations: std::cell::Cell::new(0) };
+        Fitter {
+        utility,
+        bounds,
+        options,
+        ctx,
+        rows,
+        evaluations: std::cell::Cell::new(0),
+        buffers: std::cell::RefCell::new((Vec::new(), Vec::new())),
+    };
     fitter.run()
 }
 
@@ -633,8 +644,10 @@ impl Fitter<'_> {
         let shape = &psi[columns..];
         let features = self.utility.features(shape)?;
         let jacobian = if n_shape > 0 { self.utility.shape_jacobian(shape)? } else { Vec::new() };
-        let mut g = vec![0.0; self.rows * q];
-        let mut eta = vec![0.0; self.rows];
+        let mut buffers = self.buffers.borrow_mut();
+        let (g, eta) = &mut *buffers;
+        g.resize(self.rows * q, 0.0);
+        eta.resize(self.rows, 0.0);
         for r in 0..self.rows {
             let row = &features[r * columns..(r + 1) * columns];
             let value = row[0] + theta.iter().zip(&row[1..]).map(|(t, x)| t * x).sum::<f64>();
@@ -660,11 +673,13 @@ impl Fitter<'_> {
         let mut set_scores = vec![0.0; n_sets * q];
         let mut scale = 0.0;
         let mut gbar = vec![0.0; q];
+        let mut weights: Vec<f64> = Vec::new();
         for s in 0..n_sets {
             let (start, end) = (starts[s], starts[s + 1]);
             let c = start + chosen[s];
             let top = eta[start..end].iter().copied().fold(f64::NEG_INFINITY, f64::max);
-            let weights: Vec<f64> = eta[start..end].iter().map(|e| (e - top).exp()).collect();
+            weights.clear();
+            weights.extend(eta[start..end].iter().map(|e| (e - top).exp()));
             let total: f64 = weights.iter().sum();
             log_likelihood += eta[c] - top - total.ln();
             gbar.fill(0.0);

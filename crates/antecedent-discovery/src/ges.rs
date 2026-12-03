@@ -686,6 +686,9 @@ const PAIR_CACHE_WORD_BUDGET: usize = 1 << 24;
 /// holds until an edge incident to one of those nodes (its footprint) changes. Each call diffs
 /// the graph against the one the entries were computed on and drops exactly the entries whose
 /// footprint meets a changed edge, so a graph it was not told about is still handled correctly.
+///
+/// The backward phase keeps its per-pair Delete results in a second instance, with the
+/// footprint `{X, Y} ∪ Ne(Y)` that a Delete family reads (see [`collect_deletes`]).
 #[derive(Default)]
 struct InsertPairCache {
     /// Edges of the graph the entries describe, keyed by `(low, high)` node with the marks at
@@ -768,6 +771,9 @@ struct GesDeltaCache {
     scratch: Vec<u32>,
     /// Per-pair Insert results of the forward phase.
     pairs: InsertPairCache,
+    /// Per-pair Delete results of the backward phase, kept and invalidated the same way: a
+    /// Delete(X, Y, H) family reads only the edges incident to `X`, `Y` and `Ne(Y)`.
+    deletes: InsertPairCache,
     /// Per-candidate Insert results of the historical reversal phase.
     #[cfg(test)]
     reverses: ReverseCache,
@@ -917,15 +923,30 @@ fn collect_inserts(
 }
 
 /// The valid Delete(X, Y, H) sets: `H ⊆ NA(Y,X)` with `NA \ H` a clique, smallest `H` first.
+#[cfg(test)]
 fn valid_deletes(
     cpdag: &Cpdag,
     x: DenseNodeId,
     y: DenseNodeId,
     search: &GesSearch<'_>,
 ) -> Vec<Vec<DenseNodeId>> {
+    let (sets, truncated) = collect_deletes(cpdag, x, y, search);
+    search.note_pruned(truncated);
+    sets
+}
+
+/// [`valid_deletes`] without the pruning count, and whether the clique enumeration stopped at
+/// the budget. Every edge it reads is incident to `X`, `Y` or an undirected neighbour of `Y`:
+/// the edge `X — Y`, `NA(Y,X)` (edges of `Y`, and from `Ne(Y)` to `X`), and the clique tests
+/// among `NA(Y,X)` (edges between neighbours of `Y`).
+fn collect_deletes(
+    cpdag: &Cpdag,
+    x: DenseNodeId,
+    y: DenseNodeId,
+    search: &GesSearch<'_>,
+) -> (Vec<Vec<DenseNodeId>>, bool) {
     let na = na_yx(cpdag, y, x);
     let (kept, truncated) = clique_subsets(cpdag, &na, na.len(), search.subset_budget);
-    search.note_pruned(truncated);
     let mut sets: Vec<Vec<DenseNodeId>> = kept
         .into_iter()
         .map(|rest| na.iter().copied().filter(|n| !rest.contains(n)).collect())
@@ -934,7 +955,7 @@ fn valid_deletes(
         a.len().cmp(&b.len()).then_with(|| a.iter().map(|n| n.raw()).cmp(b.iter().map(|n| n.raw())))
     });
     sets.retain(|h| delete_valid(cpdag, x, y, h));
-    sets
+    (sets, truncated)
 }
 
 fn best_insert(
@@ -1018,6 +1039,26 @@ fn best_delete(
     cache: &mut LocalScoreCache,
     deltas: &mut GesDeltaCache,
 ) -> Result<Option<OpCand>, DiscoveryError> {
+    // The pair cache is moved out so the operator deltas can be filled while it is read.
+    let mut pairs = std::mem::take(&mut deltas.deletes);
+    let best = best_delete_with(cpdag, search, cache, deltas, &mut pairs);
+    deltas.deletes = pairs;
+    best
+}
+
+/// The best Delete over all edges, reusing each ordered pair's best `H` and delta from the
+/// previous call when no edge it read has changed. The scan order, and so the first best among
+/// equal deltas, is the one a fresh search over every `H` takes: the best of a pair is its first
+/// maximum, and pairs are compared in the same order with the same strict test.
+fn best_delete_with(
+    cpdag: &Cpdag,
+    search: GesSearch<'_>,
+    cache: &mut LocalScoreCache,
+    deltas: &mut GesDeltaCache,
+    cached: &mut InsertPairCache,
+) -> Result<Option<OpCand>, DiscoveryError> {
+    cached.sync(cpdag);
+    let n = cpdag.node_count();
     let mut best: Option<OpCand> = None;
     let mut edges = cpdag.edges();
     edges.sort_unstable_by_key(|edge| (edge.a.raw(), edge.b.raw()));
@@ -1034,11 +1075,32 @@ fn best_delete(
             if required_pair(search.constraints, search.variables, x, y) {
                 continue;
             }
-            for h in valid_deletes(cpdag, x, y, &search) {
-                let delta = delete_delta(cpdag, cache, deltas, search.data, x, y, &h)?;
-                if best.as_ref().is_none_or(|b| delta > b.delta) {
-                    best = Some(OpCand { x, y, set: h, delta });
+            let key = (x.raw(), y.raw());
+            if !cached.contains(key) {
+                let mut footprint = Footprint::new(n);
+                footprint.add(x);
+                footprint.add(y);
+                for neighbour in cpdag.undirected_neighbors(y) {
+                    footprint.add(neighbour);
                 }
+                let (sets, truncated) = collect_deletes(cpdag, x, y, &search);
+                let mut best_op: Option<(Vec<DenseNodeId>, f64)> = None;
+                for h in sets {
+                    let delta = delete_delta(cpdag, cache, deltas, search.data, x, y, &h)?;
+                    if best_op.as_ref().is_none_or(|(_, d)| delta > *d) {
+                        best_op = Some((h, delta));
+                    }
+                }
+                cached.store(key, PairInsert { best: best_op, truncated, footprint });
+            }
+            let Some(entry) = cached.get(key) else {
+                continue;
+            };
+            search.note_pruned(entry.truncated);
+            if let Some((set, delta)) = &entry.best
+                && best.as_ref().is_none_or(|b| *delta > b.delta)
+            {
+                best = Some(OpCand { x, y, set: set.clone(), delta: *delta });
             }
         }
     }
@@ -1553,6 +1615,80 @@ mod tests {
             steps += 1;
         }
         assert!(steps >= 3, "the search should have inserted several edges, got {steps}");
+    }
+
+    /// The per-pair Delete cache returns exactly what a search from scratch returns at every
+    /// step of a backward walk that removes every edge of a forward-phase graph.
+    #[test]
+    fn delete_pair_cache_matches_a_fresh_search_at_every_delete_step() {
+        let n = 300;
+        let e: Vec<Vec<f64>> = (0..6).map(|k| lcg_noise(n, 11 + k)).collect();
+        let x0 = e[0].clone();
+        let x1 = e[1].clone();
+        let x2: Vec<f64> = (0..n).map(|i| 0.9 * x0[i] + 0.8 * x1[i] + 0.3 * e[2][i]).collect();
+        let x3: Vec<f64> = (0..n).map(|i| 0.9 * x2[i] + 0.3 * e[3][i]).collect();
+        let x4: Vec<f64> = (0..n).map(|i| 0.8 * x1[i] + 0.3 * e[4][i]).collect();
+        let x5: Vec<f64> = (0..n).map(|i| 0.7 * x3[i] + 0.7 * x4[i] + 0.3 * e[5][i]).collect();
+        let data = crate::test_tables::continuous_table(
+            &["x0", "x1", "x2", "x3", "x4", "x5"],
+            vec![x0, x1, x2, x3, x4, x5],
+        );
+        let vars: Vec<_> = data.schema().variables().iter().map(|v| v.id).collect();
+        let score = ges_score_data(&data, &vars).unwrap();
+        let key = || {
+            crate::graph_score::graph_score_cache_key(
+                GraphScoreFamily::GaussianBic,
+                vars.len(),
+                score.n_rows,
+            )
+        };
+        let constraints = DiscoveryConstraints::default();
+        let pruned = Cell::new(0);
+        let search = GesSearch {
+            data: &score,
+            max_parents: vars.len() - 1,
+            subset_budget: 1 << 12,
+            screen: None,
+            constraints: &constraints,
+            variables: &vars,
+            tolerance: 0.0,
+            pruned: &pruned,
+        };
+        let mut cpdag = empty_cpdag(&vars).unwrap();
+        let mut kept = LocalScoreCache::new(key());
+        let mut kept_deltas = GesDeltaCache::default();
+        while let Some(best) = best_insert(&cpdag, search, &mut kept, &mut kept_deltas).unwrap() {
+            if best.delta <= 0.0 {
+                break;
+            }
+            apply_insert(&mut cpdag, best.x, best.y, &best.set).unwrap();
+        }
+        let mut steps = 0;
+        loop {
+            let reused = best_delete(&cpdag, search, &mut kept, &mut kept_deltas).unwrap();
+            let fresh = best_delete(
+                &cpdag,
+                search,
+                &mut LocalScoreCache::new(key()),
+                &mut GesDeltaCache::default(),
+            )
+            .unwrap();
+            match (&reused, &fresh) {
+                (None, None) => break,
+                (Some(a), Some(b)) => {
+                    assert_eq!((a.x, a.y), (b.x, b.y), "step {steps}");
+                    assert_eq!(a.set, b.set, "step {steps}");
+                    assert_eq!(a.delta.to_bits(), b.delta.to_bits(), "step {steps}");
+                }
+                _ => panic!("cached and fresh delete searches disagree at step {steps}"),
+            }
+            let Some(best) = reused else { break };
+            // Every edge is removed in turn, the losing deletes too, so the cache sees many graphs.
+            apply_delete(&mut cpdag, best.x, best.y, &best.set).unwrap();
+            steps += 1;
+        }
+        assert!(steps >= 3, "the walk should have deleted several edges, got {steps}");
+        assert!(cpdag.edges().is_empty());
     }
 
     #[test]

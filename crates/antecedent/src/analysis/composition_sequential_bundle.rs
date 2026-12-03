@@ -344,7 +344,10 @@ pub fn compile_sequential_reliability_node_bundle(
     draws: &str,
     terminal: &str,
 ) -> Result<CompiledSequentialReliabilityBundle, SequentialReliabilityBundleError> {
-    require_bundle_route_unscoped(COMPILE_ROUTE)?;
+    require_bundle_route_unscoped(
+        ProgramCell::SequentialPolicyReliabilityNodeBundleRecomputation,
+        COMPILE_ROUTE,
+    )?;
     for (from, to) in [(producer, draws), (draws, terminal)] {
         if !bundle.edges().iter().any(|e| e.from == from && e.to == to) {
             return Err(SequentialReliabilityBundleError::Invalid(
@@ -479,7 +482,11 @@ impl CompiledSequentialReliabilityBundle {
         ctx: &ExecutionContext,
     ) -> Result<SequentialReliabilityBundleReceipt, SequentialReliabilityBundleError> {
         let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
-        require_bundle_route(&scoped, COMPILE_ROUTE)?;
+        require_bundle_route(
+            &scoped,
+            ProgramCell::SequentialPolicyReliabilityNodeBundleRecomputation,
+            COMPILE_ROUTE,
+        )?;
         let bytes = export_bundle(&self.bundle, "sequential-reliability-bundle")
             .map_err(ChainBundleRecomputeError::Bundle)?;
         let consumed = native_fit_consumer(ctx)
@@ -581,7 +588,11 @@ pub fn consume_portable_sequential_reliability_node_bundle(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<SequentialReliabilityBundleReceipt, SequentialReliabilityBundleError> {
-    require_bundle_route(ctx, CONSUME_ROUTE)?;
+    require_bundle_route(
+        ctx,
+        ProgramCell::SequentialPolicyReliabilityNodeBundleRecomputation,
+        CONSUME_ROUTE,
+    )?;
     if bytes.len() > MAX_BUNDLE_RECOMPUTE_BYTES {
         return Err(SequentialReliabilityBundleError::Invalid("portable bundle exceeds bound"));
     }
@@ -669,7 +680,10 @@ mod tests {
     #[test]
     #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
     fn producer_carrier_and_diagnostic_recompute_portably() {
-        crate::evidence_unit!("capability", "propagation_chain.sequential_policy_reliability_node_bundle_recomputation");
+        crate::evidence_unit!(
+            "capability",
+            "propagation_chain.sequential_policy_reliability_node_bundle_recomputation"
+        );
         crate::evidence_unit!("capability", "design_based.sequential_policy_reliability");
         let (model, policies) = fixture();
         let producer = compile_sequential_policy_reliability(

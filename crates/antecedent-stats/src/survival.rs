@@ -251,15 +251,25 @@ pub fn randomized_survival_bootstrap_difference_band_with_observation(
     let mut rng = seed ^ 0x7D0C_0B41_5752_5A3D;
     let mut suprema = Vec::with_capacity(replicates as usize);
     let width = known_censoring.map_or(0, |known| known.times.len());
+    // One set of resample buffers serves every replicate; each is emptied before it is refilled.
+    let mut d = Vec::with_capacity(duration.len());
+    let mut e = Vec::with_capacity(duration.len());
+    let mut a = Vec::with_capacity(duration.len());
+    let mut left = delayed_entry.map(|_| Vec::with_capacity(duration.len()));
+    let mut g = known_censoring.map(|known| Vec::with_capacity(known.survival.len()));
     for _ in 0..replicates {
         if cancelled() {
             return Err("survival simultaneous band was cancelled");
         }
-        let mut d = Vec::with_capacity(duration.len());
-        let mut e = Vec::with_capacity(duration.len());
-        let mut a = Vec::with_capacity(duration.len());
-        let mut left = delayed_entry.map(|_| Vec::with_capacity(duration.len()));
-        let mut g = known_censoring.map(|known| Vec::with_capacity(known.survival.len()));
+        d.clear();
+        e.clear();
+        a.clear();
+        if let Some(out) = &mut left {
+            out.clear();
+        }
+        if let Some(out) = &mut g {
+            out.clear();
+        }
         for_each_resampled_subject(&arms, &mut rng, |i, arm| {
             d.push(duration[i]);
             e.push(event_code[i]);
@@ -456,15 +466,25 @@ pub fn randomized_survival_bootstrap_intervals_controlled(
     let mut rng = seed ^ 0x8BB8_E832_F975_6D5D;
     let mut draws_rmst = Vec::with_capacity(replicates as usize);
     let mut draws_tau = Vec::with_capacity(replicates as usize);
+    // One set of resample buffers serves every replicate; each is emptied before it is refilled.
+    let mut d = Vec::with_capacity(duration.len());
+    let mut e = Vec::with_capacity(duration.len());
+    let mut a = Vec::with_capacity(duration.len());
+    let mut left = delayed_entry.map(|_| Vec::with_capacity(duration.len()));
+    let mut g = known_censoring.map(|_| Vec::with_capacity(duration.len() * grid_width));
     for _ in 0..replicates {
         if cancelled() {
             return Err("survival subject bootstrap was cancelled");
         }
-        let mut d = Vec::with_capacity(duration.len());
-        let mut e = Vec::with_capacity(duration.len());
-        let mut a = Vec::with_capacity(duration.len());
-        let mut left = delayed_entry.map(|_| Vec::with_capacity(duration.len()));
-        let mut g = known_censoring.map(|_| Vec::with_capacity(duration.len() * grid_width));
+        d.clear();
+        e.clear();
+        a.clear();
+        if let Some(out) = &mut left {
+            out.clear();
+        }
+        if let Some(out) = &mut g {
+            out.clear();
+        }
         for_each_resampled_subject(&arms, &mut rng, |i, arm| {
             d.push(duration[i]);
             e.push(event_code[i]);
@@ -771,24 +791,42 @@ pub fn randomized_survival_ipcw_summary(
         let mut survival = 1.0;
         let mut incidence = 0.0;
         let mut previous_time = 0.0;
+        // The arm's rows once, and its event rows sorted by exit time (ties by row, so every
+        // tie group is in ascending row order, the order the sums below were always taken in).
+        // A cursor walks the event times along the increasing grid; the risk set is formed only
+        // at a grid time that has an event.
+        let arm_rows: Vec<usize> = (0..n).filter(|&i| treated[i] == arm).collect();
+        let mut event_order: Vec<usize> =
+            arm_rows.iter().copied().filter(|&i| event_code[i] > 0).collect();
+        event_order.sort_by(|&x, &y| {
+            (duration[x] + 0.0).total_cmp(&(duration[y] + 0.0)).then_with(|| x.cmp(&y))
+        });
+        let mut cursor = 0;
+        let mut at_risk: Vec<usize> = Vec::new();
+        let mut event_rows: Vec<usize> = Vec::new();
         for (j, &time) in times.iter().enumerate() {
             restricted_means[arm_index] += (time - previous_time) * survival;
-            let at_risk = (0..n)
-                .filter(|&i| {
-                    treated[i] == arm
-                        && duration[i] >= time
-                        && delayed_entry.is_none_or(|entry| entry[i] < time)
-                })
-                .collect::<Vec<_>>();
+            while cursor < event_order.len() && duration[event_order[cursor]] < time {
+                cursor += 1;
+            }
+            event_rows.clear();
             #[allow(
                 clippy::float_cmp,
                 reason = "matches rows whose recorded event time equals this exact grid time"
             )]
-            let event_rows = at_risk
-                .iter()
-                .copied()
-                .filter(|&i| event_code[i] > 0 && duration[i] == time)
-                .collect::<Vec<_>>();
+            event_rows.extend(
+                event_order[cursor..]
+                    .iter()
+                    .copied()
+                    .take_while(|&i| duration[i] == time)
+                    .filter(|&i| delayed_entry.is_none_or(|entry| entry[i] < time)),
+            );
+            if !event_rows.is_empty() {
+                at_risk.clear();
+                at_risk.extend(arm_rows.iter().copied().filter(|&i| {
+                    duration[i] >= time && delayed_entry.is_none_or(|entry| entry[i] < time)
+                }));
+            }
             if !event_rows.is_empty() {
                 let weight = |i: usize| 1.0 / censoring_survival[i * m + j];
                 let risk_weight = at_risk.iter().map(|&i| weight(i)).sum::<f64>();

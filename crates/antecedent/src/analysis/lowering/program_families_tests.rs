@@ -2363,7 +2363,7 @@ fn the_named_cells_keep_their_pinned_names_route_and_family() {
     assert_eq!(cyclic.plan_route(), R::CyclicFamily("system"));
     assert_eq!(R::CyclicFamily("system").as_str(), "CyclicFamily");
     assert_eq!(R::CyclicFamily("system").family(), F::Cyclic);
-    assert_eq!(propagation_chain.cyclic_evidence_joint_law(), Some("system"));
+    assert_eq!(cyclic.cyclic_family(), Some("system"));
     assert_eq!(cyclic.planned_design(), None);
     assert_eq!(cyclic.chain_reading(), None);
 

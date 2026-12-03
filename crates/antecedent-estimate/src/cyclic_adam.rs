@@ -231,8 +231,7 @@ pub fn fit_cyclic_adam(
         antecedent_kernels::shuffle(&mut stream, &mut order);
         let mut rejected = 0;
         for indices in order.chunks(policy.batch_size) {
-            let rows: Vec<_> = indices.iter().map(|&i| training[i].clone()).collect();
-            let (_, scores) = model.likelihood_score(&rows, ctx)?;
+            let (_, scores) = model.likelihood_score_selected(training, indices, ctx)?;
             steps += 1;
             let mut proposed = values.clone();
             let correction1 = 1.0 - 0.9_f64.powf(steps as f64);
@@ -246,7 +245,7 @@ pub fn fit_cyclic_adam(
                     CyclicParameter::ExpressionParameter { equation, parameter } => {
                         scores[equation].parameters[parameter]
                     }
-                } / rows.len() as f64;
+                } / indices.len() as f64;
                 first[k] = 0.9 * first[k] + 0.1 * score;
                 second[k] = 0.999 * second[k] + 0.001 * score * score;
                 let scale = (second[k] / correction2).sqrt() + 1e-8;

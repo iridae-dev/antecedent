@@ -89,7 +89,7 @@ pub fn surrogate_permute_columns(
         )?));
     }
     let analysis_mask = data.storage().analysis_mask().cloned();
-    let weights = data.storage().weights().map(|w| Arc::from(w.to_vec()));
+    let weights = data.storage().weights_arc().cloned();
     let storage = OwnedColumnarStorage::try_new(schema, cols, analysis_mask, weights)?;
     TimeSeriesData::try_new(storage, data.time_index().clone())
 }
@@ -144,7 +144,7 @@ pub fn surrogate_phase_randomize(
         )?));
     }
     let analysis_mask = data.storage().analysis_mask().cloned();
-    let weights = data.storage().weights().map(|w| Arc::from(w.to_vec()));
+    let weights = data.storage().weights_arc().cloned();
     let storage = OwnedColumnarStorage::try_new(schema, cols, analysis_mask, weights)?;
     TimeSeriesData::try_new(storage, data.time_index().clone())
 }
