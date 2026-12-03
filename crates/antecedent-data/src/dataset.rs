@@ -367,7 +367,7 @@ impl TimeSeriesData {
             storage.schema().clone(),
             storage.columns().to_vec(),
             Some(combined),
-            storage.weights().map(Arc::from),
+            storage.weights_arc().cloned(),
         )?;
         Self::try_new(new_storage, self.time_index.clone())
     }

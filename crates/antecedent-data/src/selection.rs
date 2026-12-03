@@ -152,7 +152,7 @@ impl TabularData {
             storage.schema().clone(),
             cols,
             storage.analysis_mask().cloned(),
-            storage.weights().map(Arc::from),
+            storage.weights_arc().cloned(),
         )?;
         Ok(Self::new(storage))
     }
@@ -189,7 +189,7 @@ impl TabularData {
             storage.schema().clone(),
             storage.columns().to_vec(),
             Some(combined),
-            storage.weights().map(Arc::from),
+            storage.weights_arc().cloned(),
         )?;
         Ok(Self::new(new_storage))
     }
@@ -278,7 +278,7 @@ impl TabularData {
             schema,
             cols,
             storage.analysis_mask().cloned(),
-            storage.weights().map(Arc::from),
+            storage.weights_arc().cloned(),
         )?;
         Ok((Self::new(storage), new_id))
     }
