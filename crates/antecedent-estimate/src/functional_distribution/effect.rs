@@ -293,22 +293,99 @@ impl FunctionalEffect {
         let boot = if replicates == 0 {
             None
         } else {
-            let n = prepared.bootstrap_columns.n();
-            Some(self.resample(ctx, 0xF02D_u64, n, |idx| {
-                let columns = prepared.bootstrap_columns.gather(idx);
-                let provider = provider_from_columns(
-                    &columns,
-                    idx.len(),
-                    &prepared.bootstrap_factors,
-                    &prepared.bootstrap_signatures,
-                    None,
-                )?;
-                match prepared.evaluate(&provider) {
-                    Ok(v) if v.is_finite() => Ok(Some(v)),
-                    _ => Ok(None),
-                }
-            })?)
+            self.bootstrap_levels(&[prepared], ctx)?.pop()
         };
+        Ok(self.finish_estimate(prepared, ate, boot))
+    }
+
+    /// The bootstrap of each prepared functional of one table, level by level.
+    ///
+    /// Independent rows (no block resampling, no adaptive stopping) are drawn as the cell
+    /// counts of the table, once per replicate for every level, when the levels read the same
+    /// table: the same replicate tables the levels' separate bootstraps would draw, built once.
+    /// Anything else resamples rows level by level.
+    fn bootstrap_levels(
+        &self,
+        prepared: &[&PreparedFunctionalEffect],
+        ctx: &ExecutionContext,
+    ) -> Result<Vec<crate::util::BootstrapSeResult>, EstimationError> {
+        let n = prepared.first().map_or(0, |p| p.bootstrap_columns.n());
+        if self.row_resampling.block_length(n).is_none() {
+            crate::util::require_row_draw(self.sampling_design)?;
+            if !ctx.adaptive_bootstrap.enabled
+                && let Some(law) = super::FunctionalCellLaw::new(prepared, None)
+            {
+                let draw = |rng: &mut antecedent_core::CausalRng, out: &mut Vec<u64>| {
+                    law.draw_bootstrap(rng, out);
+                };
+                let evaluate = |counts: &[u64]| law.evaluate_counts(counts);
+                return crate::util::bootstrap_cell_counts(
+                    ctx,
+                    self.bootstrap_replicates,
+                    0xF02D_u64,
+                    (law.cells(), law.levels()),
+                    &draw,
+                    &evaluate,
+                );
+            }
+        }
+        prepared
+            .iter()
+            .map(|p| {
+                self.resample(ctx, 0xF02D_u64, p.bootstrap_columns.n(), |idx| {
+                    let columns = p.bootstrap_columns.gather(idx);
+                    let provider = provider_from_columns(
+                        &columns,
+                        idx.len(),
+                        &p.bootstrap_factors,
+                        &p.bootstrap_signatures,
+                        None,
+                    )?;
+                    match p.evaluate(&provider) {
+                        Ok(v) if v.is_finite() => Ok(Some(v)),
+                        _ => Ok(None),
+                    }
+                })
+            })
+            .collect()
+    }
+
+    /// [`Self::estimate`] for several functionals of one table (the levels of a curve),
+    /// sharing each replicate's resampled table across them.
+    ///
+    /// # Errors
+    ///
+    /// Evaluation / missing CPT entries of any functional's point estimate, or a bootstrap
+    /// the design refuses.
+    pub fn estimate_levels(
+        &self,
+        prepared: &[&PreparedFunctionalEffect],
+        ctx: &ExecutionContext,
+    ) -> Result<Vec<crate::adjustment::EffectEstimate>, EstimationError> {
+        let points = prepared
+            .iter()
+            .map(|p| p.evaluate(&p.provider).map_err(eval_err))
+            .collect::<Result<Vec<_>, _>>()?;
+        let boots: Vec<Option<crate::util::BootstrapSeResult>> = if self.bootstrap_replicates == 0 {
+            vec![None; prepared.len()]
+        } else {
+            self.bootstrap_levels(prepared, ctx)?.into_iter().map(Some).collect()
+        };
+        Ok(prepared
+            .iter()
+            .zip(points)
+            .zip(boots)
+            .map(|((p, ate), boot)| self.finish_estimate(p, ate, boot))
+            .collect())
+    }
+
+    fn finish_estimate(
+        &self,
+        prepared: &PreparedFunctionalEffect,
+        ate: f64,
+        boot: Option<crate::util::BootstrapSeResult>,
+    ) -> crate::adjustment::EffectEstimate {
+        let boot_present = boot.is_some();
         let estimate = crate::adjustment::EffectEstimate::new(
             ate,
             // Multinomial delta-method analytic SE is out of scope for the discrete plug-in.
@@ -318,14 +395,14 @@ impl FunctionalEffect {
         )
         .with_bootstrap(boot);
         // Blocks of one series' consecutive rows: the SE is a row-block bootstrap SE.
-        Ok(match self.row_resampling {
+        match self.row_resampling {
             RowResampling::SeriesBlocks | RowResampling::WindowBlocks { .. }
-                if replicates > 0 =>
+                if boot_present =>
             {
                 estimate.with_block_family(crate::temporal_block::CircularBlockFamily::RowBlock)
             }
             _ => estimate,
-        })
+        }
     }
 
     /// Replicate values of several prepared functionals on the same resampled rows.

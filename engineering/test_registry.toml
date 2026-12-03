@@ -33272,3 +33272,24 @@ crate = "antecedent-estimate"
 cargo_target = "lib"
 path = "crates/antecedent-estimate/src/functional_distribution/empirical_provider.rs"
 gates = ["inventory", "named"]
+
+[[test]]
+id = "dense-evaluator-bound-once"
+crate = "antecedent-expr"
+cargo_target = "lib"
+path = "crates/antecedent-expr/src/dense_eval.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "count-draws-kernel"
+crate = "antecedent-kernels"
+cargo_target = "lib"
+path = "crates/antecedent-kernels/src/count_draws.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "functional-distribution-cell-law"
+crate = "antecedent-estimate"
+cargo_target = "lib"
+path = "crates/antecedent-estimate/src/functional_distribution/cell_law.rs"
+gates = ["inventory", "named"]

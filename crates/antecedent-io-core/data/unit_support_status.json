@@ -10542,7 +10542,8 @@
       "cov.transported_contrast.not_applicable.frequentist.none.l95.target_contrast_matches_the_edge_formula.v2_validation_not_applicable.hand_value": "owed"
     },
     "capability:cross_world_execution.finite_markovian_scm": {
-      "cov.finite_scm.not_applicable.frequentist.none.l95.finite_scm_matches_the_mechanism_table.v2_validation_not_applicable.hand_value": "owed"
+      "cov.finite_scm.not_applicable.frequentist.none.l95.finite_scm_matches_the_mechanism_table.v2_validation_not_applicable.hand_value": "owed",
+      "cov.finite_scm.not_applicable.frequentist.none.l95.finite_scm_resume_matches_the_mechanism_table.v2_validation_not_applicable.hand_value": "owed"
     },
     "capability:cross_world_execution.sampled_and_interval_readings": {
       "cov.counterfactual.dag.frequentist.normal_approximation.l95.cross_world_interval_fixed_units_balanced_types_l95.v2_validation_not_applicable": "owed",
@@ -10878,7 +10879,8 @@
       "cov.evidence_plan.not_applicable.frequentist.none.l95.hedge_plan_matches_the_fixture.v2_validation_not_applicable.hand": "owed"
     },
     "capability:design.evsi": {
-      "cov.evsi.not_applicable.frequentist.none.l95.gaussian_evsi_matches_the_linear_loss.v2_validation_not_applicable.closed_form": "owed"
+      "cov.evsi.not_applicable.frequentist.none.l95.gaussian_evsi_matches_the_linear_loss.v2_validation_not_applicable.closed_form": "owed",
+      "cov.finite_action_decision.not_applicable.frequentist.none.l95.finite_action_decision_matches_the_hand_expected_utilities.v2_validation_not_applicable.closed_form": "owed"
     },
     "capability:design.experiment_planning": {
       "cov.experiment_planning.not_applicable.frequentist.none.l95.planning_matches_the_published_tables.v2_validation_not_applicable.hand_value": "owed"
@@ -10937,6 +10939,7 @@
     "capability:discovery.sample_split_effect": {
       "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_discovered_effect_nominal_95_coverage.v2_validation_not_applicable": "owed",
       "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_full_row_reuse_boundary_95.v2_validation_not_applicable": "owed",
+      "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_measured_source_nominal_95_coverage.v2_validation_not_applicable": "owed",
       "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_misspecified_test_boundary_95.v2_validation_not_applicable": "owed",
       "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_weak_edges_boundary_95.v2_validation_not_applicable": "owed"
     },
@@ -11504,6 +11507,10 @@
       "cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_contrast_shared_rows_skewed_pair_l95.v2_validation_not_applicable": "owed"
     },
     "capability:joint_law.composed_spread_aligned_functional": {
+      "cov.composed_quantity.not_applicable.frequentist.horizon_block_bootstrap_fixed_b.l95.horizon_contrast_block_bootstrap_l95.v2_validation_not_applicable": "owed",
+      "cov.composed_quantity.not_applicable.frequentist.horizon_block_bootstrap_fixed_b.l95.horizon_cumulative_effect_block_bootstrap_l95.v2_validation_not_applicable": "owed",
+      "cov.composed_quantity.not_applicable.frequentist.horizon_block_weight_student_t.l95.horizon_contrast_block_weight_posterior_l95.v2_validation_not_applicable": "owed",
+      "cov.composed_quantity.not_applicable.frequentist.horizon_block_weight_student_t.l95.horizon_cumulative_effect_block_weight_posterior_l95.v2_validation_not_applicable": "owed",
       "cov.uncalibrated_spread.not_applicable.frequentist.none.l95.product_spread_matches_the_enumerated_rows.v2_validation_not_applicable.hand_value": "owed"
     },
     "capability:joint_law.composed_spread_linear": {
@@ -11657,6 +11664,7 @@
       "cov.observation_evidence.not_applicable.frequentist.none.l95.evidence_counts_match_the_closed_form.v2_validation_not_applicable.closed_form": "owed"
     },
     "capability:observation_query.finite_law_conditioning": {
+      "cov.conditional_outcome_probability_given_joint_measurement.declared_finite_mechanisms.bayesian.fitted_joint_error_dirichlet_equal_tailed.l95.fitted_dependent_measurement_joint_error_l95.v2_validation_not_applicable": "owed",
       "cov.observation_conditioning.not_applicable.frequentist.none.l95.confounded_pair_matches_the_hand_enumeration.v2_validation_not_applicable.hand_enumeration": "owed"
     },
     "capability:observation_query.posterior_update": {
@@ -12012,6 +12020,7 @@
       "cov.premise_band.not_applicable.frequentist.none.l95.premise_band_matches_the_wald_shift.v2_validation_not_applicable.hand_value": "owed"
     },
     "capability:transport.covariate_shift_cohort_effect": {
+      "cov.cohort_transport.not_applicable.frequentist.none.l95.cohort_transport_from_result_matches_the_weighted_contrasts.v2_validation_not_applicable.hand_value": "owed",
       "cov.cohort_transport.not_applicable.frequentist.none.l95.cohort_transport_matches_the_weighted_contrasts.v2_validation_not_applicable.hand_value": "owed"
     },
     "capability:transport.cpdag_class_envelope": {
@@ -12039,6 +12048,7 @@
       "cov.exact_transport.dag.exact.none.l99.exact_transport_binary_law_accuracy.v2_validation_none": "owed"
     },
     "capability:transport.finite_scenario_envelope": {
+      "cov.transport.admg.frequentist.none.l95.compiled_scenario_envelope_contains_the_fixture_truth.v2_validation_not_applicable.finite_scenario": "owed",
       "cov.transport.admg.frequentist.none.l95.structural_envelope_contains_the_fixture_truth.v2_validation_not_applicable.finite_scenario": "owed"
     },
     "capability:transport.fitted_linear_gaussian_mechanism": {
@@ -12062,7 +12072,8 @@
       "cov.joint_bayesian_transport.not_applicable.frequentist.none.l95.joint_bayesian_posterior_matches_the_conjugate.v2_validation_not_applicable.hand_value": "owed"
     },
     "capability:transport.joint_transport_decision": {
-      "cov.exact_point.not_applicable.frequentist.none.l95.transport_posterior_matches_the_conjugate.v2_validation_not_applicable.hand_value": "owed"
+      "cov.exact_point.not_applicable.frequentist.none.l95.transport_posterior_matches_the_conjugate.v2_validation_not_applicable.hand_value": "owed",
+      "cov.outcome_prediction.dag.bayesian.nearest_rank_95.l95.joint_transport_predictive_treated_outcome_l95.v2_validation_none": "owed"
     },
     "capability:transport.learned_continuous_trial": {
       "cov.learned_continuous_point.not_applicable.frequentist.none.l95.learned_continuous_point_matches_the_known_contrast.v2_validation_not_applicable.hand_value": "owed"
@@ -12093,6 +12104,7 @@
       "cov.learned_trial_aipw_point.not_applicable.frequentist.none.l95.learned_trial_point_matches_the_known_contrast.v2_validation_not_applicable.hand_value": "owed"
     },
     "capability:transport.measurement_model": {
+      "cov.measurement_transport.not_applicable.frequentist.none.l95.measurement_transport_estimate_matches_the_rogan_gladen.v2_validation_not_applicable.hand_value": "owed",
       "cov.measurement_transport.not_applicable.frequentist.none.l95.measurement_transport_matches_the_rogan_gladen.v2_validation_not_applicable.hand_value": "owed"
     },
     "capability:transport.mixed_source_point": {
@@ -12121,6 +12133,8 @@
       "cov.transport.admg.frequentist.none.l95.structural_envelope_contains_the_fixture_truth.v2_validation_not_applicable.scenario_invariance": "owed"
     },
     "capability:transport.shared_scenario_covariance": {
+      "cov.shared_scenario_covariance.not_applicable.frequentist.none.l95.compiled_scenario_covariance_matches_the_multinomial.v2_validation_not_applicable.hand_value": "owed",
+      "cov.shared_scenario_covariance.not_applicable.frequentist.none.l95.declared_scenario_covariance_matches_the_multinomial.v2_validation_not_applicable.hand_value": "owed",
       "cov.shared_scenario_covariance.not_applicable.frequentist.none.l95.shared_scenario_covariance_matches_the_multinomial.v2_validation_not_applicable.hand_value": "owed"
     },
     "capability:transport.shared_scenario_covariance.bayesian": {
@@ -12194,7 +12208,8 @@
       "cov.trial_contrast.not_applicable.frequentist.none.l95.trial_aipw_matches_the_noise_free_contrast.v2_validation_not_applicable.hand_value": "owed"
     },
     "capability:transport.trial_ipw_decision": {
-      "cov.exact_point.not_applicable.frequentist.none.l95.inverse_odds_mean_matches_the_dirichlet_moment.v2_validation_not_applicable.hand_value": "owed"
+      "cov.exact_point.not_applicable.frequentist.none.l95.inverse_odds_mean_matches_the_dirichlet_moment.v2_validation_not_applicable.hand_value": "owed",
+      "cov.outcome_prediction.dag.bayesian.nearest_rank_95.l95.trial_ipw_predictive_treated_outcome_l95.v2_validation_none": "owed"
     },
     "capability:transport.two_step_temporal": {
       "cov.two_step_temporal.not_applicable.frequentist.none.l95.two_step_matches_the_enumerated_means.v2_validation_not_applicable.hand_value": "owed"

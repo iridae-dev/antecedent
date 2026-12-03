@@ -14,6 +14,15 @@
 //! * `derivative.bootstrap_stability` (full): a whole-procedure row bootstrap of the
 //!   derivative under independent subjects; it checks that the published value lies in
 //!   the replicates' 95% percentile range. Failed replicates are kept as failed mass.
+//!   Each replicate runs the procedure's single point fit (the fit the Frequentist route
+//!   publishes), re-selecting folds, knots and penalty on the resample, so Bayesian and
+//!   Frequentist studies share one check. The value compared is the route's published
+//!   one: on a Bayesian route the Rubin Bayesian-bootstrap posterior mean, which equals
+//!   the unweighted point fit up to `O(1/n)` because the Dirichlet weights average to the
+//!   uniform weights; what the outer resample adds over the posterior's own spread is the
+//!   re-selection of the tuning the posterior holds fixed across its draws. The replicate
+//!   count is the study's `stability_replicates` (49 unless set), apart from the
+//!   interval's `bootstrap_replicates`.
 //! * Bayesian (cheap, full): the prior and posterior predictive checks of the outcome
 //!   regression, and under full prior sensitivity refitting the whole derivative at
 //!   each prior-grid point and MCMC diagnostics.
@@ -30,8 +39,9 @@ use super::{
 use antecedent_core::{DerivativeScale, DerivativeWeighting, Value};
 use antecedent_validate::RefutationReport;
 
-/// Replicates of the derivative bootstrap when the study requested none.
-const DEFAULT_STABILITY_REPLICATES: u32 = 49;
+/// Replicates of the whole-procedure stability checks when the study sets none
+/// ([`crate::StudyBuilder::stability_replicates`]).
+pub(crate) const DEFAULT_STABILITY_REPLICATES: u32 = 49;
 /// Finite-difference step as a share of the treatment's sample standard deviation.
 const STEP_SHARE: f64 = 0.1;
 /// Relative tolerance of the finite-difference check (plus two standard errors).
@@ -51,8 +61,8 @@ pub(super) struct DerivativeRefutationInput<'a> {
     pub(super) response: &'a CausalResponse,
     pub(super) suite: RefuteSuite,
     pub(super) latency: Option<LatencyMode>,
-    /// The study's replicate count (zero: the default stability budget).
-    pub(super) replicates: u32,
+    /// Replicates of the stability check (the study's `stability_replicates`).
+    pub(super) stability_replicates: u32,
     /// The study's declared sampling design; the row bootstrap needs independent subjects.
     pub(super) sampling_design: Option<antecedent_core::DeclaredSamplingDesign>,
 }
@@ -166,7 +176,8 @@ pub(super) fn refute_derivative(
         DiagnosticSeverity::Info,
         "derivative refuter state: support at the evaluation point, finite-difference \
          consistency of the identified levels, and under full a whole-procedure bootstrap \
-         stability check (Bayesian: also predictive checks and prior sensitivity of the \
+         stability check whose replicates each run the procedure's point fit with its tuning \
+         re-selected (Bayesian: also predictive checks and prior sensitivity of the \
          derivative). ATE-shaped contrast refuters do not apply. It executes unsupported: no \
          coverage or evidence record names it, and the verdicts are checks, not a \
          calibration claim.",
@@ -372,6 +383,10 @@ fn stability_applies(
 /// Whole-procedure row bootstrap of the derivative's first component. The outer error
 /// is a hard failure (cancellation, admission); the inner one names why the check does
 /// not apply.
+///
+/// Every replicate runs [`ContinuousResponseEstimator::estimate_identified`], the single point
+/// fit, under either inference: the Bayesian posterior is a bootstrap over weights already,
+/// and only its mean would be read, so a replicate never builds one.
 #[allow(
     clippy::too_many_lines,
     reason = "one whole-procedure bootstrap: the admission, the replicate loop and the stability verdict share the replicate state"
@@ -384,8 +399,7 @@ fn bootstrap_stability(
     if let Err(reason) = stability_applies(value, input.sampling_design) {
         return Ok(Err(reason));
     }
-    let replicates =
-        if input.replicates == 0 { DEFAULT_STABILITY_REPLICATES } else { input.replicates };
+    let replicates = input.stability_replicates;
     let n = input.data.row_count();
     let ids: Vec<VariableId> =
         input.data.schema().variables().iter().map(|variable| variable.id).collect();
@@ -433,22 +447,12 @@ fn bootstrap_stability(
             failed += 1;
             continue;
         };
-        let response = match input.bayesian {
-            Some(estimator) => input.fitter.estimate_bayesian(
-                &resampled,
-                input.query,
-                input.status,
-                input.assumptions.clone(),
-                estimator,
-                ctx,
-            ),
-            None => input.fitter.estimate_identified(
-                &resampled,
-                input.query,
-                input.status,
-                input.assumptions.clone(),
-            ),
-        };
+        let response = input.fitter.estimate_identified(
+            &resampled,
+            input.query,
+            input.status,
+            input.assumptions.clone(),
+        );
         match response {
             Ok(response) => values.push(derivative_scalar(&response).0),
             Err(_) => failed += 1,

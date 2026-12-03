@@ -219,6 +219,27 @@ pub struct InterferenceExposureProbabilities {
     to: ExposureProbabilities,
 }
 
+impl InterferenceExposureProbabilities {
+    /// The probabilities of the baseline (`from`) exposure level, in unit order.
+    #[must_use]
+    pub const fn baseline(&self) -> &ExposureProbabilities {
+        &self.from
+    }
+
+    /// The probabilities of the active (`to`) exposure level, in unit order.
+    #[must_use]
+    pub const fn active(&self) -> &ExposureProbabilities {
+        &self.to
+    }
+
+    /// Whether both levels' probabilities are their exact law, not a Monte Carlo estimate.
+    #[must_use]
+    pub fn is_exact(&self) -> bool {
+        self.from.method == ExposureProbabilityMethod::Exact
+            && self.to.method == ExposureProbabilityMethod::Exact
+    }
+}
+
 /// Where the estimator takes its exposure probabilities from.
 #[derive(Clone, Copy)]
 enum ProbabilitySource<'a> {
@@ -1078,14 +1099,9 @@ mod tests {
         ));
         let success =
             estimate_interference_with_context(&query, &data, &assignment, 7, &base).unwrap();
-        assert_eq!(
-            success.from_probability_method,
-            ExposureProbabilityMethod::MonteCarlo { draws: 100, seed: 7 }
-        );
-        assert_eq!(
-            success.to_probability_method,
-            ExposureProbabilityMethod::MonteCarlo { draws: 100, seed: 8 }
-        );
+        // Own treatment on 21 units has an exact law; the admitted draws bound its cost.
+        assert_eq!(success.from_probability_method, ExposureProbabilityMethod::Exact);
+        assert_eq!(success.to_probability_method, ExposureProbabilityMethod::Exact);
     }
 
     #[test]

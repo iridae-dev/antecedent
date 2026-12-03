@@ -4939,19 +4939,30 @@ const TW_MEDIATOR_THRESHOLD: [[usize; 2]; 2] = [[1, 2], [2, 3]];
 /// bins falls below it.
 const TW_OUTCOME_THRESHOLD: [[usize; 2]; 2] = [[0, 1], [1, 1]];
 
-/// Base series length of the window contrasts; `grid_n` measures `n/2, n, 2n`.
+/// Base series length of the pulse contrasts (plain and conditional); `grid_n` measures
+/// `n/2, n, 2n`.
 ///
-/// The contrast is identified by the complete ID algorithm on the three-period window, whose
-/// factors condition on every earlier coordinate of the window: the outcome factor reads the
-/// 8-coordinate history `(x, w, y)(0), (x, w, y)(1), (x, w)(2)`, whose rarest cell of positive
-/// probability has probability `1/1024`. The plug-in is evaluable only when every such history
-/// that follows an observed prefix is itself observed (a zero-weight prefix contributes
-/// nothing), which fails on a series of length `L` with probability about
-/// `Σ 4·(exp(-L·p/4) - exp(-L·p))` over the prefix cells `p` (2.4e-3 at 9000 windows, 2.6e-6
-/// at 16000; a simulation of the process agrees). The validated siblings refit the contrast on
-/// a contiguous half of the windows (`window.stretch_50`, `window.split_half`), so the
-/// smallest grid point must leave 16000 windows in a half: `n/2 = 32000`.
-const TW_CONTRAST_BASE_N: usize = 64_000;
+/// The window template licenses the parent-only plug-in (ADR 0035): every factor of the
+/// identified functional is read on its variables' window parents, so its rarest conditioning
+/// cell, `(y(t-1), x(t), w(t))`, has probability `1/8` and every cell is present at the
+/// smallest grid point and in every half-sample refit (`window.stretch_50`,
+/// `window.split_half`). The size is set by precision instead. The design these contrasts were
+/// first measured at read every factor at full history on `n = 64000`; the size here gives
+/// the parent-only plug-in the same precision: `64000` times the ratio of the two estimators'
+/// long-run variances. The variances are the delta method's influence of each plug-in on the
+/// 512 cell masses of the three-period window law, summed over the autocovariances of
+/// overlapping windows of one series (lags beyond the window's two-period overlap are zero
+/// to simulation error on a 4,000,000-period series): pulse `.928^2` at full history against
+/// `.386^2` on window parents, a ratio of `.173`, so `n >= 11072`.
+const TW_PULSE_BASE_N: usize = 11_200;
+
+/// Base series length of the sustained contrasts (plain and conditional); `grid_n` measures
+/// `n/2, n, 2n`.
+///
+/// As for [`TW_PULSE_BASE_N`]: the sustained plug-in's long-run sd is `1.432` at full history
+/// and `1.183` on window parents, a variance ratio of `.683`, so `n >= 43686` for the
+/// precision of the full-history design at `n = 64000`.
+const TW_SUSTAINED_BASE_N: usize = 44_000;
 
 /// Base series length of the mediation decomposition; `grid_n` measures `n/2, n, 2n`.
 ///
@@ -5158,20 +5169,31 @@ impl TwDesign {
     }
 
     /// The `sqrt(n)`-scale sd of the window plug-in, from the delta method on the 512 cell
-    /// masses of the three-period window law (the g-formula with every factor read at full
-    /// history, as the estimator does): pulse .96, sustained 1.17, conditional contrasts the
-    /// same to a stratum weight, mediation (the edge g-formula on the 16 cells of one period)
-    /// .55. The series' windows overlap and its outcome is a Markov chain with lag-one
-    /// correlation 1/2, which inflates the contrasts' variance by at most about 3 (sd by 1.7);
-    /// declared at twice the independent-window sd: pulse 2.4 (smallest grid point 32000 rows:
-    /// tolerance `3 * 2.4 / 179 = .040`, truth .125), sustained 2.8 (`.047`, truth .375);
-    /// the mediation periods are independent given the iid `c`, declared .75 (500 rows:
-    /// tolerance `3 * .75 / 22.4 = .100`, truth .125).
+    /// masses of the three-period window law with every factor read on its window parents, as
+    /// the estimator does (ADR 0035), summed over the autocovariances of overlapping windows:
+    /// pulse .386, sustained 1.18, the conditional contrasts the same (`w` is independent of
+    /// the treatment and the outcome's history, so their influence is the unconditional one);
+    /// mediation (the edge g-formula on the 16 cells of one period) .55. Each contrast is
+    /// declared so its tolerance at the smallest grid point is the one the full-history design
+    /// had at its 32000 rows (`3 * 2.4 / 179 = .040` for the pulse, `3 * 2.8 / 179 = .047`
+    /// for the sustained contrast): pulse 1.0 (5600 rows: `3 * 1.0 / 74.8 = .040`, truth
+    /// .125, 2.6 times the long-run sd), sustained 2.3 (22000 rows: `3 * 2.3 / 148 = .047`,
+    /// truth .375, 1.9 times the long-run sd); the mediation periods are independent given the
+    /// iid `c`, declared .75 (500 rows: tolerance `3 * .75 / 22.4 = .100`, truth .125).
     fn unit_sd(self) -> f64 {
         match self {
-            Self::Pulse | Self::ConditionalPulse => 2.4,
-            Self::Sustained | Self::ConditionalSustained => 2.8,
+            Self::Pulse | Self::ConditionalPulse => 1.0,
+            Self::Sustained | Self::ConditionalSustained => 2.3,
             Self::MediationAdmg | Self::MediationPag => 0.75,
+        }
+    }
+
+    /// Base series length: `grid_n` measures `n/2, n, 2n`.
+    fn base_n(self) -> usize {
+        match self {
+            Self::Pulse | Self::ConditionalPulse => TW_PULSE_BASE_N,
+            Self::Sustained | Self::ConditionalSustained => TW_SUSTAINED_BASE_N,
+            Self::MediationAdmg | Self::MediationPag => TW_MEDIATION_BASE_N,
         }
     }
 
@@ -5193,9 +5215,9 @@ impl TwDesign {
     /// The replicate's series, which depends on `seed` only.
     fn series(self, seed: u64) -> antecedent_data::TimeSeriesData {
         if self.is_contrast() {
-            tw_contrast_series(grid_rows(TW_CONTRAST_BASE_N), seed)
+            tw_contrast_series(grid_rows(self.base_n()), seed)
         } else {
-            tw_mediation_series(grid_rows(TW_MEDIATION_BASE_N), seed)
+            tw_mediation_series(grid_rows(self.base_n()), seed)
         }
     }
 

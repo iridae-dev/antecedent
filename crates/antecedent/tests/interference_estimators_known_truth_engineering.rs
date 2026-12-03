@@ -463,15 +463,12 @@ fn cluster_neyman_matches_the_hand_counted_cluster_totals_on_every_coordinate() 
                 near(overlap.comparison, 0.5, 1e-12, label);
                 assert!(overlap.passed, "{label}");
                 if suite == RefuteSuite::Full {
-                    // The mean of the re-drawn contrasts has the enumerated mean zero and
-                    // variance, so its distance from zero is held to four standard errors.
+                    // The re-randomization mean has the enumerated mean zero; the check computes
+                    // it exactly from the design's exposure law.
                     let unbiased = report(result, "interference.randomization_unbiasedness");
-                    let draws = f64::from(unbiased.replicates);
-                    assert!(draws >= 50.0, "{label}: {draws}");
-                    assert!(
-                        unbiased.original_ate.abs() < 4.0 * (rerandomized_variance / draws).sqrt(),
-                        "{label}: {unbiased:?}"
-                    );
+                    assert!(rerandomized_variance > 0.0, "{label}");
+                    assert_eq!(unbiased.replicates, 1, "{label}: {unbiased:?}");
+                    assert!(unbiased.original_ate.abs() < 1e-12, "{label}: {unbiased:?}");
                     assert!(unbiased.passed, "{label}: {unbiased:?}");
                 }
             },

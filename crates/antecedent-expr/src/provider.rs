@@ -265,6 +265,15 @@ pub trait DistributionProvider {
 
     /// Number of posterior draws, or `None` for a single empirical world.
     fn n_draws(&self) -> Option<usize>;
+
+    /// The provider's whole dense tables, when it answers from a [`DenseTableProvider`]: a
+    /// compiled evaluator then resolves every factor and level once per evaluation and reads
+    /// cells by index, with the answers and errors of [`Self::probability`].
+    // doc(hidden): an evaluator fast path, not a provider capability downstream code supplies.
+    #[doc(hidden)]
+    fn dense_tables(&self) -> Option<&DenseTableProvider> {
+        None
+    }
 }
 
 /// Canonical key for a factor table row.
@@ -487,7 +496,7 @@ impl FactorIdentity {
 }
 
 /// Most joint rows one memoized cartesian support may hold.
-const MAX_EMPIRICAL_SUPPORT_ROWS: usize = 1 << 22;
+pub(crate) const MAX_EMPIRICAL_SUPPORT_ROWS: usize = 1 << 22;
 
 /// Tabular empirical distribution provider (discrete factors + domains).
 #[derive(Debug, Default)]
@@ -953,7 +962,7 @@ fn cartesian_support<'d>(
 
 /// Position of `value` in `domain` under the level identity of [`EmpiricalTableProvider`]
 /// (`-0.0` is the level `0.0`; other values compare as [`Value`] does).
-fn level_position(domain: &[Value], value: &Value) -> Option<usize> {
+pub(crate) fn level_position(domain: &[Value], value: &Value) -> Option<usize> {
     match value {
         Value::Float64(x) if *x == 0.0 => {
             domain.iter().position(|level| matches!(level, Value::Float64(y) if y.to_bits() == 0))
@@ -1048,6 +1057,21 @@ impl DenseTableProvider {
     }
 }
 
+impl DenseTableProvider {
+    /// The declared domain of `var`.
+    pub(crate) fn domain_of(&self, var: VariableId) -> Option<&Arc<[Value]>> {
+        self.domains.get(&var)
+    }
+
+    /// The table [`DistributionProvider::probability`] reads for `spec`.
+    pub(crate) fn table_of(&self, spec: &FactorSpec<'_>) -> Option<(&[Arc<[Value]>], &[f64])> {
+        self.tables
+            .iter()
+            .find(|t| t.identity.describes(spec))
+            .map(|t| (t.domains.as_slice(), &*t.cells))
+    }
+}
+
 impl Clone for DenseTableProvider {
     fn clone(&self) -> Self {
         Self {
@@ -1139,6 +1163,10 @@ impl DistributionProvider for DenseTableProvider {
 
     fn n_draws(&self) -> Option<usize> {
         None
+    }
+
+    fn dense_tables(&self) -> Option<&DenseTableProvider> {
+        Some(self)
     }
 }
 

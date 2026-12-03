@@ -625,6 +625,9 @@ def prepare(
     learners: Learners | OriginScopedLearners | None = None,
     estimator_config: Mapping[str, Any] | None = None,
     refute: Any = None,
+    curve_refutation_replicates: int | None = None,
+    stability_replicates: int | None = None,
+    rerandomization_replicates: int | None = None,
     class_prior: Any = None,
     max_completions: int | None = None,
     participant: str | None = None,
@@ -711,6 +714,19 @@ def prepare(
       ``"cheap"``, ``"none"``), or ``False`` for none. ``True`` is rejected because it names no
       suite. Default ``None`` leaves the choice to the engine's defaults and the inference
       ``profile``.
+    * ``curve_refutation_replicates`` -- replicates of each perturbation of the ``ResponseCurve``
+      refuter (placebo treatment, data subset, random common cause); each refits the whole curve.
+      Default ``None`` is the suite's own count (24 ``"cheap"``, 48 ``"full"``). It is apart from
+      the inference's ``bootstrap``, which sizes the interval.
+    * ``stability_replicates`` -- row resamples of the ``"full"`` suite's whole-procedure
+      stability check of a derivative, elasticity or Jacobian (``derivative.bootstrap_stability``).
+      Each resample runs the procedure's point fit once. Default ``None`` runs 49; fewer than 2
+      is refused. It is apart from the inference's ``bootstrap``, which sizes the interval.
+    * ``rerandomization_replicates`` -- assignments the ``"full"`` suite's sharp-null
+      unbiasedness check of a design-based exposure contrast re-draws
+      (``interference.randomization_unbiasedness``), only where the design's exposure law is
+      not exact; otherwise the check is exact. Default ``None`` runs 199; fewer than 2 is
+      refused. It is apart from the inference's ``bootstrap``.
     * ``validators`` -- custom validator callbacks, as a sequence or a mapping of name to
       callable. Use :func:`antecedent.validation.validator` to declare names in a sequence.
       The names are retained (:attr:`PreparedAnalysis.validator_names`).
@@ -844,6 +860,9 @@ def prepare(
                 "learners": learners,
                 "estimator_config": estimator_config,
                 "refute": refute,
+                "curve_refutation_replicates": curve_refutation_replicates,
+                "stability_replicates": stability_replicates,
+                "rerandomization_replicates": rerandomization_replicates,
                 "class_prior": class_prior,
                 "max_completions": max_completions,
                 "participant": participant,
@@ -895,6 +914,9 @@ def prepare(
                 estimator=estimator,
                 estimator_config=estimator_config,
                 refute=refute,
+                curve_refutation_replicates=curve_refutation_replicates,
+                stability_replicates=stability_replicates,
+                rerandomization_replicates=rerandomization_replicates,
                 class_prior=class_prior,
                 max_completions=max_completions,
                 participant=participant,
@@ -985,6 +1007,9 @@ def prepare(
             "estimator": estimator,
             "estimator_config": estimator_config,
             "refute": refute,
+            "curve_refutation_replicates": curve_refutation_replicates,
+            "stability_replicates": stability_replicates,
+            "rerandomization_replicates": rerandomization_replicates,
             "class_prior": class_prior,
             "max_completions": max_completions,
             "participant": participant,
@@ -1936,6 +1961,9 @@ def analyze(
     learners: Learners | OriginScopedLearners | None = None,
     estimator_config: Mapping[str, Any] | None = None,
     refute: Any = None,
+    curve_refutation_replicates: int | None = None,
+    stability_replicates: int | None = None,
+    rerandomization_replicates: int | None = None,
     class_prior: Any = None,
     max_completions: int | None = None,
     participant: str | None = None,
@@ -2004,6 +2032,9 @@ def analyze(
             learners=learners,
             estimator_config=estimator_config,
             refute=refute,
+            curve_refutation_replicates=curve_refutation_replicates,
+            stability_replicates=stability_replicates,
+            rerandomization_replicates=rerandomization_replicates,
             class_prior=class_prior,
             max_completions=max_completions,
             participant=participant,

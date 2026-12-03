@@ -21794,6 +21794,7 @@ pub fn <antecedent::StudyBuilder>::fn randomized_adjustment(self, adjustment: an
 pub fn <antecedent::StudyBuilder>::fn rd_config(self, running_variable: antecedent_core::ids::VariableId, cutoff: f64, bandwidth: f64) -> Self
 pub fn <antecedent::StudyBuilder>::fn rd_design(self, config: antecedent::RdConfig) -> Self
 pub fn <antecedent::StudyBuilder>::fn refute(self, suite: antecedent::RefuteSuite) -> Self
+pub fn <antecedent::StudyBuilder>::fn rerandomization_replicates(self, n: u32) -> Self
 pub fn <antecedent::StudyBuilder>::fn response_options(self, options: antecedent_estimate::response::ContinuousResponseOptions) -> Self
 pub fn <antecedent::StudyBuilder>::fn retain_joint_horizons(self, on: bool) -> Self
 pub fn <antecedent::StudyBuilder>::fn row_provenance(self, provenance: antecedent::analysis::preference_decision::RowProvenance) -> Self
@@ -21805,6 +21806,7 @@ pub fn <antecedent::StudyBuilder>::fn selection_targets(self, targets: impl core
 pub fn <antecedent::StudyBuilder>::fn smoothed_dose_menu(diagram: &antecedent_graph::selection::SelectionDiagram, query: &antecedent_core::query::smoothed_dose::SmoothedDoseTransportQuery, options: core::option::Option<&antecedent_estimate::smoothed_dose::SmoothedDoseOptions>) -> core::result::Result<antecedent_estimate::estimator_menu::EstimatorMenu, antecedent_io_core::error::IoError>
 pub fn <antecedent::StudyBuilder>::fn smoothed_dose_transport(diagram: antecedent_graph::selection::SelectionDiagram, query: antecedent_core::query::smoothed_dose::SmoothedDoseTransportQuery, input: antecedent_estimate::smoothed_dose::SmoothedDoseInput, options: antecedent_estimate::smoothed_dose::SmoothedDoseOptions, variable_names: alloc::vec::Vec<alloc::string::String>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::PreparedSmoothedDose, antecedent_io_core::error::IoError>
 pub fn <antecedent::StudyBuilder>::fn split(self, split: antecedent_data::split::DiscoveryEstimationSplit) -> Self
+pub fn <antecedent::StudyBuilder>::fn stability_replicates(self, n: u32) -> Self
 pub fn <antecedent::StudyBuilder>::fn stage_sink(self, sink: alloc::sync::Arc<dyn antecedent::StageResultSink>) -> Self
 pub fn <antecedent::StudyBuilder>::fn statistical_transport(diagram: antecedent_graph::selection::SelectionDiagram, functional: antecedent_identify::sid::BoundTransportFunctional, input: antecedent_estimate::empirical_table::StatisticalTransportInput, request: antecedent_expr::provider::Assignment, limits: antecedent_expr::exact_plan::ExactEvaluationLimits, options: antecedent_estimate::empirical_table::EmpiricalTableOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::PreparedStudy<antecedent::StatisticalPreparedState>, antecedent_io_core::error::IoError>
 pub fn <antecedent::StudyBuilder>::fn temporal_query(self, query: antecedent_core::query::temporal::TemporalEffectQuery) -> Self

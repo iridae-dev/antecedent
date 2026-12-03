@@ -75,13 +75,16 @@ fn refuse(detail: &'static str) -> ConditionalRankingError {
     };
     ConditionalRankingError { code, detail }
 }
-/// The support gate of the conditional-study-ranking unit at its entry point `entry`.
-fn require_unit(entry: &'static str) -> Result<(), ConditionalRankingError> {
-    crate::support::unit::require_program_unscoped(
-        &crate::support::unit::SupportKey::Unit(crate::analysis::supplied_terminal::family_unit(
-            crate::planner::lowered::ProgramCell::ConditionalStudyRanking,
-        )),
+/// The support gate of the conditional-study-ranking unit. The returned publication identifies
+/// the program until the ranking is returned.
+fn require_unit(
+    entry: &'static str,
+) -> Result<super::program_handle::ProgramPublication, ConditionalRankingError> {
+    let route = crate::planner::lowered::ProgramCell::ConditionalStudyRanking.plan_route();
+    super::program_handle::gate_entry_with_decision_unscoped(
+        route.as_str(),
         entry,
+        crate::support::unit::route_decision(route.as_str()),
     )
     .map_err(|refusal| ConditionalRankingError { code: refusal.code(), detail: refusal.detail })
 }
@@ -378,7 +381,7 @@ impl ConditionalStudyRanking {
         policy: ConditionalStudyPolicy,
         limits: ConditionalRankingLimits,
     ) -> Result<Self, ConditionalRankingError> {
-        require_unit("antecedent.recalc_composite.CompositeSession.rank_studies")?;
+        let program = require_unit("antecedent.recalc_composite.CompositeSession.rank_studies")?;
         let source = source(session)?;
         let entries = rank(&policy, &source, limits)?;
         let publication = session.publication().ok_or_else(|| {
@@ -407,7 +410,7 @@ impl ConditionalStudyRanking {
             identity: String::new(),
         };
         payload.identity = identity(&payload, limits)?;
-        Ok(Self { payload })
+        program.finish_without_interval(Ok(Self { payload }))
     }
     /// Source-bound artifact identity.
     #[must_use]
@@ -515,7 +518,7 @@ impl ConditionalStudyRanking {
         expected_identity: Option<&str>,
         limits: ConditionalRankingLimits,
     ) -> Result<Self, ConditionalRankingError> {
-        require_unit("antecedent.recalc_composite.ConditionalStudyRanking.consume")?;
+        let program = require_unit("antecedent.recalc_composite.ConditionalStudyRanking.consume")?;
         let payload = retained_payload(bytes, expected_identity, limits)?;
         let receipt = RecalcReceiptArtifact::from_bytes(&payload.historical_receipt, None)
             .map_err(|_| {
@@ -533,7 +536,7 @@ impl ConditionalStudyRanking {
                 antecedent_core::reason_details::conditional_study_ranking::ARTIFACT_INVALID,
             ));
         }
-        Ok(Self { payload })
+        program.finish_without_interval(Ok(Self { payload }))
     }
 }
 

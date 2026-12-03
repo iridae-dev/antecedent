@@ -49,9 +49,9 @@ use antecedent_core::{CounterfactualEventQuery, ExecutionContext, SearchLimits};
 use antecedent_expr::ExactDiscreteLaw;
 use antecedent_graph::Admg;
 use antecedent_identify::counterfactual_id::{
-    COUNTERFACTUAL_ID_DEFAULT_LIMITS, COUNTERFACTUAL_ID_MEMORY_BYTES, CounterfactualIdDerivation,
-    CounterfactualIdProblem, CounterfactualIdRefusal, decide_counterfactual_id,
-    evaluate_counterfactual_functional,
+    COUNTERFACTUAL_ID_DEFAULT_LIMITS, COUNTERFACTUAL_ID_MEMORY_BYTES,
+    CompiledCounterfactualDerivation, CounterfactualIdDerivation, CounterfactualIdProblem,
+    CounterfactualIdRefusal, decide_counterfactual_id, evaluate_counterfactual_functional,
 };
 use antecedent_io::counterfactual_id_artifact::{
     CounterfactualIdLawWire, counterfactual_id_data_digest,
@@ -277,6 +277,15 @@ impl PreparedCounterfactualId {
         Ok(CompiledCounterfactualIdEvaluation { lowered, prepared: self.clone(), law })
     }
 
+    /// The derivation compiled once, to evaluate the contrast on many laws of the prepared
+    /// variables and levels (the draws of a posterior over the cell table) under one
+    /// publication of the caller's own.
+    pub(crate) fn compile_draws(&self) -> CounterfactualIdDraws<'_> {
+        CounterfactualIdDraws {
+            compiled: CompiledCounterfactualDerivation::new(&self.problem, &self.derivation),
+        }
+    }
+
     fn evaluate_retained(
         &self,
         law: &ExactDiscreteLaw,
@@ -287,13 +296,7 @@ impl PreparedCounterfactualId {
         }
         let law_wire = law_wire(law).map_err(|refusal| refusal_error(&refusal))?;
         let point = evaluate_counterfactual_functional(&self.problem, &self.derivation, law, ctx)
-            .map_err(|refusal| {
-            if refusal.receipt.is_some() {
-                CausalError::Cancelled { stage: "counterfactual_id" }
-            } else {
-                refusal_error(&refusal)
-            }
-        })?;
+            .map_err(|refusal| point_error(&refusal))?;
         let data_digest = counterfactual_id_data_digest(&law_wire)?;
         let distribution = point
             .numerators
@@ -313,6 +316,45 @@ impl PreparedCounterfactualId {
             prepared: self.clone(),
             law: law_wire,
         })
+    }
+}
+
+/// The facade error of an evaluation refusal: a receipt is the typed cancellation.
+fn point_error(refusal: &CounterfactualIdRefusal) -> CausalError {
+    if refusal.receipt.is_some() {
+        CausalError::Cancelled { stage: "counterfactual_id" }
+    } else {
+        refusal_error(refusal)
+    }
+}
+
+/// A prepared derivation compiled once for the draws of a posterior over its cell table.
+///
+/// [`Self::effect`] is the `effect` of [`PreparedCounterfactualId::evaluate_published`] on the
+/// same law, bit for bit, and refuses the laws that evaluation refuses with the same errors; it
+/// leaves out what one published evaluation carries besides the contrast (the law's digest,
+/// the derivation and the unit's publication, which the caller makes once for every draw).
+#[derive(Debug)]
+pub(crate) struct CounterfactualIdDraws<'p> {
+    compiled: CompiledCounterfactualDerivation<'p>,
+}
+
+impl CounterfactualIdDraws<'_> {
+    /// `E[Y_x | X = x'] - E[Y | X = x']` on `law`; `None` for an exact zero.
+    ///
+    /// # Errors
+    /// Those of [`PreparedCounterfactualId::evaluate_published`] on `law`.
+    pub(crate) fn effect(
+        &self,
+        law: &ExactDiscreteLaw,
+        ctx: &ExecutionContext,
+    ) -> Result<Option<f64>, CausalError> {
+        if ctx.cancellation.is_cancelled() {
+            return Err(CausalError::Cancelled { stage: "counterfactual_id" });
+        }
+        law_wire(law).map_err(|refusal| refusal_error(&refusal))?;
+        let point = self.compiled.evaluate(law, ctx).map_err(|refusal| point_error(&refusal))?;
+        Ok(point.effect)
     }
 }
 

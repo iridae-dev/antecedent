@@ -1,0 +1,542 @@
+//! Resampled laws of a discrete table as cell counts.
+//!
+//! A discrete empirical functional reads its rows only through the counts of rows in each joint
+//! cell, so the three resamples of the row law each have an exact law over the counts:
+//!
+//! - the iid bootstrap of `n` rows puts `Multinomial(n, p̂)` rows in the cells;
+//! - the permutation of one column among the rows gives a contingency table with the column's
+//!   and the remaining columns' margins fixed, drawn as sequential hypergeometric counts;
+//! - a Bernoulli subset keeps `Binomial(c, p)` of the `c` rows of each cell.
+//!
+//! Each is drawn at a cost in the number of cells, not rows, and evaluated on a weighted table
+//! of the cells that hold rows.
+//!
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+use super::empirical_provider::EncodedColumn;
+use super::{
+    Arc, CausalRng, DiscreteColumn, EncodedColumns, EstimationError, FactorKey, FactorSignature,
+    HashMap, PreparedFunctionalEffect, VariableId, dense_provider_from_columns,
+    provider_from_columns,
+};
+use antecedent_kernels::{sample_binomial, sample_hypergeometric, sample_multinomial};
+
+/// The distinct joint cells of a complete discrete table with their row counts.
+#[derive(Clone, Debug)]
+struct CellTable {
+    /// One row per cell.
+    cells: EncodedColumns,
+    /// Rows of the source table in each cell.
+    counts: Vec<u64>,
+    /// Source rows.
+    n: u64,
+    /// `Some((rests, slots))` when cells are rest-major with `slots` cells of the split
+    /// column per distinct tuple of the other columns.
+    split: Option<(usize, usize)>,
+}
+
+impl CellTable {
+    /// Cells of `columns`: the distinct row tuples, or, with `split`, every tuple of the other
+    /// columns crossed with every observed level of `split` (so a permuted table has a cell for
+    /// each combination it can produce). `None` when a value is missing, `split` is not a
+    /// column, or the crossed table would have more cells than the source has rows.
+    fn collapse(columns: &EncodedColumns, split: Option<VariableId>) -> Option<Self> {
+        let n = columns.n();
+        if n == 0 {
+            return None;
+        }
+        let ids = columns.sorted_ids();
+        let cols: Vec<&EncodedColumn> =
+            ids.iter().map(|&id| columns.column(id).ok()).collect::<Option<_>>()?;
+        if cols.iter().any(|c| c.codes.len() != n || c.codes.contains(&DiscreteColumn::MISSING)) {
+            return None;
+        }
+        let split_at = match split {
+            Some(variable) => Some(ids.iter().position(|&id| id == variable)?),
+            None => None,
+        };
+        let others: Vec<usize> = (0..ids.len()).filter(|&j| Some(j) != split_at).collect();
+        let slot_codes: Vec<u32> = split_at.map_or_else(Vec::new, |s| cols[s].observed_codes());
+        let slot_of: HashMap<u32, usize> =
+            slot_codes.iter().enumerate().map(|(slot, &code)| (code, slot)).collect();
+        let slots = if split_at.is_some() { slot_codes.len() } else { 1 };
+        let mut rest_index: HashMap<Vec<u32>, usize> = HashMap::new();
+        let mut rest_rows: Vec<Vec<u32>> = Vec::new();
+        let mut counts: Vec<u64> = Vec::new();
+        for row in 0..n {
+            let key: Vec<u32> = others.iter().map(|&j| cols[j].codes[row]).collect();
+            let rest = *rest_index.entry(key).or_insert_with_key(|key| {
+                rest_rows.push(key.clone());
+                counts.extend(std::iter::repeat_n(0, slots));
+                rest_rows.len() - 1
+            });
+            let slot = split_at.map_or(0, |s| slot_of[&cols[s].codes[row]]);
+            counts[rest * slots + slot] += 1;
+        }
+        let rests = rest_rows.len();
+        if rests.checked_mul(slots).is_none_or(|cells| cells > n) {
+            return None;
+        }
+        let mut codes: Vec<Vec<u32>> = vec![Vec::with_capacity(rests * slots); ids.len()];
+        for rest in &rest_rows {
+            for slot in 0..slots {
+                for (position, &j) in others.iter().enumerate() {
+                    codes[j].push(rest[position]);
+                }
+                if let Some(s) = split_at {
+                    codes[s].push(slot_codes[slot]);
+                }
+            }
+        }
+        let table = ids
+            .iter()
+            .zip(codes)
+            .zip(&cols)
+            .map(|((&id, codes), col)| (id, EncodedColumn::new(codes, Arc::clone(&col.levels))))
+            .collect();
+        Some(Self {
+            cells: EncodedColumns::from_columns(rests * slots, table),
+            counts,
+            n: n as u64,
+            split: split_at.map(|_| (rests, slots)),
+        })
+    }
+
+    fn same_cells(&self, other: &Self) -> bool {
+        let ids = self.cells.sorted_ids();
+        self.counts == other.counts
+            && self.split == other.split
+            && ids == other.cells.sorted_ids()
+            && ids.iter().all(|&id| match (self.cells.column(id), other.cells.column(id)) {
+                (Ok(a), Ok(b)) => a.codes == b.codes && a.levels == b.levels,
+                _ => false,
+            })
+    }
+
+    /// Keep each row of `counts` independently with probability `keep`.
+    fn thin(&self, counts: &[u64], keep: f64, rng: &mut CausalRng) -> Vec<u64> {
+        counts.iter().map(|&c| sample_binomial(rng, c, keep)).collect()
+    }
+
+    /// Permute the split column among the rows of `counts` uniformly at random.
+    fn permute(&self, counts: &[u64], rng: &mut CausalRng) -> Option<Vec<u64>> {
+        let (rests, slots) = self.split?;
+        let mut pool: Vec<u64> =
+            (0..slots).map(|t| (0..rests).map(|r| counts[r * slots + t]).sum()).collect();
+        let mut left: u64 = pool.iter().sum();
+        let mut out = vec![0_u64; counts.len()];
+        for r in 0..rests {
+            let row = &counts[r * slots..(r + 1) * slots];
+            let mut draws: u64 = row.iter().sum();
+            let mut population = left;
+            for t in 0..slots {
+                let taken = if t + 1 == slots {
+                    draws
+                } else {
+                    sample_hypergeometric(rng, population, pool[t], draws)
+                };
+                out[r * slots + t] = taken;
+                draws -= taken;
+                population -= pool[t];
+                pool[t] -= taken;
+            }
+            left -= row.iter().sum::<u64>();
+        }
+        Some(out)
+    }
+
+    /// The positive-count cells as a sample with their counts as weights.
+    fn weighted(&self, counts: &[u64]) -> (EncodedColumns, Vec<f64>) {
+        let present: Vec<usize> =
+            counts.iter().enumerate().filter(|(_, c)| **c > 0).map(|(i, _)| i).collect();
+        let weights = present.iter().map(|&i| counts[i] as f64).collect();
+        (self.cells.gather(&present), weights)
+    }
+}
+
+/// Row counts of the cells of a [`FunctionalCellLaw`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CellCounts(Vec<u64>);
+
+impl CellCounts {
+    /// Rows in the table.
+    #[must_use]
+    pub fn rows(&self) -> u64 {
+        self.0.iter().sum()
+    }
+}
+
+/// The cell-count law of one or more prepared functionals over the same complete discrete table
+/// (the levels of a response curve): the draws of the three resamples, and every functional
+/// evaluated on one drawn table.
+#[derive(Debug)]
+pub struct FunctionalCellLaw<'a> {
+    prepared: Vec<&'a PreparedFunctionalEffect>,
+    table: CellTable,
+    base_weights: Vec<f64>,
+    factors: Vec<FactorKey>,
+    signatures: Vec<FactorSignature>,
+}
+
+impl<'a> FunctionalCellLaw<'a> {
+    /// The cell law of `prepared`, or `None` unless every functional reads the same complete
+    /// table. `permuted` names the column a [`Self::permute`] draw shuffles; it is crossed with
+    /// the other columns' tuples, and without it the cells are the distinct rows.
+    #[must_use]
+    pub fn new(
+        prepared: &[&'a PreparedFunctionalEffect],
+        permuted: Option<VariableId>,
+    ) -> Option<Self> {
+        let first = prepared.first()?;
+        let table = CellTable::collapse(&first.bootstrap_columns, permuted)?;
+        for other in &prepared[1..] {
+            if !table.same_cells(&CellTable::collapse(&other.bootstrap_columns, permuted)?) {
+                return None;
+            }
+        }
+        let mut factors: Vec<FactorKey> = Vec::new();
+        let mut signatures: Vec<FactorSignature> = Vec::new();
+        for p in prepared {
+            for factor in &p.bootstrap_factors {
+                if !factors.contains(factor) {
+                    factors.push(factor.clone());
+                }
+            }
+            for signature in &p.bootstrap_signatures {
+                if !signatures.contains(signature) {
+                    signatures.push(signature.clone());
+                }
+            }
+        }
+        let base_weights = table.counts.iter().map(|&c| c as f64).collect();
+        Some(Self { prepared: prepared.to_vec(), table, base_weights, factors, signatures })
+    }
+
+    /// Functionals evaluated on each drawn table.
+    #[must_use]
+    pub fn levels(&self) -> usize {
+        self.prepared.len()
+    }
+
+    /// Cells the draws are over.
+    #[must_use]
+    pub fn cells(&self) -> usize {
+        self.table.counts.len()
+    }
+
+    /// The counts of the source table itself.
+    #[must_use]
+    pub fn base(&self) -> CellCounts {
+        CellCounts(self.table.counts.clone())
+    }
+
+    /// One iid bootstrap resample of the source rows into `out`.
+    pub(super) fn draw_bootstrap(&self, rng: &mut CausalRng, out: &mut Vec<u64>) {
+        sample_multinomial(rng, self.table.n, &self.base_weights, out);
+    }
+
+    /// One iid bootstrap resample of the source rows: `Multinomial(n, p̂)` over the cells.
+    #[must_use]
+    pub fn bootstrap(&self, rng: &mut CausalRng) -> CellCounts {
+        let mut out = Vec::new();
+        self.draw_bootstrap(rng, &mut out);
+        CellCounts(out)
+    }
+
+    /// Keep each row of `counts` independently with probability `keep`: `Binomial(c, keep)`
+    /// per cell.
+    #[must_use]
+    pub fn thin(&self, counts: &CellCounts, keep: f64, rng: &mut CausalRng) -> CellCounts {
+        CellCounts(self.table.thin(&counts.0, keep, rng))
+    }
+
+    /// Permute the split column among the rows of `counts` uniformly at random: every
+    /// remaining-columns tuple keeps its row count, the split column keeps its margin, and the
+    /// table between them is multivariate hypergeometric. `None` without a split column.
+    #[must_use]
+    pub fn permute(&self, counts: &CellCounts, rng: &mut CausalRng) -> Option<CellCounts> {
+        self.table.permute(&counts.0, rng).map(CellCounts)
+    }
+
+    /// Every functional evaluated on the table of `counts`; `None` where one yields no finite
+    /// value on it (an unobserved cell it needs, for instance).
+    ///
+    /// # Errors
+    ///
+    /// A factor the table cannot build.
+    pub fn evaluate(&self, counts: &CellCounts) -> Result<Vec<Option<f64>>, EstimationError> {
+        self.evaluate_counts(&counts.0)
+    }
+
+    pub(super) fn evaluate_counts(
+        &self,
+        counts: &[u64],
+    ) -> Result<Vec<Option<f64>>, EstimationError> {
+        let (columns, weights) = self.table.weighted(counts);
+        let rows = columns.n();
+        if rows == 0 {
+            return Ok(vec![None; self.prepared.len()]);
+        }
+        let values = |provider: &dyn antecedent_expr::DistributionProvider| {
+            self.prepared
+                .iter()
+                .map(|p| p.evaluate_on(provider).ok().filter(|v| v.is_finite()))
+                .collect()
+        };
+        match dense_provider_from_columns(
+            &columns,
+            rows,
+            &self.factors,
+            &self.signatures,
+            Some(&weights),
+        )? {
+            Some(provider) => Ok(values(&provider)),
+            None => Ok(values(&provider_from_columns(
+                &columns,
+                rows,
+                &self.factors,
+                &self.signatures,
+                Some(&weights),
+            )?)),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use super::super::Value;
+    use antecedent_core::CausalRng;
+
+    fn ids() -> [VariableId; 3] {
+        [VariableId::from_raw(0), VariableId::from_raw(1), VariableId::from_raw(2)]
+    }
+
+    /// A 90-row table over a binary treatment, a three-level covariate and a binary outcome,
+    /// with unequal and dependent cell counts.
+    fn table_rows() -> Vec<[u32; 3]> {
+        let mut rows = Vec::new();
+        let mut state = 7_u64;
+        let mut next = move || {
+            state = state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+            (state >> 33) as u32
+        };
+        for _ in 0..90 {
+            let x = match next() % 10 {
+                0..=4 => 0,
+                5..=7 => 1,
+                _ => 2,
+            };
+            let t = u32::from(next() % 10 < 3 + 2 * x);
+            let y = u32::from(next() % 10 < 2 + 3 * t + x);
+            rows.push([t, x, y]);
+        }
+        rows
+    }
+
+    fn columns(rows: &[[u32; 3]]) -> EncodedColumns {
+        let [t, x, y] = ids();
+        let column = |j: usize| -> Vec<Option<Value>> {
+            rows.iter().map(|r| Some(Value::Float64(f64::from(r[j])))).collect()
+        };
+        EncodedColumns::from_values(HashMap::from([(t, column(0)), (x, column(1)), (y, column(2))]))
+    }
+
+    /// Counts of each (t, x, y) value tuple.
+    fn by_value(rows: &[[u32; 3]]) -> HashMap<[u32; 3], u64> {
+        let mut counts = HashMap::new();
+        for row in rows {
+            *counts.entry(*row).or_insert(0) += 1;
+        }
+        counts
+    }
+
+    fn table_by_value(table: &CellTable, counts: &[u64]) -> HashMap<[u32; 3], u64> {
+        let [t, x, y] = ids();
+        let value = |id: VariableId, cell: usize| -> u32 {
+            let column = table.cells.column(id).unwrap();
+            match &column.levels[column.codes[cell] as usize] {
+                Value::Float64(v) => *v as u32,
+                other => panic!("unexpected level {other:?}"),
+            }
+        };
+        let mut out = HashMap::new();
+        for (cell, &count) in counts.iter().enumerate() {
+            if count > 0 {
+                out.insert([value(t, cell), value(x, cell), value(y, cell)], count);
+            }
+        }
+        out
+    }
+
+    /// Pearson homogeneity statistic of two samples of a count over bins of expected count >= 5,
+    /// and its degrees of freedom.
+    fn homogeneity(a: &[u64], b: &[u64]) -> (f64, usize) {
+        let top = a.iter().chain(b).copied().max().unwrap() as usize;
+        let hist = |sample: &[u64]| {
+            let mut h = vec![0.0_f64; top + 1];
+            for &v in sample {
+                h[v as usize] += 1.0;
+            }
+            h
+        };
+        let (ha, hb) = (hist(a), hist(b));
+        let (na, nb) = (a.len() as f64, b.len() as f64);
+        let (mut stat, mut bins) = (0.0, 0_usize);
+        let (mut pa, mut pb) = (0.0, 0.0);
+        for v in 0..=top {
+            pa += ha[v];
+            pb += hb[v];
+            if pa + pb >= 20.0 {
+                let total = pa + pb;
+                let (ea, eb) = (total * na / (na + nb), total * nb / (na + nb));
+                stat += (pa - ea).powi(2) / ea + (pb - eb).powi(2) / eb;
+                bins += 1;
+                (pa, pb) = (0.0, 0.0);
+            }
+        }
+        (stat, bins.max(2) - 1)
+    }
+
+    fn assert_same_law(a: &[u64], b: &[u64], what: &str) {
+        let (stat, dof) = homogeneity(a, b);
+        let d = dof as f64;
+        let bound = d * (1.0 - 2.0 / (9.0 * d) + 3.72 * (2.0 / (9.0 * d)).sqrt()).powi(3);
+        assert!(stat < bound, "{what}: chi-square {stat} over {dof} dof exceeds {bound}");
+    }
+
+    fn row_draw_counts(rows: &[[u32; 3]], rng: &mut CausalRng) -> HashMap<[u32; 3], u64> {
+        let n = rows.len();
+        let drawn: Vec<[u32; 3]> =
+            (0..n).map(|_| rows[antecedent_kernels::unbiased_index(rng, n)]).collect();
+        by_value(&drawn)
+    }
+
+    #[test]
+    fn collapse_counts_every_distinct_row() {
+        let rows = table_rows();
+        let columns = columns(&rows);
+        let plain = CellTable::collapse(&columns, None).unwrap();
+        assert_eq!(table_by_value(&plain, &plain.counts), by_value(&rows));
+        assert_eq!(plain.counts.iter().sum::<u64>(), 90);
+        let crossed = CellTable::collapse(&columns, Some(ids()[0])).unwrap();
+        assert_eq!(table_by_value(&crossed, &crossed.counts), by_value(&rows));
+        assert_eq!(crossed.counts.len() % 2, 0, "every rest tuple crossed with both treatments");
+    }
+
+    #[test]
+    fn a_table_with_a_missing_value_has_no_cells() {
+        let [t, x, y] = ids();
+        let one = |v: Option<f64>| vec![Some(Value::Float64(0.0)), v.map(Value::Float64)];
+        let columns = EncodedColumns::from_values(HashMap::from([
+            (t, one(Some(1.0))),
+            (x, one(None)),
+            (y, one(Some(0.0))),
+        ]));
+        assert!(CellTable::collapse(&columns, None).is_none());
+    }
+
+    #[test]
+    fn bootstrap_cell_counts_follow_the_law_of_row_draws() {
+        let rows = table_rows();
+        let table = CellTable::collapse(&columns(&rows), None).unwrap();
+        let (mut cell_rng, mut row_rng) = (CausalRng::from_seed(21), CausalRng::from_seed(22));
+        let reps = 20_000;
+        let mut by_cell: Vec<HashMap<[u32; 3], u64>> = Vec::new();
+        let mut out = Vec::new();
+        for _ in 0..reps {
+            sample_multinomial(&mut cell_rng, table.n, &table.counts.iter().map(|&c| c as f64).collect::<Vec<_>>(), &mut out);
+            assert_eq!(out.iter().sum::<u64>(), 90);
+            by_cell.push(table_by_value(&table, &out));
+        }
+        let by_row: Vec<_> = (0..reps).map(|_| row_draw_counts(&rows, &mut row_rng)).collect();
+        for (key, _) in by_value(&rows) {
+            let pick = |draws: &[HashMap<[u32; 3], u64>]| -> Vec<u64> {
+                draws.iter().map(|d| d.get(&key).copied().unwrap_or(0)).collect()
+            };
+            assert_same_law(&pick(&by_cell), &pick(&by_row), &format!("cell {key:?}"));
+        }
+        // A pair of cells jointly: their sum.
+        let keys: Vec<_> = by_value(&rows).into_keys().take(2).collect();
+        let pair = |draws: &[HashMap<[u32; 3], u64>]| -> Vec<u64> {
+            draws.iter().map(|d| keys.iter().map(|k| d.get(k).copied().unwrap_or(0)).sum()).collect()
+        };
+        assert_same_law(&pair(&by_cell), &pair(&by_row), "two cells together");
+    }
+
+    #[test]
+    fn thinned_cell_counts_follow_the_law_of_bernoulli_row_subsets() {
+        let rows = table_rows();
+        let table = CellTable::collapse(&columns(&rows), None).unwrap();
+        let (mut cell_rng, mut row_rng) = (CausalRng::from_seed(3_101), CausalRng::from_seed(97_003));
+        let reps = 20_000;
+        let by_cell: Vec<_> = (0..reps)
+            .map(|_| table_by_value(&table, &table.thin(&table.counts, 0.8, &mut cell_rng)))
+            .collect();
+        let by_row: Vec<_> = (0..reps)
+            .map(|_| {
+                let kept: Vec<[u32; 3]> =
+                    rows.iter().copied().filter(|_| row_rng.next_f64() < 0.8).collect();
+                by_value(&kept)
+            })
+            .collect();
+        for (key, _) in by_value(&rows) {
+            let pick = |draws: &[HashMap<[u32; 3], u64>]| -> Vec<u64> {
+                draws.iter().map(|d| d.get(&key).copied().unwrap_or(0)).collect()
+            };
+            assert_same_law(&pick(&by_cell), &pick(&by_row), &format!("cell {key:?}"));
+        }
+        let total = |draws: &[HashMap<[u32; 3], u64>]| -> Vec<u64> {
+            draws.iter().map(|d| d.values().sum()).collect()
+        };
+        assert_same_law(&total(&by_cell), &total(&by_row), "kept rows");
+    }
+
+    #[test]
+    fn permuted_cell_counts_follow_the_law_of_row_permutations() {
+        let rows = table_rows();
+        let table = CellTable::collapse(&columns(&rows), Some(ids()[0])).unwrap();
+        let (mut cell_rng, mut row_rng) = (CausalRng::from_seed(41), CausalRng::from_seed(42));
+        let reps = 20_000;
+        let by_cell: Vec<_> = (0..reps)
+            .map(|_| {
+                let counts = table.permute(&table.counts, &mut cell_rng).unwrap();
+                assert_eq!(counts.iter().sum::<u64>(), 90);
+                table_by_value(&table, &counts)
+            })
+            .collect();
+        let by_row: Vec<_> = (0..reps)
+            .map(|_| {
+                let mut treatment: Vec<u32> = rows.iter().map(|r| r[0]).collect();
+                antecedent_kernels::shuffle(&mut row_rng, &mut treatment);
+                let placed: Vec<[u32; 3]> =
+                    rows.iter().zip(&treatment).map(|(r, &t)| [t, r[1], r[2]]).collect();
+                by_value(&placed)
+            })
+            .collect();
+        // Every (t, x, y) tuple the permutation can produce, including those absent from the data.
+        let mut keys: Vec<[u32; 3]> = Vec::new();
+        for t in 0..2 {
+            for x in 0..3 {
+                for y in 0..2 {
+                    keys.push([t, x, y]);
+                }
+            }
+        }
+        for key in keys {
+            let pick = |draws: &[HashMap<[u32; 3], u64>]| -> Vec<u64> {
+                draws.iter().map(|d| d.get(&key).copied().unwrap_or(0)).collect()
+            };
+            if pick(&by_row).iter().all(|&c| c == 0) && pick(&by_cell).iter().all(|&c| c == 0) {
+                continue;
+            }
+            assert_same_law(&pick(&by_cell), &pick(&by_row), &format!("cell {key:?}"));
+        }
+    }
+
+    #[test]
+    fn a_table_without_a_split_column_cannot_be_permuted() {
+        let table = CellTable::collapse(&columns(&table_rows()), None).unwrap();
+        assert!(table.permute(&table.counts, &mut CausalRng::from_seed(1)).is_none());
+    }
+}

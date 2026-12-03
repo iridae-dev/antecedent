@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use antecedent_core::{Value, VariableId};
 
+use crate::dense_eval::DenseBinding;
 use crate::extended::{Quantity, QuantitySum};
 use crate::provider::{Assignment, DistributionProvider, EvalContext, EvalError, FactorSpec};
 use crate::{
@@ -95,9 +96,7 @@ impl CompiledEvaluator {
         ctx: &EvalContext,
         env: &Assignment,
     ) -> Result<f64, EvalError> {
-        let mut scratch = env.clone();
-        self.eval_slot(arena, provider, ctx, &mut scratch, self.root, false)
-            .map(|result| result.value.to_f64())
+        self.evaluate_with(arena, provider, ctx, env)
     }
 
     /// Compile an expression DAG into slot-addressed ops (post-order).
@@ -148,6 +147,14 @@ impl CompiledEvaluator {
         ctx: &EvalContext,
         env: &Assignment,
     ) -> Result<f64, EvalError> {
+        // A dense provider is read through a binding of this plan to its tables: the same
+        // computation, with every factor and level resolved once per evaluation.
+        if let Some(dense) = provider.dense_tables()
+            && let Some(binding) = DenseBinding::bind(self, arena, dense, env)
+            && let Some(result) = binding.evaluate(env)
+        {
+            return result;
+        }
         // One clone per evaluation: `eval_slot` threads a single mutable
         // scratch assignment through the whole plan, with each scope binding
         // and restoring its own variables (see `with_scoped_bindings`) rather

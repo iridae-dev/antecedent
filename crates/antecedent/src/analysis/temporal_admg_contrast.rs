@@ -21,7 +21,7 @@ use antecedent_data::{
     LaggedFrame, LaggedFrameOptions, MaskPolicy, MissingPolicy, ReferencePointPolicy, TableView,
     TabularData, TimeSeriesData,
 };
-use antecedent_expr::IdentifiedEstimand;
+use antecedent_expr::{CausalExprArena, ExprId, ExprNode, IdentifiedEstimand};
 use antecedent_graph::{TemporalAdmg, UnrolledTemporalAdmg};
 use antecedent_identify::IdentificationResult;
 use antecedent_identify::temporal_admg::{
@@ -441,6 +441,221 @@ pub(crate) fn identify_window_contrast_within(
         indexer,
         _identification_owner: found,
     })
+}
+
+/// How the window plug-in conditions the factors of the identified functional.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum WindowConditioning {
+    /// Every factor reads its variables' window parents only (ADR 0035).
+    Parents,
+    /// The identified functional unchanged, every factor at the history the ID algorithm wrote;
+    /// the reason the window graph does not license the parent-only reading.
+    History(String),
+}
+
+impl WindowConditioning {
+    /// Stable name the window disclosure reports.
+    pub(crate) fn name(&self) -> &'static str {
+        match self {
+            Self::Parents => "parents",
+            Self::History(_) => "history",
+        }
+    }
+}
+
+/// The functional the window plug-in evaluates: the identification and estimand the plug-in
+/// reads, and how their factors are conditioned. The claim a result carries stays the
+/// identification's own.
+#[derive(Clone, Debug)]
+pub(crate) struct WindowPlugIn {
+    /// The identification whose arena holds [`Self::estimand`].
+    pub(crate) identification: IdentificationResult,
+    /// The functional the plug-in evaluates.
+    pub(crate) estimand: IdentifiedEstimand,
+    /// How its factors are conditioned.
+    pub(crate) conditioning: WindowConditioning,
+}
+
+/// The parent-only reading of a window functional (ADR 0035), or the identified functional
+/// unchanged with the reason the window graph refuses that reading.
+///
+/// Every factor of an identified window functional is an observational conditional
+/// `P(V | C)` of the window law. When the factor's variables are m-separated in the window
+/// ADMG from the coordinates of `C` that are not their parents, given the coordinates that
+/// are, the two conditionals are equal wherever the history has mass, so the functional's
+/// population value is unchanged and each factor reads a table over its parents' cells
+/// instead of over the whole history.
+pub(crate) fn window_plug_in(
+    window: &UnrolledTemporalAdmg,
+    identification: &IdentificationResult,
+    estimand: &IdentifiedEstimand,
+) -> WindowPlugIn {
+    match parent_conditioned(window, &identification.arena, estimand.functional) {
+        Ok((arena, functional)) => {
+            let mut reduced = identification.clone();
+            reduced.arena = arena;
+            let mut rewritten = estimand.clone();
+            rewritten.functional = functional;
+            WindowPlugIn {
+                identification: reduced,
+                estimand: rewritten,
+                conditioning: WindowConditioning::Parents,
+            }
+        }
+        Err(reason) => WindowPlugIn {
+            identification: identification.clone(),
+            estimand: estimand.clone(),
+            conditioning: WindowConditioning::History(reason),
+        },
+    }
+}
+
+/// `root` rewritten with every observational factor conditioned on its variables' window
+/// parents, in a copy of `arena`; the refusal names the first factor the window graph does
+/// not license.
+pub(crate) fn parent_conditioned(
+    window: &UnrolledTemporalAdmg,
+    arena: &CausalExprArena,
+    root: ExprId,
+) -> Result<(CausalExprArena, ExprId), String> {
+    let graph = window.admg();
+    let name = |coordinate: VariableId| {
+        window.locate(coordinate).map_or_else(
+            || format!("coordinate {}", coordinate.raw()),
+            |(variable, period)| format!("variable {} at period {period}", variable.raw()),
+        )
+    };
+    let names = |coordinates: &[VariableId]| {
+        coordinates.iter().map(|&c| name(c)).collect::<Vec<_>>().join(", ")
+    };
+    let dense = |coordinate: VariableId| {
+        graph
+            .dense_of_static(coordinate)
+            .ok_or_else(|| format!("{} is not a node of the window graph", name(coordinate)))
+    };
+    let mut reachable = std::collections::BTreeSet::new();
+    let mut stack = vec![root];
+    while let Some(id) = stack.pop() {
+        if reachable.insert(id) {
+            stack.extend(expr_children(arena, id));
+        }
+    }
+    let mut out = arena.clone();
+    let mut remap: std::collections::HashMap<ExprId, ExprId> =
+        std::collections::HashMap::with_capacity(reachable.len());
+    let mut ws = antecedent_graph::DSeparationWorkspace::default();
+    // Children are interned before their parents, so ascending ids visit every node after the
+    // nodes it refers to.
+    for &id in &reachable {
+        let node = match arena.node(id).clone() {
+            ExprNode::Distribution {
+                variables,
+                conditioned_on,
+                intervention,
+                domain,
+                population,
+                regime,
+            } => {
+                let vars = arena.var_set(variables);
+                let cond = arena.var_set(conditioned_on);
+                let catalogued = regime.is_some() || !arena.population(population).is_empty();
+                if catalogued && !cond.is_empty() {
+                    return Err(format!(
+                        "the factor of {} is a catalogued regime's law, not the window's",
+                        names(vars)
+                    ));
+                }
+                let var_nodes: Vec<_> = vars.iter().map(|&v| dense(v)).collect::<Result<_, _>>()?;
+                let mut parents = Vec::new();
+                let mut rest = Vec::new();
+                for &c in cond {
+                    let node = dense(c)?;
+                    if var_nodes.iter().any(|&v| graph.parents(v).contains(&node)) {
+                        parents.push((c, node));
+                    } else {
+                        rest.push((c, node));
+                    }
+                }
+                if !rest.is_empty() {
+                    let separated = graph
+                        .is_m_separated_sets(
+                            &var_nodes,
+                            &rest.iter().map(|&(_, n)| n).collect::<Vec<_>>(),
+                            &parents.iter().map(|&(_, n)| n).collect::<Vec<_>>(),
+                            &mut ws,
+                        )
+                        .map_err(|e| e.to_string())?;
+                    if !separated {
+                        return Err(format!(
+                            "the factor of {} is not m-separated in the window graph from {} \
+                             given its window parents{}{}",
+                            names(vars),
+                            names(&rest.iter().map(|&(c, _)| c).collect::<Vec<_>>()),
+                            if parents.is_empty() { "" } else { " " },
+                            names(&parents.iter().map(|&(c, _)| c).collect::<Vec<_>>()),
+                        ));
+                    }
+                }
+                let conditioned_on = out.intern_var_set(parents.iter().map(|&(c, _)| c));
+                ExprNode::Distribution {
+                    variables,
+                    conditioned_on,
+                    intervention,
+                    domain,
+                    population,
+                    regime,
+                }
+            }
+            ExprNode::Kernel { body, bound, population, regime } => {
+                ExprNode::Kernel { body: remap[&body], bound, population, regime }
+            }
+            ExprNode::Product(list) => {
+                let children: Vec<ExprId> = arena.list(list).iter().map(|c| remap[c]).collect();
+                ExprNode::Product(out.intern_list(children))
+            }
+            ExprNode::SumOut { variables, expr } => {
+                let body = remap[&expr];
+                // A summed coordinate the rewrite left in no factor would be summed as a
+                // constant: refuse rather than scale the functional by its support.
+                let free = out.free_variables(body);
+                if let Some(&dead) = arena.var_set(variables).iter().find(|v| !free.contains(v)) {
+                    return Err(format!(
+                        "{} is summed out but no parent-only factor reads it",
+                        name(dead)
+                    ));
+                }
+                ExprNode::SumOut { variables, expr: body }
+            }
+            ExprNode::IntegralOut { variables, expr } => {
+                ExprNode::IntegralOut { variables, expr: remap[&expr] }
+            }
+            ExprNode::Ratio { numerator, denominator } => {
+                ExprNode::Ratio { numerator: remap[&numerator], denominator: remap[&denominator] }
+            }
+            ExprNode::Expectation { function, distribution } => {
+                ExprNode::Expectation { function, distribution: remap[&distribution] }
+            }
+            ExprNode::Contrast { left, right, op } => {
+                ExprNode::Contrast { left: remap[&left], right: remap[&right], op }
+            }
+        };
+        let mapped = out.intern(node);
+        remap.insert(id, mapped);
+    }
+    Ok((out, remap[&root]))
+}
+
+/// Direct sub-expressions of a node.
+fn expr_children(arena: &CausalExprArena, id: ExprId) -> Vec<ExprId> {
+    match arena.node(id) {
+        ExprNode::Distribution { .. } => Vec::new(),
+        ExprNode::Kernel { body, .. } => vec![*body],
+        ExprNode::Product(list) => arena.list(*list).to_vec(),
+        ExprNode::SumOut { expr, .. } | ExprNode::IntegralOut { expr, .. } => vec![*expr],
+        ExprNode::Ratio { numerator, denominator } => vec![*numerator, *denominator],
+        ExprNode::Expectation { distribution, .. } => vec![*distribution],
+        ExprNode::Contrast { left, right, .. } => vec![*left, *right],
+    }
 }
 
 /// The identification a prepared handle or a compiled program retains for the contrast, in the
@@ -976,5 +1191,173 @@ mod tests {
         let error =
             window_table(&data(&x, &y), &contrast.window, &used, &mut budget, &ctx).unwrap_err();
         assert!(error.to_string().contains("next attempt"), "{error}");
+    }
+
+    /// The stationary binary contrast process (`x = 0`, `y = 1`, `w = 2`): `x(t) -> y(t)`,
+    /// `w(t) -> y(t)` and `y(t-1) -> y(t)`, optionally with a latent cause of `w(t-1)` and `y(t)`.
+    fn markov_template(confounded: bool) -> TemporalAdmg {
+        let mut graph = TemporalAdmg::empty();
+        let y1 = graph.add_lagged(v(1), Lag::from_raw(1)).unwrap();
+        let x0 = graph.add_lagged(v(0), Lag::CONTEMPORANEOUS).unwrap();
+        let w0 = graph.add_lagged(v(2), Lag::CONTEMPORANEOUS).unwrap();
+        let y0 = graph.add_lagged(v(1), Lag::CONTEMPORANEOUS).unwrap();
+        graph.insert_directed(y1, y0).unwrap();
+        graph.insert_directed(w0, y0).unwrap();
+        graph.insert_directed(x0, y0).unwrap();
+        if confounded {
+            let w1 = graph.add_lagged(v(2), Lag::from_raw(1)).unwrap();
+            graph.insert_bidirected(w1, y0).unwrap();
+        }
+        graph
+    }
+
+    /// `4 P(y(t) = 1 | y(t-1), x(t), w(t))`, indexed `[y(t-1)][x(t)][w(t)]`.
+    const THRESHOLD: [[[u32; 2]; 2]; 2] = [[[0, 1], [2, 1]], [[2, 3], [4, 3]]];
+
+    /// Every distribution leaf of `root`: `(variables, conditioned_on)`.
+    fn leaves(arena: &CausalExprArena, root: ExprId) -> Vec<(Vec<VariableId>, Vec<VariableId>)> {
+        let mut out = Vec::new();
+        let mut stack = vec![root];
+        while let Some(id) = stack.pop() {
+            if let ExprNode::Distribution { variables, conditioned_on, .. } = arena.node(id) {
+                out.push((
+                    arena.var_set(*variables).to_vec(),
+                    arena.var_set(*conditioned_on).to_vec(),
+                ));
+            }
+            stack.extend(expr_children(arena, id));
+        }
+        out
+    }
+
+    fn plug_in_estimate(table: &TabularData, plug_in: &WindowPlugIn, roles: &[VariableId]) -> f64 {
+        let fitter = FunctionalEffect::new();
+        let prepared = fitter
+            .prepare(
+                table,
+                &plug_in.estimand,
+                &plug_in.identification.arena,
+                plug_in.identification.required_assumptions.clone(),
+                roles,
+            )
+            .unwrap();
+        let ctx = ExecutionContext::for_tests(13);
+        fitter
+            .estimate(&prepared, &mut FunctionalDistributionWorkspace::default(), &ctx)
+            .unwrap()
+            .ate
+    }
+
+    #[test]
+    fn the_parent_only_functional_reads_parents_and_keeps_the_population_value() {
+        let query = TemporalEffectQuery::pulse(v(0), v(1), 1.0).with_horizon_steps(2);
+        let contrast = identify_window_contrast(&markov_template(false), &query, 3).unwrap();
+        let full = WindowPlugIn {
+            identification: contrast.identification.clone(),
+            estimand: contrast.estimand.clone(),
+            conditioning: WindowConditioning::History(String::new()),
+        };
+        let parents =
+            window_plug_in(&contrast.window, &contrast.identification, &contrast.estimand);
+        assert_eq!(parents.conditioning, WindowConditioning::Parents);
+        // Every factor conditions on window parents of its variables, derived from the graph.
+        let graph = contrast.window.admg();
+        let full_leaves = leaves(&full.identification.arena, full.estimand.functional);
+        assert!(full_leaves.iter().any(|(_, cond)| cond.len() == 8), "{full_leaves:?}");
+        for (vars, cond) in leaves(&parents.identification.arena, parents.estimand.functional) {
+            for c in &cond {
+                let node = graph.dense_of_static(*c).unwrap();
+                assert!(
+                    vars.iter().any(|&var| graph
+                        .parents(graph.dense_of_static(var).unwrap())
+                        .contains(&node)),
+                    "{vars:?} | {cond:?}"
+                );
+            }
+            assert!(cond.len() <= 3, "{vars:?} | {cond:?}");
+        }
+        let roles = window_coordinates(&contrast.window, &contrast.plan, &query);
+
+        // The population: every window configuration repeated in proportion to its exact
+        // stationary probability, which is a multiple of 1/8192.
+        let coordinate = |variable: u32, period: u32| {
+            contrast.window.coordinate(v(variable), period).unwrap().raw() as usize
+        };
+        let mut columns = vec![Vec::new(); 9];
+        let mut total = 0u32;
+        for cell in 0u32..512 {
+            let bit = |variable: u32, period: u32| (cell >> coordinate(variable, period)) & 1;
+            let given = |y: u32, x: u32, w: u32, previous: u32| {
+                let up = THRESHOLD[previous as usize][x as usize][w as usize];
+                if y == 1 { up } else { 4 - up }
+            };
+            // y(0) given its window parents: the period before is a stationary fair coin.
+            let (x0, w0, y0) = (bit(0, 0), bit(2, 0), bit(1, 0));
+            let mut weight = given(y0, x0, w0, 0) + given(y0, x0, w0, 1);
+            for period in 1..3 {
+                weight *= given(bit(1, period), bit(0, period), bit(2, period), bit(1, period - 1));
+            }
+            total += weight;
+            for _ in 0..weight {
+                for (k, column) in columns.iter_mut().enumerate() {
+                    column.push(f64::from((cell >> k) & 1));
+                }
+            }
+        }
+        assert_eq!(total, 8192);
+        let names: Vec<String> = (0..9).map(|k| format!("c{k}")).collect();
+        let population = TabularData::from_f64_columns(
+            names.iter().map(String::as_str).zip(columns.iter().map(Vec::as_slice)),
+        )
+        .unwrap();
+        let (exact_full, exact_parents) = (
+            plug_in_estimate(&population, &full, &roles),
+            plug_in_estimate(&population, &parents, &roles),
+        );
+        assert!((exact_full - 0.125).abs() < 1e-12, "{exact_full}");
+        assert!((exact_parents - 0.125).abs() < 1e-12, "{exact_parents}");
+
+        // A large sample of the process: the two readings estimate the same value.
+        let len = 200_000;
+        let mut state = 0x2545_F491_u64;
+        let mut bin = |bins: u64| {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            u32::try_from((state >> 33) % bins).unwrap()
+        };
+        let mut previous = bin(2);
+        let (mut x, mut y, mut w) = (Vec::new(), Vec::new(), Vec::new());
+        for _ in 0..len {
+            let (xt, wt, u) = (bin(2), bin(2), bin(4));
+            let yt = u32::from(u < THRESHOLD[previous as usize][xt as usize][wt as usize]);
+            x.push(f64::from(xt));
+            y.push(f64::from(yt));
+            w.push(f64::from(wt));
+            previous = yt;
+        }
+        let series_data =
+            TimeSeriesData::from_f64_columns([("x", &x[..]), ("y", &y[..]), ("w", &w[..])], 1)
+                .unwrap();
+        let table = table_of(&series_data, &markov_template(false), &query, &contrast);
+        let (sample_full, sample_parents) =
+            (plug_in_estimate(&table, &full, &roles), plug_in_estimate(&table, &parents, &roles));
+        assert!((sample_full - sample_parents).abs() < 0.01, "{sample_full} vs {sample_parents}");
+        assert!((sample_parents - 0.125).abs() < 0.02, "{sample_parents}");
+    }
+
+    #[test]
+    fn a_window_whose_graph_does_not_license_parents_keeps_the_identified_history() {
+        let query = TemporalEffectQuery::pulse(v(0), v(1), 1.0).with_horizon_steps(2);
+        let contrast = identify_window_contrast(&markov_template(true), &query, 3).unwrap();
+        let plug_in =
+            window_plug_in(&contrast.window, &contrast.identification, &contrast.estimand);
+        let WindowConditioning::History(reason) = &plug_in.conditioning else {
+            panic!("a latent cause of w(t-1) and y(t) refuses the parent-only reading")
+        };
+        assert!(reason.contains("not m-separated"), "{reason}");
+        assert!(reason.contains("variable 2 at period"), "{reason}");
+        assert_eq!(plug_in.estimand.functional, contrast.estimand.functional);
+        assert_eq!(plug_in.conditioning.name(), "history");
     }
 }

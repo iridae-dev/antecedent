@@ -37,6 +37,7 @@
 #[non_exhaustive] pub enum antecedent_stats::measurement_error::MeasurementErrorError
 #[non_exhaustive] pub enum antecedent_stats::synthesis_transport::TransportedSynthesisError
 #[non_exhaustive] pub struct antecedent_stats::Hc2Coefficient
+impl !core::marker::Freeze for antecedent_stats::AdditiveDesign [auto]
 impl !core::marker::Freeze for antecedent_stats::BoxTreeIndex [auto]
 impl !core::marker::Freeze for antecedent_stats::faer_scope::FaerScratch [auto]
 impl antecedent_core::canonical_encode::CanonicalEncode for antecedent_stats::Coefficient
@@ -1309,7 +1310,6 @@ impl core::marker::Copy for antecedent_stats::measurement_error::ObservedClassSu
 impl core::marker::Copy for antecedent_stats::measurement_error::TwoByTwoCounts
 impl core::marker::Copy for antecedent_stats::power::EquicorrelatedComparisons
 impl core::marker::Copy for antecedent_stats::survival::SurvivalEndpoint
-impl core::marker::Freeze for antecedent_stats::AdditiveDesign [auto]
 impl core::marker::Freeze for antecedent_stats::BasisKind [auto]
 impl core::marker::Freeze for antecedent_stats::BayesFactorCi [auto]
 impl core::marker::Freeze for antecedent_stats::BetweenStudyMethod [auto]

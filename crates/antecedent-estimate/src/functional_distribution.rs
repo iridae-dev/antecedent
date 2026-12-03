@@ -29,9 +29,11 @@
     )
 )]
 
+mod cell_law;
 mod effect;
 mod empirical_provider;
 use effect::push_free_variable_law;
+pub use cell_law::{CellCounts, FunctionalCellLaw};
 pub use effect::{FunctionalEffect, PreparedFunctionalEffect};
 mod probability_interval;
 pub use empirical_provider::EmpiricalFactorCache;
@@ -1804,6 +1806,45 @@ mod tests {
             out.uncertainty.bootstrap.replicates_failed
         );
         assert!(out.se_bootstrap().is_none());
+    }
+
+    /// The cell-count bootstrap of independent rows has the standard error of the row-index
+    /// bootstrap (`shared_replicate_draws` resamples rows), and several levels of one table share
+    /// each replicate's table without changing any level's standard error.
+    #[test]
+    fn cell_count_bootstrap_matches_the_row_bootstrap_standard_error() {
+        let (data, _) = edge_gformula_table();
+        let res = edge_gformula_identification();
+        let replicates = 3_000;
+        let est = FunctionalEffect::new().with_bootstrap_replicates(replicates);
+        let prepared = est
+            .prepare(
+                &data,
+                &res.estimands[0],
+                &res.arena,
+                res.required_assumptions.clone(),
+                &[VariableId::from_raw(0), VariableId::from_raw(1), VariableId::from_raw(2)],
+            )
+            .unwrap();
+        let ctx = ExecutionContext::for_tests(5);
+        let cells = est
+            .estimate(&prepared, &mut FunctionalDistributionWorkspace::default(), &ctx)
+            .unwrap()
+            .se_bootstrap()
+            .unwrap();
+        let rows = est.shared_replicate_draws(&[&prepared], &ctx).unwrap();
+        let heads: Vec<f64> = rows.iter().map(|row| row[0]).collect();
+        let mean = heads.iter().sum::<f64>() / heads.len() as f64;
+        let row_se = (heads.iter().map(|v| (v - mean).powi(2)).sum::<f64>()
+            / (heads.len() - 1) as f64)
+            .sqrt();
+        // Two standard errors of 3000 replicates each carry about 1.3% Monte Carlo error.
+        assert!((cells / row_se - 1.0).abs() < 0.08, "cells {cells} rows {row_se}");
+        let together = est.estimate_levels(&[&prepared, &prepared], &ctx).unwrap();
+        for level in &together {
+            assert_eq!(level.se_bootstrap(), Some(cells));
+            assert_eq!(level.uncertainty.bootstrap.replicates_ok, Some(replicates));
+        }
     }
 
     #[test]

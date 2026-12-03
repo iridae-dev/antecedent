@@ -3723,7 +3723,7 @@
    ],
    "digest": "704ee066af295db9a273bb2fa90d47530c112a3619f5c5041daa25a76e4229b5",
    "id": "cross_world_execution.transported_row",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -5902,7 +5902,7 @@
    ],
    "digest": "e9c973832f6590a0271d6c9c0f6d11f81f9edc9e621c2439522d6ae600dd172a",
    "id": "estimate.aipw",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the optional outcome-nuisance prior branch (outcome_prior set: the prior-regularized per-arm outcome regression of the cross-fitted ATE, delegated to the DML prior route), whose configuration guard and dispatch are read here only to establish that with the prior unset the reviewed routes run unchanged and that every other route refuses a set prior",
     "not covered by the method review: the bootstrap, penalised propensities, cluster-DML, sampling weights, custom targets, or the cluster, multiway and HAC kinds"
@@ -7130,7 +7130,7 @@
    ],
    "digest": "e4a7cec7c9c11df81d8e7929f27ff1ac8311fe448bb738c4ce32cd5ddff961e4",
    "id": "estimate.frontdoor_functional",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the bootstrap standard error, the automatic outcome-model choice, the checked-preparation path, or the identification of the front-door criterion (identify"
    ],
@@ -7165,7 +7165,7 @@
    ],
    "digest": "12fa4156eb08c3c72c316423380b8193684cad87ce558e6af2b467837ca83e8b",
    "id": "estimate.frontdoor_two_stage",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the bootstrap, the identification of the front-door criterion, or the functional estimator"
    ],
@@ -7206,7 +7206,7 @@
    ],
    "digest": "588cea8dece781f3786f25f8c690ce1e37c98d443b712edaa90f5f94569d3f37",
    "id": "estimate.functional_distribution",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the ID or IDC algorithms (the papers listed are lineage of the evaluated expression), the bootstrap and Bayesian-bootstrap paths, or the atom intervals"
    ],
@@ -7241,7 +7241,7 @@
    ],
    "digest": "aba574580c8d3279be0642051d44355f16263af94c2579efd6af3b47f6be72d5",
    "id": "estimate.functional_effect",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the ID algorithm or path-specific identification (the papers listed are lineage of the evaluated expression), the row bootstrap, the Bayesian-bootstrap path or the shared replicate draws"
    ],
@@ -7462,7 +7462,7 @@
    ],
    "digest": "8bcf04a085bc107eee37a44d883a759121adc9a28fab67ed24c3cac9aa7f49d6",
    "id": "estimate.glm",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the separation ridge, negative-binomial dispersion, sampling-weighted fits, treated or untreated target populations, sandwich and cluster covariances, or the bootstrap"
    ],
@@ -8969,7 +8969,7 @@
    ],
    "digest": "33c907a87174aa88c8a5160b7e45127a27ddcc5926873657fa56e8b24edb87d5",
    "id": "estimate.propensity_stratification",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the regression-adjusted construction that is the default (regression_stratified_ate and identified_covariates), the joining of strata with a single row of an arm (merge_sparse_strata, covered by a unit test and not by the reference), clusters, or the bootstrap"
    ],
@@ -8999,7 +8999,7 @@
    ],
    "digest": "d914846c6fec61d044306624c6313f20470ec267a774bd3838406cd510b0cb61",
    "id": "estimate.propensity_weighting",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the bootstrap, the covariate-balanced calibration, the score-inverted intervals, sampling weights, clusters, or the efficiency claim for a growing series propensity"
    ],
@@ -9532,7 +9532,7 @@
    ],
    "digest": "b0fdf12f9ad375bee68f68ef651e7e48a245546897ce40985923ab2df7dcc9cf",
    "id": "estimate.rd",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the bootstrap, the sharpness check, the query and population refusals, the checked-lowering plumbing, or the Bayesian RD estimator"
    ],
@@ -9585,7 +9585,7 @@
    ],
    "digest": "637e26ad81ff0e68c71025eee7bc7f66b8f0d3b8f6b04338d4019e56a3576bc5",
    "id": "estimate.response.bayesian",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the Bayesian derivative functionals (estimate_bayesian_derivative), the non-Gaussian likelihood branch, or the Laplace backend"
    ],
@@ -15250,7 +15250,7 @@
    ],
    "digest": "d447108f18d211feb67315d0e513a17d6e93dcdb2526c5d4ea384dda2de340a3",
    "id": "temporal.dependent_interval",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the keyed replicate and selection identity words (checked by golden vectors in the module), the percentile, basic and bias-corrected paths of checked_paired_effect_interval, the checked facade estimators and the replay artifact, the measured-envelope authority, or any coverage of the interval"
    ],
