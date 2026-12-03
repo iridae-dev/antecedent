@@ -1,4 +1,4 @@
-# ADR 0039: The levels of a response curve share one identification
+# ADR 0040: The levels of a response curve share one identification
 
 - Status: Accepted
 - Date: 2026-12-03
