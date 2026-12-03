@@ -207,6 +207,14 @@ impl CellTable {
         (self.cells.gather(&present), weights)
     }
 
+    /// The cells holding rows of `counts`, gathered once for a run of draws: their positions and
+    /// the sample they make (with the radix keys it caches), whose weights each draw sets.
+    fn present(&self, counts: &[u64]) -> PresentCells {
+        let cells: Vec<usize> =
+            counts.iter().enumerate().filter(|(_, c)| **c > 0).map(|(i, _)| i).collect();
+        PresentCells { columns: self.cells.gather(&cells), cells }
+    }
+
     /// The positive-count cells as a sample with their counts as weights.
     fn weighted(&self, counts: &[u64]) -> (EncodedColumns, Vec<f64>) {
         let present: Vec<usize> =
@@ -214,6 +222,14 @@ impl CellTable {
         let weights = present.iter().map(|&i| counts[i] as f64).collect();
         (self.cells.gather(&present), weights)
     }
+}
+
+/// The cells holding rows of a table, gathered once for a run of Bayesian draws: every draw
+/// gives each of them a positive mass, so the sample and its cached keys are the draw's, and
+/// only the weights change.
+pub(super) struct PresentCells {
+    cells: Vec<usize>,
+    columns: EncodedColumns,
 }
 
 /// Row counts of the cells of a [`FunctionalCellLaw`].
@@ -506,9 +522,11 @@ impl<'a> FunctionalCellLaw<'a> {
         let draws = crate::require_bayesian_n_draws(n_draws)?;
         let mut sums = vec![0.0; self.prepared.len()];
         let mut mass = Vec::new();
+        // The cells holding rows are the same on every draw; their sample is gathered once.
+        let present = self.table.present(&counts.0);
         for _ in 0..draws {
             CellTable::bayesian_mass(&counts.0, rng, &mut mass);
-            for (sum, value) in sums.iter_mut().zip(self.evaluate_mass(&mass)?) {
+            for (sum, value) in sums.iter_mut().zip(self.evaluate_mass_present(&present, &mass)?) {
                 let value = value.map_err(super::eval_err)?;
                 if !value.is_finite() {
                     return Err(EstimationError::stats_msg(
@@ -523,6 +541,30 @@ impl<'a> FunctionalCellLaw<'a> {
         Ok(sums.into_iter().map(|sum| sum / scale).collect())
     }
 
+    /// The cells of the source table that hold rows, for [`Self::evaluate_mass_present`].
+    pub(super) fn present_base(&self) -> PresentCells {
+        self.table.present(&self.table.counts)
+    }
+
+    /// [`Self::evaluate_mass`] for a draw whose `mass` is positive on every cell of `present`
+    /// and zero elsewhere, on the sample gathered once for all the draws. A draw with a mass
+    /// that underflowed to zero is rebuilt over the cells that kept one.
+    ///
+    /// # Errors
+    ///
+    /// A factor the table cannot build.
+    pub(super) fn evaluate_mass_present(
+        &self,
+        present: &PresentCells,
+        mass: &[f64],
+    ) -> Result<Vec<Result<f64, antecedent_expr::EvalError>>, EstimationError> {
+        let weights: Vec<f64> = present.cells.iter().map(|&i| mass[i]).collect();
+        if weights.iter().any(|w| !(*w > 0.0)) {
+            return self.evaluate_mass(mass);
+        }
+        self.evaluate_gathered(&present.columns, &weights)
+    }
+
     /// Every functional evaluated on the table whose cells carry `mass`, each with its own
     /// evaluation outcome.
     ///
@@ -534,24 +576,32 @@ impl<'a> FunctionalCellLaw<'a> {
         mass: &[f64],
     ) -> Result<Vec<Result<f64, antecedent_expr::EvalError>>, EstimationError> {
         let (columns, weights) = self.table.massed(mass);
+        self.evaluate_gathered(&columns, &weights)
+    }
+
+    fn evaluate_gathered(
+        &self,
+        columns: &EncodedColumns,
+        weights: &[f64],
+    ) -> Result<Vec<Result<f64, antecedent_expr::EvalError>>, EstimationError> {
         let rows = columns.n();
         let values = |provider: &dyn antecedent_expr::DistributionProvider| {
             self.prepared.evaluate_each(provider)
         };
         match dense_provider_from_columns(
-            &columns,
+            columns,
             rows,
             &self.factors,
             &self.signatures,
-            Some(&weights),
+            Some(weights),
         )? {
             Some(provider) => Ok(values(&provider)),
             None => Ok(values(&provider_from_columns(
-                &columns,
+                columns,
                 rows,
                 &self.factors,
                 &self.signatures,
-                Some(&weights),
+                Some(weights),
             )?)),
         }
     }

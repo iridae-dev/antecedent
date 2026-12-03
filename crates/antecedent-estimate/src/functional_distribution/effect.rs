@@ -611,42 +611,45 @@ impl FunctionalEffect {
         let mut values = vec![Vec::with_capacity(draws); prepared.len()];
         let mut rng = ctx.rng.stream_for(StreamDomain::Estimate, 0xF02E_u64);
         let mut mass = Vec::new();
+        // The cells holding rows are the same on every draw; their sample is gathered once.
+        let present = law.as_ref().map(super::FunctionalCellLaw::present_base);
         for _ in 0..draws {
             if ctx.cancellation.is_cancelled() {
                 return Err(EstimationError::unsupported("functional Bayesian cancelled"));
             }
-            let drawn: Vec<Result<f64, EvalError>> = if let Some(law) = &law {
-                law.draw_bayesian(&mut rng, &mut mass);
-                law.evaluate_mass(&mass)?
-            } else {
-                let weights = bayesian_bootstrap_row_weights(n, block, &mut rng);
-                let mut drawn = Vec::with_capacity(prepared.len());
-                for p in prepared {
-                    let (columns, factors, signatures) =
-                        (&p.bootstrap_columns, &p.bootstrap_factors, &p.bootstrap_signatures);
-                    // The draw's law as dense tables: the same cells as the keyed provider,
-                    // built in one pass per factor.
-                    drawn.push(
-                        match dense_provider_from_columns(
-                            columns,
-                            n,
-                            factors,
-                            signatures,
-                            Some(&weights),
-                        )? {
-                            Some(provider) => p.evaluate_on(&provider),
-                            None => p.evaluate(&provider_from_columns(
+            let drawn: Vec<Result<f64, EvalError>> =
+                if let (Some(law), Some(present)) = (&law, &present) {
+                    law.draw_bayesian(&mut rng, &mut mass);
+                    law.evaluate_mass_present(present, &mass)?
+                } else {
+                    let weights = bayesian_bootstrap_row_weights(n, block, &mut rng);
+                    let mut drawn = Vec::with_capacity(prepared.len());
+                    for p in prepared {
+                        let (columns, factors, signatures) =
+                            (&p.bootstrap_columns, &p.bootstrap_factors, &p.bootstrap_signatures);
+                        // The draw's law as dense tables: the same cells as the keyed provider,
+                        // built in one pass per factor.
+                        drawn.push(
+                            match dense_provider_from_columns(
                                 columns,
                                 n,
                                 factors,
                                 signatures,
                                 Some(&weights),
-                            )?),
-                        },
-                    );
-                }
-                drawn
-            };
+                            )? {
+                                Some(provider) => p.evaluate_on(&provider),
+                                None => p.evaluate(&provider_from_columns(
+                                    columns,
+                                    n,
+                                    factors,
+                                    signatures,
+                                    Some(&weights),
+                                )?),
+                            },
+                        );
+                    }
+                    drawn
+                };
             for (column, value) in values.iter_mut().zip(drawn) {
                 let value = value.map_err(eval_err)?;
                 if !value.is_finite() {
