@@ -335,7 +335,7 @@ impl super::Study {
         clippy::type_complexity,
         reason = "the operation keeps its checked inputs and execution context together"
     )]
-    pub(super) fn finish_class_path_specific<G>(
+    pub(super) fn finish_class_path_specific<G: Clone + 'static>(
         &self,
         data: &TabularData,
         source: PathSpecificMixedSource<'_>,
@@ -384,6 +384,9 @@ impl super::Study {
 
         let class_tag = class.as_str();
         let mut mixture = super::pag_path::static_class_structural_mixture(envelope, &outcomes);
+        if crate::analysis::target_validation::capturing() {
+            record_class_combination(envelope, &outcomes, &evaluated);
+        }
         self.class_path_intervals(
             data.row_count(),
             envelope.truncated_completions > 0,
@@ -458,6 +461,37 @@ impl super::Study {
         );
         Ok(self.attach_certificate(result, certificate))
     }
+}
+
+/// Tell an open target-native capture how this run combines its completions: the first value
+/// where one completion is evaluated or the completions report no identified set (the mixture
+/// of [`super::pag_path::static_class_structural_mixture`] over the same envelope and
+/// outcomes), the enumeration-weighted mean otherwise.
+fn record_class_combination<G: Clone + 'static>(
+    envelope: &IdentificationEnvelope<G>,
+    outcomes: &[ClassAtomOutcome],
+    evaluated: &[(f64, EffectEstimate, Option<super::CausalPosterior>)],
+) {
+    let slots: Vec<usize> = outcomes
+        .iter()
+        .enumerate()
+        .filter(|(_, outcome)| matches!(outcome, ClassAtomOutcome::Evaluated(_)))
+        .map(|(slot, _)| slot)
+        .collect();
+    let (envelope, outcomes) = (envelope.clone(), outcomes.to_vec());
+    let disagree = move |values: &[f64]| {
+        let mut outcomes = outcomes.clone();
+        for (&slot, &value) in slots.iter().zip(values) {
+            outcomes[slot] = ClassAtomOutcome::Evaluated(value);
+        }
+        super::pag_path::static_class_structural_mixture(&envelope, &outcomes).is_some()
+    };
+    crate::analysis::target_validation::record_class(
+        crate::analysis::target_validation::ClassCombination::new(
+            evaluated.iter().map(|(weight, _, _)| *weight).collect(),
+            Box::new(disagree),
+        ),
+    );
 }
 
 /// The class path-specific cells evaluate the identified functional by the finite-discrete

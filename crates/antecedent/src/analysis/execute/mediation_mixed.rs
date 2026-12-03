@@ -357,6 +357,34 @@ impl super::Study {
         fitter.assert_same_rows(&refs).map_err(CausalError::from)?;
 
         let mut estimates: Vec<Option<(EffectEstimate, Option<CausalPosterior>)>> = Vec::new();
+        // Bayesian components are drawn together, so draw `k` of every component reads the same
+        // drawn law of the rows: the component law is paired draw by draw.
+        if let Some(n_draws) = super::functional_bayesian_draws(&self.settings.inference)? {
+            let statuses: Vec<_> = identified
+                .iter()
+                .zip(&prepared)
+                .filter_map(|(entry, prepared)| match (entry, prepared) {
+                    (Some((identification, _)), Some(_)) => Some(identification.status),
+                    _ => None,
+                })
+                .collect();
+            let mut posteriors = fitter
+                .estimate_bayesian_paired(&refs, n_draws, &statuses, ctx)
+                .map_err(CausalError::from)?
+                .into_iter();
+            for (entry, prepared) in identified.iter().zip(&prepared) {
+                estimates.push(match (entry, prepared) {
+                    (Some(_), Some(_)) => {
+                        let posterior = posteriors.next().ok_or_else(|| CausalError::Compile {
+                            message: "a paired component posterior is missing".into(),
+                        })?;
+                        Some((super::effect_from_posterior(&posterior)?, Some(posterior)))
+                    }
+                    _ => None,
+                });
+            }
+            return Ok(ComponentFits { prepared, estimates });
+        }
         for (entry, prepared) in identified.iter().zip(&prepared) {
             estimates.push(match (entry, prepared) {
                 (Some((identification, _)), Some(prepared)) => Some(run_functional(

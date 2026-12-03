@@ -59,7 +59,7 @@ use common::measurement_bind::constructions;
 use common::reported::REPORTED_LEVEL;
 use grid_cell::{
     Cell, PointTolerance, ScalarAccuracy, Target, measure_exact_fixture,
-    measure_published_response_from, measure_published_scalar, sharing_base,
+    measure_published_response_from, measure_published_scalar, run_variant, sharing_base,
 };
 use serde_json::Value;
 
@@ -350,8 +350,7 @@ impl Coordinate<'_> {
         let seed = stream_seed(self.family, rep);
         let execution = self.variants[variant];
         let study = study(seed, execution);
-        let result = study
-            .run(&ExecutionContext::for_tests(seed))
+        let result = run_variant(&study, &ExecutionContext::for_tests(seed))
             .unwrap_or_else(|e| panic!("{} {execution:?}: {e}", self.test));
         (study, result)
     }
@@ -463,8 +462,7 @@ fn measure_identified_set(
         let seed = stream_seed(coordinate.family, rep);
         let execution = coordinate.variants[variant];
         let study = study(seed, execution);
-        let result = study
-            .run(&ExecutionContext::for_tests(seed))
+        let result = run_variant(&study, &ExecutionContext::for_tests(seed))
             .unwrap_or_else(|e| panic!("{test} {execution:?}: {e}"));
         assert_eq!(
             result.logical_plan.estimator.as_deref(),
@@ -2057,8 +2055,7 @@ fn cw_point(
             let seed = stream_seed(family, rep);
             let execution = variants[variant];
             let study = cw_point_study(test, design, seed, execution);
-            let result = study
-                .run(&ExecutionContext::for_tests(seed))
+            let result = run_variant(&study, &ExecutionContext::for_tests(seed))
                 .unwrap_or_else(|e| panic!("{test} {execution:?}: {e}"));
             (study, result)
         },
@@ -2094,8 +2091,7 @@ fn gcm_point(
         |variant| {
             let execution = variants[variant];
             let study = study(execution);
-            let result = study
-                .run(&ExecutionContext::for_tests(stream_seed(family, 0)))
+            let result = run_variant(&study, &ExecutionContext::for_tests(stream_seed(family, 0)))
                 .unwrap_or_else(|e| panic!("{test} {execution:?}: {e}"));
             (study, result)
         },
@@ -3010,8 +3006,7 @@ fn linear_nested_point(
                 Posterior => panic!("{test}: the linear route has no posterior cell here"),
             };
             let study = builder.build().unwrap_or_else(|e| panic!("{test} {via:?} {suite:?}: {e}"));
-            let result = study
-                .run(&ExecutionContext::for_tests(seed))
+            let result = run_variant(&study, &ExecutionContext::for_tests(seed))
                 .unwrap_or_else(|e| panic!("{test} {via:?} {suite:?}: {e}"));
             (study, result)
         },

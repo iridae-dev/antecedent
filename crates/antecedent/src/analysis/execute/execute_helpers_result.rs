@@ -220,7 +220,8 @@ fn quote_interactive_atoms(
 
     let cap = ctx.memory_limit_bytes().unwrap_or(antecedent_core::DEFAULT_SEARCH_MEMORY_BYTES);
     let limits = SearchLimits { operations: n_identified, depth: 1 };
-    let budget = SearchBudget::with_memory(limits, cap, ctx).map_err(|receipt| interactive_budget_stop(&receipt))?;
+    let budget = SearchBudget::with_memory(limits, cap, ctx)
+        .map_err(|receipt| interactive_budget_stop(&receipt))?;
     let admitted = interactive_admitted_envelope_atoms(n_identified, ctx.memory_limit_bytes());
     let unevaluated =
         format!("identified atoms count={n_identified} mass={}", graphs.identified_mass());
@@ -466,6 +467,81 @@ pub(crate) fn run_functional(
         let estimate = fitter.estimate(prepared, &mut workspace, ctx).map_err(CausalError::from)?;
         Ok((estimate, None))
     }
+}
+
+/// [`run_functional`] on `prepared`, the program `fitter` prepared on `table` for `estimand`,
+/// `identification` and `coordinates`: served from a prepared handle's base fits when that
+/// handle already fitted the same inputs (`site` names the caller's fit), computed otherwise.
+#[allow(clippy::too_many_arguments, reason = "the key names every input the fit is handed")]
+pub(crate) fn run_functional_sharing_base(
+    site: &'static str,
+    fitter: &FunctionalEffect,
+    prepared: &antecedent_estimate::PreparedFunctionalEffect,
+    table: &antecedent_data::TabularData,
+    (estimand, identification): (&IdentifiedEstimand, &IdentificationResult),
+    coordinates: &impl std::fmt::Debug,
+    inference: &InferenceMode,
+    ctx: &ExecutionContext,
+) -> Result<(EffectEstimate, Option<CausalPosterior>), CausalError> {
+    crate::analysis::prepared::base_reuse::reuse(
+        site,
+        |key| {
+            key.debug("schema", table.schema())
+                .bytes("rows", &table.storage().content_digest())
+                .debug("estimand", estimand)
+                .arena("arena", &identification.arena)
+                .debug("assumptions", &identification.required_assumptions)
+                .debug("status", &identification.status)
+                .debug("coordinates", coordinates)
+                .debug("fitter", fitter)
+                .debug("inference", inference)
+                .context(ctx);
+        },
+        || run_functional(fitter, prepared, inference, identification.status, ctx),
+    )
+}
+
+/// [`antecedent_validate::functional::refute_path`] of `original` on `table`, served from a
+/// prepared handle's base fits when that handle already refuted the same inputs, computed
+/// otherwise. The key names every input the refuter reads: the rows, the query, the estimand
+/// and the arena and assumptions it prepares from, the original value, the suite and the
+/// numerical settings of `ctx`.
+#[allow(clippy::too_many_arguments, reason = "the key names every input the refuter is handed")]
+pub(crate) fn refute_path_sharing_base(
+    table: &antecedent_data::TabularData,
+    query: &antecedent_core::PathSpecificEffectQuery,
+    identification: &IdentificationResult,
+    estimand: &IdentifiedEstimand,
+    original: f64,
+    full: bool,
+    ctx: &ExecutionContext,
+) -> Result<Vec<antecedent_validate::RefutationReport>, CausalError> {
+    crate::analysis::prepared::base_reuse::reuse(
+        "refute_path",
+        |key| {
+            key.debug("schema", table.schema())
+                .bytes("rows", &table.storage().content_digest())
+                .debug("query", query)
+                .debug("estimand", estimand)
+                .arena("arena", &identification.arena)
+                .debug("assumptions", &identification.required_assumptions)
+                .bytes("original", &original.to_bits().to_le_bytes())
+                .debug("full", &full)
+                .context(ctx);
+        },
+        || {
+            antecedent_validate::functional::refute_path(
+                table,
+                query,
+                identification,
+                estimand,
+                original,
+                full,
+                ctx,
+            )
+            .map_err(CausalError::from)
+        },
+    )
 }
 
 /// Tail shared by the checked functional, path, distribution, and ADMG-response executes.

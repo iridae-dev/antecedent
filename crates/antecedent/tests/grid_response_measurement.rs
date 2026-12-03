@@ -58,7 +58,9 @@ use antecedent_graph::{
 use antecedent_prob::InferenceDiagnostics;
 use common::measurement::{REPORTED_LEVEL, gaussian, grid_for, grid_n, smoke_budget, stream_seed};
 use common::static_dgp::response_data;
-use grid_cell::{Cell, PointTolerance, Target, measure_published_response, sharing_base};
+use grid_cell::{
+    Cell, PointTolerance, Target, measure_published_response, run_variant, sharing_base,
+};
 
 /// Base sample size of the derivative designs.
 const N_DERIVATIVE: usize = 1000;
@@ -767,7 +769,7 @@ fn execute(
         .stability_replicates(STABILITY_REPLICATES)
         .build()
         .unwrap_or_else(|e| panic!("{} {via:?} {suite:?}: {e}", design.dgp));
-    match study.run(&ExecutionContext::for_tests(seed)) {
+    match run_variant(&study, &ExecutionContext::for_tests(seed)) {
         Ok(result) => Some((study, result)),
         // The one documented refusal: a log-outcome scale whose posterior puts more mass at
         // a non-positive fitted response than a tail of the interval holds.

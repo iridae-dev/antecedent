@@ -2953,6 +2953,9 @@ class _PreparedEngine(Generic[ResultT]):
 
         Interactive first clicks typically use ``refute=False`` or ``cheap``;
         call this with ``suite="placebo"`` or ``"full"`` for the deferred suite.
+        The estimate is not refitted: a query without a second-click refuter of its
+        own (an interference contrast, for one) runs again under ``suite`` and is
+        served the estimate's base fit, so only the suite's refuters run.
         ``seed`` / ``threads`` / ``cancel`` default to the study's own.
         """
         if self._transport is not None:
@@ -2965,11 +2968,11 @@ class _PreparedEngine(Generic[ResultT]):
                 "not_applicable: refute is AverageEffect and scalar "
                 "Dag InterventionResponse; ResponseCurve cheap/full/placebo do not denote."
             )
-        if isinstance(self._query, (TransportQuery, InterferenceQuery)):
+        if isinstance(self._query, TransportQuery):
             raise CausalUnsupportedError(
-                f"{type(self._query).__name__} has no refuter suite: its estimand is "
-                "defined by the design (selection diagram and trial probabilities, or the "
-                "randomization and network), and the average-effect refuters do not apply",
+                "TransportQuery has no refuter suite: its estimand is defined by the design "
+                "(selection diagram and trial probabilities), and the average-effect refuters "
+                "do not apply",
                 reason_code="option_not_applicable",
             )
         if isinstance(self._query, (AnomalyAttribution, ChangeAttribution)):

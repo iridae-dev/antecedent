@@ -137,7 +137,7 @@ impl CheckedPathSpecificEffectOperation {
         let refutations = if self.refute == RefuteSuite::None {
             Vec::new()
         } else {
-            antecedent_validate::functional::refute_path(
+            crate::analysis::execute::refute_path_sharing_base(
                 data,
                 &self.query,
                 &self.cache.identification,
@@ -145,8 +145,7 @@ impl CheckedPathSpecificEffectOperation {
                 estimate.ate,
                 self.refute == RefuteSuite::Full,
                 ctx,
-            )
-            .map_err(CausalError::from)?
+            )?
         };
         let result = crate::analysis::execute::CheckedResultFinish::new(
             &self.common,

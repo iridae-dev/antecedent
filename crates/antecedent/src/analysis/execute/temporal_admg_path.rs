@@ -12,7 +12,7 @@ use super::{
     CausalError, Diagnostic, DiagnosticKind, DiagnosticSeverity, ExecutionContext,
     FunctionalEffect, GraphRef, IdentifiedExecuteExtras, IdentifiedExecuteFinish, Instant,
     PhysicalExecutionPlan, RefuteSuite, Strategy, StudyResult, TemporalEffectQuery, TimeSeriesData,
-    VariableId, elapsed_ns, report_identify_compute, run_functional,
+    VariableId, elapsed_ns, report_identify_compute,
 };
 use crate::analysis::temporal_admg_contrast::{
     WindowConditioning, used_variables, window_coordinates, window_plug_in, window_table,
@@ -117,11 +117,14 @@ impl super::Study {
                 &coordinates,
             )
             .map_err(CausalError::from)?;
-        let (estimate, posterior) = run_functional(
+        let (estimate, posterior) = super::run_functional_sharing_base(
+            "temporal_admg.window_contrast",
             &fitter,
             &prepared,
+            &table,
+            (&plug_in.estimand, &plug_in.identification),
+            &coordinates,
             &self.settings.inference,
-            identification.status,
             ctx,
         )?;
         // The window-native suite refits the same plug-in on stretches of the windows, rotates

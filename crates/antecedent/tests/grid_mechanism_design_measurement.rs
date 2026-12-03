@@ -87,7 +87,7 @@ use common::reported::{posterior_pair, published_scalar_interval, scalar_normal_
 use common::static_dgp::{sigmoid, uniform};
 use grid_cell::{
     Cell, IntervalPair, PointTolerance, ScalarAccuracy, Target, measure, measure_at,
-    measure_published_scalar, sharing_base,
+    measure_published_scalar, run_variant, sharing_base,
 };
 
 fn d(i: u32) -> DenseNodeId {
@@ -321,7 +321,8 @@ fn execute_in(
 ) -> (Study, StudyResult) {
     let study =
         builder.refute(suite).build().unwrap_or_else(|e| panic!("{test} {via:?} {suite:?}: {e}"));
-    let result = study.run(ctx).unwrap_or_else(|e| panic!("{test} {via:?} {suite:?}: {e}"));
+    let result =
+        run_variant(&study, ctx).unwrap_or_else(|e| panic!("{test} {via:?} {suite:?}: {e}"));
     (study, result)
 }
 

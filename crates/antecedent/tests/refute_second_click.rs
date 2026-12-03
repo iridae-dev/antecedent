@@ -203,3 +203,118 @@ fn implicit_default_refute_no_downgrade_is_not_diagnosed() {
         result.diagnostics
     );
 }
+
+/// The curve study's table, graph and mean-curve query.
+fn curve_study_inputs() -> (antecedent_data::TabularData, antecedent_graph::Dag, CausalQuery) {
+    let n = 160;
+    let z: Vec<f64> = (0..n).map(|i| (i as f64 / 17.0).sin()).collect();
+    let treatment: Vec<f64> =
+        (0..n).map(|i| z[i] + (i as f64 / 11.0).cos() + (i % 7) as f64 * 0.03).collect();
+    let outcome: Vec<f64> = (0..n)
+        .map(|i| 1.0 + 2.0 * treatment[i] + 0.8 * z[i] + (i as f64 / 13.0).sin() * 0.05)
+        .collect();
+    let data = antecedent_data::TabularData::from_f64_columns([
+        ("treatment", treatment.as_slice()),
+        ("outcome", outcome.as_slice()),
+        ("confounder", z.as_slice()),
+    ])
+    .unwrap();
+    let mut graph = antecedent_graph::Dag::with_variables(3);
+    for (from, to) in [(2, 0), (2, 1), (0, 1)] {
+        graph
+            .insert_directed(
+                antecedent_graph::DenseNodeId::from_raw(from),
+                antecedent_graph::DenseNodeId::from_raw(to),
+            )
+            .unwrap();
+    }
+    let query = CausalQuery::Response(ResponseQuery::new(ResponseFunctional::MeanCurve {
+        outcome: VariableId::from_raw(1),
+        treatment: ContinuousDomain::new(
+            VariableId::from_raw(0),
+            GridSpec::Values(vec![-0.5, 0.0, 0.5].into()),
+        ),
+    }));
+    (data, graph, query)
+}
+
+/// A query with no second-click refuter of its own is refuted by running the prepared analysis
+/// again under the suite: the result equals a direct analysis under that suite, in its
+/// estimate, its refutations, its support and the constructions its calibration binds.
+#[test]
+fn prepared_refute_under_each_suite_equals_a_direct_analysis() {
+    let (data, graph, query) = curve_study_inputs();
+    let ctx = ExecutionContext::for_tests(13);
+    let study = |suite| {
+        Study::tabular(data.clone())
+            .graph(graph.clone())
+            .query(query.clone())
+            .refute(suite)
+            .bootstrap_replicates(20)
+            .build()
+            .unwrap()
+    };
+    let prepared = study(RefuteSuite::None).prepare(&ctx).unwrap();
+    let prior = prepared.estimate(&data, &ctx).unwrap();
+    for suite in [RefuteSuite::None, RefuteSuite::Cheap, RefuteSuite::Full] {
+        let refuted = prepared.refute(&prior, &data, suite, &ctx).unwrap();
+        let direct_study = study(suite);
+        let direct = direct_study.run(&ctx).unwrap();
+        assert_eq!(
+            format!("{:?}", refuted.response()),
+            format!("{:?}", direct.response()),
+            "{suite:?}: the estimate"
+        );
+        let reports = |result: &antecedent::StudyResult| {
+            result
+                .refutations
+                .iter()
+                .map(|report| {
+                    (
+                        report.refuter.to_string(),
+                        report.original_ate.to_bits(),
+                        report.refuted_ate.to_bits(),
+                        report.comparison.to_bits(),
+                        report.passed,
+                    )
+                })
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(reports(&refuted), reports(&direct), "{suite:?}: the refutations");
+        assert_eq!(refuted.support_status(), direct.support_status(), "{suite:?}: the support");
+        assert_eq!(
+            refuted.unit().map(antecedent::support::UnitRef::record_id),
+            direct.unit().map(antecedent::support::UnitRef::record_id),
+            "{suite:?}: the unit"
+        );
+        let contract = direct_study.inspect().unwrap();
+        let bases = |result: &antecedent::StudyResult| {
+            format!("{:?}", result.calibration_bases(&contract).unwrap())
+        };
+        assert_eq!(bases(&refuted), bases(&direct), "{suite:?}: the calibration bases");
+    }
+}
+
+/// Every variant run against one prepared handle returns what its own run returns.
+#[test]
+fn runs_sharing_a_prepared_base_equal_their_own_runs() {
+    let (data, graph, query) = curve_study_inputs();
+    let ctx = ExecutionContext::for_tests(21);
+    let study = |suite| {
+        Study::tabular(data.clone())
+            .graph(graph.clone())
+            .query(query.clone())
+            .refute(suite)
+            .bootstrap_replicates(20)
+            .build()
+            .unwrap()
+    };
+    let prepared = study(RefuteSuite::Full).prepare_deferred(&ctx).unwrap();
+    for suite in [RefuteSuite::Full, RefuteSuite::None, RefuteSuite::Cheap] {
+        let variant = study(suite);
+        let shared = prepared.run_sharing_base(&variant, &ctx).unwrap();
+        let own = variant.run(&ctx).unwrap();
+        assert_eq!(format!("{:?}", shared.response()), format!("{:?}", own.response()));
+        assert_eq!(shared.refutations.len(), own.refutations.len(), "{suite:?}");
+    }
+}

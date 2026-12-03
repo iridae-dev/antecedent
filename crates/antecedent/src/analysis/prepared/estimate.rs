@@ -119,13 +119,15 @@ impl PreparedStudy {
         data: &TabularData,
         ctx: &ExecutionContext,
     ) -> Result<StudyResult, CausalError> {
-        let shared = self
-            .analysis
-            .shared_batch_design
-            .as_ref()
-            .map(|s| s.rebind(data).map(Arc::new))
-            .transpose()?;
-        self.estimate_with_shared(data, shared, ctx)
+        super::base_reuse::within(&self.base_fits, || {
+            let shared = self
+                .analysis
+                .shared_batch_design
+                .as_ref()
+                .map(|s| s.rebind(data).map(Arc::new))
+                .transpose()?;
+            self.estimate_with_shared(data, shared, ctx)
+        })
     }
 
     /// Execute a declaration-only, precompiled Bayesian DAG atom as part of an

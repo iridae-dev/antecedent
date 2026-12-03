@@ -40,16 +40,46 @@ impl super::Study {
             ..FunctionalEffect::new()
         }
         .with_row_resampling(row_resampling, sampling_design);
-        let prepared = est
-            .prepare(
+        let prepare = || {
+            est.prepare(
                 data,
                 estimand,
                 &identification.arena,
                 identification.required_assumptions.clone(),
                 extra,
             )
-            .map_err(CausalError::from)?;
-        run_functional(&est, &prepared, &self.settings.inference, identification.status, ctx)
+            .map_err(CausalError::from)
+        };
+        let inference = &self.settings.inference;
+        if crate::analysis::target_validation::capturing() {
+            // A target-native refuter is reading which functionals this program fits.
+            let prepared = prepare()?;
+            let fitted = run_functional(&est, &prepared, inference, identification.status, ctx)?;
+            crate::analysis::target_validation::record_fit(
+                &est,
+                &prepared,
+                fitted.0.ate,
+                functional_bayesian_draws(inference)?,
+                ctx,
+            );
+            return Ok(fitted);
+        }
+        crate::analysis::prepared::base_reuse::reuse(
+            "estimate_functional_effect",
+            |key| {
+                key.debug("schema", data.schema())
+                    .bytes("rows", &data.storage().content_digest())
+                    .debug("estimand", estimand)
+                    .arena("arena", &identification.arena)
+                    .debug("assumptions", &identification.required_assumptions)
+                    .debug("status", &identification.status)
+                    .debug("extra", &extra)
+                    .debug("fitter", &est)
+                    .debug("inference", inference)
+                    .context(ctx);
+            },
+            || run_functional(&est, &prepare()?, inference, identification.status, ctx),
+        )
     }
 }
 

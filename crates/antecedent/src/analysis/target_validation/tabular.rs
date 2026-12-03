@@ -16,6 +16,10 @@ impl PreparedRefit<'_> {
         rng: &mut CausalRng,
         ctx: &ExecutionContext,
     ) -> Result<Vec<f64>, TargetRefitError> {
+        // A discrete functional target draws its perturbed table as cell counts.
+        if let Some(refit) = self.cell_refit(data, perturbation, rng, ctx) {
+            return refit;
+        }
         let storage = data.storage();
         let replace = |id: VariableId, values: Arc<[f64]>| {
             data.with_replaced_float(id, values).map_err(data_failed)
@@ -86,7 +90,7 @@ impl PreparedRefit<'_> {
 
     /// The row positions of the baseline and the comparison population of a change attribution,
     /// when the study is one whose populations are row selections; `None` otherwise.
-    fn change_populations(&self, rows: usize) -> Option<Vec<Vec<usize>>> {
+    pub(super) fn change_populations(&self, rows: usize) -> Option<Vec<Vec<usize>>> {
         use antecedent_core::PopulationSelector;
         let CausalQuery::ChangeAttribution(query) = &self.study().query else {
             return None;

@@ -827,6 +827,7 @@ pub(super) fn evaluate_prepared_target(
         replicates: config.replicates,
         alpha: config.alpha,
         curve: std::cell::OnceCell::new(),
+        cells: std::cell::OnceCell::new(),
     };
     let (run, _refit_publications) =
         DeferredPublications::capture(|| run_target_plan(&plan, &refit, config, ctx));
@@ -916,6 +917,7 @@ pub(super) fn refute_temporal_response_member(
         replicates: config.replicates,
         alpha: config.alpha,
         curve: std::cell::OnceCell::new(),
+        cells: std::cell::OnceCell::new(),
     };
     let run = run_target_plan(&plan, &refit, config, ctx)?;
     // Checked target certification also rejects any report naming another target.
@@ -1010,6 +1012,8 @@ struct PreparedRefit<'a> {
     alpha: f64,
     /// Fitted response curve of a derivative, `(point, value per horizon)`, computed once.
     curve: std::cell::OnceCell<Vec<(f64, Vec<f64>)>>,
+    /// The cell laws of a discrete functional target's refits, read once from the program.
+    cells: std::cell::OnceCell<Option<cells::CellRefit>>,
 }
 
 /// [`antecedent_kernels::design_gram_cholesky`] with a rank-deficient design reported as the
@@ -1142,6 +1146,8 @@ fn lagged_nodes(graph: &TemporalDag, variable: VariableId) -> Vec<(DenseNodeId, 
         .collect()
 }
 
+mod cells;
+pub(in crate::analysis) use cells::{ClassCombination, capturing, record_class, record_fit};
 mod common_cause;
 mod controls;
 mod derivative;

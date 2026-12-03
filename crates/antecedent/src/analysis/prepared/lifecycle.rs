@@ -531,9 +531,15 @@ impl PreparedStudy {
     /// Prefer `suite=PlaceboAndRcc` or `Full` after an interactive first click with
     /// Cheap / None.
     ///
+    /// A query without a second-click refuter of its own (every query but an average effect,
+    /// a scalar intervention response and a static mediation) is refuted by running the
+    /// analysis again under `suite`, served the base fits this handle computed, so its
+    /// estimate is not refitted ([`Self::run_sharing_base`]).
+    ///
     /// # Errors
     ///
-    /// Schema mismatch, missing `AverageEffect` query, cancel, or validator failures.
+    /// Schema mismatch, a prior that is not this handle's result, cancel, or validator
+    /// failures.
     pub fn refute(
         &self,
         prior: &StudyResult,
@@ -566,11 +572,7 @@ impl PreparedStudy {
                 )
             }
             _ => {
-                return Err(crate::unsupported_reason!(
-                    "route_not_supported",
-                    "PreparedStudy::refute is supported for AverageEffect and scalar \
-                     InterventionResponse"
-                ));
+                return self.refute_by_rerun(prior, DataInput::Tabular(data.clone()), suite, ctx);
             }
         };
         if prior.treatment != Some(query.treatment) || prior.outcome != query.outcome {
@@ -628,6 +630,111 @@ impl PreparedStudy {
             format!("second-click refute suite={suite_label}"),
         ));
         self.stamp_refuted(prior, data, suite, out)
+    }
+
+    /// Refute a prior series estimate of this handle under `suite`.
+    ///
+    /// The analysis runs again on `data` under `suite`, served the base fits this handle's
+    /// estimate computed (see [`Self::run_sharing_base`]): the estimate is fitted once and
+    /// only the suite's refuters run, and the result is the one a fresh run of the analysis
+    /// under `suite` returns.
+    ///
+    /// # Errors
+    ///
+    /// A prior that is not this handle's unmodified result, a series of another schema or
+    /// time index, a suite whose support cell refuses, or execution failures.
+    pub fn refute_series(
+        &self,
+        prior: &StudyResult,
+        data: &TimeSeriesData,
+        suite: RefuteSuite,
+        ctx: &ExecutionContext,
+    ) -> Result<StudyResult, CausalError> {
+        self.ensure_modality(PreparedModality::Series)?;
+        self.ensure_series_compatible(data)?;
+        let input = match &self.analysis.data {
+            DataInput::Event(_) => DataInput::Event(data.clone()),
+            _ => DataInput::Temporal(data.clone()),
+        };
+        self.refute_by_rerun(prior, input, suite, ctx)
+    }
+
+    /// Refute a prior panel estimate of this handle under `suite`, as
+    /// [`Self::refute_series`] does for a series.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::refute_series`], for a panel.
+    pub fn refute_panel(
+        &self,
+        prior: &StudyResult,
+        data: &PanelData,
+        suite: RefuteSuite,
+        ctx: &ExecutionContext,
+    ) -> Result<StudyResult, CausalError> {
+        self.ensure_modality(PreparedModality::Panel)?;
+        self.ensure_panel_compatible(data)?;
+        self.refute_by_rerun(prior, DataInput::Panel(data.clone()), suite, ctx)
+    }
+
+    /// Run `study`, serving it the base fits this handle has computed.
+    ///
+    /// A fit is served when every input it is handed equals the input of a fit this handle
+    /// already ran: the same rows, the same resolved structure, the same query and inference
+    /// settings and the same numerical settings of the context. A validation suite changes
+    /// only which refuters run after the estimate, so the same analysis under several suites
+    /// fits its estimate once, and a study whose structure resolves to the same structure
+    /// shares it too; a refuter refitting perturbed rows hands its fit other inputs and is
+    /// computed. The result is the result of `study.run(ctx)`.
+    ///
+    /// # Errors
+    ///
+    /// As [`Study::run`].
+    pub fn run_sharing_base(
+        &self,
+        study: &Study,
+        ctx: &ExecutionContext,
+    ) -> Result<StudyResult, CausalError> {
+        super::base_reuse::within(&self.base_fits, || study.run(ctx))
+    }
+
+    /// Refute `prior` by running this handle's analysis on `data` under `suite`, served the
+    /// base fits the handle computed.
+    fn refute_by_rerun(
+        &self,
+        prior: &StudyResult,
+        data: DataInput,
+        suite: RefuteSuite,
+        ctx: &ExecutionContext,
+    ) -> Result<StudyResult, CausalError> {
+        if prior.identification.query != self.analysis.query {
+            return Err(CausalError::Compile {
+                message: "refute prior result does not answer the prepared query".into(),
+            });
+        }
+        let target = match &data {
+            DataInput::Tabular(rows) => {
+                crate::analysis::target_validation::PreparedTargetData::Tabular(rows)
+            }
+            DataInput::Temporal(series) | DataInput::Event(series) => {
+                crate::analysis::target_validation::PreparedTargetData::Series(series)
+            }
+            DataInput::Panel(panel) => {
+                crate::analysis::target_validation::PreparedTargetData::Panel(panel)
+            }
+            DataInput::MultiEnv(multi) => {
+                crate::analysis::target_validation::PreparedTargetData::MultiEnv(multi)
+            }
+        };
+        let _checked =
+            crate::analysis::target_validation::checked_refutation_input(prior, target, ctx)?;
+        let (support_status, support_unit) = self.support_after_refute(prior, suite, ctx)?;
+        let mut study = self.analysis.clone();
+        study.settings.refute = suite;
+        study.support_status = support_status;
+        study.support_unit = support_unit;
+        study.data = data;
+        self.run_sharing_base(&study, ctx)
     }
 
     /// The support status of a prior result once a second click validates it under `suite`.
@@ -948,7 +1055,9 @@ impl PreparedStudy {
         data: &TimeSeriesData,
         ctx: &ExecutionContext,
     ) -> Result<StudyResult, CausalError> {
-        self.estimate_series_with_provenance(data, None, ctx)
+        super::base_reuse::within(&self.base_fits, || {
+            self.estimate_series_with_provenance(data, None, ctx)
+        })
     }
 
     pub(crate) fn estimate_series_with_provenance(
@@ -1091,6 +1200,14 @@ impl PreparedStudy {
         data: &PanelData,
         ctx: &ExecutionContext,
     ) -> Result<StudyResult, CausalError> {
+        super::base_reuse::within(&self.base_fits, || self.estimate_panel_unscoped(data, ctx))
+    }
+
+    fn estimate_panel_unscoped(
+        &self,
+        data: &PanelData,
+        ctx: &ExecutionContext,
+    ) -> Result<StudyResult, CausalError> {
         if !self.materialized {
             return self.materialize(ctx)?.estimate_panel(data, ctx);
         }
@@ -1151,6 +1268,14 @@ impl PreparedStudy {
     ///
     /// Schema / regularity mismatch, or estimation failures.
     pub fn estimate_multi_env(
+        &self,
+        data: &antecedent_data::MultiEnvironmentData,
+        ctx: &ExecutionContext,
+    ) -> Result<StudyResult, CausalError> {
+        super::base_reuse::within(&self.base_fits, || self.estimate_multi_env_unscoped(data, ctx))
+    }
+
+    fn estimate_multi_env_unscoped(
         &self,
         data: &antecedent_data::MultiEnvironmentData,
         ctx: &ExecutionContext,

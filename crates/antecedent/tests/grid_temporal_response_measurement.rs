@@ -52,7 +52,7 @@ use antecedent_graph::{
 };
 use antecedent_prob::InferenceDiagnostics;
 use common::measurement::{gaussian, grid_n, stream_seed};
-use grid_cell::{Cell, PointTolerance, Target, measure_published_response};
+use grid_cell::{Cell, PointTolerance, Target, measure_published_response, run_variant};
 
 const BASE_N: usize = 160;
 const BURN: usize = 10;
@@ -179,7 +179,7 @@ fn measure_cell(
                 .bootstrap_replicates(BOOT)
                 .build()
                 .unwrap();
-            let result = study.run(&ExecutionContext::for_tests(replicate)).unwrap();
+            let result = run_variant(&study, &ExecutionContext::for_tests(replicate)).unwrap();
             Some((study, result))
         },
         &(0..targets.len()).collect::<Vec<_>>(),

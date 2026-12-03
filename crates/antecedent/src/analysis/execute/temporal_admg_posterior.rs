@@ -38,7 +38,6 @@ use super::{
     IdentifiedKeyWeights, IdentifierId, Instant, PhysicalExecutionPlan, PosteriorMassSummary,
     RefuteSuite, Strategy, StudyResult, TabularData, TimeSeriesData, elapsed_ns, mass_fields,
     overlap_diagnostic, overlap_limit_diagnostic, provenance_ids, resolve_posterior_status,
-    run_functional,
 };
 use crate::analysis::identification_cache::{
     CachedGraphPosteriorAtomIdentification, CachedGraphPosteriorIdentification,
@@ -644,11 +643,14 @@ impl super::Study {
                     &window.roles,
                 )
                 .map_err(CausalError::from)?;
-            let (estimate, posterior) = run_functional(
+            let (estimate, posterior) = super::run_functional_sharing_base(
+                "temporal_admg.window_contrast",
                 &fitter,
                 &prepared,
+                table,
+                (estimand, identification),
+                &window.roles,
                 &self.settings.inference,
-                proof.identification.status,
                 ctx,
             )?;
             if estimate.ate.is_finite() {

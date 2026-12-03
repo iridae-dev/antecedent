@@ -1547,7 +1547,10 @@ def refute(study: PreparedAnalysis[Any], *, suite: Any = "placebo") -> Outcome[A
     Raises:
         CausalTypeError: when ``study`` is not a :class:`PreparedAnalysis`.
         CausalUnsupportedError: when the study retains no run to validate, or the query has no
-            refuter suite (response curves, transport, interference and attribution queries).
+            refuter suite (response curves, transport and attribution queries).
+
+    The suite reuses the completed run's estimate: only its refuters run, so several suites on
+    one study fit the estimate once.
     """
     from .errors import CausalUnsupportedError
 

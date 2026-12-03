@@ -297,20 +297,43 @@ impl CheckedInterferenceOperation {
         } else {
             None
         };
-        let (estimated, interference_inference, posterior, estimate, diagnostic) = match self
-            .procedure
-        {
-            InterferenceProcedure::DesignBasedYoung | InterferenceProcedure::SaturationExact => {
-                self.design_based_arm(&network, probabilities.as_ref(), ctx)?
-            }
-            InterferenceProcedure::ObservationalIpw => self.observational_arm(&network)?,
-            InterferenceProcedure::ConjugateGaussian { draws, prior_sd } => {
-                self.bayesian_arm(&network, ctx, draws, prior_sd)?
-            }
-            InterferenceProcedure::ClusterBayesianBootstrap { draws } => {
-                self.cluster_bootstrap_arm(&network, ctx, draws)?
-            }
-        };
+        // The arm reads the unit rows and the network, the query, the assignment, the
+        // identification, the procedure and the plan's graphless routes, never the suite: a
+        // prepared handle serves it to the same execution under another suite. The exposure
+        // probabilities it is handed follow from the query, the network and the context's
+        // streams, all keyed.
+        let (estimated, interference_inference, posterior, estimate, diagnostic) =
+            crate::analysis::prepared::base_reuse::reuse(
+                "interference.arm",
+                |key| {
+                    key.debug("schema", data.schema())
+                        .bytes("rows", &data.storage().content_digest())
+                        .debug("edges", &self.network_edges)
+                        .debug("assignment", &self.assignment)
+                        .debug("query", &self.query)
+                        .debug("assumptions", &self.identification.required_assumptions)
+                        .debug("status", &self.identification.status)
+                        .debug("structure", &self.graph_signature)
+                        .debug("procedure", &self.procedure)
+                        .debug("estimator", &self.estimator)
+                        .debug("interval_route", &interval_route(&self.physical))
+                        .debug("posterior_route", &posterior_route(&self.physical))
+                        .context(ctx);
+                },
+                || match self.procedure {
+                    InterferenceProcedure::DesignBasedYoung
+                    | InterferenceProcedure::SaturationExact => {
+                        self.design_based_arm(&network, probabilities.as_ref(), ctx)
+                    }
+                    InterferenceProcedure::ObservationalIpw => self.observational_arm(&network),
+                    InterferenceProcedure::ConjugateGaussian { draws, prior_sd } => {
+                        self.bayesian_arm(&network, ctx, draws, prior_sd)
+                    }
+                    InterferenceProcedure::ClusterBayesianBootstrap { draws } => {
+                        self.cluster_bootstrap_arm(&network, ctx, draws)
+                    }
+                },
+            )?;
         let refutations = super::interference_refutation::refute_interference(
             &super::interference_refutation::InterferenceRefutationInput {
                 query: &self.query,

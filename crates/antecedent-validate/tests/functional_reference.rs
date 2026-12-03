@@ -24,7 +24,7 @@ use antecedent_data::{
     Float64Column, OwnedColumn, OwnedColumnarStorage, TabularData, ValidityBitmap,
 };
 use antecedent_estimate::{
-    FunctionalDistribution, FunctionalDistributionWorkspace, FunctionalEffect,
+    FunctionalCellLaw, FunctionalDistribution, FunctionalDistributionWorkspace, FunctionalEffect,
     InterventionalDistributionEstimate, RowResampling, util::SamplingDeclaration,
 };
 use antecedent_graph::{Dag, DenseNodeId};
@@ -533,4 +533,71 @@ fn functional_path_subset_refuters_equal_the_exact_reference() {
     assert!(errors >= 1, "no case exercised the refusal of an unreadable subset");
     assert!(verdicts.iter().any(|&p| p) && verdicts.iter().any(|&p| !p), "{verdicts:?}");
     assert!(checked >= 4, "{checked}");
+}
+
+/// The path refuter evaluates a subset of a complete discrete table on the counts of the rows
+/// its mask keeps. On every frozen path case and every subset stream of both fractions, that
+/// value is the plug-in prepared from the kept rows themselves, to rounding; a subset whose
+/// counts give no value is refitted from its rows by the refuter.
+#[test]
+fn path_subset_cell_counts_equal_the_plug_in_on_the_kept_rows() {
+    let identified = identify_path();
+    let estimator = FunctionalEffect::new();
+    let prepare = |data: &TabularData| {
+        estimator.prepare(
+            data,
+            &identified.estimands[0],
+            &identified.arena,
+            AssumptionSet::new(),
+            &[v(0), v(2), v(1)],
+        )
+    };
+    let mut compared = 0;
+    for entry in reference().as_array().unwrap() {
+        if entry["case"]["kind"] != "path" {
+            continue;
+        }
+        let name = entry["case"]["name"].as_str().unwrap();
+        let data = case_table(&entry["case"]);
+        let n = data.row_count();
+        let whole = prepare(&data).unwrap();
+        let law = FunctionalCellLaw::new(&[&whole], None).expect("a complete discrete table");
+        assert!(law.kept_rows(vec![true; n + 1]).is_none(), "{name}: one flag per row");
+        assert_eq!(law.kept_rows(vec![true; n]), Some(law.base()), "{name}: every row kept");
+        for (slot, fraction) in [(0_u64, 0.8), (1, 0.5)] {
+            for r in 0..REPS {
+                let kept = mask(SUBSET_PATH + (slot << 16) + r, n, fraction);
+                let counts = law.kept_rows(kept.iter().copied()).unwrap();
+                let from_cells = law.evaluate(&counts).unwrap()[0];
+                let mut bytes = vec![0_u8; n.div_ceil(8)];
+                for (i, _) in kept.iter().enumerate().filter(|(_, keep)| **keep) {
+                    bytes[i / 8] |= 1 << (i % 8);
+                }
+                let rows =
+                    data.with_analysis_mask(ValidityBitmap::from_bytes(bytes, n).unwrap()).unwrap();
+                let from_rows = prepare(&rows)
+                    .and_then(|prepared| {
+                        estimator.estimate(
+                            &prepared,
+                            &mut FunctionalDistributionWorkspace::default(),
+                            &ctx(),
+                        )
+                    })
+                    .map(|estimate| estimate.ate);
+                let what = format!("{name} slot {slot} replicate {r}");
+                match (from_cells, from_rows) {
+                    (Some(cells), Ok(rows)) => {
+                        assert!(
+                            (cells - rows).abs() <= 1e-12 * rows.abs().max(1.0),
+                            "{what}: {cells} from the cells, {rows} from the rows"
+                        );
+                        compared += 1;
+                    }
+                    (Some(cells), Err(e)) => panic!("{what}: {cells} from the cells; rows: {e}"),
+                    (None, _) => {}
+                }
+            }
+        }
+    }
+    assert!(compared >= 20, "{compared}");
 }

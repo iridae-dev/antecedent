@@ -11530,6 +11530,13 @@ path = "crates/antecedent/src/analysis/contract.rs"
 gates = ["inventory", "named"]
 
 [[test]]
+id = "engineering-crates-antecedent-src-analysis-prepared-base-reuse-rs"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/analysis/prepared/base_reuse.rs"
+gates = ["inventory", "named"]
+
+[[test]]
 id = "engineering-crates-antecedent-src-analysis-prepared-sealers-mod-rs"
 crate = "antecedent"
 cargo_target = "lib"
