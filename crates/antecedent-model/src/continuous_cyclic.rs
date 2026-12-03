@@ -198,6 +198,9 @@ where
         .map_err(|e| EquilibriumError::Resource(e.to_string()))?;
     let mut state = initial.to_vec();
     let mut clamped = vec![None; n];
+    // One stage point and one clamped copy serve every evaluation of every step.
+    let mut stage = vec![0.0; n];
+    let mut clamp_buffer = Vec::with_capacity(n);
     let mut t = times[0];
     let mut h = policy.initial_step;
     let mut event_index = 0;
@@ -231,14 +234,20 @@ where
             if t + h <= t {
                 return Err(EquilibriumError::Nonconvergence { residual: h });
             }
+            let any_clamped = clamped.iter().any(Option::is_some);
             let eval = |values: &[f64]| -> Result<Vec<f64>, EquilibriumError> {
-                let mut values = values.to_vec();
-                for (i, c) in clamped.iter().enumerate() {
-                    if let Some(v) = c {
-                        values[i] = *v;
+                let mut d = if any_clamped {
+                    clamp_buffer.clear();
+                    clamp_buffer.extend_from_slice(values);
+                    for (i, c) in clamped.iter().enumerate() {
+                        if let Some(v) = c {
+                            clamp_buffer[i] = *v;
+                        }
                     }
-                }
-                let mut d = drift(&values)?;
+                    drift(&clamp_buffer)?
+                } else {
+                    drift(values)?
+                };
                 if d.len() != n || d.iter().any(|v| !v.is_finite()) {
                     return Err(invalid("ODE nonfinite derivative"));
                 }
@@ -249,7 +258,7 @@ where
                 }
                 Ok(d)
             };
-            let (next, error) = dormand_prince(&state, h, &eval)?;
+            let (next, error) = dormand_prince(&state, h, &mut stage, eval)?;
             let ratio = state
                 .iter()
                 .zip(&next)
@@ -283,9 +292,14 @@ where
     })
 }
 
-fn dormand_prince<F>(y: &[f64], h: f64, eval: &F) -> Result<(Vec<f64>, Vec<f64>), EquilibriumError>
+fn dormand_prince<F>(
+    y: &[f64],
+    h: f64,
+    stage: &mut Vec<f64>,
+    mut eval: F,
+) -> Result<(Vec<f64>, Vec<f64>), EquilibriumError>
 where
-    F: Fn(&[f64]) -> Result<Vec<f64>, EquilibriumError>,
+    F: FnMut(&[f64]) -> Result<Vec<f64>, EquilibriumError>,
 {
     let a: [&[f64]; 6] = [
         &[1.0 / 5.0],
@@ -307,12 +321,11 @@ where
     ];
     let mut k = vec![eval(y)?];
     for coefficients in a {
-        let next: Vec<_> = (0..y.len())
-            .map(|i| {
-                y[i] + h * coefficients.iter().enumerate().map(|(j, c)| c * k[j][i]).sum::<f64>()
-            })
-            .collect();
-        k.push(eval(&next)?);
+        stage.clear();
+        stage.extend((0..y.len()).map(|i| {
+            y[i] + h * coefficients.iter().enumerate().map(|(j, c)| c * k[j][i]).sum::<f64>()
+        }));
+        k.push(eval(stage)?);
     }
     let next = (0..y.len())
         .map(|i| y[i] + h * b.iter().enumerate().map(|(j, c)| c * k[j][i]).sum::<f64>())
