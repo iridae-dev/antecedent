@@ -539,7 +539,7 @@ impl SharpRegressionDiscontinuity {
             }
         }
 
-        let boot = if self.inference.bootstrap_replicates == 0 {
+        let boot = if self.inference.bootstrap_replicates == 0 || ctx.point_only() {
             None
         } else {
             Some(self.bootstrap_se(problem, workspace, ctx)?)

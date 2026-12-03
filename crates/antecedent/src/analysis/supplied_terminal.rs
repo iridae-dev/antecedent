@@ -404,6 +404,14 @@ impl FamilyPublication {
         }
     }
 
+    /// Record the result's publication, with no interval, and return it.
+    pub(crate) fn finish_without_interval<T, E>(self, result: Result<T, E>) -> Result<T, E> {
+        match self {
+            Self::Program(publication, _) => publication.finish_without_interval(result),
+            Self::Nested(publication) => publication.finish_without_interval(result),
+        }
+    }
+
     /// Record that the entry returned its result.
     pub(crate) fn returned(self) {
         let _ = self.finish(Ok::<(), ()>(()));

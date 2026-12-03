@@ -68,8 +68,8 @@ use antecedent_estimate::joint_bayesian_transport::{
 };
 use antecedent_estimate::learned_joint_transport::{LearnedJointFit, LearnedJointModel};
 use antecedent_estimate::scenario_covariance::{
-    CovarianceMethod, ExactEnumerationOptions, ScenarioRowEstimator, SharedRowBootstrapOptions,
-    exact_or_bootstrap_covariance,
+    CovarianceMethod, ExactEnumerationOptions, ScenarioCovariance, ScenarioRowEstimator,
+    SharedRowBootstrapOptions, exact_or_bootstrap_covariance,
 };
 use antecedent_estimate::temporal_dependent_interval::{
     DependentIntervalConfig, IntervalMethod, SequenceHistory, UnitHistories,
@@ -89,6 +89,10 @@ use antecedent_identify::{
     ClassicalTransportQuery, ClassicalTransportResult, SidLimits, identify_classical_transport,
 };
 use antecedent_identify::{TransportFormula, TransportIdentification, TransportIdentifier};
+use antecedent_io::scenario_covariance_artifact::{
+    CovarianceMethodWire, CovarianceScenarioWire, CovarianceSpec, FunctionalWire, RowTableWire,
+    ScoreTermWire,
+};
 use antecedent_io::smoothed_dose_posterior_artifact::SmoothedDosePosteriorModelWire;
 use antecedent_io::temporal_interval_artifact::TemporalIntervalArtifactWire;
 use antecedent_model::compose::{
@@ -513,6 +517,109 @@ fn shared_scenario_covariance_matches_the_multinomial() {
         None,
         &got,
         &want,
+    );
+}
+
+/// The six-row table and the two empirical-proportion scores of
+/// [`shared_scenario_covariance_matches_the_multinomial`] as a declared covariance
+/// specification, enumerated exactly.
+fn covariance_spec() -> CovarianceSpec {
+    let term = |coefficient: f64, pattern: &[(&str, i64)]| ScoreTermWire {
+        coefficient,
+        pattern: pattern.iter().map(|&(column, code)| (column.to_owned(), code)).collect(),
+    };
+    let scenario = |id: &str, terms: Vec<ScoreTermWire>| CovarianceScenarioWire {
+        id: id.to_owned(),
+        snapshot: "snapshot:rows-v1".into(),
+        dependence: "shared_rows".into(),
+        unit_ids: None,
+        functional: FunctionalWire::LinearScore { terms },
+    };
+    CovarianceSpec {
+        table: RowTableWire {
+            columns: vec!["z".into(), "x".into(), "y".into()],
+            unit_ids: (0..TABLE.len()).map(|i| format!("u{i}")).collect(),
+            rows: TABLE
+                .iter()
+                .map(|&(z, x, y)| vec![i64::from(z), i64::from(x), i64::from(y)])
+                .collect(),
+        },
+        scenarios: vec![
+            scenario(
+                "a",
+                vec![term(1.0, &[("x", 1), ("y", 1)]), term(-1.0, &[("x", 0), ("y", 1)])],
+            ),
+            scenario(
+                "b",
+                vec![term(1.0, &[("x", 1), ("y", 1)]), term(-1.0, &[("x", 1), ("y", 0)])],
+            ),
+        ],
+        method: CovarianceMethodWire::ExactEnumeration {
+            max_compositions: 10_000,
+            max_failure_mass: 0.0,
+        },
+    }
+}
+
+/// Score a published scenario covariance against the closed-form multinomial moments.
+fn score_published_covariance(test: &'static str, record: &str, out: &ScenarioCovariance) {
+    assert_eq!(out.failed_replicates, 0);
+    let got = [
+        out.entry(0, 0),
+        out.entry(0, 1),
+        out.entry(1, 0),
+        out.entry(1, 1),
+        out.means[0],
+        out.means[1],
+    ];
+    let want = [
+        (multinomial_covariance(score_a, score_a), 1e-12),
+        (multinomial_covariance(score_a, score_b), 1e-12),
+        (multinomial_covariance(score_b, score_a), 1e-12),
+        (multinomial_covariance(score_b, score_b), 1e-12),
+        (TABLE.into_iter().map(score_a).sum::<f64>() / TABLE.len() as f64, 1e-12),
+        (TABLE.into_iter().map(score_b).sum::<f64>() / TABLE.len() as f64, 1e-12),
+    ];
+    score_exact(
+        "transport.shared_scenario_covariance",
+        "shared_scenario_covariance.1",
+        test,
+        "shared_scenario_covariance",
+        record,
+        TABLE.len() as u64,
+        None,
+        &got,
+        &want,
+    );
+}
+
+#[doc = "antecedent-measurement-group 2495 once"]
+#[doc = "antecedent-measurement-assay capability:transport.shared_scenario_covariance shared_scenario_covariance.1 cov.shared_scenario_covariance.not_applicable.frequentist.none.l95.compiled_scenario_covariance_matches_the_multinomial.v2_validation_not_applicable.hand_value"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn compiled_scenario_covariance_matches_the_multinomial() {
+    let out = Study::compile_scenario_covariance(covariance_spec(), &ctx())
+        .unwrap()
+        .covariance(&ctx())
+        .unwrap_or_else(|err| panic!("scenario covariance refused: {err:?}"));
+    score_published_covariance(
+        "compiled_scenario_covariance_matches_the_multinomial",
+        "cov.shared_scenario_covariance.not_applicable.frequentist.none.l95.compiled_scenario_covariance_matches_the_multinomial.v2_validation_not_applicable.hand_value",
+        &out,
+    );
+}
+
+#[doc = "antecedent-measurement-group 2496 once"]
+#[doc = "antecedent-measurement-assay capability:transport.shared_scenario_covariance shared_scenario_covariance.1 cov.shared_scenario_covariance.not_applicable.frequentist.none.l95.declared_scenario_covariance_matches_the_multinomial.v2_validation_not_applicable.hand_value"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn declared_scenario_covariance_matches_the_multinomial() {
+    let out = StudyBuilder::scenario_shared_covariance(&covariance_spec(), &ctx())
+        .unwrap_or_else(|err| panic!("scenario covariance refused: {err:?}"));
+    score_published_covariance(
+        "declared_scenario_covariance_matches_the_multinomial",
+        "cov.shared_scenario_covariance.not_applicable.frequentist.none.l95.declared_scenario_covariance_matches_the_multinomial.v2_validation_not_applicable.hand_value",
+        &out,
     );
 }
 

@@ -10,11 +10,13 @@ mod common;
 
 use std::sync::Arc;
 
+use antecedent::analysis::input_decision_programs::{TerminalError, compile_inverse_on_source};
 use antecedent::analysis::inverse_query::{
     Comparison, GridScope, InverseConstraint, InverseQuery, SelectionRule,
 };
 use antecedent::analysis::inverse_sources::{
-    ComposedActionQuery, InverseDemand, TransportedInputPolicy, evaluate,
+    ComposedActionQuery, ForwardSourceRefusal, InverseDemand, SourcedInverseResult,
+    SupportedForwardSource, TransportedInputPolicy,
 };
 use antecedent::analysis::mechanism_composition::CompositionQueryWire;
 use antecedent::{
@@ -33,6 +35,23 @@ use antecedent_model::compose::{Domain, TabularRow};
 use common::measurement::{Construction, CoverageTally, RecordKey, ScopeFacts};
 
 const LEVEL: f64 = 0.95;
+
+/// Answer `query` on `source` through the compiled inverse route of the source's kind
+/// (`ComposedSourceInverse` for a composed source), so the measurement executes that route.
+fn evaluate(
+    query: &InverseQuery,
+    source: &SupportedForwardSource,
+    demand: InverseDemand,
+) -> Result<SourcedInverseResult, ForwardSourceRefusal> {
+    let ctx = ExecutionContext::for_tests(1);
+    compile_inverse_on_source(query.clone(), source.clone(), demand, &ctx)
+        .expect("the compiler lowers the sourced inverse route")
+        .execute(&ctx)
+        .map_err(|error| match error {
+            TerminalError::Kernel(refusal) => refusal,
+            TerminalError::Refused(error) => panic!("the compiler refused the route: {error}"),
+        })
+}
 
 fn score(check: impl Fn() -> (Vec<f64>, bool) + Sync) {
     let unit = "inverse.composed_forward_source";

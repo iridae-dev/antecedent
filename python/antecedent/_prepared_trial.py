@@ -45,6 +45,7 @@ def _settings(
         "sampling_design",
         "outcome_units",
         "dose_units",
+        "stability_replicates",
     ):
         if declarations.get(name) is not None:
             raise CausalUnsupportedError(

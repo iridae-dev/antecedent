@@ -227,7 +227,7 @@ pub fn discover_on_split(
             "the discovery run retained no outcome",
         )
     })?;
-    publication.finish(Ok(SplitDiscovery {
+    publication.finish_without_interval(Ok(SplitDiscovery {
         split,
         outcome,
         report,
