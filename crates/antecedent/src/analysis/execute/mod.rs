@@ -268,6 +268,10 @@ pub(crate) struct StudyInference {
     /// Retain the joint replicates of a temporal response surface (see
     /// [`crate::StudyBuilder::retain_joint_horizons`]).
     pub(crate) retain_joint_horizons: bool,
+    /// Replicates of the whole-procedure stability check of the full suite (see
+    /// [`crate::StudyBuilder::stability_replicates`]); the interval's replicates are
+    /// `bootstrap_replicates`.
+    pub(crate) stability_replicates: u32,
     pub(crate) inference: InferenceMode,
 }
 
@@ -335,6 +339,7 @@ mod class_derivative_refutation;
 mod class_response_refutation;
 mod curve_refutation;
 mod derivative_refutation;
+pub(crate) use derivative_refutation::DEFAULT_STABILITY_REPLICATES;
 mod front_door_derivative_refutation;
 mod gcm_bootstrap;
 mod posterior_witness_state;

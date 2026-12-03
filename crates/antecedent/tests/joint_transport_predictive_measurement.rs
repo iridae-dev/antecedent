@@ -30,6 +30,9 @@ use common::measurement::{
     grid_seed, map_replicates, n_sim, uniform,
 };
 
+/// The capability unit the compiled route runs under, and the product this test scores.
+const UNIT: &str = "transport.joint_transport_decision";
+const PRODUCT: &str = "transport.joint_transport_decision.predictive_interval";
 const TEST: &str = "joint_transport_predictive_treated_outcome_l95";
 const DGP: &str = "shared_source_target_gaussian_baseline";
 const INTERVAL: &str = "nearest_rank_95";
@@ -164,6 +167,8 @@ fn replicate(seed: u64, n: usize) -> Option<Observation> {
     ))
 }
 
+#[doc = "antecedent-measurement-group 1793 grid whole"]
+#[doc = "antecedent-measurement-assay capability:transport.joint_transport_decision transport.joint_transport_decision.predictive_interval cov.outcome_prediction.dag.bayesian.nearest_rank_95.l95.joint_transport_predictive_treated_outcome_l95.v2_validation_none"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn joint_transport_predictive_treated_outcome_l95() {
@@ -171,7 +176,9 @@ fn joint_transport_predictive_treated_outcome_l95() {
     let mut tally = CoverageTally::for_record(
         RecordKey { test: TEST, dgp: DGP, interval: INTERVAL },
         REPORTED_LEVEL,
-    );
+    )
+    .measures("capability", UNIT)
+    .for_product(PRODUCT);
     let mut action_scope = None;
     let (mut choices, mut correct) = (0_u32, 0_u32);
     for result in map_replicates(n_sim(), |rep| replicate(0xD0C0_6001 + rep, n)) {
@@ -197,7 +204,7 @@ fn joint_transport_predictive_treated_outcome_l95() {
                 functional: basis.functional.to_string(),
                 identification: basis.identification.to_string(),
                 reported_level: basis.level,
-                unit: None,
+                unit: Some(format!("capability\t{UNIT}")),
             };
             tally.bind_validation(
                 &construction,

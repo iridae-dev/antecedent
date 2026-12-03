@@ -314,7 +314,7 @@ impl CompiledStudyAdditionPlan {
         ctx: &ExecutionContext,
     ) -> Result<StudyPlanResult, TerminalError<StudyPlanError>> {
         let (scoped, publication) = self.enter(ctx)?;
-        publication.finish(
+        publication.finish_without_interval(
             plan_studies(
                 &self.graph,
                 &self.route,

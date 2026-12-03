@@ -625,6 +625,7 @@ def prepare(
     learners: Learners | OriginScopedLearners | None = None,
     estimator_config: Mapping[str, Any] | None = None,
     refute: Any = None,
+    stability_replicates: int | None = None,
     class_prior: Any = None,
     max_completions: int | None = None,
     participant: str | None = None,
@@ -711,6 +712,10 @@ def prepare(
       ``"cheap"``, ``"none"``), or ``False`` for none. ``True`` is rejected because it names no
       suite. Default ``None`` leaves the choice to the engine's defaults and the inference
       ``profile``.
+    * ``stability_replicates`` -- row resamples of the ``"full"`` suite's whole-procedure
+      stability check of a derivative, elasticity or Jacobian (``derivative.bootstrap_stability``).
+      Each resample runs the procedure's point fit once. Default ``None`` runs 49; fewer than 2
+      is refused. It is apart from the inference's ``bootstrap``, which sizes the interval.
     * ``validators`` -- custom validator callbacks, as a sequence or a mapping of name to
       callable. Use :func:`antecedent.validation.validator` to declare names in a sequence.
       The names are retained (:attr:`PreparedAnalysis.validator_names`).
@@ -844,6 +849,7 @@ def prepare(
                 "learners": learners,
                 "estimator_config": estimator_config,
                 "refute": refute,
+                "stability_replicates": stability_replicates,
                 "class_prior": class_prior,
                 "max_completions": max_completions,
                 "participant": participant,
@@ -895,6 +901,7 @@ def prepare(
                 estimator=estimator,
                 estimator_config=estimator_config,
                 refute=refute,
+                stability_replicates=stability_replicates,
                 class_prior=class_prior,
                 max_completions=max_completions,
                 participant=participant,
@@ -985,6 +992,7 @@ def prepare(
             "estimator": estimator,
             "estimator_config": estimator_config,
             "refute": refute,
+            "stability_replicates": stability_replicates,
             "class_prior": class_prior,
             "max_completions": max_completions,
             "participant": participant,
@@ -1936,6 +1944,7 @@ def analyze(
     learners: Learners | OriginScopedLearners | None = None,
     estimator_config: Mapping[str, Any] | None = None,
     refute: Any = None,
+    stability_replicates: int | None = None,
     class_prior: Any = None,
     max_completions: int | None = None,
     participant: str | None = None,
@@ -2004,6 +2013,7 @@ def analyze(
             learners=learners,
             estimator_config=estimator_config,
             refute=refute,
+            stability_replicates=stability_replicates,
             class_prior=class_prior,
             max_completions=max_completions,
             participant=participant,

@@ -315,6 +315,12 @@ impl UnitPublication {
     pub(crate) fn finish<T, E>(self, result: Result<T, E>) -> Result<T, E> {
         result.inspect(|_| self.returned())
     }
+
+    /// [`Self::finish`] for a result that carries no interval: the trace records the interval
+    /// method `none`, so the unit's no-interval reason is derived from what it returned.
+    pub(crate) fn finish_without_interval<T, E>(self, result: Result<T, E>) -> Result<T, E> {
+        result.inspect(|_| self.returned_interval("none"))
+    }
 }
 
 /// Begin an operation whose scientific output owns the exact support unit passed here.

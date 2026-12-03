@@ -1147,8 +1147,9 @@ impl CompiledAssessedBridgeRobustDecision {
             .map_err(|refusal| AssessedBridgeRobustDecisionError::Invalid(refusal.message()))?;
         self.assessed.admit_as_input(ctx)?;
         let assessed = self.assessed.evaluate(ctx, BridgeReadout::Live)?;
-        publication
-            .finish(self.evaluate(assessed, ctx, BridgeReadout::Live).map(|(result, _)| result))
+        publication.finish_without_interval(
+            self.evaluate(assessed, ctx, BridgeReadout::Live).map(|(result, _)| result),
+        )
     }
 
     fn evaluate(

@@ -18,7 +18,8 @@
 //!   (or circular blocks of consecutive windows, under a dependent series) are resampled,
 //!   both stages are refit on each replicate as a point estimate, and the published
 //!   value must lie in the replicates' 95% percentile range. Failed replicates are kept
-//!   as failed mass.
+//!   as failed mass. The replicate count is the study's `stability_replicates` (49
+//!   unless set), apart from the interval's `bootstrap_replicates`.
 //!
 //! The state executes and is unsupported: its verdicts are checks, not a calibration
 //! claim, and no coverage record names it.
@@ -33,8 +34,6 @@ use antecedent_estimate::{
 };
 use antecedent_validate::RefutationReport;
 
-/// Replicates of the resampling check when the study requested none.
-const DEFAULT_STABILITY_REPLICATES: u32 = 49;
 /// Relative tolerance of the smoothness-sensitivity check (plus two standard errors).
 const SENSITIVITY_RELATIVE_TOLERANCE: f64 = 0.25;
 /// Penalty multiplier of the stiff refit and divisor of the flexible refit.
@@ -60,8 +59,8 @@ pub(super) struct FrontDoorDerivativeRefutationInput<'a> {
     pub(super) suite: RefuteSuite,
     /// Rows resampled together (one for independent rows).
     pub(super) block: usize,
-    /// The study's replicate count (zero: the default stability budget).
-    pub(super) replicates: u32,
+    /// Replicates of the stability check (the study's `stability_replicates`).
+    pub(super) stability_replicates: u32,
 }
 
 /// Reports and notes of one front-door derivative refuter run.
@@ -237,8 +236,7 @@ fn bootstrap_stability(
     if !value.is_finite() {
         return Ok(Err("the derivative has no finite first component to resample".to_owned()));
     }
-    let replicates =
-        if input.replicates == 0 { DEFAULT_STABILITY_REPLICATES } else { input.replicates };
+    let replicates = input.stability_replicates;
     let n = input.data.row_count();
     let ids: Vec<VariableId> =
         input.data.schema().variables().iter().map(|variable| variable.id).collect();
@@ -344,7 +342,7 @@ impl super::Study {
                 response,
                 suite: self.settings.refute,
                 block,
-                replicates: self.settings.bootstrap_replicates,
+                stability_replicates: self.settings.stability_replicates,
             },
             ctx,
         )

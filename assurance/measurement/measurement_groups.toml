@@ -2434,38 +2434,6 @@ ignored = true
 grid = true
 
 [[group]]
-label = "measurement_composition_horizon_measurement: horizon_cumulative_effect_block_bootstrap_l95"
-package = "antecedent"
-target = "measurement_composition_horizon_measurement"
-tests = ["horizon_cumulative_effect_block_bootstrap_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "measurement_composition_horizon_measurement: horizon_contrast_block_bootstrap_l95"
-package = "antecedent"
-target = "measurement_composition_horizon_measurement"
-tests = ["horizon_contrast_block_bootstrap_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "measurement_composition_horizon_measurement: horizon_cumulative_effect_block_weight_posterior_l95"
-package = "antecedent"
-target = "measurement_composition_horizon_measurement"
-tests = ["horizon_cumulative_effect_block_weight_posterior_l95"]
-ignored = true
-grid = true
-
-[[group]]
-label = "measurement_composition_horizon_measurement: horizon_contrast_block_weight_posterior_l95"
-package = "antecedent"
-target = "measurement_composition_horizon_measurement"
-tests = ["horizon_contrast_block_weight_posterior_l95"]
-ignored = true
-grid = true
-
-[[group]]
 label = "fitted_model_measurement: attribute_distribution_change_dag_frequentist_bootstrap_coverage"
 package = "antecedent"
 target = "fitted_model_measurement"
@@ -4274,19 +4242,6 @@ ignored = true
 grid = true
 whole = true
 
-# One fixed binary construct, a complete two-indicator joint error table, labelled validation
-# samples at 150/300/600 observations per construct level, a fixed symmetric Dirichlet prior and a
-# 95% equal-tail interval for P(Y=1 | assay_a=1, assay_b=1). The truth is analytic and the runtime
-# calibration basis is checked in every replicate.
-[[group]]
-label = "fitted_dependent_measurement_measurement: fitted_dependent_measurement_joint_error_l95"
-package = "antecedent"
-target = "fitted_dependent_measurement_measurement"
-tests = ["fitted_dependent_measurement_joint_error_l95"]
-ignored = true
-grid = true
-whole = true
-
 # A graph-checked held-out learned policy uses only binary x while outcome nuisance models use x and
 # w and known row-level assignment probabilities. The 500/1000/2000-row grid has an analytic truth
 # conditional on each learned two-stratum rule. The route's exact 95% Wald candidate, measurement
@@ -4296,20 +4251,6 @@ label = "graph_narrow_policy_measurement: graph_narrow_held_out_policy_l95"
 package = "antecedent"
 target = "graph_narrow_policy_measurement"
 tests = ["graph_narrow_held_out_policy_l95"]
-ignored = true
-grid = true
-whole = true
-
-# A source and target sharing a Gaussian baseline and known target noise. Every replicate refits
-# source trial units, redraws paired predictive target outcomes through the compiled route and
-# scores its 95% treated-outcome interval against an independent future target unit. The grid is
-# 60/120/240 source and target trial units.
-
-[[group]]
-label = "joint_transport_predictive_measurement: joint_transport_predictive_treated_outcome_l95"
-package = "antecedent"
-target = "joint_transport_predictive_measurement"
-tests = ["joint_transport_predictive_treated_outcome_l95"]
 ignored = true
 grid = true
 whole = true
@@ -4336,20 +4277,6 @@ label = "bridge_transport_premise_measurement: bridge_target_mapping_discrepancy
 package = "antecedent"
 target = "bridge_transport_premise_measurement"
 tests = ["bridge_target_mapping_discrepancy_grid_l95"]
-ignored = true
-grid = true
-whole = true
-
-# Known-randomization trial and independent target units share a Gaussian outcome law with a known
-# treatment effect. Each replicate fits the complete normalized IPW predictive decision and scores
-# its treated-outcome interval against a fresh target outcome, checks its exact interval basis and
-# stable action-choice scope, and reports the true-optimum choice rate.
-
-[[group]]
-label = "trial_ipw_predictive_measurement: trial_ipw_predictive_treated_outcome_l95"
-package = "antecedent"
-target = "trial_ipw_predictive_measurement"
-tests = ["trial_ipw_predictive_treated_outcome_l95"]
 ignored = true
 grid = true
 whole = true
