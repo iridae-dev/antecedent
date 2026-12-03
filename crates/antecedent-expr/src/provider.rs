@@ -346,7 +346,31 @@ fn hash_factor_view<H: Hasher>(v: &FactorKeyView<'_>, state: &mut H) {
     v.domain.hash(state);
     v.population.hash(state);
     v.regime.hash(state);
-    v.values.hash(state);
+    state.write_usize(v.values.len());
+    for value in v.values {
+        hash_level(value, state);
+    }
+}
+
+/// Hash one level of a factor row so its distinguishing bits reach the bucket index.
+///
+/// The tables use a multiplicative hasher, whose low output bits depend only on the low
+/// input bits. Two `f64` levels that differ only in sign and exponent (`0.0` and `1.0`, the
+/// levels of every binary variable) then hash to the same bucket, and every cell of a binary
+/// factor lands in one probe chain. Byte-swapping the bits moves the sign, exponent and high
+/// mantissa to the low end; equal levels still hash equally, so the table's identity is
+/// unchanged.
+fn hash_level<H: Hasher>(value: &Value, state: &mut H) {
+    match value {
+        Value::Float64(level) => {
+            state.write_u8(0);
+            state.write_u64(level.to_bits().swap_bytes());
+        }
+        other => {
+            state.write_u8(1);
+            other.hash(state);
+        }
+    }
 }
 
 impl Hash for FactorKey {
