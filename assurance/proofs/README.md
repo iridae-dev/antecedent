@@ -56,13 +56,16 @@ Each assurance record describes the scope of its claims. For example:
 The adversarial cases and deliberate defects are recorded per surface element
 ([ADR 0033](../../adr/0033-surface-robustness-records.md)): each case and mutation is
 attached to the entry points, artifact formats and operation boundaries it reaches, and a
-surface's record is earned by running its own cases and mutations. The whole campaign can
+surface's record is earned by running its own cases and mutations. `earn --all` runs each case
+and each mutation the owed surfaces need once (mutations in disposable worktrees, never the
+source checkout) and writes every earned record at once. The whole campaign can
 still be run, recording nothing; it builds the extension using the interpreter in
 `assurance/proofs/python-version` and executes mutations inside a disposable checkout.
 
 ```bash
 AENEAS_DIR=/path/to/aeneas python3 scripts/adversarial.py run --mutations
 python3 scripts/surfaces.py earn --evidence adversarial SURFACE   # records one surface
+python3 scripts/surfaces.py earn --all --evidence adversarial     # every owed surface
 python3 scripts/surfaces.py check                                  # what is owed
 ```
 

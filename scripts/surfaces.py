@@ -5,6 +5,7 @@
     python3 scripts/surfaces.py check                # generated files current, records closed
     python3 scripts/surfaces.py report [--owed]      # surfaces by kind, units, evidence, standing
     python3 scripts/surfaces.py earn [--evidence fuzz|adversarial] [--seconds N] SURFACE ...
+    python3 scripts/surfaces.py earn --all [--evidence fuzz|adversarial] [--jobs N] [--worktrees K]
 
 A surface element is one way into a unit. Each is computed from code, never listed by hand:
 
@@ -51,10 +52,15 @@ release build refuses to decode a format whose records are not current and refus
 that an entry point with records not current reaches; a development build runs both and
 records what a release build would refuse. The run-time check reads constants only.
 
-`earn` runs on a development machine only (never under CI): fuzz runs each target attached to
-the surface for `--seconds` (scripts/fuzz.sh), adversarial runs the surface's cases and then
-each of its mutations (scripts/adversarial.py); a pass is recorded with the surface's current
-fingerprint.
+`earn` runs on a development machine only (never under CI), on a clean committed tree, for the
+named surfaces or (`--all`) every surface in the closure whose records of that kind are owed or
+flagged. Each unit of work runs once for all of them: fuzz builds every target once
+(scripts/fuzz.sh build), then runs each target any of them names once for `--seconds`, `--jobs`
+at a time; adversarial runs each needed case once in a clean archive of the commit and each
+needed mutation once in one of `--worktrees` disposable worktrees (scripts/adversarial.py
+`run_campaign`). A surface is recorded, with its current fingerprint, when every target it names
+passed, or when all its cases passed and each of its mutations was detected; the records file is
+written once, after the tree is checked clean and unmoved again.
 """
 
 from __future__ import annotations
@@ -77,7 +83,11 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
+import threading
+import time
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
@@ -1411,87 +1421,215 @@ def _git(root: Path, *args: str) -> str:
     return subprocess.run(["git", *args], cwd=root, check=True, capture_output=True, text=True).stdout.strip()
 
 
-def _earn_fuzz(root: Path, surface: Surface, seconds: int) -> dict | None:
-    if not surface.fuzz:
-        print(f"surfaces: {surface.id} has no fuzz target; write one or state a [[reason]]", file=sys.stderr)
-        return None
-    for target in surface.fuzz:
-        result = subprocess.run(["bash", "scripts/fuzz.sh", "run", str(seconds), target], cwd=root)
-        if result.returncode:
-            print(f"surfaces: fuzz target {target} failed for {surface.id}", file=sys.stderr)
-            return None
-    return {"targets": surface.fuzz, "seconds": seconds, "outcome": "no crash"}
+def _build_fuzz(root: Path) -> bool:
+    """Build every fuzz target in one cargo invocation, so the parallel runs share a fresh build
+    and none of them builds (cargo fuzz shares one target directory across targets)."""
+    return subprocess.run(["bash", "scripts/fuzz.sh", "build"], cwd=root).returncode == 0
 
 
-def _earn_adversarial(root: Path, surface: Surface) -> dict | None:
+def _run_fuzz_target(root: Path, target: str, seconds: int, log: Path) -> bool:
+    with log.open("w", encoding="utf-8") as out:
+        return subprocess.run(["bash", "scripts/fuzz.sh", "run", str(seconds), target], cwd=root,
+                              stdout=out, stderr=subprocess.STDOUT).returncode == 0
+
+
+def default_jobs() -> int:
+    return max(1, (os.cpu_count() or 1) - 1)
+
+
+def run_fuzz_targets(root: Path, targets: set[str], seconds: int, jobs: int,
+                     interval: float = 60.0) -> dict[str, bool]:
+    """Run each target once, `jobs` at a time after one build; target -> passed. Each run's
+    output goes to its own log; a failed run's log is named."""
+    if not targets:
+        return {}
+    if not _build_fuzz(root):
+        print("surfaces: the fuzz targets did not build", file=sys.stderr)
+        return dict.fromkeys(targets, False)
+    logs = Path(tempfile.mkdtemp(prefix="antecedent-fuzz-"))
+    ordered = sorted(targets)
+    running: set[str] = set()
+    results: dict[str, bool] = {}
+    lock = threading.Lock()
+    stop = threading.Event()
+    started = time.monotonic()
+
+    def line() -> str:
+        with lock:
+            elapsed = int(time.monotonic() - started)
+            return (f"surfaces: fuzz targets {len(results)}/{len(ordered)} done, running "
+                    f"{', '.join(sorted(running)) or 'none'}; elapsed "
+                    f"{elapsed // 3600}:{elapsed // 60 % 60:02}:{elapsed % 60:02}")
+
+    def report() -> None:
+        while not stop.wait(interval):
+            print(line(), flush=True)
+
+    def one(target: str) -> None:
+        with lock:
+            running.add(target)
+        log = logs / f"{target}.log"
+        try:
+            passed = _run_fuzz_target(root, target, seconds, log)
+        except OSError as error:
+            print(f"surfaces: fuzz target {target} could not run: {error}", file=sys.stderr)
+            passed = False
+        with lock:
+            running.discard(target)
+            results[target] = passed
+        if not passed:
+            print(f"surfaces: fuzz target {target} failed; its output is in {log}", file=sys.stderr)
+
+    reporter = threading.Thread(target=report, daemon=True)
+    reporter.start()
+    try:
+        with ThreadPoolExecutor(max_workers=max(1, min(jobs, len(ordered)))) as pool:
+            list(pool.map(one, ordered))
+    finally:
+        stop.set()
+        reporter.join()
+    print(line(), flush=True)
+    print(f"surfaces: fuzz logs are in {logs}")
+    return results
+
+
+def _fuzz_outcomes(root: Path, selected: list[Surface], seconds: int, jobs: int) -> dict[str, dict | None]:
+    """Surface id -> the fuzz record's `ran`, or `None` when a target it names failed."""
+    for surface in selected:
+        if not surface.fuzz:
+            print(f"surfaces: {surface.id} has no fuzz target; write one or state a [[reason]]",
+                  file=sys.stderr)
+    passed = run_fuzz_targets(root, {t for s in selected for t in s.fuzz}, seconds, jobs)
+    outcomes: dict[str, dict | None] = {}
+    for surface in selected:
+        failed = [target for target in surface.fuzz if not passed.get(target)]
+        if not surface.fuzz or failed:
+            if failed:
+                print(f"surfaces: {surface.id} not recorded: fuzz target(s) {failed} failed",
+                      file=sys.stderr)
+            outcomes[surface.id] = None
+        else:
+            outcomes[surface.id] = {"targets": surface.fuzz, "seconds": seconds, "outcome": "no crash"}
+    return outcomes
+
+
+def _adversarial_outcomes(root: Path, selected: list[Surface], workers: int, base: Path | None,
+                          keep: bool) -> dict[str, dict | None]:
+    """Surface id -> the adversarial record's `ran`, or `None` when a case did not pass or a
+    mutation was not detected."""
     import adversarial
 
-    if not surface.cases:
-        print(f"surfaces: {surface.id} has no adversarial case; write one or state a [[reason]]",
-              file=sys.stderr)
-        return None
+    for surface in selected:
+        if not surface.cases:
+            print(f"surfaces: {surface.id} has no adversarial case; write one or state a [[reason]]",
+                  file=sys.stderr)
+    with_cases = [surface for surface in selected if surface.cases]
+    if not with_cases:
+        return dict.fromkeys((surface.id for surface in selected), None)
     campaign = load_toml(root / CAMPAIGN)
-    outcome = adversarial.run_surface(root, campaign, set(surface.cases), set(surface.mutations))
-    if outcome is None:
-        return None
-    return outcome
+    try:
+        outcomes, results = adversarial.run_campaign(
+            root, campaign, {c for s in with_cases for c in s.cases},
+            {m for s in with_cases for m in s.mutations}, workers=workers, base=base, keep=keep)
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        print(f"surfaces: the adversarial campaign did not run: {error}", file=sys.stderr)
+        return dict.fromkeys((surface.id for surface in selected), None)
+    ran = {surface.id: None for surface in selected}
+    for surface in with_cases:
+        ran[surface.id] = adversarial.surface_outcome(set(surface.cases), set(surface.mutations),
+                                                      outcomes, results, surface.id)
+    return ran
 
 
-def _write_record(root: Path, row: dict) -> None:
+def _write_records(root: Path, rows: list[dict]) -> None:
+    """Replace the records of `rows`' (surface, evidence) pairs and write the file once."""
     path = root / RECORDS
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
     records = load_records(root)
-    kept = [r for r in records["record"] if (r["surface"], r["evidence"]) != (row["surface"], row["evidence"])]
-    kept.append(row)
+    replaced = {(row["surface"], row["evidence"]) for row in rows}
+    kept = [r for r in records["record"] if (r["surface"], r["evidence"]) not in replaced] + rows
     header = "".join(line + "\n" for line in text.splitlines() if line.startswith("#"))
     body = []
     for table in ("record", "reason", "carry"):
-        rows = kept if table == "record" else records[table]
-        for entry in sorted(rows, key=lambda r: (r["surface"], r["evidence"])):
+        entries = kept if table == "record" else records[table]
+        for entry in sorted(entries, key=lambda r: (r["surface"], r["evidence"])):
             body.append(f"\n[[{table}]]")
             for key, value in entry.items():
                 body.append(f"{key} = {json.dumps(value, sort_keys=True)}")
     path.write_text(header + "\n".join(body) + "\n", encoding="utf-8")
 
 
-def earn(root: Path, surface_ids: list[str], evidence: list[str], seconds: int) -> int:
+def _clean_head(root: Path) -> str | None:
+    """HEAD when the tracked tree is clean, else `None`."""
+    if _git(root, "status", "--porcelain", "--untracked-files=no"):
+        return None
+    return _git(root, "rev-parse", "HEAD")
+
+
+def earn(root: Path, surface_ids: list[str], evidence: list[str], seconds: int,
+         all_owed: bool = False, jobs: int | None = None, worktrees: int = 3,
+         checkouts: Path | None = None, keep_checkouts: bool = False) -> int:
     if os.environ.get("CI"):
         print("surfaces: records are earned on a development machine, never under CI", file=sys.stderr)
         return 2
-    if _git(root, "status", "--porcelain", "--untracked-files=no"):
+    head = _clean_head(root)
+    if head is None:
         print("surfaces: earning binds the committed code; commit or stash first", file=sys.stderr)
         return 2
-    surfaces = {surface.id: surface for surface in derive(root)}
+    derived = derive(root)
+    surfaces = {surface.id: surface for surface in derived}
     unknown = [sid for sid in surface_ids if sid not in surfaces]
     if unknown:
         print(f"surfaces: unknown surface element(s): {unknown}", file=sys.stderr)
         return 2
+    if all_owed:
+        states = standing(root, derived)
+        selection = {kind: [s for s in derived if states.get(s.id, {}).get(kind) in ("owed", "flagged")]
+                     for kind in evidence}
+    else:
+        selection = {kind: [surfaces[sid] for sid in dict.fromkeys(surface_ids)] for kind in evidence}
+    for kind, chosen in selection.items():
+        print(f"surfaces: earning {kind} for {len(chosen)} surface element(s)")
     fingerprints = Fingerprints(root)
+    before = {(s.id, kind): fingerprints.of(s, kind) for kind, chosen in selection.items() for s in chosen}
     status = 0
-    for sid in surface_ids:
-        surface = surfaces[sid]
-        for kind in evidence:
-            before = fingerprints.of(surface, kind)
-            ran = _earn_fuzz(root, surface, seconds) if kind == "fuzz" else _earn_adversarial(root, surface)
-            if ran is None:
+    ran: dict[tuple[str, str], dict] = {}
+    for kind, chosen in selection.items():
+        if not chosen:
+            continue
+        outcomes = (_fuzz_outcomes(root, chosen, seconds, jobs or default_jobs()) if kind == "fuzz"
+                    else _adversarial_outcomes(root, chosen, worktrees, checkouts, keep_checkouts))
+        for sid, outcome in outcomes.items():
+            if outcome is None:
                 status = 1
-                continue
-            if Fingerprints(root).of(surface, kind) != before:
-                print(f"surfaces: the code changed while {sid} ran; nothing recorded", file=sys.stderr)
-                status = 1
-                continue
-            outcome = hashlib.sha256(json.dumps(ran, sort_keys=True).encode("utf-8")).hexdigest()
-            _write_record(root, {
-                "surface": sid,
-                "evidence": kind,
-                "fingerprint": before,
-                "outcome": outcome,
-                "ran": json.dumps(ran, sort_keys=True),
-                "commit": _git(root, "rev-parse", "HEAD"),
-                "recorded_at": datetime.datetime.now(datetime.UTC).replace(microsecond=0).isoformat(),
-            })
-            print(f"surfaces: recorded {kind} for {sid}")
-    if status == 0:
+            else:
+                ran[(sid, kind)] = outcome
+    if _clean_head(root) != head:
+        print("surfaces: the checkout changed or moved while earning; nothing recorded", file=sys.stderr)
+        return 2
+    after = Fingerprints(root)
+    recorded_at = datetime.datetime.now(datetime.UTC).replace(microsecond=0).isoformat()
+    rows = []
+    for (sid, kind), outcome in sorted(ran.items()):
+        if after.of(surfaces[sid], kind) != before[(sid, kind)]:
+            print(f"surfaces: the code changed while {sid} ran; nothing recorded for it", file=sys.stderr)
+            status = 1
+            continue
+        rows.append({
+            "surface": sid,
+            "evidence": kind,
+            "fingerprint": before[(sid, kind)],
+            "outcome": hashlib.sha256(json.dumps(outcome, sort_keys=True).encode("utf-8")).hexdigest(),
+            "ran": json.dumps(outcome, sort_keys=True),
+            "commit": head,
+            "recorded_at": recorded_at,
+        })
+    if rows:
+        _write_records(root, rows)
+    for row in rows:
+        print(f"surfaces: recorded {row['evidence']} for {row['surface']}")
+    print(f"surfaces: recorded {len(rows)} record(s); {len(before) - len(rows)} withheld")
+    if rows:
         print(f"surfaces: regenerate the standing with {REGENERATE}")
     return status
 
@@ -1505,9 +1643,19 @@ def main(argv: list[str] | None = None) -> int:
     rep = sub.add_parser("report")
     rep.add_argument("--owed", action="store_true")
     ern = sub.add_parser("earn")
-    ern.add_argument("surfaces", nargs="+")
+    ern.add_argument("surfaces", nargs="*")
+    ern.add_argument("--all", action="store_true",
+                     help="every surface in the closure whose records are owed or flagged")
     ern.add_argument("--evidence", choices=EVIDENCE, action="append")
     ern.add_argument("--seconds", type=int, default=600)
+    ern.add_argument("--jobs", type=int, default=default_jobs(),
+                     help="fuzz targets run at once (default: CPUs - 1)")
+    ern.add_argument("--worktrees", type=int, default=3,
+                     help="disposable worktrees the mutations run in (default: 3)")
+    ern.add_argument("--checkouts", type=Path, default=None,
+                     help="directory of the disposable worktrees (default: beside the checkout)")
+    ern.add_argument("--keep-checkouts", action="store_true",
+                     help="keep the disposable worktrees and their build caches for the next run")
     args = parser.parse_args(argv)
     if args.command == "generate":
         return generate(write=args.write)
@@ -1515,7 +1663,11 @@ def main(argv: list[str] | None = None) -> int:
         return check()
     if args.command == "report":
         return report(owed_only=args.owed)
-    return earn(REPO_ROOT, args.surfaces, args.evidence or list(EVIDENCE), args.seconds)
+    if args.command == "earn" and bool(args.all) == bool(args.surfaces):
+        parser.error("earn takes SURFACE ... or --all, not both and not neither")
+    return earn(REPO_ROOT, args.surfaces, args.evidence or list(EVIDENCE), args.seconds,
+                all_owed=args.all, jobs=args.jobs, worktrees=max(1, args.worktrees),
+                checkouts=args.checkouts, keep_checkouts=args.keep_checkouts)
 
 
 if __name__ == "__main__":
