@@ -18,6 +18,11 @@
 //!   endpoints must sit at the 2.5% and 97.5% points of that law within five binomial standard
 //!   errors of the draw count. This is the two-cluster uniform law of the kernel checks with
 //!   the units replicated to the row's size;
+//! * the misclassification-corrected two-arm routes on binary panels with validation counts:
+//!   the normal interval against the hand ratio and sandwich inverted through the Youden index
+//!   with the delta-method validation terms written out, and the posterior of identical units
+//!   (whose draws vary only through the Beta sensitivity and specificity draws) against the
+//!   moments and distribution function of that law by quadrature;
 //! * the weighted median on two unit types whose median switches at half the mass, so the
 //!   bootstrap and the posterior put all their mass on two known values with known
 //!   probabilities;
@@ -47,8 +52,8 @@ use antecedent::prelude::ExecutionContext;
 use antecedent::support::UnitRef;
 use antecedent::{BayesianConfig, InferenceMode, Study, StudyResult, TemporalDesignEstimate};
 use antecedent_core::{
-    CausalQuery, TemporalAssignment, TemporalDesignFunctional, TemporalDesignQuery,
-    TemporalDoseTarget, VariableId,
+    CausalQuery, OutcomeMisclassification, TemporalAssignment, TemporalDesignFunctional,
+    TemporalDesignQuery, TemporalDoseTarget, VariableId,
 };
 use antecedent_data::TabularData;
 
@@ -367,6 +372,222 @@ fn two_arm_posterior_follows_the_exact_two_type_dirichlet_law() {
     assert_two_arm_names(fit);
     let (sums, counts) = accumulate(&two_arm_scores(&panel, &assignment, &probability), &panel);
     TwoTypeLaw::from_clusters(&sums, &counts, &panel.first_type).assert_matches(fit, DRAWS);
+}
+
+// ------------------------------------------------------------------ validation-corrected two arm
+
+const CORRECTED_NORMAL: &str = "cluster_robust_ratio_normal_with_validation_delta";
+const CORRECTED_POSTERIOR: &str = "bayesian_bootstrap_with_beta_validation_draws";
+/// Validation counts `(true positive, false negative, true negative, false positive)`:
+/// sensitivity 0.9 and specificity 0.85 on 100 + 100 validated records.
+const VALIDATION: [u64; 4] = [90, 10, 85, 15];
+/// The shift of each two-arm coordinate: the effect is a contrast, the arm means are means.
+const TWO_ARM_OFFSET: [f64; 3] = [0.0, 1.0, 1.0];
+
+fn misclassified(mut query: TemporalDesignQuery) -> TemporalDesignQuery {
+    let [true_positive, false_negative, true_negative, false_positive] = VALIDATION;
+    query.outcome_misclassification = Some(OutcomeMisclassification {
+        true_positive,
+        false_negative,
+        true_negative,
+        false_positive,
+    });
+    query
+}
+
+/// Binary two-arm panel of `units` units of ten decisions at probability 0.5, treated at even
+/// periods. A unit of the first type records a positive at treated periods below
+/// `first.0` and control periods below `first.1`; a unit of the second type likewise with
+/// `second`; the first `first_units` units are of the first type.
+fn binary_two_arm_panel(
+    units: usize,
+    first_units: usize,
+    first: (i64, i64),
+    second: (i64, i64),
+) -> (Panel, Vec<bool>, Vec<f64>) {
+    let mut panel = Panel::default();
+    let (mut assignment, mut probability) = (Vec::new(), Vec::new());
+    for g in 0..units {
+        let is_first = g < first_units;
+        panel.first_type.push(is_first);
+        let (treated_below, control_below) = if is_first { first } else { second };
+        for t in 0..10_i64 {
+            let a = t % 2 == 0;
+            let positive = if a { t < treated_below } else { t < control_below };
+            panel.push(format!("u{g}"), t, f64::from(u8::from(positive)), g);
+            assignment.push(a);
+            probability.push(0.5);
+        }
+    }
+    (panel, assignment, probability)
+}
+
+/// Two-type binary panel with validation counts; published corrected estimates, standard
+/// errors and normal interval against the hand cluster ratio and sandwich of the recorded
+/// outcome, inverted through `(theta* - o (1 - sp)) / J` (`J = se + sp - 1`, `o` one for an arm
+/// mean and zero for the contrast), with the variance written out as the delta method:
+/// `(V_panel + c^2 Var(se) + (o - c)^2 Var(sp)) / J^2`, `Var(se) = se (1 - se) / n_pos` and
+/// `Var(sp) = sp (1 - sp) / n_neg` from the independent validation sample.
+#[test]
+fn validation_corrected_two_arm_interval_equals_the_hand_delta_method() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:two_arm:cluster_robust_ratio_normal_with_validation_delta:pointwise_95_normal_interval"
+    );
+    // 80 units record positives at treated periods 0, 2, 4 and control period 1; 80 at treated
+    // periods 0, 2 and control periods 1, 3, 5. Horvitz-Thompson recorded means: treated
+    // 2 (3 + 2) / 20 = 0.5, control 2 (1 + 3) / 20 = 0.4, contrast 0.1.
+    let (panel, assignment, probability) = binary_two_arm_panel(160, 80, (6, 2), (4, 6));
+    let query = misclassified(two_arm_query(&panel, &assignment, &probability));
+    let result = run(&panel.data(), query, InferenceMode::Frequentist, 0);
+    assert_unit(&result, "two_arm", CORRECTED_NORMAL, NORMAL_CLAIM);
+    let fit = section(&result);
+    assert_two_arm_names(fit);
+    assert_eq!((fit.clusters, fit.pairs), (160, 1600));
+    let (sums, counts) = accumulate(&two_arm_scores(&panel, &assignment, &probability), &panel);
+    let recorded = ratio_normal(&sums, &counts);
+
+    let [tp, fneg, tn, fpos] = VALIDATION.map(|count| count as f64);
+    let se = tp / (tp + fneg);
+    let sp = tn / (tn + fpos);
+    let (var_se, var_sp) = (se * (1.0 - se) / (tp + fneg), sp * (1.0 - sp) / (tn + fpos));
+    let youden = se + sp - 1.0;
+    // Corrected means (0.5 - 0.15) / 0.75 = 7/15 and (0.4 - 0.15) / 0.75 = 1/3, contrast 2/15.
+    let literal = [2.0 / 15.0, 7.0 / 15.0, 1.0 / 3.0];
+    for (j, ((theta, panel_se), offset)) in recorded.iter().zip(TWO_ARM_OFFSET).enumerate() {
+        let name = &fit.coordinates[j];
+        assert!(*panel_se > 0.0, "{name}: the two unit types differ");
+        let corrected = (theta - offset * (1.0 - sp)) / youden;
+        close(corrected, literal[j], 1e-12, &format!("{name} hand inversion"));
+        let variance = (panel_se * panel_se
+            + corrected * corrected * var_se
+            + (offset - corrected).powi(2) * var_sp)
+            / (youden * youden);
+        let standard_error = variance.sqrt();
+        close(fit.estimate[j], corrected, 1e-10, &format!("{name} estimate"));
+        close(fit.standard_error[j], standard_error, 1e-9, &format!("{name} se"));
+        close(fit.lower[j], corrected - Z * standard_error, 1e-9, &format!("{name} lower"));
+        close(fit.upper[j], corrected + Z * standard_error, 1e-9, &format!("{name} upper"));
+        // The validation terms widen the interval beyond the rescaled panel sandwich.
+        assert!(standard_error > panel_se / youden, "{name}: the validation term is carried");
+    }
+}
+
+/// Beta density at `x` for integer parameters `a, b >= 1`.
+fn beta_density(x: f64, a: usize, b: usize) -> f64 {
+    if x <= 0.0 || x >= 1.0 {
+        return 0.0;
+    }
+    let ln_factorial = |m: usize| (2..=m).map(|i| (i as f64).ln()).sum::<f64>();
+    let ln_norm = ln_factorial(a + b - 1) - ln_factorial(a - 1) - ln_factorial(b - 1);
+    (ln_norm + (a - 1) as f64 * x.ln() + (b - 1) as f64 * (-x).ln_1p()).exp()
+}
+
+/// The law of `(m - o (1 - sp)) / (se + sp - 1)` per coordinate, with `se ~ Beta(tp + 1, fn +
+/// 1)` and `sp ~ Beta(tn + 1, fp + 1)` independent: the posterior of a panel whose clusters are
+/// all identical, so every Dirichlet weighting leaves the recorded estimate `m` fixed.
+struct ValidationLaw {
+    recorded: Vec<f64>,
+    sensitivity: (usize, usize),
+    specificity: (usize, usize),
+}
+
+impl ValidationLaw {
+    fn new(recorded: Vec<f64>) -> Self {
+        let [tp, fneg, tn, fpos] = VALIDATION.map(|count| usize::try_from(count).unwrap());
+        Self { recorded, sensitivity: (tp + 1, fneg + 1), specificity: (tn + 1, fpos + 1) }
+    }
+
+    /// `P(value <= x)` for `x > 0`: given `sp = s`, the value is at most `x` exactly when
+    /// `se >= (m - o (1 - s) + x (1 - s)) / x`, integrated against the specificity density.
+    fn share_below(&self, j: usize, x: f64) -> f64 {
+        assert!(x > 0.0);
+        let (m, o) = (self.recorded[j], TWO_ARM_OFFSET[j]);
+        let (a, b) = self.sensitivity;
+        let (c, d) = self.specificity;
+        simpson(0.0, 1.0, 4000, |s| {
+            let threshold = (m - o * (1.0 - s) + x * (1.0 - s)) / x;
+            beta_density(s, c, d) * (1.0 - beta_cdf(threshold, a, b))
+        })
+    }
+
+    /// `(mass, mean, standard deviation)` of coordinate `j` by product Simpson over
+    /// `[0.55, 1]^2`, where `se + sp - 1 >= 0.1`; both Beta laws put at most about `1e-10` below
+    /// 0.55 (more than eight of their standard deviations below their means).
+    fn moments(&self, j: usize) -> (f64, f64, f64) {
+        let (m, o) = (self.recorded[j], TWO_ARM_OFFSET[j]);
+        let (a, b) = self.sensitivity;
+        let (c, d) = self.specificity;
+        let integral = |power: i32| {
+            simpson(0.55, 1.0, 600, |se| {
+                beta_density(se, a, b)
+                    * simpson(0.55, 1.0, 600, |sp| {
+                        beta_density(sp, c, d)
+                            * ((m - o * (1.0 - sp)) / (se + sp - 1.0)).powi(power)
+                    })
+            })
+        };
+        let mass = integral(0);
+        let mean = integral(1) / mass;
+        let second = integral(2) / mass;
+        (mass, mean, (second - mean * mean).sqrt())
+    }
+}
+
+/// One hundred identical binary units with validation counts: every Dirichlet weighting leaves
+/// the recorded means at 0.6 (treated) and 0.4 (control), so each posterior draw is the
+/// inversion at one Beta(91, 11) sensitivity and Beta(86, 16) specificity draw. Published
+/// posterior mean and spread against the exact law's moments, and the 2.5/97.5 endpoints
+/// against its distribution function, both by quadrature of the two independent Beta laws:
+/// mean within five Monte Carlo standard errors, spread within 5% (about six standard errors of
+/// a sample standard deviation at 4000 draws), endpoints within five binomial standard errors.
+#[test]
+fn validation_corrected_two_arm_posterior_follows_the_exact_beta_validation_law() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:two_arm:bayesian_bootstrap_with_beta_validation_draws:pointwise_95_posterior_quantiles"
+    );
+    // Positives at treated periods 0, 2, 4 and control periods 1, 3: recorded means
+    // 2 * 3 / 10 = 0.6 and 2 * 2 / 10 = 0.4.
+    let (panel, assignment, probability) = binary_two_arm_panel(100, 100, (6, 4), (6, 4));
+    let query = misclassified(two_arm_query(&panel, &assignment, &probability));
+    let result = run(&panel.data(), query, bayesian(DRAWS), 0);
+    assert_unit(&result, "two_arm", CORRECTED_POSTERIOR, POSTERIOR_CLAIM);
+    let fit = section(&result);
+    assert_two_arm_names(fit);
+    assert_eq!((fit.clusters, fit.pairs), (100, 1000));
+    assert_eq!(fit.draws, Some(DRAWS as u64));
+    let (sums, counts) = accumulate(&two_arm_scores(&panel, &assignment, &probability), &panel);
+    let recorded: Vec<f64> = ratio_normal(&sums, &counts).iter().map(|(theta, _)| *theta).collect();
+    for (got, want) in recorded.iter().zip([0.2, 0.6, 0.4]) {
+        close(*got, want, 1e-12, "recorded mean");
+    }
+    let law = ValidationLaw::new(recorded);
+    let d = DRAWS as f64;
+    for j in 0..3 {
+        let name = &fit.coordinates[j];
+        let (mass, mean, sd) = law.moments(j);
+        assert!((mass - 1.0).abs() < 1e-8, "{name}: quadrature mass {mass}");
+        assert!(sd > 0.01, "{name}: the validation draws spread the posterior");
+        assert!(
+            (fit.estimate[j] - mean).abs() <= 5.0 * sd / d.sqrt(),
+            "{name}: posterior mean {} vs {mean}",
+            fit.estimate[j]
+        );
+        assert!(
+            (fit.standard_error[j] - sd).abs() <= 0.05 * sd,
+            "{name}: posterior sd {} vs {sd}",
+            fit.standard_error[j]
+        );
+        for (endpoint, nominal) in [(fit.lower[j], 0.025), (fit.upper[j], 0.975)] {
+            let share = law.share_below(j, endpoint);
+            let slack = 5.0 * (nominal * (1.0 - nominal) / d).sqrt() + 1.0 / d;
+            assert!(
+                (share - nominal).abs() <= slack,
+                "{name}: {endpoint} holds {share} of the law, not {nominal}"
+            );
+        }
+    }
 }
 
 const ARMS: [&str; 3] = ["low", "mid", "high"];

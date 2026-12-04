@@ -234,3 +234,131 @@ mod external_mechanism {
         assert!((parameters[0] - closed).abs() < 1e-6, "{} vs {closed}", parameters[0]);
     }
 }
+
+mod local_callback {
+    use std::sync::Arc;
+
+    use antecedent::analysis::compiled_local_cyclic::{
+        DeclaredCyclicMechanism, LocalCyclicRun, compile_local_cyclic,
+    };
+    use antecedent::gcm::local_cyclic::LocalCyclicPolicy;
+    use antecedent::gcm::nonlinear_equilibrium::Clamp;
+    use antecedent_core::{
+        BatchCallback, CallbackError, CallbackImplementation, CallbackOutput, CallbackSpec,
+        ExecutionContext,
+    };
+
+    /// `a = 0.4 b + u_a`: the module's linear fixture, declared as a callback with its derivative.
+    const A_ON_B: f64 = 0.4;
+    /// `b = 0.5 a + u_b`.
+    const B_ON_A: f64 = 0.5;
+
+    #[derive(Debug)]
+    struct Linear {
+        spec: CallbackSpec,
+        weight: f64,
+    }
+
+    impl Linear {
+        fn callback(id: &str, weight: f64) -> Arc<dyn BatchCallback> {
+            Arc::new(Self {
+                spec: CallbackSpec {
+                    name: id.to_owned(),
+                    inputs: Arc::from(vec!["x".to_owned()]),
+                    output: CallbackOutput::Real,
+                    dependencies: Arc::from([]),
+                    implementation: CallbackImplementation::Runtime,
+                },
+                weight,
+            })
+        }
+    }
+
+    impl BatchCallback for Linear {
+        fn spec(&self) -> &CallbackSpec {
+            &self.spec
+        }
+        fn call(&self, inputs: &[&[f64]], out: &mut [f64]) -> Result<(), CallbackError> {
+            for (row, slot) in out.iter_mut().enumerate() {
+                *slot = self.weight * inputs[0][row];
+            }
+            Ok(())
+        }
+        fn value_and_derivatives(&self, inputs: &[f64]) -> Result<(f64, Vec<f64>), CallbackError> {
+            Ok((self.weight * inputs[0], vec![self.weight]))
+        }
+    }
+
+    fn mechanisms() -> Vec<DeclaredCyclicMechanism> {
+        vec![
+            DeclaredCyclicMechanism {
+                id: "a".into(),
+                reads: vec![1],
+                callback: Linear::callback("a", A_ON_B),
+            },
+            DeclaredCyclicMechanism {
+                id: "b".into(),
+                reads: vec![0],
+                callback: Linear::callback("b", B_ON_A),
+            },
+        ]
+    }
+
+    fn close(values: &[f64], expected: [f64; 2], what: &str) {
+        assert_eq!(values.len(), 2, "{what}");
+        for (got, want) in values.iter().zip(expected) {
+            assert!((got - want).abs() < 1e-9, "{what}: {got} vs {want}");
+        }
+    }
+
+    /// The compiled local feedback callback program solves the linear loop `a = 0.4 b + u_a`,
+    /// `b = 0.5 a + u_b` to its closed-form equilibrium `a = (u_a + 0.4 u_b) / 0.8`,
+    /// `b = (u_b + 0.5 u_a) / 0.8`; under the clamp `b = 0.9` it returns `a = 0.4 * 0.9 + u_a`;
+    /// and from the factual state `(1.25, 0.625)` it abduces `u = (1, 0)` and returns the
+    /// hand-solved shared-noise counterfactual under the clamp, `a = 0.36 + 1`, `b = 0.9`.
+    #[test]
+    fn the_compiled_callback_loop_solves_to_the_closed_form_equilibria() {
+        let ctx = ExecutionContext::for_tests(1);
+        let (u_a, u_b) = (0.4, -0.2);
+        let determinant = 1.0 - A_ON_B * B_ON_A;
+        let unclamped = LocalCyclicRun {
+            noise: vec![u_a, u_b],
+            clamps: Vec::new(),
+            initial: vec![0.0, 0.0],
+            factual: None,
+            policy: LocalCyclicPolicy::default(),
+        };
+        let solved = compile_local_cyclic(&mechanisms(), &unclamped, &ctx)
+            .expect("the callback loop compiles");
+        antecedent::evidence_unit!("capability", "cyclic.local_cyclic_callback");
+        close(
+            &solved.result().values,
+            [(u_a + A_ON_B * u_b) / determinant, (u_b + B_ON_A * u_a) / determinant],
+            "unclamped equilibrium",
+        );
+        assert!(solved.counterfactual().is_none(), "no factual state, no counterfactual");
+
+        let clamp = 0.9;
+        let factual = vec![1.25, 0.625];
+        let clamped = LocalCyclicRun {
+            noise: vec![u_a, u_b],
+            clamps: vec![Clamp { variable: 1, value: clamp }],
+            initial: vec![0.0, 0.0],
+            factual: Some(factual.clone()),
+            policy: LocalCyclicPolicy::default(),
+        };
+        let solved =
+            compile_local_cyclic(&mechanisms(), &clamped, &ctx).expect("the clamped loop compiles");
+        close(&solved.result().values, [A_ON_B * clamp + u_a, clamp], "clamped equilibrium");
+        // Abduction: u_a = 1.25 - 0.4 * 0.625 = 1, u_b = 0.625 - 0.5 * 1.25 = 0.
+        let abduced = (factual[0] - A_ON_B * factual[1], factual[1] - B_ON_A * factual[0]);
+        assert!((abduced.0 - 1.0).abs() < 1e-15 && abduced.1.abs() < 1e-15);
+        let counterfactual =
+            solved.counterfactual().expect("a factual state gives a counterfactual");
+        close(
+            &counterfactual.values,
+            [A_ON_B * clamp + abduced.0, clamp],
+            "shared-noise counterfactual",
+        );
+    }
+}

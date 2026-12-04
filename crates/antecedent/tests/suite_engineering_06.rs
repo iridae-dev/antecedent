@@ -4,6 +4,8 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "envelope_refuter_targets.rs"]
+mod envelope_refuter_targets;
 #[path = "estimate_conformance.rs"]
 mod estimate_conformance;
 #[path = "estimate_linear_gaussian_ate.rs"]
@@ -114,5 +116,3 @@ mod interference_estimators_known_truth_engineering;
 mod interference_interval_route;
 #[path = "intervention_response_class_validation_truth_engineering.rs"]
 mod intervention_response_class_validation_truth_engineering;
-#[path = "interventional_distribution_class_route_evidence_engineering.rs"]
-mod interventional_distribution_class_route_evidence_engineering;

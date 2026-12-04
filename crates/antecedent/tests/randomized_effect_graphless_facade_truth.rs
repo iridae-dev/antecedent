@@ -1312,3 +1312,195 @@ fn independent_factor_contrasts_match_the_hand_cell_means_and_young_bounds() {
     }
     assert_eq!(unit_of(&result).as_deref(), Some(FACTORIAL_BERNOULLI));
 }
+
+// ------------------------------------------------- inverse-probability pseudo-posterior
+
+const IPOW_POSTERIOR: &str = "randomized_effect:complete:gaussian_ipow_modular_posterior:conditional_pseudo_posterior_pointwise_95_quantiles";
+
+/// A location-scale Student-t law.
+struct StudentLaw {
+    location: f64,
+    scale: f64,
+    df: f64,
+}
+
+/// The standard Student-t density.
+fn student_density(t: f64, df: f64) -> f64 {
+    use antecedent_stats::special::ln_gamma;
+    (ln_gamma(0.5 * (df + 1.0))
+        - ln_gamma(0.5 * df)
+        - 0.5 * (df * std::f64::consts::PI).ln()
+        - 0.5 * (df + 1.0) * (t * t / df).ln_1p())
+    .exp()
+}
+
+/// `P(T1 - T0 <= q)` for independent Student-t laws: `E[P(T1 <= loc0 + s0 t + q)]` over the
+/// standard t of the control arm, by Simpson's rule on `t` in `[-30, 30]` (the tails beyond
+/// carry below 1e-35 at the arms' 68 degrees of freedom).
+fn contrast_cdf(treated: &StudentLaw, control: &StudentLaw, q: f64) -> f64 {
+    const PANELS: usize = 4_000;
+    const HALF: f64 = 30.0;
+    let step = 2.0 * HALF / PANELS as f64;
+    let mut total = 0.0;
+    for k in 0..=PANELS {
+        let t = -HALF + step * k as f64;
+        let weight = if k == 0 || k == PANELS {
+            1.0
+        } else if k % 2 == 1 {
+            4.0
+        } else {
+            2.0
+        };
+        let y = control.location + control.scale * t + q;
+        let below = 1.0
+            - antecedent_stats::special::student_t_sf(
+                (y - treated.location) / treated.scale,
+                treated.df,
+            );
+        total += weight * student_density(t, control.df) * below;
+    }
+    total * step / 3.0
+}
+
+/// The `p` quantile of the contrast law by bisection on [`contrast_cdf`].
+fn contrast_quantile(
+    treated: &StudentLaw,
+    control: &StudentLaw,
+    p: f64,
+    centre: f64,
+    sd: f64,
+) -> f64 {
+    let (mut lo, mut hi) = (centre - 12.0 * sd, centre + 12.0 * sd);
+    for _ in 0..50 {
+        let mid = 0.5 * (lo + hi);
+        if contrast_cdf(treated, control, mid) < p {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    0.5 * (lo + hi)
+}
+
+/// The supported IPW pseudo-posterior of a complete two-arm trial with missing outcomes, on a
+/// planted fixture whose pseudo-outcomes are hand-computable. Each arm has 32 units at baseline
+/// `z = 0` and 32 at `z = 1`, `Y(a) = 1 + 2a + 5z + (1 + z) e` with balanced `e = +-1`; a
+/// unit's outcome is observed for 24 of 32 units in its arm's favoured stratum and 8 in the
+/// other. The arm-wise logistic observation model on `(1, z)` is saturated, so its fit is the
+/// stratum response share `pi_z` and its score-corrected pseudo-outcome is
+/// `ybar_z + R (y - ybar_z) / pi_z` (`ybar_z` the stratum's responder mean): the
+/// post-stratified estimating function. The unshrunk arm pseudo-means differ by the
+/// structural 2 exactly (the responder contrast is 4.5). Under the declared
+/// Normal-Inverse-Gamma prior (mean 0, one pseudo-unit, shape 2, scale 1) each arm mean is
+/// Student-t with `2 (2 + 32)` degrees of freedom, location `64 m / 65` and squared scale
+/// `(1 + D / 2 + 32 m^2 / 65) / (34 * 65)` (`m`, `D` the arm's pseudo-mean and deviance),
+/// written out below. Asserted: the published contrast mean against the closed form
+/// `64 / 65 * 2` (1e-5 sd: the route's lattice carries the contrast law to the cell, whose
+/// half-cell offsets cancel between the arms), and the published 2.5% and 97.5% quantiles
+/// against the quantiles of the difference of the two hand Student laws by quadrature and
+/// bisection (5e-3 sd: the lattice's within-cell spread moves a quantile by about
+/// `h^2 / 6` times the log-density slope, under 1e-3 sd at 16 cells per arm scale).
+#[test]
+fn ipow_pseudo_posterior_matches_the_hand_post_stratified_student_contrast_law() {
+    antecedent::evidence_unit!("graphless", IPOW_POSTERIOR);
+    let (mut y, mut z, mut assigned) = (Vec::new(), Vec::new(), Vec::new());
+    for unit in 0..64_usize {
+        let stratum = usize::from(unit >= 32);
+        for arm in 0..2_usize {
+            let responders = if arm == stratum { 24 } else { 8 };
+            let seen = unit % 32 < responders;
+            let centre = 1.0 + 2.0 * arm as f64 + 5.0 * stratum as f64;
+            let noise = (1.0 + stratum as f64) * if unit % 2 == 0 { -1.0 } else { 1.0 };
+            y.push(if seen { centre + noise } else { f64::NAN });
+            z.push(stratum as f64);
+            assigned.push(arm == 1);
+        }
+    }
+    // Hand pseudo-outcomes: per arm and stratum the responder mean and response share.
+    let cell = |i: usize| (usize::from(assigned[i]), z[i] as usize);
+    let mut sums = [[0.0; 2]; 2];
+    let mut seen_counts = [[0.0; 2]; 2];
+    let mut sizes = [[0.0; 2]; 2];
+    for (i, value) in y.iter().enumerate() {
+        let (a, s) = cell(i);
+        sizes[a][s] += 1.0;
+        if value.is_finite() {
+            sums[a][s] += value;
+            seen_counts[a][s] += 1.0;
+        }
+    }
+    let mut pseudo = [Vec::new(), Vec::new()];
+    for (i, value) in y.iter().enumerate() {
+        let (a, s) = cell(i);
+        let ybar = sums[a][s] / seen_counts[a][s];
+        let pi = seen_counts[a][s] / sizes[a][s];
+        pseudo[a].push(if value.is_finite() { ybar + (value - ybar) / pi } else { ybar });
+    }
+    let pseudo_mean = |values: &[f64]| values.iter().sum::<f64>() / values.len() as f64;
+    let unshrunk = pseudo_mean(&pseudo[1]) - pseudo_mean(&pseudo[0]);
+    assert!((unshrunk - 2.0).abs() < 1e-12, "post-stratified contrast {unshrunk}");
+
+    // Normal-Inverse-Gamma update of each arm's pseudo-outcomes.
+    let laws: Vec<StudentLaw> = pseudo
+        .iter()
+        .map(|values| {
+            let n = values.len() as f64;
+            let m = pseudo_mean(values);
+            let deviance: f64 = values.iter().map(|v| (v - m).powi(2)).sum();
+            let kappa = 1.0 + n;
+            let shape = 2.0 + n / 2.0;
+            let scale = 1.0 + 0.5 * deviance + 0.5 * n * m * m / kappa;
+            StudentLaw {
+                location: n * m / kappa,
+                scale: (scale / (shape * kappa)).sqrt(),
+                df: 2.0 * shape,
+            }
+        })
+        .collect();
+    let mean = laws[1].location - laws[0].location;
+    assert!((mean - 2.0 * 64.0 / 65.0).abs() < 1e-12);
+    let sd = laws.iter().map(|law| law.scale.powi(2) * law.df / (law.df - 2.0)).sum::<f64>().sqrt();
+    let lower = contrast_quantile(&laws[1], &laws[0], 0.025, mean, sd);
+    let upper = contrast_quantile(&laws[1], &laws[0], 0.975, mean, sd);
+
+    let data =
+        TabularData::from_f64_columns([("outcome", y.as_slice()), ("z", z.as_slice())]).unwrap();
+    let query = RandomizedEffectQuery::with_design(
+        RandomizationDesign::Complete { treated_units: 64 },
+        VariableId::from_raw(0),
+        assigned,
+        vec![0.5; 128],
+        labels(128, "unit"),
+        labels(128, "row"),
+        ("control", "treated"),
+    );
+    let prior =
+        ArmNormalPrior { mean: 0.0, pseudo_units: 1.0, variance_shape: 2.0, variance_scale: 1.0 };
+    let config = BayesianConfig::conjugate()
+        .n_draws(2_000)
+        .design_model(DesignPosteriorModel::ArmOutcome { model: ArmOutcomeModel::Gaussian(prior) });
+    let missing = antecedent_data::MissingDeclaration::new(
+        antecedent_data::MissingPolicy::InverseProbabilityOfObservation,
+    )
+    .with_covariates(vec![VariableId::from_raw(1)]);
+    let result = Study::tabular(data)
+        .query(query)
+        .inference(InferenceMode::Bayesian(config))
+        .estimator(EstimatorId::BayesianRandomizedSuperpopulation)
+        .missing(missing)
+        .build()
+        .unwrap()
+        .run(&ctx())
+        .unwrap();
+    assert_eq!(unit_of(&result).as_deref(), Some(IPOW_POSTERIOR));
+    let row = result.posterior_row().expect("the pseudo-posterior row");
+    assert!(
+        (row.mean[0] - 2.0 * 64.0 / 65.0).abs() < 1e-5 * sd,
+        "contrast mean {} vs {}",
+        row.mean[0],
+        2.0 * 64.0 / 65.0
+    );
+    assert!((result.effect() - row.mean[0]).abs() < 1e-12, "point {}", result.effect());
+    assert!((row.lower[0] - lower).abs() < 5e-3 * sd, "lower {} vs {lower}", row.lower[0]);
+    assert!((row.upper[0] - upper).abs() < 5e-3 * sd, "upper {} vs {upper}", row.upper[0]);
+}

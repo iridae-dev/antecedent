@@ -6,6 +6,9 @@
 //! short enough to stream (at most 200 observations) are replayed here; the 6e8-count cases
 //! cannot be expressed as an observation list and stay with the kernel check.
 //!
+//! The declared, joint measured and dependent measured observation queries are checked against
+//! finite binary SCMs written out as tables here and enumerated over every joint configuration.
+//!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent::analysis::observation_evidence::{
@@ -14,9 +17,25 @@ use antecedent::analysis::observation_evidence::{
 use antecedent::analysis::observation_posterior::{
     FiniteBayesInput, conjugate_posterior, finite_posterior,
 };
-use antecedent::analysis::observation_query::{Direction, ObservationResultWire};
-use antecedent_contract::InferenceBasis;
+use antecedent::analysis::observation_query::{
+    DependentMeasuredObservationRequest, DependentMeasurementWire, Direction,
+    JointMeasuredObservationRequest, ObservationResultWire,
+};
+use antecedent::{
+    DependenceInput, MechanismCompositionRequest, MechanismInput, MechanismSource,
+    PreparedMechanismComposition, StudyBuilder,
+};
+use antecedent_contract::{
+    InferenceBasis, MeasuredIndicator, MechanismDeclaration, MechanismOriginKind, ObservedSlot,
+    QuantityRole, ScientificQuantity, SlotProvenance, SlotValue,
+};
 use antecedent_core::ExecutionContext;
+use antecedent_core::measurement_model::{
+    ArmBinding, BinaryArmRates, ErrorStructure, MeasurementBinding, MeasurementKind,
+    MeasurementModel, MeasurementParameters, MeasurementRoute, MeasurementVariable,
+    ParameterEvidence, RepresentationVersion,
+};
+use antecedent_model::compose::{Domain, TabularRow};
 use serde_json::Value;
 
 fn ctx() -> ExecutionContext {
@@ -235,5 +254,364 @@ fn facade_conjugate_updates_are_exact() {
         close(alpha, number(&case["alpha"]), 1e-15, 0.0, &format!("{case}"));
         close(beta, number(&case["beta"]), 1e-15, 0.0, &format!("{case}"));
         close(predictive, number(&case["mean_post"]), 1e-14, 0.0, &format!("{case}"));
+    }
+}
+
+// -- structural.declared_observation, structural.joint_measured_observation,
+// -- structural.dependent_measured_observation ------------------------------------------------
+//
+// Finite binary SCMs declared as tables and the laws they imply, enumerated here over every
+// joint configuration without calling the library: the conditional law is a ratio of joint
+// sums, the interventional law the truncated factorization, and a measured indicator enters
+// through its declared likelihood `P(recorded | construct)`.
+
+const EXACT: f64 = 1e-12;
+
+fn level_of(levels: &[(String, f64)], name: &str) -> f64 {
+    levels.iter().find(|(l, _)| l == name).map(|(_, p)| *p).expect("a published level")
+}
+
+fn binary_quantity(variable: &str) -> ScientificQuantity {
+    ScientificQuantity {
+        variable_id: variable.into(),
+        variable_name: format!("label of {variable}"),
+        role: match variable {
+            "S" => QuantityRole::Treatment,
+            "Y" => QuantityRole::Outcome,
+            _ => QuantityRole::Covariate,
+        },
+        units: "category".into(),
+        population_id: "pop".into(),
+        regime_id: "observational".into(),
+        horizon: 0,
+        functional_id: "realization".into(),
+        conditioning: Vec::new(),
+        transform_id: "identity".into(),
+    }
+}
+
+/// A declared binary table: each row is a parent configuration and `[P(0), P(1)]`.
+fn binary_table(variable: &str, parents: &[&str], rows: &[(&[&str], [f64; 2])]) -> MechanismInput {
+    let levels = vec!["0".to_owned(), "1".to_owned()];
+    MechanismInput {
+        declaration: MechanismDeclaration {
+            output: binary_quantity(variable),
+            parents: parents.iter().map(|p| binary_quantity(p)).collect(),
+            conditioning_variable_ids: parents.iter().map(|p| (*p).to_owned()).collect(),
+            origin: MechanismOriginKind::Declared,
+            artifact_id: format!("declared:{variable}"),
+            evidence_id: format!("assumed:{variable}"),
+            latent_causes: Vec::new(),
+        },
+        source: MechanismSource::DeclaredTable {
+            levels: levels.clone(),
+            rows: rows
+                .iter()
+                .map(|(config, p)| TabularRow {
+                    parent_levels: parents
+                        .iter()
+                        .zip(config.iter())
+                        .map(|(parent, l)| ((*parent).to_owned(), (*l).to_owned()))
+                        .collect(),
+                    probabilities: vec![("0".to_owned(), p[0]), ("1".to_owned(), p[1])],
+                })
+                .collect(),
+        },
+        output_support: Domain::Levels(levels.clone()),
+        parent_domains: parents
+            .iter()
+            .map(|p| ((*p).to_owned(), Domain::Levels(levels.clone())))
+            .collect(),
+        uncertainty: None,
+        latent_loadings: Vec::new(),
+    }
+}
+
+fn composition(mechanisms: Vec<MechanismInput>) -> PreparedMechanismComposition {
+    let mut edges = Vec::new();
+    for m in &mechanisms {
+        for p in &m.declaration.parents {
+            edges.push((p.variable_id.clone(), m.declaration.output.variable_id.clone()));
+        }
+    }
+    StudyBuilder::mechanism_composition(
+        MechanismCompositionRequest {
+            target_population_id: "pop".into(),
+            target_regime_id: "observational".into(),
+            mechanisms,
+            edges,
+            admissions: Vec::new(),
+            dependence: DependenceInput::Unknown,
+            admit_declared_mechanisms: true,
+        },
+        &ctx(),
+    )
+    .expect("a coherent declared composition")
+}
+
+// Confounded SCM: Z -> S, Z -> Y, S -> Y.
+const P_Z1: f64 = 0.5;
+const P_S1_GIVEN_Z: [f64; 2] = [0.2, 0.8];
+const P_Y1_GIVEN_SZ: [[f64; 2]; 2] = [[0.1, 0.5], [0.3, 0.9]]; // [s][z]
+
+// Construct SCM: C -> Y, with the construct observed only through indicators.
+const P_C1: f64 = 0.1;
+const P_Y1_GIVEN_C: [f64; 2] = [0.1, 0.7];
+
+fn bernoulli(p1: f64, level: usize) -> f64 {
+    if level == 1 { p1 } else { 1.0 - p1 }
+}
+
+fn confounded_scm() -> PreparedMechanismComposition {
+    let (s0, s1) = (P_S1_GIVEN_Z, P_Y1_GIVEN_SZ);
+    composition(vec![
+        binary_table("Z", &[], &[(&[], [1.0 - P_Z1, P_Z1])]),
+        binary_table(
+            "S",
+            &["Z"],
+            &[(&["0"], [1.0 - s0[0], s0[0]]), (&["1"], [1.0 - s0[1], s0[1]])],
+        ),
+        binary_table(
+            "Y",
+            &["S", "Z"],
+            &[
+                (&["0", "0"], [1.0 - s1[0][0], s1[0][0]]),
+                (&["0", "1"], [1.0 - s1[0][1], s1[0][1]]),
+                (&["1", "0"], [1.0 - s1[1][0], s1[1][0]]),
+                (&["1", "1"], [1.0 - s1[1][1], s1[1][1]]),
+            ],
+        ),
+    ])
+}
+
+fn construct_scm() -> PreparedMechanismComposition {
+    let y = P_Y1_GIVEN_C;
+    composition(vec![
+        binary_table("C", &[], &[(&[], [1.0 - P_C1, P_C1])]),
+        binary_table("Y", &["C"], &[(&["0"], [1.0 - y[0], y[0]]), (&["1"], [1.0 - y[1], y[1]])]),
+    ])
+}
+
+/// `P(Y = 1 | construct evidence)` by enumeration over `C`, with `likelihood[c]` the declared
+/// probability of the recorded evidence given `C = c`.
+fn construct_posterior_outcome(likelihood: [f64; 2]) -> f64 {
+    let mut joint = 0.0;
+    let mut evidence = 0.0;
+    for c in 0..2 {
+        let weight = bernoulli(P_C1, c) * likelihood[c];
+        evidence += weight;
+        joint += weight * P_Y1_GIVEN_C[c];
+    }
+    joint / evidence
+}
+
+/// The declared observation queries on a confounded binary SCM: `P(Y = 1 | S = s)`, the
+/// evidence probability `P(S = s)` and `P(Y = 1 | do(S = s))` for both levels of `S` equal, to
+/// 1e-12, the ratio of joint sums and the truncated factorization enumerated here over every
+/// `(Z, S, Y)` configuration of the declared tables.
+#[test]
+fn declared_observation_laws_equal_the_enumerated_scm() {
+    let prepared = confounded_scm();
+    for s in 0..2usize {
+        let level = s.to_string();
+        let conditioning = prepared
+            .condition_on(
+                "Y",
+                &[ObservedSlot {
+                    variable_id: "S".into(),
+                    level: level.clone(),
+                    provenance: SlotProvenance::Recorded,
+                    value: SlotValue::Direct,
+                }],
+                &ctx(),
+            )
+            .expect("the conditioning claim");
+        let intervention = prepared
+            .intervene_on("Y", &[("S".to_owned(), level.clone())], &ctx())
+            .expect("the interventional claim");
+        antecedent::evidence_unit!("capability", "structural.declared_observation");
+
+        // Enumerate the joint P(z, s', y) = P(z) P(s' | z) P(y | s', z).
+        let mut evidence = 0.0;
+        let mut joint_y1 = 0.0;
+        let mut do_y1 = 0.0;
+        for z in 0..2usize {
+            for s_prime in 0..2usize {
+                for y in 0..2usize {
+                    let p = bernoulli(P_Z1, z)
+                        * bernoulli(P_S1_GIVEN_Z[z], s_prime)
+                        * bernoulli(P_Y1_GIVEN_SZ[s_prime][z], y);
+                    if s_prime == s {
+                        evidence += p;
+                        if y == 1 {
+                            joint_y1 += p;
+                        }
+                    }
+                }
+            }
+            // Truncated factorization: S's mechanism is removed and S is fixed at s.
+            do_y1 += bernoulli(P_Z1, z) * P_Y1_GIVEN_SZ[s][z];
+        }
+        let conditional = level_of(&conditioning.conditional_levels().expect("levels"), "1");
+        assert!((conditional - joint_y1 / evidence).abs() <= EXACT, "s={s}: {conditional}");
+        let reported_evidence = conditioning.evidence_probability().expect("evidence");
+        assert!((reported_evidence - evidence).abs() <= EXACT, "s={s}: {reported_evidence}");
+        let interventional = level_of(&intervention.interventional_levels().expect("levels"), "1");
+        assert!((interventional - do_y1).abs() <= EXACT, "s={s}: {interventional}");
+        // Both laws sum to one.
+        let total: f64 =
+            conditioning.conditional_levels().expect("levels").iter().map(|(_, p)| p).sum();
+        assert!((total - 1.0).abs() <= EXACT);
+    }
+}
+
+fn assay_representation() -> RepresentationVersion {
+    RepresentationVersion { coordinate_system_id: "assay".into(), version: 1 }
+}
+
+fn binary_assay(indicator: &str, sensitivity: f64, specificity: f64) -> MeasurementModel {
+    MeasurementModel {
+        model_id: format!("validation:{indicator}"),
+        route: MeasurementRoute::BinaryMisclassification,
+        indicator: MeasurementVariable {
+            id: indicator.into(),
+            kind: MeasurementKind::NoisyMisclassified,
+            units: "category".into(),
+        },
+        construct: MeasurementVariable {
+            id: "C".into(),
+            kind: MeasurementKind::LatentScientific,
+            units: "category".into(),
+        },
+        binding: MeasurementBinding {
+            population_id: "pop".into(),
+            regime_id: "observational".into(),
+            arm: ArmBinding::AllArms,
+        },
+        structure: ErrorStructure::NonDifferential,
+        parameters: MeasurementParameters::Binary {
+            rates: vec![BinaryArmRates {
+                arm_id: None,
+                sensitivity,
+                specificity,
+                sensitivity_variance: 0.0,
+                specificity_variance: 0.0,
+            }],
+            min_youden: 0.1,
+        },
+        representation: assay_representation(),
+        evidence: ParameterEvidence::Declared { declarer: "lab".into() },
+    }
+}
+
+fn measured_slot(
+    indicator: &str,
+    sensitivity: f64,
+    specificity: f64,
+    recorded: usize,
+) -> ObservedSlot {
+    ObservedSlot {
+        variable_id: "C".into(),
+        level: recorded.to_string(),
+        provenance: SlotProvenance::Recorded,
+        value: SlotValue::Measured(MeasuredIndicator {
+            indicator_id: indicator.into(),
+            kind: MeasurementKind::NoisyMisclassified,
+            model: Some(binary_assay(indicator, sensitivity, specificity)),
+            positive_level: Some("1".into()),
+            representation: assay_representation(),
+        }),
+    }
+}
+
+/// `P(recorded | C = c)` of a binary indicator with the declared sensitivity and specificity.
+fn indicator_likelihood(sensitivity: f64, specificity: f64, recorded: usize, c: usize) -> f64 {
+    let positive = if c == 1 { sensitivity } else { 1.0 - specificity };
+    bernoulli(positive, recorded)
+}
+
+/// The compiled joint measured observation over two indicators conditionally independent given
+/// the construct (sensitivities 0.9 and 0.7, specificity 0.8 each) publishes, for every one of
+/// the four recorded pairs, `P(Y = 1 | both records)` equal to 1e-12 to the enumeration over
+/// `C` of `P(c) P(a | c) P(b | c) P(Y = 1 | c)` normalized by the evidence.
+#[test]
+fn joint_measured_observation_equals_the_enumerated_two_indicator_posterior() {
+    let prepared = construct_scm();
+    let (first, second) = ((0.9, 0.8), (0.7, 0.8));
+    for a in 0..2usize {
+        for b in 0..2usize {
+            let request = JointMeasuredObservationRequest {
+                outcome: "Y".into(),
+                conditioning: vec![
+                    measured_slot("test_a", first.0, first.1, a),
+                    measured_slot("test_b", second.0, second.1, b),
+                ],
+                interventions: Vec::new(),
+                dependence: "conditionally_independent_given_construct".into(),
+            };
+            let claim = prepared
+                .compile_joint_measured_observation(&request)
+                .expect("the joint compiler")
+                .execute(&ctx())
+                .expect("the joint conditional law");
+            antecedent::evidence_unit!("capability", "structural.joint_measured_observation");
+            let likelihood = [0, 1].map(|c| {
+                indicator_likelihood(first.0, first.1, a, c)
+                    * indicator_likelihood(second.0, second.1, b, c)
+            });
+            let truth = construct_posterior_outcome(likelihood);
+            let got = level_of(&claim.conditional_levels().expect("levels"), "1");
+            assert!((got - truth).abs() <= EXACT, "records ({a}, {b}): {got} vs {truth}");
+        }
+    }
+}
+
+/// The compiled dependent measured observation with the declared joint misclassification table
+/// `P(a, b | C)` (construct 0: 0.7, 0.1, 0.1, 0.1; construct 1: 0.05, 0.05, 0.05, 0.85 over
+/// `(a, b)` = 00, 01, 10, 11) publishes, for every one of the four recorded pairs,
+/// `P(Y = 1 | a, b)` equal to 1e-12 to the enumeration over `C` of
+/// `P(c) P(a, b | c) P(Y = 1 | c)` normalized by the evidence, read from the same table written
+/// here as a nested array.
+#[test]
+fn dependent_measured_observation_equals_the_enumerated_joint_error_table() {
+    let prepared = construct_scm();
+    // table[c][a][b] = P(a, b | C = c); the indicators are dependent given the construct.
+    let table = [[[0.7_f64, 0.1], [0.1, 0.1]], [[0.05, 0.05], [0.05, 0.85]]];
+    let probability_bits: Vec<u64> =
+        table.iter().flatten().flatten().copied().map(f64::to_bits).collect();
+    for a in 0..2usize {
+        for b in 0..2usize {
+            let request = DependentMeasuredObservationRequest {
+                outcome: "Y".into(),
+                observed: Vec::new(),
+                measured: vec![
+                    ("assay_a".to_owned(), a.to_string()),
+                    ("assay_b".to_owned(), b.to_string()),
+                ],
+                interventions: Vec::new(),
+                error_law: DependentMeasurementWire {
+                    construct: "C".into(),
+                    population_id: "pop".into(),
+                    regime_id: "observational".into(),
+                    evidence_id: "joint-assay-validation".into(),
+                    indicator_ids: vec!["assay_a".into(), "assay_b".into()],
+                    indicator_levels: vec![
+                        vec!["0".into(), "1".into()],
+                        vec!["0".into(), "1".into()],
+                    ],
+                    construct_levels: vec!["0".into(), "1".into()],
+                    probability_bits: probability_bits.clone(),
+                },
+            };
+            let claim = prepared
+                .compile_dependent_measured_observation(&request)
+                .expect("the dependent-error compiler")
+                .execute(&ctx())
+                .expect("the joint-error conditional law");
+            antecedent::evidence_unit!("capability", "structural.dependent_measured_observation");
+            let truth = construct_posterior_outcome([table[0][a][b], table[1][a][b]]);
+            let got = level_of(&claim.conditional_levels().expect("levels"), "1");
+            assert!((got - truth).abs() <= EXACT, "records ({a}, {b}): {got} vs {truth}");
+        }
     }
 }
