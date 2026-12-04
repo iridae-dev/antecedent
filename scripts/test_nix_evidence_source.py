@@ -64,6 +64,18 @@ class SnapshotTest(unittest.TestCase):
         self.assertTrue((self.destination / "assurance/measurement/records.toml").is_file())
         self.assertTrue((self.destination / "sub/source.rs").is_file())
 
+    def test_a_shard_corrupted_after_a_passing_check_is_refused(self):
+        from evidence_objects import Store, address_of
+        from nix_evidence_source import _clean_head
+        root, body = self.root.resolve(), b"object"
+        shard = Store(root).put({address_of(body): body})[0]
+        head = _clean_head(root)[0]
+        self.assertEqual(_clean_head(root)[0], head)  # the remembered verdict
+        with (root / shard).open("ab") as stream:
+            stream.write(b"0" * 64 + b" not its address\n")
+        with self.assertRaisesRegex(ValueError, "no tracked or untracked changes"):
+            _clean_head(root)
+
     def test_dirty_or_untracked_source_refuses_without_creating_snapshot(self):
         (self.root / "untracked").write_text("x", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "checkout"):

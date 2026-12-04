@@ -124,7 +124,7 @@ class NixRustEarning(unittest.TestCase):
             patch.object(nix_evidence_capture, "capture_built_target") as capture,
             patch.object(evidence_platforms, "earning_platform"),
             patch.object(evidence_platforms, "require_sandbox"),
-            patch.object(evidence_platforms, "validate_build", side_effect=RuntimeError("unreviewed")),
+            patch.object(evidence_earning, "_validated_build", side_effect=RuntimeError("unreviewed")),
             patch.object(nix_evidence_source, "_clean_head", return_value=("head", "sha1")),
             self.assertRaisesRegex(RuntimeError, "unreviewed"),
         ):
