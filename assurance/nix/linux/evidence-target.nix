@@ -24,6 +24,11 @@ let
   };
   valid = t: (t.kind == "lib" && t.name == "") || (t.kind == "test" && t.name != "");
   discover = import ../evidence-discovery.nix { inherit pkgs common targets; };
+  # Unoptimized orchestration crates, as in ../evidence-target.nix.
+  orchestration = [ "antecedent" "antecedent-io" "antecedent-io-core" "antecedent-design" "antecedent-contract" ];
+  orchestrationProfile = lib.concatMapStrings (p: ''
+    printf '[profile.test.package.%s]\nopt-level = 0\n' ${p} >> "$CARGO_HOME/config.toml"
+  '') orchestration;
 in
 assert builtins.isList targets && targets != [];
 assert builtins.all (t: valid t && builtins.isList t.features && builtins.all builtins.isString t.features) targets;
@@ -45,6 +50,7 @@ pkgs.stdenv.mkDerivation {
   buildPhase = ''
     cd ${src}
     ${common.environment vendor}
+    ${orchestrationProfile}
     # Start from the compiled third-party units; Cargo recompiles workspace crates
     # and anything whose fingerprint differs.
     cp -a ${deps}/target/. "$CARGO_TARGET_DIR/"

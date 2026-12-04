@@ -23,6 +23,17 @@ let
   };
   valid = t: (t.kind == "lib" && t.name == "") || (t.kind == "test" && t.name != "");
   discover = import ./evidence-discovery.nix { inherit pkgs common targets; };
+  # The orchestration crates (the facade, its artifact I/O, design and contract) are
+  # large and do little arithmetic. At opt-level 2 under coverage instrumentation they
+  # were most of this build's compile time; unoptimized, as the engineering lane builds
+  # them, they compile several times faster, while the numerical crates that carry the
+  # tests' run time keep opt-level 2. Instrumentation precedes optimization, so the
+  # coverage mapping is unchanged. Workspace units only: the cached third-party units
+  # of evidence-deps.nix stay fresh, and the release build does not read this.
+  orchestration = [ "antecedent" "antecedent-io" "antecedent-io-core" "antecedent-design" "antecedent-contract" ];
+  orchestrationProfile = lib.concatMapStrings (p: ''
+    printf '[profile.test.package.%s]\nopt-level = 0\n' ${p} >> "$CARGO_HOME/config.toml"
+  '') orchestration;
 in
 assert builtins.isList targets && targets != [];
 assert builtins.all (t: valid t && builtins.isList t.features && builtins.all builtins.isString t.features) targets;
@@ -44,6 +55,7 @@ pkgs.stdenv.mkDerivation {
   buildPhase = ''
     cd ${src}
     ${common.environment vendor}
+    ${orchestrationProfile}
     # Start from the compiled third-party units; Cargo recompiles workspace crates
     # and anything whose fingerprint differs.
     cp -a ${deps}/target/. "$CARGO_TARGET_DIR/"
