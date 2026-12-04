@@ -10,11 +10,10 @@ introduced into production code, each naming the cases that must catch it.
     python3 scripts/adversarial.py run --mutations      # then apply each mutation and rerun
     python3 scripts/adversarial.py run --runners rust   # only the cases of the named runners (CI)
 
-Records are per case and per mutation (ADR 0033): `python3 scripts/surfaces.py earn` runs each
-case and each mutation whose record is not current once (`run_campaign`), in disposable worktrees
-of the commit with persistent incremental builds, never in the source checkout. A surface's
-adversarial standing is derived from the records of its cases and mutations. A run here records
-nothing.
+Records are per surface element (ADR 0033): `python3 scripts/surfaces.py earn` runs each case and
+each mutation the surfaces it earns need once (`run_campaign`), in disposable worktrees of the
+commit with persistent incremental builds, never in the source checkout, and derives each
+surface's outcome from those runs (`surface_outcome`). A run here records nothing.
 
 A required case that did not run is a failure, never a pass. A mutation is reported as
 detected (a named case failed), undetected (every named case passed) or unexecuted (the
@@ -339,6 +338,26 @@ def run(root: Path = REPO_ROOT, mutations: bool = False, runners: set[str] | Non
     return _run(root, False, runners)
 
 
+def surface_outcome(cases: set[str], mutations: set[str], outcomes: dict[str, str],
+                    results: dict[str, tuple[str, list[str]]], name: str = "") -> dict | None:
+    """One surface element's outcome from the campaign's runs: its cases and the cases that
+    detected each of its mutations, or `None` (reported) when a case did not pass or a mutation
+    was not detected."""
+    label = f"{name}: " if name else ""
+    bad = sorted(case for case in cases if outcomes.get(case) != "passed")
+    if bad:
+        print(f"adversarial: {label}case(s) did not pass: {bad}", file=sys.stderr)
+        return None
+    detections: dict[str, list[str]] = {}
+    for mid in sorted(mutations):
+        verdict, detected = results.get(mid, ("unexecuted", []))
+        if verdict != "detected":
+            print(f"adversarial: {label}mutation {mid} {verdict}", file=sys.stderr)
+            return None
+        detections[mid] = detected
+    return {"cases": sorted(cases), "detected_by": detections}
+
+
 def _mutate(root: Path, campaign: dict, mutation: dict,
             env: dict[str, str] | None = None) -> tuple[str, list[str]]:
     """Apply one mutation, run the cases that must catch it, restore the file."""
@@ -477,15 +496,13 @@ def case_groups(root: Path, campaign: dict, ids: set[str]) -> list[list[str]]:
 
 def run_campaign(root: Path, campaign: dict, cases: set[str], mutations: set[str],
                  workers: int = 3, base: Path | None = None, keep: bool = True,
-                 interval: float = 60.0, passed: frozenset[str] = frozenset()
-                 ) -> tuple[dict[str, str], dict[str, tuple[str, list[str]]]]:
+                 interval: float = 60.0) -> tuple[dict[str, str], dict[str, tuple[str, list[str]]]]:
     """Run each case in `cases` and each mutation in `mutations` once.
 
     Everything runs in `workers` disposable worktrees of the commit (under `base`, by default
     beside the source checkout), each with its own persistent, incremental CARGO_TARGET_DIR; the
     source checkout is never written. First the cases, and the cases that must catch each
-    mutation unless they are in `passed` (current records at this code), run unmutated, grouped
-    by test binary. Then each mutation whose catching cases passed runs once, grouped by mutated
+    mutation, run unmutated, grouped by test binary. Then each mutation whose catching cases passed runs once, grouped by mutated
     crate and test binaries, a group back to back in one worktree; the mutated file is restored
     after each. Returns the outcomes of the cases that ran and, per mutation, its verdict and the
     cases that detected it. The worktrees are kept for the next run unless `keep` is false and
@@ -498,7 +515,7 @@ def run_campaign(root: Path, campaign: dict, cases: set[str], mutations: set[str
     if unknown:
         raise ValueError(f"unknown mutation(s) {unknown}")
     known_cases = {case["id"] for case in campaign["cases"]}
-    needed = {case for mid in mutations for case in by_id[mid]["caught_by"]} - set(passed)
+    needed = {case for mid in mutations for case in by_id[mid]["caught_by"]}
     baseline = (set(cases) | needed) & known_cases
     if not baseline and not mutations:
         return {}, {}
@@ -523,7 +540,7 @@ def run_campaign(root: Path, campaign: dict, cases: set[str], mutations: set[str
             ordered = [by_id[mid] for mid in sorted(mutations)]
             runnable = []
             for mutation in ordered:
-                if all(case in passed or outcomes.get(case) == "passed" for case in mutation["caught_by"]):
+                if all(outcomes.get(case) == "passed" for case in mutation["caught_by"]):
                     runnable.append(mutation)
                 else:
                     print(f"adversarial: mutation {mutation['id']} not run: a case that must catch "

@@ -32,15 +32,16 @@ CAMPAIGN = {
     ],
 }
 RECORDS = {"record": [
-    {"kind": "mutation", "id": "m_b", "ran": json.dumps({"mutation": "m_b", "detected_by": ["c1"]})},
-    {"kind": "case", "id": "m_a1", "ran": json.dumps({"case": "m_a1", "outcome": "passed"})},
-    {"kind": "fuzz", "id": "m_a1", "ran": json.dumps({"target": "m_a1"})},
+    {"surface": "s", "evidence": "adversarial", "ran": {"cases": ["c1"], "detected_by": {"m_b": ["c1"]}}},
+    {"surface": "s", "evidence": "fuzz", "ran": {"targets": ["t"], "detected_by": {"m_a1": []}}},
 ]}
 
 
 class SelectionTests(unittest.TestCase):
     def test_never_run_excludes_recorded_detections_only(self):
         self.assertEqual(mp.recorded_mutations(RECORDS), {"m_b"})
+        self.assertEqual(mp.recorded_mutations({"record": [
+            {"evidence": "adversarial", "ran": json.dumps({"detected_by": {"m_a2": ["c2"]}})}]}), {"m_a2"})
         chosen = mp.order(mp.select(CAMPAIGN, RECORDS, "never-run"))
         self.assertEqual([m["id"] for m in chosen], ["m_a1", "m_a2"])
         self.assertEqual(len(mp.select(CAMPAIGN, RECORDS, "all")), 3)

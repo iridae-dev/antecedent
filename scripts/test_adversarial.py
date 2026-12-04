@@ -68,6 +68,19 @@ class AdversarialCheckTest(unittest.TestCase):
                 edit(broken)
                 self.assertTrue(adversarial.validate(self.root, broken))
 
+    def test_a_surface_outcome_records_its_cases_and_detections(self):
+        outcomes = {"a": "passed", "b": "passed"}
+        results = {"m1": ("detected", ["a"]), "m2": ("undetected", [])}
+        self.assertEqual(adversarial.surface_outcome({"a", "b"}, {"m1"}, outcomes, results),
+                         {"cases": ["a", "b"], "detected_by": {"m1": ["a"]}})
+
+    def test_a_surface_outcome_fails_on_a_failed_case_or_an_undetected_mutation(self):
+        results = {"m1": ("detected", ["a"]), "m2": ("undetected", []), "m3": ("unexecuted", [])}
+        self.assertIsNone(adversarial.surface_outcome({"a"}, set(), {"a": "failed"}, results))
+        self.assertIsNone(adversarial.surface_outcome({"a"}, set(), {}, results))
+        for mutation in ("m2", "m3", "m4"):
+            with self.subTest(mutation):
+                self.assertIsNone(adversarial.surface_outcome({"a"}, {mutation}, {"a": "passed"}, results))
 
 
 def _git(root, *args):
@@ -129,13 +142,13 @@ class CampaignRunTest(unittest.TestCase):
             done(sorted(only))
         return outcomes
 
-    def run_campaign(self, cases, mutations, workers=2, keep=False, passed=frozenset()):
+    def run_campaign(self, cases, mutations, workers=2, keep=False):
         out = io.StringIO()
         with mock.patch.object(adversarial, "run_cases", self.stub_run_cases), \
                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
             result = adversarial.run_campaign(self.root, self.campaign, cases, mutations,
                                               workers=workers, base=self.base, keep=keep,
-                                              interval=3600, passed=passed)
+                                              interval=3600)
         return result, out.getvalue()
 
     def test_each_case_and_mutation_runs_once_and_never_in_the_source_checkout(self):
@@ -156,11 +169,6 @@ class CampaignRunTest(unittest.TestCase):
         self.assertEqual(_git(self.root, "status", "--porcelain", "--untracked-files=all"), "")
         self.assertEqual(list(self.base.iterdir()), [], "the worktrees this run created are removed")
         self.assertIn("cases 3/3, mutations 3/3", printed)
-
-    def test_cases_with_current_records_are_not_rerun_for_their_mutations(self):
-        (outcomes, results), _ = self.run_campaign(set(), {"m1"}, passed=frozenset({"a"}))
-        self.assertEqual((outcomes, results), ({}, {"m1": ("detected", ["a"])}))
-        self.assertEqual([sorted(call[1]) for call in self.calls], [["a"]], "only the mutant run")
 
     def test_kept_worktrees_are_reused_at_the_new_commit(self):
         self.run_campaign({"a"}, set(), workers=1, keep=True)
