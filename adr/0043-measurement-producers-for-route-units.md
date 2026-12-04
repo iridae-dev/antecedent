@@ -30,17 +30,21 @@ route is claimed to recover, and how recovery is scored.
     truths (scenario envelope), the widest Bonferroni Wald band over hand-fitted trial lines
     (assessed robust decision);
   - the chain's three collider-free orientations and the compelled collider's one member
-    (discovered class envelope);
+    (discovered class envelope, assayed under both the class route and the structural
+    unit that publishes the same enumeration);
   - hand utilities, Dirichlet-multinomial value of information and structural obligations
     (planning units); closed-form weights, sampling variance, Kish size (prior transport);
     counted cell means (joint-cells learner fit); a leader of utility 2 or 0 with
-    probability one half, mean 1 and standard error `1/sqrt(n)` within 5% (sequential
-    policy reliability).
-- Planted recovery of fixed-seed point products, scored once: the joint-panel response,
-  time-varying, imputation and program-search routes against the planted terminal contrasts
-  `12/7`, `8/7` and `24/49` of the lag-zero panel, within 6 analytic least-squares standard
-  errors (widened by `sqrt 2` for time-varying and `1.25` for imputation). A miss is a
-  finding about the route, never a reason to widen the band.
+    probability one half (sequential policy reliability leader).
+- Joint-panel planted recovery, scored by coverage at 0.95 over 400 replicates per grid
+  point: the response and time-varying routes publish Gaussian parameter draws (stated in the
+  source as a local Gaussian approximation, not a posterior), so the percentile interval of
+  those draws is scored for the planted interaction contrast `24/49` of the lag-zero panel;
+  the imputation route is scored through its Rubin t interval. Program search publishes values
+  only and states no accuracy claim, so it is scored as a decision: the selected program must
+  attain the planted optimum. No band is chosen; a miss is a finding about the route.
+- Sequential policy reliability: the published rollout standard error is scored as a Wald
+  interval at 0.95 for the known mean, over 400 replicates per grid point.
 - Repeated-sampling producers at 400 replicates per grid point:
   - the four measured-exposure draw units are scored through the pooled Rubin interval
     against the planted effect;
@@ -50,7 +54,9 @@ route is claimed to recover, and how recovery is scored.
   - the three graph-imputation decision units against the frame effect or future individual;
   - the static class transport, whole procedure (PC with the analytic G-squared test, class
     enumeration, identification in every member, estimate, percentile interval) against the
-    target contrast enumerated from the target model.
+    target contrast enumerated from the target model; it belongs to the static estimate unit,
+    the unit that publishes the interval, and a second assay scores that interval conditional
+    on the oracle-recovered class (d-separation oracle in place of the test).
 - Planted-graph recovery for discovery: bootstrap-stable links equal the planted link set
   (frequency at least one half); regime labels agree to at least 94% up to permutation and
   each regime graph holds the planted lagged link and not its reverse; the structural
@@ -61,5 +67,8 @@ route is claimed to recover, and how recovery is scored.
 
 Every unit in the slice has a producer the measurement lane can run. The assertions are
 scientific and earn measurement records fresh; none is carried. The raw conditional interval
-`transport.cpdag_class_envelope.candidate_contrast_interval` has no assay of its own: the
-static complete-procedure assay measures the interval the route publishes.
+`transport.cpdag_class_envelope.candidate_contrast_interval` is published by no route of
+`design_based.discovered_class_transport` or `structural.discovered_transport_envelope`; the
+interval a route publishes is `transport.discovered_static_estimate.contrast_interval` of
+`design_based.discovered_static_transport_estimate`, measured by the two assays above. The
+`candidate_contrast_interval` producer entries are therefore stale and await a record decision.
