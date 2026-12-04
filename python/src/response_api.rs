@@ -184,6 +184,19 @@ type CoordinateSkeleton = Result<
 
 #[pymethods]
 impl ResponseAnalysisResult {
+    /// What the measurement records of the unit the response ran under say about its products;
+    /// a response without study authority ran under none.
+    #[getter]
+    fn measurement_json(&self) -> String {
+        let measurement = self
+            .authority
+            .as_ref()
+            .map_or_else(antecedent::Measurement::without_unit, |authority| {
+                authority.result.measurement()
+            });
+        crate::measurement_api::measurement_json(&measurement)
+    }
+
     #[getter]
     fn method_provenance_json(&self) -> PyResult<Option<String>> {
         self.authority

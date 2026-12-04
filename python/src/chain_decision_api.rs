@@ -169,6 +169,7 @@ fn decision_json(result: &DecisionResult) -> Json {
         "effective_draws": result.effective_draws,
         "assumptions": result.assumptions,
         "method_provenance": result.method_records(),
+        "measurement": crate::measurement_api::measurement_value(&result.measurement()),
         "source": {
             "provider_id": result.source.provider_id,
             "snapshot_id": result.source.snapshot_id,

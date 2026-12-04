@@ -492,6 +492,7 @@ class AteAnalysisResult:
 
 class ResponseAnalysisResult:
     method_provenance_json: str | None
+    measurement_json: str
     def refutation_reports(
         self,
     ) -> list[tuple[str, bool, bool, float, float, str | None, int]]: ...
@@ -1241,6 +1242,7 @@ class PerformanceSection:
     the temporal DTO."""
 
     method_provenance_json: str
+    measurement_json: str
     native_execution: ExecutionFacts | None
     plan_id: str
     modality: str
@@ -5639,6 +5641,7 @@ def accept_analysis_result_contract(
     bytes: bytes, replay: bool = False, retained_identity: str | None = None
 ) -> dict[str, str]: ...
 def analysis_result_method_provenance_json(bytes: bytes) -> str | None: ...
+def analysis_result_measurement_json(bytes: bytes) -> str: ...
 def encode_external_estimate_claim(
     *,
     learner: str,

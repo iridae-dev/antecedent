@@ -195,6 +195,19 @@ class LoadedResult(ResultAPI):
         accessor_deprecated("result.method_provenance", "result.citations()")
         return self._provenance_records()
 
+    @property
+    def measurement(self) -> Any:
+        """What the measurement records of the unit the producer ran under say about its products.
+
+        Read from the artifact's ``analysis_result.measurement_unit`` section. An artifact that
+        records no unit, such as one written before the section existed, gives the measurement
+        of a result decided under no unit (reason ``no_evidence_unit``).
+        """
+        from . import _native
+        from .measurement import Measurement
+
+        return Measurement.from_json(_native.analysis_result_measurement_json(self._bytes))
+
     def _provenance_records(self) -> Any:
         """The provenance section the artifact carries: the data behind :meth:`citations`."""
         from .citations import MethodProvenance, _provenance

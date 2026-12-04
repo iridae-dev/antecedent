@@ -61,3 +61,11 @@ def test_the_replaced_accessors_warn_and_keep_their_values() -> None:
         records = result.method_provenance
     assert [record.id for record in records.records] == ["identify.backdoor", "estimate.aipw"]
     assert result.citations()
+
+
+def test_a_loaded_result_reads_the_unit_its_producer_ran_under() -> None:
+    outcome = ant.analyze(confounded(), graph=GRAPH, query=QUERY, estimator=Aipw(bootstrap=0))
+    artifact = outcome.export()
+    loaded = ant.load(bytes(artifact))
+    assert loaded.measurement == outcome.value.measurement
+    _well_formed(loaded.measurement)

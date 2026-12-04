@@ -94,11 +94,13 @@ fn evaluate_compiled_contract(
     }
 }
 
-/// A decision reply with the result's standing and statement added at the top level.
-fn with_outcome(json: &str, outcome: &impl DecisionOutcome) -> PyResult<String> {
+/// A decision reply with the result's standing, statement and measurement added at the top
+/// level.
+fn with_outcome(json: &str, outcome: &DecisionResult) -> PyResult<String> {
     let mut value: serde_json::Value = serde_json::from_str(json).map_err(serialization)?;
     value["standing"] = outcome.standing().as_str().into();
     value["statement"] = outcome.statement().into();
+    value["measurement"] = crate::measurement_api::measurement_value(&outcome.measurement());
     Ok(value.to_string())
 }
 
