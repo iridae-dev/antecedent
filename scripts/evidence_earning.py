@@ -251,6 +251,7 @@ class Preparation:
         self._tables: dict[tuple, dict] = {}
         self._recipes: dict[tuple, dict | None] = {}
         self._graphs: dict[int, tuple[dict, str]] = {}
+        self._files: dict[str, bool] = {}
 
     def _nix_checks(self, nix_build: dict) -> tuple[dict, tuple]:
         """The checks a Nix snapshot runs for its build, in the same order; the build's
@@ -275,6 +276,7 @@ class Preparation:
             # Another checkout state: nothing read from the previous one is reused.
             self._state, self._checker = state, None
             self._resolved.clear()
+            self._files.clear()
         self._open = (nix_build, policy)
         try:
             yield
@@ -309,6 +311,12 @@ class Preparation:
         if path not in self._resolved:
             self._resolved[path] = path.resolve()
         return self._resolved[path]
+
+    def is_file(self, rel: str) -> bool:
+        """`(root / rel).is_file()`, once per checkout state."""
+        if rel not in self._files:
+            self._files[rel] = (self.root / rel).is_file()
+        return self._files[rel]
 
     def relative(self, path: Path) -> str:
         """`path.relative_to(root).as_posix()`, a function of the two paths alone."""
@@ -548,7 +556,8 @@ class Snapshot:
             if (root / rel).is_dir() and row['evidence_test'].endswith('.py'):
                 dirs.add(rel)
         file_rels = sorted(relative(path) for path in files)
-        stray = untracked(root, sorted(dirs) + [rel for rel in file_rels if (root / rel).exists()],
+        # A path that does not exist selects no untracked file: none is filtered out first.
+        stray = untracked(root, sorted(dirs) + file_rels,
                           status=prepared.status if prepared is not None else None)
         if stray:
             raise RuntimeError('untracked files among the evidence inputs; add or ignore them: '
@@ -565,7 +574,7 @@ class Snapshot:
                 if recipe is not None:
                     return recipe
             # A Rust source bound whole is bound as code, so a comment edit never owes it.
-            if rel.endswith('.rs') and (root / rel).is_file():
+            if rel.endswith('.rs') and (prepared.is_file(rel) if prepared is not None else (root / rel).is_file()):
                 return dict(kind='evidence_file', path=rel, digest=checker.rust_text(rel), text='rust', role='external')
             return dict(kind='evidence_file', path=rel, digest=checker.input_digest('evidence_file', rel), role='external')
         inputs = [bound(rel) for rel in file_rels]
