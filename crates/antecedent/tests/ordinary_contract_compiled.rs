@@ -211,7 +211,8 @@ fn a_prepared_effect_supplies_a_decision_a_recorded_claim_and_a_resumable_study(
     for record in &result.method_provenance().records {
         assert_eq!(methods.record(&record.id), Some(record));
     }
-    assert!(methods.record("propagation_chain.contract_attached_decision").is_some());
+    // The decision compiles to the contract-law route, which cites its own unit's record.
+    assert!(methods.record("propagation_chain.contract_law_decision").is_some());
 
     let claim = prepared.encode_contracted_result(&result, "observed-effect", &ctx).unwrap();
     let retained = RetainedArtifactIdentity::of_bytes(&claim);
