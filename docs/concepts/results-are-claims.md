@@ -19,7 +19,7 @@ report.identification, report.support, report.uncertainty, report.assumptions, r
 | Assumptions | What was taken as given |
 | Evidence | The data, experiments or declared laws behind it, and their support for the requested coordinates |
 | Uncertainty | Which sources are represented, how an interval was built and whether a calibration record supports it |
-| Methods | The provenance records behind the route that ran: published sources, documented deviations and review scope (`result.method_provenance`; see [citing a study](../guides/citing-a-study.md)) |
+| Methods | The provenance records behind the route that ran: published sources, documented deviations and review scope (`result.citations()`; see [citing a study](../guides/citing-a-study.md)) |
 | Limits | What the claim does not establish |
 
 ## Answer shapes

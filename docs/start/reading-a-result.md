@@ -13,7 +13,8 @@ Read in this order: the kind of answer, identification, uncertainty, calibration
 | Calibration status | `result.inspect().calibration.status` |
 | Support | `result.support` |
 | Diagnostics | `result.diagnostics` |
-| Methods | `result.method_provenance`, `result.citations()` |
+| Measurement | `result.measurement` |
+| Methods | `result.citations()` |
 | Refusal | `result.accepted`, `result.refusal.code` |
 
 ## The answer
@@ -33,7 +34,7 @@ Start with `result.answer.kind` before extracting a number.
 | `unavailable` | No usable claim | `answer.detail` |
 | `refused` | A typed refusal | `result.refusal` |
 
-`result` is an `Outcome`. The specialized result a query produces is `result.value`, and its family-specific fields are read there. `answer`, `inspect()`, `uncertainty`, `support`, `assumptions`, `diagnostics`, `provenance`, `method_provenance`, `citations()`, `identities`, `export()` and `study` are read on the outcome itself. Bounds describe what the assumptions determine; they are not a confidence interval. A `partial` answer does not supply an unrestricted scalar or curve.
+`result` is an `Outcome`. The specialized result a query produces is `result.value`, and its family-specific fields are read there. `answer`, `inspect()`, `uncertainty`, `support`, `assumptions`, `diagnostics`, `provenance`, `citations()`, `measurement`, `identities`, `export()` and `study` are read on the outcome itself. Bounds describe what the assumptions determine; they are not a confidence interval. A `partial` answer does not supply an unrestricted scalar or curve.
 
 ## Identification
 
@@ -77,6 +78,10 @@ for binding in result.value.interval_bindings:
 
 An implemented interval, an identified effect or a passing diagnostic does not establish calibration. Calibration is recorded per method and scope, so when the status is not `calibrated`, read the reason code in `calibration.reason`. [Assurance](../concepts/assurance.md) describes what a coverage record holds.
 
+## Measurement
+
+`result.measurement` says what the assurance records of the unit the result ran under hold for each product the unit publishes: the kind of measurement (interval coverage, one-sided coverage, a success rate such as recovery or decision correctness, or exact agreement with hand-computed values), the target, the measured value with its Monte Carlo error, the sample-size grid and replicates, the record id, and whether the record measured the current code. When no product carries a current measurement, `measurement.reason` says why: `not_measured_yet`, `publishes_no_product` (a decision, derivation or receipt with nothing computed to score), `owed_after_code_change` or `no_evidence_unit`. The measurement annotates the result and refuses nothing. It replaces the per-family `calibration` accessors, which stay until 4.0 with a deprecation warning.
+
 ## Support status
 
 "Support" names two different things; read them separately.
@@ -92,7 +97,7 @@ The calibration status of an interval (`calibrated`, `outside_measured_scope`, `
 
 ## Methods and citations
 
-`result.method_provenance` names the provenance records behind the route the result executed: the identification strategy and the estimator the plan resolved. Each record lists its published sources, the documented deviations from the published method, what its method review did not cover, and its record id and digest. `result.citations()` lists those sources once each, with the caveats of the records that cite them. A refusal executed no route, so its provenance is empty. Provenance is descriptive: it changes no number, support status or calibration annotation. `result.provenance` is a different thing, the execution's own provenance graph. To cite the methods of a whole study, see [citing a study](../guides/citing-a-study.md).
+`result.citations()` lists the published sources behind the route the result executed, the identification strategy and the estimator the plan resolved, once each, with the caveats (documented deviations from the published method, what the method review did not cover) of the records that cite them and each record's id and digest. `antecedent.citations.provenance_of(result)` gives the records themselves. A refusal executed no route, so it cites nothing. Provenance is descriptive: it changes no number, support status or calibration annotation. `result.provenance` is a different thing, the execution's own provenance graph. To cite the methods of a whole study, see [citing a study](../guides/citing-a-study.md).
 
 ## Limits
 

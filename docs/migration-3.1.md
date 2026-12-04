@@ -223,3 +223,23 @@ assert [item.status for item in source.support] == [
 ## Recalculation receipt version
 
 A recalculation receipt records its planner rule in the version word. Version 1 is the first-change rule, and its bytes are the bytes from before this release, so an older reader still accepts it. Version 2 is the removal-first rule, written when a removed input sat beside an earlier change. `RECALC_RECEIPT_ARTIFACT_VERSION` is 1 and `RECALC_RECEIPT_REMOVAL_FIRST_VERSION` is 2. `planner_rule_of_version` maps those two words and refuses any other. A reader older than this release refuses a version 2 receipt.
+
+## Read a result's measurement and citations
+
+A result's evidence is `citations()` and `measurement`. The per-family `calibration` accessors and `method_provenance` keep returning what they did and warn until 4.0.
+
+```python
+outcome = ant.analyze(data, graph=graph, query=query)
+
+# before
+outcome.method_provenance.records
+outcome.value.calibration.status
+
+# after
+outcome.citations()                                  # the published sources, once each
+antecedent.citations.provenance_of(outcome).records  # the records, when you need ids and digests
+outcome.measurement                                  # what the unit's records say about each product
+outcome.measurement.reason                           # why nothing is measured, when nothing is
+```
+
+`result.inspect().calibration` is unchanged: it still says whether a coverage record covers this execution's interval. In Rust, call `StudyResult::citations()` and `StudyResult::measurement()`; each family result that had a `calibration()` has a `measurement()`.
