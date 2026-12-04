@@ -86,7 +86,7 @@ print("effects on the first wave:", [round(e, 3) for e in base])
 for estimate, truth in zip(base, (2.0, 1.0, -0.5), strict=True):
     assert abs(estimate - truth) < TOLERANCE, (estimate, truth)
 for member in batch.members:
-    print("calibration:", require_success(member).calibration.status)
+    print("calibration:", require_success(member).inspect().calibration.status)
 
 
 # %% [markdown]

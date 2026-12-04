@@ -8,14 +8,19 @@
 //! still require calibration; this route reports `not_measured` and does not
 //! promote an assumption enclosure to a confidence claim.
 
+#![allow(
+    deprecated,
+    reason = "the free-text request is deprecated for callers; this module still accepts and replays it"
+)]
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use antecedent_contract::propagation_chain::ChainRefusal;
 use antecedent_contract::{ClaimKind, DataClassification};
 use antecedent_core::{
-    ByteEstimates, CalibrationBasis, CanonicalWriter, ExecutionContext, PhysicalEffect,
-    PhysicalOperator, ScoreFrequentist, ScoreModel, SemanticDigest,
+    ByteEstimates, CalibrationBasis, CanonicalWriter, DeclaredSamplingDesign, ExecutionContext,
+    PhysicalEffect, PhysicalOperator, ScoreFrequentist, ScoreModel, SemanticDigest,
 };
 use antecedent_io::IoError;
 use antecedent_io::propagation_chain_record::PropagationChainRecordWire;
@@ -100,6 +105,11 @@ fn recompute_union<P: CompiledProgramHandle>(
 /// not proof that the replicate generator was run correctly.
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
+#[deprecated(
+    since = "3.1.0",
+    note = "use SuppliedSamplingAssumptionUnionRequest, whose typed resampling design lets the \
+            route publish its calibration basis; the free-text design identity is removed in 4.0"
+)]
 pub struct SamplingAssumptionUnionRequest {
     /// Original assumption-envelope chain draft.
     pub original: PropagationChainRecordWire,
@@ -111,6 +121,55 @@ pub struct SamplingAssumptionUnionRequest {
     pub resampling_design_identity: String,
     /// Nominal two-sided confidence level; actual coverage is not measured.
     pub level: f64,
+}
+
+/// Prefix of the design identity a typed request writes. A request whose identity is this prefix
+/// and the stable name of a [`DeclaredSamplingDesign`] declares that design; any other identity
+/// is the deprecated free-text form, which still compiles, executes and replays but names no
+/// design the route can publish a calibration basis for.
+const DESIGN_IDENTITY_PREFIX: &str = "sampling_design:";
+
+/// The design a request's identity declares, or `None` for free text.
+fn declared_design(identity: &str) -> Option<DeclaredSamplingDesign> {
+    let name = identity.strip_prefix(DESIGN_IDENTITY_PREFIX)?;
+    DeclaredSamplingDesign::ALL.into_iter().find(|design| design.as_str() == name)
+}
+
+/// Prespecified original chain and whole-chain bootstrap replicates, with the sampling design
+/// the replicates were drawn under declared as a [`DeclaredSamplingDesign`].
+///
+/// The three designs cover the schemes of the compiler-owned unions: independent subject
+/// trajectories are the iid-row scheme, a clustered panel is the cluster, stratified-cluster
+/// and panel-block schemes, and a dependent time series is the moving-block and
+/// stratified-moving-block schemes. The replicate identifiers and the design are provenance
+/// declarations, not proof that the replicate generator was run correctly.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SuppliedSamplingAssumptionUnionRequest {
+    /// Original assumption-envelope chain draft.
+    pub original: PropagationChainRecordWire,
+    /// Re-fitted chain drafts, one per whole-schedule bootstrap replicate.
+    pub bootstrap: Vec<PropagationChainRecordWire>,
+    /// Distinct identities assigned before inspecting interval coverage.
+    pub replicate_ids: Vec<String>,
+    /// How the sampling rows were drawn, fixed before the replicates are seen.
+    pub resampling_design: DeclaredSamplingDesign,
+    /// Nominal two-sided confidence level; actual coverage is not measured.
+    pub level: f64,
+}
+
+impl From<SuppliedSamplingAssumptionUnionRequest> for SamplingAssumptionUnionRequest {
+    fn from(request: SuppliedSamplingAssumptionUnionRequest) -> Self {
+        Self {
+            original: request.original,
+            bootstrap: request.bootstrap,
+            replicate_ids: request.replicate_ids,
+            resampling_design_identity: format!(
+                "{DESIGN_IDENTITY_PREFIX}{}",
+                request.resampling_design.as_str()
+            ),
+            level: request.level,
+        }
+    }
 }
 
 /// Refusal of an incompatible chain schedule or portable replay.
@@ -172,6 +231,15 @@ pub struct SamplingAssumptionUnionResult {
     pub lowered_program_identity: SemanticDigest,
 }
 
+/// Unmeasured joint-endpoint coverage candidate of a union over supplied replicates.
+#[derive(Clone, Debug)]
+pub struct SamplingAssumptionCalibrationCandidate {
+    /// Complete execution of the supplied whole-chain replicates.
+    pub result: SamplingAssumptionUnionResult,
+    /// Executed route, declared sampling design and fixed assumption template.
+    pub basis: CalibrationBasis,
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct SamplingAssumptionUnionWire {
@@ -214,9 +282,10 @@ fn compatible(
 /// level, oversized replicate schedule or chain compiler refusal.
 #[allow(clippy::too_many_lines, reason = "one linear sequence of steps that reads top to bottom")]
 pub fn compile_sampling_assumption_union(
-    request: SamplingAssumptionUnionRequest,
+    request: impl Into<SamplingAssumptionUnionRequest>,
     ctx: &ExecutionContext,
 ) -> Result<CompiledSamplingAssumptionUnion, SamplingAssumptionUnionError> {
+    let request: SamplingAssumptionUnionRequest = request.into();
     let original = &request.original;
     let mut ids = BTreeSet::new();
     if original.reading != "assumption_envelope"
@@ -438,6 +507,78 @@ impl CompiledSamplingAssumptionUnion {
     ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
         let publication = gate_program(ctx, self).map_err(support_refusal)?;
         publication.finish(self.compute(ctx, self.unit_calibration()))
+    }
+
+    /// Expose the exact whole-chain construction for a prospective coverage experiment over
+    /// supplied replicates. The event to score is containment of both true set endpoints; this
+    /// does not activate or earn a confidence claim.
+    ///
+    /// # Errors
+    /// A route refusal, a request that declares its design as free text, or a malformed
+    /// fixed-stage template.
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "the replicate count is validated to at most 4096 before it is recorded"
+    )]
+    pub fn calibration_candidate(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<SamplingAssumptionCalibrationCandidate, SamplingAssumptionUnionError> {
+        let design = declared_design(&self.request.resampling_design_identity).ok_or(
+            SamplingAssumptionUnionError::Invalid(
+                "a calibration basis needs a typed resampling design",
+            ),
+        )?;
+        let publication = gate_program(ctx, self).map_err(support_refusal)?;
+        let result = self.compute(ctx, self.unit_calibration())?;
+        let rows = self
+            .request
+            .original
+            .sources
+            .iter()
+            .find(|source| source.representation == "draws")
+            .map_or(0, |source| source.values.len());
+        let mut template = self.request.original.clone();
+        for source in &mut template.sources {
+            if source.representation == "draws" {
+                source.values.clear();
+                source.alignment = Some(format!("supplied_{}", design.as_str()));
+            }
+        }
+        let template_digest = CanonicalWriter::digest_bytes(
+            "antecedent.sampling_assumption_union.template.v1",
+            &antecedent_io::to_cbor(&template)?,
+        );
+        let functional = format!(
+            "joint_set_endpoints:template={}:replicates={}",
+            SemanticDigest::from_bytes(template_digest).to_hex(),
+            self.request.bootstrap.len(),
+        );
+        let dependence = format!("supplied_{}_joint_resampling", design.as_str());
+        let basis = CalibrationBasis::new(
+            [
+                "IdentifiedSet",
+                "None",
+                "fixed",
+                "tabular",
+                "Frequentist",
+                FEATURE,
+                "bonferroni_basic_supplied_bootstrap",
+                "",
+                dependence.as_str(),
+                "",
+                functional.as_str(),
+            ]
+            .map(Arc::from),
+            self.request.level,
+            Arc::from("partial"),
+            rows as u64,
+            Some(self.request.bootstrap.len() as u32),
+            None,
+            0.0,
+        )
+        .with_validation("none");
+        publication.finish(Ok(SamplingAssumptionCalibrationCandidate { result, basis }))
     }
 
     fn compute(
@@ -3747,7 +3888,10 @@ mod tests {
     /// source assertion is unearned and the interval remains `not_measured`.
     #[test]
     fn moving_blocks_replay_and_bind_the_declared_design() {
-        crate::evidence_unit!("capability", "propagation_chain.moving_block_sampling_assumption_union");
+        crate::evidence_unit!(
+            "capability",
+            "propagation_chain.moving_block_sampling_assumption_union"
+        );
         let ctx = ExecutionContext::for_tests(41);
         let mut original = draft(0.0);
         original.sources[0].values =

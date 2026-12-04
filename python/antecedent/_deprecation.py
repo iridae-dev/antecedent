@@ -53,6 +53,19 @@ def unbound_artifact_deprecated(name: str, replacement: str) -> None:
     )
 
 
+def accessor_deprecated(name: str, replacement: str) -> None:
+    """Warn that the result accessor ``name`` is replaced by ``replacement`` (removed in 4.0).
+
+    The accessor keeps returning what it returned; the warning names the one canonical
+    accessor that carries the same information (ADR 0045).
+    """
+    warnings.warn(
+        f"{name} is deprecated; use {replacement} instead (removed in 4.0)",
+        AntecedentDeprecationWarning,
+        stacklevel=_caller_level(),
+    )
+
+
 def _caller_level() -> int:
     """``stacklevel`` of the first frame outside this package, as seen from ``warnings.warn``."""
     package = os.path.dirname(os.path.abspath(__file__))

@@ -19,6 +19,55 @@ complete = true
 # the registry does not grant verification or measurement supports.
 
 [[test]]
+id = "antecedent-chain-attached-decision-measurement-calibration"
+crate = "antecedent"
+cargo_target = "chain_attached_decision_measurement"
+path = "crates/antecedent/tests/chain_attached_decision_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-chain-bridge-claim-measurement-calibration"
+crate = "antecedent"
+cargo_target = "chain_bridge_claim_measurement"
+path = "crates/antecedent/tests/chain_bridge_claim_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-chain-component-decision-measurement-calibration"
+crate = "antecedent"
+cargo_target = "chain_component_decision_measurement"
+path = "crates/antecedent/tests/chain_component_decision_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-chain-decision-units-measurement-calibration"
+crate = "antecedent"
+cargo_target = "chain_decision_units_measurement"
+path = "crates/antecedent/tests/chain_decision_units_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-chain-measured-exposure-measurement-calibration"
+crate = "antecedent"
+cargo_target = "chain_measured_exposure_measurement"
+path = "crates/antecedent/tests/chain_measured_exposure_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-chain-posterior-interval-measurement-calibration"
+crate = "antecedent"
+cargo_target = "chain_posterior_interval_measurement"
+path = "crates/antecedent/tests/chain_posterior_interval_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-chain-source-inverse-measurement-calibration"
+crate = "antecedent"
+cargo_target = "chain_source_inverse_measurement"
+path = "crates/antecedent/tests/chain_source_inverse_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
 id = "joint-native-experiment-python-workflow"
 crate = "python"
 cargo_target = "script"
@@ -247,6 +296,13 @@ id = "cyclic-cyclic-likelihood"
 crate = "antecedent-estimate"
 cargo_target = "lib"
 path = "crates/antecedent-estimate/src/cyclic_likelihood.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "cyclic-cyclic-conjugate"
+crate = "antecedent-estimate"
+cargo_target = "lib"
+path = "crates/antecedent-estimate/src/cyclic_conjugate.rs"
 gates = ["inventory", "named"]
 
 [[test]]
@@ -777,6 +833,20 @@ id = "release-standing"
 crate = "antecedent-io-core"
 cargo_target = "lib"
 path = "crates/antecedent-io-core/src/release_standing.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "unit-measurement"
+crate = "antecedent-io-core"
+cargo_target = "lib"
+path = "crates/antecedent-io-core/src/unit_measurement.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "measurement-unit-section"
+crate = "antecedent-io-core"
+cargo_target = "lib"
+path = "crates/antecedent-io-core/src/measurement_unit_section.rs"
 gates = ["inventory", "named"]
 
 [[test]]
@@ -23786,6 +23856,13 @@ path = "python/tests/test_citations.py"
 gates = ["inventory"]
 
 [[test]]
+id = "python-test-result-measurement"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_result_measurement.py"
+gates = ["inventory"]
+
+[[test]]
 id = "scripts-test-calibration-status"
 crate = "scripts"
 cargo_target = "script"
@@ -28750,6 +28827,69 @@ id = "antecedent-assessed-bridge-calibration"
 crate = "antecedent"
 cargo_target = "assessed_bridge_measurement"
 path = "crates/antecedent/tests/assessed_bridge_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-discovery-producers-measurement"
+crate = "antecedent"
+cargo_target = "discovery_producers_measurement"
+path = "crates/antecedent/tests/discovery_producers_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-cyclic-producers-measurement"
+crate = "antecedent"
+cargo_target = "cyclic_producers_measurement"
+path = "crates/antecedent/tests/cyclic_producers_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-graph-imputation-producers-measurement"
+crate = "antecedent"
+cargo_target = "graph_imputation_producers_measurement"
+path = "crates/antecedent/tests/graph_imputation_producers_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-design-based-producers-measurement"
+crate = "antecedent"
+cargo_target = "design_based_producers_measurement"
+path = "crates/antecedent/tests/design_based_producers_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-structural-producers-measurement"
+crate = "antecedent"
+cargo_target = "structural_producers_measurement"
+path = "crates/antecedent/tests/structural_producers_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-associational-producers-measurement"
+crate = "antecedent"
+cargo_target = "associational_producers_measurement"
+path = "crates/antecedent/tests/associational_producers_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-planning-producers-measurement"
+crate = "antecedent"
+cargo_target = "planning_producers_measurement"
+path = "crates/antecedent/tests/planning_producers_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-joint-panel-producers-measurement"
+crate = "antecedent"
+cargo_target = "joint_panel_producers_measurement"
+path = "crates/antecedent/tests/joint_panel_producers_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-discovered-envelope-measurement"
+crate = "antecedent"
+cargo_target = "discovered_envelope_measurement"
+path = "crates/antecedent/tests/discovered_envelope_measurement.rs"
 gates = ["inventory"]
 
 [[test]]

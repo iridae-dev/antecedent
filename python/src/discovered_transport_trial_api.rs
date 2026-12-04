@@ -89,6 +89,9 @@ fn set_reply(set: &TrialCompatibleTransportConfidenceSet) -> TrialWorkResult<(St
     let (lower, upper) = set.bounds();
     let support = set.outcome_support();
     let compatibility = proof_json(set.compatibility()).map_err(estimation)?;
+    // The deprecated `calibration` key stays until 4.0; `measurement` replaces it.
+    #[allow(deprecated)]
+    let calibration = set.calibration();
     let body = json!({
         "method": set.method(),
         "kind": kind_label(set.kind()),
@@ -96,7 +99,8 @@ fn set_reply(set: &TrialCompatibleTransportConfidenceSet) -> TrialWorkResult<(St
         "upper": upper,
         "logical_reason": set.logical_reason().map(reason_label),
         "outcome_support": { "lower": support.lower, "upper": support.upper },
-        "calibration": set.calibration(),
+        "calibration": calibration,
+        "measurement": crate::measurement_api::measurement_value(&set.measurement()),
         "execution_seed": set.execution_seed(),
         "input_identity": sd::hex(set.input_identity()),
         "identity": sd::hex(&identity),

@@ -31,6 +31,14 @@ from .._verdict import describe_status, verdict_tone
 from ._format import fmt_float, fmt_pct, fmt_se
 from ._slots import describe_limitation
 
+
+def calibration_slot_of(result: Any) -> Any:
+    """The claim's calibration slot, read without the deprecated public accessor."""
+    from ._execution import calibration_slot_of as slot_of
+
+    return slot_of(result)
+
+
 _log = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
@@ -249,7 +257,7 @@ def _analysis_result_body(result: AnalysisResult) -> str:
         f"</div>"
         f"{slots}"
         '<div class="antecedent-ar-row"><span class="antecedent-ar-label">Calibration</span>'
-        f"<span>{_esc(result.calibration.describe())}</span></div>"
+        f"<span>{_esc(calibration_slot_of(result).describe())}</span></div>"
         f"{refute_table}"
         f"</div>"
     )
@@ -426,7 +434,7 @@ def _response_repr_html(self: CausalResponseView) -> str:
         f'<span class="antecedent-ar-label">Adjustment set</span>{chips}'
         f"</div>"
         '<div class="antecedent-ar-row"><span class="antecedent-ar-label">Calibration</span>'
-        f"<span>{_esc(self.calibration.describe())}</span></div>"
+        f"<span>{_esc(calibration_slot_of(self).describe())}</span></div>"
     )
     return _card(body)
 

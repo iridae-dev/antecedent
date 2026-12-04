@@ -62,6 +62,7 @@ from ._validate import finite_float_protocol as _real
 from .errors import CausalTypeError, CausalValueError
 from .execution import Execution, resolve_execution
 from .joint_distribution import JointDistributionArtifact
+from .measurement import Measurement, measurement_of
 from .outcomes import Answer, Outcome, outcome_operation, require_success
 
 __all__ = [
@@ -296,6 +297,14 @@ class ComposedInterval(ScientificResult):
     declared_evidence_rows: int
     lower: float | None
     upper: float | None
+    #: What the measurement records say about the composed-interval unit; read
+    #: :attr:`measurement`.
+    _measurement: Mapping[str, Any] | None = field(default=None, repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records say about the products of the composed-interval unit."""
+        return measurement_of(self._measurement)
 
 
 @dataclass(frozen=True)
@@ -481,6 +490,7 @@ class PropagationClaim(ScientificResult):
             declared_evidence_rows=info["declared_evidence_rows"],
             lower=info["lower"],
             upper=info["upper"],
+            _measurement=info.get("measurement"),
         )
 
     def posterior(self) -> None:

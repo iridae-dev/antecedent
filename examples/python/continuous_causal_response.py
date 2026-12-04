@@ -103,7 +103,8 @@ average = require_success(analyze(data, graph=graph, query=average_query))
 study = curve.study
 report = curve.inspect().to_dict()
 print("Answer:", curve.answer)
-print("Calibration:", curve.calibration.status, curve.calibration.reason)
+calibration = curve.inspect().calibration
+print("Calibration:", calibration.status, calibration.reason)
 print(report)
 
 # %% [markdown]

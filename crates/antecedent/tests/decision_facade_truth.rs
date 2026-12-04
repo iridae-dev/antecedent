@@ -188,8 +188,13 @@ fn compiled_contract_on_joint_rows_chooses_b_with_the_hand_utilities_regrets_and
         &program.plan_view(),
     );
     let result = program.execute(&ctx).unwrap();
-    let provenance = result.method_provenance().expect("the compiled run cites its unit");
-    assert!(provenance.records.iter().any(|record| record.id == "propagation_chain.contract_law_decision"));
+    let provenance = result.method_records().expect("the compiled run cites its unit");
+    assert!(
+        provenance
+            .records
+            .iter()
+            .any(|record| record.id == "propagation_chain.contract_law_decision")
+    );
 
     // A: x*y = 0*2 = 0 and 2*0 = 0, so E[U_A] = 0. B: the constant 1.
     assert!(near(result.actions[0].expected_utility, 0.0));

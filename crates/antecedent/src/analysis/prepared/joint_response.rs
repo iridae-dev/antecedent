@@ -714,9 +714,19 @@ impl JointResponseResult {
     }
 
     /// Scientific calibration remains `not_measured` for this newly assembled procedure.
+    #[deprecated(since = "3.1.0", note = "use measurement()")]
     #[must_use]
     pub const fn calibration(&self) -> &'static str {
         "not_measured"
+    }
+
+    /// What the measurement records say about the products of the unit this ran under
+    /// (ADR 0045).
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::STATIC_RESPONSE_JOINT_LINEAR_RESPONSE_WORLDS,
+        )
     }
     /// Legal native evidence representations, without converting sampling into posterior risk.
     #[must_use]
@@ -1220,7 +1230,9 @@ mod tests {
             .abs()
                 < 1e-12
         );
-        assert_eq!(second.calibration(), "not_measured");
+        #[allow(deprecated)]
+        let calibration = second.calibration();
+        assert_eq!(calibration, "not_measured");
         assert!(second.target().assumptions().records().entries.iter().any(|record| record.status == AssumptionStatus::Declared && matches!(&record.assumption,
             Assumption::ParametricRestriction(premise) if premise.id.as_ref() == LINEAR_ASSUMPTION)));
         drop(program);

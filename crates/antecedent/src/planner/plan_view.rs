@@ -1970,9 +1970,23 @@ impl PlanView {
     }
 
     /// Method records for the lowered program.
+    #[deprecated(since = "3.1.0", note = "use citations()")]
     #[must_use]
     pub fn method_provenance(&self) -> antecedent_io::method_provenance::MethodProvenanceWire {
-        self.program.method_provenance()
+        self.method_records()
+    }
+
+    /// The sources to cite for the lowered program, de-duplicated, each with the caveats of
+    /// the method records citing it.
+    #[must_use = "the citations are computed on each call"]
+    pub fn citations(&self) -> Vec<antecedent_io::method_provenance::CitationWire> {
+        self.method_records().citations()
+    }
+
+    /// The method records of the lowered program: the data behind [`Self::citations`] and the
+    /// `method_provenance` key of [`Self::to_json`].
+    pub(crate) fn method_records(&self) -> antecedent_io::method_provenance::MethodProvenanceWire {
+        self.program.method_records()
     }
 
     /// The statistical, evidence and decision, and physical operations of the route,
@@ -2021,7 +2035,7 @@ impl PlanView {
             "statistical": statistical_json(self.statistical()),
             "evidence": evidence_json(self.evidence()),
             "physical": self.physical.facts(),
-            "method_provenance": self.method_provenance(),
+            "method_provenance": self.method_records(),
             "uncertainty": self.uncertainty.facts(),
             "support": self.support.facts(),
             "mixture": self.mixture.as_ref().map(MixtureView::facts),

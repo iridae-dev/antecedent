@@ -196,7 +196,7 @@ The accompanying record retains the unresolved mechanism and generalization ques
 
 ### Cite the methods behind every number
 
-For each number in the paper, cite the method that produced it. Read `outcome.method_provenance` for the randomized-design identification record and the Neyman difference-in-means estimator record. Each includes the published sources, documented deviations, limits of the method review, and the record’s ID and digest.
+For each number in the paper, cite the method that produced it. Read `antecedent.citations.provenance_of(outcome)` for the randomized-design identification record and the Neyman difference-in-means estimator record. Each includes the published sources, documented deviations, limits of the method review, and the record’s ID and digest.
 
 The citations travel with the results. Every audit row that rests on a result stores the record ids and digests of that result next to its effect and interval, so the claim table and the methods section cannot drift apart. One call then collects the bibliography of the whole investigation:
 

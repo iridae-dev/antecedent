@@ -41,6 +41,7 @@ from .._transport_results import _thaw
 from ..errors import CausalTypeError, CausalUnsupportedError, CausalValueError
 from ..execution import Execution
 from ..learners import Logistic, Ridge, _learner_wire
+from ..measurement import measurement_of
 from ..outcomes import Outcome, capture_outcome
 from ._impl import TrialAipwData, TrialAipwQuery
 
@@ -322,14 +323,17 @@ class PreparedLearnedContinuous(ScientificResult):
         as a :class:`LearnedContinuousEstimate`. With ``bootstrap >= 2`` it is the joint
         outer-refit percentile-bootstrap interval, returned as a mapping with ``estimate``,
         ``interval`` (``[lower, upper]``, or ``None`` when a replicate failed), ``reason``
-        (why none was produced, else ``None``), ``replicates_ok``, ``failures`` and
-        ``calibration`` (the slot; calibration annotates and never gates).
+        (why none was produced, else ``None``), ``replicates_ok``, ``failures``,
+        ``measurement`` (a :class:`~antecedent.measurement.Measurement` of the unit the
+        interval ran under) and ``calibration`` (deprecated: the slot; read ``measurement``).
         """
 
         def execute() -> LearnedContinuousEstimate | dict[str, Any]:
             if self._execution._call(self._native.bootstrap_requested):
                 raw = self._execution._call(self._native.bootstrap_interval)
-                return dict(json.loads(raw))
+                body = dict(json.loads(raw))
+                body["measurement"] = measurement_of(body.get("measurement"))
+                return body
             return self._run("interval")
 
         return capture_outcome(execute)

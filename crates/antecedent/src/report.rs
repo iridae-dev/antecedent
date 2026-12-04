@@ -270,7 +270,7 @@ impl FallbackReportInput {
                     analysis: payload.estimate.selection.analysis.as_str().to_owned(),
                     rows: payload.estimate.rows,
                     uncertainty: payload.uncertainty_label().to_owned(),
-                    calibration: part.result.calibration_state().to_owned(),
+                    calibration: part.result.unit_calibration_state().to_owned(),
                     refused_after: payload.refused_after.as_deref().map(str::to_owned),
                     terms: payload
                         .estimate

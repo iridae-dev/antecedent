@@ -40,6 +40,7 @@ use crate::error::CausalError;
 
 /// Calibration standing of the reported standard error while no coverage record governs it:
 /// the state of the generalized-propensity unit.
+#[deprecated(since = "3.1.0", note = "use measurement()")]
 #[must_use]
 pub fn multi_level_treatment_calibration() -> &'static str {
     crate::support::capability_calibration("design_based.generalized_propensity_aipw")

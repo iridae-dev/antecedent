@@ -483,7 +483,8 @@ impl CompiledJointTransportEffectDecision {
         }
         let draft = effect_chain(&fit, &self.request.quantity)?;
         let chain = compile_chain_decision(draft, self.request.decision.clone(), ctx)?;
-        let decision = execute_chain(&chain, ctx)?;
+        let mut decision = execute_chain(&chain, ctx)?;
+        self.stamp_decision_unit(&mut decision.decision);
         Ok(JointTransportEffectDecisionResult {
             fit,
             producer,

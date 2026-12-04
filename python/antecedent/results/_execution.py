@@ -479,6 +479,18 @@ def _payload(value: Any) -> dict[str, Any]:
     return {"value": value}
 
 
+def calibration_slot_of(result: Any) -> CalibrationInfo:
+    """The claim's calibration slot, read without the deprecated public accessor.
+
+    The inspection slots and the rendered card still state it; ``result.measurement`` is the
+    public replacement.
+    """
+    slot = getattr(result, "_calibration_slot", None)
+    if callable(slot):
+        return slot()
+    return CalibrationInfo(status="not_measured", reason="not_executed")
+
+
 class ResultAPI:
     """Common API; implementing dataclasses retain their historical public fields."""
 
@@ -531,12 +543,15 @@ class ResultAPI:
     def method_provenance(self) -> Any:
         """Provenance records behind the route this result executed.
 
-        A :class:`~antecedent.citations.MethodProvenance`: the identifier and estimator records
+        Deprecated: use :meth:`citations`. A
+        :class:`~antecedent.citations.MethodProvenance`: the identifier and estimator records
         of the executed plan, each with its sources, documented deviations, review scope limits,
         id and digest. Descriptive only; distinct from the execution ``provenance`` mapping.
         """
+        from .._deprecation import accessor_deprecated
         from ..citations import provenance_of
 
+        accessor_deprecated("result.method_provenance", "result.citations()")
         return provenance_of(self)
 
     def citations(self) -> tuple[Any, ...]:
@@ -544,7 +559,21 @@ class ResultAPI:
 
         See :func:`antecedent.citations.bibliography` for a study's de-duplicated list.
         """
-        return self.method_provenance.citations()
+        from ..citations import provenance_of
+
+        return provenance_of(self).citations()
+
+    @property
+    def measurement(self) -> Any:
+        """What the measurement records say about this result's published products.
+
+        A :class:`~antecedent.measurement.Measurement`, read from the records of the unit the
+        result ran under: per product, the kind of measurement, its target, what was measured,
+        the grid and replicates, the record and whether it is current; or why nothing is.
+        """
+        from ..measurement import measurement_of
+
+        return measurement_of(self)
 
     def _scalar_effect(self) -> float | None:
         """Historical scalar without the legacy-field warning."""
@@ -980,7 +1009,7 @@ class ResultAPI:
             method=getattr(identification, "method", None),
             adjustment_set=tuple(getattr(identification, "adjustment_set", ()) or ()),
             answer=self.answer,
-            calibration=self.calibration.describe(),
+            calibration=self._calibration_slot().describe(),
         )
 
     def as_point(self) -> float:
@@ -1032,6 +1061,13 @@ class ResultAPI:
 
     @property
     def calibration(self) -> CalibrationInfo:
+        """The calibration slot of the executed claim. Deprecated: use :attr:`measurement`."""
+        from .._deprecation import accessor_deprecated
+
+        accessor_deprecated("result.calibration", "result.measurement")
+        return self._calibration_slot()
+
+    def _calibration_slot(self) -> CalibrationInfo:
         contract = getattr(self, "_contract", None)
         if not isinstance(contract, Mapping):
             slots = getattr(self, "reasoning", None)

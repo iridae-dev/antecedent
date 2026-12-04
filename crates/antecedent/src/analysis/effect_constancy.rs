@@ -23,11 +23,13 @@ pub use antecedent_estimate::effect_constancy::{
     EffectConstancyResult, EffectEstimandIdentity, HeterogeneityStatistic, NON_REJECTION_CAVEAT,
     POWER_CAVEAT, PartitionDependence, PartitionSupport,
 };
+#[allow(deprecated)]
+pub use antecedent_io::effect_constancy_artifact::effect_constancy_calibration;
 pub use antecedent_io::effect_constancy_artifact::{
     ContrastWire, DependenceWire, EFFECT_CONSTANCY_ARTIFACT_VERSION, EffectConstancyArtifact,
     EffectConstancyArtifactError, EffectConstancyIdentity, EffectConstancyReportWire,
     EffectConstancyRequestWire, EffectEstimandWire, FamilyWire, PartitionReportWire, PartitionWire,
-    ResultWire, effect_constancy_calibration,
+    ResultWire,
 };
 
 use crate::error::CausalError;
@@ -39,6 +41,15 @@ pub struct EffectConstancy {
 }
 
 impl EffectConstancy {
+    /// What the measurement records say about the products of
+    /// `temporal.effect_constancy_test` (ADR 0045).
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::TEMPORAL_EFFECT_CONSTANCY_TEST,
+        )
+    }
+
     /// Run the global constancy test on a declared request and seal it with its identity,
     /// published as `temporal.effect_constancy_test`.
     ///

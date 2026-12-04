@@ -1428,7 +1428,7 @@ impl CompiledPreferenceDecision {
                     design.execute(self.demand.representation, ctx)?;
                 let mut evaluation = self.decide_source(&source, measure, options, ctx)?;
                 design.state_premise(&mut evaluation);
-                let methods = design.plan_view().method_provenance();
+                let methods = design.plan_view().method_records();
                 Ok(PreferenceDecisionExecution {
                     method_provenance: self.parent.result_method_provenance([&methods]),
                     evaluation,
@@ -1443,6 +1443,7 @@ impl CompiledPreferenceDecision {
         execution.would_refuse = ctx.would_refuse();
         if let CompiledPreferenceEvaluation::Ordinary(result) = &mut execution.evaluation {
             result.set_method_provenance(execution.method_provenance.clone());
+            self.parent.stamp_decision_unit(result);
         }
         publication.finish(Ok(execution))
     }
@@ -1509,6 +1510,7 @@ impl CompiledPreferenceDecision {
         execution.would_refuse = ctx.would_refuse();
         if let CompiledPreferenceEvaluation::Ordinary(result) = &mut execution.evaluation {
             result.set_method_provenance(execution.method_provenance.clone());
+            self.parent.stamp_decision_unit(result);
         }
         publication.finish(Ok(execution))
     }
@@ -1541,7 +1543,7 @@ impl CompiledPreferenceDecision {
             let claim =
                 NativeResponseClaim::from_response(&response, &study.schema, &study.context(ctx))?;
             inputs.push(claim.decision_source(&requirement)?);
-            method_provenance.inherit([&result.method_provenance()]);
+            method_provenance.inherit([&result.method_records()]);
         }
         let source = if let [input] = inputs.as_slice() {
             input.source.clone()
@@ -1599,7 +1601,7 @@ impl CompiledPreferenceDecision {
             let claim =
                 NativeResponseClaim::from_response(&response, &study.schema, &study.context(ctx))?;
             inputs.push(claim.decision_source(&requirement)?);
-            method_provenance.inherit([&result.method_provenance()]);
+            method_provenance.inherit([&result.method_records()]);
         }
         let source = if let [input] = inputs.as_slice() {
             input.source.clone()

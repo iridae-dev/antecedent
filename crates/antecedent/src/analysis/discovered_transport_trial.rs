@@ -365,6 +365,13 @@ impl TrialCompatibleTransportEstimate {
     pub fn publication_unit(&self) -> Option<&'static str> {
         self.publication_unit.map(UnitId::as_str)
     }
+    /// What the measurement records say about the products of the unit this ran under
+    /// (ADR 0045). An estimate retained inside a confidence set has no publisher of its own
+    /// and states so; read the set's.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::publication_measurement(self.publication_unit)
+    }
     /// Summary over every experimentally compatible member.
     #[must_use]
     pub const fn answer(&self) -> &TransportAnswer {
@@ -782,9 +789,18 @@ impl TrialCompatibleTransportConfidenceSet {
         self.retained_estimate.as_ref()
     }
     /// This computed set does not automatically bind a whole-procedure coverage record.
+    #[deprecated(since = "3.1.0", note = "use measurement()")]
     #[must_use]
     pub const fn calibration(&self) -> &'static str {
         "not_bound_to_this_execution"
+    }
+
+    /// What the measurement records say about the products of the unit this ran under
+    /// (ADR 0045): whether a whole-procedure record measures the set. An independent replay
+    /// has no publisher and states so.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::publication_measurement(self.publication_unit)
     }
     /// Canonical identity of the method, inputs, support, branch, proof and retained artifacts.
     ///
@@ -1335,7 +1351,9 @@ mod tests {
         let interval = original.answer().interval.unwrap();
         assert_eq!(bound_bits(&set), [interval.low.to_bits(), interval.high.to_bits()]);
         assert_eq!(set.retained_estimate().unwrap().answer(), original.answer());
-        assert_eq!(set.calibration(), "not_bound_to_this_execution");
+        #[allow(deprecated)]
+        let calibration = set.calibration();
+        assert_eq!(calibration, "not_bound_to_this_execution");
         let replay = verify_trial_compatible_transport_confidence_set_against(
             &set.export().unwrap(),
             &report,

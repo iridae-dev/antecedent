@@ -239,7 +239,7 @@ print(
     f"Overlap: smallest propensity {est.overlap_propensity_min:.3f}; effective sample "
     f"size {est.overlap_ess:.0f} of {missing.accounting.rows_kept} rows."
 )
-print("Calibration:", result.calibration.status)
+print("Calibration:", result.inspect().calibration.status)
 assert est.overlap_propensity_min > 0.01  # good overlap, unlike the NSW/PSID comparison
 assert np.isfinite([effect, lo, hi]).all() and lo < hi
 

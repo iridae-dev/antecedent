@@ -38,6 +38,13 @@ class ProviderAnalysisResult(ResultModel, ResultAPI):
 
     @property
     def calibration(self) -> CalibrationInfo:
+        """A provider result's calibration slot. Deprecated: use :attr:`measurement`."""
+        from .._deprecation import accessor_deprecated
+
+        accessor_deprecated("result.calibration", "result.measurement")
+        return self._calibration_slot()
+
+    def _calibration_slot(self) -> CalibrationInfo:
         reason = (
             "extension_fixture_verification_does_not_calibrate_inference"
             if self.provider_result.trust.value == "verified_extension"
@@ -119,7 +126,7 @@ class ProviderAnalysisResult(ResultModel, ResultAPI):
                 payload={"assumptions": provider.assumptions},
             ),
             answer=self.answer,
-            calibration=self.calibration,
+            calibration=self._calibration_slot(),
             diagnostics=self.diagnostics,
             contract={
                 "provider": self.provider_name,

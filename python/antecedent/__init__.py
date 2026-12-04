@@ -62,7 +62,9 @@ Lifecycle -- analyze, bind external evidence, inspect the claim, decide, rank a 
   ``composition`` / ``composition_bundle`` define what may be combined and export the whole chain
   as one portable bundle an independent consumer checks against retained identities;
 * ``citations`` names the provenance records behind a result's route, with their sources and
-  documented deviations, and collects a study's de-duplicated ``bibliography``.
+  documented deviations, and collects a study's de-duplicated ``bibliography``; ``measurement``
+  is the type every result's ``measurement`` returns: what the assurance records of the unit the
+  result ran under say about each of its published products.
 
 Transport and counterfactual:
 
@@ -477,6 +479,7 @@ _LAZY_MODULES: tuple[str, ...] = (
     "latent_class",
     "latent_soft_intervention",
     "legacy_posterior",
+    "measurement",
     "measurement_exposure",
     "measurement_models",
     "mechanism_composition",
@@ -582,6 +585,7 @@ if _TYPE_CHECKING:
     from . import latent_class as latent_class
     from . import latent_soft_intervention as latent_soft_intervention
     from . import legacy_posterior as legacy_posterior
+    from . import measurement as measurement
     from . import measurement_exposure as measurement_exposure
     from . import measurement_models as measurement_models
     from . import mechanism_composition as mechanism_composition

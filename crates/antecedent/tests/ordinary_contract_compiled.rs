@@ -207,8 +207,11 @@ fn a_prepared_effect_supplies_a_decision_a_recorded_claim_and_a_resumable_study(
     let evaluated = apply_decision(&contract, &result, &schema, &ctx).unwrap();
     let decision = evaluated.ordinary().unwrap();
     assert_eq!(decision.verdict, Verdict::UniquelyOptimal("act".into()));
-    let methods = decision.method_provenance().unwrap();
-    for record in &result.method_provenance().records {
+    let methods = decision.method_records().unwrap();
+    // The decision inherits every method record of the result it decides on.
+    #[allow(deprecated)]
+    let result_methods = result.method_provenance();
+    for record in &result_methods.records {
         assert_eq!(methods.record(&record.id), Some(record));
     }
     // The decision compiles to the contract-law route, which cites its own unit's record.

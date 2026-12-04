@@ -1795,6 +1795,11 @@ fn executed_json(
         }
     };
     body["method_provenance"] = json!(executed.method_provenance);
+    // An ordinary decision records the unit the compiler ran it under; the preference
+    // evaluations carry no unit of their own.
+    if let CompiledPreferenceEvaluation::Ordinary(result) = &executed.evaluation {
+        body["measurement"] = crate::measurement_api::measurement_value(&result.measurement());
+    }
     let receipt = &executed.receipt;
     body["compiled"] = json!({
         "bound_identity": receipt.bound_identity,

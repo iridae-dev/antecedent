@@ -431,7 +431,11 @@ impl CompiledCyclicActionDecision {
         let source = self.source.execute_retained_for_composition(&scoped)?;
         let draft = self.joint_chain(source.report())?;
         let chain = compile_action_world_chain_decision(draft, self.contract.clone(), ctx)?;
-        let decision = chain.execute_for_composition(ctx)?;
+        let mut decision = chain.execute_for_composition(ctx)?;
+        crate::analysis::program_handle::CompiledProgramHandle::stamp_decision_unit(
+            self,
+            &mut decision.decision,
+        );
         Ok((source, chain, decision))
     }
 

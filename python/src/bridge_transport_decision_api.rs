@@ -338,6 +338,7 @@ fn decision_json(decision: &DecisionResult) -> Json {
         Verdict::NoAdmissibleAction => ("no_admissible_action", Vec::new()),
     };
     json!({
+        "measurement": crate::measurement_api::measurement_value(&decision.measurement()),
         "contract_identity": decision.contract_identity,
         "criterion": decision.criterion_label,
         "verdict": verdict,

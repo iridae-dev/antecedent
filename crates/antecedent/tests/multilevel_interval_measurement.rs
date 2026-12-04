@@ -21,10 +21,11 @@
 
 mod common;
 
+#[allow(deprecated)]
+use antecedent::analysis::multi_level_treatment::multi_level_treatment_calibration;
 use antecedent::analysis::multi_level_treatment::{
     AdjustmentColumn, MultiLevelReportWire, MultiLevelSpecWire, MultiLevelTargetWire,
     MultiLevelTreatment, MultiLevelTreatmentRequest, multi_level_normal_interval,
-    multi_level_treatment_calibration,
 };
 use antecedent::result::{REPORTED_SE_INTERVAL_LEVEL, reported_se_interval_z};
 use antecedent_core::{ExecutionContext, StreamDomain};
@@ -147,7 +148,9 @@ fn a_published_interval_is_the_estimate_plus_or_minus_z_standard_errors_or_withh
             "{}",
             report.interval_status
         );
-        assert_eq!(report.calibration, multi_level_treatment_calibration());
+        #[allow(deprecated)]
+        let calibration = multi_level_treatment_calibration();
+        assert_eq!(report.calibration, calibration);
         assert!(report.interval_reason.is_some());
     }
 }

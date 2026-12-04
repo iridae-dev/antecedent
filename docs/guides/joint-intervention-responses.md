@@ -84,7 +84,8 @@ compiled = require_success(
 print(compiled.inspect()["fitted"])            # False: compilation fits nothing
 
 law = require_success(compiled.execute(execution=ant.Execution(seed=7)))
-print(law.means, law.uncertainty, law.calibration)   # sampling_covariance, not_measured
+print(law.means, law.uncertainty)   # sampling_covariance
+print(law.measurement)               # what the joint-response unit's records say
 value, standard_error = law.contrast                   # one linear functional of the joint law
 
 other = require_success(compiled.retarget(outcome="y", worlds=worlds[:2]))   # reuse the fit

@@ -116,6 +116,13 @@ pub fn performance_assays(
     performance_snapshot().performance_assays.get(&format!("{kind}:{id}"))
 }
 
+/// The first unit with declared assays, for tests that need a real row.
+#[cfg(test)]
+pub(crate) fn first_performance_assays()
+-> Option<(&'static String, &'static BTreeMap<String, PerformanceEvidence>)> {
+    performance_snapshot().performance_assays.iter().min_by_key(|(key, _)| key.as_str())
+}
+
 /// Aggregate currency for the unit's registered assays. A product-specific display
 /// reads the exact governing assay through [`performance_assay`].
 #[must_use]

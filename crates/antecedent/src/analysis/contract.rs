@@ -1001,13 +1001,15 @@ impl PreparedStudy {
             .map_err(|err| io_err(&antecedent_io::IoError::from(err)))?;
         let names: Vec<String> =
             self.schema().variables().iter().map(|variable| variable.name.to_string()).collect();
-        let artifact = antecedent_io_core::encode_analysis_result_artifact_with_provenance(
+        let unit = result.unit().map(|unit| (unit.kind(), unit.record_id()));
+        let artifact = antecedent_io_core::encode_analysis_result_artifact_with_unit(
             &body,
             names,
             artifact_id,
             Some(&section),
             Some(&witness),
-            Some(&result.method_provenance()),
+            Some(&result.method_records()),
+            unit.as_ref().map(|(kind, id)| (*kind, id.as_str())),
         )
         .map_err(|err| io_err(&err))?;
         let mut bytes = Vec::new();
@@ -1032,13 +1034,15 @@ impl PreparedStudy {
         let (section, body) = self.execution_record_with_quantity_labels(result, ctx, labels)?;
         let names: Vec<String> =
             self.schema().variables().iter().map(|variable| variable.name.to_string()).collect();
-        let artifact = antecedent_io_core::encode_analysis_result_artifact_with_provenance(
+        let unit = result.unit().map(|unit| (unit.kind(), unit.record_id()));
+        let artifact = antecedent_io_core::encode_analysis_result_artifact_with_unit(
             &body,
             names,
             artifact_id,
             Some(&section),
             None,
-            Some(&result.method_provenance()),
+            Some(&result.method_records()),
+            unit.as_ref().map(|(kind, id)| (*kind, id.as_str())),
         )
         .map_err(|err| io_err(&err))?;
         let mut bytes = Vec::new();

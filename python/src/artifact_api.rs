@@ -463,6 +463,25 @@ fn analysis_result_method_provenance_json(bytes: &[u8]) -> PyResult<Option<Strin
     })
 }
 
+/// What the measurement records of the unit an analysis-result artifact's producer ran under
+/// say about its products, as JSON. An artifact that records no unit (every artifact written
+/// before the section existed, or one that is not an analysis result) gives the measurement
+/// of a result decided under no unit. Descriptive, like the provenance read.
+#[pyfunction]
+fn analysis_result_measurement_json(bytes: &[u8]) -> PyResult<String> {
+    crate::catch_ffi(|| {
+        // A descriptive read of an artifact its caller already admitted (or produced); it
+        // admits nothing itself.
+        #[allow(deprecated, reason = "descriptive read of an artifact the caller already admitted")]
+        let decoded = antecedent::io::decode_analysis_result_artifact(bytes);
+        let measurement =
+            decoded.ok().map_or_else(antecedent::Measurement::without_unit, |(artifact, _, _)| {
+                antecedent::io::measurement_unit_section::carried_measurement(&artifact)
+            });
+        Ok(crate::measurement_api::measurement_json(&measurement))
+    })
+}
+
 /// Read the producer's method snapshot using the same binding check as Rust replay.
 fn carried_method_provenance(
     bytes: &[u8],
@@ -646,6 +665,7 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(inspect_artifact_container, m)?)?;
     m.add_function(wrap_pyfunction!(accept_analysis_result_contract, m)?)?;
     m.add_function(wrap_pyfunction!(analysis_result_method_provenance_json, m)?)?;
+    m.add_function(wrap_pyfunction!(analysis_result_measurement_json, m)?)?;
     m.add_function(wrap_pyfunction!(encode_external_estimate_claim_py, m)?)?;
     Ok(())
 }

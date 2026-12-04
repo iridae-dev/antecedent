@@ -46,10 +46,13 @@ use crate::study_candidate::DurableStudyCandidate;
 /// The ranking guarantee of every plan: a point ordering, no rank-error coverage.
 pub const PLAN_RANKING_GUARANTEE: &str = "point_only";
 /// The calibration state of the evidence-plan unit.
+#[deprecated(since = "3.1.0", note = "use measurement()")]
 #[must_use]
 pub fn plan_calibration() -> &'static str {
-    antecedent_io_core::unit_calibration::capability("planning.evidence_plan_over_routes")
+    antecedent_io_core::unit_calibration::capability(PLAN_UNIT)
 }
+/// The unit an evidence plan runs under.
+const PLAN_UNIT: &str = "planning.evidence_plan_over_routes";
 /// What a stopped search does and does not say.
 pub const PLAN_BUDGET_STATEMENT: &str = "the search stopped on a declared budget; subsets left \
 unexamined are unknown, not impossible, and no scientific conclusion follows from the stop";
@@ -607,9 +610,17 @@ impl EvidencePlan {
     }
 
     /// The calibration state of the ordering's unit.
+    #[deprecated(since = "3.1.0", note = "use measurement()")]
     #[must_use]
     pub fn calibration(&self) -> &'static str {
         plan_calibration()
+    }
+
+    /// What the measurement records say about the products of the ordering's unit
+    /// (ADR 0045).
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement {
+        antecedent_io_core::unit_measurement::Measurement::of_unit("capability", PLAN_UNIT)
     }
 
     /// The options a verified route found sufficient, best first.

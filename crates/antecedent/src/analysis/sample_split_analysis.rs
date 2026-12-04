@@ -44,8 +44,7 @@
 //! discovery, graph acceptance, estimation), and it is supported only for the one construction
 //! that was measured, through [`super::sample_split_effect`], whose interval is attested from
 //! a coverage record keyed `discovered_sample_split`. For any other analysis of the analysis
-//! rows the whole-method calibration stays `not_measured`
-//! ([`AnalysisBinding::whole_method_calibration`]).
+//! rows the whole-method measurement is owed ([`AnalysisBinding::measurement`]).
 //!
 //! No per-dataset statement is made either way: whether a discovered graph recovers the true
 //! one rests on faithfulness and causal sufficiency, which cannot be tested from the table
@@ -91,9 +90,12 @@ use crate::planner::lowered::ProgramCell;
 const BINDING_TAG: &str = "antecedent.sample_split_analysis.binding.v1";
 
 /// The standing of whole-method calibration for a split analysis: the state of its unit.
+#[deprecated(since = "3.1.0", note = "use measurement()")]
 #[must_use]
 pub fn whole_method_calibration() -> &'static str {
-    crate::support::capability_calibration("discovery.sample_split_discovery")
+    crate::support::capability_calibration(
+        crate::support::units_generated::DISCOVERY_SAMPLE_SPLIT_DISCOVERY.as_str(),
+    )
 }
 
 /// A split, the discovery run on its discovery part, and the receipt tying them together.
@@ -130,9 +132,19 @@ impl AnalysisBinding {
     }
 
     /// Standing of the whole-method calibration: [`whole_method_calibration`].
+    #[deprecated(since = "3.1.0", note = "use measurement()")]
     #[must_use]
     pub fn whole_method_calibration(&self) -> &'static str {
         whole_method_calibration()
+    }
+
+    /// What the measurement records say about the whole split method: the products of the
+    /// sample-split discovery unit (ADR 0045).
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::DISCOVERY_SAMPLE_SPLIT_DISCOVERY,
+        )
     }
 }
 
@@ -236,6 +248,15 @@ pub fn discover_on_split(
 }
 
 impl SplitDiscovery {
+    /// What the measurement records say about the whole split method: the products of the
+    /// sample-split discovery unit (ADR 0045).
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::DISCOVERY_SAMPLE_SPLIT_DISCOVERY,
+        )
+    }
+
     /// The rows discovery used.
     #[must_use]
     pub const fn discovery_rows(&self) -> &TabularData {

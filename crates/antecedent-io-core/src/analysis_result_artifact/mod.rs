@@ -1636,6 +1636,34 @@ pub fn encode_analysis_result_artifact_with_provenance(
     source: Option<&crate::SourceWitnessWire>,
     provenance: Option<&crate::MethodProvenanceWire>,
 ) -> Result<EncodedArtifact, IoError> {
+    encode_analysis_result_artifact_with_unit(
+        result,
+        variable_names,
+        artifact_id,
+        contract,
+        source,
+        provenance,
+        None,
+    )
+}
+
+/// As [`encode_analysis_result_artifact_with_provenance`], also recording in
+/// [`crate::MEASUREMENT_UNIT_SECTION`] the `(kind, record id)` of the unit the producer ran
+/// under, which [`crate::carried_measurement`] reads back. Plumbing for the compiler.
+///
+/// # Errors
+///
+/// The errors of [`encode_analysis_result_artifact_with_provenance`].
+#[doc(hidden)]
+pub fn encode_analysis_result_artifact_with_unit(
+    result: &AnalysisResultWire,
+    variable_names: Vec<String>,
+    artifact_id: &str,
+    contract: Option<&crate::AnalysisResultContractWire>,
+    source: Option<&crate::SourceWitnessWire>,
+    provenance: Option<&crate::MethodProvenanceWire>,
+    unit: Option<(&str, &str)>,
+) -> Result<EncodedArtifact, IoError> {
     check_encoding_inputs(result, &variable_names, contract, source, provenance)?;
     let header = to_cbor(&AnalysisResultHeader { variable_names })?;
     let body = to_cbor(result)?;
@@ -1666,6 +1694,18 @@ pub fn encode_analysis_result_artifact_with_provenance(
             crate::METHOD_PROVENANCE_SECTION,
             "application/cbor",
             to_cbor(provenance)?.into(),
+            CompressPolicy::Auto,
+        );
+        sections_desc.push(descriptor);
+        sections.push(section);
+    }
+    if let Some((kind, record_id)) = unit {
+        // Descriptive: the unit the producer ran under, read back as the loaded measurement.
+        let wire = crate::measurement_unit_section::MeasurementUnitWire::new(kind, record_id);
+        let (descriptor, section) = pack_section_shared(
+            crate::MEASUREMENT_UNIT_SECTION,
+            "application/cbor",
+            to_cbor(&wire)?.into(),
             CompressPolicy::Auto,
         );
         sections_desc.push(descriptor);

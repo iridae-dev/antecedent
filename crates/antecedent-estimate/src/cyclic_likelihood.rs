@@ -9,7 +9,10 @@ use antecedent_core::ExecutionContext;
 #[cfg(test)]
 use antecedent_model::nonlinear_equilibrium::SolvePolicy;
 use antecedent_model::nonlinear_equilibrium::{EquilibriumError, EquilibriumModel, RegimeRow};
-use antecedent_prob::metropolis::{MetropolisOptions, sample_metropolis, sample_metropolis_tuned};
+use antecedent_prob::metropolis::{
+    ConjugateBlock, MetropolisOptions, sample_metropolis, sample_metropolis_tuned,
+    sample_metropolis_tuned_blocked,
+};
 use serde::{Deserialize, Serialize};
 
 /// Coordinates eligible for likelihood estimation.
@@ -141,6 +144,16 @@ pub fn with_parameters(
     values: &[f64],
 ) -> Result<EquilibriumModel, EquilibriumError> {
     parameter_values(template, parameters)?;
+    apply_parameters(template, parameters, values)
+}
+
+/// [`with_parameters`] for parameters already checked against the template by
+/// [`parameter_values`], which a sampler does once per fit instead of once per proposal.
+pub(crate) fn apply_parameters(
+    template: &EquilibriumModel,
+    parameters: &[CyclicParameter],
+    values: &[f64],
+) -> Result<EquilibriumModel, EquilibriumError> {
     if values.len() != parameters.len() || values.iter().any(|x| !x.is_finite()) {
         return Err(invalid("parameter vector"));
     }
@@ -268,6 +281,11 @@ where
 /// ([`antecedent_prob::metropolis::sample_metropolis_tuned`]) and freezes them before the first
 /// retained draw. A fixed isotropic step tuned for one posterior width mixes slowly once more
 /// rows narrow the posterior or its coordinates correlate, and the R-hat gate then refuses.
+///
+/// Coordinates that enter every residual affinely and never a Jacobian or contraction
+/// certificate (an intercept, or an identity-activation coefficient whose equation or parent is
+/// clamped in every row) are redrawn each iteration from their exact conditional normal, and the
+/// rest move by the tuned Metropolis step; the gates read all coordinates either way.
 pub fn sample_cyclic_posterior(
     template: &EquilibriumModel,
     parameters: &[CyclicParameter],
@@ -279,14 +297,17 @@ pub fn sample_cyclic_posterior(
     if !prior_sd.is_finite() || prior_sd <= 0.0 || rows.is_empty() {
         return Err(invalid("prior or rows"));
     }
-    // Validate once so malformed rows cannot be silently treated as prior support boundaries.
-    template.log_likelihood(rows, ctx)?;
+    // Everything a proposal cannot change is validated, compiled and factored once per fit; the
+    // template is evaluated first so malformed rows cannot be silently treated as prior support
+    // boundaries.
+    let plan = template.prepare_likelihood(rows)?;
+    template.log_likelihood_planned(&plan, rows, ctx)?;
     let initial = parameter_values(template, parameters)?;
     let log_density = |values: &[f64]| {
-        let Ok(m) = with_parameters(template, parameters, values) else {
+        let Ok(m) = apply_parameters(template, parameters, values) else {
             return f64::NAN;
         };
-        match m.log_likelihood(rows, ctx) {
+        match m.log_likelihood_planned(&plan, rows, ctx) {
             Ok(ll) => ll - 0.5 * values.iter().map(|v| (v / prior_sd).powi(2)).sum::<f64>(),
             Err(EquilibriumError::Uncertified { .. } | EquilibriumError::Singular) => {
                 f64::NEG_INFINITY
@@ -294,9 +315,28 @@ pub fn sample_cyclic_posterior(
             Err(_) => f64::NAN,
         }
     };
-    let result =
-        sample_metropolis_tuned(&initial, options.proposal_scale, options, ctx, log_density)
-            .map_err(|e| EquilibriumError::Resource(e.to_string()))?;
+    let result = match crate::cyclic_conjugate::detect(template, parameters, rows, prior_sd) {
+        Some(terms) => {
+            let block = ConjugateBlock {
+                indices: terms.indices.clone(),
+                conditional: |current: &[f64], z: &[f64]| {
+                    terms.draw(template, parameters, rows, current, z)
+                },
+            };
+            sample_metropolis_tuned_blocked(
+                &initial,
+                options.proposal_scale,
+                options,
+                ctx,
+                log_density,
+                &block,
+            )
+        }
+        None => {
+            sample_metropolis_tuned(&initial, options.proposal_scale, options, ctx, log_density)
+        }
+    }
+    .map_err(|e| EquilibriumError::Resource(e.to_string()))?;
     let p = parameters.len();
     let summary = antecedent_prob::mcmc_summary(&result.samples, options.chains, options.draws, p);
     let moved =

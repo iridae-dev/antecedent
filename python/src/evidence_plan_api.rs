@@ -146,13 +146,17 @@ fn option_json(option: &PlanOption) -> Value {
 
 fn plan_json(plan: &EvidencePlan, names: &[String]) -> Value {
     let status = plan.status();
+    // The deprecated `calibration` key stays until 4.0; `measurement` replaces it.
+    #[allow(deprecated)]
+    let calibration = plan.calibration();
     json!({
         "outcome": plan.outcome.as_str(),
         "reason": status.map(|(code, _)| code),
         "detail": status.map(|(_, detail)| detail),
         "inference_claim": "none",
         "ranking_guarantee": plan.ranking_guarantee(),
-        "calibration": plan.calibration(),
+        "calibration": calibration,
+        "measurement": crate::measurement_api::measurement_value(&plan.measurement()),
         "cost_unit": plan.cost_unit.as_ref(),
         "basis": plan.basis.as_str(),
         "cost_map": plan.cost_map.as_ref().map(|m| json!({

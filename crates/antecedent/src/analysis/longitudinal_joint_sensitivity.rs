@@ -464,24 +464,41 @@ impl LongitudinalSensitivityArtifact {
     }
 
     /// Scoped calibration, resolved from the current shipped coverage registry.
+    #[deprecated(since = "3.1.0", note = "use measurement()")]
     #[must_use]
     pub fn calibration(&self) -> CalibrationSlotWire {
+        self.calibration_slot()
+    }
+
+    /// What the measurement records say about the products of the unit this ran under
+    /// (ADR 0045).
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::PROPAGATION_CHAIN_LONGITUDINAL_JOINT_SENSITIVITY,
+        )
+    }
+
+    /// The calibration slot of the simultaneous box, resolved from the coverage registry.
+    fn calibration_slot(&self) -> CalibrationSlotWire {
         let bases = self.calibration_bases();
         if bases.is_empty() {
             CalibrationSlotWire::not_measured("coverage_design_not_declared")
         } else {
             calibration_slots_for(
                 "capability",
-                "propagation_chain.longitudinal_joint_sensitivity",
+                crate::support::units_generated::PROPAGATION_CHAIN_LONGITUDINAL_JOINT_SENSITIVITY
+                    .as_str(),
                 &bases.iter().map(CalibrationBasisWire::from).collect::<Vec<_>>(),
             )
         }
     }
 
     /// Coverage evidence status of the simultaneous box.
+    #[deprecated(since = "3.1.0", note = "use measurement()")]
     #[must_use]
     pub fn calibration_status(&self) -> &'static str {
-        self.calibration().status.as_str()
+        self.calibration_slot().status.as_str()
     }
 
     /// Identity of the sealed report and the data needed for live replay.

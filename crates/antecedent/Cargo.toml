@@ -288,6 +288,34 @@ name = "transport"
 harness = false
 
 [[test]]
+name = "chain_attached_decision_measurement"
+path = "tests/chain_attached_decision_measurement.rs"
+
+[[test]]
+name = "chain_bridge_claim_measurement"
+path = "tests/chain_bridge_claim_measurement.rs"
+
+[[test]]
+name = "chain_component_decision_measurement"
+path = "tests/chain_component_decision_measurement.rs"
+
+[[test]]
+name = "chain_decision_units_measurement"
+path = "tests/chain_decision_units_measurement.rs"
+
+[[test]]
+name = "chain_measured_exposure_measurement"
+path = "tests/chain_measured_exposure_measurement.rs"
+
+[[test]]
+name = "chain_posterior_interval_measurement"
+path = "tests/chain_posterior_interval_measurement.rs"
+
+[[test]]
+name = "chain_source_inverse_measurement"
+path = "tests/chain_source_inverse_measurement.rs"
+
+[[test]]
 name = "missing_outcome_measurement"
 path = "tests/missing_outcome_measurement.rs"
 
@@ -698,6 +726,42 @@ path = "tests/effect_constancy_consumers_measurement.rs"
 [[test]]
 name = "structure_stability_measurement"
 path = "tests/structure_stability_measurement.rs"
+
+[[test]]
+name = "discovery_producers_measurement"
+path = "tests/discovery_producers_measurement.rs"
+
+[[test]]
+name = "cyclic_producers_measurement"
+path = "tests/cyclic_producers_measurement.rs"
+
+[[test]]
+name = "graph_imputation_producers_measurement"
+path = "tests/graph_imputation_producers_measurement.rs"
+
+[[test]]
+name = "design_based_producers_measurement"
+path = "tests/design_based_producers_measurement.rs"
+
+[[test]]
+name = "structural_producers_measurement"
+path = "tests/structural_producers_measurement.rs"
+
+[[test]]
+name = "associational_producers_measurement"
+path = "tests/associational_producers_measurement.rs"
+
+[[test]]
+name = "planning_producers_measurement"
+path = "tests/planning_producers_measurement.rs"
+
+[[test]]
+name = "joint_panel_producers_measurement"
+path = "tests/joint_panel_producers_measurement.rs"
+
+[[test]]
+name = "discovered_envelope_measurement"
+path = "tests/discovered_envelope_measurement.rs"
 
 [[test]]
 name = "nested_markov_pilot_measurement"

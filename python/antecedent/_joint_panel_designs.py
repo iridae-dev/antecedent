@@ -18,6 +18,7 @@ from ._panel_execution import run_panel
 from ._unit_support import read_unit_support
 from .errors import CausalTypeError
 from .execution import Execution
+from .measurement import Measurement, measurement_of
 
 
 def _json(value: Any) -> str:
@@ -378,7 +379,18 @@ class NativeJointDesignResult:
         return str(self._handle.program_identity())
 
     def report(self) -> dict[str, Any]:
+        """The identification, law, dependencies and ``measurement``.
+
+        ``support`` and ``calibration`` are deprecated until 4.0: support is the prepared
+        design's, decided by the support model, and ``measurement`` is read from the records
+        of the unit the design ran under.
+        """
         return json.loads(self._handle.report())
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the unit the design ran under say about its products."""
+        return measurement_of(self.report())
 
     def experiment_quantity(
         self,

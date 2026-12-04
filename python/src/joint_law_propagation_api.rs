@@ -799,13 +799,18 @@ fn joint_law_check_composed_interval(
         Err(refusal) => return (None, Some(refusal_json(&refusal))),
     };
     match claim.check_composed_interval(construction, evidence_rows) {
-        Ok(support) => (
+        Ok(support) => {
+            // The deprecated `calibration` key stays until 4.0; `measurement` replaces it.
+            #[allow(deprecated)]
+            let calibration =
+                serde_json::to_value(support.calibration()).unwrap_or(serde_json::Value::Null);
+            (
             Some(
                 json!({
                     "coordinate_id": support.coordinate_id(),
                     "record_id": support.record_id(),
-                    "calibration": serde_json::to_value(support.calibration())
-                        .unwrap_or(serde_json::Value::Null),
+                    "calibration": calibration,
+                    "measurement": crate::measurement_api::measurement_value(&support.measurement()),
                     "construction": support.construction(),
                     "nominal_level": support.nominal_level(),
                     "label": support.label(),
@@ -816,7 +821,8 @@ fn joint_law_check_composed_interval(
                 .to_string(),
             ),
             None,
-        ),
+        )
+        }
         Err(refusal) => (None, Some(refusal_json(&refusal))),
     }
 }
