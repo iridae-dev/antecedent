@@ -792,6 +792,8 @@ def bind_locked_packages(snapshot: Snapshot, graph: dict) -> None:
 
 
 _LOCKED: dict[tuple, tuple[dict, list[dict] | None]] = {}
+# Resolved input paths of a pinned checkout, by (pin, path).
+_RESOLVED: dict[tuple, Path] = {}
 
 
 def select_items(snapshot: Snapshot, directory: Path, coverage: dict[str, set[tuple[int, int]]],
@@ -847,21 +849,48 @@ def select_items(snapshot: Snapshot, directory: Path, coverage: dict[str, set[tu
     selection.settle()
     entries, tables = selection.entries(Checker(root), snapshot.crate_dirs, snapshot.scope_dir)
 
+    spans: dict[Path, list[tuple[int, int]] | bool] = {}
+    decided: dict[tuple[Path, int], bool] = {}
+
+    def file_spans(source: Path) -> list[tuple[int, int]] | bool:
+        """The selected spans of a source file, or whether all of it is selected."""
+        if source not in spans:
+            if not source.is_relative_to(root):
+                spans[source] = True
+            else:
+                rel = source.relative_to(root).as_posix()
+                file = selection.file(rel) if rel in selection.parts and rel not in selection.whole else None
+                if rel in selection.whole:
+                    spans[source] = True
+                elif file is None or '\r' in file.text:
+                    spans[source] = file is not None
+                else:
+                    spans[source] = [
+                        (node.start, node.end if 'full' in parts else node.head_end)
+                        for locator, parts in selection.parts[rel].items()
+                        if (node := file.by_locator.get(locator)) is not None]
+        return spans[source]
+
     def selected(source: Path, position: int) -> bool:
         """Whether a data read is written inside an item the assertion depends on."""
-        if not source.is_relative_to(root):
-            return True
-        rel = source.relative_to(root).as_posix()
-        if rel in selection.whole:
-            return True
-        file = selection.file(rel) if rel in selection.parts else None
-        if file is None or '\r' in file.text:
-            return file is not None
-        for locator, parts in selection.parts[rel].items():
-            node = file.by_locator.get(locator)
-            if node is not None and node.start <= position < (node.end if 'full' in parts else node.head_end):
-                return True
-        return False
+        key = (source, position)
+        if key not in decided:
+            found = file_spans(source)
+            decided[key] = found if isinstance(found, bool) else any(
+                start <= position < end for start, end in found)
+        return decided[key]
+
+    from evidence_manifests import pin_key
+    pin = pin_key(root)
+
+    def resolved(rel: str) -> Path:
+        """`(root / rel).resolve()`; once per pinned checkout, where no input is a link."""
+        if pin is None:
+            return (root / rel).resolve()
+        key = (pin, rel)
+        if key not in _RESOLVED:
+            _RESOLVED[key] = (root / rel).resolve()
+        return _RESOLVED[key]
 
     def unread(entry: dict) -> bool:
         """A data file or directory listing read only by code the assertion never runs:
@@ -869,7 +898,7 @@ def select_items(snapshot: Snapshot, directory: Path, coverage: dict[str, set[tu
         another crate's test code that this target does not even compile."""
         if entry['kind'] not in ('evidence_file', 'membership'):
             return False
-        target = (root / entry['path']).resolve()
+        target = resolved(entry['path'])
         if (target in getattr(snapshot, 'required_inputs', snapshot.fixed_files) or target.name == 'Cargo.toml'
                 or target.suffix == '.rs'):
             return False
@@ -892,7 +921,7 @@ def select_items(snapshot: Snapshot, directory: Path, coverage: dict[str, set[tu
                                   for d in snapshot.crate_dirs):
             return True
         return (not any(rel.startswith(f'{d}/src/') for d in snapshot.crate_dirs)
-                and (root / rel).resolve() not in snapshot.source_consumers)
+                and resolved(rel) not in snapshot.source_consumers)
 
     rust_trees = {f'{d}/{sub}' for d in snapshot.crate_dirs for sub in ('src', 'tests')}
     kept = [i for i in snapshot.manifest['inputs']

@@ -501,6 +501,27 @@ def pinned_checkout(root: Path, commit: str):
         yield
     finally:
         _PINNED.pop(key, None)
+        _PINNED_READS.clear()
+
+
+# What checkers of a pinned checkout read from files that are not run outputs, shared by
+# every checker of the pin: (pin, kind, key) -> digest or listing.
+_PINNED_READS: dict[tuple, object] = {}
+_OUTPUT_PATHS = ("assurance/evidence_objects", "assurance/passes.json", "assurance/verification/records.toml")
+
+
+def _pinned_cache(root: Path, kind: str, key: str) -> tuple | None:
+    """The shared cache key for `kind`/`key` while `root` is pinned, or `None` when the input
+    is not pinned or may cover a run output (it is then read by each checker)."""
+    pinned = _PINNED.get(str(root))
+    if pinned is None or kind == "glob":
+        return None
+    if kind not in ("env", "build_env", "locked_package"):
+        rel = key.rstrip("/")
+        if rel in ("", ".") or any(o == rel or o.startswith(rel + "/") or rel.startswith(o + "/")
+                                   for o in _OUTPUT_PATHS):
+            return None
+    return pinned[0], kind, key
 
 
 def pin_key(root: Path) -> tuple | None:
@@ -615,6 +636,11 @@ class Checker:
         """Files under a directory: those git does not ignore in a git work tree, else every file.
 
         A checker reads one state of the tree, so each directory is listed once."""
+        shared = _pinned_cache(self.root, "members", rel)
+        if shared is not None:
+            if shared not in _PINNED_READS:
+                _PINNED_READS[shared] = self._members_uncached(rel)
+            return list(_PINNED_READS[shared])
         cache = self.__dict__.setdefault("_members", {})
         if rel not in cache:
             cache[rel] = self._members_uncached(rel)
@@ -671,6 +697,14 @@ class Checker:
 
     def rust_text(self, key: str) -> str:
         """`rust_text_digest` of a checkout file ("missing-input" when absent)."""
+        shared = _pinned_cache(self.root, "rust_text", key)
+        if shared is not None:
+            if shared not in _PINNED_READS:
+                _PINNED_READS[shared] = self._rust_text(key)
+            return _PINNED_READS[shared]
+        return self._rust_text(key)
+
+    def _rust_text(self, key: str) -> str:
         path = self.path(key)
         signature = _stat_signature(path)
         if signature is None:
@@ -781,6 +815,17 @@ class Checker:
         cache_key = kind, key
         if cache_key in self.cache:
             return self.cache[cache_key]
+        shared = _pinned_cache(self.root, kind, key)
+        if shared is not None:
+            # Every checker of a pinned checkout reads the same non-output files.
+            if shared not in _PINNED_READS:
+                _PINNED_READS[shared] = self._input_digest(kind, key)
+            self.cache[cache_key] = _PINNED_READS[shared]
+            return self.cache[cache_key]
+        return self._input_digest(kind, key)
+
+    def _input_digest(self, kind: str, key: str) -> str:
+        cache_key = kind, key
         start = time.perf_counter()
         if kind == "env":
             value = env_digest(self.environ, key)
