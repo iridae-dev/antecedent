@@ -41,7 +41,7 @@ use antecedent_io_core::calibration::{
     record_attests_current_code,
 };
 use antecedent_io_core::contract_section::{CalibrationSlotWire, CalibrationStatus};
-use antecedent_io_core::coverage_records_data::RECORDS;
+use antecedent_io_core::coverage_records_data::{CoverageRecord, RECORDS};
 
 fn digest(byte: u8) -> SemanticDigest {
     SemanticDigest::from_bytes([byte; 32])
@@ -243,26 +243,103 @@ fn derive(
         .expect("derived")
 }
 
-// Exercise matching independently of the shipped attestation list. The explicit-table
-// resolver assumes attestation for test purposes only; it cannot publish an interval.
-// The production resolver and facade must then agree with the actual governing record.
-fn checked_bridge_slot(basis: &CalibrationBasisWire, expected_method: &str) -> CalibrationSlotWire {
-    let fixture_slot = calibration_slot_in(basis, &RECORDS);
-    assert_eq!(fixture_slot.status, CalibrationStatus::Calibrated);
-    let id = fixture_slot.record_id.as_deref().expect("fixture resolves a record");
-    assert!(id.contains(expected_method), "{id}");
-    assert!(fixture_slot.calibration_sha.as_deref().is_some_and(|sha| !sha.is_empty()));
-    let record = RECORDS.iter().find(|record| record.id == id).expect("record in snapshot");
+/// A synthetic coverage record carrying the construction `basis` reports, measured over
+/// `measured` rows. It exercises matching and scope independently of the shipped records,
+/// which measurement earns: the explicit-table resolver treats it as attesting for test
+/// purposes only and it can never publish an interval.
+fn fixture_record(basis: &CalibrationBasisWire, measured: (u64, u64)) -> CoverageRecord {
+    let text = |value: &str| -> &'static str { Box::leak(value.to_owned().into_boxed_str()) };
+    let key = &basis.key;
+    CoverageRecord {
+        // A schema-2 record names its validation (and a structure other than the fixed graph)
+        // in its id.
+        id: text(&format!(
+            "cov.bridged_claim_interval.{}.fixture{}.v2_validation_{}",
+            key.interval_method,
+            if matches!(key.structure.as_str(), "accepted" | "graph_posterior") {
+                format!(".v2_structure_{}", key.structure)
+            } else {
+                String::new()
+            },
+            key.validation
+        )),
+        validation_schema: 2,
+        validation: text(&key.validation),
+        query: text(&key.query),
+        graph_class: text(&key.graph_class),
+        structure: text(&key.structure),
+        modality: text(&key.modality),
+        inference: text(&key.inference),
+        estimator: text(&key.estimator),
+        interval_method: text(&key.interval_method),
+        se_kind: text(&key.se_kind),
+        dependence: text(&key.dependence),
+        posterior: text(&key.posterior),
+        functional: text(&key.functional),
+        identification: text(&key.identification),
+        nominal: key.level,
+        n_min: measured.0,
+        n_max: measured.1,
+        replicates_min: 0,
+        posterior_draws_min: 0,
+        unidentified_mass_max: 0.0,
+        observed: key.level,
+        mcse: 0.001,
+        replicates: 10_000,
+        boundary: false,
+        grid: &[],
+        confirmation: &[],
+        confirmed_passing_range: None,
+        dgp: "synthetic",
+        test: "synthetic",
+        calibration_sha: "fixture",
+    }
+}
+
+// Exercise matching against a fixture record measured over `measured`; the production
+// resolver and facade must then agree with the actual governing record, when the shipped
+// records hold one, and otherwise report the construction not measured.
+fn checked_bridge_slot(
+    basis: &CalibrationBasisWire,
+    expected_method: &str,
+    measured: (u64, u64),
+) -> CalibrationSlotWire {
+    assert_eq!(basis.key.interval_method, expected_method);
+    let fixture = fixture_record(basis, measured);
+    let fixture_slot = calibration_slot_in(basis, &[fixture]);
+    assert_eq!(fixture_slot.status, CalibrationStatus::Calibrated, "{fixture_slot:?}");
+    assert_eq!(fixture_slot.record_id.as_deref(), Some(fixture.id));
+    assert_eq!(fixture_slot.calibration_sha.as_deref(), Some("fixture"));
     let live = calibration_slot(basis);
-    assert_eq!(live.record_id.as_deref(), Some(id));
+    let Some(id) = live.record_id.as_deref() else {
+        assert_eq!(live.status, CalibrationStatus::NotMeasured, "{live:?}");
+        assert!(
+            !RECORDS.iter().any(|record| record.interval_method == expected_method
+                && record.estimator == basis.key.estimator),
+            "a shipped record of the construction must govern it"
+        );
+        return live;
+    };
+    assert!(id.contains(expected_method), "{id}");
+    let record = RECORDS.iter().find(|record| record.id == id).expect("record in snapshot");
     if record_attests_current_code(record) {
         assert_eq!(live.status, CalibrationStatus::Calibrated);
-        assert_eq!(live.calibration_sha, fixture_slot.calibration_sha);
+        assert!(live.calibration_sha.as_deref().is_some_and(|sha| !sha.is_empty()));
     } else {
         assert_eq!(live.status, CalibrationStatus::OutsideMeasuredScope);
         assert_eq!(live.reason.as_deref(), Some(RECORD_NOT_ATTESTING));
     }
     live
+}
+
+/// A construction no shipped record measures is reported, annotated `not_measured`;
+/// calibration never refuses it.
+fn assert_not_measured(
+    reported: Result<antecedent_io::bridge_interval::BridgedClaimInterval, ScientificBridgeRefusal>,
+) {
+    let interval = reported.expect("the interval is reported whatever its calibration");
+    assert!(interval.lower < interval.upper);
+    assert_eq!(interval.calibration.status, CalibrationStatus::NotMeasured);
 }
 
 /// A construction whose record does not attest the current code is reported, annotated
@@ -279,6 +356,19 @@ fn assert_not_attesting(
     );
 }
 
+/// The publication a live slot that is not calibrated allows: reported, unmeasured or not
+/// attesting.
+fn assert_uncalibrated(
+    slot: &CalibrationSlotWire,
+    reported: Result<antecedent_io::bridge_interval::BridgedClaimInterval, ScientificBridgeRefusal>,
+) {
+    if slot.status == CalibrationStatus::NotMeasured {
+        assert_not_measured(reported);
+    } else {
+        assert_not_attesting(reported);
+    }
+}
+
 #[test]
 fn a_correction_inside_a_measured_record_is_published_bound_to_it() {
     // Rates estimated from a stated validation sample of 400 units (measured: 100 to 400),
@@ -287,10 +377,10 @@ fn a_correction_inside_a_measured_record_is_published_bound_to_it() {
     let result = derive(&contract, 0.31, "probability", Some(0.02));
     let built =
         construct_bridged_claim_interval(result.bridged(), Some(0.02), 0.95).expect("built");
-    let slot = checked_bridge_slot(&built.basis, "normal_delta_method_clipped");
+    let slot = checked_bridge_slot(&built.basis, "normal_delta_method_clipped", (100, 400));
     let publication = result.bridged_interval(0.95);
     if slot.status != CalibrationStatus::Calibrated {
-        assert_not_attesting(publication);
+        assert_uncalibrated(&slot, publication);
         return;
     }
     let interval = publication.expect("attesting record publishes");
@@ -329,10 +419,10 @@ fn a_trial_level_prediction_interval_inside_a_measured_record_is_published_bound
     }
     let result = derive(&contract, 1.2, "mmol_per_l", Some(0.1));
     let built = construct_bridged_claim_interval(result.bridged(), Some(0.1), 0.95).expect("built");
-    let slot = checked_bridge_slot(&built.basis, "student_t_prediction_interval");
+    let slot = checked_bridge_slot(&built.basis, "student_t_prediction_interval", (15, 40));
     let publication = result.bridged_interval(0.95);
     if slot.status != CalibrationStatus::Calibrated {
-        assert_not_attesting(publication);
+        assert_uncalibrated(&slot, publication);
         return;
     }
     let interval = publication.expect("attesting record publishes");

@@ -27,6 +27,9 @@ use antecedent::{
     StudySummary, SynthesisValue,
 };
 use antecedent_core::ExecutionContext;
+use antecedent_io_core::calibration::{CalibrationBasisWire, calibration_slot_in};
+use antecedent_io_core::contract_section::CalibrationStatus;
+use antecedent_io_core::coverage_records_data::{CoverageRecord, RECORDS};
 
 fn ctx() -> ExecutionContext {
     ExecutionContext::for_tests(1)
@@ -109,8 +112,25 @@ fn a_pooled_interval_inside_the_measured_scope_is_bound_to_its_record() {
         assert!(interval.lower < interval.estimate && interval.estimate < interval.upper);
         assert!((interval.level - 0.95).abs() < 1e-12);
         let slot = &interval.report.scalars[0].calibration;
-        assert_eq!(slot.status, "calibrated", "{method}: {slot:?}");
-        assert!(slot.record_id.is_some());
+        let basis = slot.basis.as_ref().expect("a pooled interval reports its construction");
+        assert_eq!(basis.key.interval_method, method);
+        // A record measured over this construction binds the interval: the study counts sit
+        // inside its measured scope.
+        let fixture = fixture_record(basis);
+        let bound = calibration_slot_in(basis, &[fixture]);
+        assert_eq!(bound.status, CalibrationStatus::Calibrated, "{method}: {bound:?}");
+        assert_eq!(bound.record_id.as_deref(), Some(fixture.id));
+        // The shipped records govern the live slot: bound to the record that measured the
+        // construction, or not measured while measurement has earned none.
+        if RECORDS.iter().any(|record| {
+            record.estimator == basis.key.estimator && record.interval_method == method
+        }) {
+            assert_eq!(slot.status, "calibrated", "{method}: {slot:?}");
+            assert!(slot.record_id.is_some());
+        } else {
+            assert_eq!(slot.status, "not_measured", "{method}: {slot:?}");
+            assert!(slot.record_id.is_none());
+        }
     }
     // Three studies are outside the measured study counts: the interval is reported and its
     // calibration says no record measured the count.
@@ -247,4 +267,57 @@ fn equal_study_gaussian_point_uses_study_dispersion_and_ignores_variance_weights
     // Mean 4, squared deviations 9 + 0 + 9, divided by n(n-1) = 6.
     close(fit.estimate, 4.0, "mean");
     close(fit.variance, 3.0, "variance of the mean");
+}
+
+/// A synthetic coverage record carrying the construction `basis` reports, measured over five
+/// to thirty studies. It exercises matching and scope independently of the shipped records,
+/// which measurement earns: the explicit-table resolver treats it as attesting for test
+/// purposes only and it can never publish an interval.
+fn fixture_record(basis: &CalibrationBasisWire) -> CoverageRecord {
+    let text = |value: &str| -> &'static str { Box::leak(value.to_owned().into_boxed_str()) };
+    let key = &basis.key;
+    CoverageRecord {
+        // A schema-2 record names its validation (and a structure other than the fixed graph)
+        // in its id.
+        id: text(&format!(
+            "cov.evidence_synthesis.{}.fixture{}.v2_validation_{}",
+            key.interval_method,
+            if matches!(key.structure.as_str(), "accepted" | "graph_posterior") {
+                format!(".v2_structure_{}", key.structure)
+            } else {
+                String::new()
+            },
+            key.validation
+        )),
+        validation_schema: 2,
+        validation: text(&key.validation),
+        query: text(&key.query),
+        graph_class: text(&key.graph_class),
+        structure: text(&key.structure),
+        modality: text(&key.modality),
+        inference: text(&key.inference),
+        estimator: text(&key.estimator),
+        interval_method: text(&key.interval_method),
+        se_kind: text(&key.se_kind),
+        dependence: text(&key.dependence),
+        posterior: text(&key.posterior),
+        functional: text(&key.functional),
+        identification: text(&key.identification),
+        nominal: key.level,
+        n_min: 0,
+        n_max: u64::MAX,
+        replicates_min: 0,
+        posterior_draws_min: 0,
+        unidentified_mass_max: 0.0,
+        observed: key.level,
+        mcse: 0.001,
+        replicates: 10_000,
+        boundary: false,
+        grid: &[],
+        confirmation: &[],
+        confirmed_passing_range: None,
+        dgp: "synthetic",
+        test: "synthetic",
+        calibration_sha: "fixture",
+    }
 }
