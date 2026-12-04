@@ -2,7 +2,7 @@
   "schema": 1,
   "policy": "nix-darwin-private-tmp-audit-v1",
   "target": "aarch64-apple-darwin",
-  "cargo_lock_sha256": "76381ee446647e9b6f4151867ff5a69e400e8dd9b8679167e4378c0f271a5535",
+  "cargo_lock_sha256": "fb8da6c105ae0a0a47ba09e878c89061ecd10975591261bf59c29ce6f864d76e",
   "scope": "Scoped source audit for ambient /private/tmp reads; trusted local Nix daemon, pinned Nix toolchain and signed-cache dependencies, macOS runtime, and the reviewed helper code are explicit assumptions. New units/features fail closed.",
   "units": [
     {
