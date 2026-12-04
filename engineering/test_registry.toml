@@ -19,6 +19,13 @@ complete = true
 # the registry does not grant verification or measurement supports.
 
 [[test]]
+id = "antecedent-chain-attached-decision-measurement-calibration"
+crate = "antecedent"
+cargo_target = "chain_attached_decision_measurement"
+path = "crates/antecedent/tests/chain_attached_decision_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
 id = "antecedent-chain-bridge-claim-measurement-calibration"
 crate = "antecedent"
 cargo_target = "chain_bridge_claim_measurement"
