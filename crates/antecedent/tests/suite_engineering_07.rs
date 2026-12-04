@@ -4,6 +4,8 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "inverse_composition_refusals_facade.rs"]
+mod inverse_composition_refusals_facade;
 #[path = "inverse_forward_sources_facade_engineering.rs"]
 mod inverse_forward_sources_facade_engineering;
 #[path = "joint_class_response.rs"]
@@ -111,5 +113,3 @@ mod mixture_interval_measurement_engineering;
 mod mnar_sensitivity_facade;
 #[path = "msm_sensitivity_decision.rs"]
 mod msm_sensitivity_decision;
-#[path = "multilevel_interval_measurement_engineering.rs"]
-mod multilevel_interval_measurement_engineering;

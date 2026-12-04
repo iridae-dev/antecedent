@@ -26,14 +26,16 @@ mod recovery_scm;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use antecedent::analysis::posterior_point;
 use antecedent::planner::PlanView;
 use antecedent::{RecoveryEvaluation, Study, StudyBuilder};
 use antecedent_core::{ExecutionContext, VariableId};
+use antecedent_estimate::posterior_mean::{DirichletNamespace, PosteriorRequest};
 use antecedent_estimate::{
     ChainPatternLaw, ChainRecoveredLaw, ObservationPattern, ObservationRow,
     SampledObservationInput, SampledRecoveryConfig, derive_sampled_recovery,
 };
-use antecedent_expr::ExactEvaluationLimits;
+use antecedent_expr::{ExactDiscreteLaw, ExactEvaluationLimits, LawTolerance};
 use antecedent_graph::{Admg, DenseNodeId, NodeRef};
 use antecedent_identify::{
     ChainPartial, ChainRecoveryDecision, ChainRecoveryPlan, ChainRecoveryQuery,
@@ -116,6 +118,80 @@ fn cross_censoring_recovered_through_the_facade_matches_the_enumerated_truth() {
 }
 
 // -- design_based.binary_observation_recovery_bayesian -------------------------------------------------------
+
+/// Counts whose Dirichlet posterior mean (concentration `c` per positive cell) is `u`.
+fn binary_preimage(u: &[f64], c: f64) -> Vec<f64> {
+    let k = u.iter().filter(|p| **p > 0.0).count() as f64;
+    u.iter()
+        .map(|&p| {
+            if p > 0.0 {
+                let w = p * (1.0 + k * c) - c;
+                assert!(w >= 0.0, "cell {p} is below the update floor");
+                w
+            } else {
+                0.0
+            }
+        })
+        .collect()
+}
+
+/// The binary-recovery Dirichlet posterior mean, fed the exact preimage of the observed law,
+/// is that law to 1e-12, and the law recovered from it equals the enumerated m-graph truth to
+/// 1e-9.
+#[test]
+fn the_published_binary_posterior_mean_recovers_the_enumerated_truth() {
+    let c = 1e-3;
+    let mut ran = 0;
+    for seed in [21_u64, 5] {
+        let Some(model) = MModel::new(1, 1, &[(1, 0)], &[vec![1]], seed) else { continue };
+        let observed = model.observed_law();
+        let counts = binary_preimage(observed.probabilities(), c);
+        let moved = counts
+            .iter()
+            .zip(observed.probabilities())
+            .map(|(w, u)| (w - u).abs())
+            .fold(0.0, f64::max);
+        assert!(moved > 1e-4, "the update must be nontrivial: {moved}");
+        let mean = posterior_point::dirichlet_supported(
+            &counts,
+            PosteriorRequest::IndependentNormal { scale: c },
+            DirichletNamespace::BinaryRecovery,
+            &ctx(),
+        )
+        .expect("the posterior mean is published");
+        antecedent::evidence_unit!(
+            "capability",
+            "design_based.binary_observation_recovery_bayesian"
+        );
+        for (m, u) in mean.iter().zip(observed.probabilities()) {
+            assert!((m - u).abs() < 1e-12, "{m} vs {u}");
+        }
+        // The updated law, under the observed law's own population, regime and snapshot,
+        // recovered through the prepared lifecycle.
+        let updated = ExactDiscreteLaw::try_new(
+            observed.population(),
+            observed.regime(),
+            observed.interventions().to_vec(),
+            observed.axes().to_vec(),
+            mean,
+            observed.snapshot_identity(),
+            LawTolerance::default(),
+        )
+        .expect("a law");
+        let recovered = prepared(&model)
+            .refresh(updated, &ctx())
+            .expect("the updated law is under the frozen contract")
+            .estimate(&ctx())
+            .expect("the recovered law");
+        let truth = model.truth();
+        assert_eq!(recovered.recovered().law().probabilities().len(), truth.len());
+        for (got, want) in recovered.recovered().law().probabilities().iter().zip(&truth) {
+            assert!((got - want).abs() < 1e-9, "seed {seed}: {got} vs {want}");
+        }
+        ran += 1;
+    }
+    assert!(ran > 0, "at least one seeded model is recoverable");
+}
 
 // -- structural.chain_observation_recovery -----------------------------------------------------------------
 
@@ -212,6 +288,70 @@ fn the_compiled_chain_recovery_equals_the_enumerated_truth_for_every_chain_shape
 }
 
 // -- design_based.chain_observation_recovery_bayesian --------------------------------------------------------
+
+fn chain_cells(law: &ChainPatternLaw) -> Vec<f64> {
+    law.both()
+        .iter()
+        .flatten()
+        .copied()
+        .chain(law.only_first().iter().copied())
+        .chain(law.only_second().iter().copied())
+        .chain(std::iter::once(law.neither()))
+        .collect()
+}
+
+fn chain_from(cells: &[f64]) -> ChainPatternLaw {
+    ChainPatternLaw::new(
+        [[cells[0], cells[1]], [cells[2], cells[3]]],
+        [cells[4], cells[5]],
+        [cells[6], cells[7]],
+        cells[8],
+    )
+    .expect("a pattern law")
+}
+
+/// The chain-recovery Dirichlet posterior mean, fed the exact preimage of the observed pattern
+/// law, is that law to 1e-12, and the compiled chain recovery of it equals the enumerated
+/// chain SCM truth to 1e-12 for every chain shape.
+#[test]
+fn the_published_chain_posterior_mean_recovers_the_enumerated_truth() {
+    // `w = u (1 + 9 c) - c` has Dirichlet posterior mean exactly `u` at concentration `c`.
+    let c = 1e-3;
+    for head in 0..2 {
+        for dependent in [true, false] {
+            let (observed, truth) = chain_scm(head, dependent);
+            let u = chain_cells(&observed);
+            let k = u.len() as f64;
+            let counts: Vec<f64> = u.iter().map(|&p| p * (1.0 + k * c) - c).collect();
+            assert!(counts.iter().all(|w| *w >= 0.0));
+            let moved = counts.iter().zip(&u).map(|(w, p)| (w - p).abs()).fold(0.0, f64::max);
+            assert!(moved > 1e-4, "the update must be nontrivial: {moved}");
+            let mean = posterior_point::dirichlet_mean(
+                &counts,
+                PosteriorRequest::IndependentNormal { scale: c },
+                DirichletNamespace::ChainRecovery,
+                &ctx(),
+            )
+            .expect("the posterior mean is published");
+            antecedent::evidence_unit!(
+                "capability",
+                "design_based.chain_observation_recovery_bayesian"
+            );
+            for (m, p) in mean.iter().zip(&u) {
+                assert!((m - p).abs() < 1e-12, "{m} vs {p}");
+            }
+            let recovered = Study::compile_chain_observation_recovery(
+                chain_plan(head, dependent),
+                chain_from(&mean),
+                &ctx(),
+            )
+            .expect("the chain recovery compiles")
+            .evaluate(&ctx())
+            .expect("the recovered law");
+            assert_chain_truth(&recovered, &truth, 1e-12);
+        }
+    }
+}
 
 // -- structural.sampled_observation_recovery ---------------------------------------------------------------
 

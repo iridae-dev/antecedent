@@ -3762,6 +3762,20 @@ basis = ["declares"]
 fixtures = []
 
 [[test]]
+evidence_test = "crates/antecedent/tests/recovery_facade_truth.rs"
+evidence_assertion = "the_published_binary_posterior_mean_recovers_the_enumerated_truth"
+basis = ["declares"]
+fixtures = []
+why = "The binary-recovery Dirichlet posterior mean, fed the exact preimage of the observed law, is that law to 1e-12, and the law recovered from it equals the enumerated m-graph truth to 1e-9."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/recovery_facade_truth.rs"
+evidence_assertion = "the_published_chain_posterior_mean_recovers_the_enumerated_truth"
+basis = ["declares"]
+fixtures = []
+why = "The chain-recovery Dirichlet posterior mean, fed the exact preimage of the observed pattern law, is that law to 1e-12, and the compiled chain recovery of it equals the enumerated chain SCM truth to 1e-12 for every chain shape."
+
+[[test]]
 evidence_test = "crates/antecedent/tests/response_curve_validation_routes_known_truth.rs"
 evidence_assertion = "multi_environment_dag_effect_validation_known_truth"
 basis = ["declares"]

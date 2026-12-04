@@ -4,6 +4,8 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "multilevel_interval_measurement_engineering.rs"]
+mod multilevel_interval_measurement_engineering;
 #[path = "mz_transport_lifecycle.rs"]
 mod mz_transport_lifecycle;
 #[path = "named_composed_prior_engineering.rs"]
@@ -112,5 +114,3 @@ mod preference_decision_compiled_class_marks;
 mod preference_decision_compiled_design_engineering;
 #[path = "preference_decision_compiled_evidence_basis.rs"]
 mod preference_decision_compiled_evidence_basis;
-#[path = "preference_decision_compiled_joint_law_engineering.rs"]
-mod preference_decision_compiled_joint_law_engineering;
