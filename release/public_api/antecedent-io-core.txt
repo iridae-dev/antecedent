@@ -46,6 +46,7 @@
 #[doc(hidden)] pub fn <antecedent_io_core::transport_revalidation_artifact::TransportRevalidationArtifact>::fn from_meta(meta: &antecedent_io_core::transport_revalidation_artifact::TransportRevalidationMeta, expected_identity: core::option::Option<&str>) -> core::result::Result<Self, antecedent_io_core::transport_revalidation_artifact::TransportRevalidationArtifactError>
 #[doc(hidden)] pub fn <antecedent_io_core::transport_revalidation_artifact::TransportRevalidationArtifact>::fn meta_to_bytes(meta: &antecedent_io_core::transport_revalidation_artifact::TransportRevalidationMeta, artifact_id: &str) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::transport_revalidation_artifact::TransportRevalidationArtifactError>
 #[doc(hidden)] pub fn <antecedent_io_core::transport_revalidation_artifact::TransportRevalidationArtifact>::fn reseal_identity(meta: &mut antecedent_io_core::transport_revalidation_artifact::TransportRevalidationMeta) -> core::result::Result<(), antecedent_io_core::transport_revalidation_artifact::TransportRevalidationArtifactError>
+#[doc(hidden)] pub fn antecedent_io_core::analysis_result_artifact::encode_analysis_result_artifact_with_unit(result: &antecedent_io_core::AnalysisResultWire, variable_names: alloc::vec::Vec<alloc::string::String>, artifact_id: &str, contract: core::option::Option<&antecedent_io_core::AnalysisResultContractWire>, source: core::option::Option<&antecedent_io_core::SourceWitnessWire>, provenance: core::option::Option<&antecedent_io_core::MethodProvenanceWire>, unit: core::option::Option<(&str, &str)>) -> core::result::Result<antecedent_io_core::EncodedArtifact, antecedent_io_core::IoError>
 #[doc(hidden)] pub fn antecedent_io_core::analysis_wire::identification_status_pascal(status: antecedent_core::identification::IdentificationStatus) -> &'static str
 #[doc(hidden)] pub fn antecedent_io_core::artifact_codec::f64s_from_le_bytes(bytes: &[u8]) -> alloc::vec::Vec<f64>
 #[doc(hidden)] pub fn antecedent_io_core::artifact_codec::f64s_to_le_bytes(values: &[f64]) -> alloc::vec::Vec<u8>
@@ -118,6 +119,9 @@
 #[non_exhaustive] pub enum antecedent_io_core::transport_handoff_artifact::TransportHandoffArtifactError
 #[non_exhaustive] pub enum antecedent_io_core::transport_revalidation_artifact::TransportRevalidationArtifactError
 #[non_exhaustive] pub enum antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifactError
+#[non_exhaustive] pub enum antecedent_io_core::unit_measurement::MeasurementCurrency
+#[non_exhaustive] pub enum antecedent_io_core::unit_measurement::MeasurementKind
+#[non_exhaustive] pub enum antecedent_io_core::unit_measurement::NotMeasuredReason
 impl !core::marker::Freeze for antecedent_io_core::admitted_json::AdmittedJson [auto]
 impl !core::marker::Freeze for antecedent_io_core::bridge_image_artifact::BridgeImageReplayBinding [auto]
 impl !core::marker::Freeze for antecedent_io_core::bridge_image_artifact::StoredBridgeImage [auto]
@@ -1058,6 +1062,11 @@ impl core::clone::Clone for antecedent_io_core::transported_counterfactual_artif
 impl core::clone::Clone for antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualResultWire
 impl core::clone::Clone for antecedent_io_core::transported_counterfactual_artifact::UnitContrastWire
 impl core::clone::Clone for antecedent_io_core::unit_calibration::PerformanceEvidence
+impl core::clone::Clone for antecedent_io_core::unit_measurement::Measurement
+impl core::clone::Clone for antecedent_io_core::unit_measurement::MeasurementCurrency
+impl core::clone::Clone for antecedent_io_core::unit_measurement::MeasurementKind
+impl core::clone::Clone for antecedent_io_core::unit_measurement::NotMeasuredReason
+impl core::clone::Clone for antecedent_io_core::unit_measurement::ProductMeasurement
 impl core::clone::Clone for antecedent_io_core::wire::GraphCpdagWire
 impl core::clone::Clone for antecedent_io_core::wire::ScalarTypeWire
 impl core::cmp::Eq for antecedent_io_core::AdaptiveBudgetWire
@@ -1542,6 +1551,9 @@ impl core::cmp::Eq for antecedent_io_core::transported_counterfactual_artifact::
 impl core::cmp::Eq for antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualIdentity
 impl core::cmp::Eq for antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualLimits
 impl core::cmp::Eq for antecedent_io_core::unit_calibration::PerformanceEvidence
+impl core::cmp::Eq for antecedent_io_core::unit_measurement::MeasurementCurrency
+impl core::cmp::Eq for antecedent_io_core::unit_measurement::MeasurementKind
+impl core::cmp::Eq for antecedent_io_core::unit_measurement::NotMeasuredReason
 impl core::cmp::Eq for antecedent_io_core::wire::GraphCpdagWire
 impl core::cmp::Eq for antecedent_io_core::wire::ScalarTypeWire
 impl core::cmp::Ord for antecedent_io_core::CaveatKind
@@ -2399,6 +2411,11 @@ impl core::cmp::PartialEq for antecedent_io_core::transported_counterfactual_art
 impl core::cmp::PartialEq for antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualResultWire
 impl core::cmp::PartialEq for antecedent_io_core::transported_counterfactual_artifact::UnitContrastWire
 impl core::cmp::PartialEq for antecedent_io_core::unit_calibration::PerformanceEvidence
+impl core::cmp::PartialEq for antecedent_io_core::unit_measurement::Measurement
+impl core::cmp::PartialEq for antecedent_io_core::unit_measurement::MeasurementCurrency
+impl core::cmp::PartialEq for antecedent_io_core::unit_measurement::MeasurementKind
+impl core::cmp::PartialEq for antecedent_io_core::unit_measurement::NotMeasuredReason
+impl core::cmp::PartialEq for antecedent_io_core::unit_measurement::ProductMeasurement
 impl core::cmp::PartialEq for antecedent_io_core::wire::GraphCpdagWire
 impl core::cmp::PartialEq for antecedent_io_core::wire::ScalarTypeWire
 impl core::cmp::PartialEq<&str> for antecedent_io_core::CalibrationStatus
@@ -3512,6 +3529,11 @@ impl core::fmt::Debug for antecedent_io_core::transported_counterfactual_artifac
 impl core::fmt::Debug for antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualResultWire
 impl core::fmt::Debug for antecedent_io_core::transported_counterfactual_artifact::UnitContrastWire
 impl core::fmt::Debug for antecedent_io_core::unit_calibration::PerformanceEvidence
+impl core::fmt::Debug for antecedent_io_core::unit_measurement::Measurement
+impl core::fmt::Debug for antecedent_io_core::unit_measurement::MeasurementCurrency
+impl core::fmt::Debug for antecedent_io_core::unit_measurement::MeasurementKind
+impl core::fmt::Debug for antecedent_io_core::unit_measurement::NotMeasuredReason
+impl core::fmt::Debug for antecedent_io_core::unit_measurement::ProductMeasurement
 impl core::fmt::Debug for antecedent_io_core::wire::GraphCpdagWire
 impl core::fmt::Debug for antecedent_io_core::wire::ScalarTypeWire
 impl core::fmt::Display for antecedent_io_core::ArtifactCheckError
@@ -3571,6 +3593,10 @@ impl core::fmt::Display for antecedent_io_core::transport_errors::ZTransportArti
 impl core::fmt::Display for antecedent_io_core::transport_handoff_artifact::TransportHandoffArtifactError
 impl core::fmt::Display for antecedent_io_core::transport_revalidation_artifact::TransportRevalidationArtifactError
 impl core::fmt::Display for antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifactError
+impl core::fmt::Display for antecedent_io_core::unit_measurement::Measurement
+impl core::fmt::Display for antecedent_io_core::unit_measurement::MeasurementCurrency
+impl core::fmt::Display for antecedent_io_core::unit_measurement::MeasurementKind
+impl core::fmt::Display for antecedent_io_core::unit_measurement::NotMeasuredReason
 impl core::hash::Hash for antecedent_io_core::CitedForWire
 impl core::hash::Hash for antecedent_io_core::CompatibilityRejectReason
 impl core::hash::Hash for antecedent_io_core::ContractReason
@@ -3589,6 +3615,9 @@ impl core::hash::Hash for antecedent_io_core::dependency_key::DependencyClass
 impl core::hash::Hash for antecedent_io_core::dependency_key::ReusableProduct
 impl core::hash::Hash for antecedent_io_core::quantity_wire::QuantityConditionWire
 impl core::hash::Hash for antecedent_io_core::sensitivity_artifact::PointSupport
+impl core::hash::Hash for antecedent_io_core::unit_measurement::MeasurementCurrency
+impl core::hash::Hash for antecedent_io_core::unit_measurement::MeasurementKind
+impl core::hash::Hash for antecedent_io_core::unit_measurement::NotMeasuredReason
 impl core::marker::Copy for antecedent_io_core::BoundsWire
 impl core::marker::Copy for antecedent_io_core::CalibrationStatus
 impl core::marker::Copy for antecedent_io_core::CausalPayloadKind
@@ -3724,6 +3753,10 @@ impl core::marker::Copy for antecedent_io_core::sensitivity_artifact::Sensitivit
 impl core::marker::Copy for antecedent_io_core::transported_counterfactual_artifact::PremisesWire
 impl core::marker::Copy for antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualLimits
 impl core::marker::Copy for antecedent_io_core::unit_calibration::PerformanceEvidence
+impl core::marker::Copy for antecedent_io_core::unit_measurement::MeasurementCurrency
+impl core::marker::Copy for antecedent_io_core::unit_measurement::MeasurementKind
+impl core::marker::Copy for antecedent_io_core::unit_measurement::NotMeasuredReason
+impl core::marker::Copy for antecedent_io_core::unit_measurement::ProductMeasurement
 impl core::marker::Copy for antecedent_io_core::wire::ScalarTypeWire
 impl core::marker::Freeze for antecedent_io_core::AdaptiveBudgetWire [auto]
 impl core::marker::Freeze for antecedent_io_core::AdjustedFitReuseIdentityWire [auto]
@@ -4642,6 +4675,11 @@ impl core::marker::Freeze for antecedent_io_core::transported_counterfactual_art
 impl core::marker::Freeze for antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualResultWire [auto]
 impl core::marker::Freeze for antecedent_io_core::transported_counterfactual_artifact::UnitContrastWire [auto]
 impl core::marker::Freeze for antecedent_io_core::unit_calibration::PerformanceEvidence [auto]
+impl core::marker::Freeze for antecedent_io_core::unit_measurement::Measurement [auto]
+impl core::marker::Freeze for antecedent_io_core::unit_measurement::MeasurementCurrency [auto]
+impl core::marker::Freeze for antecedent_io_core::unit_measurement::MeasurementKind [auto]
+impl core::marker::Freeze for antecedent_io_core::unit_measurement::NotMeasuredReason [auto]
+impl core::marker::Freeze for antecedent_io_core::unit_measurement::ProductMeasurement [auto]
 impl core::marker::Freeze for antecedent_io_core::wire::GraphCpdagWire [auto]
 impl core::marker::Freeze for antecedent_io_core::wire::ScalarTypeWire [auto]
 impl core::marker::Send for antecedent_io_core::AdaptiveBudgetWire [auto]
@@ -5569,6 +5607,11 @@ impl core::marker::Send for antecedent_io_core::transported_counterfactual_artif
 impl core::marker::Send for antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualResultWire [auto]
 impl core::marker::Send for antecedent_io_core::transported_counterfactual_artifact::UnitContrastWire [auto]
 impl core::marker::Send for antecedent_io_core::unit_calibration::PerformanceEvidence [auto]
+impl core::marker::Send for antecedent_io_core::unit_measurement::Measurement [auto]
+impl core::marker::Send for antecedent_io_core::unit_measurement::MeasurementCurrency [auto]
+impl core::marker::Send for antecedent_io_core::unit_measurement::MeasurementKind [auto]
+impl core::marker::Send for antecedent_io_core::unit_measurement::NotMeasuredReason [auto]
+impl core::marker::Send for antecedent_io_core::unit_measurement::ProductMeasurement [auto]
 impl core::marker::Send for antecedent_io_core::wire::GraphCpdagWire [auto]
 impl core::marker::Send for antecedent_io_core::wire::ScalarTypeWire [auto]
 impl core::marker::StructuralPartialEq for antecedent_io_core::AdaptiveBudgetWire
@@ -6413,6 +6456,11 @@ impl core::marker::StructuralPartialEq for antecedent_io_core::transported_count
 impl core::marker::StructuralPartialEq for antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualResultWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::transported_counterfactual_artifact::UnitContrastWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::unit_calibration::PerformanceEvidence
+impl core::marker::StructuralPartialEq for antecedent_io_core::unit_measurement::Measurement
+impl core::marker::StructuralPartialEq for antecedent_io_core::unit_measurement::MeasurementCurrency
+impl core::marker::StructuralPartialEq for antecedent_io_core::unit_measurement::MeasurementKind
+impl core::marker::StructuralPartialEq for antecedent_io_core::unit_measurement::NotMeasuredReason
+impl core::marker::StructuralPartialEq for antecedent_io_core::unit_measurement::ProductMeasurement
 impl core::marker::StructuralPartialEq for antecedent_io_core::wire::GraphCpdagWire
 impl core::marker::StructuralPartialEq for antecedent_io_core::wire::ScalarTypeWire
 impl core::marker::Sync for antecedent_io_core::AdaptiveBudgetWire [auto]
@@ -7340,6 +7388,11 @@ impl core::marker::Sync for antecedent_io_core::transported_counterfactual_artif
 impl core::marker::Sync for antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualResultWire [auto]
 impl core::marker::Sync for antecedent_io_core::transported_counterfactual_artifact::UnitContrastWire [auto]
 impl core::marker::Sync for antecedent_io_core::unit_calibration::PerformanceEvidence [auto]
+impl core::marker::Sync for antecedent_io_core::unit_measurement::Measurement [auto]
+impl core::marker::Sync for antecedent_io_core::unit_measurement::MeasurementCurrency [auto]
+impl core::marker::Sync for antecedent_io_core::unit_measurement::MeasurementKind [auto]
+impl core::marker::Sync for antecedent_io_core::unit_measurement::NotMeasuredReason [auto]
+impl core::marker::Sync for antecedent_io_core::unit_measurement::ProductMeasurement [auto]
 impl core::marker::Sync for antecedent_io_core::wire::GraphCpdagWire [auto]
 impl core::marker::Sync for antecedent_io_core::wire::ScalarTypeWire [auto]
 impl core::marker::Unpin for antecedent_io_core::AdaptiveBudgetWire [auto]
@@ -8267,6 +8320,11 @@ impl core::marker::Unpin for antecedent_io_core::transported_counterfactual_arti
 impl core::marker::Unpin for antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualResultWire [auto]
 impl core::marker::Unpin for antecedent_io_core::transported_counterfactual_artifact::UnitContrastWire [auto]
 impl core::marker::Unpin for antecedent_io_core::unit_calibration::PerformanceEvidence [auto]
+impl core::marker::Unpin for antecedent_io_core::unit_measurement::Measurement [auto]
+impl core::marker::Unpin for antecedent_io_core::unit_measurement::MeasurementCurrency [auto]
+impl core::marker::Unpin for antecedent_io_core::unit_measurement::MeasurementKind [auto]
+impl core::marker::Unpin for antecedent_io_core::unit_measurement::NotMeasuredReason [auto]
+impl core::marker::Unpin for antecedent_io_core::unit_measurement::ProductMeasurement [auto]
 impl core::marker::Unpin for antecedent_io_core::wire::GraphCpdagWire [auto]
 impl core::marker::Unpin for antecedent_io_core::wire::ScalarTypeWire [auto]
 impl core::ops::deref::Deref for antecedent_io_core::CborFailure
@@ -9194,6 +9252,11 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::transported
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualResultWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::transported_counterfactual_artifact::UnitContrastWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::unit_calibration::PerformanceEvidence [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::unit_measurement::Measurement [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::unit_measurement::MeasurementCurrency [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::unit_measurement::MeasurementKind [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::unit_measurement::NotMeasuredReason [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::unit_measurement::ProductMeasurement [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::wire::GraphCpdagWire [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_io_core::wire::ScalarTypeWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::AdaptiveBudgetWire [auto]
@@ -10120,6 +10183,11 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::transported_co
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualResultWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::transported_counterfactual_artifact::UnitContrastWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::unit_calibration::PerformanceEvidence [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::unit_measurement::Measurement [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::unit_measurement::MeasurementCurrency [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::unit_measurement::MeasurementKind [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::unit_measurement::NotMeasuredReason [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::unit_measurement::ProductMeasurement [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::wire::GraphCpdagWire [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_io_core::wire::ScalarTypeWire [auto]
 impl serde_core::ser::Serialize for antecedent_io_core::AdaptiveBudgetWire
@@ -11683,6 +11751,7 @@ pub const antecedent_io_core::JOINT_LAW_PROPAGATION_LEGACY_ARTIFACT_VERSION: u32
 pub const antecedent_io_core::JOINT_LAW_PROPAGATION_MAX_INPUTS: usize
 pub const antecedent_io_core::MAGIC: &[u8; 8]
 pub const antecedent_io_core::MCMC_LIMITED_DIAGNOSTIC: &str
+pub const antecedent_io_core::MEASUREMENT_UNIT_SECTION: &str
 pub const antecedent_io_core::MECHANISM_COMPOSITION_ARTIFACT_FEATURE: &str
 pub const antecedent_io_core::MECHANISM_COMPOSITION_ARTIFACT_VERSION: u32
 pub const antecedent_io_core::METHOD_PROVENANCE_FORMAT: u16
@@ -17186,6 +17255,31 @@ pub fn <antecedent_io_core::transported_counterfactual_artifact::TransportedCoun
 pub fn <antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifact>::fn to_bytes_within(&self, artifact_id: &str, max_bytes: usize) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifactError>
 pub fn <antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifactError>::fn refusal(&self) -> core::option::Option<antecedent_io_core::transported_counterfactual_artifact::RefusalWire>
 pub fn <antecedent_io_core::unit_calibration::PerformanceEvidence>::const fn as_str(self) -> &'static str
+pub fn <antecedent_io_core::unit_measurement::Measurement>::const fn is_measured(&self) -> bool
+pub fn <antecedent_io_core::unit_measurement::Measurement>::const fn not_measured_reason(&self) -> core::option::Option<antecedent_io_core::unit_measurement::NotMeasuredReason>
+pub fn <antecedent_io_core::unit_measurement::Measurement>::const fn without_unit() -> Self
+pub fn <antecedent_io_core::unit_measurement::Measurement>::fn is_complete(&self) -> bool
+pub fn <antecedent_io_core::unit_measurement::Measurement>::fn of_unit(kind: &str, id: &str) -> Self
+pub fn <antecedent_io_core::unit_measurement::Measurement>::fn product(&self, product: &str) -> impl core::iter::traits::iterator::Iterator<Item = &antecedent_io_core::unit_measurement::ProductMeasurement> + '_
+pub fn <antecedent_io_core::unit_measurement::Measurement>::fn products(&self) -> &[antecedent_io_core::unit_measurement::ProductMeasurement]
+pub fn <antecedent_io_core::unit_measurement::Measurement>::fn unit(&self) -> core::option::Option<&str>
+pub fn <antecedent_io_core::unit_measurement::MeasurementCurrency>::const fn as_str(self) -> &'static str
+pub fn <antecedent_io_core::unit_measurement::MeasurementKind>::const fn as_str(self) -> &'static str
+pub fn <antecedent_io_core::unit_measurement::NotMeasuredReason>::const fn as_str(self) -> &'static str
+pub fn <antecedent_io_core::unit_measurement::ProductMeasurement>::const fn currency(&self) -> antecedent_io_core::unit_measurement::MeasurementCurrency
+pub fn <antecedent_io_core::unit_measurement::ProductMeasurement>::const fn is_current(&self) -> bool
+pub fn <antecedent_io_core::unit_measurement::ProductMeasurement>::fn below_target(&self) -> core::option::Option<bool>
+pub fn <antecedent_io_core::unit_measurement::ProductMeasurement>::fn dependence(&self) -> core::option::Option<&'static str>
+pub fn <antecedent_io_core::unit_measurement::ProductMeasurement>::fn grid(&self) -> &'static [antecedent_io_core::coverage_records_data::CoverageGridPoint]
+pub fn <antecedent_io_core::unit_measurement::ProductMeasurement>::fn kind(&self) -> core::option::Option<antecedent_io_core::unit_measurement::MeasurementKind>
+pub fn <antecedent_io_core::unit_measurement::ProductMeasurement>::fn measured(&self) -> core::option::Option<f64>
+pub fn <antecedent_io_core::unit_measurement::ProductMeasurement>::fn measured_at(&self) -> core::option::Option<&'static str>
+pub fn <antecedent_io_core::unit_measurement::ProductMeasurement>::fn measured_rows(&self) -> core::option::Option<(u64, u64)>
+pub fn <antecedent_io_core::unit_measurement::ProductMeasurement>::fn monte_carlo_error(&self) -> core::option::Option<f64>
+pub fn <antecedent_io_core::unit_measurement::ProductMeasurement>::fn product(&self) -> &'static str
+pub fn <antecedent_io_core::unit_measurement::ProductMeasurement>::fn record_id(&self) -> &'static str
+pub fn <antecedent_io_core::unit_measurement::ProductMeasurement>::fn replicates(&self) -> core::option::Option<u32>
+pub fn <antecedent_io_core::unit_measurement::ProductMeasurement>::fn target(&self) -> core::option::Option<f64>
 pub fn antecedent_io_core::accept_claim_expecting(bytes: &[u8], profile: &antecedent_contract::claim::ConsumerProfile, expected: &antecedent_io_core::RetainedClaimIdentity) -> core::result::Result<(antecedent_io_core::AnalysisResultConsumption, antecedent_contract::claim::HandoffReceipt), antecedent_io_core::IoError>
 pub fn antecedent_io_core::adaptive_monitoring_contract_artifact::contract_boundaries(contract: &antecedent_contract::adaptive_design::declaration::AdaptiveDesignContract) -> core::result::Result<core::option::Option<antecedent_stats::adaptive_inference::group_sequential::Boundaries>, antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractError>
 pub fn antecedent_io_core::adaptive_monitoring_contract_artifact::declaration_from_wire(wire: &antecedent_io_core::adaptive_monitoring_contract_artifact::DeclarationWire) -> core::result::Result<antecedent_contract::adaptive_design::declaration::AdaptiveDesignDeclaration, antecedent_io_core::adaptive_monitoring_contract_artifact::AdaptiveMonitoringContractError>
@@ -17285,6 +17379,7 @@ pub fn antecedent_io_core::capability_provenance(capability: &str) -> antecedent
 pub fn antecedent_io_core::capacity_account::encode_weighted_row_file(x_rowmajor: &[f64], y: &[f64], weights: &[f64]) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::capacity_account::WeightedCapacityError>
 pub fn antecedent_io_core::capacity_account::read_spilled_summary(handle: &antecedent_io_core::capacity_account::SpillHandle) -> core::result::Result<antecedent_io_core::capacity_account::WeightedCapacityResult, antecedent_io_core::capacity_account::WeightedCapacityError>
 pub fn antecedent_io_core::capacity_account::run_weighted_capacity(control: antecedent_io_core::capacity_account::CapacityControl, source: &mut dyn antecedent_io_core::capacity_account::WeightedRowSource, options: &antecedent_io_core::capacity_account::CapacityOptions) -> core::result::Result<antecedent_io_core::capacity_account::WeightedCapacityOutput, antecedent_io_core::capacity_account::WeightedCapacityError>
+pub fn antecedent_io_core::carried_measurement(artifact: &antecedent_io_core::EncodedArtifact) -> antecedent_io_core::unit_measurement::Measurement
 pub fn antecedent_io_core::catalog_role::is_continuation(role: &str) -> bool
 pub fn antecedent_io_core::catalog_role::is_producer(role: &str) -> bool
 pub fn antecedent_io_core::catalog_role::is_role(role: &str) -> bool
@@ -17706,6 +17801,7 @@ pub mod antecedent_io_core::identity
 pub mod antecedent_io_core::interface_contract_artifact
 pub mod antecedent_io_core::joint_law_propagation_artifact
 pub mod antecedent_io_core::measurement_model_wire
+pub mod antecedent_io_core::measurement_unit_section
 pub mod antecedent_io_core::mechanism_composition_artifact
 pub mod antecedent_io_core::mechanism_wire
 pub mod antecedent_io_core::method_provenance
@@ -17757,6 +17853,7 @@ pub mod antecedent_io_core::transport_query_wire
 pub mod antecedent_io_core::transport_revalidation_artifact
 pub mod antecedent_io_core::transported_counterfactual_artifact
 pub mod antecedent_io_core::unit_calibration
+pub mod antecedent_io_core::unit_measurement
 pub mod antecedent_io_core::wire
 pub static antecedent_io_core::coverage_records_data::ATTESTING_RECORD_IDS: antecedent_io_core::coverage_records_data::StaticTable<&str>
 pub static antecedent_io_core::coverage_records_data::INTERVAL_METHOD_REASONS: antecedent_io_core::coverage_records_data::StaticTable<(antecedent_core::interval::IntervalMethod, core::option::Option<&'static str>)>
@@ -18548,6 +18645,10 @@ pub struct antecedent_io_core::transported_counterfactual_artifact::TransportedC
 pub struct antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualRequestWire
 pub struct antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualResultWire
 pub struct antecedent_io_core::transported_counterfactual_artifact::UnitContrastWire
+pub struct antecedent_io_core::unit_measurement::Measurement
+pub struct antecedent_io_core::unit_measurement::Measurement has private fields
+pub struct antecedent_io_core::unit_measurement::ProductMeasurement
+pub struct antecedent_io_core::unit_measurement::ProductMeasurement has private fields
 pub struct antecedent_io_core::wire::GraphCpdagWire
 pub trait antecedent_io_core::artifact_codec::ArtifactFamilyError: core::marker::Sized + core::convert::From<antecedent_io_core::IoError>
 pub trait antecedent_io_core::artifact_codec::VersionWord: core::marker::Copy + core::cmp::Eq + serde_core::de::DeserializeOwned + antecedent_io_core::artifact_codec::private::Sealed
@@ -18771,6 +18872,7 @@ pub use antecedent_io_core::encode_analysis_result_artifact = antecedent_io_core
 pub use antecedent_io_core::encode_analysis_result_artifact_with_contract = antecedent_io_core::analysis_result_artifact::encode_analysis_result_artifact_with_contract
 pub use antecedent_io_core::encode_analysis_result_artifact_with_contract_and_source = antecedent_io_core::analysis_result_artifact::encode_analysis_result_artifact_with_contract_and_source
 pub use antecedent_io_core::encode_analysis_result_artifact_with_provenance = antecedent_io_core::analysis_result_artifact::encode_analysis_result_artifact_with_provenance
+pub use antecedent_io_core::encode_analysis_result_artifact_with_unit = antecedent_io_core::analysis_result_artifact::encode_analysis_result_artifact_with_unit
 pub use antecedent_io_core::encode_causal_payload_artifact = antecedent_io_core::causal_artifact::encode_causal_payload_artifact
 pub use antecedent_io_core::encode_container = antecedent_io_core::artifact_codec::encode_container
 pub use antecedent_io_core::error::CborFailure = antecedent_io_core::CborFailure
@@ -18938,6 +19040,8 @@ pub use antecedent_io_core::joint_law_propagation_artifact::float_bits = anteced
 pub use antecedent_io_core::joint_law_propagation_identity = antecedent_io_core::joint_law_propagation_artifact::joint_law_propagation_identity
 pub use antecedent_io_core::load_analysis_result = antecedent_io_core::contract_section::load_analysis_result
 pub use antecedent_io_core::load_analysis_result_expecting = antecedent_io_core::contract_section::load_analysis_result_expecting
+pub use antecedent_io_core::measurement_unit_section::MEASUREMENT_UNIT_SECTION = antecedent_io_core::MEASUREMENT_UNIT_SECTION
+pub use antecedent_io_core::measurement_unit_section::carried_measurement = antecedent_io_core::carried_measurement
 pub use antecedent_io_core::mechanism_composition_artifact::CompositionQueryWire = antecedent_io_core::CompositionQueryWire
 pub use antecedent_io_core::mechanism_composition_artifact::CompositionResultWire = antecedent_io_core::CompositionResultWire
 pub use antecedent_io_core::mechanism_composition_artifact::ConsumedMechanismComposition = antecedent_io_core::ConsumedMechanismComposition
@@ -20744,6 +20848,17 @@ pub variant antecedent_io_core::unit_calibration::PerformanceEvidence::Current
 pub variant antecedent_io_core::unit_calibration::PerformanceEvidence::Flagged
 pub variant antecedent_io_core::unit_calibration::PerformanceEvidence::NotApplicable
 pub variant antecedent_io_core::unit_calibration::PerformanceEvidence::Owed
+pub variant antecedent_io_core::unit_measurement::MeasurementCurrency::Current
+pub variant antecedent_io_core::unit_measurement::MeasurementCurrency::NotMeasured
+pub variant antecedent_io_core::unit_measurement::MeasurementCurrency::OwedAfterChange
+pub variant antecedent_io_core::unit_measurement::MeasurementKind::ExactAgreement
+pub variant antecedent_io_core::unit_measurement::MeasurementKind::IntervalCoverage
+pub variant antecedent_io_core::unit_measurement::MeasurementKind::OneSidedCoverage
+pub variant antecedent_io_core::unit_measurement::MeasurementKind::SuccessRate
+pub variant antecedent_io_core::unit_measurement::NotMeasuredReason::NoEvidenceUnit
+pub variant antecedent_io_core::unit_measurement::NotMeasuredReason::NotMeasuredYet
+pub variant antecedent_io_core::unit_measurement::NotMeasuredReason::OwedAfterCodeChange
+pub variant antecedent_io_core::unit_measurement::NotMeasuredReason::PublishesNoProduct
 pub variant antecedent_io_core::wire::ScalarTypeWire::Float32
 pub variant antecedent_io_core::wire::ScalarTypeWire::Float64
 pub variant antecedent_io_core::wire::ScalarTypeWire::Int32

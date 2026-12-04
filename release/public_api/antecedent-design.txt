@@ -1,10 +1,17 @@
 # Public API snapshot (rustdoc JSON, default features). Regenerate with
 #   python3 scripts/gate_public_api.py --write
 # One line per public item; do not edit by hand.
+#[deprecated(since = "3.1.0")] pub fn <antecedent_design::EvidencePlan>::fn calibration(&self) -> &'static str
+#[deprecated(since = "3.1.0")] pub fn <antecedent_design::decision_eval::DecisionResult>::const fn method_provenance(&self) -> core::option::Option<&antecedent_io_core::method_provenance::MethodProvenanceWire>
+#[deprecated(since = "3.1.0")] pub fn <antecedent_design::decision_robust_artifact::RobustResultArtifact>::const fn method_provenance(&self) -> core::option::Option<&antecedent_io_core::method_provenance::MethodProvenanceWire>
+#[deprecated(since = "3.1.0")] pub fn antecedent_design::evidence_plan::plan_calibration() -> &'static str
+#[doc(hidden)] pub fn <antecedent_design::decision_eval::DecisionResult>::const fn method_records(&self) -> core::option::Option<&antecedent_io_core::method_provenance::MethodProvenanceWire>
+#[doc(hidden)] pub fn <antecedent_design::decision_eval::DecisionResult>::fn set_measurement_unit(&mut self, unit: core::option::Option<(&str, &str)>)
 #[doc(hidden)] pub fn <antecedent_design::decision_eval::DecisionResult>::fn set_method_provenance(&mut self, provenance: antecedent_io_core::method_provenance::MethodProvenanceWire)
 #[doc(hidden)] pub fn <antecedent_design::decision_eval::DecisionResult>::fn with_method_provenance(self, provenance: antecedent_io_core::method_provenance::MethodProvenanceWire) -> Self
 #[doc(hidden)] pub fn <antecedent_design::decision_robust_artifact::JointScenarioCarrier>::fn admit(self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::error::IoError>
 #[doc(hidden)] pub fn <antecedent_design::decision_robust_artifact::JointScenarioCarrier>::fn result_json(&self, result: &antecedent_design::decision_robust_artifact::ScenarioDecision) -> core::result::Result<alloc::string::String, antecedent_io_core::error::IoError>
+#[doc(hidden)] pub fn <antecedent_design::decision_robust_artifact::RobustResultArtifact>::const fn method_records(&self) -> core::option::Option<&antecedent_io_core::method_provenance::MethodProvenanceWire>
 #[doc(hidden)] pub fn <antecedent_design::decision_robust_artifact::RobustResultArtifact>::fn with_method_provenance(self, provenance: antecedent_io_core::method_provenance::MethodProvenanceWire) -> Self
 #[doc(hidden)] pub fn <antecedent_design::sequential_evaluation::FiniteSequentialModel>::fn identity_hex_v1(&self) -> alloc::string::String
 #[doc(hidden)] pub fn <antecedent_design::source_evidence::SourceEvidence>::fn original_consumption(&self) -> core::result::Result<&antecedent_io_core::contract_section::AnalysisResultConsumption, antecedent_design::source_evidence::SourceEvidenceError>
@@ -13886,10 +13893,10 @@ pub fn <antecedent_design::DurableStudyCandidate>::fn validate(&self) -> core::r
 pub fn <antecedent_design::EvidencePlan>::const fn ranking_guarantee(&self) -> &'static str
 pub fn <antecedent_design::EvidencePlan>::fn accepts_identity(&self, stored: &str) -> bool
 pub fn <antecedent_design::EvidencePlan>::fn build(inputs: antecedent_design::PlanInputs<'_>, unverified: alloc::vec::Vec<antecedent_design::UnverifiedRoute>) -> core::result::Result<Self, antecedent_design::EvidencePlanError>
-pub fn <antecedent_design::EvidencePlan>::fn calibration(&self) -> &'static str
 pub fn <antecedent_design::EvidencePlan>::fn closing(&self) -> impl core::iter::traits::iterator::Iterator<Item = &antecedent_design::PlanOption>
 pub fn <antecedent_design::EvidencePlan>::fn identity(&self) -> alloc::string::String
 pub fn <antecedent_design::EvidencePlan>::fn identity_v1(&self) -> alloc::string::String
+pub fn <antecedent_design::EvidencePlan>::fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement
 pub fn <antecedent_design::EvidencePlan>::fn obligation(&self, id: &str) -> core::option::Option<&antecedent_contract::evidence_obligation::EvidenceObligation>
 pub fn <antecedent_design::EvidencePlan>::fn status(&self) -> core::option::Option<(&'static str, &'static str)>
 pub fn <antecedent_design::EvidencePlanArtifact>::fn build(repairs: &[antecedent_design::RepairReportArtifact], ranking: core::option::Option<&antecedent_design::design_ranking_artifact::DesignRankingArtifactWire>, plan: &antecedent_design::EvidencePlan) -> core::result::Result<Self, antecedent_design::EvidencePlanArtifactError>
@@ -14171,8 +14178,8 @@ pub fn <antecedent_design::decision_contract::UncertaintyRequirement>::const fn 
 pub fn <antecedent_design::decision_eval::DecisionEvalError>::const fn detail(&self) -> &'static str
 pub fn <antecedent_design::decision_eval::DecisionEvalError>::const fn reason_code(&self) -> &'static str
 pub fn <antecedent_design::decision_eval::DecisionEvalError>::fn to_refusal(&self) -> antecedent_contract::external_refusal::ExternalRefusal
-pub fn <antecedent_design::decision_eval::DecisionResult>::const fn method_provenance(&self) -> core::option::Option<&antecedent_io_core::method_provenance::MethodProvenanceWire>
 pub fn <antecedent_design::decision_eval::DecisionResult>::fn citations(&self) -> alloc::vec::Vec<antecedent_io_core::method_provenance::CitationWire>
+pub fn <antecedent_design::decision_eval::DecisionResult>::fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement
 pub fn <antecedent_design::decision_evaluation::ArtifactDemand<'a>>::fn new(artifact: &'a antecedent_io_core::distribution_artifact::DistributionArtifact) -> Self
 pub fn <antecedent_design::decision_evaluation::BatchRecord>::const fn means(items: usize) -> Self
 pub fn <antecedent_design::decision_evaluation::DemandSourceError>::fn new(message: impl core::convert::Into<alloc::string::String>) -> Self
@@ -14283,8 +14290,8 @@ pub fn <antecedent_design::decision_robust_artifact::JointScenarioCarrier>::fn r
 pub fn <antecedent_design::decision_robust_artifact::JointScenarioCarrier>::fn replay_decision_expecting(&self, contract: &antecedent_design::decision_contract::AdmissibleDecisionContract, program_identity: &str, bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext, retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity) -> core::result::Result<antecedent_design::decision_robust_artifact::ScenarioDecision, antecedent_io_core::error::IoError>
 pub fn <antecedent_design::decision_robust_artifact::JointScenarioCarrier>::fn seal_decision(&self, contract: &antecedent_design::decision_contract::AdmissibleDecisionContract, program_identity: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::error::IoError>
 pub fn <antecedent_design::decision_robust_artifact::JointScenarioCarrier>::fn search_stop(&self) -> core::option::Option<&str>
-pub fn <antecedent_design::decision_robust_artifact::RobustResultArtifact>::const fn method_provenance(&self) -> core::option::Option<&antecedent_io_core::method_provenance::MethodProvenanceWire>
 pub fn <antecedent_design::decision_robust_artifact::RobustResultArtifact>::fn atom_digests(&self) -> alloc::vec::Vec<(alloc::string::String, core::option::Option<alloc::string::String>)>
+pub fn <antecedent_design::decision_robust_artifact::RobustResultArtifact>::fn citations(&self) -> alloc::vec::Vec<antecedent_io_core::method_provenance::CitationWire>
 pub fn <antecedent_design::decision_robust_artifact::RobustResultArtifact>::fn from_bytes(bytes: &[u8], expected_contract_identity: &str, expected_atom_digests: &[(alloc::string::String, core::option::Option<alloc::string::String>)]) -> core::result::Result<Self, antecedent_io_core::error::IoError>
 pub fn <antecedent_design::decision_robust_artifact::RobustResultArtifact>::fn from_bytes_expecting(bytes: &[u8], expected_contract_identity: &str, expected_atom_digests: &[(alloc::string::String, core::option::Option<alloc::string::String>)], retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::error::IoError>
 pub fn <antecedent_design::decision_robust_artifact::RobustResultArtifact>::fn native_verified(&self) -> bool
@@ -14905,7 +14912,6 @@ pub fn antecedent_design::design_ranking_artifact::consume_with_limits_expecting
 pub fn antecedent_design::design_ranking_artifact::design_ranking_calibration() -> &'static str
 pub fn antecedent_design::design_ranking_artifact::seal<A: core::clone::Clone>(inputs: &antecedent_design::design_ranking_artifact::SealInputs<'_, A>) -> core::result::Result<antecedent_design::design_ranking_artifact::DesignRankingArtifactWire, antecedent_design::design_ranking_artifact::DesignRankingArtifactError>
 pub fn antecedent_design::design_ranking_artifact::seal_with_context<A: core::clone::Clone>(inputs: &antecedent_design::design_ranking_artifact::SealInputs<'_, A>, evaluation: &antecedent_design::evsi::EvaluatedEvsi, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::design_ranking_artifact::DesignRankingArtifactWire, antecedent_design::design_ranking_artifact::DesignRankingArtifactError>
-pub fn antecedent_design::evidence_plan::plan_calibration() -> &'static str
 pub fn antecedent_design::evsi::evaluate_evsi<A: core::clone::Clone + core::marker::Sync>(problem: &antecedent_design::DecisionProblem<A, f64>, prior: &antecedent_design::DecisionPrior<f64>, request: &antecedent_design::evsi::EvsiRequest, cancellation: &antecedent_core::execution::cancel::CancellationToken) -> core::result::Result<antecedent_design::evsi::EvsiReport, antecedent_design::evsi::EvsiError>
 pub fn antecedent_design::evsi::evaluate_evsi_with_context<A: core::clone::Clone + core::marker::Sync>(problem: &antecedent_design::DecisionProblem<A, f64>, prior: &antecedent_design::DecisionPrior<f64>, request: &antecedent_design::evsi::EvsiRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::evsi::EvaluatedEvsi, antecedent_design::evsi::EvsiError>
 pub fn antecedent_design::evsi::evaluate_evsi_with_evidence<A: core::clone::Clone + core::marker::Sync>(problem: &antecedent_design::DecisionProblem<A, f64>, prior: &antecedent_design::DecisionPrior<f64>, request: &antecedent_design::evsi::EvsiRequest, evidence: &antecedent_design::evsi::EvsiEvidence<'_>, cancellation: &antecedent_core::execution::cancel::CancellationToken) -> core::result::Result<antecedent_design::evsi::EvsiReport, antecedent_design::evsi::EvsiError>

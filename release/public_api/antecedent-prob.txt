@@ -769,6 +769,12 @@ impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_prob::TransportCont
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_prob::finite_belief::AffineGaussianExperiment<'a> [auto]
 impl<'a> core::panic::unwind_safe::UnwindSafe for antecedent_prob::finite_belief::JointAffineGaussianExperiment<'a> [auto]
 impl<E> core::convert::From<antecedent_core::execution::pipeline::MapExecutionError<E>> for antecedent_prob::ProbError where Self: core::convert::From<E>
+impl<G> core::marker::Freeze for antecedent_prob::metropolis::ConjugateBlock<G> where G: core::marker::Freeze [auto]
+impl<G> core::marker::Send for antecedent_prob::metropolis::ConjugateBlock<G> where G: core::marker::Send [auto]
+impl<G> core::marker::Sync for antecedent_prob::metropolis::ConjugateBlock<G> where G: core::marker::Sync [auto]
+impl<G> core::marker::Unpin for antecedent_prob::metropolis::ConjugateBlock<G> where G: core::marker::Unpin [auto]
+impl<G> core::panic::unwind_safe::RefUnwindSafe for antecedent_prob::metropolis::ConjugateBlock<G> where G: core::panic::unwind_safe::RefUnwindSafe [auto]
+impl<G> core::panic::unwind_safe::UnwindSafe for antecedent_prob::metropolis::ConjugateBlock<G> where G: core::panic::unwind_safe::UnwindSafe [auto]
 pub const antecedent_prob::POPULATION_TAG_KEY: &str
 pub const antecedent_prob::TARGET_MIN_ESS_FRACTION: f64
 pub const antecedent_prob::TRANSPORT_MIN_KISH_ESS: f64
@@ -999,6 +1005,8 @@ pub field antecedent_prob::gradient_hmc::NutsOptions::warmup: usize
 pub field antecedent_prob::gradient_hmc::StepAdaptation::step: f64
 pub field antecedent_prob::gradient_hmc::Transition::accept_prob: f64
 pub field antecedent_prob::gradient_hmc::Transition::accepted: bool
+pub field antecedent_prob::metropolis::ConjugateBlock::conditional: G
+pub field antecedent_prob::metropolis::ConjugateBlock::indices: alloc::vec::Vec<usize>
 pub field antecedent_prob::metropolis::MetropolisDraws::accepted: alloc::vec::Vec<usize>
 pub field antecedent_prob::metropolis::MetropolisDraws::samples: alloc::vec::Vec<f64>
 pub field antecedent_prob::metropolis::MetropolisOptions::chains: usize
@@ -1223,6 +1231,7 @@ pub fn antecedent_prob::metropolis::sample_metropolis<F>(initial: &[f64], option
 pub fn antecedent_prob::metropolis::sample_metropolis_dispersed<F>(center: &[f64], spread: f64, options: antecedent_prob::metropolis::MetropolisOptions, ctx: &antecedent_core::execution::context::ExecutionContext, log_density: F) -> core::result::Result<antecedent_prob::metropolis::MetropolisDraws, antecedent_prob::metropolis::MetropolisError> where F: core::ops::function::Fn(&[f64]) -> f64
 pub fn antecedent_prob::metropolis::sample_metropolis_dispersed_parallel<F>(center: &[f64], spread: f64, options: antecedent_prob::metropolis::MetropolisOptions, ctx: &antecedent_core::execution::context::ExecutionContext, log_density: F) -> core::result::Result<antecedent_prob::metropolis::MetropolisDraws, antecedent_prob::metropolis::MetropolisError> where F: core::ops::function::Fn(&[f64]) -> f64 + core::marker::Sync
 pub fn antecedent_prob::metropolis::sample_metropolis_tuned<F>(center: &[f64], spread: f64, options: antecedent_prob::metropolis::MetropolisOptions, ctx: &antecedent_core::execution::context::ExecutionContext, log_density: F) -> core::result::Result<antecedent_prob::metropolis::MetropolisDraws, antecedent_prob::metropolis::MetropolisError> where F: core::ops::function::Fn(&[f64]) -> f64
+pub fn antecedent_prob::metropolis::sample_metropolis_tuned_blocked<F, G>(center: &[f64], spread: f64, options: antecedent_prob::metropolis::MetropolisOptions, ctx: &antecedent_core::execution::context::ExecutionContext, log_density: F, block: &antecedent_prob::metropolis::ConjugateBlock<G>) -> core::result::Result<antecedent_prob::metropolis::MetropolisDraws, antecedent_prob::metropolis::MetropolisError> where F: core::ops::function::Fn(&[f64]) -> f64, G: core::ops::function::Fn(&[f64], &[f64]) -> core::option::Option<alloc::vec::Vec<f64>>
 pub fn antecedent_prob::power_prior_alpha::select_beta_power_prior(source: antecedent_prob::BetaSource, outcomes: &[bool], options: &antecedent_prob::AlphaSelectionOptions) -> core::result::Result<antecedent_prob::SelectedAlphaReport, antecedent_prob::ProbError>
 pub fn antecedent_prob::power_prior_alpha::select_beta_prior(source: antecedent_prob::BetaSource, outcomes: &[bool], options: &antecedent_prob::AlphaSelectionOptions) -> core::result::Result<(antecedent_prob::BetaHyperparameters, antecedent_prob::SelectedAlphaReport), antecedent_prob::ProbError>
 pub fn antecedent_prob::power_prior_alpha::select_gamma_power_prior(source: antecedent_prob::GammaSource, counts: &[u64], options: &antecedent_prob::AlphaSelectionOptions) -> core::result::Result<antecedent_prob::SelectedAlphaReport, antecedent_prob::ProbError>
@@ -1311,6 +1320,7 @@ pub struct antecedent_prob::gradient_hmc::NutsOptions
 pub struct antecedent_prob::gradient_hmc::StepAdaptation
 pub struct antecedent_prob::gradient_hmc::StepAdaptation has private fields
 pub struct antecedent_prob::gradient_hmc::Transition
+pub struct antecedent_prob::metropolis::ConjugateBlock<G>
 pub struct antecedent_prob::metropolis::MetropolisDraws
 pub struct antecedent_prob::metropolis::MetropolisOptions
 pub trait antecedent_prob::InferenceBackend: core::marker::Send + core::marker::Sync
