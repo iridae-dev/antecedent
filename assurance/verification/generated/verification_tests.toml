@@ -2018,6 +2018,13 @@ why = "linear mediation SCM (`M=0.8X+U`, `Y=1.7X+4M`): compiled edge contrast ov
 
 [[test]]
 evidence_test = "crates/antecedent/tests/counterfactual_facade_truth.rs"
+evidence_assertion = "compiled_general_temporal_outcomes_are_the_hand_abduction_action_prediction"
+basis = ["declares"]
+fixtures = []
+why = "Each unit's counterfactual outcome under every action history equals the hand abduction-action-prediction of the linear SCM: with the unit's exogenous terms fixed by its factual history, `Y_a = Y_factual + 3.25 (a0 - f0) - 2 (a1 - f1) + 1.2 (a2 - f2)` (the path sums), which also equals re-simulating the planted noise under `a`; the world means are their averages and the always-versus-never contrast is `3.25 - 2 + 1.2 = 2.45`."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/counterfactual_facade_truth.rs"
 evidence_assertion = "compiled_sampled_transport_interval_equals_the_multiprecision_delta_wald_reference"
 basis = ["declares", "returns"]
 fixtures = ["crates/antecedent-estimate/tests/oracle_data/sampled_transport_delta_reference.json"]
@@ -2086,6 +2093,13 @@ evidence_assertion = "the_outcome_noise_is_shared_per_unit_under_the_non_separab
 basis = ["declares", "returns"]
 fixtures = []
 why = "Same claim under the non-separable basis with a noisy outcome, read through the per-unit contrasts: they follow the unit's own mediator disturbance, and the unit's outcome disturbance cancels because both worlds carry it. An outcome disturbance not shared per unit leaves `U_Y(i) - U_Y(j)` in the contrast."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/cross_world_execution_facade_truth.rs"
+evidence_assertion = "a_resumed_execution_returns_the_enumerated_indirect_effect_and_coupled_joint_law"
+basis = ["declares"]
+fixtures = []
+why = "The compiled seal of the natural direct effect, exported, consumed by a fresh executor and resumed with only the quantity changed: the resumed natural indirect effect `E[Y_{x0, M_x1}] - E[Y_{x0}] = 0.75 * 0.6 - 0.75 * 0.3 = 0.225` and the coupled joint probability `P(Y_{x1, M_x0} = 1, Y_{x0} = 0) = P(U_Y = 1) = 0.25` equal the hand enumeration of the mediation model's exogenous response types, and the resume reuses the sealed abduction instead of redoing it."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/cross_world_execution_facade_truth.rs"
@@ -7390,6 +7404,13 @@ evidence_assertion = "two_arm_posterior_follows_the_exact_two_type_dirichlet_law
 basis = ["declares"]
 fixtures = []
 why = "Two-unit-type panel; published posterior mean, spread and 2.5/97.5 endpoints against the exact Beta(n1,n2) mixture law."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/temporal_discovery_facade_truth.rs"
+evidence_assertion = "compiled_temporal_class_envelope_certifies_the_planted_structure_and_transports_its_response"
+basis = ["declares"]
+fixtures = []
+why = "The compiled temporal class route on the planted process (20 000 source steps searched by PCMCI+ with partial correlation, horizon one step, `z` the selection target). Asserted against the planted structure: the enumeration is complete, every member contains the planted lagged edges `x -1-> y`, `z -1-> y` and `z -1-> z`, and every member is identified with one formula. Asserted against the hand-computed transported response: each level of the point answer is within 0.02 of `(1 - pi) p(a, 0) + pi p(a, 1)`, `pi = 0.6 / 1.4` the target chain's stationary law (at 20 000 steps each level's standard error is about 0.004, so 0.02 is five of them)."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/temporal_facade_truth.rs"

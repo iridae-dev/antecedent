@@ -2120,6 +2120,10 @@ name = "joint_panel_facade_truth"
 path = "tests/joint_panel_facade_truth.rs"
 
 [[test]]
+name = "temporal_discovery_facade_truth"
+path = "tests/temporal_discovery_facade_truth.rs"
+
+[[test]]
 name = "suite_engineering_01"
 path = "tests/suite_engineering_01.rs"
 
