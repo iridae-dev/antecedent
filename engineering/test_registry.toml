@@ -33300,3 +33300,38 @@ crate = "antecedent-estimate"
 cargo_target = "lib"
 path = "crates/antecedent-estimate/src/functional_distribution/cell_law.rs"
 gates = ["inventory", "named"]
+
+[[test]]
+id = "file-source-materialize"
+crate = "antecedent-data"
+cargo_target = "lib"
+path = "crates/antecedent-data/src/file_source/materialize.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "graph-score-kernel"
+crate = "antecedent-discovery"
+cargo_target = "lib"
+path = "crates/antecedent-discovery/src/graph_score.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "mec-search-completion"
+crate = "antecedent-graph"
+cargo_target = "lib"
+path = "crates/antecedent-graph/src/mec_search.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "dense-learn-design"
+crate = "antecedent-learn"
+cargo_target = "lib"
+path = "crates/antecedent-learn/src/dense.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "survival-kernel"
+crate = "antecedent-stats"
+cargo_target = "lib"
+path = "crates/antecedent-stats/src/survival.rs"
+gates = ["inventory", "named"]
