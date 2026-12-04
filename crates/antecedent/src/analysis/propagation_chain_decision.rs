@@ -582,6 +582,7 @@ impl ChainDecisionPlan {
             methods.note_unlinked_source("declared_chain_inputs");
         }
         decision.set_method_provenance(methods);
+        self.stamp_decision_unit(&mut decision);
         Ok(ChainDecisionResult {
             chain,
             decision,

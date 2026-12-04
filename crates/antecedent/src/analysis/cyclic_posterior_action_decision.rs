@@ -568,12 +568,13 @@ impl CompiledCyclicPosteriorDecision {
                 )?);
             }
         }
-        let decision = compile_action_world_chain_decision(
+        let mut decision = compile_action_world_chain_decision(
             self.joint_chain(&outcomes)?,
             self.contract.clone(),
             ctx,
         )?
         .execute(ctx)?;
+        self.stamp_decision_unit(&mut decision.decision);
         publication.finish(Ok(CyclicPosteriorDecisionResult {
             posterior,
             decision,

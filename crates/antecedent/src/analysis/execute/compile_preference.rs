@@ -1443,6 +1443,7 @@ impl CompiledPreferenceDecision {
         execution.would_refuse = ctx.would_refuse();
         if let CompiledPreferenceEvaluation::Ordinary(result) = &mut execution.evaluation {
             result.set_method_provenance(execution.method_provenance.clone());
+            self.parent.stamp_decision_unit(result);
         }
         publication.finish(Ok(execution))
     }
@@ -1509,6 +1510,7 @@ impl CompiledPreferenceDecision {
         execution.would_refuse = ctx.would_refuse();
         if let CompiledPreferenceEvaluation::Ordinary(result) = &mut execution.evaluation {
             result.set_method_provenance(execution.method_provenance.clone());
+            self.parent.stamp_decision_unit(result);
         }
         publication.finish(Ok(execution))
     }

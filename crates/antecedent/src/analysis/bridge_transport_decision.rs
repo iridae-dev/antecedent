@@ -344,10 +344,11 @@ impl CompiledBridgeTransportDecision {
             self.bridge.derive_cancellable(&self.source, None, self.seed, &ctx.cancellation)?;
         let draft = Self::chain_draft(&bridge)?;
         let chain = compile_chain_decision_within_program(draft, self.decision.clone(), ctx)?;
-        let decision = match readout {
+        let mut decision = match readout {
             BridgeReadout::Live => chain.execute_for_composition(ctx)?,
             BridgeReadout::Replay => chain.execute_within_program(ctx)?,
         };
+        self.stamp_decision_unit(&mut decision.decision);
         Ok((
             BridgeTransportDecisionResult {
                 bridge,
@@ -1658,10 +1659,11 @@ impl CompiledAssessedBridgePosteriorDecision {
         AssessedBridgeRobustDecisionError,
     > {
         let chain = self.posterior_plan(&assessed, ctx)?;
-        let decision = match readout {
+        let mut decision = match readout {
             BridgeReadout::Live => chain.execute_for_composition(ctx)?,
             BridgeReadout::Replay => chain.execute_within_program(ctx)?,
         };
+        self.stamp_decision_unit(&mut decision.decision);
         Ok((
             AssessedBridgePosteriorDecisionResult {
                 assessed,

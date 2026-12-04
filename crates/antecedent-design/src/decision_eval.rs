@@ -196,6 +196,9 @@ pub struct SourceReceipt {
 #[derive(Clone, Debug)]
 pub struct DecisionResult {
     pub(crate) method_provenance: Option<antecedent_io_core::MethodProvenanceWire>,
+    /// `(kind, record id)` of the unit the compiler ran the decision under; `None` for a
+    /// decision evaluated directly or replayed.
+    pub(crate) measurement_unit: Option<(String, String)>,
     /// Identity of the contract that was evaluated.
     pub contract_identity: String,
     /// Criterion that ranked the actions.
@@ -261,6 +264,23 @@ impl DecisionResult {
     #[doc(hidden)]
     pub fn set_method_provenance(&mut self, provenance: antecedent_io_core::MethodProvenanceWire) {
         self.method_provenance = Some(provenance);
+    }
+
+    /// What the measurement records of the unit the decision ran under say about its
+    /// products. A decision evaluated outside the compiler, or replayed, ran under no unit.
+    #[must_use]
+    pub fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement {
+        self.measurement_unit.as_ref().map_or_else(
+            antecedent_io_core::unit_measurement::Measurement::without_unit,
+            |(kind, id)| antecedent_io_core::unit_measurement::Measurement::of_unit(kind, id),
+        )
+    }
+
+    /// Record the unit the compiler ran the decision under; `None` when the program that
+    /// produced it is bound to no unit, which replaces the unit of any inner program.
+    #[doc(hidden)]
+    pub fn set_measurement_unit(&mut self, unit: Option<(&str, &str)>) {
+        self.measurement_unit = unit.map(|(kind, id)| (kind.to_owned(), id.to_owned()));
     }
 }
 
@@ -707,6 +727,7 @@ pub(crate) fn rank_table(
     }
     Ok(DecisionResult {
         method_provenance: None,
+        measurement_unit: None,
         contract_identity: identity,
         criterion: contract.criterion,
         actions: outcomes,
@@ -1209,6 +1230,7 @@ fn evaluate_contract_on_means_validated(
     };
     Ok(DecisionResult {
         method_provenance: None,
+        measurement_unit: None,
         contract_identity: identity,
         criterion: contract.criterion,
         actions: outcomes,
