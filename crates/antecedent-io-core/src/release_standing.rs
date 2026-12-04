@@ -1,5 +1,6 @@
 //! The release standing a build reads at run time besides verification: the units whose
-//! published output has no current measurement record (ADR 0031), the artifact formats whose
+//! published output has no current measurement record (ADR 0031), the product each declared
+//! assay measures and the units that publish no product (ADR 0045), the artifact formats whose
 //! fuzz or adversarial records are not current, and the units an entry point with records not
 //! current reaches (ADR 0033).
 //!
@@ -44,6 +45,14 @@ struct UnitEntries {
     group: usize,
 }
 
+/// The published product a declared assay measures (`performance_products` of the unit index).
+struct AssayProduct {
+    /// The assay's record id.
+    assay: &'static str,
+    /// The product it measures.
+    product: &'static str,
+}
+
 include!("../data/measurement_standing.rs");
 include!("../data/surface_standing.rs");
 
@@ -62,6 +71,20 @@ pub(crate) fn unit_refusals(kind: &str, record_id: &str) -> Vec<&'static str> {
         }
     }
     missing
+}
+
+/// The published product the assay `assay` measures, as its unit declares it.
+pub(crate) fn assay_product(assay: &str) -> Option<&'static str> {
+    ASSAY_PRODUCTS
+        .binary_search_by(|row| row.assay.cmp(assay))
+        .ok()
+        .map(|index| ASSAY_PRODUCTS[index].product)
+}
+
+/// Whether every traced return of the unit `kind` / `record_id` carried no scorable product.
+pub(crate) fn publishes_no_product(kind: &str, record_id: &str) -> bool {
+    let key = format!("{kind}:{record_id}");
+    NO_PRODUCT_UNITS.binary_search(&key.as_str()).is_ok()
 }
 
 /// The manifest kind as the surface elements name it.
@@ -128,6 +151,8 @@ mod tests {
     #[test]
     fn every_table_is_sorted_and_unique_so_a_lookup_finds_its_row() {
         assert!(sorted(MEASUREMENT_OWED, |row| row.unit));
+        assert!(sorted(ASSAY_PRODUCTS, |row| row.assay));
+        assert!(sorted(NO_PRODUCT_UNITS, |unit| *unit));
         assert!(sorted(FORMATS, |row| row.kind));
         assert!(sorted(UNIT_ENTRIES, |row| row.unit));
         assert!(UNIT_ENTRIES.iter().all(|row| row.group < ENTRY_GROUPS.len()));

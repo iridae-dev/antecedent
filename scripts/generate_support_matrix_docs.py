@@ -405,8 +405,7 @@ that class came from that discovery strategy.
     write_snapshot(UNIT_STATUS_SNAPSHOT, unit_status)
     write_text(UNIT_ADMISSION_SNAPSHOT, render_unit_admission(unit_status))
     write_text(GRAPHLESS_ADMISSION_SNAPSHOT, render_graphless_admission(unit_status))
-    write_text(MEASUREMENT_STANDING_SNAPSHOT, render_measurement_standing(
-        {key: unit["state"].get("measurement_evidence") for key, unit in indexed.items()}))
+    write_text(MEASUREMENT_STANDING_SNAPSHOT, render_measurement_standing(indexed))
     if release:
         print(
             f"Wrote {SUPPORT_SNAPSHOT.relative_to(ROOT)} and {UNIT_STATUS_SNAPSHOT.relative_to(ROOT)} (release status)"
@@ -665,6 +664,12 @@ def _coverage_record(row: dict) -> dict:
     )
     for key in ("validation_schema", "validation"):
         item[key] = row[key]
+    # What the record scored: interval coverage (`gated`, `named_boundary`, ...), one exact
+    # comparison (`exact_fixture`) or a success rate against a stated target (`one_sided`).
+    # `measurement()` reports the kind and the target from these.
+    item["role"] = str(row.get("role") or "")
+    if isinstance(one_sided := row.get("one_sided"), dict):
+        item["one_sided"] = {"side": str(one_sided["side"]), "target": _f64(one_sided["target"])}
     # Only a boundary record that passed an independent confirmation carries these.
     if row.get("confirmation"):
         item["confirmation"] = _coverage_grid(row["confirmation"])
@@ -888,12 +893,20 @@ MEASUREMENT_MISSING = {
 }
 
 
-def render_measurement_standing(states: dict[tuple[str, str], str | None]) -> str:
-    """The units a release build refuses for want of a current measurement record (ADR 0031).
+def render_measurement_standing(indexed: dict[tuple[str, str], dict]) -> str:
+    """The measurement standing a build reads at run time (ADR 0031, ADR 0045).
 
-    A unit whose published output owes a measurement and has none current, missing or flagged,
-    is listed; a current record or a unit that owes none is not. What a current record says
-    is never read here: it annotates the result and refuses nothing."""
+    `MEASUREMENT_OWED` lists the units a release build refuses for want of a current
+    measurement record: a unit whose published output owes a measurement and has none
+    current, missing or flagged. A current record or a unit that owes none is not listed.
+
+    `ASSAY_PRODUCTS` names the published product each declared assay measures, and
+    `NO_PRODUCT_UNITS` the units every traced return of which carried no scorable product.
+    Both come from the unit index (`performance_products`, `publishes_product`); a result's
+    `measurement()` joins them with the assay currency in `unit_support_status.json` and the
+    measured values in `coverage_records.json`. What a current record says is never read here:
+    it annotates the result and refuses nothing."""
+    states = {key: unit["state"].get("measurement_evidence") for key, unit in indexed.items()}
     rows = sorted(
         (f"{kind}:{ident}", MEASUREMENT_MISSING[state].format(unit=f"{kind}:{ident}"))
         for (kind, ident), state in states.items() if state in MEASUREMENT_MISSING
@@ -903,6 +916,21 @@ def render_measurement_standing(states: dict[tuple[str, str], str | None]) -> st
            "const MEASUREMENT_OWED: &[MeasurementOwed] = &["]
     out += [f"    MeasurementOwed {{ unit: {json.dumps(unit)}, missing: {json.dumps(missing)} }},"
             for unit, missing in rows]
+    out.append("];")
+    products: dict[str, str] = {}
+    for (kind, ident), unit in sorted(indexed.items()):
+        for product, entry in sorted((unit.get("performance_products") or {}).items()):
+            for assay in entry.get("assays", ()):
+                if products.setdefault(assay, product) != product:
+                    raise ValueError(f"{assay}: measures two products ({products[assay]}, {product})")
+    out.append("const ASSAY_PRODUCTS: &[AssayProduct] = &[")
+    out += [f"    AssayProduct {{ assay: {json.dumps(assay)}, product: {json.dumps(product)} }},"
+            for assay, product in sorted(products.items())]
+    out.append("];")
+    no_product = sorted(f"{kind}:{ident}" for (kind, ident), unit in indexed.items()
+                        if unit.get("publishes_product") is False and unit.get("claim") is not None)
+    out.append("const NO_PRODUCT_UNITS: &[&str] = &[")
+    out += [f"    {json.dumps(unit)}," for unit in no_product]
     return "\n".join(out + ["];"]) + "\n"
 
 

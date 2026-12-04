@@ -418,6 +418,9 @@ pub mod admitted_json;
 /// The calibration state of each evidence unit, embedded from its coverage records.
 pub mod unit_calibration;
 
+/// What the measurement records say about the products of each evidence unit (ADR 0045).
+pub mod unit_measurement;
+
 #[doc(hidden)]
 pub mod unit_support;
 
