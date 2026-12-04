@@ -192,3 +192,13 @@ inputs = [
 ]
 env = []
 why = "reads the derived capability units, the generated unit constants and the bound modules as text"
+
+[[input]]
+source = "crates/antecedent/tests/descriptive_fallback_engineering.rs"
+inputs = [
+  "release/python_facade_surface.toml",
+  "release/python_products.toml",
+  "python/antecedent/__init__.py",
+]
+env = []
+why = "reads the facade surface, the product manifest and the Python package root as text"
