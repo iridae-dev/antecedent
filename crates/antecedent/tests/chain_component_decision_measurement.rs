@@ -32,7 +32,7 @@ use antecedent_contract::interface_contract::{
     SupportDomain,
 };
 use antecedent_contract::{QuantityRole, ScientificQuantity};
-use antecedent_core::ExecutionContext;
+use antecedent_core::{CalibrationBasis, ExecutionContext};
 use antecedent_design::decision_contract::{
     ActionKind, DecisionAction, DecisionContract, DecisionCriterion, StructuralPolicy, UtilityExpr,
 };
@@ -52,7 +52,7 @@ const PLANTED: f64 = 0.3;
 /// Standard deviation of the wishlists disturbance.
 const NOISE_SD: f64 = 0.2;
 
-type Scored = Option<((f64, f64), f64)>;
+type Scored = Option<((f64, f64), f64, CalibrationBasis)>;
 
 fn quantity() -> ScientificQuantity {
     ScientificQuantity {
@@ -299,7 +299,8 @@ fn joint_replicate(seed: u64, n: usize) -> Scored {
         &ctx,
     )
     .ok()?;
-    let result = plan.execute(&ctx).ok()?;
+    let candidate = plan.calibration_candidate(REPORTED_LEVEL, &ctx).ok()?;
+    let (result, basis) = (candidate.result, candidate.basis);
     if !result.child.posterior.diagnostics_pass {
         return None;
     }
@@ -310,7 +311,7 @@ fn joint_replicate(seed: u64, n: usize) -> Scored {
     let draws = |column: usize| -> Vec<f64> {
         columns[column].values.iter().map(|bits| f64::from_bits(*bits)).collect()
     };
-    Some((paired_change_interval(&draws(0), &draws(1)), PLANTED / 0.8))
+    Some((paired_change_interval(&draws(0), &draws(1)), PLANTED / 0.8, basis))
 }
 
 fn bounded_replicate(seed: u64, n: usize) -> Scored {
@@ -334,7 +335,8 @@ fn bounded_replicate(seed: u64, n: usize) -> Scored {
     let bounded =
         compile_bounded_component_posterior_decision(plan, bounded_quantities, bounded_contract)
             .ok()?;
-    let result = bounded.execute(&ctx).ok()?;
+    let candidate = bounded.calibration_candidate(REPORTED_LEVEL, &ctx).ok()?;
+    let (result, basis) = (candidate.result, candidate.basis);
     if !result.inner.child.posterior.diagnostics_pass {
         return None;
     }
@@ -347,7 +349,7 @@ fn bounded_replicate(seed: u64, n: usize) -> Scored {
     };
     let logistic = |x: f64| 1.0 / (1.0 + (-x).exp());
     let truth = logistic((1.0 + PLANTED) / 0.8) - logistic(1.0 / 0.8);
-    Some((paired_change_interval(&draws(0), &draws(1)), truth))
+    Some((paired_change_interval(&draws(0), &draws(1)), truth, basis))
 }
 
 #[allow(clippy::too_many_arguments, reason = "one record's identity and its replicate")]
@@ -356,9 +358,7 @@ fn measure(
     test: &'static str,
     dgp: &'static str,
     product: &'static str,
-    query: &'static str,
     cov: &str,
-    rows: usize,
     replicate: impl Fn(u64) -> Scored + Sync,
 ) {
     let mut tally = CoverageTally::for_record(
@@ -367,33 +367,33 @@ fn measure(
     )
     .measures("capability", unit)
     .for_product(product);
-    let construction = Construction {
-        query: query.into(),
-        graph_class: "Cyclic".into(),
-        structure: "fixed".into(),
-        modality: "tabular".into(),
-        inference: "Bayesian".into(),
-        estimator: "cyclic_likelihood_posterior".into(),
-        interval_method: "posterior_quantile".into(),
-        se_kind: String::new(),
-        dependence: "iid".into(),
-        posterior: "cyclic_conditional_structure".into(),
-        functional: "paired_action_world_change".into(),
-        identification: "point".into(),
-        reported_level: REPORTED_LEVEL,
-        unit: Some(format!("capability\t{unit}")),
-    };
     for result in map_replicates(n_sim(), replicate) {
-        if let Some((interval, truth)) = result {
+        if let Some((interval, truth, basis)) = result {
+            let construction = Construction {
+                query: basis.query.to_string(),
+                graph_class: basis.graph_class.to_string(),
+                structure: basis.structure.to_string(),
+                modality: basis.modality.to_string(),
+                inference: basis.inference.to_string(),
+                estimator: basis.estimator.to_string(),
+                interval_method: basis.interval_method.to_string(),
+                se_kind: basis.se_kind.to_string(),
+                dependence: basis.dependence.to_string(),
+                posterior: basis.posterior.to_string(),
+                functional: basis.functional.to_string(),
+                identification: basis.identification.to_string(),
+                reported_level: basis.level,
+                unit: Some(format!("capability\t{unit}")),
+            };
             tally.bind_validation(
                 &construction,
                 ScopeFacts {
-                    row_count: rows as u64,
-                    replicates_ok: None,
-                    posterior_draws: Some(2000),
-                    unidentified_mass: 0.0,
+                    row_count: basis.row_count,
+                    replicates_ok: basis.replicates_ok,
+                    posterior_draws: basis.posterior_draws,
+                    unidentified_mass: basis.unidentified_mass,
                 },
-                "not_applicable",
+                &basis.validation,
             );
             tally.record(Some(interval), truth);
         } else {
@@ -421,9 +421,7 @@ fn joint_component_posterior_decision_paired_change_l95() {
         "joint_component_posterior_decision_paired_change_l95",
         "planted_coupling_0_3_gaussian_wishlists_noise_sd_0_2_traffic_clamped",
         "chain_measurement.joint_component_posterior_decision.1",
-        "JointComponentPosteriorDecision",
         "cov.joint_component_posterior_decision.cyclic.bayesian.posterior_quantile.l95.joint_component_posterior_decision_paired_change_l95.v2_validation_not_applicable",
-        n,
         |rep| joint_replicate(0xC0DE_7001 + rep, n),
     );
 }
@@ -443,9 +441,7 @@ fn bounded_component_posterior_decision_paired_change_l95() {
         "bounded_component_posterior_decision_paired_change_l95",
         "planted_coupling_0_3_gaussian_wishlists_noise_sd_0_2_logistic_outputs",
         "chain_measurement.bounded_component_posterior_decision.1",
-        "BoundedComponentPosteriorDecision",
         "cov.bounded_component_posterior_decision.cyclic.bayesian.posterior_quantile.l95.bounded_component_posterior_decision_paired_change_l95.v2_validation_not_applicable",
-        n,
         |rep| bounded_replicate(0xC0DE_7101 + rep, n),
     );
 }
