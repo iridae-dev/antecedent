@@ -19,6 +19,55 @@ complete = true
 # the registry does not grant verification or measurement supports.
 
 [[test]]
+id = "antecedent-chain-attached-decision-measurement-calibration"
+crate = "antecedent"
+cargo_target = "chain_attached_decision_measurement"
+path = "crates/antecedent/tests/chain_attached_decision_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-chain-bridge-claim-measurement-calibration"
+crate = "antecedent"
+cargo_target = "chain_bridge_claim_measurement"
+path = "crates/antecedent/tests/chain_bridge_claim_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-chain-component-decision-measurement-calibration"
+crate = "antecedent"
+cargo_target = "chain_component_decision_measurement"
+path = "crates/antecedent/tests/chain_component_decision_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-chain-decision-units-measurement-calibration"
+crate = "antecedent"
+cargo_target = "chain_decision_units_measurement"
+path = "crates/antecedent/tests/chain_decision_units_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-chain-measured-exposure-measurement-calibration"
+crate = "antecedent"
+cargo_target = "chain_measured_exposure_measurement"
+path = "crates/antecedent/tests/chain_measured_exposure_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-chain-posterior-interval-measurement-calibration"
+crate = "antecedent"
+cargo_target = "chain_posterior_interval_measurement"
+path = "crates/antecedent/tests/chain_posterior_interval_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-chain-source-inverse-measurement-calibration"
+crate = "antecedent"
+cargo_target = "chain_source_inverse_measurement"
+path = "crates/antecedent/tests/chain_source_inverse_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
 id = "joint-native-experiment-python-workflow"
 crate = "python"
 cargo_target = "script"
@@ -247,6 +296,13 @@ id = "cyclic-cyclic-likelihood"
 crate = "antecedent-estimate"
 cargo_target = "lib"
 path = "crates/antecedent-estimate/src/cyclic_likelihood.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "cyclic-cyclic-conjugate"
+crate = "antecedent-estimate"
+cargo_target = "lib"
+path = "crates/antecedent-estimate/src/cyclic_conjugate.rs"
 gates = ["inventory", "named"]
 
 [[test]]

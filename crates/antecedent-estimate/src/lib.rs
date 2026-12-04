@@ -57,6 +57,7 @@ pub(crate) mod crossfit_aipw;
 mod crossfit_cache;
 mod crossfit_plan;
 pub mod cyclic_adam;
+mod cyclic_conjugate;
 pub mod cyclic_dynamic_inference;
 pub mod cyclic_dynamics;
 pub mod cyclic_functional;

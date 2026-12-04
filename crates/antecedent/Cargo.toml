@@ -288,6 +288,34 @@ name = "transport"
 harness = false
 
 [[test]]
+name = "chain_attached_decision_measurement"
+path = "tests/chain_attached_decision_measurement.rs"
+
+[[test]]
+name = "chain_bridge_claim_measurement"
+path = "tests/chain_bridge_claim_measurement.rs"
+
+[[test]]
+name = "chain_component_decision_measurement"
+path = "tests/chain_component_decision_measurement.rs"
+
+[[test]]
+name = "chain_decision_units_measurement"
+path = "tests/chain_decision_units_measurement.rs"
+
+[[test]]
+name = "chain_measured_exposure_measurement"
+path = "tests/chain_measured_exposure_measurement.rs"
+
+[[test]]
+name = "chain_posterior_interval_measurement"
+path = "tests/chain_posterior_interval_measurement.rs"
+
+[[test]]
+name = "chain_source_inverse_measurement"
+path = "tests/chain_source_inverse_measurement.rs"
+
+[[test]]
 name = "missing_outcome_measurement"
 path = "tests/missing_outcome_measurement.rs"
 

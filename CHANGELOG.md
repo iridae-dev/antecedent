@@ -61,6 +61,7 @@ Changes since 3.0.0. The [release notes](docs/release-notes/v3.1.0.md) say what 
 - `DecisionInput.from_distribution` and `DecisionInput::from_distribution_artifact` read a coordinate the support mask does not state as missing evidence, unless a native execution record backs the law. Pass `supported=` for the coordinates the provider supports.
 - Python loaders warn with `AntecedentDeprecationWarning` when called with neither `retained_identity=` nor an expected identity.
 - `Execution(limits=ResourceLimits(memory_bytes=0))` on `prepare` raises `antecedent.errors.CausalResourceError`. The message names the admission wait. The registered code `execution_resource_limit` is the structured form. The exception has no `reason_code` attribute.
+- `sample_cyclic_posterior` draws the coordinates that enter every residual affinely and never a Jacobian (intercepts, and identity-activation coefficients whose equation or parent is clamped in every row) from their exact conditional normal, and keeps tuned Metropolis for the rest. Its likelihood evaluations no longer revalidate and recompile the model per proposal. The target is unchanged and a posterior with no such coordinate draws bit-identically; the draws of one with such a coordinate differ.
 
 ### Deprecated
 
@@ -71,7 +72,7 @@ Changes since 3.0.0. The [release notes](docs/release-notes/v3.1.0.md) say what 
 - Python `antecedent.transport.discovered.estimate_discovered_temporal_transport` warns in favour of `analyze_discovered_temporal_transport_estimate`, which runs the same temporal search and estimate through the compiled `DiscoveredTemporalClassEnvelope` program (`Study::compile_discovered_temporal_class_transport`) and returns the identical estimate; `analyze_discovered_temporal_transport` returns the envelope at the horizon the same way.
 - `Study::compile_for_decision` and `Study::compile_for_evsi`, in favour of `Study::compile_decision_program` and `Study::compile_evsi_program`, which return the same plan (`plan()`, `into_plan()`) with the decision's own program gated on its unit; signatures are unchanged.
 - `estimate_cuped_effect`, `estimate_ancova_effect`, and `experiment.exact_randomization_test` warn. Declare `estimated_cuped=EstimatedCUPED(...)` or `ancova_covariates=` on `RandomizedEffect`, and set `exact_randomization_test=True` on that query. The old calls are removed in 4.0.
-
+- `SamplingAssumptionUnionRequest` and its free-text `resampling_design_identity` are `#[deprecated(since = "3.1.0")]` in favour of `SuppliedSamplingAssumptionUnionRequest`, which declares the design as a `DeclaredSamplingDesign` and lets `CompiledSamplingAssumptionUnion::calibration_candidate` publish the route's `CalibrationBasis`; `compile_sampling_assumption_union` accepts either request, and the free-text form still compiles, executes, exports and replays. In Python, `sampling_assumption_union(scheme="declared", resampling_design=...)` takes `"independent_subject_trajectories"`, `"clustered_panel"` or `"dependent_time_series"`; any other string warns with `AntecedentDeprecationWarning`. The free-text form is removed in 4.0.
 
 ### Fixed
 
