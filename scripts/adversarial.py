@@ -193,17 +193,22 @@ def run_cases(root: Path, campaign: dict, only: set[str] | None = None,
         # runner's `timeout`); otherwise one invocation runs every case of the runner.
         groups = [[case] for case in cases] if "case_args" in spec else [cases]
         if runner == "rust" and only is not None:
-            # A mutation needs only its designated integration binaries.
+            # Selected cases run only in their own integration binaries, filtered to their tests.
             by_target: dict[str, list[dict]] = {}
             for case in cases:
                 for path in _case_files(root, runner, case["test"]):
                     by_target.setdefault(path.stem, []).append(case)
             for target, target_cases in by_target.items():
-                target_spec = {**spec, "command": spec["command"] + ["--test", target]}
+                names = sorted({case["test"] for case in target_cases})
+                target_spec = {**spec, "command": spec["command"] + ["--test", target, "--", *names]}
                 outcomes.update(_run_group(root, runner, target_spec, target_cases, env))
                 if done:
                     done([case["id"] for case in target_cases])
             continue
+        if runner == "python" and only is not None:
+            # Selected cases run only their own tests.
+            names = " or ".join(sorted({case["test"] for case in cases}))
+            spec = {**spec, "command": spec["command"] + ["-k", names]}
         for group in groups:
             outcomes.update(_run_group(root, runner, spec, group, env))
             if done:

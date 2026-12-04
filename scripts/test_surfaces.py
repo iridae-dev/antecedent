@@ -120,45 +120,59 @@ class AttachTest(unittest.TestCase):
         self.assertFalse(surfaces._calls("design_ranking_v1_reader", fmt))
 
 
-class CreditTest(unittest.TestCase):
-    def test_building_an_input_type_credits_an_entry_and_a_turbofish_alone_does_not(self):
-        entry = surfaces.Surface(id="entry:a::Fit::run", kind="entry", crate="antecedent",
-                                 names=frozenset({"Fit", "run"}),
-                                 inputs=frozenset({"TabularData"}))
-        named: dict = {}
-        for text in ("let t = TabularData::from_f64_columns(cols);",
-                     "let t: TabularData = serde_json::from_slice::<TabularData>(data)?;",
-                     "let t = TabularData { columns };"):
-            self.assertTrue(surfaces.exercises(REPO_ROOT, text, entry, set(), named), text)
-        for text in ("let _ = size_of::<TabularData>();", "let _: Vec<TabularData> = v;"):
-            self.assertFalse(surfaces.exercises(REPO_ROOT, text, entry, set(), named), text)
+class DirectAttachmentTest(unittest.TestCase):
+    def test_an_entry_is_credited_only_by_a_source_that_calls_it(self):
+        entry = surface("entry:a::Fit::run", "entry", names=("Fit", "run"))
+        entry.files = ["crates/a/src/fit.rs"]
+        self.assertTrue(surfaces.exercises(REPO_ROOT, "Fit::new().run(&data)", entry, set()))
+        self.assertFalse(surfaces.exercises(REPO_ROOT, "let t = TabularData::new(cols);", entry,
+                                            {REPO_ROOT / "crates/a/src/fit.rs"}))
 
-    def test_a_boundary_is_credited_one_hop_through_a_file_the_source_enters(self):
+    def test_a_boundary_is_credited_only_through_its_own_files(self):
         boundary = surface("boundary:x::private_step", "boundary",
                            names=("x::private_step::", "run_private_step_now"))
         boundary.files = ["crates/x/src/private_step.rs"]
-        entered_file = REPO_ROOT / "crates/x/src/public_api.rs"
-        index = surfaces.source_index(REPO_ROOT)
-        with mock.patch.dict(index.texts, {entered_file: "fn api() { run_private_step_now() }"}):
-            self.assertTrue(surfaces.exercises(REPO_ROOT, "public_api_call()", boundary,
-                                               {entered_file}, {}))
-            self.assertFalse(surfaces.exercises(REPO_ROOT, "public_api_call()", boundary, set(), {}))
+        own = REPO_ROOT / "crates/x/src/private_step.rs"
+        caller = REPO_ROOT / "crates/x/src/public_api.rs"
+        self.assertTrue(surfaces.exercises(REPO_ROOT, "step_type()", boundary, {own}))
+        self.assertFalse(surfaces.exercises(REPO_ROOT, "public_api_call()", boundary, {caller}),
+                         "a file that calls the boundary does not credit it")
 
-    def test_a_file_names_a_module_by_a_path_relative_to_its_crate_or_module(self):
-        boundary = surface("boundary:x::analysis::lowering::step", "boundary",
-                           names=("x::analysis::lowering::step::",))
-        index = surfaces.source_index(REPO_ROOT)
-        cases = {
-            "crates/x/src/analysis/compiled_step.rs": ("crate::analysis::lowering::step::lower(a)", True),
-            "crates/x/src/analysis/lowering/mod.rs": ("mod step;\nuse step::lower;", True),
-            "crates/x/src/analysis/lowering/other.rs": ("super::step::lower(a)", True),
-            "crates/x/src/analysis/execute/run.rs": ("super::super::lowering::step::lower(a)", True),
-            "crates/x/src/analysis/unrelated.rs": ("crate::analysis::lowering::stepper::go(a)", False),
-        }
-        for rel, (text, expected) in cases.items():
-            path = REPO_ROOT / rel
-            with mock.patch.dict(index.texts, {path: text}):
-                self.assertIs(surfaces._file_names(REPO_ROOT, path, boundary), expected, rel)
+    def test_a_mutation_attaches_only_to_the_surfaces_whose_own_code_it_is_in(self):
+        entry = surface("entry:a::Fit::run", "entry", names=("Fit", "run"))
+        entry.files = ["crates/a/src/fit.rs"]
+        other = surface("entry:a::Other::run", "entry", names=("Other", "run"))
+        other.files = ["crates/a/src/other.rs"]
+        campaign = {"cases": [{"id": "c", "runner": "rust", "test": "t"}],
+                    "mutations": [{"id": "m", "file": "crates/a/src/fit.rs", "caught_by": ["c"]}]}
+        with mock.patch.object(surfaces, "fuzz_targets", return_value={}), \
+                mock.patch.object(surfaces, "case_text", return_value="Other::new().run()"):
+            surfaces.attach(REPO_ROOT, [entry, other], campaign)
+        self.assertEqual((entry.mutations, entry.cases), (["m"], []))
+        self.assertEqual((other.mutations, other.cases), ([], ["c"]),
+                         "the case that catches m does not carry m to the surface it probes")
+
+
+class BindingTest(unittest.TestCase):
+    def test_a_record_binds_its_own_code_and_evidence_sources_only(self):
+        prints = surfaces.Fingerprints(REPO_ROOT)
+        item = surface("boundary:antecedent-io-core", "boundary")
+        item.files = ["crates/antecedent-io-core/src/distribution_artifact.rs"]
+        item.fuzz = ["artifact_reader"]
+        fuzz = prints.parts(item, "fuzz")
+        self.assertEqual(set(fuzz["code"]), set(item.files))
+        self.assertEqual(set(fuzz["sources"]), {"assurance/fuzz/fuzz_targets/artifact_reader.rs"})
+        self.assertNotIn("crates", fuzz)
+        estimator = REPO_ROOT / "crates/antecedent-estimate/src/aipw.rs"
+        with mock.patch.object(prints, "digest",
+                               side_effect=lambda path, root: "changed" if path == estimator else "same"):
+            changed = prints.of(item, "fuzz")
+        with mock.patch.object(prints, "digest", side_effect=lambda path, root: "same"):
+            self.assertEqual(prints.of(item, "fuzz"), changed, "an estimator change flags nothing")
+            own = REPO_ROOT / item.files[0]
+        with mock.patch.object(prints, "digest",
+                               side_effect=lambda path, root: "changed" if path == own else "same"):
+            self.assertNotEqual(prints.of(item, "fuzz"), changed, "its own file flags it")
 
 
 class PublicationTest(unittest.TestCase):
@@ -281,28 +295,6 @@ class GroupingTest(unittest.TestCase):
                          {"boundary:low": ["low"], "boundary:mid": ["low", "mid"],
                           "boundary:side": ["side"]})
         self.assertEqual(bounds["boundary:mid"].members, ["mid::m"])
-
-    def test_a_boundary_binds_its_crate_closure_and_an_entry_also_the_units(self):
-        from evidence_fingerprint import closure
-
-        graph = {"antecedent-core": {"deps": set(), "dev": set()},
-                 "antecedent-stats": {"deps": {"antecedent-core"}, "dev": set()},
-                 "antecedent-graph": {"deps": {"antecedent-core"}, "dev": set()},
-                 "antecedent": {"deps": {"antecedent-stats", "antecedent-graph"}, "dev": set()}}
-        prints = object.__new__(surfaces.Fingerprints)
-        prints.root, prints.closure, prints.tree_files = REPO_ROOT, closure, lambda d: []
-        prints.fp = mock.Mock(graph=graph, shared=lambda: "s", crate_digest=lambda name: name,
-                              _tree=lambda files: "files")
-        reached = frozenset({("capability", "x")})
-        bound = surface("boundary:antecedent-graph", "boundary", units=reached)
-        bound.crate = "antecedent-graph"
-        entry = surface("entry:x", "entry", units=reached)
-        entry.crate, entry.crates = "antecedent-graph", ["antecedent-graph"]
-        with mock.patch.object(surfaces, "load_toml", return_value={"cases": [], "mutations": []}):
-            self.assertEqual(sorted(prints.parts(bound, "adversarial")["crates"]),
-                             ["antecedent-core", "antecedent-graph"],
-                             "a change in antecedent-stats leaves the graph boundary current")
-            self.assertEqual(sorted(prints.parts(entry, "adversarial")["crates"]), sorted(graph))
 
 
 def earnable(sid, fuzz=(), cases=(), mutations=()):

@@ -83,6 +83,27 @@ class AdversarialCheckTest(unittest.TestCase):
                 self.assertIsNone(adversarial.surface_outcome({"a"}, {mutation}, {"a": "passed"}, results))
 
 
+    def test_selected_cases_run_only_their_tests_in_their_own_binary(self):
+        commands = []
+
+        def run_group(root, runner, spec, cases, env=None):
+            commands.append(spec["command"])
+            return {case["id"]: "passed" for case in cases}
+
+        cases = [case for case in self.campaign["cases"] if case["runner"] in ("rust", "python")]
+        rust = next(case for case in cases if case["runner"] == "rust")
+        python = next((case for case in cases if case["runner"] == "python"), None)
+        only = {rust["id"]} | ({python["id"]} if python else set())
+        with mock.patch.object(adversarial, "prepare", return_value=True), \
+                mock.patch.object(adversarial, "_run_group", side_effect=run_group):
+            adversarial.run_cases(self.root, self.campaign, only)
+        stems = [path.stem for path in adversarial._case_files(self.root, "rust", rust["test"])]
+        self.assertIn(self.campaign["runners"]["rust"]["command"]
+                      + ["--test", stems[0], "--", rust["test"]], commands)
+        if python:
+            self.assertIn(self.campaign["runners"]["python"]["command"] + ["-k", python["test"]],
+                          commands)
+
 def _git(root, *args):
     return subprocess.run(["git", "-c", "user.name=test", "-c", "user.email=test@example.invalid",
                            *args], cwd=root, check=True, capture_output=True, text=True).stdout

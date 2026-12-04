@@ -32,8 +32,12 @@ A change to a unit can invalidate both kinds of evidence, and today nothing says
     crate, listing its modules. It reaches the units whose compiled code lives in that crate or
     a crate it depends on, not every unit, so a change in a crate flags only the boundaries of
     crates that depend on it.
-- A surface element's evidence is the union of the fuzz targets, cases and mutations that reach
-  its members.
+- A surface element's evidence attaches directly: the fuzz targets whose harness enters it
+  (calls its entry function or format decoder, or builds a type its own code defines), the
+  adversarial cases that probe it the same way, and the mutations planted in its own code. An
+  element carries the union over its members. Nothing attaches through callers, callees or the
+  case that catches a mutation elsewhere; a surface no evidence enters directly is owed until a
+  target or case is written for it, or a reason is stated.
 - Surface elements and the units reachable through each are computed from the compiler and
   the artifact formats: the compiled-path classification of entry points, the lowering
   registry, and the result types each format carries. Nothing lists them by hand.
@@ -44,9 +48,14 @@ A change to a unit can invalidate both kinds of evidence, and today nothing says
 - Each surface element has fuzz and adversarial records. There is no record per unit and no
   record per unit and surface pair, so the number of records follows the number of surface
   elements.
-- A record binds the code of its surface element and of the units reachable through it. A
-  boundary binds its crate and that crate's dependency closure. Changing a unit flags the
-  records of the surface elements that reach it.
+- A record binds the surface element's own input-handling code (its entry points' defining
+  files, the format's sealing and decoding files, the boundary's module files), the fuzz
+  harnesses or case sources it ran, and the files its mutations are planted in. It does not
+  bind the dependency closure or the units reachable through the element. Fuzz and adversarial
+  evidence tests how input is accepted or refused, not what a unit computes, and must cost far
+  less than verification or measurement: the binding exists only so that a change to the code
+  a record tests is a reminder to re-run it. A change to an estimator or other unit code flags
+  no fuzz or adversarial record; verification and measurement records cover that code.
 - A flagged record is cleared the same way as other records (ADR 0031): re-run with an
   unchanged outcome, a reviewed carry, or a new run.
 - Records are earned on development machines. CI checks that they are current and never
@@ -75,9 +84,8 @@ A change to a unit can invalidate both kinds of evidence, and today nothing says
 
 ## Consequences
 
-- A unit change tells the author which surfaces need fuzz and adversarial runs again.
-- Surfaces with many units behind them, such as the study builder in front of every matrix
-  unit, are flagged often. That is accepted: their inputs feed every one of those units.
+- A change to a surface's input-handling code, harness or case tells the author which
+  surfaces need fuzz and adversarial runs again. A change to unit code alone needs none.
 - The single campaign receipt is replaced by per-surface records, and fuzz gains records.
 - Surface elements with no fuzz target or adversarial case appear as owed instead of
   passing silently.

@@ -23,28 +23,31 @@ A surface element is one way into a unit. Each is computed from code, never list
   says so (`no_unit`) and names the files that read it.
 * `boundary:<crate>`: the operation boundaries of one production crate, listing its modules: the
   modules a campaign mutation plants a defect in and whose code refuses inputs at run time (a
-  module that only encodes or orders an identity is an identity site; its mutations reach the
-  surfaces of the cases that catch them, or else the boundaries whose code uses the module). A
-  boundary reaches the units whose compiled code lives in its crate or a crate it depends on
-  (`unit_crates`: the facade, which compiles every program, and the crates the facade source
-  naming the unit's route calls into), and binds only that crate and its dependency closure.
+  module that only encodes or orders an identity is an identity site, and its mutations belong
+  to the boundary of its crate). A boundary reaches the units whose compiled code lives in its
+  crate or a crate it depends on (`unit_crates`: the facade, which compiles every program, and
+  the crates the facade source naming the unit's route calls into); its records bind only its
+  own module files, its cases and the files its mutations are planted in.
 
 The relation between surfaces and units is computed on every run and never stored in records.
 assurance/support/generated/surfaces.toml lists the surfaces with what they lower to and the
-fuzz targets, adversarial cases and mutations that reach them. A fuzz target or case is
-attached to every surface whose input path its source exercises: an entry point it calls or
-whose input type it builds or decodes, and a format or boundary whose module it calls or whose
-module a production file it enters calls (one hop). A Python entry point carries the evidence of
-the Rust entry its native binding forwards to. A mutation reaches the boundary of its file and
-every surface a case that must catch it reaches. Evidence is attached per entry point and module;
-an element carries the union over its members.
+fuzz targets, adversarial cases and mutations attached to them. Attachment is direct only: a
+fuzz target or case attaches to an entry point its source calls, and to a format or boundary
+whose module or decoder it calls or whose own file defines a type it builds or a function it
+calls; a mutation attaches to the surfaces whose own files it is planted in, or else to the
+boundary of its crate. Nothing attaches
+through a caller, a callee or the case that catches a mutation. Evidence is attached per entry
+point and module; an element carries the union over its members. A surface no evidence enters
+directly is owed until a target or case is written for it or a reason is stated.
 
 Records (assurance/surfaces/records.toml) are kept per surface element and kind of evidence,
-never per unit. A record binds the code of its surface and of the units reachable through it
-(the dependency closure of both crates, and the Python package for a Python entry point) and
-the evidence it ran, with the same fingerprint as verification records (ADR 0031). A changed
-unit flags every surface that reaches it. A flagged record is cleared by re-running with an
-unchanged outcome, by a reviewed `[[carry]]`, or by a new run. `[[reason]]` states why a
+never per unit. A record binds the surface's own input-handling files (its entry points'
+defining files, the format's sealing and decoding files, the boundary's module files), the fuzz
+harnesses or case sources it ran and the mutated files (`Fingerprints`). It binds no dependency
+closure and no unit reachable through the surface: a change to the code a record tests is a
+reminder to re-run it, and a change elsewhere, such as to an estimator, flags nothing. A flagged
+record is cleared by re-running with an unchanged outcome, by a reviewed `[[carry]]`, or by a
+new run. `[[reason]]` states why a
 surface has no record of a kind.
 
 Closure: every surface element some unit is reachable through has current fuzz and adversarial
@@ -95,7 +98,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from functools import cache
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from _repo import REPO_ROOT, load_toml
 
@@ -106,6 +109,9 @@ RECORDS = Path("assurance/surfaces/records.toml")
 STANDING_RS = Path("crates/antecedent-io-core/data/surface_standing.rs")
 CAMPAIGN = Path("assurance/adversarial/adversarial_campaign.toml")
 FUZZ_DIR = Path("assurance/fuzz")
+# Seconds each fuzz target runs in an earn: about 60 targets, CPUs - 1 at a time, keeps a full
+# fuzz earn (one build, then every target) well under an hour on a development machine.
+FUZZ_SECONDS = 120
 FACADE = "antecedent"
 EVIDENCE = ("fuzz", "adversarial")
 KINDS = ("entry", "format", "boundary")
@@ -136,7 +142,6 @@ class Surface:
     mutations: list[str] = field(default_factory=list)
     names: frozenset = frozenset()  # identifiers a fuzz target or case calls the surface by
     reason: str = ""  # why no unit is reachable through it, when none is
-    inputs: frozenset = frozenset()  # types an entry point takes: its input path
     members: list[str] = field(default_factory=list)  # an entry's entry points; a boundary's modules
     crates: list[str] = field(default_factory=list)  # the crates of its members, when several
 
@@ -291,6 +296,25 @@ def _resolve_unit(name: str, rows: dict[str, dict], routes: dict, capabilities: 
     return [name] if name in routes or name in capabilities else []
 
 
+def entry_files(root: Path, path: str) -> list[str]:
+    """The production files defining a Rust entry point: in its crate, the files defining a public
+    function of its name, narrowed to those implementing its owner type when it has one, else to
+    those whose module its path names."""
+    index = source_index(root)
+    segments = path.split("::")
+    crate, name = segments[0].replace("_", "-"), segments[-1]
+    owner = segments[-2] if len(segments) > 2 and segments[-2][:1].isupper() else ""
+    candidates = [file for file, names in index.functions.items()
+                  if name in names and crate_of(root, file) == crate]
+    if owner:
+        implementing = re.compile(rf"\bimpl\b[^{{;]*\b{re.escape(owner)}\b[^{{;]*\{{")
+        narrowed = [file for file in candidates if implementing.search(index.texts[file])]
+    else:
+        module = "::".join(segments[:-1])
+        narrowed = [file for file in candidates if module_of(root, file) == module]
+    return sorted(file.relative_to(root).as_posix() for file in (narrowed or candidates))
+
+
 def entries(root: Path) -> list[Surface]:
     from evidence_fingerprint import load_metadata, native_crates, workspace_graph
 
@@ -320,7 +344,7 @@ def entries(root: Path) -> list[Surface]:
                 names = {qualified.split(".")[-1], qualified.split(".")[0]}
             else:
                 crate = path.split("::", 1)[0].replace("_", "-")
-                files = []
+                files = entry_files(root, path)
                 segments = path.split("::")
                 names = {segments[-1]} | ({segments[-2]} if len(segments) > 2 else set())
             found.append(Surface(
@@ -329,93 +353,15 @@ def entries(root: Path) -> list[Surface]:
             ))
     merged: dict[str, Surface] = {}
     for surface in found + audited_entries(root, manifest, routes, capabilities):
-        surface.inputs = frozenset(entry_inputs(root, surface.id.removeprefix("entry:"), manifest))
         if surface.id in merged:
             # One path rowed twice (a specialization, or both tables) is one entry point.
             kept = merged[surface.id]
             kept.lowers_to = sorted(set(kept.lowers_to) | set(surface.lowers_to))
             kept.files = sorted(set(kept.files) | set(surface.files))
             kept.units = kept.units | surface.units
-            kept.inputs = kept.inputs | surface.inputs
         else:
             merged[surface.id] = surface
     return list(merged.values())
-
-
-@cache
-def _input_index(root: Path) -> tuple[dict, frozenset]:
-    """Rust function path -> the snapshot function, and the types no input path is made of."""
-    import gate_compiled_path
-    from publications import foundation_types
-
-    functions: dict[str, object] = {}
-    for fn in gate_compiled_path.Snapshots(root).fns:
-        for key in (fn.key, fn.audit_key, fn.registry_key):
-            functions.setdefault(key, fn)
-    # Identifiers, digests and kernels carry no input of their own; the data containers do. A
-    # name no production struct, enum or alias defines (a macro-made index) is not decoded.
-    defined = set().union(*source_index(root).defined.values())
-    return functions, (foundation_types(root) - gate_compiled_path.DATA_TYPES) | frozenset(
-        name for fn in functions.values() for name in _types(fn.params) if name not in defined)
-
-
-@cache
-def _python_natives(root: Path) -> dict[str, set[str]]:
-    """Python function key -> the Rust paths its native bindings reach."""
-    import gate_compiled_path
-
-    manifest = load_toml(root / COMPILED_PATH)
-    reach = gate_compiled_path.python_reach(root, manifest.get("row", []))
-    found: dict[str, set[str]] = {}
-    for function in gate_compiled_path.python_functions(root):
-        reached: set[str] = set()
-        for native in function.natives:
-            reached |= reach.get(native, set())
-        found[function.key] = reached
-    return found
-
-
-def entry_inputs(root: Path, path: str, manifest: dict, seen: frozenset = frozenset()) -> set[str]:
-    """The input path of an entry point: the types its parameters and receiver take, without the
-    execution context and the foundation identifiers. A Python entry point takes what the Rust
-    rows it forwards to take."""
-    import gate_compiled_path
-
-    functions, excluded = _input_index(root)
-    if path.startswith("python/"):
-        found: set[str] = set()
-        for name in _python_natives(root).get(path, set()):
-            if name not in seen:
-                found |= entry_inputs(root, name, manifest, seen | {path})
-        return found
-    fn = functions.get(path)
-    if fn is None or path in seen:
-        return set()
-    names = _types(fn.params) - {"ExecutionContext"}
-    if fn.owner and re.search(r"\bself\b", fn.params):
-        receiver = _types(re.sub(r"<.*$", "", fn.owner).rsplit("::", 1)[-1])
-        names |= receiver
-        # A receiver is made from its constructors' inputs, so those are on the input path too.
-        for made in receiver:
-            names |= _constructor_inputs(root).get(made, set()) - {made}
-    return {name for name in names if name not in excluded}
-
-
-@cache
-def _constructor_inputs(root: Path) -> dict[str, set[str]]:
-    """Type -> the types the public functions that return it take."""
-    functions, _ = _input_index(root)
-    made: dict[str, set[str]] = defaultdict(set)
-    for fn in set(functions.values()):
-        returned = _types(fn.ret)
-        if fn.owner and re.search(r"\bSelf\b", fn.ret):
-            returned |= _types(re.sub(r"<.*$", "", fn.owner).rsplit("::", 1)[-1])
-        taken = _types(fn.params) - {"ExecutionContext"}
-        if fn.owner and re.search(r"\bself\b", fn.params):
-            taken |= _types(re.sub(r"<.*$", "", fn.owner).rsplit("::", 1)[-1])
-        for name in returned:
-            made[name] |= taken
-    return made
 
 
 STUDY_RESULT = "StudyResult"
@@ -901,7 +847,7 @@ def boundaries(root: Path, campaign: dict) -> list[Surface]:
     """The operation boundaries: production modules a campaign mutation plants a defect in and
     whose code refuses inputs at run time. A mutated module that refuses nothing (it encodes,
     frames or orders an identity) is an identity site, not a way into a unit: its mutations
-    reach the surfaces of the cases that catch them, or else the boundaries using the module."""
+    attach only to an entry point or format whose own code it is."""
     index = source_index(root)
     files: set[Path] = set()
     for mutation in campaign.get("mutations", []):
@@ -972,155 +918,44 @@ def entered(root: Path, text: str) -> set[Path]:
     return files
 
 
-_RELATIVE_PATH = re.compile(r"\b(crate|self|(?:super::)*super)::((?:\w+::)*\w+)")
-_CHILD_MODULE = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+(\w+)\s*;", re.M)
-
-
-@cache
-def module_references(root: Path, path: Path) -> frozenset:
-    """The absolute module paths a production file refers to by a path relative to its crate or
-    itself: `crate::a::b`, `self::a`, `super::a` (each `super` one module up) and a child module
-    it declares (`mod a;`). `crate::analysis::x::lower(..)` in the facade names
-    `antecedent::analysis::x`, the module the absolute spelling names."""
-    text = source_index(root).texts[path]
-    module = module_of(root, path).split("::")
-    crate = module[0]
-    found = set()
-    for anchor, rest in _RELATIVE_PATH.findall(text):
-        if anchor == "crate":
-            base = [crate]
-        elif anchor == "self":
-            base = module
-        else:
-            ups = anchor.count("super")
-            if ups >= len(module):
-                continue
-            base = module[: len(module) - ups]
-        found.add("::".join([*base, *rest.split("::")]))
-    for child in _CHILD_MODULE.findall(text):
-        found.add("::".join([*module, child]))
-    return frozenset(found)
-
-
-def _file_names(root: Path, path: Path, surface: Surface) -> bool:
-    """Whether a production file calls a format or boundary (`_calls`), or refers to its module
-    by a path relative to its own crate or module."""
-    if _calls(source_index(root).texts[path], surface):
-        return True
-    modules = [name[:-2] for name in surface.names if name.endswith("::")]
-    return any(reference == module or reference.startswith(module + "::")
-               for reference in module_references(root, path) for module in modules)
-
-
-def exercises(root: Path, text: str, surface: Surface, files: set[Path], named: dict,
-              built: set[str] | None = None) -> bool:
-    """Whether a fuzz target or case source exercises a surface's input path.
-
-    An entry point: the source calls it (`_calls`), or builds or decodes one of the types it
-    takes (`Surface.inputs`). A format or boundary: the source calls it, or enters a production
-    file that is the surface's own or that calls it, by its absolute path or a path relative to
-    the file's crate or module (one hop: a public decoder or constructor the source calls runs
-    the private module behind it)."""
+def exercises(root: Path, text: str, surface: Surface, files: set[Path]) -> bool:
+    """Whether a fuzz target or case source enters a surface directly: it calls the entry point
+    (`_calls`); or, for a format or boundary, it calls the module or its decoder, or enters a
+    production file that is the surface's own (a type it builds or a public function it calls is
+    defined there)."""
     if _calls(text, surface):
         return True
     if surface.kind == "entry":
-        return not surface.inputs.isdisjoint(constructed(text) if built is None else built)
-    own = {root / rel for rel in surface.files}
-    if not own.isdisjoint(files):
-        return True
-    for path in files:
-        key = (path, surface.id)
-        if key not in named:
-            named[key] = _file_names(root, path, surface)
-        if named[key]:
-            return True
-    return False
-
-
-_RAW_PRODUCT = re.compile(r'"raw_native\.(\w+)",\s*"[\w-]+::((?:\w+::)*\w+)"')
-RAW_NATIVE_RS = Path("crates/antecedent/src/support/raw_native.rs")
-
-
-def _inherit_python_evidence(root: Path, surfaces: list[Surface], by_id: dict,
-                             case_surfaces: dict) -> None:
-    """A Python entry point's input path is the Rust entry its native binding forwards to, so it
-    carries that entry's fuzz targets and cases. A raw native product forwards to the kernel
-    function its `raw_products!` row names."""
-    table = root / RAW_NATIVE_RS
-    raw = dict(_RAW_PRODUCT.findall(table.read_text(encoding="utf-8"))) if table.is_file() else {}
-    rust = {surface.id.removeprefix("entry:"): surface for surface in surfaces
-            if surface.kind == "entry" and not surface.id.startswith("entry:python/")}
-    by_tail: dict[str, list[Surface]] = defaultdict(list)
-    for path, surface in rust.items():
-        by_tail["::".join(path.split("::")[-2:])].append(surface)
-    natives = _python_natives(root)
-    for surface in surfaces:
-        if not surface.id.startswith("entry:python/"):
-            continue
-        reached: list[Surface] = []
-        for path in natives.get(surface.id.removeprefix("entry:"), set()):
-            if path in rust:
-                reached.append(rust[path])
-            elif path.rsplit("::", 1)[-1] in raw and "raw_native" in path:
-                reached += by_tail.get("::".join(raw[path.rsplit("::", 1)[-1]].split("::")[-2:]), [])
-        for target in reached:
-            surface.fuzz = sorted(set(surface.fuzz) | set(target.fuzz))
-            surface.cases = sorted(set(surface.cases) | set(target.cases))
-            for case_id in target.cases:
-                case_surfaces[case_id].add(surface.id)
+        return False
+    return not {root / rel for rel in surface.files}.isdisjoint(files)
 
 
 def attach(root: Path, surfaces: list[Surface], campaign: dict) -> None:
-    """Attach fuzz targets, cases and mutations to the surfaces whose input path they exercise."""
+    """Attach evidence directly: a fuzz target or case to the surfaces its source enters, and a
+    mutation to the surfaces whose own code it is planted in (`exercises`, `Surface.files`).
+    Nothing is attached through a caller, a callee or a case that catches a mutation elsewhere."""
     targets = fuzz_targets(root)
     cases = {case["id"]: case_text(root, case) for case in campaign.get("cases", [])}
-    case_surfaces: dict[str, set[str]] = defaultdict(set)
     files = {name: entered(root, text) for name, text in {**targets, **cases}.items() if text}
-    built = {name: constructed(text) for name, text in {**targets, **cases}.items() if text}
-    named: dict = {}
     for surface in surfaces:
         for target, text in targets.items():
-            if exercises(root, text, surface, files[target], named, built[target]):
+            if exercises(root, text, surface, files[target]):
                 surface.fuzz.append(target)
         for case_id, text in cases.items():
-            if text and exercises(root, text, surface, files[case_id], named, built[case_id]):
+            if text and exercises(root, text, surface, files[case_id]):
                 surface.cases.append(case_id)
-                case_surfaces[case_id].add(surface.id)
-    by_id = {surface.id: surface for surface in surfaces}
-    _inherit_python_evidence(root, surfaces, by_id, case_surfaces)
-    index = source_index(root)
-    boundaries_by_file = [(root / surface.files[0], surface) for surface in surfaces
-                          if surface.kind == "boundary" and surface.files]
+    boundaries = {surface.crate: surface for surface in surfaces if surface.kind == "boundary"}
     for mutation in campaign.get("mutations", []):
-        path = root / mutation["file"]
-        reached = {f"boundary:{module_of(root, path)}"}
-        for case_id in mutation.get("caught_by", []):
-            reached |= case_surfaces.get(case_id, set())
-        if not reached & by_id.keys() and path in index.texts:
-            # A defect in an identity site (a module that refuses nothing) reaches the
-            # boundaries whose code uses that module.
-            def site_of(file: Path) -> Surface:
-                return Surface(id=f"identity:{module_of(root, file)}", kind="boundary",
-                               crate=crate_of(root, file),
-                               names=frozenset({module_of(root, file) + "::"} | distinctive(index, file)))
-
-            # The boundaries that use the module, or else those that use a module using it.
-            users = {path}
-            for _ in range(2):
-                sites = [site_of(file) for file in users]
-                found = {surface.id for file, surface in boundaries_by_file if file not in users
-                         and any(_file_names(root, file, site) for site in sites)}
-                if found:
-                    reached |= found
-                    break
-                users = {file for file in index.texts if file not in users
-                         and any(_file_names(root, file, site) for site in sites)}
-        for surface_id in reached:
-            if surface_id in by_id:
-                by_id[surface_id].mutations.append(mutation["id"])
-                for case_id in mutation.get("caught_by", []):
-                    if case_id not in by_id[surface_id].cases:
-                        by_id[surface_id].cases.append(case_id)
+        owners = [surface for surface in surfaces if mutation["file"] in surface.files]
+        if not owners:
+            # Planted in an identity site: a module that only encodes or orders an identity,
+            # which is no surface's own input-handling code. It belongs to the boundary of the
+            # crate it is planted in, whose record binds the mutated file.
+            parts = PurePosixPath(mutation["file"]).parts
+            crate = parts[1] if len(parts) > 2 and parts[0] == "crates" else None
+            owners = [boundaries[crate]] if crate in boundaries else []
+        for surface in owners:
+            surface.mutations.append(mutation["id"])
     for surface in surfaces:
         surface.fuzz.sort()
         surface.cases.sort()
@@ -1290,49 +1125,74 @@ def load_records(root: Path) -> dict:
     }
 
 
+_INCLUDED = re.compile(r"#\[path\s*=\s*\"([^\"]+)\"\]|include_(?:str|bytes)!\(\s*\"([^\"]+)\"")
+
+
+def _with_includes(root: Path, files: list[Path]) -> list[Path]:
+    """`files` and the files they pull in by `#[path]` or `include_str!`/`include_bytes!`."""
+    seen: list[Path] = []
+    todo = list(files)
+    while todo:
+        path = todo.pop()
+        if path in seen or not path.is_file():
+            continue
+        seen.append(path)
+        if path.suffix == ".rs":
+            for match in _INCLUDED.finditer(path.read_text(encoding="utf-8")):
+                included = (path.parent / (match.group(1) or match.group(2))).resolve()
+                if included.is_relative_to(root.resolve()):
+                    todo.append(included)
+    return seen
+
+
 class Fingerprints:
-    """The fingerprint of a surface: its code, the code of the units behind it, its evidence."""
+    """The fingerprint of a surface's record: its input-handling code and the evidence it ran.
+
+    It binds the surface's own files (the entry points' defining files, the format's sealing
+    and decoding files, the boundary's module files), the fuzz harnesses or the case
+    declarations and test sources, and the mutation declarations (each mutated file is the
+    surface's own). It binds no dependency closure and none of the units reachable through the
+    surface: the record exists so that a change to the code it tests prompts a re-run, and a
+    change to an estimator or other unit code leaves it current."""
 
     def __init__(self, root: Path):
-        from evidence_fingerprint import Fingerprinter, closure, tree_files
+        from evidence_fingerprint import file_digest
 
         self.root = root
-        self.fp = Fingerprinter(root, features="")
-        self.closure = closure
-        self.tree_files = tree_files
+        self.digest = file_digest
+        campaign = load_toml(root / CAMPAIGN)
+        self.cases = {case["id"]: case for case in campaign.get("cases", [])}
+        self.mutations = {m["id"]: m for m in campaign.get("mutations", [])}
+
+    def _files(self, paths) -> dict[str, str]:
+        root = self.root.resolve()
+        return {path.resolve().relative_to(root).as_posix(): self.digest(path, self.root)
+                for path in sorted(set(paths))}
 
     def parts(self, surface: Surface, evidence: str) -> dict:
         root = self.root
-        crates = {c for crate in (surface.crates or [surface.crate])
-                  for c in self.closure(self.fp.graph, crate, with_dev=False)}
-        # An entry point or a format binds the units behind it, which the facade compiles. A
-        # boundary binds its crate and that crate's dependency closure only: the units it
-        # reaches live there.
-        if surface.units and surface.kind != "boundary":
-            crates |= set(self.closure(self.fp.graph, UNIT_CRATE, with_dev=False))
         parts = {
             "surface": surface.id,
             "evidence": evidence,
-            "shared": self.fp.shared(),
-            "crates": {name: self.fp.crate_digest(name) for name in sorted(crates)},
+            "code": self._files(root / rel for rel in surface.files),
         }
-        if surface.id.startswith("entry:python/") or any(m.startswith("python/") for m in surface.members):
-            parts["python"] = self.fp._tree(self.tree_files(root / "python" / "antecedent"))
         if evidence == "fuzz":
-            files = [root / FUZZ_DIR / "Cargo.toml", root / FUZZ_DIR / "Cargo.lock"]
-            files += [root / FUZZ_DIR / "fuzz_targets" / f"{target}.rs" for target in surface.fuzz]
+            harnesses = [root / FUZZ_DIR / "fuzz_targets" / f"{target}.rs" for target in surface.fuzz]
             parts["targets"] = surface.fuzz
+            parts["sources"] = self._files(_with_includes(root, harnesses))
         else:
             import adversarial
 
-            campaign = load_toml(root / CAMPAIGN)
-            cases = [case for case in campaign["cases"] if case["id"] in set(surface.cases)]
-            mutations = [m for m in campaign["mutations"] if m["id"] in set(surface.mutations)]
-            files = sorted({path for case in cases
-                            for path in adversarial._case_files(root, case["runner"], case["test"])})
+            cases = [self.cases[case] for case in surface.cases if case in self.cases]
+            mutations = [self.mutations[m] for m in surface.mutations if m in self.mutations]
+            sources = [path for case in cases
+                       for path in adversarial._case_files(root, case["runner"], case["test"])]
+            if any(case["runner"] == "rust" for case in cases):
+                sources += sorted((root / "assurance/adversarial/tests/common").glob("*.rs"))
+            sources += [root / mutation["file"] for mutation in mutations]
             parts["cases"] = cases
             parts["mutations"] = mutations
-        parts["files"] = self.fp._tree([path for path in files if path.is_file()])
+            parts["sources"] = self._files(_with_includes(root, sources))
         return parts
 
     def of(self, surface: Surface, evidence: str) -> str:
@@ -1759,7 +1619,8 @@ def main(argv: list[str] | None = None) -> int:
     ern.add_argument("--all", action="store_true",
                      help="every surface in the closure whose records are owed or flagged")
     ern.add_argument("--evidence", choices=EVIDENCE, action="append")
-    ern.add_argument("--seconds", type=int, default=600)
+    ern.add_argument("--seconds", type=int, default=FUZZ_SECONDS,
+                     help=f"seconds each fuzz target runs (default: {FUZZ_SECONDS})")
     ern.add_argument("--jobs", type=int, default=default_jobs(),
                      help="fuzz targets run at once (default: CPUs - 1)")
     ern.add_argument("--worktrees", type=int, default=3,
