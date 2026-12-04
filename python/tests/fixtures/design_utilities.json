@@ -2,22 +2,53 @@
  "provenance": "Outputs of transport.estimate_trial_effect and interference.estimate recorded from a v1.9.0 build (git archive v1.9.0; maturin develop --release) on the closed-form inputs of tests/test_design_utilities_parity.py.",
  "version": "1.9.0",
  "cases": {
-  "transport_ipw": {
-   "rule": "transport.sid.direct",
-   "ipw": 1.5149894006515228,
-   "aipw": null,
-   "selection": [
-    0.3775671739317931,
-    0.6224370738071269,
-    15.086460511430378,
-    0
-   ],
-   "treatment": [
-    0.4013084441879351,
-    0.5969889810845087,
-    16.641322960133174,
-    0
-   ]
+  "bernoulli_neighbor_count_exact": {
+   "horvitz_thompson": 1.95439023967239,
+   "hajek": 1.4657926797542922,
+   "conservative_variance": 106.84886390083412,
+   "from_probability_method": "exact",
+   "to_probability_method": "exact",
+   "minimum_exposure_probability": 0.25
+  },
+  "bernoulli_neighbor_count_exact_beyond_enumeration": {
+   "horvitz_thompson": 1.6056807802114181,
+   "hajek": 1.6056807802114181,
+   "conservative_variance": 209.33852344502088,
+   "from_probability_method": "exact",
+   "to_probability_method": "exact",
+   "minimum_exposure_probability": 0.25
+  },
+  "bernoulli_real_weighted_hub_monte_carlo": {
+   "horvitz_thompson": 16.831185307001803,
+   "hajek": 2.5340440037843703,
+   "conservative_variance": 3723.972174976524,
+   "from_probability_method": "monte_carlo(draws=4000,seed=13)",
+   "to_probability_method": "monte_carlo(draws=4000,seed=14)",
+   "minimum_exposure_probability": 0.016
+  },
+  "bernoulli_weighted_exposure_exact_beyond_enumeration": {
+   "horvitz_thompson": 2.2496908025663274,
+   "hajek": 1.4881704658976256,
+   "conservative_variance": 490.81531907048486,
+   "from_probability_method": "exact",
+   "to_probability_method": "exact",
+   "minimum_exposure_probability": 0.126
+  },
+  "cluster_own_treatment": {
+   "horvitz_thompson": 1.5133339655595566,
+   "hajek": 1.5133339655595566,
+   "conservative_variance": 24.76762182101902,
+   "from_probability_method": "exact",
+   "to_probability_method": "exact",
+   "minimum_exposure_probability": 0.5
+  },
+  "complete_neighbor_fraction": {
+   "horvitz_thompson": 1.5318227096603545,
+   "hajek": 1.7506545253261192,
+   "conservative_variance": 54.43051665743985,
+   "from_probability_method": "exact",
+   "to_probability_method": "exact",
+   "minimum_exposure_probability": 0.2857142857142857
   },
   "transport_aipw": {
    "rule": "transport.sid.direct",
@@ -36,34 +67,27 @@
     0
    ]
   },
-  "bernoulli_neighbor_count_exact": {
-   "horvitz_thompson": 1.95439023967239,
-   "hajek": 1.4657926797542922,
-   "conservative_variance": 106.84886390083412,
-   "from_probability_method": "exact",
-   "to_probability_method": "exact",
-   "minimum_exposure_probability": 0.25
-  },
-  "complete_neighbor_fraction": {
-   "horvitz_thompson": 1.5318227096603545,
-   "hajek": 1.7506545253261192,
-   "conservative_variance": 54.43051665743985,
-   "from_probability_method": "exact",
-   "to_probability_method": "exact",
-   "minimum_exposure_probability": 0.2857142857142857
-  },
-  "cluster_own_treatment": {
-   "horvitz_thompson": 1.5133339655595566,
-   "hajek": 1.5133339655595566,
-   "conservative_variance": 24.76762182101902,
-   "from_probability_method": "exact",
-   "to_probability_method": "exact",
-   "minimum_exposure_probability": 0.5
+  "transport_ipw": {
+   "rule": "transport.sid.direct",
+   "ipw": 1.5149894006515228,
+   "aipw": null,
+   "selection": [
+    0.3775671739317931,
+    0.6224370738071269,
+    15.086460511430378,
+    0
+   ],
+   "treatment": [
+    0.4013084441879351,
+    0.5969889810845087,
+    16.641322960133174,
+    0
+   ]
   }
  },
- "pending_regeneration": [
-  "bernoulli_neighbor_count_exact_beyond_enumeration",
-  "bernoulli_real_weighted_hub_monte_carlo",
-  "bernoulli_weighted_exposure_exact_beyond_enumeration"
- ]
+ "recorded_from_commit": {
+  "bernoulli_neighbor_count_exact_beyond_enumeration": "dbfdf5d6a7523ff67dd79b363c66bd7b5e5ac271",
+  "bernoulli_real_weighted_hub_monte_carlo": "dbfdf5d6a7523ff67dd79b363c66bd7b5e5ac271",
+  "bernoulli_weighted_exposure_exact_beyond_enumeration": "dbfdf5d6a7523ff67dd79b363c66bd7b5e5ac271"
+ }
 }
