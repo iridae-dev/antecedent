@@ -45,3 +45,4 @@ compatibility analysis where applicable. See [how Antecedent works](../docs/conc
 | [0038](0038-adaptive-policy-held-out-violation-bound.md) | Held-out violation bound of the adaptive policy search (Wilson upper bound stated and measured) |
 | [0039](0039-markov-equivalence-of-mags-by-the-graphical-criterion.md) | Markov equivalence of MAGs by the graphical criterion (adjacencies, unshielded colliders and discriminating paths in polynomial time, in place of the exponential m-separation model) |
 | [0040](0040-curve-levels-share-one-identification.md) | The levels of a response curve share one identification (the ID recursion does not read the level; the result at one level carried to another by value) |
+| [0043](0043-measurement-producers-for-route-units.md) | Measurement producers for route units that published without one (exact hand values, planted recovery and repeated-sampling producers; what each is scored against) |
