@@ -139,14 +139,14 @@ fn point_oracle_replays_and_changed_parent_invalidates_terminal() {
                 .unwrap_or_default()
                 .lines()
                 .filter(|line| {
+                    // `route <binary> <thread> <route> ...`. The binary field is the
+                    // executable's name, which differs between Cargo and Nix builds; the
+                    // thread, named after this test, already scopes the line to it.
                     let fields: Vec<_> = line.split('\t').take(4).collect();
-                    fields
-                        == [
-                            "route",
-                            "integrated_schedule_decision",
-                            name,
-                            "IntegratedScheduleDecision",
-                        ]
+                    fields.len() == 4
+                        && fields[0] == "route"
+                        && fields[2] == name
+                        && fields[3] == "IntegratedScheduleDecision"
                 })
                 .count(),
         )
