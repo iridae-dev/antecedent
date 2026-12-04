@@ -288,6 +288,18 @@ name = "transport"
 harness = false
 
 [[test]]
+name = "chain_bridge_claim_measurement"
+path = "tests/chain_bridge_claim_measurement.rs"
+
+[[test]]
+name = "chain_decision_units_measurement"
+path = "tests/chain_decision_units_measurement.rs"
+
+[[test]]
+name = "chain_source_inverse_measurement"
+path = "tests/chain_source_inverse_measurement.rs"
+
+[[test]]
 name = "missing_outcome_measurement"
 path = "tests/missing_outcome_measurement.rs"
 

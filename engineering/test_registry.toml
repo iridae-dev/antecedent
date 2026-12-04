@@ -19,6 +19,27 @@ complete = true
 # the registry does not grant verification or measurement supports.
 
 [[test]]
+id = "antecedent-chain-bridge-claim-measurement-calibration"
+crate = "antecedent"
+cargo_target = "chain_bridge_claim_measurement"
+path = "crates/antecedent/tests/chain_bridge_claim_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-chain-decision-units-measurement-calibration"
+crate = "antecedent"
+cargo_target = "chain_decision_units_measurement"
+path = "crates/antecedent/tests/chain_decision_units_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-chain-source-inverse-measurement-calibration"
+crate = "antecedent"
+cargo_target = "chain_source_inverse_measurement"
+path = "crates/antecedent/tests/chain_source_inverse_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
 id = "joint-native-experiment-python-workflow"
 crate = "python"
 cargo_target = "script"

@@ -53,19 +53,17 @@ fn evaluate(
         })
 }
 
-fn score(check: impl Fn() -> (Vec<f64>, bool) + Sync) {
-    let unit = "propagation_chain.composed_forward_source";
-    let mut tally = CoverageTally::for_record(
-        RecordKey {
-            test: "composed_forward_matches_the_enumerated_laws",
-            dgp: "hand_value",
-            interval: "none",
-        },
-        LEVEL,
-    )
-    .labelled("hand_value")
-    .measures("capability", unit)
-    .for_product("inverse.composed_forward_source.values.1");
+fn score(
+    unit: &str,
+    test: &'static str,
+    product: &'static str,
+    check: impl Fn() -> (Vec<f64>, bool) + Sync,
+) {
+    let mut tally =
+        CoverageTally::for_record(RecordKey { test, dgp: "hand_value", interval: "none" }, LEVEL)
+            .labelled("hand_value")
+            .measures("capability", unit)
+            .for_product(product);
     let construction = Construction {
         query: "ComposedForward".into(),
         graph_class: "NotApplicable".into(),
@@ -254,98 +252,121 @@ fn values_of(result: &antecedent::analysis::inverse_sources::SourcedInverseResul
         .collect()
 }
 
+/// The finite and Gaussian chains answered through the compiled inverse route of a composed
+/// source: the values and whether every one is within the hand tolerance of the enumeration.
+fn composed_values() -> (Vec<f64>, bool) {
+    let ctx = ExecutionContext::for_tests(1);
+    let finite = request_of(
+        vec![
+            table("X", &[], &[(&[], [0.6, 0.4])]),
+            table("M", &["X"], &[(&["0"], [0.8, 0.2]), (&["1"], [0.3, 0.7])]),
+            table(
+                "Y",
+                &["M", "X"],
+                &[
+                    (&["0", "0"], [0.9, 0.1]),
+                    (&["1", "0"], [0.5, 0.5]),
+                    (&["0", "1"], [0.7, 0.3]),
+                    (&["1", "1"], [0.1, 0.9]),
+                ],
+            ),
+        ],
+        true,
+    );
+    let gaussian = request_of(
+        vec![
+            linear("X", 1.0, 2.0, &[]),
+            linear("M", 0.5, 1.0, &[("X", 2.0)]),
+            linear("Y", -1.0, 0.5, &[("X", 0.5), ("M", 3.0)]),
+        ],
+        false,
+    );
+    let native = TransportedInputPolicy::NativeTargetOnly;
+    let Ok(finite_study) = StudyBuilder::mechanism_composition(finite, &ctx) else {
+        return (Vec::new(), false);
+    };
+    let Ok(gaussian_study) = StudyBuilder::mechanism_composition(gaussian, &ctx) else {
+        return (Vec::new(), false);
+    };
+    let levels = vec![("0".to_owned(), 0.0), ("1".to_owned(), 1.0)];
+    let finite_actions: Vec<_> = ["0", "1"]
+        .into_iter()
+        .map(|arm| ComposedActionQuery {
+            action_id: format!("x{arm}"),
+            coordinate: y_under(arm, "outcome"),
+            query: CompositionQueryWire::FiniteInterventionDistribution {
+                interventions: vec![("X".into(), arm.to_owned())],
+                outcome: "Y".into(),
+            },
+            level_values: levels.clone(),
+        })
+        .collect();
+    let gaussian_actions: Vec<_> = ["0", "1", "2"]
+        .into_iter()
+        .map(|arm| ComposedActionQuery {
+            action_id: format!("x{arm}"),
+            coordinate: y_under(arm, "mean"),
+            query: CompositionQueryWire::GaussianInterventionLaw {
+                interventions: vec![("X".into(), arm.parse().unwrap())],
+                outcome: "Y".into(),
+            },
+            level_values: vec![],
+        })
+        .collect();
+    let Ok(finite_source) =
+        finite_study.inverse_forward_source(&finite_actions, None, native, &ctx)
+    else {
+        return (Vec::new(), false);
+    };
+    let Ok(gaussian_source) =
+        gaussian_study.inverse_forward_source(&gaussian_actions, None, native, &ctx)
+    else {
+        return (Vec::new(), false);
+    };
+    let Ok(finite_result) =
+        evaluate(&query(&["0", "1"], "outcome", 0.5), &finite_source, InverseDemand::default())
+    else {
+        return (Vec::new(), false);
+    };
+    let Ok(gaussian_result) =
+        evaluate(&query(&["0", "1", "2"], "mean", 5.0), &gaussian_source, InverseDemand::default())
+    else {
+        return (Vec::new(), false);
+    };
+    let mut values = values_of(&finite_result);
+    values.extend(values_of(&gaussian_result));
+    let expected = [0.18, 0.72, 0.5, 7.0, 13.5];
+    let passed = values.len() == expected.len()
+        && values.iter().zip(expected).all(|(got, want)| (got - want).abs() < 1e-9);
+    (values, passed)
+}
+
 #[doc = "antecedent-measurement-group 2092 once"]
 #[doc = "antecedent-measurement-assay capability:propagation_chain.composed_forward_source inverse.composed_forward_source.values.1 cov.composed_forward.not_applicable.frequentist.none.l95.composed_forward_matches_the_enumerated_laws.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn composed_forward_matches_the_enumerated_laws() {
     antecedent::evidence_unit!("capability", "propagation_chain.composed_source_inverse");
-    score(|| {
-        let ctx = ExecutionContext::for_tests(1);
-        let finite = request_of(
-            vec![
-                table("X", &[], &[(&[], [0.6, 0.4])]),
-                table("M", &["X"], &[(&["0"], [0.8, 0.2]), (&["1"], [0.3, 0.7])]),
-                table(
-                    "Y",
-                    &["M", "X"],
-                    &[
-                        (&["0", "0"], [0.9, 0.1]),
-                        (&["1", "0"], [0.5, 0.5]),
-                        (&["0", "1"], [0.7, 0.3]),
-                        (&["1", "1"], [0.1, 0.9]),
-                    ],
-                ),
-            ],
-            true,
-        );
-        let gaussian = request_of(
-            vec![
-                linear("X", 1.0, 2.0, &[]),
-                linear("M", 0.5, 1.0, &[("X", 2.0)]),
-                linear("Y", -1.0, 0.5, &[("X", 0.5), ("M", 3.0)]),
-            ],
-            false,
-        );
-        let native = TransportedInputPolicy::NativeTargetOnly;
-        let Ok(finite_study) = StudyBuilder::mechanism_composition(finite, &ctx) else {
-            return (Vec::new(), false);
-        };
-        let Ok(gaussian_study) = StudyBuilder::mechanism_composition(gaussian, &ctx) else {
-            return (Vec::new(), false);
-        };
-        let levels = vec![("0".to_owned(), 0.0), ("1".to_owned(), 1.0)];
-        let finite_actions: Vec<_> = ["0", "1"]
-            .into_iter()
-            .map(|arm| ComposedActionQuery {
-                action_id: format!("x{arm}"),
-                coordinate: y_under(arm, "outcome"),
-                query: CompositionQueryWire::FiniteInterventionDistribution {
-                    interventions: vec![("X".into(), arm.to_owned())],
-                    outcome: "Y".into(),
-                },
-                level_values: levels.clone(),
-            })
-            .collect();
-        let gaussian_actions: Vec<_> = ["0", "1", "2"]
-            .into_iter()
-            .map(|arm| ComposedActionQuery {
-                action_id: format!("x{arm}"),
-                coordinate: y_under(arm, "mean"),
-                query: CompositionQueryWire::GaussianInterventionLaw {
-                    interventions: vec![("X".into(), arm.parse().unwrap())],
-                    outcome: "Y".into(),
-                },
-                level_values: vec![],
-            })
-            .collect();
-        let Ok(finite_source) =
-            finite_study.inverse_forward_source(&finite_actions, None, native, &ctx)
-        else {
-            return (Vec::new(), false);
-        };
-        let Ok(gaussian_source) =
-            gaussian_study.inverse_forward_source(&gaussian_actions, None, native, &ctx)
-        else {
-            return (Vec::new(), false);
-        };
-        let Ok(finite_result) =
-            evaluate(&query(&["0", "1"], "outcome", 0.5), &finite_source, InverseDemand::default())
-        else {
-            return (Vec::new(), false);
-        };
-        let Ok(gaussian_result) = evaluate(
-            &query(&["0", "1", "2"], "mean", 5.0),
-            &gaussian_source,
-            InverseDemand::default(),
-        ) else {
-            return (Vec::new(), false);
-        };
-        let mut values = values_of(&finite_result);
-        values.extend(values_of(&gaussian_result));
-        let expected = [0.18, 0.72, 0.5, 7.0, 13.5];
-        let passed = values.len() == expected.len()
-            && values.iter().zip(expected).all(|(got, want)| (got - want).abs() < 1e-9);
-        (values, passed)
-    });
+    score(
+        "propagation_chain.composed_forward_source",
+        "composed_forward_matches_the_enumerated_laws",
+        "inverse.composed_forward_source.values.1",
+        composed_values,
+    );
+}
+
+/// The same composed sources scored as the product of the compiled `ComposedSourceInverse`
+/// route itself: every per-action value the route publishes against the enumerated laws.
+#[doc = "antecedent-measurement-group 2536 once"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.composed_source_inverse chain_measurement.composed_source_inverse.1 cov.composed_forward.not_applicable.frequentist.none.l95.composed_source_inverse_matches_the_enumerated_laws.v2_validation_not_applicable.hand_value"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn composed_source_inverse_matches_the_enumerated_laws() {
+    antecedent::evidence_unit!("capability", "propagation_chain.composed_source_inverse");
+    score(
+        "propagation_chain.composed_source_inverse",
+        "composed_source_inverse_matches_the_enumerated_laws",
+        "chain_measurement.composed_source_inverse.1",
+        composed_values,
+    );
 }
