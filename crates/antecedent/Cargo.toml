@@ -304,6 +304,10 @@ name = "chain_decision_units_measurement"
 path = "tests/chain_decision_units_measurement.rs"
 
 [[test]]
+name = "chain_measured_exposure_measurement"
+path = "tests/chain_measured_exposure_measurement.rs"
+
+[[test]]
 name = "chain_posterior_interval_measurement"
 path = "tests/chain_posterior_interval_measurement.rs"
 

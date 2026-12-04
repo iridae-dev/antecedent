@@ -365,6 +365,10 @@ fn supplied_union(seed: u64, n: usize) -> Scored {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn moving_block_sampling_assumption_union_joint_endpoints_l95() {
+    antecedent::evidence_unit!(
+        "capability",
+        "propagation_chain.moving_block_sampling_assumption_union"
+    );
     let n = grid_n(160);
     measure(
         "propagation_chain.moving_block_sampling_assumption_union",
@@ -383,6 +387,7 @@ fn moving_block_sampling_assumption_union_joint_endpoints_l95() {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn sampling_assumption_union_joint_endpoints_l95() {
+    antecedent::evidence_unit!("capability", "propagation_chain.sampling_assumption_union");
     let n = grid_n(120);
     measure(
         "propagation_chain.sampling_assumption_union",
