@@ -124,6 +124,8 @@ Rust result types:
 | `MeasuredInference::measurement`, `io::route_measurement` | added | | native measured routes |
 | `CheckedMeasuredTemporal::measurement`, `ArrayFit::measurement` | added | | |
 | `design::plan_calibration`, `EvidencePlan::calibration` | deprecated | `EvidencePlan::measurement()` | hand-written constant |
+| `design::DecisionResult::measurement` | added | | the capability unit a compiled decision handle ran under, held privately; every compiled decision handle stamps it, an outer handle over its inner chain decision |
+| `io::carried_measurement`, `MEASUREMENT_UNIT_SECTION` | added | | the unit of an exported analysis result, read back from its artifact |
 | `support::unit_measurement(&UnitRef)` | added | | measurement of any unit |
 | `NativeResponseClaim::calibration` | kept | | a declared `DistributionCalibration` the decision engine consumes, not a measurement |
 | `PointPropagation::calibration` (contract crate) | kept | | execution-scoped slot in a crate without the unit index |
@@ -145,14 +147,44 @@ Python result types:
 | `CheckedTemporalIntervalCandidate.calibration`, `JointTransportPosterior.calibration`, `SampledRecoveryCandidate.calibration` | deprecated | `measurement` | hand-written constants |
 | `NuisanceScoreProduct.calibration`, `calibration_measured` | deprecated | `measurement` | constant marker and constant `False` |
 | `ExternalEstimate.calibration` | deprecated | `measurement` | attested estimate, no unit |
+| `EvidencePlan.calibration` | deprecated | `measurement` | hand-written constant |
+| `LoadedResult.measurement` | added | | read from the artifact's unit section |
+| decision results (`DecisionResult`, chain, transport and ordinary preference decisions) `measurement` | added | | read from the `"measurement"` key the native decision emits |
 | `ComposedInterval`, `TrialConfidenceSet`, `JointResponseLaw`, `SplitReceipt`, `AnalysisBinding`, `NativeJointDesignResult` `measurement`; smoothed-dose and learned-continuous interval dicts carry `"measurement"` | added | | read from the native result's JSON |
 | dataclass fields `calibration`, `whole_method_calibration`; `AnalysisResult.performance_evidence`, `performance_assays` | kept, documented deprecated | `measurement` | public fields: a warning on read would change the dataclass |
+
+### Composability
+
+Chaining reads the same accessors on every family. Python results reach them through the
+`ScientificResult` base and `Outcome`; Rust reaches them as typed methods, so it has no runtime
+capability list (semantic parity, not API parity).
+
+| Accessor | Python | Rust | Derived from |
+| --- | --- | --- | --- |
+| `capabilities` | `Outcome.capabilities` | the result type's methods | the value's `inspect().operations`; for a family whose `inspect()` is a mapping, the operations the `ScientificResult` base derives from the object |
+| `inspect` | every result and outcome | `inspect` on the families that have a report | the result |
+| `export` | every result (refuses without an artifact) and outcome | `export` on each exportable result | the result's artifact |
+| `as_mean_source` | every result and outcome | `mean_source` | `adapt_mean_source`, listed only for a mean producer |
+| `study` | `Outcome.study` | the prepared handle | the retained study; `None` for a loaded result |
+| `citations` | every result and outcome | `citations()` on results, plan views, lowered programs, decisions | method records |
+| `measurement` | every result and outcome | `measurement()` on results and decisions | the unit's records |
+
+Measurement content follows the same carriers as citations: a binding that emits a result's
+method records emits its measurement beside them (the analysis result's performance section,
+response results, chain, transport and ordinary decisions, ordinary preference evaluations and
+the native family results). A Python result without a carrier reports `NoEvidenceUnit`.
 
 ## Consequences
 
 - A caller composing results reads one evidence shape across families.
-- `LoadedResult` artifacts do not record the unit they ran under, so their measurement has no
-  unit. Recording it is an artifact-format addition.
+- An exported analysis result records its unit in the additive `analysis_result.measurement_unit`
+  section, so a `LoadedResult` reads the measurement of its producer's unit. An artifact written
+  before the section, or with a malformed one, reports `NoEvidenceUnit`; readers that do not know
+  the section skip it.
+- Results that do not carry a unit report `NoEvidenceUnit`: decisions evaluated outside the
+  compiler or loaded from a decision artifact, preference evaluations other than the ordinary one
+  (their execution type has only public fields, so a unit would be a new public field), and
+  `RobustResultArtifact`.
 - `MechanismDiscrepancyResult` already has a public `measurement` field (the measured
   samples), so it does not take the accessor; `antecedent.measurement.measurement_of(result)`
   reads any result that carries a measurement.
