@@ -66,16 +66,19 @@ class FamilyTests(unittest.TestCase):
     def test_roster_ignores_inherited_selection_and_needs_only_historical_inputs(self):
         gate = b"""#!/usr/bin/env bash
 set -eu
-[ "$ANTECEDENT_MEASUREMENT_DRY_RUN" = 1 ]
+[ "$ANTECEDENT_CALIBRATION_DRY_RUN" = 1 ]
+[ -z "${ANTECEDENT_CALIBRATION_SHARD:-}" ]
+[ -z "${ANTECEDENT_CALIBRATION_DECISION_CONFIG:-}" ]
 [ -z "${ANTECEDENT_MEASUREMENT_SHARD:-}" ]
-[ -z "${ANTECEDENT_MEASUREMENT_DECISION_CONFIG:-}" ]
 printf 'group 1: alpha\ngroup 2: beta\ngrid 2\n'
 """
+        # An earlier driver reads its settings under the earlier vocabulary.
         with patch.dict(
             os.environ,
             {
+                "ANTECEDENT_CALIBRATION_SHARD": "9/10",
+                "ANTECEDENT_CALIBRATION_DECISION_CONFIG": "invalid",
                 "ANTECEDENT_MEASUREMENT_SHARD": "9/10",
-                "ANTECEDENT_MEASUREMENT_DECISION_CONFIG": "invalid",
             },
         ):
             self.assertEqual(
@@ -85,6 +88,31 @@ printf 'group 1: alpha\ngroup 2: beta\ngrid 2\n'
                     {"index": 2, "label": "beta", "grid": True},
                 ],
             )
+
+    def test_a_renamed_target_keeps_its_published_slots(self):
+        previous = {"source_groups_sha256": "x", "groups": [
+            {"index": 1, "label": "panel_calibration", "grid": True},
+            {"index": 2, "label": "temporal_recalc_calibration: checked_calibration_l95", "grid": True},
+        ]}
+        current = {"groups": [
+            {"index": 1, "label": "panel_measurement", "grid": True},
+            {"index": 2, "label": "temporal_recalc_measurement: checked_calibration_l95", "grid": True},
+            {"index": 3, "label": "new_measurement: appended", "grid": False},
+        ]}
+        family._preserve_published_source_slots(previous, current)
+        changed = copy.deepcopy(current)
+        changed["groups"][1]["grid"] = False
+        with self.assertRaisesRegex(ValueError, "slot 2 cannot change"):
+            family._preserve_published_source_slots(previous, changed)
+        changed = copy.deepcopy(current)
+        changed["groups"][1]["label"] = "temporal_recalc_measurement: checked_measurement_l95"
+        with self.assertRaisesRegex(ValueError, "slot 2 cannot change"):
+            family._preserve_published_source_slots(previous, changed)
+
+    def test_a_historical_family_reads_its_files_under_their_earlier_names(self):
+        for path in (family.MANIFEST_PATH, family.AUDIT_PATH, family.GATE_PATH, family.ACCEPTANCE_PATH):
+            data = family.read_source(family.ROOT, path, family.allocations.ORIGINAL_SOURCE)
+            self.assertTrue(data, path)
 
     def test_duplicate_or_partial_roster_is_rejected(self):
         for output in (
@@ -327,6 +355,8 @@ CoverageTally::for_record(key.with_dgp("a(b)"), level(0.95)).labelled("a\\\"b");
             root = Path(directory)
             for name in ("crates", "scripts", "parity"):
                 (root / name).mkdir()
+            for path in (family.GATE_PATH, family.ACCEPTANCE_PATH):
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
             (root / family.GATE_PATH).write_text(
                 '[[group]]\nlabel = "alpha"\npackage = "fixture"\ntarget = "alpha"\nignored = true\ngrid = false\n\n[[group]]\nlabel = "beta"\npackage = "fixture"\ntarget = "beta"\nignored = true\ngrid = true\n',
                 encoding="utf-8",
