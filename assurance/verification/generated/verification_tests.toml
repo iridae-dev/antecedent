@@ -394,6 +394,13 @@ fixtures = []
 why = "The whole graph-selection imputation schedule on rows with a planted treatment effect of 0.5 yields a posterior mean effect above the decision's 0.1 cost; the producer receipt and decision replay independently. This source assertion is unearned."
 
 [[test]]
+evidence_test = "crates/antecedent/src/analysis/graph_imputation.rs"
+evidence_assertion = "graph_imputation_mixture_recovers_the_planted_effect"
+basis = ["declares"]
+fixtures = []
+why = "The graph-imputation mixture on rows with a planted treatment effect of 0.5 and an alternating, root treatment publishes a posterior mean effect near that truth."
+
+[[test]]
 evidence_test = "crates/antecedent/src/analysis/graph_imputation_effect_decision.rs"
 evidence_assertion = "bernoulli_predictive_worlds_replay_and_bind_model"
 basis = ["declares", "returns"]
@@ -1169,6 +1176,13 @@ evidence_assertion = "bayesian_trial_transport_matches_two_source_row_dirichlet_
 basis = ["returns"]
 fixtures = ["assurance/verification/conformance/estimate/bayesian_trial_transport"]
 why = "Independent check previously cited by the claim of matrix `TransportQuery/Admg/explicit/Bayesian/none`; kept a scientific row after the per-unit citation fields were removed."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/bridge_premise_measurement.rs"
+evidence_assertion = "the_premise_band_is_the_hand_least_squares_difference_and_wald_error"
+basis = ["declares"]
+fixtures = []
+why = "The compiled premise assessment publishes, at each surrogate grid point, the difference of the target and source ordinary least-squares lines and the root of the sum of their two Wald variances `rss / (n - 2) * (1 / n + (x - xbar)^2 / Sxx)`, all written out in the test; the planted shift is the constant `0.05` between the two scopes."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/callback_downstream_exact.rs"
@@ -2188,7 +2202,7 @@ fixtures = []
 [[test]]
 evidence_test = "crates/antecedent/tests/counterfactual_transport_lifecycle.rs"
 evidence_assertion = "time_ordered_direct_path_transport_matches_independent_oracle"
-basis = ["returns"]
+basis = ["declares", "returns"]
 fixtures = []
 why = "A time-ordered path intervention is identified under the declared selection diagram, evaluated against an independent finite-SCM target truth, and replayed from a portable artifact. This source assertion is unearned."
 
@@ -2441,6 +2455,13 @@ evidence_assertion = "repeated_dbn_atoms_contribute_their_combined_mass_once"
 basis = ["returns"]
 fixtures = []
 why = "Repeated DBN atoms equal the coalesced reference fit (estimate and bootstrap SE within 1e-10) and the mixture mean."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/decision_capability_measurement.rs"
+evidence_assertion = "the_bridged_mass_is_twice_the_hand_direct_mass_of_the_fitted_kernel"
+basis = ["declares"]
+fixtures = []
+why = "The parameter-bridge route reads the fitted kernel's direct mass of activity from one release over horizon `h` as `alpha (1 - exp(-beta h))`, written out here from the kernel's own `1 <- 0` entries, and under the declared affine map with intercept 0 and slope 2 publishes twice it."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/decision_claims.rs"
@@ -3748,7 +3769,7 @@ why = "A fractional sample with the matching sizes and declared study scope reta
 [[test]]
 evidence_test = "crates/antecedent/tests/integrated_schedule_decision.rs"
 evidence_assertion = "point_oracle_replays_and_changed_parent_invalidates_terminal"
-basis = ["returns"]
+basis = ["declares", "returns"]
 fixtures = []
 why = "An eight-cell rational oracle checks the target utility of each schedule under each structural/preference state, including an exact tie. The compiled route reproduces the final joint optimum set and rejects replaced or disconnected target evidence."
 
@@ -4086,7 +4107,7 @@ why = "The compiled execution must stop in the numerical search meter. A refusal
 [[test]]
 evidence_test = "crates/antecedent/tests/latent_soft_intervention.rs"
 evidence_assertion = "equal_downstream_means_preserve_distinct_pathways_and_replay"
-basis = ["returns"]
+basis = ["declares", "returns"]
 fixtures = []
 why = "Two unlabelled additive shifts have equal mean effects on the headline outcome and different shift locations. The compiled route must recover the distinct coordinates, context weights, conditional covariance and fresh native replay against independently planted structural truth. This source assertion is unearned."
 
@@ -4155,6 +4176,13 @@ basis = ["declares"]
 fixtures = []
 
 [[test]]
+evidence_test = "crates/antecedent/tests/likelihood_correction_measurement.rs"
+evidence_assertion = "the_event_likelihood_is_the_hand_poisson_and_hawkes_log_likelihood"
+basis = ["declares"]
+fixtures = []
+why = "The compiled event likelihood of two arrivals in a two-hour window: at baseline rate 2 with no excitation it is the Poisson `2 ln 2 - 4`; with two types and cross-excitation it is the sum of the log intensities at the arrivals, `ln 2 + ln(3 + 0.4 * 4 e^-4)`, less the integrated intensities `10 + 0.4 (1 - e^-6) + 0.1 (1 - e^-1)`, each written out here."
+
+[[test]]
 evidence_test = "crates/antecedent/tests/local_design_support_routes.rs"
 evidence_assertion = "a_kink_in_time_interval_matches_the_analytic_serial_standard_error"
 basis = ["returns"]
@@ -4220,7 +4248,7 @@ why = "The posterior of the same design at the row's 500 draws: its spread again
 [[test]]
 evidence_test = "crates/antecedent/tests/longitudinal_joint_sensitivity.rs"
 evidence_assertion = "two_complete_mechanisms_agree_observationally_and_exact_corners_change_the_decision"
-basis = ["returns"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]

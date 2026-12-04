@@ -58,6 +58,57 @@ fn validation(offset: f64) -> TrialLevelValidation {
     }
 }
 
+/// The compiled premise assessment publishes, at each surrogate grid point, the difference of the
+/// target and source ordinary least-squares lines and the root of the sum of their two Wald
+/// variances `rss / (n - 2) * (1 / n + (x - xbar)^2 / Sxx)`, all written out in the test; the
+/// planted shift is the constant `0.05` between the two scopes.
+#[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
+fn the_premise_band_is_the_hand_least_squares_difference_and_wald_error() {
+    antecedent::evidence_unit!("capability", "structural.bridge_transport_premise_assessment");
+    let request = BridgeTransportPremiseAssessmentRequest {
+        premise: TransportabilityPremise {
+            id: "validation-to-target".into(),
+            statement: "the trial-level surrogate relation holds in the target population".into(),
+            established_in: BridgeScope {
+                population_id: "validation-adults".into(),
+                regime_id: "do(t=1)".into(),
+            },
+            applies_to: BridgeScope { population_id: "adults".into(), regime_id: "do(t=1)".into() },
+            evidence: Some("independent-target-validation".into()),
+        },
+        source: validation(0.0),
+        target: validation(SHIFT),
+        source_trial_ids: (0..20).map(|i| format!("source-trial-{i}")).collect(),
+        target_trial_ids: (0..20).map(|i| format!("target-trial-{i}")).collect(),
+        surrogate_grid: GRID.to_vec(),
+        equivalence_margin: 0.2,
+    };
+    let ctx = ExecutionContext::for_tests(73);
+    let result =
+        compile_bridge_transport_premise_assessment(request).unwrap().execute(&ctx).unwrap();
+    let source = ols(&pairs(0.0));
+    let target = ols(&pairs(SHIFT));
+    assert_eq!(result.grid.len(), GRID.len());
+    for (point, x) in result.grid.iter().zip(GRID) {
+        let difference = (target.0 + target.1 * x) - (source.0 + source.1 * x);
+        let variance =
+            |fit: (f64, f64, f64, f64, f64)| fit.4 * (1.0 / 20.0 + (x - fit.2).powi(2) / fit.3);
+        let se = (variance(source) + variance(target)).sqrt();
+        assert!(
+            (point.difference - difference).abs() <= 1e-9,
+            "x {x}: {} vs {difference}",
+            point.difference
+        );
+        assert!(
+            (point.standard_error - se).abs() <= 1e-9,
+            "x {x}: {} vs {se}",
+            point.standard_error
+        );
+        assert!((difference - SHIFT).abs() <= 1e-9, "the planted shift is constant in x");
+    }
+}
+
 #[doc = "antecedent-measurement-group 2141 once"]
 #[doc = "antecedent-measurement-assay capability:structural.bridge_transport_premise_assessment transport.bridge_premise_assessment.values.1 cov.premise_band.not_applicable.frequentist.none.l95.premise_band_matches_the_wald_shift.v2_validation_not_applicable.hand_value"]
 #[test]

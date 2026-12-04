@@ -56,6 +56,7 @@ fn fixture(mixture: bool) -> LatentSoftInterventionRequest {
 /// This source assertion is unearned.
 #[test]
 fn equal_downstream_means_preserve_distinct_pathways_and_replay() {
+    antecedent::evidence_unit!("capability", "structural.latent_soft_intervention");
     let ctx = ExecutionContext::for_tests(0);
     let prepared = Study::prepare_latent_soft_intervention(fixture(true), &ctx).unwrap();
     let program = prepared.program_identity().to_hex();
