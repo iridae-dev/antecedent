@@ -4,6 +4,8 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "compiled_twins_local_cyclic.rs"]
+mod compiled_twins_local_cyclic;
 #[path = "compiled_twins_longitudinal_regime.rs"]
 mod compiled_twins_longitudinal_regime;
 #[path = "compiled_twins_measurement_recovery.rs"]
@@ -110,5 +112,3 @@ mod continuous_measurement_facade_engineering;
 mod continuous_program_search_reliability;
 #[path = "continuous_treatment_routing.rs"]
 mod continuous_treatment_routing;
-#[path = "cost_expansion_cells_engineering.rs"]
-mod cost_expansion_cells_engineering;
