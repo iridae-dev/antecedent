@@ -554,13 +554,16 @@ def earn_rust_nix(root: Path, items: list[dict], run=subprocess.run, *,
 
     _clean_head(root, allowed)
     print(f"verification records: resolving Nix binaries for {len(groups)} target(s)", flush=True)
+    deps_features = None
     if scientific_targets is None:
-        # The cached dependency build covers every scientific target, owed or not.
-        located = (locate(root, row) for row in all_verification_rows(root))
-        scientific_targets = sorted({cargo_target(i["crate"], tuple(i["target"])) for i in located})
+        # The cached dependency build covers every verification and measurement target,
+        # owed or not: the measurement earning builds the same dependency derivation.
+        from nix_evidence_build import evidence_deps_targets
+        scientific_targets, deps_features = evidence_deps_targets(root)
     builds = build_committed_targets(root, [cargo_target(c, t) for c, t in groups],
                                      deps_targets=scientific_targets, check_reproducible=check_reproducible,
-                                     allowed_outputs=allowed, reuse_built_targets=True)
+                                     allowed_outputs=allowed, reuse_built_targets=True,
+                                     deps_features=deps_features)
     ledger = "assurance/verification/records.toml"
     prepared = []
     # The build, artifact and checkout checks every snapshot of a target would repeat run

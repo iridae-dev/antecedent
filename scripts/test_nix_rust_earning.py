@@ -24,6 +24,7 @@ from claim_passes import pass_ref, write_pass
 from evidence_manifests import manifest_id, stored_form
 import evidence_platforms
 import nix_artifact_identity
+import measurement_runner
 import nix_evidence_build
 import nix_evidence_capture
 import nix_evidence_engineering_fixture
@@ -70,8 +71,12 @@ class NixRustEarning(unittest.TestCase):
             return {"lang": "rust", "crate": row["crate"], "target": ["--lib"],
                     "selector": row["name"] + "::lib::test"}
 
-        def build(_, wanted, *, deps_targets, check_reproducible, allowed_outputs, reuse_built_targets):
+        def build(_, wanted, *, deps_targets, check_reproducible, allowed_outputs, reuse_built_targets,
+                  deps_features):
             self.assertTrue(reuse_built_targets)
+            # Every verification target is in the shared dependency build.
+            self.assertTrue(set(wanted) <= set(deps_targets))
+            self.assertEqual(deps_features, {})
             self.assertFalse(check_reproducible)
             seen["built"] = (sorted(wanted), dict(allowed_outputs))
             return {(crate, kind, name): {
@@ -177,6 +182,8 @@ class NixRustEarning(unittest.TestCase):
                 enter(patch.object(nix_evidence_capture, "map_coverage_sources", return_value={}))
                 enter(patch.object(nix_evidence_build, "build_committed_targets", side_effect=build))
                 enter(patch.object(verification, "all_verification_rows", return_value=rows))
+                # No measurement group: the dependency build lists the verification targets.
+                enter(patch.object(measurement_runner, "load_groups", return_value=[]))
                 enter(patch.object(evidence_platforms, "earning_platform"))
                 enter(patch.object(evidence_platforms, "require_sandbox"))
                 enter(patch.object(evidence_platforms, "validate_build"))
@@ -260,6 +267,7 @@ class NixRustEarning(unittest.TestCase):
             patch.object(nix_evidence_build, "build_committed_targets",
                          return_value={("a", "lib", ""): {"source": {"commit": "head"}}}),
             patch.object(verification, "all_verification_rows", return_value=[{}]),
+            patch.object(measurement_runner, "load_groups", return_value=[]),
             patch.object(nix_evidence_capture, "prepare_built_target") as capture,
             patch.object(evidence_platforms, "earning_platform"),
             patch.object(evidence_platforms, "require_sandbox"),
@@ -280,6 +288,7 @@ class NixRustEarning(unittest.TestCase):
             patch.object(evidence_earning, "require_compile_environment"),
             patch.object(nix_evidence_build, "build_committed_targets") as built,
             patch.object(verification, "all_verification_rows", return_value=[{}]),
+            patch.object(measurement_runner, "load_groups", return_value=[]),
             patch.object(evidence_platforms, "earning_platform", return_value=evidence_platforms.DARWIN),
             patch.object(evidence_platforms, "require_sandbox",
                          side_effect=evidence_platforms.UnreviewedPlatform("sandbox")),
