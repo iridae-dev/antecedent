@@ -5,6 +5,18 @@
 # `why` is the test's doc comment and `fixtures` the paths its source names.
 
 [[test]]
+evidence_test = "crates/antecedent/src/analysis/attached_decision_tests.rs"
+evidence_assertion = "a_certified_decision_across_studies_follows_the_declared_order_of_its_studies"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/src/analysis/attached_decision_tests.rs"
+evidence_assertion = "the_decision_states_its_own_unit_and_each_child_keeps_its_own"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/src/analysis/batch_retarget.rs"
 evidence_assertion = "a_cluster_family_uses_the_declared_student_t_reference"
 basis = ["declares"]
@@ -143,13 +155,19 @@ fixtures = []
 [[test]]
 evidence_test = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
 evidence_assertion = "bounded_component_worlds_replay_after_joint_fit"
-basis = ["returns"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
 evidence_assertion = "common_training_rows_refit_and_replay_the_connected_action_decision"
 basis = ["declares", "returns"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
+evidence_assertion = "the_bounded_component_artifact_replays_and_refuses_what_changed"
+basis = ["declares"]
 fixtures = []
 
 [[test]]
@@ -306,6 +324,13 @@ fixtures = []
 why = "Every fixed temporal DAG support coordinate executes; the posterior 95% interval covers the mediated truth."
 
 [[test]]
+evidence_test = "crates/antecedent/src/analysis/execute/class_counterfactual.rs"
+evidence_assertion = "cell_gamma_draws_are_the_summed_row_weights_in_distribution"
+basis = ["declares"]
+fixtures = []
+why = "A draw of one gamma per occupied cell and the Dirichlet(1, ..., 1) row weights summed by cell are one law: Dirichlet(counts) on the cells. Both samplers match the exact Dirichlet means and variances of every cell, leave empty cells empty, and agree in distribution on every cell's mass and on a nonlinear functional of the masses."
+
+[[test]]
 evidence_test = "crates/antecedent/src/analysis/execute/prepared_gaussian_tests.rs"
 evidence_assertion = "prepared_gaussian_quotes_selected_columns_and_resampling_work"
 basis = ["declares"]
@@ -369,30 +394,37 @@ fixtures = []
 why = "The whole graph-selection imputation schedule on rows with a planted treatment effect of 0.5 yields a posterior mean effect above the decision's 0.1 cost; the producer receipt and decision replay independently. This source assertion is unearned."
 
 [[test]]
+evidence_test = "crates/antecedent/src/analysis/graph_imputation.rs"
+evidence_assertion = "graph_imputation_mixture_recovers_the_planted_effect"
+basis = ["declares"]
+fixtures = []
+why = "The graph-imputation mixture on rows with a planted treatment effect of 0.5 and an alternating, root treatment publishes a posterior mean effect near that truth."
+
+[[test]]
 evidence_test = "crates/antecedent/src/analysis/graph_imputation_effect_decision.rs"
 evidence_assertion = "bernoulli_predictive_worlds_replay_and_bind_model"
-basis = ["returns"]
+basis = ["declares", "returns"]
 fixtures = []
 why = "Bernoulli predictive outcome worlds from a graph-selection imputation fit with missing binary outcomes take only the values 0 and 1 and replay independently, a non-predictive binding is refused, and a forty-replicate target cluster bootstrap changes the program identity, replays its worlds and refuses changed cluster ids. This source assertion is unearned."
 
 [[test]]
 evidence_test = "crates/antecedent/src/analysis/graph_imputation_effect_decision.rs"
 evidence_assertion = "paired_world_decision_replays"
-basis = ["returns"]
+basis = ["declares", "returns"]
 fixtures = []
 why = "Gaussian target-predictive worlds under a declared cross-world correlation, a target cluster bootstrap, a transport world bootstrap and paired source and target worlds each share every graph and coefficient draw across both actions and replay their worlds and decisions independently under distinct program identities; altered declarations are refused. This source assertion is unearned."
 
 [[test]]
 evidence_test = "crates/antecedent/src/analysis/graph_imputation_kernel_transport_decision.rs"
 evidence_assertion = "confounded_binary_continuous_target_replays_both_policies"
-basis = ["returns"]
+basis = ["declares", "returns"]
 fixtures = []
 why = "A confounded source with binary and continuous target covariates needs kernel support in both treatment arms; the fixed and sampled kernel transport schedules compile to distinct identities, the sampled candidate replays its draws and decision, and a missing arm support is refused. This source assertion is unearned."
 
 [[test]]
 evidence_test = "crates/antecedent/src/analysis/graph_imputation_kernel_transport_decision.rs"
 evidence_assertion = "continuous_target_modifier_replays_graph_imputation_and_utility"
-basis = ["returns"]
+basis = ["declares", "returns"]
 fixtures = []
 why = "Graph selection, imputation and a Gaussian-kernel density-ratio transport to an independent continuous target frame feed a nonlinear utility; the fixed route, a forty-replicate cluster bootstrap and a sampled bootstrap candidate each replay their receipts and decisions, and a disjoint target frame is refused. This source assertion is unearned."
 
@@ -406,7 +438,7 @@ why = "Weighted complete-case target transport under declared MAR observation pr
 [[test]]
 evidence_test = "crates/antecedent/src/analysis/graph_imputation_transport_decision.rs"
 evidence_assertion = "missing_source_graph_mixture_transports_to_target_and_replays"
-basis = ["returns"]
+basis = ["declares", "returns"]
 fixtures = []
 why = "A missing-outcome source graph mixture is standardized to a declared target covariate frame; the fixed route, cluster bootstrap, confounded and confounded-bootstrap schedules compile to distinct identities and replay their draws, receipts and decisions, and overlapping frames and a target without overlap are refused. This source assertion is unearned."
 
@@ -517,6 +549,26 @@ fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/src/analysis/scientific_bridge_distribution_tests.rs"
+evidence_assertion = "compiled_identified_set_bridge_reopens_the_sharp_target_interval"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/src/analysis/scientific_bridge_distribution_tests.rs"
+evidence_assertion = "compiled_joint_outcome_bridge_maps_each_weighted_row_by_its_affine_terms"
+basis = ["declares"]
+fixtures = []
+why = "The compiled vector image of a weighted outcome table maps every row by its declared affine terms: with rows `(x0, x1)` of `(1, 3)`, `(2, 2)` and `(4, 1)` at weights `2, 1, 3`, `total = (1 + x0) + 2 x1` is `8, 7, 7` and `difference = x0 - x1` is `-2, 0, 3`, whose weighted mean is `(-4 + 0 + 9) / 6 = 5/6`. The rows keep their weights, and the stored image replays to the same identity."
+
+[[test]]
+evidence_test = "crates/antecedent/src/analysis/scientific_bridge_distribution_tests.rs"
+evidence_assertion = "compiled_posterior_affine_bridge_takes_the_joint_weighted_quantiles"
+basis = ["declares"]
+fixtures = []
+why = "The compiled joint posterior image evaluates the source and both coefficient shifts on the same row: the reference line `y = x` shifted by `(a, b)` maps rows `(x, a, b)` of `(0, 0, 0)`, `(1, 1, 2)`, `(2, 0, -1)` and `(3, 0, 3)` at weights `1, 2, 3, 2` to `a + (1 + b) x`, that is atoms `0` (mass 4/8), `4` (2/8) and `12` (2/8). The equal-tailed half-mass interval is the 1/4 and 3/4 quantiles `[0, 4]`, which hold mass 3/4. Recoupling the slope shifts of the second and fourth rows moves the atoms to `5` and `9`, so the interval becomes `[0, 5]`."
+
+[[test]]
+evidence_test = "crates/antecedent/src/analysis/scientific_bridge_distribution_tests.rs"
 evidence_assertion = "independent_target_posterior_and_source_innovation_replay_together"
 basis = ["declares"]
 fixtures = []
@@ -549,6 +601,12 @@ evidence_assertion = "sampling_bridge_bundle_recomputes_a_live_terminal"
 basis = ["declares"]
 fixtures = []
 why = "The compiled bundle recomputes the affine terminal from retained sampling or bootstrap draws and reproduces the live receipt under independent bundle and program expectations."
+
+[[test]]
+evidence_test = "crates/antecedent/src/analysis/scientific_bridge_distribution_tests.rs"
+evidence_assertion = "stored_trial_images_replay_numerically_without_current_coverage_and_preserve_resource_stops"
+basis = ["declares"]
+fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/src/analysis/scientific_bridge_propagation_tests.rs"
@@ -862,6 +920,13 @@ why = "hand-written beta-binomial/gamma-poisson log marginal likelihood over the
 
 [[test]]
 evidence_test = "crates/antecedent/tests/association_count_conjugate.rs"
+evidence_assertion = "the_compiled_linear_power_prior_selection_follows_the_hand_marginal_likelihood"
+basis = ["declares"]
+fixtures = []
+why = "hand-written one-coefficient Gaussian power prior with residual variance 1: at each `alpha` the prior precision is `1 / 100 + alpha / v`, the log marginal likelihood of `y ~ N(x m, I + x x' / precision)` is written out with the matrix determinant lemma and Sherman-Morrison, and the posterior is `N((precision m + x'y) / (precision + x'x), 1 / (precision + x'x))`"
+
+[[test]]
+evidence_test = "crates/antecedent/tests/association_count_conjugate.rs"
 evidence_assertion = "the_exceedance_of_each_cell_is_the_beta_binomial_posterior_in_closed_form"
 basis = ["declares"]
 fixtures = []
@@ -1111,6 +1176,13 @@ evidence_assertion = "bayesian_trial_transport_matches_two_source_row_dirichlet_
 basis = ["returns"]
 fixtures = ["assurance/verification/conformance/estimate/bayesian_trial_transport"]
 why = "Independent check previously cited by the claim of matrix `TransportQuery/Admg/explicit/Bayesian/none`; kept a scientific row after the per-unit citation fields were removed."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/bridge_premise_measurement.rs"
+evidence_assertion = "the_premise_band_is_the_hand_least_squares_difference_and_wald_error"
+basis = ["declares"]
+fixtures = []
+why = "The compiled premise assessment publishes, at each surrogate grid point, the difference of the target and source ordinary least-squares lines and the root of the sum of their two Wald variances `rss / (n - 2) * (1 / n + (x - xbar)^2 / Sxx)`, all written out in the test; the planted shift is the constant `0.05` between the two scopes."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/callback_downstream_exact.rs"
@@ -1373,6 +1445,24 @@ fixtures = ["assurance/verification/cyclic/recovered-asymptotic-normal/request.j
 why = "Independent finite enumeration; deliberately owed and excluded from engineering."
 
 [[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_artifact_producers.rs"
+evidence_assertion = "external_feedback_report_equals_the_compiled_family"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_claim_decisions.rs"
+evidence_assertion = "compiled_supplied_claims_equal_the_direct_adapters_and_evaluation"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_counterfactual_seal.rs"
+evidence_assertion = "the_compiled_general_temporal_counterfactual_reproduces_the_direct_evaluation"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/tests/compiled_twins_design_planning.rs"
 evidence_assertion = "compiled_design_ranking_equals_the_direct_ranker_and_scores_the_identified_mass_gain"
 basis = ["declares"]
@@ -1381,6 +1471,18 @@ fixtures = []
 [[test]]
 evidence_test = "crates/antecedent/tests/compiled_twins_design_planning.rs"
 evidence_assertion = "compiled_structure_identification_equals_the_id_algorithm_on_each_structure"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_design_planning_engineering.rs"
+evidence_assertion = "compiled_choice_study_ranking_equals_the_pooled_ranker_and_the_binomial_evsi"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_design_planning_engineering.rs"
+evidence_assertion = "compiled_z_transport_snapshot_and_plan_equal_the_direct_planner_and_measure_the_target"
 basis = ["declares"]
 fixtures = []
 
@@ -1398,11 +1500,29 @@ basis = ["declares"]
 fixtures = []
 
 [[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_discovery_engines_engineering.rs"
+evidence_assertion = "the_compiled_temporal_route_is_the_direct_envelope_and_estimate"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/tests/compiled_twins_discovery_validation.rs"
 evidence_assertion = "the_checks_find_the_known_lag_one_link"
 basis = ["declares"]
 fixtures = []
 why = "Known truth: the lag-one link `x(t-1) -> y(t)` (coefficient 0.8, noise 0.2, 400 rows) is selected by PCMCI on every block resample and at every level of the grid, and no other link is selected at every level; the synthetic-null check runs at the study's own level."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_discretized_bridge.rs"
+evidence_assertion = "the_compiled_bridge_matches_new_and_the_contrast_matches_mean_contrast"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_discretized_bridge.rs"
+evidence_assertion = "the_compiled_spec_bridge_matches_from_spec"
+basis = ["declares"]
+fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/compiled_twins_dose_feedback.rs"
@@ -1442,11 +1562,29 @@ basis = ["declares"]
 fixtures = []
 
 [[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_gcm_model_operations.rs"
+evidence_assertion = "arrow_strengths_equal_the_compiled_arrow_strengths_route"
+basis = ["declares"]
+fixtures = ["assurance/verification/conformance/response/temporal_soft_mean_mechanisms"]
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_gcm_model_operations.rs"
+evidence_assertion = "sample_interventional_equals_the_compiled_interventional_sample"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/tests/compiled_twins_input_decisions.rs"
 evidence_assertion = "compiled_adaptive_policy_search_equals_the_prepared_search"
 basis = ["declares"]
 fixtures = []
 why = "quadratic response -(u-0.3)^2 on [0,1]: compiled search lands on u=0.3 (within 0.05) with in-sample value near 0, by hand"
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_input_decisions.rs"
+evidence_assertion = "compiled_finite_action_decision_equals_evaluate_decision"
+basis = ["declares"]
+fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/compiled_twins_interval_families.rs"
@@ -1521,6 +1659,18 @@ basis = ["declares"]
 fixtures = []
 
 [[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_joint_panel.rs"
+evidence_assertion = "temporal_fit_and_law_equal_the_time_varying_route"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_local_cyclic.rs"
+evidence_assertion = "the_direct_solve_equals_the_compiled_local_cyclic_program_clamped_or_not"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/tests/compiled_twins_lowered_publishers.rs"
 evidence_assertion = "compiled_inverse_outcome_equals_the_direct_classification"
 basis = ["declares"]
@@ -1533,6 +1683,18 @@ evidence_assertion = "compiled_transported_decision_equals_the_direct_kernel_cal
 basis = ["declares"]
 fixtures = []
 why = "transported effect mean 2: expected utility of treat 4x2-1.5 = 6.5 by hand through the compiled route"
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_measurement_recovery.rs"
+evidence_assertion = "compiled_imputation_and_pooling_equal_the_direct_draws_and_pooled_effect"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_measurement_recovery.rs"
+evidence_assertion = "compiled_sampled_recovery_equals_the_direct_estimate_and_its_measured_replay"
+basis = ["declares"]
+fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/compiled_twins_randomized.rs"
@@ -1648,6 +1810,12 @@ basis = ["declares"]
 fixtures = []
 
 [[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_split_effect.rs"
+evidence_assertion = "the_compiled_split_effect_measures_the_source_as_the_direct_path_does"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/tests/compiled_twins_supplied_sensitivity.rs"
 evidence_assertion = "matched_sets_follow_the_randomization_moments_and_the_worst_hidden_covariate"
 basis = ["declares"]
@@ -1668,6 +1836,48 @@ fixtures = []
 [[test]]
 evidence_test = "crates/antecedent/tests/compiled_twins_supplied_sensitivity.rs"
 evidence_assertion = "the_gamma_one_bound_is_the_exact_signed_rank_permutation_p_value"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_tradeoff_decisions.rs"
+evidence_assertion = "compiled_structural_decisions_equal_the_adapter_and_the_direct_kernel"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_transport_families_engineering.rs"
+evidence_assertion = "compiled_cohort_transport_equals_the_direct_route_and_the_hand_mean"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_transport_families_engineering.rs"
+evidence_assertion = "compiled_measurement_transport_carries_the_kernel_receipt_and_correction"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_transport_identify.rs"
+evidence_assertion = "admg_conditional_transport_equals_the_compiled_identification"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_transport_identify.rs"
+evidence_assertion = "chain_recovery_equals_the_compiled_identification"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_transport_identify.rs"
+evidence_assertion = "counterfactual_transport_equals_the_compiled_identification_on_every_named_case"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/compiled_twins_transport_identify.rs"
+evidence_assertion = "observation_recovery_equals_the_compiled_identification"
 basis = ["declares"]
 fixtures = []
 
@@ -1732,6 +1942,13 @@ fixtures = []
 why = "400 rows at probability one half, 200 per arm, compliers in rows 0 and 1 mod 4, never-takers in rows 2 mod 4 and always-takers (receiving in the control arm) in rows 3 mod 4."
 
 [[test]]
+evidence_test = "crates/antecedent/tests/composed_forward_measurement.rs"
+evidence_assertion = "the_composed_source_inverse_answers_with_the_enumerated_laws"
+basis = ["declares"]
+fixtures = []
+why = "The composed-source inverse route answers on composed mechanisms with their enumerated laws: on the binary chain `P(Y = 1 | do(X = 0)) = 0.8 * 0.1 + 0.2 * 0.5 = 0.18` and `P(Y = 1 | do(X = 1)) = 0.3 * 0.3 + 0.7 * 0.9 = 0.72`; on the linear Gaussian chain `E[Y | do(X = a)] = -1 + 0.5 a + 3 (0.5 + 2 a) = 0.5 + 6.5 a`. The first arm reaching each target (0.5 and 5) is `x1`, and only arms at or above it are feasible."
+
+[[test]]
 evidence_test = "crates/antecedent/tests/composed_uncertainty_facade.rs"
 evidence_assertion = "a_composed_interval_is_reported_with_its_calibration_at_its_coordinate"
 basis = ["declares"]
@@ -1757,6 +1974,12 @@ basis = ["declares"]
 fixtures = []
 
 [[test]]
+evidence_test = "crates/antecedent/tests/composed_uncertainty_facade.rs"
+evidence_assertion = "an_aligned_functional_spread_matches_the_enumerated_rows"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/tests/composition_chain.rs"
 evidence_assertion = "the_chain_recovers_the_closed_form_population_effect_and_names_every_stage"
 basis = ["declares", "returns"]
@@ -1772,7 +1995,7 @@ fixtures = []
 [[test]]
 evidence_test = "crates/antecedent/tests/composition_cohort_decision.rs"
 evidence_assertion = "compact_refit_checks_original_training_and_replays_the_named_bundle_model"
-basis = ["returns"]
+basis = ["declares", "returns"]
 fixtures = []
 why = "A balanced linear fixture gives an independently calculated contrast of 2.75 at z=0.5. Refit requires the original row snapshot, the native learner and the unchanged mask, both standalone and from an authenticated bundle."
 
@@ -1809,6 +2032,12 @@ fixtures = []
 [[test]]
 evidence_test = "crates/antecedent/tests/composition_ledger_decision.rs"
 evidence_assertion = "inherited_ledger_replays_a_selected_point_and_refuses_an_assumption_range"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/composition_posterior_decision_bundle.rs"
+evidence_assertion = "parameter_posterior_decision_replays_without_becoming_predictive"
 basis = ["declares"]
 fixtures = []
 
@@ -1973,7 +2202,7 @@ fixtures = []
 [[test]]
 evidence_test = "crates/antecedent/tests/counterfactual_transport_lifecycle.rs"
 evidence_assertion = "time_ordered_direct_path_transport_matches_independent_oracle"
-basis = ["returns"]
+basis = ["declares", "returns"]
 fixtures = []
 why = "A time-ordered path intervention is identified under the declared selection diagram, evaluated against an independent finite-SCM target truth, and replayed from a portable artifact. This source assertion is unearned."
 
@@ -2102,6 +2331,12 @@ fixtures = []
 why = "Same claim under the non-separable basis with a noisy outcome, read through the per-unit contrasts: they follow the unit's own mediator disturbance, and the unit's outcome disturbance cancels because both worlds carry it. An outcome disturbance not shared per unit leaves `U_Y(i) - U_Y(j)` in the contrast."
 
 [[test]]
+evidence_test = "crates/antecedent/tests/cross_world_execution_facade.rs"
+evidence_assertion = "natural_direct_effect_seals_replays_and_resumes"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
 evidence_test = "crates/antecedent/tests/cross_world_execution_facade_truth.rs"
 evidence_assertion = "compiled_natural_effects_are_the_enumerated_coupled_world_contrasts"
 basis = ["declares"]
@@ -2220,6 +2455,13 @@ evidence_assertion = "repeated_dbn_atoms_contribute_their_combined_mass_once"
 basis = ["returns"]
 fixtures = []
 why = "Repeated DBN atoms equal the coalesced reference fit (estimate and bootstrap SE within 1e-10) and the mixture mean."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/decision_capability_measurement.rs"
+evidence_assertion = "the_bridged_mass_is_twice_the_hand_direct_mass_of_the_fitted_kernel"
+basis = ["declares"]
+fixtures = []
+why = "The parameter-bridge route reads the fitted kernel's direct mass of activity from one release over horizon `h` as `alpha (1 - exp(-beta h))`, written out here from the kernel's own `1 <- 0` entries, and under the declared affine map with intercept 0 and slope 2 publishes twice it."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/decision_claims.rs"
@@ -2581,6 +2823,12 @@ fixtures = []
 [[test]]
 evidence_test = "crates/antecedent/tests/discovered_transport_facade.rs"
 evidence_assertion = "fci_on_simulated_rows_then_transport_recovers_the_enumerated_target_effect"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/discovered_transport_facade_engineering.rs"
+evidence_assertion = "retained_discovered_class_transport_uses_the_callers_pool_and_cancellation"
 basis = ["declares"]
 fixtures = []
 
@@ -3305,7 +3553,7 @@ evidence_test = "crates/antecedent/tests/gcm_facade_truth.rs"
 evidence_assertion = "published_path_decomposition_is_the_product_of_the_declared_edge_coefficients"
 basis = ["declares"]
 fixtures = []
-why = "`gcm.attribute.mechanism_refit`: the path decomposition of a declared linear model through a `Study` with an `AttributeTarget::Paths` target. With `x1 = 2 x0 + e`, `x2 = 0.5 x0 + 3 x1 + e` the paths from `x0` to `x2` are the direct edge (product 0.5) and the chain through `x1` (product 2 * 3 = 6), summing to the total effect 6.5; the one path from `x1` is 3."
+why = "`structural.gcm_attribute_dag`: the path decomposition of a declared linear model through a `Study` with an `AttributeTarget::Paths` target. With `x1 = 2 x0 + e`, `x2 = 0.5 x0 + 3 x1 + e` the paths from `x0` to `x2` are the direct edge (product 0.5) and the chain through `x1` (product 2 * 3 = 6), summing to the total effect 6.5; the one path from `x1` is 3."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/gcm_facade_truth.rs"
@@ -3521,7 +3769,7 @@ why = "A fractional sample with the matching sizes and declared study scope reta
 [[test]]
 evidence_test = "crates/antecedent/tests/integrated_schedule_decision.rs"
 evidence_assertion = "point_oracle_replays_and_changed_parent_invalidates_terminal"
-basis = ["returns"]
+basis = ["declares", "returns"]
 fixtures = []
 why = "An eight-cell rational oracle checks the target utility of each schedule under each structural/preference state, including an exact tie. The compiled route reproduces the final joint optimum set and rejects replaced or disconnected target evidence."
 
@@ -3742,6 +3990,34 @@ fixtures = []
 why = "An interventional predictive law answers its own outcome threshold: with outcomes `X` in `{0, 1}` and `Y` in `{0, 2}` of equal mass, `P(Y > 1) = P(X > 1/2) = 1/2`, `P(X > 1) = 0` and `P(X > -1) = 1`; a parameter posterior's interval is the same hand quantile construction."
 
 [[test]]
+evidence_test = "crates/antecedent/tests/joint_panel_compiled.rs"
+evidence_assertion = "experiment_names_its_route_over_the_panel_program"
+basis = ["declares"]
+fixtures = []
+why = "Conditioning a Bayesian panel on an experiment compiles an experiment program over the panel's own program; the experiment program has its own identity and route."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/joint_panel_compiled.rs"
+evidence_assertion = "finite_search_names_its_route_and_matches_the_search_engine"
+basis = ["declares"]
+fixtures = []
+why = "The finite program search over a fitted response names its route and returns the rows the search engine returns when called directly on the retained plan."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/joint_panel_compiled.rs"
+evidence_assertion = "imputation_runs_its_children_inside_its_own_dispatch"
+basis = ["declares"]
+fixtures = []
+why = "Multiple imputation is a parent program whose completed tables run as children: the pooled response is the mean of the fits, the result carries the parent identity, and the parent itself is refused inside another dispatch."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/joint_panel_compiled.rs"
+evidence_assertion = "randomized_selection_names_its_route_and_is_reproducible"
+basis = ["declares"]
+fixtures = []
+why = "The held-out randomized selection names its route, and executing it twice from the same compiled inputs selects the same program with the same held-out value."
+
+[[test]]
 evidence_test = "crates/antecedent/tests/joint_panel_workflow.rs"
 evidence_assertion = "compiled_excursion_bridge_preserves_source_and_current_authority"
 basis = ["declares"]
@@ -3831,7 +4107,7 @@ why = "The compiled execution must stop in the numerical search meter. A refusal
 [[test]]
 evidence_test = "crates/antecedent/tests/latent_soft_intervention.rs"
 evidence_assertion = "equal_downstream_means_preserve_distinct_pathways_and_replay"
-basis = ["returns"]
+basis = ["declares", "returns"]
 fixtures = []
 why = "Two unlabelled additive shifts have equal mean effects on the headline outcome and different shift locations. The compiled route must recover the distinct coordinates, context weights, conditional covariance and fresh native replay against independently planted structural truth. This source assertion is unearned."
 
@@ -3900,6 +4176,13 @@ basis = ["declares"]
 fixtures = []
 
 [[test]]
+evidence_test = "crates/antecedent/tests/likelihood_correction_measurement.rs"
+evidence_assertion = "the_event_likelihood_is_the_hand_poisson_and_hawkes_log_likelihood"
+basis = ["declares"]
+fixtures = []
+why = "The compiled event likelihood of two arrivals in a two-hour window: at baseline rate 2 with no excitation it is the Poisson `2 ln 2 - 4`; with two types and cross-excitation it is the sum of the log intensities at the arrivals, `ln 2 + ln(3 + 0.4 * 4 e^-4)`, less the integrated intensities `10 + 0.4 (1 - e^-6) + 0.1 (1 - e^-1)`, each written out here."
+
+[[test]]
 evidence_test = "crates/antecedent/tests/local_design_support_routes.rs"
 evidence_assertion = "a_kink_in_time_interval_matches_the_analytic_serial_standard_error"
 basis = ["returns"]
@@ -3965,7 +4248,7 @@ why = "The posterior of the same design at the row's 500 draws: its spread again
 [[test]]
 evidence_test = "crates/antecedent/tests/longitudinal_joint_sensitivity.rs"
 evidence_assertion = "two_complete_mechanisms_agree_observationally_and_exact_corners_change_the_decision"
-basis = ["returns"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
@@ -4173,25 +4456,25 @@ why = "Pure finite algebra at varied scales and named/permuted heterogeneous des
 [[test]]
 evidence_test = "crates/antecedent/tests/measured_exposure_known_truth.rs"
 evidence_assertion = "covariate_dependent_detection_recovers_the_planted_effect"
-basis = ["returns"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/measured_exposure_known_truth.rs"
 evidence_assertion = "outcome_differential_misclassification_recovers_the_planted_risk_difference"
-basis = ["returns"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/measured_exposure_known_truth.rs"
 evidence_assertion = "per_unit_exposure_probabilities_recover_the_planted_effect"
-basis = ["returns"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/measured_exposure_known_truth.rs"
 evidence_assertion = "repeat_codings_recover_the_planted_effect_of_the_latent_facet"
-basis = ["returns"]
+basis = ["declares", "returns"]
 fixtures = []
 
 [[test]]
@@ -4724,6 +5007,13 @@ fixtures = ["assurance/verification/conformance/estimate/nested_counterfactual"]
 why = "Independent check previously cited by the claim of matrix `NestedCounterfactualEffect/Dag/explicit/Bayesian/none`; kept a scientific row after the per-unit citation fields were removed."
 
 [[test]]
+evidence_test = "crates/antecedent/tests/nested_markov_pilot_measurement.rs"
+evidence_assertion = "the_pilot_fit_of_an_exact_law_is_the_latent_sum"
+basis = ["declares"]
+fixtures = []
+why = "The pilot fitted to the exact observational law of a binary SCM with a latent confounder of `x2` and `x4` (counts `law x 10^6`) returns that law cell for cell, the root margin `0.6`, and model and plug-in contrasts equal to the latent sum `E[x4 | do(x2 = 1)] - E[x4 | do(x2 = 0)]` written out over `x3` and the latent."
+
+[[test]]
 evidence_test = "crates/antecedent/tests/observation_query_facade.rs"
 evidence_assertion = "dirichlet_table_redraw_agrees_with_the_count_fitted_posterior_and_labels_its_spread"
 basis = ["declares"]
@@ -4735,6 +5025,24 @@ evidence_assertion = "fitted_joint_error_table_propagates_labelled_count_uncerta
 basis = ["returns"]
 fixtures = []
 why = "The new fitted dependent-indicator compiler's posterior-mean plug-in probability is checked against a hand-computed binary construct calculation; the source test also binds posterior draws and independent artifact replay. This row is unearned until the scientific-record runner executes it."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/observation_query_facade_engineering.rs"
+evidence_assertion = "conditioning_and_intervention_disagree_and_stay_distinct_in_identity_and_value"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/observation_query_facade_engineering.rs"
+evidence_assertion = "dependent_indicator_errors_use_the_joint_table_and_replay"
+basis = ["declares"]
+fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/observation_query_facade_engineering.rs"
+evidence_assertion = "joint_measured_query_compiles_and_replays_two_indicators"
+basis = ["declares"]
+fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/observation_query_facade_truth.rs"
@@ -6483,6 +6791,13 @@ evidence_assertion = "pooled_sampled_posteriors_are_the_mixture_of_the_per_imput
 basis = ["declares"]
 fixtures = []
 why = "The pooled posterior of a sampled search is the equal-weight mixture of the per-imputation draw sets, graph by graph, and the per-imputation diagnostics are kept."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/structure_stability_measurement.rs"
+evidence_assertion = "published_frequencies_are_the_hand_counts"
+basis = ["declares"]
+fixtures = []
+why = "The frequencies the compiled stability route publishes are the counts of the module docstring: `3/5` for the reference chain, `4/5` for the pair `1-2`, `3/5` and `1/5` for its marks, and 0 for a reference absent from every success."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/study_planning_lifecycle.rs"
@@ -8563,14 +8878,14 @@ evidence_test = "crates/antecedent/tests/temporal_attribution_route_evidence.rs"
 evidence_assertion = "temporal_attribution_bayesian_known_truth"
 basis = ["returns"]
 fixtures = ["assurance/verification/conformance/estimate/staged_attribution"]
-why = "Independent check previously cited by the claim of capability `gcm.attribute.mechanism_refit`, matrix `AnomalyAttribution/TemporalDag/explicit/Bayesian/none`, matrix `ChangeAttribution/TemporalDag/explicit/Bayesian/none`; kept a scientific row after the per-unit citation fields were removed."
+why = "Independent check previously cited by the claim of capability `structural.gcm_attribute_dag`, matrix `AnomalyAttribution/TemporalDag/explicit/Bayesian/none`, matrix `ChangeAttribution/TemporalDag/explicit/Bayesian/none`; kept a scientific row after the per-unit citation fields were removed."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/temporal_attribution_route_evidence.rs"
 evidence_assertion = "temporal_attribution_frequentist_known_truth"
 basis = ["returns"]
 fixtures = ["assurance/verification/conformance/estimate/staged_attribution", "assurance/verification/conformance/response/temporal_soft_mean_mechanisms", "crates/antecedent/tests/oracle_data/temporal_response_observation_adjusted_streams.json"]
-why = "Independent check previously cited by the claim of capability `gcm.attribute.mechanism_refit`, matrix `AnomalyAttribution/TemporalDag/explicit/Frequentist/none`, matrix `ChangeAttribution/TemporalDag/explicit/Frequentist/none`; kept a scientific row after the per-unit citation fields were removed."
+why = "Independent check previously cited by the claim of capability `structural.gcm_attribute_dag`, matrix `AnomalyAttribution/TemporalDag/explicit/Frequentist/none`, matrix `ChangeAttribution/TemporalDag/explicit/Frequentist/none`; kept a scientific row after the per-unit citation fields were removed."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/temporal_class_bayesian_envelope.rs"
@@ -9357,6 +9672,13 @@ evidence_test = "crates/antecedent/tests/transport_facade_truth.rs"
 evidence_assertion = "conditional_transport_on_published_dirichlet_means_is_the_enumerated_truth"
 basis = ["declares"]
 fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/transport_facade_truth.rs"
+evidence_assertion = "the_declared_scenario_covariance_is_the_multinomial_closed_form"
+basis = ["declares"]
+fixtures = []
+why = "The declared-scenario route (`StudyBuilder::scenario_shared_covariance`) on the same six shared rows: every entry is the multinomial covariance of the two scores, written out as `17/216` on the diagonal and `11/216` off it, and both means are `1/6`."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/transport_facade_truth.rs"

@@ -1,6 +1,10 @@
 # Public API snapshot (rustdoc JSON, default features). Regenerate with
 #   python3 scripts/gate_public_api.py --write
 # One line per public item; do not edit by hand.
+#[doc(hidden)] pub fn <antecedent_graph::TemporalPagCompletionSampler>::fn next_with_window(&mut self) -> core::option::Option<(antecedent_graph::TemporalPagCompletion, antecedent_graph::TemporalPagWindow)>
+#[doc(hidden)] pub fn <antecedent_graph::TemporalPagWindow>::fn admit(self, graph: &antecedent_graph::TemporalPag, budget: &mut antecedent_core::intervention::TemporalBudget, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_graph::UnfoldedTemporalPag, antecedent_graph::GraphError>
+#[doc(hidden)] pub fn antecedent_graph::completion::mags_markov_equivalent(g: &antecedent_graph::Pag, h: &antecedent_graph::Pag) -> bool
+#[doc(hidden)] pub struct antecedent_graph::TemporalPagWindow
 #[non_exhaustive] pub enum antecedent_graph::CyclicNextAttempt
 #[non_exhaustive] pub enum antecedent_graph::DagOperation
 #[non_exhaustive] pub enum antecedent_graph::GraphError
@@ -225,6 +229,7 @@ impl core::fmt::Debug for antecedent_graph::TemporalPag
 impl core::fmt::Debug for antecedent_graph::TemporalPagCompletion
 impl core::fmt::Debug for antecedent_graph::TemporalPagCompletionSampler
 impl core::fmt::Debug for antecedent_graph::TemporalPagReview
+impl core::fmt::Debug for antecedent_graph::TemporalPagWindow
 impl core::fmt::Debug for antecedent_graph::TieredBackground
 impl core::fmt::Debug for antecedent_graph::UnfoldedTemporalGraph
 impl core::fmt::Debug for antecedent_graph::UnfoldedTemporalPag
@@ -1328,6 +1333,7 @@ pub struct antecedent_graph::TemporalPagCompletion
 pub struct antecedent_graph::TemporalPagCompletionSampler
 pub struct antecedent_graph::TemporalPagCompletionSampler has private fields
 pub struct antecedent_graph::TemporalPagReview
+pub struct antecedent_graph::TemporalPagWindow has private fields
 pub struct antecedent_graph::TieredBackground
 pub struct antecedent_graph::TieredBackground has private fields
 pub struct antecedent_graph::UnfoldedTemporalGraph
@@ -1406,6 +1412,7 @@ pub use antecedent_graph::temporal_pag::TemporalPag = antecedent_graph::Temporal
 pub use antecedent_graph::temporal_pag::TemporalPagReview = antecedent_graph::TemporalPagReview
 pub use antecedent_graph::temporal_pag_completion::TemporalPagCompletion = antecedent_graph::TemporalPagCompletion
 pub use antecedent_graph::temporal_pag_completion::TemporalPagCompletionSampler = antecedent_graph::TemporalPagCompletionSampler
+pub use antecedent_graph::temporal_pag_completion::TemporalPagWindow = antecedent_graph::TemporalPagWindow
 pub use antecedent_graph::tiered::TieredBackground = antecedent_graph::TieredBackground
 pub use antecedent_graph::tiered::WithinTier = antecedent_graph::WithinTier
 pub use antecedent_graph::types::DenseNodeId = antecedent_graph::DenseNodeId

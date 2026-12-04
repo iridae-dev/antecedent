@@ -1,6 +1,7 @@
 # Public API snapshot (rustdoc JSON, default features). Regenerate with
 #   python3 scripts/gate_public_api.py --write
 # One line per public item; do not edit by hand.
+#[doc(hidden)] pub fn <antecedent_expr::CausalExprArena>::fn with_intervention_value(&self, variable: antecedent_core::ids::VariableId, value: &antecedent_core::value::Value) -> core::option::Option<Self>
 #[doc(hidden)] pub fn <antecedent_expr::ExactEvaluationPlan>::fn shares_output_layout(&self, distribution: &antecedent_expr::ExactDistribution) -> bool
 #[doc(hidden)] pub fn <antecedent_expr::ExactEvaluationPlan>::fn with_distinct_output_layout(self) -> Self
 #[non_exhaustive] pub enum antecedent_expr::EvalError

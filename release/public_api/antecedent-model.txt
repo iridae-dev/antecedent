@@ -1,6 +1,7 @@
 # Public API snapshot (rustdoc JSON, default features). Regenerate with
 #   python3 scripts/gate_public_api.py --write
 # One line per public item; do not edit by hand.
+#[doc(hidden)] pub fn <antecedent_model::nonlinear_equilibrium::EquilibriumModel>::fn likelihood_score_selected(&self, rows: &[antecedent_model::nonlinear_equilibrium::RegimeRow], indices: &[usize], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(f64, alloc::vec::Vec<antecedent_model::nonlinear_equilibrium::MechanismLikelihoodScore>), antecedent_model::nonlinear_equilibrium::EquilibriumError>
 #[doc(hidden)] pub fn antecedent_model::rollout_temporal_with_history_availability(model: &antecedent_model::CompiledCausalModel, plan: &antecedent_model::TemporalPlan<'_>, history_available: core::option::Option<&[bool]>, noise: antecedent_model::TemporalNoise<'_>, ws: &mut antecedent_model::MechanismWorkspace, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::TemporalPath, antecedent_model::ModelError>
 #[non_exhaustive] pub enum antecedent_model::CycleGateError
 #[non_exhaustive] pub enum antecedent_model::CyclicComponentError

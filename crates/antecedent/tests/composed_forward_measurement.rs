@@ -349,3 +349,90 @@ fn composed_forward_matches_the_enumerated_laws() {
         (values, passed)
     });
 }
+
+/// The composed-source inverse route answers on composed mechanisms with their enumerated laws:
+/// on the binary chain `P(Y = 1 | do(X = 0)) = 0.8 * 0.1 + 0.2 * 0.5 = 0.18` and
+/// `P(Y = 1 | do(X = 1)) = 0.3 * 0.3 + 0.7 * 0.9 = 0.72`; on the linear Gaussian chain
+/// `E[Y | do(X = a)] = -1 + 0.5 a + 3 (0.5 + 2 a) = 0.5 + 6.5 a`. The first arm reaching each
+/// target (0.5 and 5) is `x1`, and only arms at or above it are feasible.
+#[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
+fn the_composed_source_inverse_answers_with_the_enumerated_laws() {
+    antecedent::evidence_unit!("capability", "propagation_chain.composed_source_inverse");
+    let ctx = ExecutionContext::for_tests(1);
+    let finite = request_of(
+        vec![
+            table("X", &[], &[(&[], [0.6, 0.4])]),
+            table("M", &["X"], &[(&["0"], [0.8, 0.2]), (&["1"], [0.3, 0.7])]),
+            table(
+                "Y",
+                &["M", "X"],
+                &[
+                    (&["0", "0"], [0.9, 0.1]),
+                    (&["1", "0"], [0.5, 0.5]),
+                    (&["0", "1"], [0.7, 0.3]),
+                    (&["1", "1"], [0.1, 0.9]),
+                ],
+            ),
+        ],
+        true,
+    );
+    let gaussian = request_of(
+        vec![
+            linear("X", 1.0, 2.0, &[]),
+            linear("M", 0.5, 1.0, &[("X", 2.0)]),
+            linear("Y", -1.0, 0.5, &[("X", 0.5), ("M", 3.0)]),
+        ],
+        false,
+    );
+    let native = TransportedInputPolicy::NativeTargetOnly;
+    let finite_study = StudyBuilder::mechanism_composition(finite, &ctx).unwrap();
+    let gaussian_study = StudyBuilder::mechanism_composition(gaussian, &ctx).unwrap();
+    let levels = vec![("0".to_owned(), 0.0), ("1".to_owned(), 1.0)];
+    let finite_actions: Vec<_> = ["0", "1"]
+        .into_iter()
+        .map(|arm| ComposedActionQuery {
+            action_id: format!("x{arm}"),
+            coordinate: y_under(arm, "outcome"),
+            query: CompositionQueryWire::FiniteInterventionDistribution {
+                interventions: vec![("X".into(), arm.to_owned())],
+                outcome: "Y".into(),
+            },
+            level_values: levels.clone(),
+        })
+        .collect();
+    let gaussian_actions: Vec<_> = ["0", "1", "2"]
+        .into_iter()
+        .map(|arm| ComposedActionQuery {
+            action_id: format!("x{arm}"),
+            coordinate: y_under(arm, "mean"),
+            query: CompositionQueryWire::GaussianInterventionLaw {
+                interventions: vec![("X".into(), arm.parse().unwrap())],
+                outcome: "Y".into(),
+            },
+            level_values: vec![],
+        })
+        .collect();
+    let finite_source =
+        finite_study.inverse_forward_source(&finite_actions, None, native, &ctx).unwrap();
+    let gaussian_source =
+        gaussian_study.inverse_forward_source(&gaussian_actions, None, native, &ctx).unwrap();
+    let finite_result =
+        evaluate(&query(&["0", "1"], "outcome", 0.5), &finite_source, InverseDemand::default())
+            .unwrap();
+    let gaussian_result =
+        evaluate(&query(&["0", "1", "2"], "mean", 5.0), &gaussian_source, InverseDemand::default())
+            .unwrap();
+    for (result, want) in
+        [(&finite_result, &[0.18, 0.72][..]), (&gaussian_result, &[0.5, 7.0, 13.5])]
+    {
+        let got = values_of(result);
+        assert_eq!(got.len(), want.len());
+        for (got, want) in got.iter().zip(want) {
+            assert!((got - want).abs() < 1e-9, "{got} vs {want}");
+        }
+        assert_eq!(result.result.selected.as_deref(), Some("x1"));
+    }
+    assert_eq!(finite_result.result.feasible_actions, ["x1"]);
+    assert_eq!(gaussian_result.result.feasible_actions, ["x1", "x2"]);
+}

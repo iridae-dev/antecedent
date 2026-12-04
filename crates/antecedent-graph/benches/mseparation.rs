@@ -88,8 +88,8 @@ fn bench_msep(c: &mut Criterion) {
 
     let pag_s = sparse_pag(100);
     let pag_t = stress_pag(60);
-    // Diameter of the sparse chain is 100 nodes; budget must cover it or the
-    // definite-status search correctly returns SearchBudgetExhausted.
+    // Diameter of the sparse chain is 100 nodes. The class-wide query decides it by
+    // reachability; the budget bounds only the exact search a repeated node triggers.
     c.bench_function("msep_pag_sparse_100", |b| {
         b.iter(|| {
             let _ = pag_s

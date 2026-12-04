@@ -275,6 +275,9 @@ impl PresentCells {
 }
 
 /// Row counts of the cells of a [`FunctionalCellLaw`].
+///
+/// Internal to compiled execution; not a supported entry point.
+#[doc(hidden)]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CellCounts(Vec<u64>);
 
@@ -289,6 +292,9 @@ impl CellCounts {
 /// The cell-count law of one or more prepared functionals over the same complete discrete table
 /// (the levels of a response curve): the draws of the three resamples, and every functional
 /// evaluated on one drawn table.
+///
+/// Internal to compiled execution; not a supported entry point.
+#[doc(hidden)]
 #[derive(Debug)]
 pub struct FunctionalCellLaw<'a> {
     prepared: Fits<'a>,

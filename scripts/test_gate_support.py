@@ -216,14 +216,21 @@ class CompilerOwnedCapabilities(unittest.TestCase):
                 encoding="utf-8",
             )
             publishers = gate_support.standalone_capability_publishers(root)
-            for relative in (
-                "crates/antecedent/src/strategy_table/ids.rs",
-                gate_support.PROGRAM_FAMILIES_SOURCE,
-                gate_support.PLAN_ROUTE_SOURCE,
+            # What `generate_compiled_units.route_units` reads: one program family whose derived
+            # unit is the same product, so the route is a second way the compiler reaches it.
+            for relative, text in (
+                ("crates/antecedent/src/strategy_table/ids.rs", ""),
+                (gate_support.PROGRAM_FAMILIES_SOURCE,
+                 "macro_rules! program_families {\n    Product => Interval;\n}\n"),
+                (gate_support.PLAN_ROUTE_SOURCE, ""),
+                ("crates/antecedent/src/planner/plan_view.rs",
+                 "impl RouteFamily {\n    pub const fn as_str(self) -> &'static str {\n"
+                 "        match self {\n            Self::Interval => \"interval\",\n"
+                 "        }\n    }\n}\n"),
             ):
                 path = root / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.touch()
+                path.write_text(text, encoding="utf-8")
             with (patch.object(gate_evidence_closure, "load_toml", return_value={}),
                   patch("unit_sources.claim_sources", return_value={}),
                   patch.object(gate_support, "parse_estimators", return_value={}),
@@ -231,6 +238,7 @@ class CompilerOwnedCapabilities(unittest.TestCase):
                   patch.object(unit_index, "construction_units", return_value={})):
                 self.assertEqual(gate_evidence_closure.unit_claim_problems(root), [
                     "standalone capability interval.product: claim is owed",
+                    "route Product: claim is owed",
                 ])
         self.assertEqual(publishers, {"interval.product"})
         metadata = {"support_unit": False}
@@ -241,32 +249,24 @@ class CompilerOwnedCapabilities(unittest.TestCase):
             {**metadata, "id": "interval.refusal"}, publishers,
         ))
 
-    def test_measured_claim_false_owes_no_product_even_when_compiled(self):
-        declared = {
+    def test_traced_returns_without_a_product_owe_no_product_even_when_compiled(self):
+        owed = {
             "id": "interval.product",
             "inference_claim": "none",
             "inference_outputs": [],
             "rust_publication": "crates/example.rs",
-            "measured_claim": False,
-        }
-        owed = {key: value for key, value in declared.items() if key != "measured_claim"}
-        scored = {
-            **owed,
-            "inference_claim": "interval",
-            "inference_outputs": [{
-                "id": "wald",
-                "public_producers": ["route.interval"],
-                "allocated_coverage_records": ["cov.wald"],
-            }],
         }
         with patch.object(gate_support, "compiled_capability_publishers", return_value={"interval.product"}):
-            self.assertFalse(unit_index.publishes_product("capability", declared))
+            self.assertFalse(unit_index.publishes_product("capability", owed, ["none"]))
             self.assertTrue(unit_index.publishes_product("capability", owed))
-            self.assertTrue(unit_index.publishes_product("capability", scored))
-        declared_states = unit_index.performance_states(declared, [], set(), set(), True)
-        owed_states = unit_index.performance_states(owed, [], set(), set(), True)
-        self.assertEqual(declared_states, ({}, {}, "not_applicable"))
-        self.assertEqual(owed_states[2], "owed")
+            self.assertTrue(unit_index.publishes_product("capability", owed, ["none", "value"]))
+            self.assertTrue(unit_index.publishes_product("capability", owed, ["value"]))
+        self.assertTrue(unit_index.traced_no_product(["none"]))
+        self.assertFalse(unit_index.traced_no_product([]))
+        self.assertFalse(unit_index.traced_no_product(None))
+        self.assertEqual(unit_index.performance_states(owed, [], set(), set(), False),
+                         ({}, {}, "not_applicable"))
+        self.assertEqual(unit_index.performance_states(owed, [], set(), set(), True)[2], "owed")
 
     def test_a_lowered_capability_with_a_measured_interval_is_a_product(self):
         import unit_sources

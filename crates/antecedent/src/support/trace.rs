@@ -122,6 +122,21 @@ pub(crate) fn interval_reported(unit: &UnitRef, method: &str) {
     let _ = (unit, method);
 }
 
+/// Record that the next return of `unit` carries no scorable product: its result is a
+/// decision, a derivation or a replay receipt, with no computed value. The trace pairs this
+/// mark with that return, so a unit whose every return is marked owes no measurement.
+pub(crate) fn no_product_reported(unit: &UnitRef) {
+    #[cfg(feature = "evidence-trace")]
+    if let Some(path) = std::env::var_os(TRACE_ENV) {
+        write_publication_line(
+            std::path::Path::new(&path),
+            &format!("product\t{}\t{}\t{}\tnone", origin(), unit.kind(), unit.record_id()),
+        );
+    }
+    #[cfg(not(feature = "evidence-trace"))]
+    let _ = unit;
+}
+
 /// Record the typed answer of a result, or mark a shape without a complete digest.
 #[cfg(feature = "evidence-trace")]
 pub(crate) fn output_produced(values: impl FnOnce() -> Option<Vec<u8>>) {

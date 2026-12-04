@@ -324,3 +324,94 @@ fn the_compiled_gamma_power_prior_selection_follows_the_hand_marginal_likelihood
         }
     }
 }
+
+fn gaussian_coefficients(mean: f64, variance: f64) -> PriorSet {
+    let mut prior = PriorSet::new();
+    prior.push(PriorSpec::GaussianCoefficients(antecedent_prob::GaussianCoefficientPrior {
+        mean: std::sync::Arc::from(vec![mean]),
+        variance: std::sync::Arc::from(vec![variance]),
+    }));
+    prior
+}
+
+/// hand-written one-coefficient Gaussian power prior with residual variance 1: at each `alpha`
+/// the prior precision is `1 / 100 + alpha / v`, the log marginal likelihood of `y ~ N(x m,
+/// I + x x' / precision)` is written out with the matrix determinant lemma and Sherman-Morrison,
+/// and the posterior is `N((precision m + x'y) / (precision + x'x), 1 / (precision + x'x))`
+#[test]
+fn the_compiled_linear_power_prior_selection_follows_the_hand_marginal_likelihood() {
+    antecedent::evidence_unit!("capability", "associational.power_prior_linear_selection");
+    const Z: f64 = 1.959_963_984_540_054;
+    let x = [0.5, 1.0, 1.5, 2.0, -1.0, -0.5, 0.25, 1.25];
+    let noise = [0.3, -0.2, 0.1, -0.4, 0.25, -0.15, 0.05, 0.2];
+    let y: Vec<f64> = x.iter().zip(noise).map(|(x, e)| 1.2 * x + e).collect();
+    let sxx: f64 = x.iter().map(|x| x * x).sum();
+    let sxy: f64 = x.iter().zip(&y).map(|(x, y)| x * y).sum();
+    // A source near the target slope is taken in; one far from it is discounted.
+    for (source_mean, source_variance) in [(1.2_f64, 0.05_f64), (-2.0, 0.05)] {
+        let (mut scores, mut means, mut sds) = (Vec::new(), Vec::new(), Vec::new());
+        for step in 0..=20_u32 {
+            let alpha = f64::from(step) / 20.0;
+            let precision = 1.0 / 100.0 + alpha / source_variance;
+            let mean = alpha * source_mean / source_variance / precision;
+            let residual: Vec<f64> = x.iter().zip(&y).map(|(x, y)| y - x * mean).collect();
+            let rr: f64 = residual.iter().map(|r| r * r).sum();
+            let xr: f64 = x.iter().zip(&residual).map(|(x, r)| x * r).sum();
+            scores.push(
+                -0.5 * (1.0 + sxx / precision).ln() - 0.5 * (rr - xr * xr / (precision + sxx)),
+            );
+            means.push((precision * mean + sxy) / (precision + sxx));
+            sds.push((precision + sxx).recip().sqrt());
+        }
+        let want = first_best(&scores);
+        let mut baseline = gaussian_coefficients(0.0, 100.0);
+        baseline.push(PriorSpec::KnownResidualVariance(1.0));
+        let report = Study::compile_linear_power_prior_selection(
+            vec![antecedent_prob::ExternalPriorSource {
+                id: std::sync::Arc::from("source"),
+                prior: gaussian_coefficients(source_mean, source_variance),
+                weight: antecedent_prob::ExternalPriorWeight::power(1.0).unwrap(),
+                ess: None,
+            }],
+            baseline,
+            antecedent_prob::LinearTarget {
+                x: &x,
+                y: &y,
+                n_rows: x.len(),
+                n_cols: 1,
+                functional: &[1.0],
+            },
+            antecedent_prob::AlphaSelectionOptions::new(
+                antecedent_prob::AlphaCriterion::EmpiricalBayes,
+            ),
+            &ctx(1),
+        )
+        .unwrap()
+        .select_power_prior(&ctx(1))
+        .unwrap();
+        assert_eq!(report.selected_index, want, "{source_mean}");
+        assert!((report.selected_alpha - want as f64 / 20.0).abs() < 1e-12);
+        assert!(
+            (report.estimate - means[want]).abs() < 1e-10,
+            "{} vs {}",
+            report.estimate,
+            means[want]
+        );
+        for (index, row) in report.sensitivity.iter().enumerate() {
+            // The score is a log marginal likelihood up to a constant shared by the grid.
+            let published = row.score - report.sensitivity[0].score;
+            assert!((published - (scores[index] - scores[0])).abs() < 1e-9, "alpha {}", row.alpha);
+            assert!((row.estimate - means[index]).abs() < 1e-10, "alpha {}", row.alpha);
+            assert!(
+                (row.lower - (means[index] - Z * sds[index])).abs() < 1e-9,
+                "alpha {}",
+                row.alpha
+            );
+            assert!(
+                (row.upper - (means[index] + Z * sds[index])).abs() < 1e-9,
+                "alpha {}",
+                row.alpha
+            );
+        }
+    }
+}

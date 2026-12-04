@@ -68,6 +68,8 @@ pub(crate) use trace::DeferredPublications;
 pub(crate) use trace::executed as trace_executed;
 pub(crate) use trace::interval_reported as trace_interval;
 #[cfg(feature = "evidence-trace")]
+pub(crate) use trace::no_product_reported as trace_no_product;
+#[cfg(feature = "evidence-trace")]
 pub(crate) use trace::output_produced as trace_output;
 pub(crate) use trace::route_ran as trace_route;
 pub use trace::{TRACE_ENV, binary_name, caller_thread, declare_unit};

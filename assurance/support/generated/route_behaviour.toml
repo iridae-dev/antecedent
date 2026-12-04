@@ -8569,8 +8569,6 @@ routes = [
   { route = "antecedent.python.transport.discovered.transport_across_class", stage = "identify", status = "supported", claim = "none" },
   { route = "antecedent_identify.discovered_transport.transport_across_pag", stage = "identify", status = "supported", claim = "none" },
   { route = "antecedent_identify.discovered_transport_temporal.transport_across_temporal_class", stage = "identify", status = "supported", claim = "none" },
-  { route = "antecedent.analysis.discovered_transport_estimate.estimate_discovered_transport", stage = "evaluate", status = "supported", claim = "point_only" },
-  { route = "antecedent.analysis.discovered_transport_temporal.estimate_discovered_temporal_transport", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent.analysis.discovered_transport_estimate.verify_discovered_transport_estimate", stage = "consume", status = "supported", claim = "point_only" },
   { route = "antecedent.analysis.discovered_transport_trial.estimate_trial_compatible_discovered_transport", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent.analysis.discovered_transport_trial.verify_trial_compatible_transport_estimate", stage = "consume", status = "supported", claim = "point_only" },
@@ -8615,8 +8613,6 @@ routes = [
   { route = "antecedent.python.transport.discovered.transport_across_class", stage = "identify", status = "supported", claim = "none" },
   { route = "antecedent_identify.discovered_transport.transport_across_pag", stage = "identify", status = "supported", claim = "none" },
   { route = "antecedent_identify.discovered_transport_temporal.transport_across_temporal_class", stage = "identify", status = "supported", claim = "none" },
-  { route = "antecedent.analysis.discovered_transport_estimate.estimate_discovered_transport", stage = "evaluate", status = "supported", claim = "point_only" },
-  { route = "antecedent.analysis.discovered_transport_temporal.estimate_discovered_temporal_transport", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent.analysis.discovered_transport_estimate.verify_discovered_transport_estimate", stage = "consume", status = "supported", claim = "point_only" },
   { route = "antecedent.analysis.discovered_transport_trial.estimate_trial_compatible_discovered_transport", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent.analysis.discovered_transport_trial.verify_trial_compatible_transport_estimate", stage = "consume", status = "supported", claim = "point_only" },
@@ -8661,8 +8657,6 @@ routes = [
   { route = "antecedent.python.transport.discovered.transport_across_class", stage = "identify", status = "supported", claim = "none" },
   { route = "antecedent_identify.discovered_transport.transport_across_pag", stage = "identify", status = "supported", claim = "none" },
   { route = "antecedent_identify.discovered_transport_temporal.transport_across_temporal_class", stage = "identify", status = "supported", claim = "none" },
-  { route = "antecedent.analysis.discovered_transport_estimate.estimate_discovered_transport", stage = "evaluate", status = "supported", claim = "point_only" },
-  { route = "antecedent.analysis.discovered_transport_temporal.estimate_discovered_temporal_transport", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent.analysis.discovered_transport_estimate.verify_discovered_transport_estimate", stage = "consume", status = "supported", claim = "point_only" },
   { route = "antecedent.analysis.discovered_transport_trial.estimate_trial_compatible_discovered_transport", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent.analysis.discovered_transport_trial.verify_trial_compatible_transport_estimate", stage = "consume", status = "supported", claim = "point_only" },
@@ -10952,7 +10946,6 @@ routes = [
   { route = "antecedent.inference.Bayesian.prior_from_count", stage = "evaluate", status = "supported", claim = "interval" },
   { route = "antecedent.priors.select_alpha_prior_beta_binomial", stage = "evaluate", status = "supported", claim = "interval" },
   { route = "antecedent.priors.select_alpha_prior_gamma_poisson", stage = "evaluate", status = "supported", claim = "interval" },
-  { route = "antecedent.inference.Bayesian.count_prior_wrong_route", stage = "evaluate", status = "closed", reason_code = "option_not_applicable", claim = "interval" },
 ]
 
 [[record]]

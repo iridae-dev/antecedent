@@ -86,7 +86,15 @@ class Function:
 
     @property
     def measurement(self) -> bool:
-        return any(m.group(1) in MEASUREMENT_IGNORE for a in self.attrs for m in [_IGNORE_REASON.search(a)] if m)
+        return any(_ignore_class(m.group(1)) in MEASUREMENT_IGNORE
+                   for a in self.attrs for m in [_IGNORE_REASON.search(a)] if m)
+
+
+def _ignore_class(reason: str) -> str | None:
+    """The class `check_ignored_tests` gives an ignore reason (`measurement`, `timing`, ...)."""
+    from check_ignored_tests import RULES
+
+    return next((name for name, rule in RULES if rule.match(reason)), None)
 
 
 def _masked(text: str) -> tuple[str, list[tuple[int, str]]]:

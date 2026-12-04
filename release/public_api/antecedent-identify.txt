@@ -6,6 +6,7 @@
 #[doc(hidden)] pub fn antecedent_identify::counterfactual_id::evaluate_counterfactual_functional(problem: &antecedent_identify::counterfactual_id::CounterfactualIdProblem, derivation: &antecedent_identify::counterfactual_id::CounterfactualIdDerivation, law: &antecedent_expr::exact::ExactDiscreteLaw, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_identify::counterfactual_id::CounterfactualIdPoint, antecedent_identify::counterfactual_id::CounterfactualIdRefusal>
 #[doc(hidden)] pub fn antecedent_identify::counterfactual_transport_refusal(error: &antecedent_identify::IdentificationError) -> core::option::Option<(&'static str, &'static str)>
 #[doc(hidden)] pub fn antecedent_identify::cross_world::check_cross_world_edges(node_count: usize, edges: &[(u32, u32)], query: &antecedent_core::query::cross_world::CrossWorldQuery) -> core::result::Result<antecedent_identify::cross_world::CrossWorldWitness, antecedent_identify::cross_world::CrossWorldRefusal>
+#[doc(hidden)] pub fn antecedent_identify::id::rebind_set_level(result: &antecedent_identify::IdentificationResult, variable: antecedent_core::ids::VariableId, level: &antecedent_core::value::Value, query: antecedent_core::query::variants::CausalQuery) -> core::option::Option<antecedent_identify::IdentificationResult>
 #[doc(hidden)] pub fn antecedent_identify::mixed_source_rule_names() -> alloc::vec::Vec<&'static str>
 #[doc(hidden)] pub fn antecedent_identify::mz_transport_refusal(error: &antecedent_identify::IdentificationError) -> core::option::Option<(&'static str, &'static str)>
 #[doc(hidden)] pub fn antecedent_identify::recovery::m_graph_signature(graph: &antecedent_graph::admg::Admg) -> alloc::string::String
@@ -6175,6 +6176,7 @@ pub use antecedent_identify::prepared::PreparedAdmg = antecedent_identify::Prepa
 pub use antecedent_identify::prepared::dag_to_admg = antecedent_identify::dag_to_admg
 pub use antecedent_identify::rd::SharpRdConfig = antecedent_identify::SharpRdConfig
 pub use antecedent_identify::rd::SharpRdIdentifier = antecedent_identify::SharpRdIdentifier
+pub use antecedent_identify::rebind_set_level = antecedent_identify::id::rebind_set_level
 pub use antecedent_identify::recovery::ObservationRecoveryQuery = antecedent_identify::ObservationRecoveryQuery
 pub use antecedent_identify::recovery::PartiallyObserved = antecedent_identify::PartiallyObserved
 pub use antecedent_identify::recovery::RECOVERY_DEFAULT_LIMITS = antecedent_identify::RECOVERY_DEFAULT_LIMITS

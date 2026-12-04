@@ -83,6 +83,48 @@ fn history(events: Vec<Arrival>) -> EventHistory {
     }
 }
 
+/// The compiled event likelihood of two arrivals in a two-hour window: at baseline rate 2 with no
+/// excitation it is the Poisson `2 ln 2 - 4`; with two types and cross-excitation it is the sum
+/// of the log intensities at the arrivals, `ln 2 + ln(3 + 0.4 * 4 e^-4)`, less the integrated
+/// intensities `10 + 0.4 (1 - e^-6) + 0.1 (1 - e^-1)`, each written out here.
+#[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
+fn the_event_likelihood_is_the_hand_poisson_and_hawkes_log_likelihood() {
+    antecedent::evidence_unit!("capability", "structural.event_process");
+    let ctx = ExecutionContext::for_tests(0);
+    let observed = history(vec![Arrival { time: 0.5, kind: 0 }, Arrival { time: 1.5, kind: 0 }]);
+    let poisson = Study::prepare_event_likelihood(
+        observed.clone(),
+        HawkesParameters { baseline: vec![2.0], branching: vec![0.0], decay: vec![1.0] },
+        &ctx,
+    )
+    .unwrap()
+    .execute(&ctx)
+    .unwrap();
+    let mut marked = observed;
+    marked.catalog.push("reshare".into());
+    marked.events[1].kind = 1;
+    let asymmetric = Study::prepare_event_likelihood(
+        marked,
+        HawkesParameters {
+            baseline: vec![2.0, 3.0],
+            branching: vec![0.0, 0.1, 0.4, 0.0],
+            decay: vec![1.0, 2.0, 4.0, 1.0],
+        },
+        &ctx,
+    )
+    .unwrap()
+    .execute(&ctx)
+    .unwrap();
+    let poisson_want = 2.0 * 2.0_f64.ln() - 4.0;
+    let asymmetric_want = 2.0_f64.ln() + (3.0 + 0.4 * 4.0 * (-4.0_f64).exp()).ln()
+        - 10.0
+        - 0.4 * (1.0 - (-6.0_f64).exp())
+        - 0.1 * (1.0 - (-1.0_f64).exp());
+    assert!((poisson - poisson_want).abs() < 1e-12, "{poisson} vs {poisson_want}");
+    assert!((asymmetric - asymmetric_want).abs() < 1e-12, "{asymmetric} vs {asymmetric_want}");
+}
+
 #[doc = "antecedent-measurement-group 2120 once"]
 #[doc = "antecedent-measurement-assay capability:structural.event_process forecast.event_process.values.1 cov.event_likelihood.not_applicable.frequentist.none.l95.event_likelihood_matches_the_poisson_and_the_intensity.v2_validation_not_applicable.hand_value"]
 #[test]

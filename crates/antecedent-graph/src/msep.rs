@@ -9,7 +9,7 @@ use crate::dsep::{
 };
 use crate::error::GraphError;
 use crate::pag::{ClassMembers, Pag};
-use crate::types::DenseNodeId;
+use crate::types::{DenseNodeId, Endpoint};
 use crate::workspace::BitSet;
 
 // --- ADMG m-separation (ancestral moralization) ---
@@ -419,6 +419,351 @@ enum ClassSeparation {
     Undetermined,
 }
 
+/// Which interior triples a [`TripleSearch`] path may pass through.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum TripleRule {
+    /// Definite status and active given `z`: what
+    /// [`Pag::path_is_definite_status`] and [`Pag::path_active_on_edges`] require of a triple.
+    DefiniteActive,
+    /// Possibly active given `z` in some member: what `path_possibly_active_given` requires.
+    PossiblyActive,
+}
+
+/// Search steps left for the exact pass of a [`TripleSearch`], and the caller's bounds it was
+/// derived from.
+struct Budget {
+    left: usize,
+    max_paths: usize,
+    max_len: usize,
+}
+
+impl Budget {
+    fn spend(&mut self) -> Result<(), GraphError> {
+        if self.left == 0 {
+            return Err(GraphError::SearchBudgetExhausted {
+                max_paths: self.max_paths,
+                max_len: self.max_len,
+            });
+        }
+        self.left -= 1;
+        Ok(())
+    }
+}
+
+/// Parent of a state reached directly from the search's root.
+const ROOT: usize = usize::MAX;
+/// Parent of a state not reached.
+const UNSEEN: usize = usize::MAX - 1;
+
+/// Shortest simple `x`–`y` path whose every interior triple passes a [`TripleRule`].
+///
+/// A state is a node together with the neighbour it was entered from, so the triple test
+/// at a node sees its predecessor, its own marks on both path edges and whether the
+/// predecessor and successor are adjacent. Breadth-first search over these states finds
+/// the shortest qualifying walk in time linear in the number of (edge, edge) pairs that
+/// share a node. Every simple path is a walk, so an unreachable `y` settles the absence of
+/// a path, and a shortest walk that repeats no node is a shortest path. Only when the
+/// shortest walk repeats a node does an exact search run: iterative deepening over simple
+/// prefixes, each pruned by the shortest walk that avoids the prefix (ADR 0041).
+struct TripleSearch<'g> {
+    pag: &'g Pag,
+    /// Per node, its neighbours with the mark at the node: state `start[v] + i` is `v`
+    /// entered from `slots[start[v] + i].0`.
+    start: Vec<usize>,
+    slots: Vec<(DenseNodeId, Endpoint)>,
+    /// For slot `start[v] + i` naming neighbour `w`, the state `w` entered from `v`.
+    onward: Vec<usize>,
+    in_z: Vec<bool>,
+    /// In `z`, or a definite directed ancestor of a node of `z`.
+    collider_open: Vec<bool>,
+    /// In `z`, or a possible ancestor of a node of `z` along edges no mark forbids reading
+    /// as directed towards it.
+    possibly_open: Vec<bool>,
+}
+
+impl<'g> TripleSearch<'g> {
+    fn new(pag: &'g Pag, z: &[DenseNodeId]) -> Self {
+        let n = pag.node_count();
+        let mut start = Vec::with_capacity(n + 1);
+        let mut slots = Vec::new();
+        for v in 0..n {
+            start.push(slots.len());
+            slots.extend(pag.neighbors(DenseNodeId::from_index(v)).map(|(w, at_v, _)| (w, at_v)));
+        }
+        start.push(slots.len());
+        let mut onward = vec![0; slots.len()];
+        for v in 0..n {
+            for slot in start[v]..start[v + 1] {
+                let w = slots[slot].0.as_usize();
+                let back = (start[w]..start[w + 1])
+                    .find(|&s| slots[s].0.as_usize() == v)
+                    .expect("adjacency lists are symmetric");
+                onward[slot] = back;
+            }
+        }
+        let mut in_z = vec![false; n];
+        for &v in z {
+            in_z[v.as_usize()] = true;
+        }
+        // Ancestors through one or more edges `a — b` read from `b`'s list as `(a, at_b, at_a)`.
+        let ancestors_of_z = |reads_into: fn(Endpoint, Endpoint) -> bool| {
+            let mut reached = vec![false; n];
+            let mut stack: Vec<DenseNodeId> = z.to_vec();
+            while let Some(b) = stack.pop() {
+                for (a, at_b, at_a) in pag.neighbors(b) {
+                    if reads_into(at_a, at_b) && !reached[a.as_usize()] {
+                        reached[a.as_usize()] = true;
+                        stack.push(a);
+                    }
+                }
+            }
+            reached.iter().zip(&in_z).map(|(&r, &zz)| r || zz).collect::<Vec<bool>>()
+        };
+        let collider_open =
+            ancestors_of_z(|at_a, at_b| at_a == Endpoint::Tail && at_b == Endpoint::Arrow);
+        let possibly_open =
+            ancestors_of_z(|at_a, at_b| at_a != Endpoint::Arrow && at_b != Endpoint::Tail);
+        Self { pag, start, slots, onward, in_z, collider_open, possibly_open }
+    }
+
+    /// Node a state stands at.
+    fn node_of(&self, state: usize) -> usize {
+        self.start.partition_point(|&s| s <= state) - 1
+    }
+
+    /// Whether a path may pass `pred — v — succ`, where `at_pred` and `at_succ` are the
+    /// marks at `v` on the two path edges.
+    fn passes(
+        &self,
+        rule: TripleRule,
+        (pred, v, succ): (DenseNodeId, usize, DenseNodeId),
+        at_pred: Endpoint,
+        at_succ: Endpoint,
+    ) -> bool {
+        let arrows = at_pred == Endpoint::Arrow && at_succ == Endpoint::Arrow;
+        let conflict = at_pred == Endpoint::Conflict || at_succ == Endpoint::Conflict;
+        match rule {
+            TripleRule::DefiniteActive => {
+                if arrows {
+                    return self.collider_open[v];
+                }
+                let non_collider = at_pred == Endpoint::Tail
+                    || at_succ == Endpoint::Tail
+                    || (!conflict && !self.pag.has_edge(pred, succ));
+                non_collider && !self.in_z[v]
+            }
+            TripleRule::PossiblyActive => {
+                let may_be_arrow = |m: Endpoint| m != Endpoint::Tail;
+                let may_collide = may_be_arrow(at_pred)
+                    && may_be_arrow(at_succ)
+                    && (arrows || conflict || self.pag.has_edge(pred, succ));
+                (!arrows && !self.in_z[v]) || (may_collide && self.possibly_open[v])
+            }
+        }
+    }
+
+    /// Breadth-first search from `x` (no predecessor) or from a state, never entering a
+    /// `banned` node, to the first state at `y`. Returns the walk from the root state's
+    /// predecessor (or from `x`) to `y`.
+    fn shortest_walk(
+        &self,
+        rule: TripleRule,
+        root: Result<DenseNodeId, usize>,
+        y: DenseNodeId,
+        banned: &[bool],
+        parent: &mut Vec<usize>,
+    ) -> Option<Vec<DenseNodeId>> {
+        parent.clear();
+        parent.resize(self.slots.len(), UNSEEN);
+        let mut queue = std::collections::VecDeque::new();
+        let walk_to = |parent: &[usize], mut state: usize| {
+            let mut walk = Vec::new();
+            loop {
+                walk.push(DenseNodeId::from_index(self.node_of(state)));
+                if parent[state] == ROOT {
+                    walk.push(self.slots[state].0);
+                    break;
+                }
+                state = parent[state];
+            }
+            walk.reverse();
+            walk
+        };
+        match root {
+            Ok(x) => {
+                for slot in self.start[x.as_usize()]..self.start[x.as_usize() + 1] {
+                    let w = self.slots[slot].0;
+                    if banned[w.as_usize()] {
+                        continue;
+                    }
+                    let state = self.onward[slot];
+                    if parent[state] != UNSEEN {
+                        continue;
+                    }
+                    parent[state] = ROOT;
+                    if w == y {
+                        return Some(walk_to(parent.as_slice(), state));
+                    }
+                    queue.push_back(state);
+                }
+            }
+            Err(state) => {
+                parent[state] = ROOT;
+                queue.push_back(state);
+            }
+        }
+        while let Some(state) = queue.pop_front() {
+            let v = self.node_of(state);
+            let (pred, at_pred) = self.slots[state];
+            for slot in self.start[v]..self.start[v + 1] {
+                let (succ, at_succ) = self.slots[slot];
+                if succ == pred || banned[succ.as_usize()] {
+                    continue;
+                }
+                let next = self.onward[slot];
+                if parent[next] != UNSEEN || !self.passes(rule, (pred, v, succ), at_pred, at_succ) {
+                    continue;
+                }
+                parent[next] = state;
+                if succ == y {
+                    return Some(walk_to(parent.as_slice(), next));
+                }
+                queue.push_back(next);
+            }
+        }
+        None
+    }
+
+    /// Shortest simple `x`–`y` path all of whose interior triples pass `rule`, if any.
+    ///
+    /// # Errors
+    ///
+    /// [`GraphError::SearchBudgetExhausted`] only when the shortest qualifying walk repeats
+    /// a node and the exact search runs out of `budget`.
+    fn shortest_path(
+        &self,
+        rule: TripleRule,
+        x: DenseNodeId,
+        y: DenseNodeId,
+        budget: &mut Budget,
+    ) -> Result<Option<Vec<DenseNodeId>>, GraphError> {
+        let n = self.in_z.len();
+        let mut banned = vec![false; n];
+        banned[x.as_usize()] = true;
+        let mut parent = Vec::new();
+        let Some(walk) = self.shortest_walk(rule, Ok(x), y, &banned, &mut parent) else {
+            return Ok(None);
+        };
+        let mut seen = vec![false; n];
+        if is_simple(&walk, &mut seen) {
+            return Ok(Some(walk));
+        }
+        // Every simple path is a walk, so none is shorter than `walk`.
+        let mut prefix = vec![x];
+        for limit in walk.len()..=n {
+            if let Some(path) = self.deepen(
+                rule,
+                &mut prefix,
+                y,
+                limit,
+                (banned.as_mut_slice(), seen.as_mut_slice()),
+                budget,
+            )? {
+                return Ok(Some(path));
+            }
+        }
+        Ok(None)
+    }
+
+    /// Depth-first extension of the simple `prefix` to a path of at most `limit` nodes,
+    /// pruned by the shortest walk that avoids the prefix. `banned` marks the prefix.
+    fn deepen(
+        &self,
+        rule: TripleRule,
+        prefix: &mut Vec<DenseNodeId>,
+        y: DenseNodeId,
+        limit: usize,
+        (banned, seen): (&mut [bool], &mut [bool]),
+        budget: &mut Budget,
+    ) -> Result<Option<Vec<DenseNodeId>>, GraphError> {
+        budget.spend()?;
+        let v = *prefix.last().expect("the prefix starts at x");
+        let pred = prefix.len().checked_sub(2).map(|at| prefix[at]);
+        // The root state: `v` entered from `pred`, or `x` itself.
+        let root = match pred {
+            None => Ok(v),
+            Some(pred) => {
+                let slot = (self.start[v.as_usize()]..self.start[v.as_usize() + 1])
+                    .find(|&s| self.slots[s].0 == pred)
+                    .expect("consecutive prefix nodes are adjacent");
+                Err(slot)
+            }
+        };
+        // `v` itself may be revisited by a walk, which is then not simple.
+        banned[v.as_usize()] = pred.is_none();
+        let mut parent = Vec::new();
+        let walk = self.shortest_walk(rule, root, y, banned, &mut parent);
+        banned[v.as_usize()] = true;
+        let Some(walk) = walk else {
+            return Ok(None);
+        };
+        // The walk starts at `pred` (or at `x`), which the prefix already holds.
+        let overlap = usize::from(pred.is_some()) + 1;
+        if prefix.len() - overlap + walk.len() > limit {
+            return Ok(None);
+        }
+        if is_simple(&walk, seen) {
+            let mut path = prefix[..prefix.len() - overlap].to_vec();
+            path.extend(walk);
+            return Ok(Some(path));
+        }
+        for slot in self.start[v.as_usize()]..self.start[v.as_usize() + 1] {
+            let (succ, at_succ) = self.slots[slot];
+            if banned[succ.as_usize()] {
+                continue;
+            }
+            if let (Some(pred), Err(root)) = (pred, root)
+                && !self.passes(rule, (pred, v.as_usize(), succ), self.slots[root].1, at_succ)
+            {
+                continue;
+            }
+            prefix.push(succ);
+            if succ == y {
+                return Ok(Some(prefix.clone()));
+            }
+            banned[succ.as_usize()] = true;
+            let found = self.deepen(rule, prefix, y, limit, (&mut *banned, &mut *seen), budget)?;
+            banned[succ.as_usize()] = false;
+            prefix.pop();
+            if found.is_some() {
+                return Ok(found);
+            }
+        }
+        Ok(None)
+    }
+}
+
+/// Whether `walk` repeats no node; `seen` is all `false` before and after.
+fn is_simple(walk: &[DenseNodeId], seen: &mut [bool]) -> bool {
+    let mut simple = true;
+    for (at, v) in walk.iter().enumerate() {
+        if seen[v.as_usize()] {
+            simple = false;
+            for u in &walk[..at] {
+                seen[u.as_usize()] = false;
+            }
+            break;
+        }
+        seen[v.as_usize()] = true;
+    }
+    if simple {
+        for v in walk {
+            seen[v.as_usize()] = false;
+        }
+    }
+    simple
+}
+
 impl Pag {
     /// Decide from the marks alone, without enumerating the class.
     ///
@@ -428,7 +773,41 @@ impl Pag {
     /// m-connecting in some member is possibly active here, so when no path is
     /// possibly active the nodes are separated in every member. [`MarkDecision::Open`]
     /// means the marks settle neither and carries a path that may be active in some member.
+    ///
+    /// Both questions ask for a simple path whose every interior triple passes a
+    /// test local to that triple, so each is answered by [`TripleSearch`]:
+    /// reachability over (predecessor, node) states, then the shortest path itself
+    /// (ADR 0041). `max_paths` and `max_len` bound only the exact search that runs
+    /// when the shortest qualifying walk repeats a node.
     fn separation_from_marks(
+        &self,
+        x: DenseNodeId,
+        y: DenseNodeId,
+        z: &[DenseNodeId],
+        max_paths: usize,
+        max_len: usize,
+    ) -> Result<MarkDecision, GraphError> {
+        let search = TripleSearch::new(self, z);
+        let mut budget = Budget {
+            left: max_paths.saturating_mul(max_len).saturating_mul(16),
+            max_paths,
+            max_len,
+        };
+        if let Some(path) = search.shortest_path(TripleRule::DefiniteActive, x, y, &mut budget)? {
+            debug_assert!(
+                self.path_is_definite_status(&path) && self.path_active_on_edges(&path, z)
+            );
+            return Ok(MarkDecision::Connected(path));
+        }
+        Ok(search
+            .shortest_path(TripleRule::PossiblyActive, x, y, &mut budget)?
+            .map_or(MarkDecision::Separated, MarkDecision::Open))
+    }
+
+    /// The simple-path enumeration [`Self::separation_from_marks`] replaced, kept as
+    /// an oracle.
+    #[cfg(test)]
+    fn separation_from_marks_by_enumeration(
         &self,
         x: DenseNodeId,
         y: DenseNodeId,
@@ -531,13 +910,16 @@ impl Pag {
     /// definite status is never discarded — it is checked for whether any
     /// member could have it m-connecting, and if so the members are enumerated
     /// (the same audited completion the identification envelopes use).
-    /// `max_paths` bounds the `x`–`y` paths examined and `max_len` their length.
+    ///
+    /// Both path questions are answered by reachability over (predecessor, node)
+    /// states, in time polynomial in the graph. `max_paths` and `max_len` bound
+    /// only the exact search that runs when the shortest qualifying walk repeats
+    /// a node; most queries never reach it.
     ///
     /// # Errors
     ///
-    /// Unknown nodes, or [`GraphError::SearchBudgetExhausted`] when the budget
-    /// ran out before a connection was found: an unexplored path is never
-    /// read as a separation.
+    /// Unknown nodes, or [`GraphError::SearchBudgetExhausted`] when that exact
+    /// search ran out of budget: an unexplored path is never read as a separation.
     pub fn m_separation_status(
         &self,
         x: DenseNodeId,
@@ -644,19 +1026,23 @@ mod pag_msep_tests {
     }
 
     #[test]
-    fn budget_exhaustion_is_error_not_separated() {
-        // Long directed chain; max_len too small to reach the other end.
+    fn small_budgets_no_longer_cut_the_search_short() {
+        // Long directed chain: the old enumeration needed `max_len` to cover the path.
         let mut g = Pag::with_variables(5);
         for i in 0..4 {
             g.insert_directed(DenseNodeId::from_raw(i), DenseNodeId::from_raw(i + 1)).unwrap();
         }
         let x = DenseNodeId::from_raw(0);
         let y = DenseNodeId::from_raw(4);
-        // Complete search finds the path.
         assert!(!g.is_m_separated(x, y, &[], 32, 8).unwrap());
-        // Truncated search must not claim separation.
-        let err = g.is_m_separated(x, y, &[], 32, 2).unwrap_err();
-        assert!(matches!(err, GraphError::SearchBudgetExhausted { max_len: 2, .. }));
+        assert!(!g.is_m_separated(x, y, &[], 32, 2).unwrap());
+        assert!(!g.is_m_separated(x, y, &[], 0, 0).unwrap());
+        assert!(g.is_m_separated(x, y, &[DenseNodeId::from_raw(2)], 0, 0).unwrap());
+        let SeparationResult::Connected { active_path } = g.m_separation(x, y, &[], 0, 0).unwrap()
+        else {
+            panic!("the chain connects its ends");
+        };
+        assert_eq!(active_path.len(), 5);
     }
 
     #[test]
@@ -820,5 +1206,190 @@ mod pag_msep_tests {
         assert!(tally.graphs_with_members > 300, "{tally:?}");
         assert!(tally.marks_separated > 0 && tally.marks_connected > 0, "{tally:?}");
         assert!(tally.settled_by_members > 0, "{tally:?}");
+    }
+
+    /// Graph over `n` nodes from one code per node pair: 0 is no edge, and `1 + 4·i + j`
+    /// puts mark `i` at the lower node and mark `j` at the higher one, over tail, arrow,
+    /// circle and conflict. `None` when the marks close a directed cycle.
+    fn graph_with_conflicts(n: u32, codes: impl IntoIterator<Item = usize>) -> Option<Pag> {
+        let all = [
+            crate::types::Endpoint::Tail,
+            crate::types::Endpoint::Arrow,
+            crate::types::Endpoint::Circle,
+            crate::types::Endpoint::Conflict,
+        ];
+        let mut g = Pag::with_variables(n);
+        let mut codes = codes.into_iter();
+        for a in 0..n {
+            for b in (a + 1)..n {
+                let code = codes.next().unwrap();
+                if code > 0 {
+                    let mut edge = crate::types::MarkedEdge::directed(
+                        DenseNodeId::from_raw(a),
+                        DenseNodeId::from_raw(b),
+                    );
+                    edge.at_a = all[(code - 1) / 4];
+                    edge.at_b = all[(code - 1) % 4];
+                    g.insert_marked(edge).ok()?;
+                }
+            }
+        }
+        Some(g)
+    }
+
+    fn assert_is_simple_path(g: &Pag, path: &[DenseNodeId], x: DenseNodeId, y: DenseNodeId) {
+        assert_eq!((path.first(), path.last()), (Some(&x), Some(&y)), "{path:?} on {g:?}");
+        let mut nodes = path.to_vec();
+        nodes.sort_unstable();
+        nodes.dedup();
+        assert_eq!(nodes.len(), path.len(), "{path:?} repeats a node on {g:?}");
+        assert!(path.windows(2).all(|w| g.has_edge(w[0], w[1])), "{path:?} on {g:?}");
+    }
+
+    /// Every query on `g`, both directions and every conditioning set, against the
+    /// simple-path enumeration: the same decision, and a witness that is a simple path
+    /// passing the enumeration's own path checks, no longer than the one it found.
+    fn assert_matches_the_enumeration(g: &Pag, ordered: bool) -> u64 {
+        let n = g.node_count();
+        let node = DenseNodeId::from_index;
+        let mut queries = 0;
+        for x in 0..n {
+            for y in 0..n {
+                if x == y || (!ordered && y < x) {
+                    continue;
+                }
+                let others: Vec<usize> = (0..n).filter(|&k| k != x && k != y).collect();
+                for mask in 0..(1usize << others.len()) {
+                    let z: Vec<DenseNodeId> = others
+                        .iter()
+                        .enumerate()
+                        .filter(|(bit, _)| (mask >> bit) & 1 == 1)
+                        .map(|(_, &k)| node(k))
+                        .collect();
+                    let (x, y) = (node(x), node(y));
+                    let want = g
+                        .separation_from_marks_by_enumeration(x, y, &z, usize::MAX >> 8, n)
+                        .unwrap();
+                    let got = g.separation_from_marks(x, y, &z, 1 << 20, n).unwrap();
+                    queries += 1;
+                    match (want, got) {
+                        (MarkDecision::Separated, MarkDecision::Separated) => {}
+                        (MarkDecision::Connected(old), MarkDecision::Connected(new)) => {
+                            assert_is_simple_path(g, &new, x, y);
+                            assert!(
+                                g.path_is_definite_status(&new) && g.path_active_on_edges(&new, &z),
+                                "{new:?} given {z:?} on {g:?}"
+                            );
+                            assert!(new.len() <= old.len(), "{new:?} longer than {old:?}");
+                        }
+                        (MarkDecision::Open(old), MarkDecision::Open(new)) => {
+                            assert_is_simple_path(g, &new, x, y);
+                            let mut memo = crate::pag::DescendantMemo::default();
+                            assert!(
+                                g.path_possibly_active_given(&new, &z, &mut memo),
+                                "{new:?} given {z:?} on {g:?}"
+                            );
+                            assert!(new.len() <= old.len(), "{new:?} longer than {old:?}");
+                        }
+                        (want, got) => panic!(
+                            "x={x:?} y={y:?} z={z:?}: enumeration {} but reachability {} on {g:?}",
+                            want.kind(),
+                            got.kind()
+                        ),
+                    }
+                }
+            }
+        }
+        queries
+    }
+
+    impl MarkDecision {
+        fn kind(&self) -> &'static str {
+            match self {
+                MarkDecision::Separated => "separated",
+                MarkDecision::Connected(_) => "connected",
+                MarkDecision::Open(_) => "open",
+            }
+        }
+    }
+
+    #[test]
+    fn reachability_decides_as_the_enumeration_on_every_three_node_graph() {
+        // Every mark pair on every node pair, tail–tail and conflict marks included.
+        let mut queries = 0;
+        for index in 0..17usize.pow(3) {
+            let codes = (0..3).map(|k| index / 17usize.pow(k) % 17);
+            if let Some(g) = graph_with_conflicts(3, codes) {
+                queries += assert_matches_the_enumeration(&g, true);
+            }
+        }
+        assert!(queries > 20_000, "{queries}");
+    }
+
+    #[test]
+    fn reachability_decides_as_the_enumeration_on_every_four_node_graph() {
+        let mut queries = 0;
+        for index in 0..9u64.pow(6) {
+            if let Some(g) = marked_graph(4, index) {
+                queries += assert_matches_the_enumeration(&g, false);
+            }
+        }
+        assert!(queries > 5_000_000, "{queries}");
+    }
+
+    #[test]
+    fn reachability_decides_as_the_enumeration_on_random_five_and_six_node_graphs() {
+        // splitmix64: graphs dense enough that the shortest qualifying walk sometimes
+        // repeats a node, which sends the query to the exact search.
+        let mut state = 0x5eed_u64;
+        let mut next = move || {
+            state = state.wrapping_add(0x9e37_79b9_7f4a_7c15);
+            let mut v = state;
+            v = (v ^ (v >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+            v = (v ^ (v >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+            usize::try_from((v ^ (v >> 31)) % 1_000_003).unwrap()
+        };
+        let mut graphs = 0;
+        for (n, count) in [(5u32, 3_000), (6, 600)] {
+            let pairs = usize::try_from(n * (n - 1) / 2).unwrap();
+            for _ in 0..count {
+                let codes: Vec<usize> = (0..pairs)
+                    .map(|_| if next() % 100 < 55 { 1 + next() % 16 } else { 0 })
+                    .collect();
+                if let Some(g) = graph_with_conflicts(n, codes) {
+                    assert_matches_the_enumeration(&g, true);
+                    graphs += 1;
+                }
+            }
+        }
+        assert!(graphs > 1_000, "{graphs}");
+    }
+
+    #[test]
+    fn a_walk_through_a_shielded_triple_is_not_a_definite_status_path() {
+        // 3 → 4 o-o 2 o-o 0 with 0 ↔ 4: the triple 4, 2, 0 is shielded, so no
+        // definite-status path joins 3 and 0. The walk 3 → 4 o-o 2 ← 1 → 5 → 2 o-o 0
+        // passes every triple test but enters 2 twice; it must not count.
+        let mut g = Pag::with_variables(6);
+        let v = DenseNodeId::from_raw;
+        g.insert_circle_circle(v(0), v(2)).unwrap();
+        g.insert_bidirected(v(0), v(4)).unwrap();
+        g.insert_directed(v(1), v(2)).unwrap();
+        g.insert_directed(v(1), v(5)).unwrap();
+        g.insert_circle_circle(v(2), v(4)).unwrap();
+        g.insert_directed(v(5), v(2)).unwrap();
+        g.insert_directed(v(3), v(4)).unwrap();
+        let search = TripleSearch::new(&g, &[]);
+        let mut banned = vec![false; 6];
+        banned[3] = true;
+        let walk = search
+            .shortest_walk(TripleRule::DefiniteActive, Ok(v(3)), v(0), &banned, &mut Vec::new())
+            .unwrap();
+        assert!(walk.len() > 6, "the only qualifying walk repeats a node: {walk:?}");
+        assert!(matches!(
+            g.separation_from_marks(v(3), v(0), &[], 1, 1).unwrap(),
+            MarkDecision::Open(_)
+        ));
+        assert_matches_the_enumeration(&g, true);
     }
 }

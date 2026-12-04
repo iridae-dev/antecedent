@@ -530,22 +530,25 @@ impl CompiledSequentialReliabilityBundle {
                 "producer, draw carrier and live diagnostic differ",
             ));
         }
-        Ok(SequentialReliabilityBundleReceipt {
-            bundle_identity: consumed.identity().into(),
-            draws_digest: live[DRAW_FACT].clone(),
-            diagnostic_digest: live[REPORT_FACT].clone(),
-            producer_program_identity: *self.program.as_bytes(),
-            lowered_program_identity: *self.lowered.identity().as_bytes(),
-            dependencies: consumed
-                .nodes()
-                .iter()
-                .map(|n| ReplayedBundleDependency {
-                    node_id: n.id.clone(),
-                    artifact_identity: n.identity.clone(),
-                    chain_digest: n.chain_digest.clone(),
-                })
-                .collect(),
-        })
+        super::bundle_receipt(
+            ProgramCell::SequentialPolicyReliabilityNodeBundleRecomputation,
+            Ok(SequentialReliabilityBundleReceipt {
+                bundle_identity: consumed.identity().into(),
+                draws_digest: live[DRAW_FACT].clone(),
+                diagnostic_digest: live[REPORT_FACT].clone(),
+                producer_program_identity: *self.program.as_bytes(),
+                lowered_program_identity: *self.lowered.identity().as_bytes(),
+                dependencies: consumed
+                    .nodes()
+                    .iter()
+                    .map(|n| ReplayedBundleDependency {
+                        node_id: n.id.clone(),
+                        artifact_identity: n.identity.clone(),
+                        chain_digest: n.chain_digest.clone(),
+                    })
+                    .collect(),
+            }),
+        )
     }
     /// Export the bundle and its receipt as a portable artifact.
     ///
@@ -680,10 +683,7 @@ mod tests {
     #[test]
     #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
     fn producer_carrier_and_diagnostic_recompute_portably() {
-        crate::evidence_unit!(
-            "capability",
-            "propagation_chain.sequential_policy_reliability_node_bundle_recomputation"
-        );
+        crate::evidence_unit!("capability", "propagation_chain.sequential_policy_reliability_node_bundle_recomputation");
         crate::evidence_unit!("capability", "design_based.sequential_policy_reliability");
         let (model, policies) = fixture();
         let producer = compile_sequential_policy_reliability(
