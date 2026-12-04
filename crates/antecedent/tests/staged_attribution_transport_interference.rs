@@ -330,6 +330,9 @@ fn accepted_dag_attribution_known_truth() {
         assert!(*top >= truth["anomaly"]["score_min"].as_f64().unwrap());
         assert_it_scores(&y.rows, &y.scores);
         assert_eq!(result.posterior.is_some(), matches!(inference, InferenceMode::Bayesian(_)));
+        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+            antecedent::evidence_unit!("matrix", &unit.record_id());
+        }
         if let Some(posterior) = result.posterior.as_ref() {
             assert_bootstrap_mean_score(posterior.summaries.mean[0], 24);
         }
@@ -354,6 +357,9 @@ fn accepted_dag_attribution_known_truth() {
             truth["change"]["tolerance"].as_f64().unwrap().min(0.05)
         };
         assert!((total - expected_change).abs() <= tolerance, "total_change={total}");
+        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+            antecedent::evidence_unit!("matrix", &unit.record_id());
+        }
     }
 }
 

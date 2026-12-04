@@ -359,6 +359,9 @@ fn accepted_body() {
         assert_eq!(score.rows[top.0], top_row, "the injected outlier is the top anomaly");
         assert!(score.scores[top.0] >= truth["anomaly"]["score_min"].as_f64().unwrap());
         assert_lag_one_it_scores(&score.rows, &score.scores);
+        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+            antecedent::evidence_unit!("matrix", &unit.record_id());
+        }
 
         let change = change_series(0.0);
         let change_target = CausalQuery::ChangeAttribution(ChangeAttributionQuery::new(
@@ -384,6 +387,9 @@ fn accepted_body() {
         let total = result.change_attribution().unwrap().total_change;
         let tolerance = truth["change"]["tolerance"].as_f64().unwrap().min(0.1);
         assert!((total - expected).abs() < tolerance, "known population mean shift: {total}");
+        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+            antecedent::evidence_unit!("matrix", &unit.record_id());
+        }
     }
 }
 

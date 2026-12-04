@@ -422,6 +422,9 @@ fn run_family(family: Family) {
                         &result,
                         if bayesian { p.bayesian_band } else { 1e-9 },
                     );
+                    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                        antecedent::evidence_unit!("matrix", &unit.record_id());
+                    }
                     if suite == RefuteSuite::None {
                         assert!(result.refutations.is_empty(), "{label}");
                         continue;
@@ -521,6 +524,9 @@ fn run_retained(family: Family) {
                     let result = prepared.estimate(&p.data, &ctx).unwrap();
                     assert_values(&label, &p, &result, bayesian);
                     assert_eq!(result.support_status(), Some(CellStatus::Supported), "{label}");
+                    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                        antecedent::evidence_unit!("matrix", &unit.record_id());
+                    }
                 }
             }
         }

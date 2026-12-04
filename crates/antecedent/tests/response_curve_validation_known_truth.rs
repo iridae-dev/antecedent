@@ -187,6 +187,9 @@ fn response_curve_validation_known_truth() {
                     "{label}: curve {value} vs closed form {truth} at {x}"
                 );
             }
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
 
             for name in ["curve.support", "curve.placebo_treatment", "curve.random_common_cause"] {
                 let found =
@@ -258,6 +261,9 @@ fn response_curve_validation_bayesian_dag_known_truth() {
                     + number(&pin, "treatment_coefficient") * x
                     + number(&pin, "confounder_coefficient") * mean_z;
                 assert!((value - truth).abs() <= band, "{label}: {value} vs {truth} at {x}");
+            }
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
             }
             for name in ["curve.support", "curve.placebo_treatment", "curve.random_common_cause"] {
                 let found = report(&result, name).unwrap_or_else(|| panic!("{label}: no {name}"));
@@ -381,6 +387,9 @@ fn class_case(
     for ((value, x), expected) in published(&result).iter().zip(grid).zip(truth) {
         assert!((value - expected).abs() <= 0.25, "{label}: {value} vs {expected} at {x}");
     }
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
     // Both completions identify the same line here, so each bound of an envelope (not only its
     // midpoint) must lie within the band of the closed form.
     if let ResponseIdentification::PartiallyIdentified(ResponseValue::Envelope(envelope)) =
@@ -493,6 +502,9 @@ fn assert_frontdoor_contrast(
         (contrast - truth).abs() <= tolerance,
         "{label}: front-door contrast {contrast} vs fixture {truth} (tolerance {tolerance})"
     );
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
 }
 
 /// Independent check previously cited by the claim of matrix

@@ -118,6 +118,9 @@ fn states_body() {
                     clean_passes,
                     "clean table, accepted={accepted}, full={full}"
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = clean.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 assert_eq!(
                     report(&planted, "target.subset_stability").passed,
                     planted_passes,
@@ -217,6 +220,9 @@ fn temporal_states_body() {
                     clean_passes,
                     "clean series, accepted={accepted}, full={full}"
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = clean.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 // Dropping the planted period refits a different mechanism. Compare its tail to
                 // the clean series, without assuming a particular clean tail: complete-window
                 // refits omit anchors without observed history and change the replicate spread.

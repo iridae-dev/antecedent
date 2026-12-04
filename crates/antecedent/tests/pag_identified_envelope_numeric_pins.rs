@@ -280,6 +280,9 @@ fn pag_identified_envelope_average_effect_pins() {
                     "PAG envelope joint-IF SE {} vs numpy reference",
                     result.estimate().as_effect().unwrap().se_analytic()
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 assert!(
                     !result
                         .diagnostics
@@ -342,6 +345,9 @@ fn pag_identified_envelope_average_effect_pins() {
                     result.estimate().as_effect().unwrap().ate
                 );
                 assert!((sd - expected_sd).abs() < 1e-9, "Bayesian PAG envelope SD {sd}");
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 if suite == RefuteSuite::Full {
                     assert!(posterior.prior_sensitivity.is_some());
                 }
@@ -393,6 +399,9 @@ fn pag_identified_envelope_conditional_effect_pins() {
                     "PAG envelope CATE joint-IF SE {} vs numpy reference",
                     result.estimate().as_effect().unwrap().se_analytic()
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
             }
 
             let study = build(&data, &pag, accepted, query.clone(), bayes(bayes_block), suite);
@@ -437,6 +446,9 @@ fn pag_identified_envelope_conditional_effect_pins() {
                     "Bayesian PAG CATE envelope SD {}",
                     result.estimate().as_effect().unwrap().se_analytic()
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
             }
         }
     }
@@ -585,6 +597,9 @@ fn pag_identified_envelope_intervention_response_matches_completion_effects() {
                         (contrast - truth).abs() < tolerance,
                         "{label}: completion {case} contrast {contrast} vs reference {truth}"
                     );
+                }
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = hi.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
                 }
                 for (case, atom) in hi_atoms.iter().enumerate() {
                     assert_eq!(

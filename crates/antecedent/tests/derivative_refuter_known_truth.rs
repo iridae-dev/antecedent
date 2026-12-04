@@ -241,6 +241,9 @@ fn derivative_refuter_states_known_truth() {
                             "{label}: published {value} vs closed-form {truth}"
                         );
                     }
+                    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                        antecedent::evidence_unit!("matrix", &unit.record_id());
+                    }
                     assert!(
                         report(&result, "derivative.support").is_some_and(|r| r.passed),
                         "{label}"

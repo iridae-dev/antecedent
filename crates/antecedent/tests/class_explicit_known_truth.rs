@@ -235,6 +235,9 @@ fn class_average_effect_matches_the_closed_forms_explicit_and_accepted() {
                     let ate = result.estimate().as_effect().unwrap().ate;
                     assert!((ate - truth).abs() < tolerance, "{label}: ate {ate} vs {truth}");
                     assert_validation_ran(&label, &result, suite);
+                    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                        antecedent::evidence_unit!("matrix", &unit.record_id());
+                    }
                 }
             }
         }
@@ -328,6 +331,10 @@ fn class_conditional_effect_matches_the_structural_slope_explicit_and_accepted()
                             tau0 + share
                         );
                         assert_validation_ran(&label, &result, suite);
+                        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit()
+                        {
+                            antecedent::evidence_unit!("matrix", &unit.record_id());
+                        }
                         values.push(ate);
                     }
                     assert!(
@@ -402,6 +409,9 @@ fn class_responses_match_the_closed_form_curve_explicit_and_accepted() {
                     assert_eq!(got.len(), truth.len(), "{label}");
                     for (g, want) in got.iter().zip(&truth) {
                         assert!((g - want).abs() < *tolerance, "{label}: {g} vs {want}");
+                    }
+                    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                        antecedent::evidence_unit!("matrix", &unit.record_id());
                     }
                 }
             }

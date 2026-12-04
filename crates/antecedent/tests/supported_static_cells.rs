@@ -217,6 +217,9 @@ fn average_effect_dag_frequentist_known_truth_all_structures_and_suites() {
                 "{label}: {}",
                 result.estimate().as_effect().unwrap().ate
             );
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             assert_evalue_fields(&result, suite != RefuteSuite::None, &label);
             match suite {
                 RefuteSuite::None => assert!(result.refutations.is_empty(), "{label}"),
@@ -279,6 +282,9 @@ fn average_effect_dag_bayesian_known_truth_all_structures_and_suites() {
             let posterior = result.posterior.as_ref().expect("Bayesian posterior");
             let mean = posterior.summaries.mean[posterior.effect_column().unwrap()];
             assert!((mean - truth).abs() < tolerance.min(1e-3), "{label}: posterior mean {mean}");
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             assert!((result.estimate().as_effect().unwrap().ate - mean).abs() < 1e-12, "{label}");
             assert_bayesian_validation(&result, suite, &label);
         }
@@ -344,6 +350,9 @@ fn conditional_effect_dag_frequentist_known_truth_all_structures_and_suites() {
                 "{label}: exact linear design drifted from {target}: {}",
                 result.estimate().as_effect().unwrap().ate
             );
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             match suite {
                 RefuteSuite::None => assert!(result.refutations.is_empty(), "{label}"),
                 RefuteSuite::Cheap => {
@@ -462,6 +471,9 @@ fn conditional_effect_graph_posterior_known_truth_all_inferences_and_suites() {
             for value in values {
                 assert!((value - 2.0).abs() < tolerance.min(0.01), "{label}: atom effect {value}");
             }
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             if bayesian {
                 let posterior = result.posterior.as_ref().expect("Bayesian mixture posterior");
                 assert!((posterior.unidentified_mass - unidentified).abs() < 1e-9, "{label}");
@@ -563,6 +575,9 @@ fn mediation_bayesian_known_truth_all_structures_and_suites() {
                     "{label}: posterior mean {}",
                     result.estimate().as_effect().unwrap().ate
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 let mut draws =
                     posterior.draws.column(posterior.effect_column().unwrap()).unwrap().to_vec();
                 draws.sort_by(f64::total_cmp);
@@ -642,6 +657,9 @@ fn distribution_bayesian_known_truth_all_structures_and_suites() {
             assert!(result.posterior.is_some(), "{label}: Bayesian atoms carry draws");
             let dist = result.distribution().unwrap();
             assert!((dist.mean - truth).abs() < 0.01, "{label}: posterior mean {}", dist.mean);
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             let mass: f64 = dist.atoms.iter().map(|a| a.probability).sum();
             assert!((mass - 1.0).abs() < 1e-9, "{label}: atoms must be a law, mass={mass}");
             let expected_reports = match suite {

@@ -175,6 +175,9 @@ fn all_bayesian_temporal_class_effect_coordinates_execute_from_retained_source_p
             assert!((lower - true_effect).abs() < 0.03, "lower {lower} vs adjusted {true_effect}");
             assert!((upper - unadjusted).abs() < 0.03, "upper {upper} vs unadjusted {unadjusted}");
         }
+        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+            antecedent::evidence_unit!("matrix", &unit.record_id());
+        }
         let mixture = result.structural_response.as_ref().unwrap();
         assert!(
             mixture.atoms.iter().any(|atom| atom.posterior.is_some()),

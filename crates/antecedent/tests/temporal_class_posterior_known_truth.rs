@@ -311,6 +311,9 @@ fn temporal_class_pulse_and_sustained_match_the_structural_coefficient_under_che
                 );
                 let ate = result.estimate().as_effect().unwrap().ate;
                 assert!((ate - effect_truth).abs() < band, "TemporalCpdag {label}: {ate}");
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 assert!(
                     (unidentified_mass(&result) - unidentified_truth).abs() < 1e-12,
                     "TemporalCpdag {label}: unidentified mass"
@@ -331,6 +334,9 @@ fn temporal_class_pulse_and_sustained_match_the_structural_coefficient_under_che
                     (ate - pag_truth).abs() < pag_tolerance,
                     "TemporalPag {label}: {ate} vs structural slope {pag_truth}"
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 assert!(
                     (unidentified_mass(&result) - unidentified_truth).abs() < 1e-12,
                     "TemporalPag {label}: unidentified mass"
@@ -381,6 +387,9 @@ fn temporal_class_mediation_matches_the_path_product_under_cheap_and_full() {
             let result = built.run(&ExecutionContext::for_tests(91)).unwrap();
             let ate = result.estimate().as_effect().unwrap().ate;
             assert!((ate - effect_truth).abs() < band, "{label}: mediated {ate} vs {effect_truth}");
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             assert!(
                 (unidentified_mass(&result) - unidentified_truth).abs() < 1e-12,
                 "{label}: unidentified mass"
@@ -448,6 +457,9 @@ fn temporal_dag_graph_posterior_intervention_response_matches_the_structural_lev
                 "{label}: level {} vs {effect_truth}",
                 atoms[0]
             );
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             assert!(
                 (unidentified_mass(&result) - unidentified_truth).abs() < 1e-12,
                 "{label}: unidentified mass"

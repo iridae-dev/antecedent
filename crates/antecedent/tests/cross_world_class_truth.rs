@@ -302,6 +302,9 @@ fn class_cross_world_effects_match_the_exact_functionals_of_the_count_tables() {
                     "{label}: {effect} vs {}",
                     case.truth
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 if case.class == "Cpdag" && case.query_name == "Counterfactual" {
                     // The completions x -> y and y -> x disagree: the enumeration-weighted mean
                     // with the identified set between their values.
@@ -370,6 +373,9 @@ fn class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals() {
                         "{label}: {}",
                         result.effect()
                     );
+                    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                        antecedent::evidence_unit!("matrix", &unit.record_id());
+                    }
                     // The permuted treatment removes the effect the identified functional reads.
                     let placebo = report(&result, "target.placebo_treatment").expect(&label);
                     assert!(placebo.passed, "{label}: {}", placebo.refuted_ate);
@@ -464,6 +470,9 @@ fn class_cross_world_validation_flags_a_planted_weak_effect_on_an_admg() {
                 "{name} bayesian={bayesian}: {}",
                 null.effect()
             );
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = null.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             // A weak effect on the treated is sign-fragile under the cross-world dependence; the
             // weak natural direct effect of the same table is only checked against its exact value
             // (its range stays one-signed), and a mediator-outcome confounder is the planted
@@ -485,6 +494,9 @@ fn class_cross_world_validation_flags_a_planted_weak_effect_on_an_admg() {
             .run(&ctx)
             .unwrap();
             assert!((clean.effect() - expected(&pin, clean_case)).abs() < 0.03, "{name}");
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = clean.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             assert!(report(&clean, "target.cross_world_sensitivity").expect(name).passed, "{name}");
         }
     }
@@ -533,6 +545,9 @@ fn class_cross_world_validation_executes_from_the_retained_plan_without_the_buil
                         (result.effect() - case.truth).abs() <= tolerance(&case, bayesian),
                         "{label}"
                     );
+                    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                        antecedent::evidence_unit!("matrix", &unit.record_id());
+                    }
                     assert!(report(&result, "target.placebo_treatment").is_some(), "{label}");
                 }
             }
@@ -608,6 +623,9 @@ fn a_cpdag_counterfactual_publishes_the_exact_set_of_completion_values_and_no_in
         values.sort_by(f64::total_cmp);
         assert_eq!(values.len(), 2, "{label}");
         assert!(values[0].abs() < 1e-6 && (values[1] - slope).abs() < 1e-6, "{label}: {values:?}");
+        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+            antecedent::evidence_unit!("matrix", &unit.record_id());
+        }
         assert_identified_set_without_sampling_interval(&result, &values, &label);
         assert_eq!(
             result.interval().as_ref().map(|binding| binding.method),
@@ -668,6 +686,9 @@ fn a_cpdag_natural_direct_effect_publishes_the_exact_set_of_completion_values_an
         for (got, want) in values.iter().zip(want) {
             assert!((got - want).abs() < 1e-6, "{label}: {values:?}");
         }
+        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+            antecedent::evidence_unit!("matrix", &unit.record_id());
+        }
         assert_identified_set_without_sampling_interval(&result, &values, &label);
         assert_eq!(
             result.interval().as_ref().map(|binding| binding.method),
@@ -715,6 +736,9 @@ fn a_pag_effect_is_the_single_exact_completion_value_and_publishes_no_interval()
             let (b, _) = (case.build)(accepted, false, RefuteSuite::None);
             let result = b.build().unwrap().run(&ctx).unwrap();
             assert!((result.effect() - case.truth).abs() <= 1e-9, "{label}");
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             assert_eq!(
                 result.interval().as_ref().map(|binding| binding.method),
                 Some(IntervalMethod::None),

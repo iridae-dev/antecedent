@@ -91,6 +91,9 @@ fn intervention_response_conforms_to_known_truth_fixture() {
                 (value - truth).abs() <= tolerance,
                 "{label} accepted={accepted}: value={value} truth={truth} tolerance={tolerance}"
             );
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
         }
     }
 }
@@ -189,6 +192,9 @@ fn two_point_curve_contrast_conforms_to_average_effect_under_shared_linear_contr
             for (value, truth) in values.iter().zip(truth) {
                 assert!((value - truth).abs() < bayes_pin["static_tolerance"].as_f64().unwrap());
             }
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             assert!(!matches!(response.uncertainty, ResponseUncertainty::None));
         }
     }
@@ -211,6 +217,9 @@ fn two_point_curve_contrast_conforms_to_average_effect_under_shared_linear_contr
     let truth_tolerance = fixture["tolerance"]["truth_absolute"].as_f64().unwrap();
     let truth = fixture["contract"]["true_contrast"].as_f64().unwrap();
     assert!((average_effect - truth).abs() <= truth_tolerance);
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = average.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
     // Frequentist curve on the explicit and the accepted structure axis, through the
     // prepared handle: both must reproduce the shared linear contract.
     for accepted in [false, true] {
@@ -249,6 +258,9 @@ fn two_point_curve_contrast_conforms_to_average_effect_under_shared_linear_contr
                 (curve_contrast - truth).abs() <= truth_tolerance,
                 "accepted={accepted}: curve contrast {curve_contrast} vs truth {truth}"
             );
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = curve.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
         }
     }
 }
@@ -426,6 +438,9 @@ fn graph_posterior_response_known_truth_conditional_on_identified() {
                     set.lower[g],
                     set.upper[g]
                 );
+            }
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
             }
             assert!(
                 matches!(result.response().unwrap().uncertainty, ResponseUncertainty::None),

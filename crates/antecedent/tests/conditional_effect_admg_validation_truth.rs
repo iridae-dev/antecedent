@@ -181,6 +181,9 @@ fn assert_cell(result: &StudyResult, inference: &InferenceMode, suite: RefuteSui
         effect(result),
         truth.expected
     );
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
     if suite == RefuteSuite::None {
         assert!(result.refutations.is_empty(), "{label}");
         return;

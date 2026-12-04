@@ -400,6 +400,9 @@ fn response_curve_graph_posterior_cheap_and_full_match_the_identified_curves() {
                 for (actual, want) in published.iter().zip(&expected) {
                     assert!((actual - want).abs() < tolerance, "{label}: curve {actual} vs {want}");
                 }
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 let key = match (&inference, class) {
                     (InferenceMode::Frequentist, _) => "Frequentist",
                     (_, Class::Admg | Class::TemporalAdmg) => "Bayesian_admg",

@@ -330,5 +330,8 @@ fn repeated_dbn_atoms_contribute_their_combined_mass_once() {
     assert!((adjusted_mean - 2.0).abs() < 0.03, "adjusted mean={adjusted_mean}");
     let expected = (2.0 * unadjusted_mean + adjusted_mean) / 3.0;
     assert!((mean - expected).abs() < 1e-9, "mixture mean={mean}, expected={expected}");
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = bayesian.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
     assert!(bayesian.posterior.as_ref().unwrap().unidentified_mass.abs() < f64::EPSILON);
 }

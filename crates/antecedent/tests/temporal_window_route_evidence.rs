@@ -256,6 +256,9 @@ fn temporal_admg_window_contrasts_match_the_enumerated_truth_on_both_inferences(
                         "{structure} {kind} {inference:?}: {} vs {want}",
                         result.effect()
                     );
+                    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                        antecedent::evidence_unit!("matrix", &unit.record_id());
+                    }
                     assert!(discloses(&result, "estimate.temporal_admg.window"));
                     assert!(result.refutations.is_empty());
                 }
@@ -275,6 +278,9 @@ fn temporal_admg_window_contrasts_match_the_enumerated_truth_on_both_inferences(
         .run(&ctx)
         .unwrap();
         assert!(result.effect().abs() < 1e-9, "{kind}: {}", result.effect());
+        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+            antecedent::evidence_unit!("matrix", &unit.record_id());
+        }
     }
     assert!(statuses.iter().all(|status| *status == Some(CellStatus::Supported)), "{statuses:?}");
 }
@@ -313,6 +319,9 @@ fn temporal_admg_window_contrasts_run_from_the_retained_plan_without_the_builder
                     "{structure} {kind} {inference:?}: {} vs {want}",
                     result.effect()
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
             }
         }
     }
@@ -366,6 +375,9 @@ fn temporal_admg_window_validation_reports_the_known_refits_and_detects_a_plante
                     });
                     assert_eq!(refuter_ids(&result), expected, "{kind} {suite:?}");
                     assert!((result.effect() - want).abs() < tolerance);
+                    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                        antecedent::evidence_unit!("matrix", &unit.record_id());
+                    }
                     // A contiguous stretch of a stationary exact-law series refits to its
                     // own contrast, near the truth.
                     let stretch = report(&result, "window.stretch_80");
@@ -409,6 +421,9 @@ fn temporal_admg_window_validation_reports_the_known_refits_and_detects_a_plante
         // reads sparse conditioning cells, so the first half is only near its regime's contrast.
         assert!((split.original_ate - contrast_truth(kind)).abs() < 0.15, "{kind}: {split:?}");
         assert!((split.refuted_ate - planted_truth(kind)).abs() < 0.05, "{kind}: {split:?}");
+        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+            antecedent::evidence_unit!("matrix", &unit.record_id());
+        }
     }
     assert!(statuses.iter().all(|status| *status == Some(CellStatus::Supported)), "{statuses:?}");
 }
@@ -571,6 +586,9 @@ fn temporal_admg_window_posterior_mixes_by_posterior_weight_and_accounts_for_uni
             assert_eq!(by_key(2).status, IdentificationStatus::NotIdentified);
             let effect = result.estimate().as_effect().unwrap().ate;
             assert!((effect - expected).abs() < tolerance, "{kind} {inference:?}: {effect}");
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             assert_eq!(result.identification.status, IdentificationStatus::GraphDependent);
             let window = result
                 .diagnostics
@@ -616,6 +634,9 @@ fn temporal_admg_window_posterior_runs_from_the_retained_plan_without_the_builde
             let result = prepared.estimate_retained(&ctx).unwrap();
             let effect = result.estimate().as_effect().unwrap().ate;
             assert!((effect - expected).abs() < tolerance, "{kind} {inference:?}: {effect}");
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             let mixture = result.structural_response.as_ref().unwrap();
             assert!((mixture.unidentified_mass - 0.2).abs() < 1e-12);
         }
@@ -658,6 +679,9 @@ fn temporal_admg_window_posterior_validation_mixes_the_per_atom_window_suite() {
                 "{kind}: {}",
                 none.effect()
             );
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = none.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             for (suite, mut expected) in [
                 (RefuteSuite::Cheap, vec!["window.stretch_80", "window.placebo_treatment"]),
                 (
@@ -688,6 +712,9 @@ fn temporal_admg_window_posterior_validation_mixes_the_per_atom_window_suite() {
                 assert_eq!(found, expected, "{kind} {suite:?}");
                 // Validation observes the mixture; it does not move it.
                 assert!((result.effect() - none.effect()).abs() < 1e-12);
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 let stretch = report(&result, "window.stretch_80");
                 assert!((stretch.original_ate - result.effect()).abs() < tolerance, "{stretch:?}");
                 assert!((stretch.refuted_ate - stretch.original_ate).abs() < 0.1, "{stretch:?}");
@@ -711,6 +738,9 @@ fn temporal_admg_window_posterior_validation_mixes_the_per_atom_window_suite() {
         .unwrap();
         let split = report(&result, "window.split_half");
         assert!(!split.passed, "{kind}: {split:?}");
+        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+            antecedent::evidence_unit!("matrix", &unit.record_id());
+        }
     }
     assert!(statuses.iter().all(|status| *status == Some(CellStatus::Supported)), "{statuses:?}");
 }
@@ -838,6 +868,9 @@ fn temporal_admg_window_mediation_matches_the_enumerated_decomposition_on_both_i
                     "{structure} {contrast:?} {inference:?}: {} vs {want}",
                     result.effect()
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 let components = result.payload().mediation().expect("the decomposition");
                 for (published, key) in [
                     (components.total, "total_effect"),
@@ -894,6 +927,9 @@ fn temporal_admg_window_mediation_runs_from_the_retained_plan_without_the_builde
                     "{structure} {contrast:?} {inference:?}: {}",
                     result.effect()
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
             }
         }
     }
@@ -970,6 +1006,9 @@ fn temporal_admg_window_mediation_validation_runs_the_mediation_suite_on_the_win
                 assert_mediation_suite(&result, suite);
                 let want = mediation_truth("natural_indirect_effect");
                 assert!((result.effect() - want).abs() < tolerance);
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 // The mediator rotated by whole windows loses its link to the outcome: the
                 // indirect effect the series carries is removed and the total is kept.
                 let placebo = report(&result, "mediation.placebo_mediator_indirect");
@@ -1089,6 +1128,9 @@ fn temporal_admg_window_mediation_posterior_mixes_each_component_over_the_atoms_
             "{inference:?}: {} vs {expected}",
             result.effect()
         );
+        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+            antecedent::evidence_unit!("matrix", &unit.record_id());
+        }
         let components = result.payload().mediation().expect("the decomposition");
         // The total effect is identified by every atom, whatever the confounder of the mediator.
         assert!(
@@ -1112,6 +1154,9 @@ fn temporal_admg_window_mediation_posterior_mixes_each_component_over_the_atoms_
             "{inference:?}: {}",
             total.effect()
         );
+        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = total.unit() {
+            antecedent::evidence_unit!("matrix", &unit.record_id());
+        }
         let total_mixture = total.structural_response.as_ref().unwrap();
         assert!(total_mixture.unidentified_mass.abs() < 1e-12);
     }
@@ -1131,6 +1176,9 @@ fn temporal_admg_window_mediation_posterior_mixes_each_component_over_the_atoms_
     assert!((mixture.unidentified_mass - 0.3).abs() < 1e-12);
     let expected = mediation_truth("natural_indirect_effect");
     assert!((again.effect() - expected).abs() < 1e-9, "{}", again.effect());
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = again.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
     assert!(statuses.iter().all(|status| *status == Some(CellStatus::Supported)), "{statuses:?}");
 }
 
@@ -1194,6 +1242,9 @@ fn temporal_admg_window_mediation_posterior_validation_mixes_the_per_atom_report
             assert!((mixture.unidentified_mass - 0.3).abs() < 1e-12);
             let expected = mediation_truth("natural_indirect_effect");
             assert!((result.effect() - expected).abs() < tolerance);
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
         }
     }
     assert!(statuses.iter().all(|status| *status == Some(CellStatus::Supported)), "{statuses:?}");
@@ -1295,6 +1346,9 @@ fn temporal_pag_window_mediation_brackets_the_enumerated_decomposition_on_both_i
                     tolerance,
                     &format!("{structure} {contrast:?} {inference:?}"),
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 assert!(discloses(&result, "estimate.temporal_pag.window"));
                 assert!(result.refutations.is_empty());
             }
@@ -1334,6 +1388,9 @@ fn temporal_pag_window_mediation_runs_from_the_retained_plan_without_the_builder
                     tolerance,
                     &format!("{structure} {contrast:?} {inference:?}"),
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
             }
         }
     }
@@ -1381,6 +1438,9 @@ fn temporal_pag_window_mediation_posterior_accounts_for_the_atom_it_cannot_ident
                 tolerance,
                 &format!("{contrast:?} {inference:?}"),
             );
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
         }
     }
     // The retained plan: the builder dropped, the frozen atom proofs re-estimate.
@@ -1396,6 +1456,9 @@ fn temporal_pag_window_mediation_posterior_accounts_for_the_atom_it_cannot_ident
     drop(builder);
     let again = prepared.estimate_retained(&ctx).unwrap();
     assert!((again.structural_response.as_ref().unwrap().unidentified_mass - 0.3).abs() < 1e-12);
+    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = again.unit() {
+        antecedent::evidence_unit!("matrix", &unit.record_id());
+    }
     assert!(statuses.iter().all(|status| *status == Some(CellStatus::Supported)), "{statuses:?}");
 }
 
@@ -1531,6 +1594,9 @@ fn temporal_pag_window_mediation_validation_runs_the_mediation_suite_on_every_me
                         for placebo in &placebos {
                             assert!(placebo.original_ate.abs() < 0.05, "{structure}: {placebo:?}");
                         }
+                    }
+                    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                        antecedent::evidence_unit!("matrix", &unit.record_id());
                     }
                     if structure == "graph_posterior" {
                         let mixture = result.structural_response.as_ref().unwrap();

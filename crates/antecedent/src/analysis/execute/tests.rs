@@ -692,6 +692,9 @@ mod identify_only_tests {
                 atom_effects[1],
                 atom_effects[0]
             );
+            if let Some(unit @ crate::support::UnitRef::Matrix(_)) = click.unit() {
+                crate::evidence_unit!("matrix", &unit.record_id());
+            }
             assert!(
                 click.diagnostics.iter().any(|d| {
                     d.code.as_ref() == "estimate.graph_posterior.structural_aggregation"
@@ -874,6 +877,9 @@ mod identify_only_tests {
                 identified_set.lower[0],
                 identified_set.upper[0]
             );
+            if let Some(unit @ crate::support::UnitRef::Matrix(_)) = click.unit() {
+                crate::evidence_unit!("matrix", &unit.record_id());
+            }
             assert!(
                 click.diagnostics.iter().any(|d| {
                     d.code.as_ref() == "estimate.graph_posterior.structural_aggregation"

@@ -164,6 +164,9 @@ fn all_frequentist_temporal_class_effect_coordinates_execute_from_retained_sourc
             envelope.lower[0],
             envelope.upper[0]
         );
+        if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+            antecedent::evidence_unit!("matrix", &unit.record_id());
+        }
         if matches!(graph, SourceGraph::Pag(_)) {
             assert!(
                 mixture.unidentified_mass + mixture.unevaluable_mass > 0.0,

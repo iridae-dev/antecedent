@@ -483,11 +483,17 @@ fn functional_validation_staged_known_truth() {
                 (ate - path_truth).abs() < tolerance,
                 "path-specific ate={ate} expected={path_truth} suite={suite:?} accepted={accepted}"
             );
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = path.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             let mean = distribution.distribution().unwrap().mean;
             assert!(
                 (mean - mean_truth).abs() < tolerance,
                 "distribution mean={mean} expected={mean_truth} suite={suite:?} accepted={accepted}"
             );
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = distribution.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
         }
     }
 }
@@ -527,6 +533,9 @@ fn bayesian_conditional_staged_known_truth() {
                 "frequentist conditional effect {}",
                 frequentist.estimate().as_effect().unwrap().ate
             );
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = frequentist.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             let builder = Study::tabular(data.clone());
             let builder =
                 if accepted { builder.graph(AcceptedGraph::dag(dag)) } else { builder.graph(dag) };
@@ -544,6 +553,9 @@ fn bayesian_conditional_staged_known_truth() {
                 - pin["effect"].as_f64().unwrap())
             .abs();
             assert!(deviation < pin["tolerance"].as_f64().unwrap());
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
             // The fixture is noise-free, so only prior shrinkage and draw noise remain (< 0.02).
             assert!(deviation < 0.03, "deviation {deviation}");
             assert_ne!(
@@ -770,6 +782,9 @@ fn admg_frontdoor_distribution_known_truth() {
                             .se_bootstrap()
                             .expect("bootstrap SE");
                         assert!(se.is_finite() && se > 0.0, "{label} {stage}: SE {se}");
+                    }
+                    if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                        antecedent::evidence_unit!("matrix", &unit.record_id());
                     }
                 }
                 if !bayesian {

@@ -255,6 +255,9 @@ fn all_temporal_graph_posterior_effect_coordinates_execute_from_retained_atom_pr
                     route.query.policy,
                     route.truth
                 );
+                if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = result.unit() {
+                    antecedent::evidence_unit!("matrix", &unit.record_id());
+                }
                 let unidentified_mass = result
                     .structural_response
                     .as_ref()

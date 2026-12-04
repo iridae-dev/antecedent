@@ -82,6 +82,9 @@ fn conditional_effect_admg_bayesian_cells_execute_with_a_posterior_quantile_inte
                 "variant {variant} {suite:?}"
             );
             assert!((click.estimate().as_effect().unwrap().ate - expected).abs() < tolerance);
+            if let Some(unit @ antecedent::support::UnitRef::Matrix(_)) = click.unit() {
+                antecedent::evidence_unit!("matrix", &unit.record_id());
+            }
         }
     }
 }
