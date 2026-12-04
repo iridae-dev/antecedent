@@ -343,7 +343,8 @@ def run_one(target: str, executable: str, timeout: int = TIMEOUT_SECONDS) -> dic
         return {"status": "timeout", "seconds": round(time.monotonic() - started, 1)}
     except OSError:
         return {"status": "build_failed"}
-    passed = set(re.findall(r"^test (\S+) \.\.\. ok$", done.stdout, re.M))
+    # libtest reports a passing `#[should_panic]` test as `test <name> - should panic ... ok`.
+    passed = set(re.findall(r"^test (\S+)(?: - should panic)? \.\.\. ok$", done.stdout, re.M))
     if done.returncode or not passed or passed != set(listed_names):
         trace.with_suffix(".failures.txt").write_text(done.stdout[-8000:] + done.stderr[-8000:], encoding="utf-8")
         return {"status": "failed", "failed_tests": sorted(set(listed_names) - passed)}
