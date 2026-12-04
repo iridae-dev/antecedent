@@ -267,7 +267,8 @@ impl DecisionResult {
     }
 
     /// What the measurement records of the unit the decision ran under say about its
-    /// products. A decision evaluated outside the compiler, or replayed, ran under no unit.
+    /// products. A decision evaluated outside the compiler, or loaded from an artifact,
+    /// ran under no unit.
     #[must_use]
     pub fn measurement(&self) -> antecedent_io_core::unit_measurement::Measurement {
         self.measurement_unit.as_ref().map_or_else(
