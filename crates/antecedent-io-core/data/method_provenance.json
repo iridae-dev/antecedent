@@ -7781,7 +7781,7 @@
    ],
    "digest": "e9c973832f6590a0271d6c9c0f6d11f81f9edc9e621c2439522d6ae600dd172a",
    "id": "estimate.aipw",
-   "review": "none",
+   "review": "method_review",
    "scope_limits": [
     "not covered by the method review: the optional outcome-nuisance prior branch (outcome_prior set: the prior-regularized per-arm outcome regression of the cross-fitted ATE, delegated to the DML prior route), whose configuration guard and dispatch are read here only to establish that with the prior unset the reviewed routes run unchanged and that every other route refuses a set prior",
     "not covered by the method review: the bootstrap, penalised propensities, cluster-DML, sampling weights, custom targets, or the cluster, multiway and HAC kinds"
