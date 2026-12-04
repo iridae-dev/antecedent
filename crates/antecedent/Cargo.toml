@@ -700,6 +700,42 @@ name = "structure_stability_measurement"
 path = "tests/structure_stability_measurement.rs"
 
 [[test]]
+name = "discovery_producers_measurement"
+path = "tests/discovery_producers_measurement.rs"
+
+[[test]]
+name = "cyclic_producers_measurement"
+path = "tests/cyclic_producers_measurement.rs"
+
+[[test]]
+name = "graph_imputation_producers_measurement"
+path = "tests/graph_imputation_producers_measurement.rs"
+
+[[test]]
+name = "design_based_producers_measurement"
+path = "tests/design_based_producers_measurement.rs"
+
+[[test]]
+name = "structural_producers_measurement"
+path = "tests/structural_producers_measurement.rs"
+
+[[test]]
+name = "associational_producers_measurement"
+path = "tests/associational_producers_measurement.rs"
+
+[[test]]
+name = "planning_producers_measurement"
+path = "tests/planning_producers_measurement.rs"
+
+[[test]]
+name = "joint_panel_producers_measurement"
+path = "tests/joint_panel_producers_measurement.rs"
+
+[[test]]
+name = "discovered_envelope_measurement"
+path = "tests/discovered_envelope_measurement.rs"
+
+[[test]]
 name = "nested_markov_pilot_measurement"
 path = "tests/nested_markov_pilot_measurement.rs"
 

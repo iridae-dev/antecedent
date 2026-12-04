@@ -28733,6 +28733,69 @@ path = "crates/antecedent/tests/assessed_bridge_measurement.rs"
 gates = ["inventory"]
 
 [[test]]
+id = "antecedent-discovery-producers-measurement"
+crate = "antecedent"
+cargo_target = "discovery_producers_measurement"
+path = "crates/antecedent/tests/discovery_producers_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-cyclic-producers-measurement"
+crate = "antecedent"
+cargo_target = "cyclic_producers_measurement"
+path = "crates/antecedent/tests/cyclic_producers_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-graph-imputation-producers-measurement"
+crate = "antecedent"
+cargo_target = "graph_imputation_producers_measurement"
+path = "crates/antecedent/tests/graph_imputation_producers_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-design-based-producers-measurement"
+crate = "antecedent"
+cargo_target = "design_based_producers_measurement"
+path = "crates/antecedent/tests/design_based_producers_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-structural-producers-measurement"
+crate = "antecedent"
+cargo_target = "structural_producers_measurement"
+path = "crates/antecedent/tests/structural_producers_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-associational-producers-measurement"
+crate = "antecedent"
+cargo_target = "associational_producers_measurement"
+path = "crates/antecedent/tests/associational_producers_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-planning-producers-measurement"
+crate = "antecedent"
+cargo_target = "planning_producers_measurement"
+path = "crates/antecedent/tests/planning_producers_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-joint-panel-producers-measurement"
+crate = "antecedent"
+cargo_target = "joint_panel_producers_measurement"
+path = "crates/antecedent/tests/joint_panel_producers_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
+id = "antecedent-discovered-envelope-measurement"
+crate = "antecedent"
+cargo_target = "discovered_envelope_measurement"
+path = "crates/antecedent/tests/discovered_envelope_measurement.rs"
+gates = ["inventory"]
+
+[[test]]
 id = "antecedent-assessed-bridge-posterior-decision-reference"
 crate = "antecedent"
 cargo_target = "assessed_bridge_posterior_decision_reference"
