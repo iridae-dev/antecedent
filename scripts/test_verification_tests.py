@@ -124,6 +124,41 @@ class DerivationTest(unittest.TestCase):
                 vt._engineering_suite_files.cache_clear()
         self.assertEqual({r["evidence_test"] for r in rows}, {"crates/p/tests/t.rs"})
 
+    def test_the_returns_basis_reads_the_trace_receipts_without_a_record(self):
+        import json
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "assurance").mkdir()
+            unit = "capability\tsome.unit"
+            receipts = {
+                "t": {"status": "ok", "tests": {
+                    "returns_alone": {"executed": [unit], "returned": [unit]},
+                    "runs_only": {"executed": [unit]},
+                }},
+                "t_engineering": {"status": "ok", "tests": {
+                    "returns_alone": {"executed": [unit], "returned": [unit]},
+                }},
+                "failed": {"status": "failed", "tests": {
+                    "returns_alone": {"executed": [unit], "returned": [unit]},
+                }},
+            }
+            (root / vt.LINKS).write_text(json.dumps({"passes": {}, "receipts": receipts}), encoding="utf-8")
+            self.assertEqual(vt.returning_selectors(root),
+                             ["antecedent::t::returns_alone", "antecedent::t_engineering::returns_alone"])
+            tests = root / "crates/antecedent/tests"
+            tests.mkdir(parents=True)
+            (tests / "t.rs").write_text("#[test]\nfn returns_alone() {}\n", encoding="utf-8")
+            vt.crate_functions.cache_clear()
+            vt._engineering_suite_files.cache_clear()
+            try:
+                rows, unresolved = vt.derive(root)
+            finally:
+                vt.crate_functions.cache_clear()
+                vt._engineering_suite_files.cache_clear()
+        self.assertEqual(unresolved, [])
+        self.assertEqual([(r["evidence_assertion"], r["basis"]) for r in rows], [("returns_alone", ["returns"])])
+
     def test_the_generated_file_is_current(self):
         rows, unresolved = vt.derive(vt.ROOT)
         self.assertEqual(unresolved, [])
