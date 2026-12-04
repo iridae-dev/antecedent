@@ -250,6 +250,7 @@ class Preparation:
         self._relative: dict[Path, str] = {}
         self._tables: dict[tuple, dict] = {}
         self._recipes: dict[tuple, dict | None] = {}
+        self._graphs: dict[int, tuple[dict, str]] = {}
 
     def _nix_checks(self, nix_build: dict) -> tuple[dict, tuple]:
         """The checks a Nix snapshot runs for its build, in the same order; the build's
@@ -324,6 +325,14 @@ class Preparation:
         if signature not in self._tables:
             self._tables[signature] = load_toml(path)
         return self._tables[signature]
+
+    def graph_digest(self, graph: dict) -> str:
+        """`digest(canonical(graph))`, once per target: every row of a build shares its graph,
+        which no snapshot changes."""
+        held = self._graphs.get(id(graph))
+        if held is None or held[0] is not graph:
+            held = self._graphs[id(graph)] = (graph, digest(canonical(graph)))
+        return held[1]
 
     def recipe(self, rel: str, data: bytes, recipes: list[str]) -> dict | None:
         """`evidence_recipes.entry`, once per path, content and recipe set."""
@@ -584,7 +593,9 @@ class Snapshot:
                 'schema': 'nix-build-v1', 'execution': 'exact-binary',
                 'source': nix_build['source'], 'artifact': nix_build['artifact'],
                 'tools': nix_build['tools'], 'policy': self.nix_policy,
-                'compiler_graph_sha256': digest(canonical(nix_build['compiler_graph'])),
+                'compiler_graph_sha256': (prepared.graph_digest(nix_build['compiler_graph'])
+                                          if prepared is not None
+                                          else digest(canonical(nix_build['compiler_graph']))),
             }
             if 'release' in nix_build:
                 # The replicates ran on the uninstrumented binary of the same source; the
@@ -758,17 +769,29 @@ def bind_locked_packages(snapshot: Snapshot, graph: dict) -> None:
     in place of the whole Cargo.lock: a dependency bump then owes only the records whose
     binaries build that package. A graph with a package the lock cannot pin by checksum
     keeps the whole lock bound."""
+    from evidence_manifests import _stat_signature
     from nix_evidence_policy import locked_packages
-    packages = locked_packages(snapshot.root, graph)
-    if packages is None:
+    # Every row of a target binds the same packages: once per graph and lock file state.
+    key = (str(snapshot.root), id(graph), _stat_signature(snapshot.root / 'Cargo.lock'))
+    held = _LOCKED.get(key)
+    if held is None or held[0] is not graph:
+        packages = locked_packages(snapshot.root, graph)
+        checker = Checker(snapshot.root)
+        bound = None if packages is None else [
+            dict(kind='locked_package', name=name, digest=checker.input_digest('locked_package', name),
+                 role='compile') for name in packages]
+        _LOCKED.clear()
+        held = _LOCKED[key] = (graph, bound)
+    if held[1] is None:
         return
-    checker = Checker(snapshot.root)
     inputs = [i for i in snapshot.manifest['inputs']
               if not (i['kind'] == 'evidence_file' and i.get('path') == 'Cargo.lock')
               and i['kind'] != 'locked_package']
-    inputs.extend(dict(kind='locked_package', name=name, digest=checker.input_digest('locked_package', name),
-                       role='compile') for name in packages)
+    inputs.extend(dict(entry) for entry in held[1])
     snapshot.manifest['inputs'] = inputs
+
+
+_LOCKED: dict[tuple, tuple[dict, list[dict] | None]] = {}
 
 
 def select_items(snapshot: Snapshot, directory: Path, coverage: dict[str, set[tuple[int, int]]],
