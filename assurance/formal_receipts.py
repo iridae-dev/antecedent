@@ -65,6 +65,74 @@ def campaign_record() -> dict:
     return {"id": "adversarial_campaign", "checks": [{"kind": "campaign"}]}
 
 
+def _crate_dependencies(checker: evidence.Checker, crate: str) -> set[str]:
+    """Workspace crates that `crates/<crate>` depends on at build time (features ignored: every
+    declared path dependency counts, so the closure only errs toward binding more)."""
+    import tomllib
+
+    workspace = tomllib.loads(checker.path("Cargo.toml").read_text(encoding="utf-8"))
+    shared = workspace.get("workspace", {}).get("dependencies", {})
+    manifest = tomllib.loads(checker.path(f"crates/{crate}/Cargo.toml").read_text(encoding="utf-8"))
+    found = set()
+    for table in ("dependencies", "build-dependencies"):
+        for name, spec in manifest.get(table, {}).items():
+            if not isinstance(spec, dict):
+                continue
+            entry = shared.get(name) if spec.get("workspace") else spec
+            path = entry.get("path") if isinstance(entry, dict) else None
+            if path and path.startswith("crates/"):
+                found.add(path.split("/")[1])
+    return found
+
+
+def crate_closure(checker: evidence.Checker, crates: set[str]) -> set[str]:
+    closure, pending = set(), sorted(crates)
+    while pending:
+        crate = pending.pop()
+        if crate in closure:
+            continue
+        closure.add(crate)
+        pending.extend(_crate_dependencies(checker, crate))
+    return closure
+
+
+def kani_package_crates(checker: evidence.Checker) -> set[str]:
+    """The workspace crates the Kani package depends on directly."""
+    import tomllib
+
+    manifest = tomllib.loads(checker.path("assurance/proofs/kani/Cargo.toml").read_text(encoding="utf-8"))
+    found = set()
+    for spec in manifest.get("dependencies", {}).values():
+        path = spec.get("path") if isinstance(spec, dict) else None
+        if path:
+            resolved = (Path("assurance/proofs/kani") / path).as_posix()
+            parts = Path(os.path.normpath(resolved)).parts
+            if len(parts) == 2 and parts[0] == "crates":
+                found.add(parts[1])
+    return found
+
+
+def _item_crates(record: dict) -> set[str]:
+    return {Path(binding["file"]).parts[1]
+            for check in record["checks"] for binding in check.get("rust_items", [])
+            if Path(binding["file"]).parts[:1] == ("crates",)}
+
+
+def crate_sources(checker: evidence.Checker, crate: str) -> tuple[set[str], set[str]]:
+    """The source a crate's build reads, as (files, trees): its manifest, build script, `src`,
+    and the `data` files that are not derived assurance outputs."""
+    import derived_outputs
+
+    base = f"crates/{crate}"
+    files = {f"{base}/Cargo.toml"}
+    if checker.path(f"{base}/build.rs").is_file():
+        files.add(f"{base}/build.rs")
+    if checker.path(f"{base}/data").is_dir():
+        files.update(path for path in checker.members(f"{base}/data")
+                     if path not in derived_outputs.TRACE_OUTPUTS)
+    return files, {f"{base}/src"}
+
+
 def inputs(checker: evidence.Checker, record: dict) -> list[dict]:
     paths = {"assurance/proofs/toolchain.toml", *RECIPE_FILES}
     trees = {"assurance/proofs/Antecedent"}
@@ -73,9 +141,21 @@ def inputs(checker: evidence.Checker, record: dict) -> list[dict]:
     kinds = {check["kind"] for check in record["checks"]}
     paths.update(model["file"] for check in record["checks"]
                  for model in check.get("model_items", []))
-    if kinds - {"machine_checked_proof"}:
+    crates: set[str] = set()
+    if "campaign" in kinds:
+        # The campaign runs the built extension, so it reads every Rust and Python source.
         trees.update(RUST_INPUTS)
         paths.update(RUST_FILES)
+    elif kinds - {"machine_checked_proof"}:
+        paths.update(RUST_FILES)
+        trees.add(".cargo")
+        crates = _item_crates(record)
+        if "bounded_model_check" in kinds:
+            crates |= kani_package_crates(checker)
+        for crate in crate_closure(checker, crates):
+            crate_files, crate_trees = crate_sources(checker, crate)
+            paths |= crate_files
+            trees |= crate_trees
     if "verified_implementation" in kinds:
         trees.add("assurance/proofs/rust")
     if "bounded_model_check" in kinds:

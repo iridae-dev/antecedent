@@ -162,5 +162,65 @@ class EarningRunTest(unittest.TestCase):
         self.assertEqual(sorted(m["record"] for m in published), ["r.a", "r.c"])
 
 
+class BindingScopeTest(unittest.TestCase):
+    """What a record's receipt binds: the proof sources and the Rust the proof is about."""
+
+    class Checker:
+        root = REPO_ROOT
+
+        def __init__(self, changed=()):
+            self.changed = tuple(changed)
+
+        def path(self, rel):
+            return REPO_ROOT / rel
+
+        def members(self, rel):
+            import subprocess
+            return subprocess.run(["git", "ls-files", rel], cwd=REPO_ROOT, capture_output=True,
+                                  text=True, check=True).stdout.split()
+
+        def input_digest(self, kind, path):
+            return "changed" if path.startswith(self.changed) else "same"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.records = {r["id"]: r for r in proofs.load_records(REPO_ROOT / proofs.RECORDS)["records"]}
+
+    def digests(self, record_id, changed=()):
+        return {(i["kind"], i["path"]): i["digest"]
+                for i in formal_receipts.inputs(self.Checker(changed), self.records[record_id])}
+
+    def test_a_change_in_an_unrelated_crate_leaves_a_kani_record_current(self):
+        record = "identity.static_graph_and_law_identities"
+        self.assertNotIn(("tree", "crates/antecedent-estimate/src"), self.digests(record))
+        self.assertEqual(self.digests(record), self.digests(record, ("crates/antecedent-estimate/",)))
+        self.assertEqual(self.digests(record), self.digests(record, ("python/",)))
+
+    def test_a_change_in_a_closure_crate_flags_a_kani_record(self):
+        record = "identity.static_graph_and_law_identities"
+        self.assertNotEqual(self.digests(record), self.digests(record, ("crates/antecedent-graph/src",)))
+        self.assertNotEqual(self.digests(record), self.digests(record, ("assurance/proofs/kani",)))
+
+    def test_a_lean_only_record_ignores_crates(self):
+        lean_only = {"id": "x", "checks": [{"kind": "machine_checked_proof", "theorems": ["T"]}]}
+        paths = [i["path"] for i in formal_receipts.inputs(self.Checker(), lean_only)]
+        self.assertFalse([p for p in paths if p.startswith(("crates", "python", ".cargo", "Cargo"))])
+
+    def test_nothing_binds_python_or_derived_outputs_for_a_proof(self):
+        import derived_outputs
+        for rid in self.records:
+            paths = [i["path"] for i in formal_receipts.inputs(self.Checker(), self.records[rid])]
+            self.assertFalse([p for p in paths if p == "python" or p.startswith("python/")], rid)
+            self.assertFalse(set(paths) & derived_outputs.TRACE_OUTPUTS, rid)
+
+    def test_an_aeneas_record_binds_the_extracted_crates_not_every_crate(self):
+        paths = {i["path"] for i in formal_receipts.inputs(
+            self.Checker(), self.records["identity.canonical_framing_injective"])}
+        self.assertIn("crates/antecedent-core/src", paths)
+        self.assertIn("assurance/proofs/rust", paths)
+        self.assertNotIn("crates", paths)
+        self.assertNotIn("crates/antecedent-graph/src", paths)
+
+
 if __name__ == "__main__":
     unittest.main()
