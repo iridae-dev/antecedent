@@ -680,10 +680,7 @@ mod tests {
     #[test]
     #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
     fn producer_carrier_and_diagnostic_recompute_portably() {
-        crate::evidence_unit!(
-            "capability",
-            "propagation_chain.sequential_policy_reliability_node_bundle_recomputation"
-        );
+        crate::evidence_unit!("capability", "propagation_chain.sequential_policy_reliability_node_bundle_recomputation");
         crate::evidence_unit!("capability", "design_based.sequential_policy_reliability");
         let (model, policies) = fixture();
         let producer = compile_sequential_policy_reliability(
