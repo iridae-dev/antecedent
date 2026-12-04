@@ -4038,6 +4038,16 @@ recorded_at = "2026-12-04T21:12:41Z"
 dependency_manifest = "pass:verification:antecedent::integrated_schedule_decision::empirical_schedule_scope_requires_verified_binary_endpoints"
 
 [[record]]
+test = "antecedent::integrated_schedule_decision::point_oracle_replays_and_changed_parent_invalidates_terminal"
+roles = ["verification"]
+passed = true
+commit = "d7bb02754b0a81692b14f7a5e18ec81e6f625b81"
+dirty = false
+fingerprint = "07c34ea96c8f7768db88d7cdc242957a0375772ae4c46a74773a989250f9a28b"
+recorded_at = "2026-12-04T21:36:15Z"
+dependency_manifest = "pass:verification:antecedent::integrated_schedule_decision::point_oracle_replays_and_changed_parent_invalidates_terminal"
+
+[[record]]
 test = "antecedent::interference_design_known_truth::bernoulli_contrasts_under_the_other_mappings_are_unbiased_and_the_route_reproduces_them"
 roles = ["verification"]
 passed = true
