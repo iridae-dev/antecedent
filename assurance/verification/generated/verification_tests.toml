@@ -1636,6 +1636,13 @@ fixtures = []
 
 [[test]]
 evidence_test = "crates/antecedent/tests/cyclic_facade_truth.rs"
+evidence_assertion = "the_compiled_callback_loop_solves_to_the_closed_form_equilibria"
+basis = ["declares"]
+fixtures = []
+why = "The compiled local feedback callback program solves the linear loop `a = 0.4 b + u_a`, `b = 0.5 a + u_b` to its closed-form equilibrium `a = (u_a + 0.4 u_b) / 0.8`, `b = (u_b + 0.5 u_a) / 0.8`; under the clamp `b = 0.9` it returns `a = 0.4 * 0.9 + u_a`; and from the factual state `(1.25, 0.625)` it abduces `u = (1, 0)` and returns the hand-solved shared-noise counterfactual under the clamp, `a = 0.36 + 1`, `b = 0.9`."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/cyclic_facade_truth.rs"
 evidence_assertion = "the_compiled_external_fit_recovers_the_least_squares_gain"
 basis = ["declares"]
 fixtures = []
