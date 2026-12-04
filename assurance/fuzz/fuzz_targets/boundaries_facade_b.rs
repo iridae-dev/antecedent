@@ -87,6 +87,7 @@ impl<'a> Reader<'a> {
     }
 }
 
+#[allow(deprecated, reason = "the fuzz target still reads the deprecated free-text request wire")]
 fn sampling_union(r: &mut Reader, ctx: &ExecutionContext) {
     let program = r.digest();
     let body = r.rest();

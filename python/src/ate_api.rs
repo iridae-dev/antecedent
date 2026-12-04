@@ -410,14 +410,21 @@ pub(crate) fn ate_result_from_analysis(
     let graphless_support_status =
         result.support_status().map(antecedent::support::CellStatus::as_str).map(str::to_string);
 
+    // The deprecated `performance_evidence` and `performance_assays` fields stay filled until
+    // 4.0; `measurement_json` replaces both.
+    #[allow(deprecated)]
+    let performance_evidence = result.performance_evidence().as_str();
+    #[allow(deprecated)]
+    let performance_assays = result
+        .performance_assays()
+        .into_iter()
+        .flatten()
+        .map(|(id, state)| (id.clone(), state.as_str()))
+        .collect();
     Ok(AteAnalysisResult {
-        performance_evidence: result.performance_evidence().as_str(),
-        performance_assays: result
-            .performance_assays()
-            .into_iter()
-            .flatten()
-            .map(|(id, state)| (id.clone(), state.as_str()))
-            .collect(),
+        performance_evidence,
+        performance_assays,
+        measurement_json: crate::measurement_api::measurement_json(&result.measurement()),
         structural_weight_basis,
         structural_identified_mass,
         structural_unidentified_mass,
@@ -695,8 +702,10 @@ pub(crate) fn ate_result_from_analysis(
             section
         }),
         association: result.association().map(|value| {
-            let mut section =
-                crate::association_api::AssociationSection::of(value, result.calibration_state());
+            // The association's calibration label; `measurement_json` carries the measurement.
+            #[allow(deprecated)]
+            let calibration = result.calibration_state();
+            let mut section = crate::association_api::AssociationSection::of(value, calibration);
             section.supported = result.states_section_row();
             section
         }),

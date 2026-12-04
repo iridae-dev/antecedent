@@ -9,8 +9,11 @@ use super::{
     discovery_failure, error_json, estimate_effect_on_split, estimate_parent_set_effect,
     estimate_parent_set_effect_with_knowledge, field, get_text, get_u64, hex, input_err, json,
     outcome_json, parse_json, pyclass, pyfunction, pymethods, refusal_json, report_json,
-    split_evidence_sources, static_contract, whole_method_calibration, wrap_pyfunction,
+    split_evidence_sources, static_contract, wrap_pyfunction,
 };
+// Serves the deprecated Python `whole_method_calibration` key until 4.0.
+#[allow(deprecated)]
+use antecedent::analysis::sample_split_analysis::whole_method_calibration;
 
 // ---------------------------------------------------------------------------
 // Discovery followed by analysis on a row split.
@@ -59,6 +62,9 @@ fn rule_value(rule: &SplitRule) -> Json {
 }
 
 fn binding_json(binding: &AnalysisBinding) -> String {
+    // The deprecated key stays until 4.0; `measurement` replaces it.
+    #[allow(deprecated)]
+    let calibration = binding.whole_method_calibration();
     json!({
         "receipt_identity": hex(&binding.receipt_identity),
         "structure_identity": hex(&binding.structure_identity),
@@ -66,7 +72,8 @@ fn binding_json(binding: &AnalysisBinding) -> String {
         "analysis_data_identity": hex(&binding.analysis_data_identity),
         "identity": hex(&binding.identity),
         "conditional_on_selected_graph": binding.conditional_on_selected_graph(),
-        "whole_method_calibration": binding.whole_method_calibration(),
+        "whole_method_calibration": calibration,
+        "measurement": crate::measurement_api::measurement_value(&binding.measurement()),
     })
     .to_string()
 }
@@ -140,6 +147,8 @@ impl SampleSplitDiscoveryHandle {
     /// The split receipt as JSON.
     fn receipt_json(&self) -> String {
         let receipt = self.inner.receipt();
+        #[allow(deprecated)]
+        let calibration = whole_method_calibration();
         json!({
             "rule": rule_value(&receipt.rule),
             "n_rows": receipt.n_rows,
@@ -162,7 +171,8 @@ impl SampleSplitDiscoveryHandle {
             "analysis_data_identity": hex(&receipt.analysis_data.digest),
             "identity": hex(&receipt.identity),
             "conditional_on_selected_graph": true,
-            "whole_method_calibration": whole_method_calibration(),
+            "whole_method_calibration": calibration,
+            "measurement": crate::measurement_api::measurement_value(&self.inner.measurement()),
         })
         .to_string()
     }

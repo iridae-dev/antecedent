@@ -83,7 +83,7 @@ coordinate by hand with only conventional fields defaulted. Scientific meaning
 
 When you report a decision, cite the methods behind the results it rests on.
 Each analysis result carries the provenance of the route it ran
-(`result.method_provenance`: the published sources and the documented
+(`result.citations()`: the published sources and the documented
 deviations from them), and `antecedent.citations.bibliography(result, ...)`
 lists the sources of several results once. See
 [cite the methods behind a study](guides/citing-a-study.md).

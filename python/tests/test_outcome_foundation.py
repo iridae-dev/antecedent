@@ -219,3 +219,16 @@ def test_acceptance_requires_a_real_consumer_receipt_not_a_kind_label():
     assert acceptance_from_consumer(intact).status == "loaded"
     assert acceptance_from_consumer(intact).replayed is False
     assert acceptance_from_consumer(explicit).resumable is False
+
+
+def test_capabilities_reach_families_whose_inspection_is_a_mapping():
+    @dataclass(frozen=True)
+    class MappingInspected(ScientificResult):
+        label: str = "mapping"
+
+        def inspect(self) -> dict[str, object]:
+            return {"family": "MappingInspected"}
+
+    outcome = Outcome(value=MappingInspected())
+    assert outcome.capabilities == ScientificResult.inspect(outcome.value).operations
+    assert "inspect" in outcome.capabilities

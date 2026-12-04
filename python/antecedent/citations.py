@@ -1,7 +1,7 @@
 """Cite the methods behind a result: sources, caveats, and the provenance records they come from.
 
 Every executed route names the provenance records behind it: the identifier, the estimator and
-any capability. :func:`provenance_of` (and ``result.method_provenance``) returns them, each with
+any capability. :func:`provenance_of` returns them, each with
 its published sources, the deviations from the published method its record documents, what its
 bounded method review leaves out, and the record id and digest. :func:`bibliography` collects
 the sources of several results into one de-duplicated list, each source with the caveats of
@@ -186,10 +186,19 @@ def method_provenance(
 ) -> MethodProvenance:
     """Provenance of the route with these strategy-table identifier and estimator ids.
 
-    ``identifier`` and ``estimator`` are the ids a result's ``plan`` records (for example
+    Deprecated: use ``result.citations()`` or :func:`bibliography`. ``identifier`` and
+    ``estimator`` are the ids a result's ``plan`` records (for example
     ``result.plan.estimator``); ``None`` (the default for both) leaves that component out.
     An id that names no provenance record is listed in ``unlinked``, not raised.
     """
+    from ._deprecation import accessor_deprecated
+
+    accessor_deprecated("antecedent.citations.method_provenance()", "result.citations()")
+    return _provenance(identifier, estimator)
+
+
+def _provenance(identifier: str | None, estimator: str | None) -> MethodProvenance:
+    """The provenance records of a route by its ids: the data behind citations."""
     return MethodProvenance._parse(_native.method_provenance_json(identifier, estimator))
 
 
@@ -211,7 +220,7 @@ def provenance_of(result: Any) -> MethodProvenance:
     if isinstance(result, Outcome):
         result = result.value
     if isinstance(result, LoadedResult):
-        return result.method_provenance
+        return result._provenance_records()
     body = getattr(result, "_body", None)
     if isinstance(body, Mapping) and (carried := body.get("method_provenance")) is not None:
         return MethodProvenance._parse(json.dumps(carried))
@@ -226,7 +235,7 @@ def provenance_of(result: Any) -> MethodProvenance:
         return MethodProvenance._parse(carried)
     identifier = getattr(plan, "identifier", None) if plan is not None else None
     estimator = getattr(plan, "estimator", None) if plan is not None else None
-    return method_provenance(identifier or None, estimator or None)
+    return _provenance(identifier or None, estimator or None)
 
 
 def _bibliography(provenances: Iterable[MethodProvenance]) -> tuple[Citation, ...]:

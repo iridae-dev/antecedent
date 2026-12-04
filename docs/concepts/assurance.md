@@ -43,4 +43,4 @@ Supported does not mean measured. For each supported row the support matrix stat
 
 ## Where it shows up for you
 
-Results report their identification, support, uncertainty, assumptions and calibration status in `result.inspect()`. Each result names the provenance records behind its route in `result.method_provenance`; see [citing a study](../guides/citing-a-study.md). Exported artifacts carry identities and acceptance information. Refusals state which premise was not met. Those fields are the interface to the assurance machinery; you rarely need to read the records themselves.
+Results report their identification, support, uncertainty, assumptions and calibration status in `result.inspect()`. Each result cites the published methods behind its route in `result.citations()` (see [citing a study](../guides/citing-a-study.md)) and reports what the measurement records of its unit say about each of its products in `result.measurement`. Exported artifacts carry identities and acceptance information. Refusals state which premise was not met. Those fields are the interface to the assurance machinery; you rarely need to read the records themselves.

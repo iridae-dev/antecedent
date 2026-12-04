@@ -17,14 +17,14 @@ use antecedent::analysis::propagation_chain::PropagationChain;
 use antecedent::analysis::sampling_assumption_union::{
     ClusterSamplingAssumptionUnionRequest, IidSamplingAssumptionUnionRequest,
     MovingBlockSamplingAssumptionUnionRequest, SamplingAssumptionUnionRequest,
-    compile_cluster_sampling_assumption_union, compile_iid_sampling_assumption_union,
-    compile_moving_block_sampling_assumption_union, compile_sampling_assumption_union,
-    consume_sampling_assumption_union,
+    SuppliedSamplingAssumptionUnionRequest, compile_cluster_sampling_assumption_union,
+    compile_iid_sampling_assumption_union, compile_moving_block_sampling_assumption_union,
+    compile_sampling_assumption_union, consume_sampling_assumption_union,
 };
 use antecedent_contract::propagation_chain::{
     ChainReading, LawMeaning, StageKind, TableConstruction,
 };
-use antecedent_core::ExecutionContext;
+use antecedent_core::{DeclaredSamplingDesign, ExecutionContext};
 use antecedent_io::propagation_chain_record::{
     ChainOpWire, ChainSourceWire, ChainStageWire, PropagationChainRecordWire,
 };
@@ -81,14 +81,14 @@ fn the_union_is_the_basic_bootstrap_endpoint_formula_over_the_replicate_endpoint
     let shifts: Vec<f64> = (0..100).map(|i| (f64::from(i) - 50.0) / 100.0).collect();
     let level = 0.95;
     let ctx = ExecutionContext::for_tests(11);
-    let request = SamplingAssumptionUnionRequest {
+    let request = SuppliedSamplingAssumptionUnionRequest {
         original: envelope_chain(&[1.0, 2.0, 3.0]),
         bootstrap: shifts
             .iter()
             .map(|shift| envelope_chain(&[1.0 + shift, 2.0 + shift, 3.0 + shift]))
             .collect(),
         replicate_ids: ids("resample", 100),
-        resampling_design_identity: "hand-built-shift-schedule".into(),
+        resampling_design: DeclaredSamplingDesign::IndependentSubjectTrajectories,
         level,
     };
     let plan = compile_sampling_assumption_union(request, &ctx).expect("compiles");
@@ -180,7 +180,10 @@ fn cluster_resampling_widens_the_interval_for_dependent_row_pairs() {
 /// same marginal. This source assertion is unearned and the interval remains `not_measured`.
 #[test]
 fn moving_blocks_carry_the_serial_dependence_that_independent_units_would_miss() {
-    antecedent::evidence_unit!("capability", "propagation_chain.moving_block_sampling_assumption_union");
+    antecedent::evidence_unit!(
+        "capability",
+        "propagation_chain.moving_block_sampling_assumption_union"
+    );
     // A slow square wave (runs of 40) has far larger sampling error than 400 independent
     // units of the same marginal (half-width 0.049); blocks of the run length recover it
     // (about 0.18 for ten effectively independent blocks).
@@ -213,12 +216,90 @@ fn malformed_schedules_are_refused() {
         level: 0.95,
     };
     assert!(compile_iid_sampling_assumption_union(short, &ctx).is_err());
-    let one_short = SamplingAssumptionUnionRequest {
+    let one_short = SuppliedSamplingAssumptionUnionRequest {
         original: envelope_chain(&[1.0, 2.0, 3.0]),
         bootstrap: (0..99).map(|_| envelope_chain(&[1.0, 2.0, 3.0])).collect(),
         replicate_ids: ids("resample", 99),
-        resampling_design_identity: "short".into(),
+        resampling_design: DeclaredSamplingDesign::IndependentSubjectTrajectories,
         level: 0.95,
     };
     assert!(compile_sampling_assumption_union(one_short, &ctx).is_err());
+}
+
+fn shifted_replicates()
+-> (Vec<antecedent_io::propagation_chain_record::PropagationChainRecordWire>, f64) {
+    let shifts: Vec<f64> = (0..100).map(|i| (f64::from(i) - 50.0) / 100.0).collect();
+    let chains = shifts
+        .iter()
+        .map(|shift| envelope_chain(&[1.0 + shift, 2.0 + shift, 3.0 + shift]))
+        .collect();
+    (chains, 0.95)
+}
+
+/// The deprecated free-text request still compiles, executes and replays with the same endpoints
+/// as the typed request. It declares no design, so it publishes no calibration basis.
+#[test]
+#[allow(deprecated)]
+fn the_free_text_design_still_runs_but_publishes_no_calibration_basis() {
+    let ctx = ExecutionContext::for_tests(11);
+    let (chains, level) = shifted_replicates();
+    let legacy = compile_sampling_assumption_union(
+        SamplingAssumptionUnionRequest {
+            original: envelope_chain(&[1.0, 2.0, 3.0]),
+            bootstrap: chains.clone(),
+            replicate_ids: ids("resample", 100),
+            resampling_design_identity: "hand-built-shift-schedule".into(),
+            level,
+        },
+        &ctx,
+    )
+    .expect("the free-text request compiles");
+    let typed = compile_sampling_assumption_union(
+        SuppliedSamplingAssumptionUnionRequest {
+            original: envelope_chain(&[1.0, 2.0, 3.0]),
+            bootstrap: chains,
+            replicate_ids: ids("resample", 100),
+            resampling_design: DeclaredSamplingDesign::IndependentSubjectTrajectories,
+            level,
+        },
+        &ctx,
+    )
+    .expect("the typed request compiles");
+    let (old, new) = (legacy.execute(&ctx).unwrap(), typed.execute(&ctx).unwrap());
+    assert_eq!(old.union_lower.to_bits(), new.union_lower.to_bits());
+    assert_eq!(old.union_upper.to_bits(), new.union_upper.to_bits());
+    assert!(legacy.calibration_candidate(&ctx).is_err());
+}
+
+/// Every typed design publishes the basis of the executed route, naming the design.
+#[test]
+fn the_typed_union_publishes_its_calibration_basis() {
+    let ctx = ExecutionContext::for_tests(11);
+    let (chains, level) = shifted_replicates();
+    for design in DeclaredSamplingDesign::ALL {
+        let plan = compile_sampling_assumption_union(
+            SuppliedSamplingAssumptionUnionRequest {
+                original: envelope_chain(&[1.0, 2.0, 3.0]),
+                bootstrap: chains.clone(),
+                replicate_ids: ids("resample", 100),
+                resampling_design: design,
+                level,
+            },
+            &ctx,
+        )
+        .expect("compiles");
+        let candidate = plan.calibration_candidate(&ctx).expect("candidate");
+        let basis = candidate.basis;
+        assert_eq!(basis.interval_method.as_ref(), "bonferroni_basic_supplied_bootstrap");
+        assert_eq!(
+            basis.dependence.to_string(),
+            format!("supplied_{}_joint_resampling", design.as_str())
+        );
+        assert_eq!(basis.row_count, 3);
+        assert_eq!(basis.replicates_ok, Some(100));
+        assert!((basis.level - level).abs() < 1e-15);
+        let executed = plan.execute(&ctx).unwrap();
+        assert_eq!(candidate.result.union_lower.to_bits(), executed.union_lower.to_bits());
+        assert_eq!(candidate.result.union_upper.to_bits(), executed.union_upper.to_bits());
+    }
 }

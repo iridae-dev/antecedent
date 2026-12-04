@@ -896,6 +896,238 @@ fn retained_mediation_component_ovb_matches_the_mediator_coefficients() {
     });
 }
 
+#[doc = "antecedent-measurement-group 2549 once"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.retained_e_value_range sensitivity.retained_evalue_vector.assumption_range cov.sensitivity_range.not_applicable.frequentist.none.l95.retained_evalue_vector_is_the_weakest_closed_form.v2_validation_not_applicable.hand_value"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn retained_evalue_vector_is_the_weakest_closed_form() {
+    on_large_stack(|| {
+        let fixtures = [Confounded::new(400, 0x3106), Confounded::new(400, 0x3107)];
+        let prepared_pair: Vec<_> =
+            fixtures.iter().map(|fixture| fixture.full(InferenceMode::Frequentist)).collect();
+        let coordinates: Vec<(&PreparedStudy, &StudyResult)> =
+            prepared_pair.iter().map(|(study, result)| (study, result)).collect();
+        let outcome =
+            sensitivity_vector_range(&coordinates, &SensitivityVectorRequest::EValue, &ctx())
+                .unwrap();
+        let SensitivityVectorOutcome::EValue { standardized, bounds, range } = outcome else {
+            panic!("an E-value outcome");
+        };
+        let mut values = Vec::new();
+        let (mut weakest_point, mut weakest_limit) = (f64::INFINITY, f64::INFINITY);
+        for (k, fixture) in fixtures.iter().enumerate() {
+            let result = &prepared_pair[k].1;
+            let effect = result.estimate().as_effect().unwrap().clone();
+            let n = fixture.t.len();
+            let ones = vec![1.0; n];
+            let mut columns: Vec<&[f64]> = vec![ones.as_slice(), fixture.t.as_slice()];
+            columns.extend(fixture.adjustment(result));
+            let p = columns.len();
+            let (_, rss) = ols(&columns, &fixture.y);
+            let sd = (rss / (n - p) as f64).sqrt();
+            check(standardized[k].2, sd, 1e-9, "residual sd");
+            let d = effect.ate / sd;
+            let point = evalue(risk_ratio(d));
+            check(bounds[k].point, point, 1e-9, "point E-value");
+            let s = effect.se_bootstrap().unwrap_or(effect.se_analytic()) / sd;
+            let (low, high) = ((0.91 * d - 1.78 * s).exp(), (0.91 * d + 1.78 * s).exp());
+            let nearest = if d >= 0.0 { low.max(1.0) } else { high.min(1.0) };
+            let limit = if nearest == 1.0 { 1.0 } else { evalue(nearest) };
+            check(bounds[k].limit.unwrap(), limit, 1e-9, "limit E-value");
+            weakest_point = weakest_point.min(point);
+            weakest_limit = weakest_limit.min(limit);
+            values.extend([sd, point, limit]);
+        }
+        check(range.break_even.unwrap(), weakest_point, 1e-12, "break-even at the weakest outcome");
+        check(
+            range.break_even_significance.unwrap(),
+            weakest_limit,
+            1e-12,
+            "significance break-even at the weakest outcome",
+        );
+        values.extend([weakest_point, weakest_limit]);
+        score(
+            "propagation_chain.retained_e_value_range",
+            "retained_evalue_vector_is_the_weakest_closed_form",
+            "sensitivity.retained_evalue_vector.assumption_range",
+            "Frequentist",
+            &values,
+        );
+    });
+}
+
+#[doc = "antecedent-measurement-group 2550 once"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.retained_mediation_correlation_range sensitivity.retained_mediation_correlation_vector.assumption_range cov.sensitivity_range.not_applicable.frequentist.none.l95.retained_mediation_correlation_vector_is_the_nearest_residual_correlation.v2_validation_not_applicable.hand_value"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn retained_mediation_correlation_vector_is_the_nearest_residual_correlation() {
+    on_large_stack(|| {
+        let fixture = TwoMediatedOutcomes::new(500, 0x3108);
+        let (s1, r1) = fixture.study(2);
+        let (s2, r2) = fixture.study(3);
+        let coordinates = [(&s1, &r1), (&s2, &r2)];
+        let n = fixture.t.len();
+        let ones = vec![1.0; n];
+        let (one, t, m) = (ones.as_slice(), fixture.t.as_slice(), fixture.m.as_slice());
+        let (a, med_residuals, _) = wls(&[one, t], m, None);
+        let rss_m: f64 = med_residuals.iter().map(|e| e * e).sum();
+        // Per outcome: the total effect, the residual correlation and the Imai, Keele and
+        // Yamamoto direct-effect break-even, each written out from the normal equations.
+        let (mut totals, mut rho_tildes, mut direct_break_evens) = (vec![], vec![], vec![]);
+        for y in [&fixture.y1, &fixture.y2] {
+            let (total, total_residuals, _) = wls(&[one, t], y, None);
+            let rss_t: f64 = total_residuals.iter().map(|e| e * e).sum();
+            let cross: f64 = med_residuals.iter().zip(&total_residuals).map(|(p, q)| p * q).sum();
+            let rho_tilde = cross / (rss_t.sqrt() * rss_m.sqrt());
+            let scale = a[1] * (rss_t / rss_m).sqrt();
+            let k = (1.0 - rho_tilde * rho_tilde).sqrt();
+            let w = (rho_tilde - total[1] / scale) / k;
+            totals.push(total[1]);
+            rho_tildes.push(rho_tilde);
+            direct_break_evens.push(w / (1.0 + w * w).sqrt());
+        }
+        let nearest = |values: &[f64]| {
+            values.iter().copied().min_by(|p, q| p.abs().total_cmp(&q.abs())).unwrap()
+        };
+
+        let outcome = sensitivity_vector_range(
+            &coordinates,
+            &SensitivityVectorRequest::MediationComponent(MediationComponent::Indirect),
+            &ctx(),
+        )
+        .unwrap();
+        let SensitivityVectorOutcome::MediationComponent { components, range: indirect } = outcome
+        else {
+            panic!("a mediation component outcome");
+        };
+        for k in 0..2 {
+            check(components[k].total_effect, totals[k], 1e-9, "total effect");
+        }
+        let at_zero = indirect.tested.iter().find(|p| p.parameter == 0.0).unwrap().target;
+        check(at_zero, 1.0, 1e-9, "every coordinate keeps its whole indirect effect at rho = 0");
+        let indirect_break_even = nearest(&rho_tildes);
+        check(indirect.break_even.unwrap(), indirect_break_even, 1e-9, "indirect break-even");
+
+        let outcome = sensitivity_vector_range(
+            &coordinates,
+            &SensitivityVectorRequest::MediationComponent(MediationComponent::Direct),
+            &ctx(),
+        )
+        .unwrap();
+        let SensitivityVectorOutcome::MediationComponent { range: direct, .. } = outcome else {
+            panic!("a mediation component outcome");
+        };
+        let direct_break_even = nearest(&direct_break_evens);
+        check(direct.break_even.unwrap(), direct_break_even, 1e-9, "direct break-even");
+        score(
+            "propagation_chain.retained_mediation_correlation_range",
+            "retained_mediation_correlation_vector_is_the_nearest_residual_correlation",
+            "sensitivity.retained_mediation_correlation_vector.assumption_range",
+            "Frequentist",
+            &[
+                totals[0],
+                totals[1],
+                at_zero,
+                indirect.break_even.unwrap(),
+                direct.break_even.unwrap(),
+            ],
+        );
+    });
+}
+
+#[doc = "antecedent-measurement-group 2551 once"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.retained_mediation_path_bias_range sensitivity.retained_mediation_path_ovb_vector.assumption_range cov.sensitivity_range.not_applicable.frequentist.none.l95.retained_mediation_path_ovb_vector_is_the_smallest_robustness_value.v2_validation_not_applicable.hand_value"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn retained_mediation_path_ovb_vector_is_the_smallest_robustness_value() {
+    on_large_stack(|| {
+        let fixture = TwoMediatedOutcomes::new(500, 0x3109);
+        let (s1, r1) = fixture.study(2);
+        let (s2, r2) = fixture.study(3);
+        let coordinates = [(&s1, &r1), (&s2, &r2)];
+        let request = SensitivityVectorRequest::MediationPath {
+            path: MediationPath::MediatorOutcome,
+            q: 1.0,
+            alpha: 0.05,
+            r2yz_extreme: 1.0,
+        };
+        let outcome = sensitivity_vector_range(&coordinates, &request, &ctx()).unwrap();
+        let SensitivityVectorOutcome::MediationPath { paths, range } = outcome else {
+            panic!("a mediation path outcome");
+        };
+        let ones = vec![1.0; fixture.t.len()];
+        let mut values = Vec::new();
+        let mut weakest = f64::INFINITY;
+        for (k, y) in [&fixture.y1, &fixture.y2].into_iter().enumerate() {
+            let (gamma, tstat, dof) =
+                t_and_dof(&[ones.as_slice(), fixture.t.as_slice()], fixture.m.as_slice(), y);
+            check(paths[k].mediator_outcome.estimate, gamma, 1e-9, "mediator-outcome coefficient");
+            check(paths[k].mediator_outcome.dof, dof, 1e-12, "degrees of freedom");
+            weakest = weakest.min(robustness_value(tstat, dof));
+            values.push(paths[k].mediator_outcome.estimate);
+        }
+        check(range.break_even.unwrap(), weakest, 1e-9, "smallest robustness value");
+        values.push(range.break_even.unwrap());
+        score(
+            "propagation_chain.retained_mediation_path_bias_range",
+            "retained_mediation_path_ovb_vector_is_the_smallest_robustness_value",
+            "sensitivity.retained_mediation_path_ovb_vector.assumption_range",
+            "Frequentist",
+            &values,
+        );
+    });
+}
+
+#[doc = "antecedent-measurement-group 2552 once"]
+#[doc = "antecedent-measurement-assay capability:propagation_chain.retained_omitted_variable_bias_range sensitivity.retained_omitted_variable_bias_vector.assumption_range cov.sensitivity_range.not_applicable.frequentist.none.l95.retained_omitted_variable_bias_vector_is_the_weakest_short_model.v2_validation_not_applicable.hand_value"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn retained_omitted_variable_bias_vector_is_the_weakest_short_model() {
+    on_large_stack(|| {
+        let fixtures = [Confounded::new(400, 0x310A), Confounded::new(400, 0x310B)];
+        let prepared_pair: Vec<_> = fixtures.iter().map(Confounded::short).collect();
+        let coordinates: Vec<(&PreparedStudy, &StudyResult)> =
+            prepared_pair.iter().map(|(study, result)| (study, result)).collect();
+        let request = SensitivityVectorRequest::OmittedVariableBias {
+            q: 1.0,
+            alpha: 0.05,
+            r2yz_extreme: 1.0,
+        };
+        let outcome = sensitivity_vector_range(&coordinates, &request, &ctx()).unwrap();
+        let SensitivityVectorOutcome::OmittedVariableBias { summaries, range } = outcome else {
+            panic!("an omitted-variable-bias outcome");
+        };
+        let mut values = Vec::new();
+        let (mut weakest_value, mut weakest_share) = (f64::INFINITY, f64::INFINITY);
+        for (k, fixture) in fixtures.iter().enumerate() {
+            let ones = vec![1.0; fixture.t.len()];
+            let (short, tstat, dof) = t_and_dof(
+                &[ones.as_slice(), fixture.z1.as_slice()],
+                fixture.t.as_slice(),
+                fixture.y.as_slice(),
+            );
+            check(summaries[k].estimate, short, 1e-9, "short coefficient");
+            check(summaries[k].dof, dof, 1e-12, "residual degrees of freedom");
+            weakest_value = weakest_value.min(robustness_value(tstat, dof));
+            // At R2dz = 0.5 and R2yz = 1 the adjusted estimate is the estimate less
+            // `se sqrt(dof)`, so the share of the estimate left is `1 - sqrt(dof) / t`.
+            weakest_share = weakest_share.min(1.0 - dof.sqrt() / tstat);
+            values.push(summaries[k].estimate);
+        }
+        check(range.break_even.unwrap(), weakest_value, 1e-9, "smallest robustness value");
+        let at_half = range.tested.iter().find(|p| p.parameter == 0.5).unwrap().target;
+        check(at_half, weakest_share, 1e-9, "weakest share left at 0.5");
+        values.extend([range.break_even.unwrap(), at_half]);
+        score(
+            "propagation_chain.retained_omitted_variable_bias_range",
+            "retained_omitted_variable_bias_vector_is_the_weakest_short_model",
+            "sensitivity.retained_omitted_variable_bias_vector.assumption_range",
+            "Frequentist",
+            &values,
+        );
+    });
+}
+
 #[doc = "antecedent-measurement-group 2257 once"]
 #[doc = "antecedent-measurement-assay capability:design_based.retained_sensitivity_empirical_msm sensitivity.retained_empirical_msm.assumption_range cov.sensitivity_range.not_applicable.frequentist.none.l95.retained_empirical_msm_at_lambda_one_is_the_stratified_contrast.v2_validation_not_applicable.hand_value"]
 #[test]

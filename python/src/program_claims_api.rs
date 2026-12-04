@@ -415,7 +415,7 @@ impl PyNativeResponseClaim {
                 NativeDecisionSource::JointLaw(artifact) => Ok((
                     Some(crate::distribution_api::PyJointDistributionArtifact {
                         artifact: artifact
-                            .with_method_provenance(self.authority.result.method_provenance()),
+                            .with_method_provenance(self.authority.result.method_records()),
                         source_claim: Some(self.clone()),
                     }),
                     None,

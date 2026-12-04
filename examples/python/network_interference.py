@@ -90,7 +90,7 @@ for name, result, truth in (("direct", direct, 2.0), ("spillover", spill, 3.0)):
         f"conservative variance bound={fit.contrast.conservative_variance:.1f} "
         f"probabilities={fit.from_probability_method}/{fit.to_probability_method}"
     )
-    print("  calibration:", result.calibration.status)
+    print("  calibration:", result.inspect().calibration.status)
     assert abs(fit.contrast.hajek - truth) < 1.0, (name, fit.contrast.hajek)
 
 # %% [markdown]
@@ -180,7 +180,7 @@ for name, from_level, to_level, truth in (
     )
     assert abs(fit.contrast.hajek - truth) < 1.5, (name, fit.contrast.hajek)
 print("uncertainty:", fit.uncertainty_semantics)
-print("calibration:", result.calibration.status)
+print("calibration:", result.inspect().calibration.status)
 
 # %% [markdown]
 # ## Refusals

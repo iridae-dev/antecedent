@@ -123,9 +123,20 @@ pub(crate) trait CompiledProgramHandle {
     where
         Self: Sized,
     {
-        let mut provenance = self.lowered().method_provenance();
+        let mut provenance = self.lowered().method_records();
         provenance.inherit(inputs);
         provenance
+    }
+
+    /// Record on `decision` the capability unit the retained program runs under, which its
+    /// `measurement()` reads. The outermost program wins: a program bound to no unit clears
+    /// the unit an inner compiled decision recorded.
+    fn stamp_decision_unit(&self, decision: &mut antecedent_design::decision_eval::DecisionResult)
+    where
+        Self: Sized,
+    {
+        let unit = crate::support::units_generated::unit_of(self.lowered().route());
+        decision.set_measurement_unit(unit.map(|unit| ("capability", unit.as_str())));
     }
 
     /// The plan view of the retained program, as compiled.

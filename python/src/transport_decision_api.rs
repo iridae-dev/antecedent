@@ -577,6 +577,7 @@ fn verdict_json(verdict: &Verdict) -> Json {
 
 fn decision_json(result: &DecisionResult) -> Json {
     json!({
+        "measurement": crate::measurement_api::measurement_value(&result.measurement()),
         "contract_identity": result.contract_identity,
         "criterion_label": result.criterion_label,
         "actions": result.actions.iter().map(|action| json!({

@@ -15,10 +15,12 @@ from ._artifact_protocol import (
     artifact_export,
     container_bytes,
 )
+from ._deprecation import accessor_deprecated
 from ._refusal import raise_refusal
 from ._unit_support import read_unit_support
 from .errors import CausalValueError, StructuredRefusal
 from .execution import Execution, native_controls, resolve_execution
+from .measurement import Measurement
 from .outcomes import outcome_operation
 
 Choice = Literal["prefer_active", "prefer_control", "undetermined"]
@@ -133,13 +135,20 @@ class LongitudinalSensitivityResult:
 
     @property
     def calibration_status(self) -> str:
-        """Independent calibration status of the simultaneous band."""
+        """Deprecated: read :attr:`measurement`."""
+        accessor_deprecated("LongitudinalSensitivityResult.calibration_status", "measurement")
         return self._handle.calibration_status
 
     @property
     def calibration(self) -> dict[str, Any]:
-        """Registry match for the full box, with a secondary joint-extrema reading."""
+        """Deprecated: read :attr:`measurement`."""
+        accessor_deprecated("LongitudinalSensitivityResult.calibration", "measurement")
         return cast(dict[str, Any], json.loads(self._handle.calibration_json()))
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the joint-sensitivity unit say about its products."""
+        return Measurement.from_json(self._handle.measurement_json())
 
     @property
     def report(self) -> LongitudinalSensitivityReport:
@@ -243,7 +252,10 @@ def consume_longitudinal_joint_sensitivity(
     """Recompute a portable result from its rows and retained seed."""
     data = container_bytes(data)
     _retained.admit(
-        data, retained_identity, "consume_longitudinal_joint_sensitivity", "consume_longitudinal_joint_sensitivity",
+        data,
+        retained_identity,
+        "consume_longitudinal_joint_sensitivity",
+        "consume_longitudinal_joint_sensitivity",
         bound=True,
     )
     policy = resolve_execution(execution)

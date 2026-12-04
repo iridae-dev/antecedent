@@ -85,9 +85,17 @@ impl SmoothedDoseInterval {
     }
 
     /// Calibration of the reported interval.
+    #[deprecated(since = "3.1.0", note = "use measurement()")]
     #[must_use]
     pub const fn calibration(&self) -> &antecedent_io_core::contract_section::CalibrationSlotWire {
         &self.calibration
+    }
+
+    /// What the measurement records say about the products of the unit this ran under
+    /// (ADR 0045).
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(self.unit)
     }
 }
 
@@ -104,6 +112,13 @@ impl SmoothedDoseResult {
     #[must_use]
     pub const fn unit(&self) -> Option<UnitId> {
         self.unit
+    }
+
+    /// What the measurement records say about the products of the unit this ran under
+    /// (ADR 0045); a replay has no publication unit and states so.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::publication_measurement(self.unit)
     }
 
     /// The grid with its fold models, diagnostics and the interval status.
@@ -467,6 +482,13 @@ impl SmoothedDosePosteriorResult {
     #[must_use]
     pub const fn unit(&self) -> Option<UnitId> {
         self.unit
+    }
+
+    /// What the measurement records say about the products of the unit this ran under
+    /// (ADR 0045); a replay has no publication unit and states so.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::publication_measurement(self.unit)
     }
 
     /// The retained posterior: per-dose summaries, joint covariance across the grid and the

@@ -1223,6 +1223,198 @@ impl EquilibriumModel {
     }
 }
 
+/// What a likelihood over fixed rows does not recompute when only the parameter values of a model
+/// change: its validated shape, expression tapes, admission size, read sets, and each regime's
+/// free set, blocks and disturbance factor. Built once per fit by
+/// [`EquilibriumModel::prepare_likelihood`] and read by
+/// [`EquilibriumModel::log_likelihood_planned`].
+///
+/// Internal to compiled execution; not a supported entry point.
+#[doc(hidden)]
+pub struct LikelihoodPlan {
+    order: usize,
+    tape_nodes: usize,
+    affine: bool,
+    reads: Vec<Vec<usize>>,
+    tapes: Vec<Option<MechanismTape>>,
+    row_regime: Vec<usize>,
+    regimes: Vec<PlannedRegime>,
+}
+
+/// One regime of a [`LikelihoodPlan`]: rows sharing a free set.
+struct PlannedRegime {
+    free: Vec<usize>,
+    blocks: Vec<Vec<usize>>,
+    lower: Vec<f64>,
+    noise_logdet: f64,
+}
+
+impl EquilibriumModel {
+    /// Validate the model and the rows once and keep what a parameter change cannot alter.
+    ///
+    /// # Errors
+    /// The model and row errors of [`Self::log_likelihood`].
+    ///
+    /// Internal to compiled execution; not a supported entry point.
+    #[doc(hidden)]
+    #[allow(
+        clippy::float_cmp,
+        reason = "observed hard clamps must equal the declared structural value exactly"
+    )]
+    pub fn prepare_likelihood(
+        &self,
+        rows: &[RegimeRow],
+    ) -> Result<LikelihoodPlan, EquilibriumError> {
+        self.validate()?;
+        let n = self.order();
+        let reads = self.read_sets()?;
+        let tapes = self.structural_tapes().tapes;
+        let tape_nodes = tapes.iter().flatten().map(MechanismTape::nodes).max().unwrap_or(0);
+        let affine = self
+            .equations
+            .iter()
+            .all(|eq| eq.expression.is_none() && eq.activation == Activation::Identity);
+        let mut regimes: Vec<PlannedRegime> = Vec::new();
+        let mut row_regime = Vec::with_capacity(rows.len());
+        for row in rows {
+            self.check_vector(&row.values)?;
+            let free = self.free_indices(&row.clamps)?;
+            for c in &row.clamps {
+                if row.values[c.variable] != c.value {
+                    return Err(invalid("observed value differs from known clamp"));
+                }
+            }
+            if let Some(at) = regimes.iter().position(|r| r.free == free) {
+                row_regime.push(at);
+                continue;
+            }
+            let blocks = self.blocks_from_reads(&free, &reads)?;
+            let k = free.len();
+            let (lower, noise_logdet) = if k == 0 {
+                (Vec::new(), 0.0)
+            } else {
+                let cov: Vec<_> = free
+                    .iter()
+                    .flat_map(|&i| free.iter().map(move |&j| self.noise_covariance[i * n + j]))
+                    .collect();
+                let l = cholesky(&cov, k)?;
+                let logdet = 2.0 * (0..k).map(|i| l[i * k + i].ln()).sum::<f64>();
+                (l, logdet)
+            };
+            row_regime.push(regimes.len());
+            regimes.push(PlannedRegime { free, blocks, lower, noise_logdet });
+        }
+        Ok(LikelihoodPlan { order: n, tape_nodes, affine, reads, tapes, row_regime, regimes })
+    }
+
+    /// [`Self::log_likelihood`] of `rows` under a plan built from a model with the same
+    /// structure, expression shape and disturbance covariance, evaluated by the same
+    /// arithmetic in the same order, so the result is bit-identical. The contraction
+    /// certificate, the Jacobian determinant and the read sets of legacy mechanisms depend on
+    /// the parameter values and are computed here.
+    ///
+    /// # Errors
+    /// The errors of [`Self::log_likelihood`]; a model or rows that do not match the plan are
+    /// invalid.
+    ///
+    /// Internal to compiled execution; not a supported entry point.
+    #[doc(hidden)]
+    pub fn log_likelihood_planned(
+        &self,
+        plan: &LikelihoodPlan,
+        rows: &[RegimeRow],
+        ctx: &ExecutionContext,
+    ) -> Result<f64, EquilibriumError> {
+        let n = plan.order;
+        if self.order() != n || rows.len() != plan.row_regime.len() {
+            return Err(invalid("likelihood plan does not match the model or rows"));
+        }
+        let _lease = ctx
+            .acquire_serial_numerical_admission(
+                u64::try_from(64 * n * n + 128 * n + plan.tape_nodes * (2 * n + 8) * 8)
+                    .map_err(|_| invalid("resource size"))?,
+            )
+            .map_err(|e| EquilibriumError::Resource(e.to_string()))?;
+        // Legacy read sets follow the coefficients; an expression's reads are structural.
+        let reads: Vec<Vec<usize>> = self
+            .equations
+            .iter()
+            .zip(&plan.reads)
+            .map(|(e, planned)| {
+                if e.expression.is_some() {
+                    planned.clone()
+                } else {
+                    e.weights
+                        .iter()
+                        .enumerate()
+                        .filter_map(|(i, &w)| (w != 0.0).then_some(i))
+                        .collect()
+                }
+            })
+            .collect();
+        let reads_planned = reads == plan.reads;
+        let mut rebuilt: Vec<Option<Vec<Vec<usize>>>> = vec![None; plan.regimes.len()];
+        let mut certified = vec![false; plan.regimes.len()];
+        let mut affine_logdet: Vec<Option<f64>> = vec![None; plan.regimes.len()];
+        let zero_noise = vec![0.0; n];
+        let mut tapes =
+            StructuralTapes { tapes: plan.tapes.clone(), scratch: MechanismEvaluation::empty() };
+        let mut sum = 0.0;
+        for (row, &at) in rows.iter().zip(&plan.row_regime) {
+            check_cancel(ctx)?;
+            let regime = &plan.regimes[at];
+            if !reads_planned && rebuilt[at].is_none() {
+                rebuilt[at] = Some(self.blocks_from_reads(&regime.free, &reads)?);
+            }
+            let blocks = rebuilt[at].as_ref().unwrap_or(&regime.blocks);
+            if !certified[at] {
+                for block in blocks {
+                    let bound = self.block_certificate(block, &reads, 200).bound;
+                    if bound >= 1.0
+                        && !self.affine_certificate_checked(
+                            block,
+                            ctx,
+                            usize::MAX,
+                            u64::MAX,
+                            &mut || check_cancel(ctx),
+                        )?
+                    {
+                        return Err(EquilibriumError::Uncertified { bound });
+                    }
+                }
+                certified[at] = true;
+            }
+            if regime.free.is_empty() {
+                continue;
+            }
+            let residual = self.residual_with(&mut tapes, &row.values, &zero_noise, &regime.free);
+            let logdet = if let Some(logdet) = affine_logdet[at] {
+                logdet
+            } else {
+                // The free Jacobian is block triangular in SCC order, so its determinant is the
+                // product of the diagonal blocks' determinants.
+                let mut logdet = 0.0;
+                for block in blocks {
+                    let local = local_positions(block);
+                    let jac = self.sparse_jacobian(&row.values, block, &reads, &local)?;
+                    let lu = SparseLu::factor(&jac, usize::MAX, &mut || check_cancel(ctx))
+                        .map_err(|e| factor_failure(e, f64::NAN, usize::MAX))?;
+                    logdet += lu.log_abs_determinant();
+                }
+                if plan.affine {
+                    affine_logdet[at] = Some(logdet);
+                }
+                logdet
+            };
+            sum += gaussian_contribution(&regime.lower, regime.noise_logdet, logdet, residual);
+        }
+        if !sum.is_finite() {
+            return Err(invalid("nonfinite likelihood"));
+        }
+        Ok(sum)
+    }
+}
+
 /// Gaussian factors at one row. They can be reused for legacy affine mechanisms
 /// while the free-variable set and the model parameters stay fixed.
 struct RegimeLikelihoodFactors {
@@ -1233,17 +1425,21 @@ struct RegimeLikelihoodFactors {
 }
 
 impl RegimeLikelihoodFactors {
-    fn contribution(&self, mut z: Vec<f64>) -> f64 {
-        let k = z.len();
-        for i in 0..k {
-            for j in 0..i {
-                z[i] -= self.lower[i * k + j] * z[j];
-            }
-            z[i] /= self.lower[i * k + i];
-        }
-        self.logdet
-            - 0.5 * (dot(&z, &z) + self.noise_logdet + k as f64 * (2.0 * std::f64::consts::PI).ln())
+    fn contribution(&self, z: Vec<f64>) -> f64 {
+        gaussian_contribution(&self.lower, self.noise_logdet, self.logdet, z)
     }
+}
+
+/// One row's log density from its disturbance Cholesky factor and Jacobian determinant.
+fn gaussian_contribution(lower: &[f64], noise_logdet: f64, logdet: f64, mut z: Vec<f64>) -> f64 {
+    let k = z.len();
+    for i in 0..k {
+        for j in 0..i {
+            z[i] -= lower[i * k + j] * z[j];
+        }
+        z[i] /= lower[i * k + i];
+    }
+    logdet - 0.5 * (dot(&z, &z) + noise_logdet + k as f64 * (2.0 * std::f64::consts::PI).ln())
 }
 
 /// The noise Cholesky factor and the dense Jacobian inverse of one row's free set.
@@ -1961,5 +2157,84 @@ mod invalid_equilibrium_input_tests {
                 EquilibriumError::Invalid(message.into())
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod likelihood_plan_tests {
+    use super::*;
+
+    fn equation(id: &str, intercept: f64, weights: Vec<f64>, activation: Activation) -> Equation {
+        Equation {
+            id: id.into(),
+            intercept,
+            weights,
+            activation,
+            expression: None,
+            parameters: vec![],
+        }
+    }
+
+    fn rows() -> Vec<RegimeRow> {
+        let clamp = |value| vec![Clamp { variable: 0, value }];
+        vec![
+            RegimeRow { values: vec![0.2, -0.4, 0.9], clamps: vec![] },
+            RegimeRow { values: vec![1.0, 0.3, 0.2], clamps: clamp(1.0) },
+            RegimeRow { values: vec![0.4, 0.7, -0.3], clamps: vec![] },
+            RegimeRow { values: vec![1.0, 0.5, -0.6], clamps: clamp(1.0) },
+            RegimeRow { values: vec![-0.7, 0.1, 0.4], clamps: vec![] },
+            RegimeRow { values: vec![0.0, -0.2, 0.8], clamps: clamp(0.0) },
+        ]
+    }
+
+    /// The plan is the same arithmetic as the unplanned likelihood: every proposal, affine or
+    /// not, and including a coefficient of exactly zero that removes a read, is bit-identical.
+    #[test]
+    fn a_planned_likelihood_equals_the_unplanned_likelihood_bit_for_bit() {
+        let ctx = ExecutionContext::for_tests(1);
+        let covariance = vec![1.0, 0.2, 0.0, 0.2, 0.8, 0.1, 0.0, 0.1, 1.2];
+        let rows = rows();
+        for activation in [Activation::Identity, Activation::Tanh] {
+            let template = EquilibriumModel {
+                equations: vec![
+                    equation("a", 0.3, vec![0.0, 0.5, -0.2], activation),
+                    equation("b", -0.1, vec![-0.4, 0.0, 0.3], Activation::Identity),
+                    equation("c", 0.2, vec![0.1, 0.6, 0.0], Activation::Identity),
+                ],
+                noise_covariance: covariance.clone(),
+            };
+            let plan = template.prepare_likelihood(&rows).expect("plan");
+            for weight in [0.5, 0.0, -0.35, 0.2, 3.0] {
+                for intercept in [0.3, -1.2] {
+                    let mut model = template.clone();
+                    model.equations[0].weights[1] = weight;
+                    model.equations[0].intercept = intercept;
+                    let planned = model.log_likelihood_planned(&plan, &rows, &ctx);
+                    let direct = model.log_likelihood(&rows, &ctx);
+                    match (planned, direct) {
+                        (Ok(a), Ok(b)) => assert_eq!(a.to_bits(), b.to_bits(), "{weight}"),
+                        (Err(a), Err(b)) => assert_eq!(a, b, "{weight}"),
+                        (a, b) => panic!("planned {a:?} against direct {b:?} at {weight}"),
+                    }
+                }
+            }
+        }
+    }
+
+    /// Rows that do not match the plan are refused, not evaluated against another regime.
+    #[test]
+    fn a_plan_refuses_other_rows() {
+        let ctx = ExecutionContext::for_tests(1);
+        let model = EquilibriumModel {
+            equations: vec![
+                equation("a", 0.0, vec![0.0, 0.5, 0.0], Activation::Identity),
+                equation("b", 0.0, vec![0.2, 0.0, 0.0], Activation::Identity),
+                equation("c", 0.0, vec![0.0, 0.0, 0.0], Activation::Identity),
+            ],
+            noise_covariance: vec![1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0],
+        };
+        let rows = rows();
+        let plan = model.prepare_likelihood(&rows).expect("plan");
+        assert!(model.log_likelihood_planned(&plan, &rows[..3], &ctx).is_err());
     }
 }

@@ -132,7 +132,8 @@ print(source_result)
 study = source_result.study
 report = source_result.inspect().to_dict()
 print("Answer:", source_result.answer)
-print("Calibration:", source_result.calibration.status, source_result.calibration.reason)
+calibration = source_result.inspect().calibration
+print("Calibration:", calibration.status, calibration.reason)
 print(report)
 
 # Archive the full execution separately from the posterior used as a prior.

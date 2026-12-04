@@ -152,8 +152,8 @@ pub use analysis_result_artifact::{
     decode_analysis_result_artifact_expecting, decode_source_witness_section,
     encode_analysis_result_artifact, encode_analysis_result_artifact_with_contract,
     encode_analysis_result_artifact_with_contract_and_source,
-    encode_analysis_result_artifact_with_provenance, identified_set_interval_from_wire,
-    identified_set_interval_to_wire, posterior_row_calibration,
+    encode_analysis_result_artifact_with_provenance, encode_analysis_result_artifact_with_unit,
+    identified_set_interval_from_wire, identified_set_interval_to_wire, posterior_row_calibration,
 };
 pub use analysis_wire::{
     DiagnosticWire, HedgeCertificateWire, IdentificationResultWire, IdentifiedEstimandWire,
@@ -417,6 +417,12 @@ pub mod admitted_json;
 
 /// The calibration state of each evidence unit, embedded from its coverage records.
 pub mod unit_calibration;
+
+/// The unit an exported analysis result ran under, read back as its measurement (ADR 0045).
+pub mod measurement_unit_section;
+/// What the measurement records say about the products of each evidence unit (ADR 0045).
+pub mod unit_measurement;
+pub use measurement_unit_section::{MEASUREMENT_UNIT_SECTION, carried_measurement};
 
 #[doc(hidden)]
 pub mod unit_support;

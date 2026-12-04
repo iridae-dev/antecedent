@@ -1,6 +1,6 @@
 # Cite the methods behind a study
 
-When you write up a study, cite the methods that produced each number. Say where the implementation departs from the published method. The records follow the identification strategy, the estimator and the capability of the result you ran. Each record gives the published sources, the documented deviations, the review limits, and the record id and digest. Use `method_provenance` to inspect records. Call `citations()` to read a bibliography. Before you run the study, the plan shows its own method records.
+When you write up a study, cite the methods that produced each number. Say where the implementation departs from the published method. The records follow the identification strategy, the estimator and the capability of the result you ran. Each record gives the published sources, the documented deviations, the review limits, and the record id and digest. Call `citations()` to read a bibliography; `antecedent.citations.provenance_of(result)` gives the records themselves. Before you run the study, the plan shows its own method records.
 
 This page shows how to read that information from a result, how to build one de-duplicated bibliography for a whole study, and what to put in your methods section. The digests shown are those of the records at this release; read your own from the result.
 
@@ -12,14 +12,12 @@ from antecedent.estimators import Aipw
 
 outcome = ant.analyze(data, graph=graph, query=ant.AverageEffect("t", "y"), estimator=Aipw())
 
-for record in outcome.method_provenance.records:
-    print(record.id, record.cited_for, record.digest[:12])
-    for source in record.sources:
-        print("  source:", source.title, source.year, source.doi)
-    for text in record.deviations:
-        print("  deviation:", text)
-    for text in record.scope_limits:
-        print("  review scope:", text)
+for citation in outcome.citations():
+    print(citation.reference)
+    for record, digest in citation.records:
+        print("  cited by:", record, digest[:12])
+    for caveat in citation.caveats:
+        print(f"  {caveat.kind}:", caveat.text)
 ```
 
 For a backdoor AIPW analysis, the result names two records:
@@ -29,7 +27,7 @@ For a backdoor AIPW analysis, the result names two records:
 | `identify.backdoor` | identifier `backdoor.adjustment` | The adjustment-set identification and its sources. |
 | `estimate.aipw` | estimator `aipw` | Chernozhukov et al. (2018), Funk et al. (2011) and MacKinnon and White (1985), with three deviations: no cross-fitting on the ATT/ATC, trimmed and predicate-target paths, so the DML rate conditions are not inherited there; nuisance models fixed to a GLM propensity and OLS outcomes rather than arbitrary learners; and, on the full-sample paths with the iid standard error, influence values leverage-corrected (HC3-style) before the variance. |
 
-`outcome.method_provenance` is the provenance of the call the result *executed*: the identifier and estimator the plan resolved, not only the ones you declared. In Rust, call `StudyResult::method_provenance()`. It is distinct from the result's `provenance` field, which records the execution's own provenance graph.
+`outcome.citations()` cites the call the result *executed*: the identifier and estimator the plan resolved, not only the ones you declared. `antecedent.citations.provenance_of(outcome)` gives the records themselves, with their `cited_for`, deviations and review scope. In Rust, call `StudyResult::citations()`. It is distinct from the result's `provenance` field, which records the execution's own provenance graph.
 
 ## Build a study's bibliography
 
@@ -80,7 +78,7 @@ for citation in loaded.citations():
     print(citation.reference)
 ```
 
-`loaded.method_provenance` holds the records. `bibliography(...)` accepts loaded results beside live ones. In Rust, `replay_analysis_result` returns the section as `method_provenance`. `decode_method_provenance_section` decodes it from a decoded artifact. Every reader checks that the section names the identifier and estimator the contract declares and ignores it otherwise. A loaded result without a bound section has empty provenance. The section records what the producer's table cited at export. It is additive. Older readers ignore it. It takes no part in acceptance or replay.
+`loaded.citations()` cites the carried records and `provenance_of(loaded)` holds them. `bibliography(...)` accepts loaded results beside live ones. In Rust, `replay_analysis_result` returns the section as `method_provenance`. `decode_method_provenance_section` decodes it from a decoded artifact. Every reader checks that the section names the identifier and estimator the contract declares and ignores it otherwise. A loaded result without a bound section has empty provenance. The section records what the producer's table cited at export. It is additive. Older readers ignore it. It takes no part in acceptance or replay.
 
 ## Where the table comes from
 

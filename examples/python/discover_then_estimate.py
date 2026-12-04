@@ -91,7 +91,7 @@ def main() -> None:
     second = antecedent.estimate(study)
     third = antecedent.estimate(antecedent.rebind(study, data=_confounded_scm(seed=8)))
     assert first.value.data_snapshot_id != third.value.data_snapshot_id
-    print("Calibration:", first.value.calibration.status)
+    print("Calibration:", first.inspect().calibration.status)
 
     assert discovery_calls["n"] == discovered, (
         f"a later estimate re-ran discovery (calls={discovery_calls['n']})"

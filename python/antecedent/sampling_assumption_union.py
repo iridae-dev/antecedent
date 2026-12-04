@@ -41,7 +41,12 @@ column of one table of raw units and its rows are resampled together:
 * ``"panel_block"`` -- whole panels (``panel_ids``), then blocks within each drawn panel;
 * ``"declared"`` -- reruns the caller produced: ``bootstrap`` holds one source list per
   replicate (the same sources with resampled draws), ``replicate_ids`` names them and
-  ``resampling_design`` identifies the design, all fixed before the result is seen.
+  ``resampling_design`` names how the sampling rows were drawn, all fixed before the result
+  is seen. The design is one of ``"independent_subject_trajectories"`` (the iid scheme),
+  ``"clustered_panel"`` (the cluster, stratified-cluster and panel-block schemes) and
+  ``"dependent_time_series"`` (the moving-block schemes); the union then publishes the
+  calibration basis of its route under that design. A free-text design string is deprecated:
+  it still runs and warns, names no design and is removed in 4.0.
 
 A raw-unit scheme takes ``unit_ids`` (one distinct id per sampling row, in row order) and
 ``replicates`` (from 100 to 4096). Cluster independence, stationarity and the panel regime of a
@@ -71,6 +76,7 @@ from ._artifact_protocol import (
     artifact_consumer,
     container_bytes,
 )
+from ._deprecation import compiled_wrapper_deprecated
 from ._refusal import raise_refusal
 from ._scientific import ScientificResult
 from ._validate import count as _count
@@ -98,6 +104,22 @@ SchemeName = Literal[
     "stratified_moving_block",
     "panel_block",
 ]
+
+DesignName = Literal[
+    "independent_subject_trajectories",
+    "clustered_panel",
+    "dependent_time_series",
+]
+
+# The designs a ``"declared"`` union accepts: the sampling designs of the engine, which cover the
+# resampling schemes of the compiler-owned unions. Rust writes a typed design as this prefix and
+# the name; any other identity is the deprecated free-text form.
+_DESIGNS: tuple[str, ...] = (
+    "independent_subject_trajectories",
+    "clustered_panel",
+    "dependent_time_series",
+)
+_DESIGN_IDENTITY_PREFIX = "sampling_design:"
 
 # The keywords each scheme takes, all of them required.
 _SCHEMES: dict[str, tuple[str, ...]] = {
@@ -250,9 +272,15 @@ def _request(
             raise CausalTypeError("bootstrap must be a sequence of source lists, one per replicate")
         request["bootstrap"] = [_draft(rerun, stages, output, quantity) for rerun in reruns]
         request["replicate_ids"] = _labels(given["replicate_ids"], "replicate_ids")
-        request["resampling_design_identity"] = _name(
-            given["resampling_design"], "resampling_design"
-        )
+        design = _name(given["resampling_design"], "resampling_design")
+        if design in _DESIGNS:
+            request["resampling_design_identity"] = _DESIGN_IDENTITY_PREFIX + design
+        else:
+            compiled_wrapper_deprecated(
+                "a free-text resampling_design",
+                f"one of {', '.join(repr(name) for name in _DESIGNS)} (removed in 4.0)",
+            )
+            request["resampling_design_identity"] = design
     else:
         request["unit_ids"] = _labels(given["unit_ids"], "unit_ids")
         request["bootstrap_replicates"] = _count(given["replicates"], "replicates", minimum=0)
@@ -282,7 +310,7 @@ def sampling_assumption_union(
     block_length: int | None = None,
     bootstrap: Sequence[Sequence[ChainSource]] | None = None,
     replicate_ids: Sequence[str] | None = None,
-    resampling_design: str | None = None,
+    resampling_design: DesignName | str | None = None,
     execution: Execution | None = None,
 ) -> SamplingAssumptionUnion:
     """Compile and run the whole-chain bootstrap union of an assumption-envelope chain.

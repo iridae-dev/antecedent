@@ -1086,9 +1086,24 @@ impl RobustResultArtifact {
     }
 
     /// Method records behind the decision and its contributing evidence.
+    #[deprecated(since = "3.1.0", note = "use citations()")]
     #[must_use]
     pub const fn method_provenance(&self) -> Option<&MethodProvenanceWire> {
+        self.method_records()
+    }
+
+    /// The method records [`citations`](Self::citations) reads: plumbing for the bindings, not
+    /// part of the artifact's evidence surface.
+    #[doc(hidden)]
+    #[must_use]
+    pub const fn method_records(&self) -> Option<&MethodProvenanceWire> {
         self.method_provenance.as_ref()
+    }
+
+    /// Published sources behind the decision and the evidence it used.
+    #[must_use]
+    pub fn citations(&self) -> Vec<antecedent_io_core::CitationWire> {
+        self.method_records().map_or_else(Vec::new, MethodProvenanceWire::citations)
     }
 
     /// Attach the compiler's descriptive method snapshot.

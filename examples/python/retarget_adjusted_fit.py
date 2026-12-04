@@ -142,7 +142,8 @@ se = getattr(estimate, "se_analytic", None)
 if se is not None:
     print(f"standard error (target weights fixed): {se:.4f}")
     assert se > 0.0
-print("calibration:", retargeted.calibration.status, retargeted.calibration.reason)
+calibration = retargeted.inspect().calibration
+print("calibration:", calibration.status, calibration.reason)
 
 # %% [markdown]
 # ## Weights that depend on the treatment refuse

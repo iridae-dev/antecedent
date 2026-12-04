@@ -459,10 +459,11 @@ impl CompiledCyclicTargetFeedbackDecision {
         }
         let chain =
             self.child.joint_chain_with_alignment(&outcomes, &self.lowered.identity().to_hex())?;
-        let decision = compile_action_world_chain_decision(chain, self.contract.clone(), ctx)
+        let mut decision = compile_action_world_chain_decision(chain, self.contract.clone(), ctx)
             .map_err(CyclicPosteriorDecisionError::Chain)?
             .execute(ctx)
             .map_err(CyclicPosteriorDecisionError::Chain)?;
+        self.stamp_decision_unit(&mut decision.decision);
         publication.finish(Ok(CyclicTargetFeedbackResult {
             posterior,
             decision,

@@ -93,6 +93,7 @@ from ._validate import name as _name
 from .discovery import BackgroundKnowledge, Link
 from .errors import CausalTypeError, CausalValueError
 from .execution import Execution, native_controls
+from .measurement import Measurement, measurement_of
 
 if TYPE_CHECKING:
     from ._artifact_protocol import ExportedArtifact
@@ -1177,8 +1178,9 @@ class SplitReceipt:
     Kish effective sample size of each part's weights; ``mask_identity`` is the digest of the
     source mask when it had one.
 
-    ``whole_method_calibration`` is always ``not_measured`` for an analysis you run yourself on the
-    analysis part. The one whole-method construction with a measured coverage record is
+    ``measurement`` is what the measurement records of the split-discovery unit say about its
+    products. ``whole_method_calibration`` is deprecated (read ``measurement``) and always
+    ``not_measured`` for an analysis you run yourself on the analysis part. The one whole-method construction with a measured coverage record is
     :func:`sample_split_effect`, which attests its own interval.
     """
 
@@ -1198,6 +1200,12 @@ class SplitReceipt:
     identity: str
     conditional_on_selected_graph: bool
     whole_method_calibration: str
+    _measurement: Any = field(default=None, repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the split-discovery unit say about its products."""
+        return measurement_of(self._measurement)
 
 
 @dataclass(frozen=True, slots=True)
@@ -1214,7 +1222,14 @@ class AnalysisBinding:
     analysis_data_identity: str
     identity: str
     conditional_on_selected_graph: bool
+    #: Deprecated: read :attr:`measurement`.
     whole_method_calibration: str
+    _measurement: Any = field(default=None, repr=False, compare=False)
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the split-discovery unit say about its products."""
+        return measurement_of(self._measurement)
 
 
 def _weights(weights: Sequence[float] | None) -> list[float] | None:
@@ -1346,6 +1361,7 @@ class SampleSplit(ScientificResult):
             identity=str(wire["identity"]),
             conditional_on_selected_graph=bool(wire["conditional_on_selected_graph"]),
             whole_method_calibration=str(wire["whole_method_calibration"]),
+            _measurement=wire.get("measurement"),
         )
 
     @property
@@ -1441,6 +1457,7 @@ class SampleSplit(ScientificResult):
             identity=str(wire["identity"]),
             conditional_on_selected_graph=bool(wire["conditional_on_selected_graph"]),
             whole_method_calibration=str(wire["whole_method_calibration"]),
+            _measurement=wire.get("measurement"),
         )
 
     def request_unsplit_interval(self) -> None:

@@ -62,7 +62,7 @@ def main() -> None:
             inference=_ant_api.Frequentist(bootstrap=0),
         )
         result = require_success(_ant_api.estimate(study))
-        print("Calibration:", result.calibration.status)
+        print("Calibration:", result.inspect().calibration.status)
         print(f"{contrast}={result.effect:.4f} estimator={result.estimate.estimator_id}")
         assert abs(result.effect - expected) < 0.03, result.effect
         assert result.estimate.estimator_id == "mediation.linear"

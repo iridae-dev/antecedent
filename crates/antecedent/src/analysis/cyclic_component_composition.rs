@@ -16,7 +16,7 @@ use antecedent_contract::interface_contract::{
     CalibrationStatus, ComponentConnection, DependenceRequirement, EvidenceBasis,
     InterfaceContract, InterfaceRefusal, check_connection,
 };
-use antecedent_core::{CanonicalWriter, ExecutionContext, SemanticDigest};
+use antecedent_core::{CalibrationBasis, CanonicalWriter, ExecutionContext, SemanticDigest};
 use antecedent_io::cyclic_system_artifact::{CyclicArtifactError, CyclicExecutionRequest};
 use antecedent_model::nonlinear_equilibrium::{
     Activation, Clamp, Equation, EquilibriumModel, SolvePolicy,
@@ -922,6 +922,67 @@ pub struct CompiledJointComponentPosteriorDecision {
     lowered: Arc<LoweredProgram>,
 }
 
+/// Candidate of a component posterior decision for a prospective coverage experiment.
+#[derive(Clone, Debug)]
+pub struct JointComponentCalibrationCandidate {
+    /// Complete fit and paired decision of the executed route.
+    pub result: JointComponentPosteriorDecisionResult,
+    /// Executed route, fixed pre-fit scope and posterior schedule of a future record.
+    pub basis: CalibrationBasis,
+}
+
+/// Candidate of a bounded component posterior decision for a prospective coverage experiment.
+pub struct BoundedComponentCalibrationCandidate {
+    /// Complete fit, logistic transform and paired decision of the executed route.
+    pub result: BoundedComponentPosteriorDecisionResult,
+    /// Executed route, fixed pre-fit scope and posterior schedule of a future record.
+    pub basis: CalibrationBasis,
+}
+
+#[allow(
+    clippy::cast_possible_truncation,
+    reason = "chains and draws are bounded by the posterior schedule's own limits"
+)]
+fn component_basis(
+    query: &str,
+    scope: &SemanticDigest,
+    schedule: &ComponentJointPosteriorSchedule,
+    level: f64,
+) -> CalibrationBasis {
+    let functional = format!("paired_action_world_change:scope={}", scope.to_hex());
+    CalibrationBasis::new(
+        [
+            query,
+            "Cyclic",
+            "fixed",
+            "tabular",
+            "Bayesian",
+            "cyclic_likelihood_posterior",
+            "posterior_quantile",
+            "",
+            "iid",
+            "cyclic_conditional_structure",
+            functional.as_str(),
+        ]
+        .map(Arc::from),
+        level,
+        Arc::from("point"),
+        schedule.training.len() as u64,
+        None,
+        Some((schedule.chains * schedule.draws_per_chain) as u32),
+        0.0,
+    )
+    .with_validation("not_applicable")
+}
+
+fn check_level(level: f64) -> Result<(), JointComponentPosteriorError> {
+    if level.is_finite() && level > 0.0 && level < 1.0 {
+        Ok(())
+    } else {
+        Err(JointComponentPosteriorError::Invalid("calibration level must be in (0, 1)"))
+    }
+}
+
 /// A fitted child decision and the complete component compiler identity.
 #[derive(Clone, Debug)]
 pub struct JointComponentPosteriorDecisionResult {
@@ -1164,6 +1225,25 @@ impl CompiledJointComponentPosteriorDecision {
             child,
             lowered_program_identity: self.lowered.identity(),
         }))
+    }
+
+    /// Execute the route and expose its basis for a prospective coverage experiment at the
+    /// nominal interval `level` of the published paired draws. The event to score is
+    /// containment of the planted paired change; this earns no claim.
+    ///
+    /// # Errors
+    /// A level outside `(0, 1)` or any refusal of the fit or decision.
+    pub fn calibration_candidate(
+        &self,
+        level: f64,
+        ctx: &ExecutionContext,
+    ) -> Result<JointComponentCalibrationCandidate, JointComponentPosteriorError> {
+        check_level(level)?;
+        let scope = self.posterior.decision_reliability_scope()?;
+        let result = self.execute(ctx)?;
+        let basis =
+            component_basis("JointComponentPosteriorDecision", &scope, &self.schedule, level);
+        Ok(JointComponentCalibrationCandidate { result, basis })
     }
 
     /// Reexecute and seal both the checked component declarations and joint fit.
@@ -2034,6 +2114,29 @@ impl CompiledBoundedComponentPosteriorDecision {
             lowered_program_identity: self.lowered.identity(),
             calibration: self.unit_calibration(),
         }))
+    }
+
+    /// Execute the route and expose its basis for a prospective coverage experiment at the
+    /// nominal interval `level` of the published bounded paired draws. The event to score is
+    /// containment of the planted paired change on the bounded scale; this earns no claim.
+    ///
+    /// # Errors
+    /// A level outside `(0, 1)` or any refusal of the fit, transform or decision.
+    pub fn calibration_candidate(
+        &self,
+        level: f64,
+        ctx: &ExecutionContext,
+    ) -> Result<BoundedComponentCalibrationCandidate, JointComponentPosteriorError> {
+        check_level(level)?;
+        let scope = self.reliability_scope()?;
+        let result = self.execute(ctx)?;
+        let basis = component_basis(
+            "BoundedComponentPosteriorDecision",
+            &scope,
+            &self.inner.schedule,
+            level,
+        );
+        Ok(BoundedComponentCalibrationCandidate { result, basis })
     }
 
     /// Seal a fresh complete fit and transformed decision for replay.

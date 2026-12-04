@@ -61,6 +61,7 @@ pub const JOINT_BAYESIAN_ARTIFACT_VERSION: u32 = 1;
 pub const JOINT_BAYESIAN_ARTIFACT_FEATURE: &str = "joint_bayesian_transport_conjugate_v1";
 /// The calibration state of the joint Bayesian transport unit, as the original candidate format
 /// states it.
+#[deprecated(since = "3.1.0", note = "use measurement()")]
 #[must_use]
 pub fn joint_bayesian_calibration() -> &'static str {
     antecedent_io_core::unit_calibration::capability("structural.joint_bayesian_transport")

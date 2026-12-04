@@ -196,6 +196,9 @@ impl PreparedSmoothedDoseNative {
         let inner = self.inner.clone();
         crate::detach_catch(py, move || {
             let run = inner.interval(&ctx).map_err(error)?;
+            // The deprecated `calibration` key stays until 4.0; `measurement` replaces it.
+            #[allow(deprecated)]
+            let calibration = run.calibration();
             let doses: Vec<f64> = run.point().grid.iter().map(|point| point.dose).collect();
             let bands: Vec<Option<[f64; 2]>> =
                 run.intervals().iter().map(|band| band.map(|(lo, hi)| [lo, hi])).collect();
@@ -203,7 +206,8 @@ impl PreparedSmoothedDoseNative {
                 "doses": doses,
                 "intervals": bands,
                 "reason": run.uncertainty_reason(),
-                "calibration": run.calibration(),
+                "calibration": calibration,
+                "measurement": crate::measurement_api::measurement_value(&run.measurement()),
             })
             .to_string())
         })

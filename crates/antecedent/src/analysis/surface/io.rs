@@ -584,6 +584,7 @@ pub mod learned_joint_transport_artifact {
 pub mod measured_inference {
     pub use antecedent_io::measured_inference::{
         MAX_MEASURED_ARTIFACT_BYTES, MeasuredExpectation, MeasuredInferenceReport,
+        route_measurement,
     };
     /// Whole-method measured interval for an effect estimated on a sample split after discovery.
     pub mod split_effect {
@@ -597,6 +598,12 @@ pub mod measured_inference {
 /// Items of `antecedent-io::measurement_model_wire`.
 pub mod measurement_model_wire {
     pub use antecedent_io::measurement_model_wire::model_from_wire;
+}
+/// The unit an exported analysis result ran under, read back as its measurement (ADR 0045).
+pub mod measurement_unit_section {
+    pub use antecedent_io_core::measurement_unit_section::{
+        MEASUREMENT_UNIT_SECTION, carried_measurement,
+    };
 }
 /// Items of `antecedent-io::method_provenance`.
 pub mod method_provenance {

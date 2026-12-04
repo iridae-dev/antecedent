@@ -206,6 +206,9 @@ impl PyJointResponseResult {
             .map(|row| (0..dim).map(|col| evaluation.covariance.get(row, col)).collect::<Vec<_>>())
             .collect::<Vec<_>>();
         let failed = evaluation.failed_draws.iter().filter(|failed| **failed).count();
+        // The deprecated `calibration` key stays until 4.0; `measurement` replaces it.
+        #[allow(deprecated)]
+        let calibration = self.inner.calibration();
         Ok(serde_json::json!({
             "world_ids": self.inner.world_ids().iter().map(|w| w.raw()).collect::<Vec<_>>(),
             "means": evaluation.means.to_vec(),
@@ -218,7 +221,8 @@ impl PyJointResponseResult {
             "identification": self.inner.identification().identity().to_hex(),
             "target": self.inner.target().identity().to_hex(),
             "source_digest": antecedent::identity::to_hex(&self.inner.source_digest()),
-            "calibration": self.inner.calibration(),
+            "calibration": calibration,
+            "measurement": crate::measurement_api::measurement_value(&self.inner.measurement()),
         })
         .to_string())
     }

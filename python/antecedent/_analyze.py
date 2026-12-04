@@ -905,6 +905,7 @@ def analyze(
             ),
         )
         from . import artifacts
+        from .results._execution import calibration_slot_of
         from .results._slots import ReasoningSlots
 
         # The descriptor-bearing body has a distinct sealed claim identity.
@@ -915,7 +916,7 @@ def analyze(
                 artifact.contract,
                 artifact.payload,
                 answer=result.answer,
-                calibration=result.calibration,
+                calibration=calibration_slot_of(result),
             )
             result = copy_model(result, reasoning=slots, claim_id=slots.claim_id)
     if dose_units is not None:

@@ -162,6 +162,15 @@ fn reports_match(
 }
 
 impl CheckedMeasuredTemporal {
+    /// What the measurement records say about the products of
+    /// `propagation_chain.recalculation_temporal` (ADR 0045).
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::PROPAGATION_CHAIN_RECALCULATION_TEMPORAL,
+        )
+    }
+
     /// Produce from a retained checked session and its ORIGINAL source proof.
     /// # Errors
     /// Not measured protocol, source/interval refusal, cancellation, limits or stale evidence.
@@ -236,7 +245,9 @@ impl CheckedMeasuredTemporal {
             "units":result.units,"histories_per_unit":16,"reported_scalar":name
         });
         let report = build_report_for(
-            Some("propagation_chain.recalculation_temporal"),
+            Some(
+                crate::support::units_generated::PROPAGATION_CHAIN_RECALCULATION_TEMPORAL.as_str(),
+            ),
             "checked_temporal",
             &bytes,
             &source.premises_digest,

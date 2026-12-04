@@ -50,6 +50,7 @@ pub const ADAPTIVE_INFERENCE_RESULT_ARTIFACT_VERSION: u16 = 1;
 /// The feature marker of the accepted format.
 pub const ADAPTIVE_INFERENCE_RESULT_ARTIFACT_FEATURE: &str = "adaptive_inference_result_v1";
 /// The calibration state of the adaptive-inference unit whose route `spec` requests.
+#[deprecated(since = "3.1.0", note = "use measurement()")]
 #[must_use]
 pub fn adaptive_inference_calibration(spec: &AdaptiveResultSpec) -> &'static str {
     antecedent_io_core::unit_calibration::capability(match spec {
