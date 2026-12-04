@@ -68,19 +68,6 @@ class AdversarialCheckTest(unittest.TestCase):
                 edit(broken)
                 self.assertTrue(adversarial.validate(self.root, broken))
 
-    def test_a_surface_outcome_records_its_cases_and_detections(self):
-        outcomes = {"a": "passed", "b": "passed"}
-        results = {"m1": ("detected", ["a"]), "m2": ("undetected", [])}
-        self.assertEqual(adversarial.surface_outcome({"a", "b"}, {"m1"}, outcomes, results),
-                         {"cases": ["a", "b"], "detected_by": {"m1": ["a"]}})
-
-    def test_a_surface_outcome_fails_on_a_failed_case_or_an_undetected_mutation(self):
-        results = {"m1": ("detected", ["a"]), "m2": ("undetected", []), "m3": ("unexecuted", [])}
-        self.assertIsNone(adversarial.surface_outcome({"a"}, set(), {"a": "failed"}, results))
-        self.assertIsNone(adversarial.surface_outcome({"a"}, set(), {}, results))
-        for mutation in ("m2", "m3", "m4"):
-            with self.subTest(mutation):
-                self.assertIsNone(adversarial.surface_outcome({"a"}, {mutation}, {"a": "passed"}, results))
 
 
 def _git(root, *args):
@@ -92,7 +79,7 @@ class CampaignRunTest(unittest.TestCase):
     """`run_campaign` against a small committed repository, with the case runner stubbed: the
     stub reads the source it is handed, so a mutation is detected only where it was applied."""
 
-    SOURCE = "alpha\nbeta\ngamma\n"
+    ONE, TWO = "alpha\nbeta\n", "gamma\n"
 
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="adversarial-test-"))
@@ -100,8 +87,10 @@ class CampaignRunTest(unittest.TestCase):
         self.root = self.tmp / "repo"
         self.base = self.tmp / "checkouts"
         files = {
-            "src/lib.rs": self.SOURCE,
-            "assurance/adversarial/tests/cases.rs": "fn case_a() {}\nfn case_b() {}\nfn case_c() {}\n",
+            "crates/one/src/lib.rs": self.ONE,
+            "crates/two/src/lib.rs": self.TWO,
+            "assurance/adversarial/tests/first.rs": "fn case_a() {}\nfn case_b() {}\n",
+            "assurance/adversarial/tests/second.rs": "fn case_c() {}\n",
             f"{adversarial.GENERATED_LEAN}/Funs.lean": "-- generated\n",
             ".gitignore": "/target/\n",
         }
@@ -117,20 +106,22 @@ class CampaignRunTest(unittest.TestCase):
                       {"id": "b", "kind": "changing", "runner": "rust", "test": "case_b"},
                       {"id": "c", "kind": "invalid", "runner": "rust", "test": "case_c"}],
             # m3's catching case never notices it: it is planted and goes undetected.
-            "mutations": [{"id": f"m{i}", "file": "src/lib.rs", "old": word, "new": "mutant",
-                           "caught_by": [case]}
-                          for i, (word, case) in enumerate((("alpha", "a"), ("beta", "b"),
-                                                            ("gamma", "c")), start=1)],
+            "mutations": [{"id": "m1", "file": "crates/one/src/lib.rs", "old": "alpha", "new": "x",
+                           "caught_by": ["a"]},
+                          {"id": "m2", "file": "crates/one/src/lib.rs", "old": "beta", "new": "x",
+                           "caught_by": ["b"]},
+                          {"id": "m3", "file": "crates/two/src/lib.rs", "old": "gamma", "new": "x",
+                           "caught_by": ["c"]}],
         }
         self.calls = []
 
     def stub_run_cases(self, root, campaign, only=None, env=None, done=None):
         root = Path(root).resolve()
-        self.assertNotEqual(root, self.root.resolve(), "a case ran in the source checkout")
-        self.assertEqual((self.root / "src/lib.rs").read_text(encoding="utf-8"), self.SOURCE,
+        self.assertTrue(root.is_relative_to(self.base.resolve()), "a case ran outside a worktree")
+        self.assertEqual((self.root / "crates/one/src/lib.rs").read_text(encoding="utf-8"), self.ONE,
                          "the source checkout was written")
         self.calls.append((root, frozenset(only), dict(env or {})))
-        text = (root / "src/lib.rs").read_text(encoding="utf-8")
+        text = (root / "crates/one/src/lib.rs").read_text(encoding="utf-8")
         watched = {"a": "alpha", "b": "beta"}
         outcomes = {case: "failed" if case in watched and watched[case] not in text else "passed"
                     for case in only}
@@ -138,12 +129,13 @@ class CampaignRunTest(unittest.TestCase):
             done(sorted(only))
         return outcomes
 
-    def run_campaign(self, cases, mutations, workers=2):
+    def run_campaign(self, cases, mutations, workers=2, keep=False, passed=frozenset()):
         out = io.StringIO()
         with mock.patch.object(adversarial, "run_cases", self.stub_run_cases), \
                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
             result = adversarial.run_campaign(self.root, self.campaign, cases, mutations,
-                                              workers=workers, base=self.base, interval=3600)
+                                              workers=workers, base=self.base, keep=keep,
+                                              interval=3600, passed=passed)
         return result, out.getvalue()
 
     def test_each_case_and_mutation_runs_once_and_never_in_the_source_checkout(self):
@@ -151,22 +143,39 @@ class CampaignRunTest(unittest.TestCase):
         self.assertEqual(outcomes, {"a": "passed", "b": "passed", "c": "passed"})
         self.assertEqual(results, {"m1": ("detected", ["a"]), "m2": ("detected", ["b"]),
                                    "m3": ("undetected", [])})
-        baseline = [call for call in self.calls if call[1] == {"a", "b", "c"}]
-        self.assertEqual(len(baseline), 1)
-        mutated = sorted(sorted(call[1]) for call in self.calls if call[1] != {"a", "b", "c"})
+        unmutated = sorted(sorted(call[1]) for call in self.calls[:2])
+        self.assertEqual(unmutated, [["a", "b"], ["c"]], "the cases run once, by test binary")
+        mutated = sorted(sorted(call[1]) for call in self.calls[2:])
         self.assertEqual(mutated, [["a"], ["b"], ["c"]], "each mutation runs exactly once")
-        for root, _only, env in self.calls[1:]:
-            self.assertTrue(root.is_relative_to(self.base.resolve()), "a mutation ran outside a worktree")
-            self.assertEqual(env["CARGO_TARGET_DIR"], str(root / "target"))
-        self.assertLessEqual(len({root for root, _, _ in self.calls[1:]}), 2, "two worktrees at most")
-        self.assertEqual((self.root / "src/lib.rs").read_text(encoding="utf-8"), self.SOURCE)
+        for root, _only, env in self.calls:
+            self.assertEqual(env, {"CARGO_TARGET_DIR": str(root / "target"), "CARGO_INCREMENTAL": "1"})
+        by_mutation = {next(iter(only)): root for root, only, _ in self.calls[2:]}
+        self.assertEqual(by_mutation["a"], by_mutation["b"],
+                         "mutations of one crate and test binary run in one worktree")
+        self.assertEqual((self.root / "crates/one/src/lib.rs").read_text(encoding="utf-8"), self.ONE)
         self.assertEqual(_git(self.root, "status", "--porcelain", "--untracked-files=all"), "")
         self.assertEqual(list(self.base.iterdir()), [], "the worktrees this run created are removed")
         self.assertIn("cases 3/3, mutations 3/3", printed)
 
+    def test_cases_with_current_records_are_not_rerun_for_their_mutations(self):
+        (outcomes, results), _ = self.run_campaign(set(), {"m1"}, passed=frozenset({"a"}))
+        self.assertEqual((outcomes, results), ({}, {"m1": ("detected", ["a"])}))
+        self.assertEqual([sorted(call[1]) for call in self.calls], [["a"]], "only the mutant run")
+
+    def test_kept_worktrees_are_reused_at_the_new_commit(self):
+        self.run_campaign({"a"}, set(), workers=1, keep=True)
+        kept = sorted(self.base.iterdir())
+        self.assertEqual(len(kept), 1)
+        (self.root / "crates/two/src/lib.rs").write_text("gamma\ndelta\n", encoding="utf-8")
+        _git(self.root, "commit", "-q", "-am", "next")
+        self.run_campaign({"c"}, set(), workers=1, keep=True)
+        self.assertEqual(sorted(self.base.iterdir()), kept)
+        self.assertEqual(_git(kept[0], "rev-parse", "HEAD"), _git(self.root, "rev-parse", "HEAD"))
+        _git(self.root, "worktree", "remove", "--force", str(kept[0]))
+
     def test_a_mutation_whose_catching_case_fails_unmutated_is_not_run(self):
-        self.SOURCE = "beta\ngamma\n"
-        (self.root / "src/lib.rs").write_text(self.SOURCE, encoding="utf-8")
+        self.ONE = "beta\n"
+        (self.root / "crates/one/src/lib.rs").write_text(self.ONE, encoding="utf-8")
         _git(self.root, "commit", "-q", "-am", "no alpha")
         self.campaign["mutations"] = self.campaign["mutations"][1:]
         self.campaign["mutations"][0]["caught_by"] = ["a"]
@@ -176,7 +185,7 @@ class CampaignRunTest(unittest.TestCase):
         self.assertEqual(len(self.calls), 1, "only the unmutated run")
 
     def test_a_dirty_source_checkout_is_refused(self):
-        (self.root / "src/lib.rs").write_text("edited\n", encoding="utf-8")
+        (self.root / "crates/one/src/lib.rs").write_text("edited\n", encoding="utf-8")
         with self.assertRaises(ValueError):
             self.run_campaign({"a"}, {"m1"})
         self.assertEqual(self.calls, [])

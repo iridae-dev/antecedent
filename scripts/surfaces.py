@@ -6,6 +6,7 @@
     python3 scripts/surfaces.py report [--owed]      # surfaces by kind, units, evidence, standing
     python3 scripts/surfaces.py earn [--evidence fuzz|adversarial] [--seconds N] SURFACE ...
     python3 scripts/surfaces.py earn --all [--evidence fuzz|adversarial] [--jobs N] [--worktrees K]
+    python3 scripts/surfaces.py migrate              # records kept per surface -> per unit of work
 
 A surface element is one way into a unit. Each is computed from code, never listed by hand:
 
@@ -35,16 +36,18 @@ module a production file it enters calls (one hop). A Python entry point carries
 the Rust entry its native binding forwards to. A mutation reaches the boundary of its file and
 every surface a case that must catch it reaches.
 
-Records (assurance/surfaces/records.toml) are kept per surface element and kind of evidence,
-never per unit. A record binds the code of its surface and of the units reachable through it
-(the dependency closure of both crates, and the Python package for a Python entry point) and
-the evidence it ran, with the same fingerprint as verification records (ADR 0031). A changed
-unit flags every surface that reaches it. A flagged record is cleared by re-running with an
-unchanged outcome, by a reviewed `[[carry]]`, or by a new run. `[[reason]]` states why a
-surface has no record of a kind.
+Records (assurance/surfaces/records.toml) are kept per unit of work: a fuzz target, an
+adversarial case or a mutation. A record binds what its unit runs and reaches (`Fingerprints`):
+a fuzz harness and the crates it names with their closure; a case's test sources and what its
+runner builds; a mutation's file and the fingerprints of the cases that must catch it. A
+surface's fuzz standing is derived from the records of its targets, its adversarial standing
+from those of its cases and mutations, on every check; nothing is stored per surface. A changed
+crate flags the units that reach it, and so every surface behind them. A flagged record is
+cleared by a new run or a reviewed `[[carry]]`. `[[reason]]` states why a surface has no fuzz
+target or no adversarial case. `migrate` rewrites a records file kept per surface element.
 
-Closure: every surface element some unit is reachable through has current fuzz and adversarial
-records or a stated reason; every other one is owed. `check` fails while any is owed or a
+Closure: every surface element some unit is reachable through has every unit of work behind it
+current, or a stated reason; every other one is owed. `check` fails while any is owed or a
 generated file is stale; it executes nothing and earns nothing.
 
 Standing is generated into the build (crates/antecedent-io-core/data/surface_standing.rs): a
@@ -53,14 +56,13 @@ that an entry point with records not current reaches; a development build runs b
 records what a release build would refuse. The run-time check reads constants only.
 
 `earn` runs on a development machine only (never under CI), on a clean committed tree, for the
-named surfaces or (`--all`) every surface in the closure whose records of that kind are owed or
-flagged. Each unit of work runs once for all of them: fuzz builds every target once
-(scripts/fuzz.sh build), then runs each target any of them names once for `--seconds`, `--jobs`
-at a time; adversarial runs each needed case once in a clean archive of the commit and each
-needed mutation once in one of `--worktrees` disposable worktrees (scripts/adversarial.py
-`run_campaign`). A surface is recorded, with its current fingerprint, when every target it names
-passed, or when all its cases passed and each of its mutations was detected; the records file is
-written once, after the tree is checked clean and unmoved again.
+units of work behind the named surfaces or (`--all`) every surface in the closure, each once:
+fuzz builds every target once (scripts/fuzz.sh build), replays every target's corpus, and fuzzes
+for `--seconds` only the targets without a current record, `--jobs` at a time; adversarial runs
+the cases and mutations without a current record in `--worktrees` disposable worktrees with
+persistent incremental builds (scripts/adversarial.py `run_campaign`). Each unit that passed is
+recorded with its fingerprint; the records file is written once, after the tree is checked
+clean and unmoved again.
 """
 
 from __future__ import annotations
@@ -98,6 +100,25 @@ COMPILED_PATH = Path("assurance/support/compiled_path.toml")
 GENERATED_DIR = Path("assurance/support/generated")
 GENERATED = GENERATED_DIR / "surfaces.toml"
 RECORDS = Path("assurance/surfaces/records.toml")
+RECORDS_HEADER = """# Fuzz and adversarial records, one per unit of work (ADR 0033): a fuzz target, an adversarial
+# case or a mutation. A surface element's fuzz and adversarial standing is derived from the
+# records of the units of work behind it on every check and never stored here; so are the surface
+# elements (assurance/support/generated/surfaces.toml, by scripts/surfaces.py).
+#
+# [[record]]  kind ("fuzz", "case" or "mutation"), id (the target, case or mutation), fingerprint
+#             (its definition and sources and the code it reaches; a mutation's also binds the
+#             fingerprints of the cases that must catch it), outcome (digest of what ran and its
+#             result), ran, commit, recorded_at.
+#             Written only by `python3 scripts/surfaces.py earn` on a development machine.
+# [[carry]]   kind, id, from_fingerprint, to_fingerprint, reason, author: a reviewed judgment that
+#             a flagged record still holds for the changed code.
+# [[reason]]  surface, evidence, reason, author: why a surface element has no fuzz target or no
+#             adversarial case.
+#
+# A surface element some unit is reachable through owes both kinds until every unit of work
+# behind it is current, or it has a reason. `python3 scripts/surfaces.py check` reports what is
+# owed; it never earns.
+"""
 STANDING_RS = Path("crates/antecedent-io-core/data/surface_standing.rs")
 CAMPAIGN = Path("assurance/adversarial/adversarial_campaign.toml")
 FUZZ_DIR = Path("assurance/fuzz")
@@ -1179,6 +1200,17 @@ def render_generated(surfaces: list[Surface]) -> str:
 # -- records and standing ----------------------------------------------------------------------
 
 
+# The units of work evidence is recorded for, by kind of evidence.
+WORK = {"fuzz": ("fuzz",), "adversarial": ("case", "mutation")}
+WORK_KINDS = ("fuzz", "case", "mutation")
+_CRATE_PATH = re.compile(r"\b(antecedent(?:_[a-z_]+)?)\s*::")
+_INCLUDED = re.compile(r"#\[path\s*=\s*\"([^\"]+)\"\]|include_(?:str|bytes)!\(\s*\"([^\"]+)\"")
+LEAN_INPUTS = ("assurance/proofs/Antecedent.lean", "assurance/proofs/lakefile.toml",
+               "assurance/proofs/lake-manifest.json", "assurance/proofs/lean-toolchain")
+# The crates assurance/proofs/rust/extract.sh translates for the aeneas runner.
+EXTRACTED_CRATES = ("antecedent-contract", "antecedent-core")
+
+
 def load_records(root: Path) -> dict:
     path = root / RECORDS
     data = load_toml(path) if path.is_file() else {}
@@ -1189,80 +1221,174 @@ def load_records(root: Path) -> dict:
     }
 
 
-class Fingerprints:
-    """The fingerprint of a surface: its code, the code of the units behind it, its evidence."""
+def work_of(surface: Surface, evidence: str) -> list[tuple[str, str]]:
+    """The units of work a surface's evidence of one kind is derived from."""
+    if evidence == "fuzz":
+        return [("fuzz", target) for target in surface.fuzz]
+    return [("case", case) for case in surface.cases] + [("mutation", m) for m in surface.mutations]
 
-    def __init__(self, root: Path):
+
+class Fingerprints:
+    """The fingerprint of a unit of work: its own definition and sources and the code it reaches.
+
+    * a fuzz target: its harness (and the files it includes), the fuzz package manifest and lock,
+      and the workspace crates the harness names, with their dependency closure;
+    * a case: its declaration and runner, its test sources, and what its runner builds: the
+      crates its Rust test names (rust, kani), the facade crate with its dev-dependencies
+      (facade), the Python package and the native crates (python), the Lean sources (lean) and
+      also the translated crates (aeneas);
+    * a mutation: its declaration, the file it mutates, and the fingerprints of the cases that
+      must catch it.
+    """
+
+    def __init__(self, root: Path, campaign: dict | None = None):
         from evidence_fingerprint import Fingerprinter, closure, tree_files
 
         self.root = root
         self.fp = Fingerprinter(root, features="")
         self.closure = closure
         self.tree_files = tree_files
+        campaign = load_toml(root / CAMPAIGN) if campaign is None else campaign
+        self.runners = campaign.get("runners", {})
+        self.cases = {case["id"]: case for case in campaign.get("cases", [])}
+        self.mutations = {m["id"]: m for m in campaign.get("mutations", [])}
+        self._memo: dict[tuple[str, str], str] = {}
 
-    def parts(self, surface: Surface, evidence: str) -> dict:
+    def _sources(self, files: list[Path]) -> list[Path]:
+        """`files` and the files they include by `#[path]` or `include_str!`/`include_bytes!`."""
+        seen: list[Path] = []
+        todo = list(files)
+        while todo:
+            path = todo.pop()
+            if path in seen or not path.is_file():
+                continue
+            seen.append(path)
+            if path.suffix == ".rs":
+                for match in _INCLUDED.finditer(path.read_text(encoding="utf-8")):
+                    included = (path.parent / (match.group(1) or match.group(2))).resolve()
+                    if included.is_relative_to(self.root.resolve()):
+                        todo.append(included)
+        return seen
+
+    def _named_crates(self, files: list[Path]) -> set[str]:
+        names = {name.replace("-", "_"): name for name in self.fp.graph}
+        found: set[str] = set()
+        for path in files:
+            if path.suffix == ".rs":
+                text = path.read_text(encoding="utf-8")
+                found |= {names[m] for m in _CRATE_PATH.findall(text) if m in names}
+        return found
+
+    def _crates(self, roots: set[str], with_dev: bool = False) -> dict[str, str]:
+        crates = {c for name in roots for c in self.closure(self.fp.graph, name, with_dev=with_dev)}
+        return {name: self.fp.crate_digest(name) for name in sorted(crates)}
+
+    def _files(self, paths: list[Path]) -> str:
+        return self.fp._tree([path for path in paths if path.is_file()])
+
+    def parts(self, kind: str, ident: str) -> dict:
         root = self.root
-        crates = set(self.closure(self.fp.graph, surface.crate, with_dev=False))
-        if surface.units:
-            crates |= set(self.closure(self.fp.graph, UNIT_CRATE, with_dev=False))
-        parts = {
-            "surface": surface.id,
-            "evidence": evidence,
-            "shared": self.fp.shared(),
-            "crates": {name: self.fp.crate_digest(name) for name in sorted(crates)},
-        }
-        if surface.id.startswith("entry:python/"):
-            parts["python"] = self.fp._tree(self.tree_files(root / "python" / "antecedent"))
-        if evidence == "fuzz":
-            files = [root / FUZZ_DIR / "Cargo.toml", root / FUZZ_DIR / "Cargo.lock"]
-            files += [root / FUZZ_DIR / "fuzz_targets" / f"{target}.rs" for target in surface.fuzz]
-            parts["targets"] = surface.fuzz
-        else:
+        parts: dict = {"work": kind, "id": ident, "shared": self.fp.shared()}
+        if kind == "fuzz":
+            sources = self._sources([root / FUZZ_DIR / "fuzz_targets" / f"{ident}.rs"])
+            parts["crates"] = self._crates(self._named_crates(sources))
+            parts["files"] = self._files(sources + [root / FUZZ_DIR / "Cargo.toml",
+                                                    root / FUZZ_DIR / "Cargo.lock"])
+        elif kind == "case":
             import adversarial
 
-            campaign = load_toml(root / CAMPAIGN)
-            cases = [case for case in campaign["cases"] if case["id"] in set(surface.cases)]
-            mutations = [m for m in campaign["mutations"] if m["id"] in set(surface.mutations)]
-            files = sorted({path for case in cases
-                            for path in adversarial._case_files(root, case["runner"], case["test"])})
-            parts["cases"] = cases
-            parts["mutations"] = mutations
-        parts["files"] = self.fp._tree([path for path in files if path.is_file()])
+            case = self.cases[ident]
+            runner = case["runner"]
+            sources = self._sources(list(adversarial._case_files(root, runner, case["test"])))
+            parts["case"] = case
+            parts["runner"] = self.runners.get(runner)
+            crates: set[str] = set()
+            with_dev = False
+            if runner in ("rust", "kani"):
+                package = root / self.runners[runner]["directory"]
+                sources = self._sources(sources + self.tree_files(package / "src", {".rs"})
+                                        + self.tree_files(package / "tests" / "common", {".rs"}))
+                sources += [package / "Cargo.toml", package / "Cargo.lock"]
+                crates = self._named_crates(sources)
+            elif runner == "facade":
+                crates, with_dev = {FACADE}, True
+            elif runner == "python":
+                crates = {name for name, node in self.fp.graph.items() if node["dir"] == "python"}
+                sources += self.tree_files(root / "python" / "antecedent")
+                sources += [root / "python" / name for name in ("pyproject.toml", "uv.lock", "Cargo.toml")]
+                sources += [root / "python" / "tests" / "conftest.py",
+                            root / "assurance" / "proofs" / "python-version"]
+            if runner in ("lean", "aeneas"):
+                sources += self.tree_files(root / "assurance/proofs/Antecedent", {".lean"})
+                sources += [root / path for path in LEAN_INPUTS]
+            if runner == "aeneas":
+                sources += self.tree_files(root / "assurance/proofs/rust")
+                crates = set(EXTRACTED_CRATES)
+            parts["crates"] = self._crates(crates, with_dev)
+            parts["files"] = self._files(sources)
+        elif kind == "mutation":
+            mutation = self.mutations[ident]
+            parts["mutation"] = mutation
+            parts["files"] = self._files([root / mutation["file"]])
+            parts["cases"] = {case: self.of("case", case) for case in sorted(mutation["caught_by"])}
+        else:
+            raise ValueError(f"unknown kind of work {kind!r}")
         return parts
 
-    def of(self, surface: Surface, evidence: str) -> str:
-        payload = json.dumps(self.parts(surface, evidence), sort_keys=True, default=str)
-        return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+    def of(self, kind: str, ident: str) -> str:
+        key = (kind, ident)
+        if key not in self._memo:
+            payload = json.dumps(self.parts(kind, ident), sort_keys=True, default=str)
+            self._memo[key] = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+        return self._memo[key]
 
 
-def standing(root: Path, surfaces: list[Surface], records: dict | None = None) -> dict[str, dict[str, str]]:
-    """Surface id -> {evidence: current | flagged | owed | reason}. Surfaces outside the closure
-    owe nothing and are left out. Fingerprints are computed only where a record exists."""
-    records = load_records(root) if records is None else records
-    stored = {(row["surface"], row["evidence"]): row for row in records["record"]}
-    reasons = {(row["surface"], row["evidence"]) for row in records["reason"]}
+def work_states(root: Path, work: set[tuple[str, str]], records: dict,
+                fingerprints: "Fingerprints | None" = None) -> dict[tuple[str, str], str]:
+    """(kind, id) -> current | flagged | owed. A record is current when its fingerprint is the
+    unit's fingerprint now, or a reviewed carry leads from it to that fingerprint."""
+    stored = {(row.get("kind"), row.get("id")): row for row in records["record"]}
     carries = defaultdict(list)
     for row in records["carry"]:
-        carries[(row["surface"], row["evidence"])].append(row)
-    fingerprints: Fingerprints | None = None
-    states: dict[str, dict[str, str]] = {}
-    for surface in surfaces:
-        if not surface.in_closure:
+        carries[(row.get("kind"), row.get("id"))].append(row)
+    states: dict[tuple[str, str], str] = {}
+    for key in sorted(work):
+        if key not in stored:
+            states[key] = "owed"
             continue
+        fingerprints = fingerprints or Fingerprints(root)
+        current = fingerprints.of(*key)
+        recorded = stored[key].get("fingerprint")
+        carried = any(row.get("from_fingerprint") == recorded and row.get("to_fingerprint") == current
+                      for row in carries[key])
+        states[key] = "current" if recorded == current or carried else "flagged"
+    return states
+
+
+def standing(root: Path, surfaces: list[Surface], records: dict | None = None,
+             fingerprints: "Fingerprints | None" = None) -> dict[str, dict[str, str]]:
+    """Surface id -> {evidence: current | flagged | owed | reason}, derived from the records of
+    the units of work behind it: current when every one is current, owed when one has no record,
+    flagged otherwise. A surface with no unit of work of a kind is owed unless a reason states
+    why. Surfaces outside the closure owe nothing and are left out."""
+    records = load_records(root) if records is None else records
+    reasons = {(row["surface"], row["evidence"]) for row in records["reason"]}
+    closed = [surface for surface in surfaces if surface.in_closure]
+    work = {key for surface in closed for evidence in EVIDENCE for key in work_of(surface, evidence)}
+    units = work_states(root, work, records, fingerprints)
+    states: dict[str, dict[str, str]] = {}
+    for surface in closed:
         state = {}
         for evidence in EVIDENCE:
-            key = (surface.id, evidence)
-            if key in stored:
-                fingerprints = fingerprints or Fingerprints(root)
-                current = fingerprints.of(surface, evidence)
-                recorded = stored[key].get("fingerprint")
-                carried = any(row.get("from_fingerprint") == recorded and row.get("to_fingerprint") == current
-                              for row in carries[key])
-                state[evidence] = "current" if recorded == current or carried else "flagged"
-            elif key in reasons:
+            values = {units[key] for key in work_of(surface, evidence)}
+            if values == {"current"}:
+                state[evidence] = "current"
+            elif (surface.id, evidence) in reasons:
                 state[evidence] = "reason"
-            else:
+            elif not values or "owed" in values:
                 state[evidence] = "owed"
+            else:
+                state[evidence] = "flagged"
         states[surface.id] = state
     return states
 
@@ -1366,6 +1492,61 @@ def counts(surfaces: list[Surface], states: dict[str, dict[str, str]]) -> dict[s
     return table
 
 
+def known_work(root: Path) -> set[tuple[str, str]]:
+    campaign = load_toml(root / CAMPAIGN)
+    return ({("fuzz", target) for target in fuzz_targets(root)}
+            | {("case", case["id"]) for case in campaign.get("cases", [])}
+            | {("mutation", m["id"]) for m in campaign.get("mutations", [])})
+
+
+def record_errors(root: Path, surfaces: list[Surface], records: dict) -> list[str]:
+    """Records and carries name a unit of work; reasons name a surface and kind of evidence."""
+    work = known_work(root)
+    known = {surface.id for surface in surfaces}
+    errors = []
+    for table in ("record", "carry"):
+        for row in records[table]:
+            if "surface" in row:
+                errors.append(f"{table} for {row['surface']} ({row.get('evidence')}) is kept per "
+                              "surface element; records are kept per unit of work (migrate with "
+                              "python3 scripts/surfaces.py migrate)")
+            elif (row.get("kind"), row.get("id")) not in work:
+                errors.append(f"{table} for {row.get('kind')} {row.get('id')} names no fuzz target, "
+                              "case or mutation")
+    for row in records["reason"]:
+        if row.get("surface") not in known or row.get("evidence") not in EVIDENCE:
+            errors.append(f"reason for {row.get('surface')} ({row.get('evidence')}) names no surface "
+                          "element or kind of evidence")
+    return errors
+
+
+def migrate(root: Path = REPO_ROOT) -> int:
+    """Rewrite a records file kept per surface element into one kept per unit of work.
+
+    A per-surface record bound one fingerprint over every unit of work behind the surface, so it
+    cannot vouch for any single unit: it is dropped, and the units are earned again. A
+    per-surface carry is dropped for the same reason. Reasons stay per surface element."""
+    path = root / RECORDS
+    records = load_records(root)
+    old = [row for table in ("record", "carry") for row in records[table] if "surface" in row]
+    for row in old:
+        print(f"surfaces: dropped the per-surface {row.get('evidence')} record of {row['surface']}; "
+              "earn its units of work again")
+    if not old and path.is_file() and path.read_text(encoding="utf-8").startswith(RECORDS_HEADER):
+        print("surfaces: the records file is already kept per unit of work")
+        return 0
+    rows = {table: [row for row in records[table] if "surface" not in row] for table in ("record", "carry")}
+    body = []
+    for table, entries in (("record", rows["record"]), ("reason", records["reason"]),
+                           ("carry", rows["carry"])):
+        for entry in entries:
+            body.append(f"\n[[{table}]]")
+            body += [f"{key} = {json.dumps(value, sort_keys=True)}" for key, value in entry.items()]
+    path.write_text(RECORDS_HEADER + ("\n".join(body) + "\n" if body else ""), encoding="utf-8")
+    print(f"wrote {RECORDS}")
+    return 0
+
+
 def check(root: Path = REPO_ROOT) -> int:
     """Generated files current; every surface in the closure has current records or a reason."""
     from _source_cache import verified_source_snapshot
@@ -1377,13 +1558,9 @@ def check(root: Path = REPO_ROOT) -> int:
         status |= not _compare_or_write(root, GENERATED, render_generated(surfaces), False)
         status |= not _compare_or_write(root, STANDING_RS, render_standing(surfaces, states), False)
         records = load_records(root)
-        known = {surface.id for surface in surfaces}
-        for table in ("record", "reason", "carry"):
-            for row in records[table]:
-                if row.get("surface") not in known or row.get("evidence") not in EVIDENCE:
-                    print(f"surfaces: {table} for {row.get('surface')} ({row.get('evidence')}) names no "
-                          "surface element or kind of evidence", file=sys.stderr)
-                    status = 1
+        for error in record_errors(root, surfaces, records):
+            print(f"surfaces: {error}", file=sys.stderr)
+            status = 1
         for row in records["reason"]:
             if not str(row.get("reason", "")).strip() or not str(row.get("author", "")).strip():
                 print(f"surfaces: the reason for {row['surface']} states no reason or author", file=sys.stderr)
@@ -1402,7 +1579,15 @@ def check(root: Path = REPO_ROOT) -> int:
 
 def report(root: Path = REPO_ROOT, owed_only: bool = False) -> int:
     surfaces = derive(root)
-    states = standing(root, surfaces)
+    records = load_records(root)
+    fingerprints = Fingerprints(root)
+    states = standing(root, surfaces, records, fingerprints)
+    work = {key for s in surfaces if s.in_closure for e in EVIDENCE for key in work_of(s, e)}
+    units = work_states(root, work, records, fingerprints)
+    for kind in WORK_KINDS:
+        values = [state for (k, _), state in units.items() if k == kind]
+        print(f"units of work: {kind}: {len(values)}; " + ", ".join(
+            f"{value} {values.count(value)}" for value in ("current", "flagged", "owed")))
     for surface in surfaces:
         state = states.get(surface.id)
         if owed_only and not (state and missing(state)):
@@ -1427,28 +1612,36 @@ def _build_fuzz(root: Path) -> bool:
     return subprocess.run(["bash", "scripts/fuzz.sh", "build"], cwd=root).returncode == 0
 
 
-def _run_fuzz_target(root: Path, target: str, seconds: int, log: Path) -> bool:
-    with log.open("w", encoding="utf-8") as out:
-        return subprocess.run(["bash", "scripts/fuzz.sh", "run", str(seconds), target], cwd=root,
-                              stdout=out, stderr=subprocess.STDOUT).returncode == 0
+def _run_fuzz_target(root: Path, target: str, seconds: int | None, log: Path) -> bool:
+    """Fuzz `target` for `seconds`, or with `None` replay its existing corpus only."""
+    command = (["bash", "scripts/fuzz.sh", "replay", target] if seconds is None
+               else ["bash", "scripts/fuzz.sh", "run", str(seconds), target])
+    with log.open("a", encoding="utf-8") as out:
+        return subprocess.run(command, cwd=root, stdout=out, stderr=subprocess.STDOUT).returncode == 0
 
 
 def default_jobs() -> int:
     return max(1, (os.cpu_count() or 1) - 1)
 
 
-def run_fuzz_targets(root: Path, targets: set[str], seconds: int, jobs: int,
-                     interval: float = 60.0) -> dict[str, bool]:
-    """Run each target once, `jobs` at a time after one build; target -> passed. Each run's
-    output goes to its own log; a failed run's log is named."""
+def _clock(started: float) -> str:
+    elapsed = int(time.monotonic() - started)
+    return f"{elapsed // 3600}:{elapsed // 60 % 60:02}:{elapsed % 60:02}"
+
+
+def run_fuzz(root: Path, replay: set[str], fresh: set[str], seconds: int, jobs: int,
+             interval: float = 60.0) -> dict[str, bool]:
+    """After one build, replay the corpus of every target in `replay | fresh` and fuzz each in
+    `fresh` for `seconds` after its replay passed, `jobs` targets at a time; target -> passed.
+    Each target's output goes to its own log, which a failure names."""
+    targets = sorted(replay | fresh)
     if not targets:
         return {}
     if not _build_fuzz(root):
         print("surfaces: the fuzz targets did not build", file=sys.stderr)
         return dict.fromkeys(targets, False)
     logs = Path(tempfile.mkdtemp(prefix="antecedent-fuzz-"))
-    ordered = sorted(targets)
-    running: set[str] = set()
+    running: dict[str, str] = {}
     results: dict[str, bool] = {}
     lock = threading.Lock()
     stop = threading.Event()
@@ -1456,26 +1649,31 @@ def run_fuzz_targets(root: Path, targets: set[str], seconds: int, jobs: int,
 
     def line() -> str:
         with lock:
-            elapsed = int(time.monotonic() - started)
-            return (f"surfaces: fuzz targets {len(results)}/{len(ordered)} done, running "
-                    f"{', '.join(sorted(running)) or 'none'}; elapsed "
-                    f"{elapsed // 3600}:{elapsed // 60 % 60:02}:{elapsed % 60:02}")
+            now = ", ".join(f"{target} ({what})" for target, what in sorted(running.items()))
+            return (f"surfaces: fuzz targets {len(results)}/{len(targets)} done ({len(fresh)} fuzzed "
+                    f"afresh, the rest replayed); running {now or 'none'}; elapsed {_clock(started)}")
 
     def report() -> None:
         while not stop.wait(interval):
             print(line(), flush=True)
 
     def one(target: str) -> None:
-        with lock:
-            running.add(target)
         log = logs / f"{target}.log"
+        passed = True
         try:
-            passed = _run_fuzz_target(root, target, seconds, log)
+            for what, budget in (("replay", None), ("fuzz", seconds)):
+                if what == "fuzz" and target not in fresh:
+                    break
+                with lock:
+                    running[target] = what
+                passed = _run_fuzz_target(root, target, budget, log)
+                if not passed:
+                    break
         except OSError as error:
             print(f"surfaces: fuzz target {target} could not run: {error}", file=sys.stderr)
             passed = False
         with lock:
-            running.discard(target)
+            running.pop(target, None)
             results[target] = passed
         if not passed:
             print(f"surfaces: fuzz target {target} failed; its output is in {log}", file=sys.stderr)
@@ -1483,8 +1681,8 @@ def run_fuzz_targets(root: Path, targets: set[str], seconds: int, jobs: int,
     reporter = threading.Thread(target=report, daemon=True)
     reporter.start()
     try:
-        with ThreadPoolExecutor(max_workers=max(1, min(jobs, len(ordered)))) as pool:
-            list(pool.map(one, ordered))
+        with ThreadPoolExecutor(max_workers=max(1, min(jobs, len(targets)))) as pool:
+            list(pool.map(one, targets))
     finally:
         stop.set()
         reporter.join()
@@ -1493,66 +1691,19 @@ def run_fuzz_targets(root: Path, targets: set[str], seconds: int, jobs: int,
     return results
 
 
-def _fuzz_outcomes(root: Path, selected: list[Surface], seconds: int, jobs: int) -> dict[str, dict | None]:
-    """Surface id -> the fuzz record's `ran`, or `None` when a target it names failed."""
-    for surface in selected:
-        if not surface.fuzz:
-            print(f"surfaces: {surface.id} has no fuzz target; write one or state a [[reason]]",
-                  file=sys.stderr)
-    passed = run_fuzz_targets(root, {t for s in selected for t in s.fuzz}, seconds, jobs)
-    outcomes: dict[str, dict | None] = {}
-    for surface in selected:
-        failed = [target for target in surface.fuzz if not passed.get(target)]
-        if not surface.fuzz or failed:
-            if failed:
-                print(f"surfaces: {surface.id} not recorded: fuzz target(s) {failed} failed",
-                      file=sys.stderr)
-            outcomes[surface.id] = None
-        else:
-            outcomes[surface.id] = {"targets": surface.fuzz, "seconds": seconds, "outcome": "no crash"}
-    return outcomes
-
-
-def _adversarial_outcomes(root: Path, selected: list[Surface], workers: int, base: Path | None,
-                          keep: bool) -> dict[str, dict | None]:
-    """Surface id -> the adversarial record's `ran`, or `None` when a case did not pass or a
-    mutation was not detected."""
-    import adversarial
-
-    for surface in selected:
-        if not surface.cases:
-            print(f"surfaces: {surface.id} has no adversarial case; write one or state a [[reason]]",
-                  file=sys.stderr)
-    with_cases = [surface for surface in selected if surface.cases]
-    if not with_cases:
-        return dict.fromkeys((surface.id for surface in selected), None)
-    campaign = load_toml(root / CAMPAIGN)
-    try:
-        outcomes, results = adversarial.run_campaign(
-            root, campaign, {c for s in with_cases for c in s.cases},
-            {m for s in with_cases for m in s.mutations}, workers=workers, base=base, keep=keep)
-    except (OSError, ValueError, subprocess.CalledProcessError) as error:
-        print(f"surfaces: the adversarial campaign did not run: {error}", file=sys.stderr)
-        return dict.fromkeys((surface.id for surface in selected), None)
-    ran = {surface.id: None for surface in selected}
-    for surface in with_cases:
-        ran[surface.id] = adversarial.surface_outcome(set(surface.cases), set(surface.mutations),
-                                                      outcomes, results, surface.id)
-    return ran
-
-
 def _write_records(root: Path, rows: list[dict]) -> None:
-    """Replace the records of `rows`' (surface, evidence) pairs and write the file once."""
+    """Replace the records of `rows`' units of work and write the file once."""
     path = root / RECORDS
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
     records = load_records(root)
-    replaced = {(row["surface"], row["evidence"]) for row in rows}
-    kept = [r for r in records["record"] if (r["surface"], r["evidence"]) not in replaced] + rows
+    replaced = {(row["kind"], row["id"]) for row in rows}
+    kept = [r for r in records["record"] if (r.get("kind"), r.get("id")) not in replaced] + rows
     header = "".join(line + "\n" for line in text.splitlines() if line.startswith("#"))
     body = []
+    keys = {"record": ("kind", "id"), "carry": ("kind", "id"), "reason": ("surface", "evidence")}
     for table in ("record", "reason", "carry"):
         entries = kept if table == "record" else records[table]
-        for entry in sorted(entries, key=lambda r: (r["surface"], r["evidence"])):
+        for entry in sorted(entries, key=lambda r: tuple(str(r.get(k)) for k in keys[table])):
             body.append(f"\n[[{table}]]")
             for key, value in entry.items():
                 body.append(f"{key} = {json.dumps(value, sort_keys=True)}")
@@ -1568,7 +1719,17 @@ def _clean_head(root: Path) -> str | None:
 
 def earn(root: Path, surface_ids: list[str], evidence: list[str], seconds: int,
          all_owed: bool = False, jobs: int | None = None, worktrees: int = 3,
-         checkouts: Path | None = None, keep_checkouts: bool = False) -> int:
+         checkouts: Path | None = None, keep_checkouts: bool = True) -> int:
+    """Bring the units of work behind the selected surfaces current, each run once.
+
+    The selection is the named surfaces, or (`all_owed`) every surface in the closure. Its fuzz
+    targets are all replayed over their corpus; those with no current record are also fuzzed for
+    `seconds`. Its cases and mutations with no current record run once (scripts/adversarial.py
+    `run_campaign`). A unit is recorded when it passed: a target without a crash, a case that
+    passed, a mutation a catching case detected. The records file is written once, after the
+    tree is checked clean and unmoved again."""
+    import adversarial
+
     if os.environ.get("CI"):
         print("surfaces: records are earned on a development machine, never under CI", file=sys.stderr)
         return 2
@@ -1582,53 +1743,86 @@ def earn(root: Path, surface_ids: list[str], evidence: list[str], seconds: int,
     if unknown:
         print(f"surfaces: unknown surface element(s): {unknown}", file=sys.stderr)
         return 2
-    if all_owed:
-        states = standing(root, derived)
-        selection = {kind: [s for s in derived if states.get(s.id, {}).get(kind) in ("owed", "flagged")]
-                     for kind in evidence}
-    else:
-        selection = {kind: [surfaces[sid] for sid in dict.fromkeys(surface_ids)] for kind in evidence}
-    for kind, chosen in selection.items():
-        print(f"surfaces: earning {kind} for {len(chosen)} surface element(s)")
-    fingerprints = Fingerprints(root)
-    before = {(s.id, kind): fingerprints.of(s, kind) for kind, chosen in selection.items() for s in chosen}
+    selected = ([s for s in derived if s.in_closure] if all_owed
+                else [surfaces[sid] for sid in dict.fromkeys(surface_ids)])
     status = 0
-    ran: dict[tuple[str, str], dict] = {}
-    for kind, chosen in selection.items():
-        if not chosen:
-            continue
-        outcomes = (_fuzz_outcomes(root, chosen, seconds, jobs or default_jobs()) if kind == "fuzz"
-                    else _adversarial_outcomes(root, chosen, worktrees, checkouts, keep_checkouts))
-        for sid, outcome in outcomes.items():
-            if outcome is None:
+    for surface in selected:
+        for kind in evidence:
+            if not work_of(surface, kind):
+                print(f"surfaces: {surface.id} has no {kind} target or case; write one or state a "
+                      "[[reason]]", file=sys.stderr)
                 status = 1
+    work = {key for s in selected for kind in evidence for key in work_of(s, kind)}
+    campaign = load_toml(root / CAMPAIGN)
+    fingerprints = Fingerprints(root, campaign)
+    records = load_records(root)
+    states = work_states(root, work, records, fingerprints)
+    stale = {key for key, state in states.items() if state != "current"}
+    for kind in WORK_KINDS:
+        of_kind = [key for key in work if key[0] == kind]
+        print(f"surfaces: {kind}: {len(of_kind)} needed, {sum(1 for k in of_kind if k in stale)} "
+              "without a current record")
+    passed: dict[tuple[str, str], dict] = {}
+    if "fuzz" in evidence:
+        targets = {ident for kind, ident in work if kind == "fuzz"}
+        fresh = {ident for kind, ident in stale if kind == "fuzz"}
+        results = run_fuzz(root, targets, fresh, seconds, jobs or default_jobs())
+        for target in sorted(targets):
+            if not results.get(target):
+                status = 1
+            elif target in fresh:
+                passed[("fuzz", target)] = {"target": target, "seconds": seconds, "outcome": "no crash"}
+    if "adversarial" in evidence:
+        cases = {ident for kind, ident in stale if kind == "case"}
+        mutations = {ident for kind, ident in stale if kind == "mutation"}
+        current_cases = frozenset(ident for (kind, ident), state in states.items()
+                                  if kind == "case" and state == "current")
+        try:
+            outcomes, results = adversarial.run_campaign(
+                root, campaign, cases, mutations, workers=worktrees, base=checkouts,
+                keep=keep_checkouts, passed=current_cases)
+        except (OSError, ValueError, subprocess.CalledProcessError) as error:
+            print(f"surfaces: the adversarial campaign did not run: {error}", file=sys.stderr)
+            outcomes, results = {}, {}
+        for case in sorted(cases):
+            if outcomes.get(case) == "passed":
+                passed[("case", case)] = {"case": case, "outcome": "passed"}
             else:
-                ran[(sid, kind)] = outcome
+                print(f"surfaces: case {case} {outcomes.get(case, 'not run')}", file=sys.stderr)
+                status = 1
+        for mid in sorted(mutations):
+            verdict, detected = results.get(mid, ("unexecuted", []))
+            if verdict == "detected":
+                passed[("mutation", mid)] = {"mutation": mid, "detected_by": detected}
+            else:
+                print(f"surfaces: mutation {mid} {verdict}", file=sys.stderr)
+                status = 1
     if _clean_head(root) != head:
         print("surfaces: the checkout changed or moved while earning; nothing recorded", file=sys.stderr)
         return 2
-    after = Fingerprints(root)
+    after = Fingerprints(root, load_toml(root / CAMPAIGN))
     recorded_at = datetime.datetime.now(datetime.UTC).replace(microsecond=0).isoformat()
     rows = []
-    for (sid, kind), outcome in sorted(ran.items()):
-        if after.of(surfaces[sid], kind) != before[(sid, kind)]:
-            print(f"surfaces: the code changed while {sid} ran; nothing recorded for it", file=sys.stderr)
+    for (kind, ident), ran in sorted(passed.items()):
+        fingerprint = fingerprints.of(kind, ident)
+        if after.of(kind, ident) != fingerprint:
+            print(f"surfaces: the code changed while {kind} {ident} ran; nothing recorded for it",
+                  file=sys.stderr)
             status = 1
             continue
         rows.append({
-            "surface": sid,
-            "evidence": kind,
-            "fingerprint": before[(sid, kind)],
-            "outcome": hashlib.sha256(json.dumps(outcome, sort_keys=True).encode("utf-8")).hexdigest(),
-            "ran": json.dumps(outcome, sort_keys=True),
+            "kind": kind,
+            "id": ident,
+            "fingerprint": fingerprint,
+            "outcome": hashlib.sha256(json.dumps(ran, sort_keys=True).encode("utf-8")).hexdigest(),
+            "ran": json.dumps(ran, sort_keys=True),
             "commit": head,
             "recorded_at": recorded_at,
         })
     if rows:
         _write_records(root, rows)
-    for row in rows:
-        print(f"surfaces: recorded {row['evidence']} for {row['surface']}")
-    print(f"surfaces: recorded {len(rows)} record(s); {len(before) - len(rows)} withheld")
+    print(f"surfaces: recorded {len(rows)} unit(s) of work; {len(stale) - len(rows)} without a "
+          "current record remain")
     if rows:
         print(f"surfaces: regenerate the standing with {REGENERATE}")
     return status
@@ -1640,12 +1834,14 @@ def main(argv: list[str] | None = None) -> int:
     gen = sub.add_parser("generate")
     gen.add_argument("--write", action="store_true")
     sub.add_parser("check")
+    sub.add_parser("migrate")
     rep = sub.add_parser("report")
     rep.add_argument("--owed", action="store_true")
     ern = sub.add_parser("earn")
     ern.add_argument("surfaces", nargs="*")
     ern.add_argument("--all", action="store_true",
-                     help="every surface in the closure whose records are owed or flagged")
+                     help="every surface in the closure: replay every fuzz corpus and run each "
+                          "target, case and mutation without a current record")
     ern.add_argument("--evidence", choices=EVIDENCE, action="append")
     ern.add_argument("--seconds", type=int, default=600)
     ern.add_argument("--jobs", type=int, default=default_jobs(),
@@ -1654,20 +1850,23 @@ def main(argv: list[str] | None = None) -> int:
                      help="disposable worktrees the mutations run in (default: 3)")
     ern.add_argument("--checkouts", type=Path, default=None,
                      help="directory of the disposable worktrees (default: beside the checkout)")
-    ern.add_argument("--keep-checkouts", action="store_true",
-                     help="keep the disposable worktrees and their build caches for the next run")
+    ern.add_argument("--remove-checkouts", action="store_true",
+                     help="remove the disposable worktrees this run creates (default: keep them, "
+                          "with their incremental builds, for the next run)")
     args = parser.parse_args(argv)
     if args.command == "generate":
         return generate(write=args.write)
     if args.command == "check":
         return check()
+    if args.command == "migrate":
+        return migrate()
     if args.command == "report":
         return report(owed_only=args.owed)
     if args.command == "earn" and bool(args.all) == bool(args.surfaces):
         parser.error("earn takes SURFACE ... or --all, not both and not neither")
     return earn(REPO_ROOT, args.surfaces, args.evidence or list(EVIDENCE), args.seconds,
                 all_owed=args.all, jobs=args.jobs, worktrees=max(1, args.worktrees),
-                checkouts=args.checkouts, keep_checkouts=args.keep_checkouts)
+                checkouts=args.checkouts, keep_checkouts=not args.remove_checkouts)
 
 
 if __name__ == "__main__":

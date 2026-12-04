@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the campaign's mutations that no surface record has run yet, and report the survivors.
+"""Run the campaign's mutations that have no record yet, and report the survivors.
 
     python3 scripts/mutation_prerun.py list [--select never-run|all] [--ids FILE]
     python3 scripts/mutation_prerun.py run --checkout DIR [--shard I/N] [--out DIR]
@@ -10,9 +10,9 @@ The mutations and the cases that must catch each one are the adversarial campaig
 (`assurance/adversarial/adversarial_campaign.toml`); applying, running and restoring one is
 `scripts/adversarial.py`'s `_mutate`, which runs only the cases the mutation names
 (`caught_by`) and, for the adversarial workspace, only their integration binaries. A mutation is
-"never run" while no adversarial record of `assurance/surfaces/records.toml` lists it among the
-mutations it detected (`ran.detected_by`). Nothing here writes a record: a surface's record
-is earned by `python3 scripts/surfaces.py earn`.
+"never run" while `assurance/surfaces/records.toml` holds no record of it (a mutation is recorded
+once a case detected it). Nothing here writes a record: records are earned by
+`python3 scripts/surfaces.py earn`.
 
 `run` works in `--checkout`, a separate clean checkout at the same commit as this one
 (`git worktree add --detach DIR HEAD`), so the mutated files and the build caches stay out of
@@ -70,19 +70,9 @@ def in_shard(mutation_id: str, shard: tuple[int, int]) -> bool:
 
 
 def recorded_mutations(records: dict) -> set[str]:
-    """Mutation ids some adversarial surface record ran and detected."""
-    out: set[str] = set()
-    for record in records.get("record", []):
-        if record.get("evidence") != "adversarial":
-            continue
-        ran = record.get("ran") or {}
-        if isinstance(ran, str):
-            try:
-                ran = json.loads(ran)
-            except json.JSONDecodeError:
-                ran = {}
-        out.update((ran.get("detected_by") or {}).keys())
-    return out
+    """Mutation ids with a record: each is recorded once, when a case detected it."""
+    return {record["id"] for record in records.get("record", [])
+            if record.get("kind") == "mutation" and record.get("id")}
 
 
 def select(campaign: dict, records: dict, how: str, ids: set[str] | None = None) -> list[dict]:

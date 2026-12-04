@@ -1,14 +1,18 @@
-# Fuzz and adversarial records, one per surface element and kind of evidence (ADR 0033).
-# The surface elements are derived from code (assurance/support/generated/surfaces.toml, by
-# scripts/surfaces.py); which units each reaches is computed on every run and never stored here.
+# Fuzz and adversarial records, one per unit of work (ADR 0033): a fuzz target, an adversarial
+# case or a mutation. A surface element's fuzz and adversarial standing is derived from the
+# records of the units of work behind it on every check and never stored here; so are the surface
+# elements (assurance/support/generated/surfaces.toml, by scripts/surfaces.py).
 #
-# [[record]]  surface, evidence ("fuzz" or "adversarial"), fingerprint (the surface's code, the
-#             code of the units reachable through it, and the targets or cases and mutations it
-#             ran), outcome (digest of what ran and its result), ran, commit, recorded_at.
+# [[record]]  kind ("fuzz", "case" or "mutation"), id (the target, case or mutation), fingerprint
+#             (its definition and sources and the code it reaches; a mutation's also binds the
+#             fingerprints of the cases that must catch it), outcome (digest of what ran and its
+#             result), ran, commit, recorded_at.
 #             Written only by `python3 scripts/surfaces.py earn` on a development machine.
-# [[carry]]   surface, evidence, from_fingerprint, to_fingerprint, reason, author: a reviewed
-#             judgment that a flagged record still holds for the changed code.
-# [[reason]]  surface, evidence, reason, author: why a surface element has no record of a kind.
+# [[carry]]   kind, id, from_fingerprint, to_fingerprint, reason, author: a reviewed judgment that
+#             a flagged record still holds for the changed code.
+# [[reason]]  surface, evidence, reason, author: why a surface element has no fuzz target or no
+#             adversarial case.
 #
-# A surface element some unit is reachable through owes both kinds until each is current or has
-# a reason. `python3 scripts/surfaces.py check` reports what is owed; it never earns.
+# A surface element some unit is reachable through owes both kinds until every unit of work
+# behind it is current, or it has a reason. `python3 scripts/surfaces.py check` reports what is
+# owed; it never earns.

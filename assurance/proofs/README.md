@@ -56,9 +56,10 @@ Each assurance record describes the scope of its claims. For example:
 The adversarial cases and deliberate defects are recorded per surface element
 ([ADR 0033](../../adr/0033-surface-robustness-records.md)): each case and mutation is
 attached to the entry points, artifact formats and operation boundaries it reaches, and a
-surface's record is earned by running its own cases and mutations. `earn --all` runs each case
-and each mutation the owed surfaces need once (mutations in disposable worktrees, never the
-source checkout) and writes every earned record at once. The whole campaign can
+surface's adversarial standing is derived from the records of its cases and mutations, each
+kept once however many surfaces it is attached to. `earn --all` runs each case and mutation
+without a current record once (in disposable worktrees with incremental builds, never the source
+checkout) and writes every earned record at once. The whole campaign can
 still be run, recording nothing; it builds the extension using the interpreter in
 `assurance/proofs/python-version` and executes mutations inside a disposable checkout.
 

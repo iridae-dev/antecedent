@@ -28,45 +28,66 @@ def surface(sid, kind, units=(("matrix", "A/Dag/explicit/Frequentist/none"),), n
 
 
 class FakeFingerprints:
-    def __init__(self, root):
+    def __init__(self, root, campaign=None):
         pass
 
-    def of(self, item, evidence):
-        return f"{item.id}:{evidence}:now"
+    def of(self, kind, ident):
+        return f"{kind}:{ident}:now"
+
+
+def records(record=(), carry=(), reason=()):
+    return {"record": list(record), "carry": list(carry), "reason": list(reason)}
+
+
+def row(kind, ident, fingerprint=None):
+    return {"kind": kind, "id": ident, "fingerprint": fingerprint or f"{kind}:{ident}:now"}
 
 
 class StandingTest(unittest.TestCase):
-    def standing(self, records, items):
+    def standing(self, stored, items):
         with mock.patch.object(surfaces, "Fingerprints", FakeFingerprints):
-            return surfaces.standing(REPO_ROOT, items, records)
+            return surfaces.standing(REPO_ROOT, items, stored)
 
     def test_a_surface_no_unit_reaches_owes_nothing(self):
-        self.assertEqual(self.standing({"record": [], "reason": [], "carry": []},
-                                       [surface("format:x", "format", units=())]), {})
+        self.assertEqual(self.standing(records(), [surface("format:x", "format", units=())]), {})
 
-    def test_records_reasons_and_carries_decide_each_kind_of_evidence(self):
+    def test_a_surface_standing_is_derived_from_the_records_of_its_units_of_work(self):
         item = surface("entry:a::B::c", "entry")
+        item.fuzz, item.cases, item.mutations = ["t1", "t2"], ["c1"], ["m1"]
+        carry = {"kind": "fuzz", "id": "t2", "from_fingerprint": "old", "to_fingerprint": "fuzz:t2:now"}
         cases = {
-            "owed": ({"record": [], "reason": [], "carry": []}, "owed"),
-            "current": ({"record": [{"surface": item.id, "evidence": "fuzz",
-                                     "fingerprint": f"{item.id}:fuzz:now"}],
-                         "reason": [], "carry": []}, "current"),
-            "flagged": ({"record": [{"surface": item.id, "evidence": "fuzz", "fingerprint": "old"}],
-                         "reason": [], "carry": []}, "flagged"),
-            "carried": ({"record": [{"surface": item.id, "evidence": "fuzz", "fingerprint": "old"}],
-                         "reason": [], "carry": [{"surface": item.id, "evidence": "fuzz",
-                                                  "from_fingerprint": "old",
-                                                  "to_fingerprint": f"{item.id}:fuzz:now"}]},
-                        "current"),
-            "reason": ({"record": [], "carry": [],
-                        "reason": [{"surface": item.id, "evidence": "fuzz", "reason": "r",
-                                    "author": "a"}]}, "reason"),
+            "owed": (records(), "owed"),
+            "one owed": (records([row("fuzz", "t1")]), "owed"),
+            "current": (records([row("fuzz", "t1"), row("fuzz", "t2")]), "current"),
+            "flagged": (records([row("fuzz", "t1"), row("fuzz", "t2", "old")]), "flagged"),
+            "carried": (records([row("fuzz", "t1"), row("fuzz", "t2", "old")], [carry]), "current"),
+            "reason": (records(reason=[{"surface": item.id, "evidence": "fuzz", "reason": "r",
+                                        "author": "a"}]), "reason"),
         }
-        for name, (records, expected) in cases.items():
+        for name, (stored, expected) in cases.items():
             with self.subTest(name):
-                state = self.standing(records, [item])[item.id]
+                state = self.standing(stored, [item])[item.id]
                 self.assertEqual(state["fuzz"], expected)
                 self.assertEqual(state["adversarial"], "owed")
+        both = records([row("case", "c1"), row("mutation", "m1")])
+        self.assertEqual(self.standing(both, [item])[item.id]["adversarial"], "current")
+        stale = records([row("case", "c1"), row("mutation", "m1", "old")])
+        self.assertEqual(self.standing(stale, [item])[item.id]["adversarial"], "flagged")
+
+    def test_a_record_is_shared_by_every_surface_its_unit_of_work_is_behind(self):
+        one, two = surface("entry:a::B::c", "entry"), surface("format:k", "format")
+        one.fuzz, two.fuzz = ["t1"], ["t1"]
+        states = self.standing(records([row("fuzz", "t1")]), [one, two])
+        self.assertEqual({sid: state["fuzz"] for sid, state in states.items()},
+                         {"entry:a::B::c": "current", "format:k": "current"})
+
+    def test_a_record_kept_per_surface_or_naming_no_unit_of_work_is_an_error(self):
+        stored = records([{"surface": "entry:x", "evidence": "fuzz"}, row("fuzz", "no_such_target"),
+                          row("case", next(iter(adversarial.load(REPO_ROOT)["cases"]))["id"])])
+        errors = surfaces.record_errors(REPO_ROOT, [], stored)
+        self.assertEqual(len(errors), 2)
+        self.assertIn("kept per surface element", errors[0])
+        self.assertIn("no_such_target", errors[1])
 
     def test_the_build_refuses_what_is_owed_or_flagged_only(self):
         self.assertEqual(surfaces.missing({"fuzz": "owed", "adversarial": "flagged"}),
@@ -235,36 +256,37 @@ def earnable(sid, fuzz=(), cases=(), mutations=()):
 
 
 class EarnTest(unittest.TestCase):
-    """`earn` runs each fuzz target and each mutation once, however many surfaces share it, and
-    writes the records file once; a failure withholds only the surfaces that depend on it."""
+    """`earn` runs each unit of work without a current record once, however many surfaces share
+    it; replays every fuzz corpus; writes the records file once; and a failure withholds only the
+    record of the unit that failed."""
 
     ITEMS = [earnable("entry:s1", fuzz=["t1", "t2"], cases=["a"], mutations=["m1"]),
              earnable("entry:s2", fuzz=["t2", "t3"], cases=["a", "b"], mutations=["m1", "m2"]),
              earnable("entry:s3", fuzz=["t1"], cases=["b"], mutations=["m2", "m3"]),
              earnable("entry:s4", fuzz=[], cases=[])]
 
-    def earn(self, ids, evidence, fuzz_failures=(), campaign=None, heads=("head", "head"),
-             states=None, **kwargs):
+    def earn(self, ids, evidence, stored=None, fuzz_failures=(), campaign=({}, {}),
+             heads=("head", "head"), **kwargs):
         self.built, self.fuzzed, self.campaigns, self.writes = [], [], [], []
         head_values = iter(heads)
 
         def run_target(root, target, seconds, log):
-            self.fuzzed.append(target)
+            self.fuzzed.append((target, "replay" if seconds is None else "fuzz"))
             return target not in fuzz_failures
 
         def run_campaign(root, campaign_, cases, mutations, **kw):
-            self.campaigns.append((cases, mutations))
+            self.campaigns.append((cases, mutations, kw["passed"]))
             return campaign
 
         patches = [
             mock.patch.object(surfaces, "derive", return_value=list(self.ITEMS)),
             mock.patch.object(surfaces, "Fingerprints", FakeFingerprints),
+            mock.patch.object(surfaces, "load_records", return_value=stored or records()),
             mock.patch.object(surfaces, "_clean_head", side_effect=lambda root: next(head_values)),
             mock.patch.object(surfaces, "_build_fuzz", side_effect=lambda root: self.built.append(root) or True),
             mock.patch.object(surfaces, "_run_fuzz_target", side_effect=run_target),
             mock.patch.object(surfaces, "_write_records", side_effect=lambda root, rows: self.writes.append(rows)),
             mock.patch.object(adversarial, "run_campaign", side_effect=run_campaign),
-            mock.patch.object(surfaces, "standing", return_value=states or {}),
             mock.patch.dict(surfaces.os.environ, {"CI": ""}),
         ]
         with contextlib.ExitStack() as stack:
@@ -275,46 +297,56 @@ class EarnTest(unittest.TestCase):
             return surfaces.earn(REPO_ROOT, ids, evidence, 5, jobs=3, **kwargs)
 
     def recorded(self):
-        return [(row["surface"], row["evidence"]) for rows in self.writes for row in rows]
+        return [(row["kind"], row["id"]) for rows in self.writes for row in rows]
 
-    def test_each_fuzz_target_runs_once_and_a_failed_target_withholds_its_surfaces(self):
+    def test_each_target_is_fuzzed_once_and_a_failed_target_withholds_only_its_record(self):
         status = self.earn(["entry:s1", "entry:s2", "entry:s3"], ["fuzz"], fuzz_failures={"t3"})
         self.assertEqual(len(self.built), 1)
-        self.assertEqual(sorted(self.fuzzed), ["t1", "t2", "t3"])
+        self.assertEqual(sorted(self.fuzzed), [("t1", "fuzz"), ("t1", "replay"), ("t2", "fuzz"),
+                                               ("t2", "replay"), ("t3", "replay")])
         self.assertEqual(len(self.writes), 1)
-        self.assertEqual(self.recorded(), [("entry:s1", "fuzz"), ("entry:s3", "fuzz")])
-        row = self.writes[0][0]
-        self.assertEqual(row["fingerprint"], "entry:s1:fuzz:now")
-        self.assertEqual(row["commit"], "head")
-        self.assertEqual(row["ran"], '{"outcome": "no crash", "seconds": 5, "targets": ["t1", "t2"]}')
+        self.assertEqual(self.recorded(), [("fuzz", "t1"), ("fuzz", "t2")])
+        written = self.writes[0][0]
+        self.assertEqual((written["fingerprint"], written["commit"]), ("fuzz:t1:now", "head"))
+        self.assertEqual(written["ran"], '{"outcome": "no crash", "seconds": 5, "target": "t1"}')
         self.assertEqual(status, 1)
 
-    def test_each_mutation_runs_once_and_an_undetected_one_withholds_its_surfaces(self):
+    def test_a_current_target_is_only_replayed(self):
+        stored = records([row("fuzz", "t1"), row("fuzz", "t2", "old")])
+        self.assertEqual(self.earn(["entry:s1"], ["fuzz"], stored), 0)
+        self.assertEqual(sorted(self.fuzzed), [("t1", "replay"), ("t2", "fuzz"), ("t2", "replay")])
+        self.assertEqual(self.recorded(), [("fuzz", "t2")])
+
+    def test_each_case_and_mutation_runs_once_and_an_undetected_one_withholds_only_its_record(self):
         outcomes = {"a": "passed", "b": "passed"}
         results = {"m1": ("detected", ["a"]), "m2": ("detected", ["b"]), "m3": ("undetected", [])}
         status = self.earn(["entry:s1", "entry:s2", "entry:s3"], ["adversarial"],
                            campaign=(outcomes, results))
-        self.assertEqual(self.campaigns, [({"a", "b"}, {"m1", "m2", "m3"})])
+        self.assertEqual(self.campaigns, [({"a", "b"}, {"m1", "m2", "m3"}, frozenset())])
         self.assertEqual(len(self.writes), 1)
-        self.assertEqual(self.recorded(), [("entry:s1", "adversarial"), ("entry:s2", "adversarial")])
-        self.assertEqual(self.writes[0][1]["ran"],
-                         '{"cases": ["a", "b"], "detected_by": {"m1": ["a"], "m2": ["b"]}}')
+        self.assertEqual(self.recorded(), [("case", "a"), ("case", "b"), ("mutation", "m1"),
+                                           ("mutation", "m2")])
+        self.assertEqual(self.writes[0][2]["ran"], '{"detected_by": ["a"], "mutation": "m1"}')
         self.assertEqual(status, 1)
 
-    def test_all_earns_every_owed_or_flagged_surface_of_each_kind_in_one_write(self):
-        states = {"entry:s1": {"fuzz": "owed", "adversarial": "current"},
-                  "entry:s2": {"fuzz": "flagged", "adversarial": "reason"},
-                  "entry:s3": {"fuzz": "current", "adversarial": "owed"}}
+    def test_only_units_without_a_current_record_run_and_current_cases_are_not_rerun(self):
+        stored = records([row("case", "a"), row("case", "b"), row("mutation", "m1"),
+                          row("mutation", "m2", "old")])
+        results = {"m2": ("detected", ["b"]), "m3": ("detected", ["b"])}
+        self.assertEqual(self.earn(["entry:s1", "entry:s2", "entry:s3"], ["adversarial"], stored,
+                                   campaign=({}, results)), 0)
+        self.assertEqual(self.campaigns, [(set(), {"m2", "m3"}, frozenset({"a", "b"}))])
+        self.assertEqual(self.recorded(), [("mutation", "m2"), ("mutation", "m3")])
+
+    def test_all_selects_every_surface_in_the_closure_and_writes_once(self):
         outcomes = {"a": "passed", "b": "passed"}
         results = {"m1": ("detected", ["a"]), "m2": ("detected", ["b"]), "m3": ("detected", ["b"])}
-        status = self.earn([], ["fuzz", "adversarial"], campaign=(outcomes, results), states=states,
-                           all_owed=True)
-        self.assertEqual(sorted(self.fuzzed), ["t1", "t2", "t3"])
-        self.assertEqual(self.campaigns, [({"b"}, {"m2", "m3"})])
+        status = self.earn([], ["fuzz", "adversarial"], campaign=(outcomes, results), all_owed=True)
+        self.assertEqual(sorted({target for target, _ in self.fuzzed}), ["t1", "t2", "t3"])
+        self.assertEqual(len(self.campaigns), 1)
         self.assertEqual(len(self.writes), 1)
-        self.assertEqual(sorted(self.recorded()), [("entry:s1", "fuzz"), ("entry:s2", "fuzz"),
-                                                   ("entry:s3", "adversarial")])
-        self.assertEqual(status, 0)
+        self.assertEqual(len(self.recorded()), 8)
+        self.assertEqual(status, 1, "entry:s4 has no target or case")
 
     def test_a_dirty_or_moved_checkout_records_nothing(self):
         self.assertEqual(self.earn(["entry:s1"], ["fuzz"], heads=(None,)), 2)
@@ -325,9 +357,8 @@ class EarnTest(unittest.TestCase):
             self.assertEqual(surfaces.earn(REPO_ROOT, ["entry:s1"], ["fuzz"], 5), 2)
 
     def test_a_surface_with_nothing_to_run_is_withheld(self):
-        self.assertEqual(self.earn(["entry:s4"], ["fuzz", "adversarial"],
-                                   campaign=({}, {})), 1)
-        self.assertEqual((self.fuzzed, self.campaigns, self.writes), ([], [], []))
+        self.assertEqual(self.earn(["entry:s4"], ["fuzz", "adversarial"]), 1)
+        self.assertEqual((self.fuzzed, self.writes), ([], []))
 
 
 if __name__ == "__main__":
