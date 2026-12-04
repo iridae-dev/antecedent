@@ -12,14 +12,14 @@
 use antecedent::analysis::propagation_chain::PropagationChain;
 use antecedent::analysis::sampling_assumption_union::{
     ClusterSamplingAssumptionUnionRequest, IidSamplingAssumptionUnionRequest,
-    SamplingAssumptionUnionError, SamplingAssumptionUnionRequest, SamplingAssumptionUnionResult,
-    compile_cluster_sampling_assumption_union, compile_iid_sampling_assumption_union,
-    compile_sampling_assumption_union,
+    SamplingAssumptionUnionError, SamplingAssumptionUnionResult,
+    SuppliedSamplingAssumptionUnionRequest, compile_cluster_sampling_assumption_union,
+    compile_iid_sampling_assumption_union, compile_sampling_assumption_union,
 };
 use antecedent_contract::propagation_chain::{
     ChainReading, LawMeaning, StageKind, TableConstruction,
 };
-use antecedent_core::{CancellationToken, ExecutionContext};
+use antecedent_core::{CancellationToken, DeclaredSamplingDesign, ExecutionContext};
 use antecedent_io::propagation_chain_record::{
     ChainOpWire, ChainSourceWire, ChainStageWire, PropagationChainRecordWire,
 };
@@ -105,14 +105,14 @@ fn a_cancelled_declared_iid_or_cluster_union_is_a_cancellation() {
     let shifts: Vec<f64> = (0..100).map(|i| (f64::from(i) - 50.0) / 100.0).collect();
     let ctx = ExecutionContext::for_tests(11);
     let declared = compile_sampling_assumption_union(
-        SamplingAssumptionUnionRequest {
+        SuppliedSamplingAssumptionUnionRequest {
             original: envelope_chain(&[1.0, 2.0, 3.0]),
             bootstrap: shifts
                 .iter()
                 .map(|shift| envelope_chain(&[1.0 + shift, 2.0 + shift, 3.0 + shift]))
                 .collect(),
             replicate_ids: ids("resample", 100),
-            resampling_design_identity: "hand-built-shift-schedule".into(),
+            resampling_design: DeclaredSamplingDesign::IndependentSubjectTrajectories,
             level: 0.95,
         },
         &ctx,

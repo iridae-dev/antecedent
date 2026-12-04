@@ -6,6 +6,10 @@
 //! the caller. The compiler program, every replicate schedule and recompiled chain, the
 //! endpoint union, the portable artifact and every refusal are Rust's. The union is a
 //! bootstrap candidate: its coverage is `not_measured` and nothing here earns it.
+#![allow(
+    deprecated,
+    reason = "the bridge reads the request wire, whose free-text design form is deprecated for Rust callers"
+)]
 
 use antecedent::analysis::propagation_chain::ChainRefusal;
 use antecedent::analysis::sampling_assumption_union::{

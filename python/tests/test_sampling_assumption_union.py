@@ -12,6 +12,7 @@ import pytest
 from antecedent import CancellationToken, Execution
 from antecedent import propagation_chain as pc
 from antecedent import sampling_assumption_union as sau
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import CausalCancelledError, CausalValueError
 from antecedent.joint_distribution import ScientificQuantity
 from antecedent.outcomes import require_success
@@ -52,7 +53,7 @@ SCHEMES: dict[str, tuple[int, list[float], dict[str, object], str]] = {
                 for shift in ((i - 49.5) * 0.002 for i in range(100))
             ],
             "replicate_ids": [f"resample-{i:03}" for i in range(100)],
-            "resampling_design": "fixed-row-bootstrap-seed-11",
+            "resampling_design": "independent_subject_trajectories",
         },
         "SamplingAssumptionUnion",
     ),
@@ -163,6 +164,21 @@ def test_the_union_widens_the_plug_in_endpoints(scheme: str) -> None:
     union = _union(scheme)
     assert union.union_lower <= union.original_lower
     assert union.union_upper >= union.original_upper
+
+
+def test_a_free_text_design_still_runs_and_warns() -> None:
+    typed = _union("declared")
+    with pytest.warns(AntecedentDeprecationWarning, match="removed in 4.0"):
+        free = _union("declared", resampling_design="fixed-row-bootstrap-seed-11")
+    assert free.union_lower == typed.union_lower
+    assert free.union_upper == typed.union_upper
+    assert free.program_identity != typed.program_identity
+
+
+def test_every_typed_design_runs_without_a_warning(recwarn: pytest.WarningsRecorder) -> None:
+    for design in ("independent_subject_trajectories", "clustered_panel", "dependent_time_series"):
+        assert _union("declared", resampling_design=design).union_lower > 0.0
+    assert not [w for w in recwarn if issubclass(w.category, AntecedentDeprecationWarning)]
 
 
 def test_another_identity_or_seed_is_refused_on_replay() -> None:
