@@ -3772,8 +3772,12 @@ caught_by = ["surface.distribution_artifact_refused"]
 [[mutations]]
 id = "surface_distribution_non_finite_draw_accepted"
 file = "crates/antecedent-io-core/src/distribution_artifact.rs"
-old = '|| draws.iter().any(|value| !value.is_finite())'
-new = '|| false'
+old = '''
+if draws.iter().any(|value| !value.is_finite()) {
+            return Err(invalid_draws());'''
+new = '''
+if false {
+            return Err(invalid_draws());'''
 caught_by = ["surface.distribution_artifact_refused"]
 
 [[mutations]]
