@@ -227,13 +227,15 @@ impl PreparedStudy {
             continuation: to_cbor(&continuation)?,
         };
         continuation.prepare(&invariant, &source, &continuation.context()?)?;
-        let claim = antecedent_io_core::encode_analysis_result_artifact_with_provenance(
+        let unit = result.unit().map(|unit| (unit.kind(), unit.record_id()));
+        let claim = antecedent_io_core::encode_analysis_result_artifact_with_unit(
             &body,
             names.clone(),
             "compiled-study-claim",
             Some(&claim_contract),
             None,
             Some(&result.method_records()),
+            unit.as_ref().map(|(kind, id)| (*kind, id.as_str())),
         )?;
         let mut claim_bytes = Vec::new();
         claim.write_to(&mut claim_bytes)?;

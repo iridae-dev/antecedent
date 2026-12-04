@@ -787,6 +787,13 @@ path = "crates/antecedent-io-core/src/unit_measurement.rs"
 gates = ["inventory", "named"]
 
 [[test]]
+id = "measurement-unit-section"
+crate = "antecedent-io-core"
+cargo_target = "lib"
+path = "crates/antecedent-io-core/src/measurement_unit_section.rs"
+gates = ["inventory", "named"]
+
+[[test]]
 id = "staleness-facade"
 crate = "antecedent"
 cargo_target = "staleness_facade"

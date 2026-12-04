@@ -529,4 +529,11 @@ fn aipw_result_and_export_cite_the_executed_route() {
     assert_eq!(contract.estimator.as_deref(), Some("aipw"));
     assert!(decode_method_provenance_section(&artifact, Some("frontdoor"), Some("aipw")).is_err());
     assert!(decode_method_provenance_section(&artifact, None, Some("iv.wald")).is_err());
+    // The export records the unit the result ran under, so the loaded measurement is the live one.
+    let measurement = result.measurement();
+    assert!(measurement.unit().is_some());
+    assert_eq!(
+        antecedent::io::measurement_unit_section::carried_measurement(&artifact),
+        measurement
+    );
 }
