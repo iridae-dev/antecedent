@@ -33397,3 +33397,10 @@ crate = "antecedent"
 cargo_target = "temporal_unit_measurement"
 path = "crates/antecedent/tests/temporal_unit_measurement.rs"
 gates = ["inventory"]
+
+[[test]]
+id = "antecedent-joint-panel-facade-truth"
+crate = "antecedent"
+cargo_target = "joint_panel_facade_truth"
+path = "crates/antecedent/tests/joint_panel_facade_truth.rs"
+gates = ["inventory"]

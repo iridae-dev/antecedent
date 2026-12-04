@@ -2116,6 +2116,10 @@ name = "temporal_point_uncertainty"
 path = "tests/temporal_point_uncertainty.rs"
 
 [[test]]
+name = "joint_panel_facade_truth"
+path = "tests/joint_panel_facade_truth.rs"
+
+[[test]]
 name = "suite_engineering_01"
 path = "tests/suite_engineering_01.rs"
 

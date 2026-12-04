@@ -3607,6 +3607,27 @@ fixtures = []
 why = "An interventional predictive law answers its own outcome threshold: with outcomes `X` in `{0, 1}` and `Y` in `{0, 2}` of equal mass, `P(Y > 1) = P(X > 1/2) = 1/2`, `P(X > 1) = 0` and `P(X > -1) = 1`; a parameter posterior's interval is the same hand quantile construction."
 
 [[test]]
+evidence_test = "crates/antecedent/tests/joint_panel_facade_truth.rs"
+evidence_assertion = "experiment_update_is_the_hand_importance_conditioning_of_the_posterior_draws"
+basis = ["declares"]
+fixtures = []
+why = "The compiled experiment program conditions the Bayesian lag-zero panel on a Gaussian experimental sample mean of its terminal interaction contrast. Written out here from the retained posterior draws `x_dw` (terminal mean of world `w` in draw `d`): the contrast `theta_d = x_d,joint - x_d,a - x_d,b + x_d,reference`, the likelihood `L_d = exp(-(ybar - theta_d)^2 / (2 sigma^2 / n))` under the identity mapping, the self-normalized weights `L_d / sum L`, and the updated world means `sum_d w_d x_dw`; the prior means are the equal-weight means of the draws. The observed mean is placed a quarter of the draws' range above their centre, with a sample-mean standard error of a sixth of the range, so the update moves the law without collapsing it. Tolerance 1e-10 relative (summation order over the retained slots)."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/joint_panel_facade_truth.rs"
+evidence_assertion = "finite_search_rows_equal_the_hand_enumeration_of_every_program"
+basis = ["declares"]
+fixtures = []
+why = "The finite program search over the reference panel enumerates every declared program by hand: its cost is `sum_t (0.25 a_t + 0.5 b_t)` over the 24 scheduled periods (0, 24, 48 and 72 for reference, a, b and joint), a program over the budget of 50 is excluded with the budget reason and no value, every other program's value is its fitted terminal mean (the objective is the terminal-mean input itself), and the best program is the hand argmax of those values. Tolerance 1e-12: the costs are dyadic and the value is the projected mean."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/joint_panel_facade_truth.rs"
+evidence_assertion = "randomized_selection_selects_the_hand_argmax_and_reports_its_heldout_value"
+basis = ["declares"]
+fixtures = []
+why = "A randomized design with planted outcomes: every arm is assigned with probability 1/3 and each stage is balanced (four units per arm), so the Horvitz-Thompson arm mean `sum(y / p) / n` is the arithmetic arm mean. The training utilities `2 * mean - cost` are a: 2.0, b: 3.5, c: 10.0; c needs 3 resource units against a budget of 2, so the hand argmax over the feasible arms is b with runner-up gap 1.5. The held-out value is `2 * mean_b(validation) - 0.5` and its standard error is `2 * sqrt(V_bb)` with the independent-unit sandwich `V_bb = n / (n - 1) * sum_i (s_i - m_b)^2 / n^2`, `s_i = y_i / p` on b units and 0 elsewhere, all written out here. Tolerance 1e-12: the library divides by the float 1/3 where the hand form multiplies by 3."
+
+[[test]]
 evidence_test = "crates/antecedent/tests/joint_panel_workflow.rs"
 evidence_assertion = "compiled_excursion_bridge_preserves_source_and_current_authority"
 basis = ["declares", "returns"]
