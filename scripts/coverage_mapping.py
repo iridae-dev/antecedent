@@ -394,11 +394,17 @@ def read_text_profile(text: str) -> dict[int, dict[int, list[int]]]:
 
 _CACHE: dict[tuple[str, int, int], CoverageIndex | None] = {}
 _CACHE_LOCK = threading.Lock()
+# Indexes a worker keeps, least recently used dropped first. A run queues its tasks longest
+# first across many binaries, so a worker meets the same few binaries again and again; with
+# two kept, nearly every task rebuilt its binary's index (most of a second each).
+CACHE_SIZE = 6
+# Indexes built, for tests that bound them.
+BUILT = [0]
 
 
 def index_for(binary: str) -> CoverageIndex | None:
-    """The binary's index, built once per process (the last two binaries are kept);
-    `None` when it needs `llvm-cov export`."""
+    """The binary's index, built once per process (the last `CACHE_SIZE` binaries used are
+    kept); `None` when it needs `llvm-cov export`."""
     try:
         stat = os.stat(binary)
     except OSError:
@@ -406,11 +412,14 @@ def index_for(binary: str) -> CoverageIndex | None:
     key = (str(Path(binary)), stat.st_size, stat.st_mtime_ns)
     with _CACHE_LOCK:
         if key not in _CACHE:
+            BUILT[0] += 1
             try:
                 index = CoverageIndex(binary)
             except (Unsupported, OSError, ValueError, struct.error, zlib.error, UnicodeDecodeError):
                 index = None
-            while len(_CACHE) >= 2:
+            while len(_CACHE) >= CACHE_SIZE:
                 _CACHE.pop(next(iter(_CACHE)))
             _CACHE[key] = index
+        else:
+            _CACHE[key] = _CACHE.pop(key)  # most recently used last
         return _CACHE[key]
