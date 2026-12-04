@@ -1,4 +1,8 @@
-"""Exact-rational one-period weighted g-formula, including the declared ridge."""
+"""Exact-rational one-period weighted g-formula.
+
+The outcome regression is the weighted least-squares solution of the unridged normal
+equations: the estimator's vanishing ridge only keeps its factorization defined, and its
+iterated refinement removes the ridge's shrinkage, so the fit it reaches is this one."""
 
 import json
 from fractions import Fraction as F
@@ -12,7 +16,6 @@ rows = [[F(1), x[i], F(a[i]), x[i] * a[i]] for i in range(8)]
 mat = [
     [
         sum(w[t] * rows[t][i] * rows[t][j] for t in range(8))
-        + (F(1, 10**6) if i == j else 0)
         for j in range(4)
     ]
     for i in range(4)
