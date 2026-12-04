@@ -463,7 +463,7 @@ mod trial {
             assert_eq!(bits(compiled_set.bounds()), bits(direct_set.bounds()));
             assert_eq!(compiled_set.kind(), direct_set.kind());
             assert_eq!(compiled_set.method(), direct_set.method());
-            assert_eq!(compiled_set.calibration(), direct_set.calibration());
+            assert_eq!(compiled_set.measurement(), direct_set.measurement());
             assert_eq!(compiled_set.execution_seed(), direct_set.execution_seed());
             assert_eq!(compiled_set.input_identity(), direct_set.input_identity());
             assert_eq!(compiled_set.identity().unwrap(), direct_set.identity().unwrap());

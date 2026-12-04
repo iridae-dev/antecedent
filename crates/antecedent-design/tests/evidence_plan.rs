@@ -239,6 +239,7 @@ fn backdoor() -> BackdoorRepairFamily {
 // ------------------------------------------------------------------------ tests
 
 #[test]
+#[allow(deprecated)] // covers the deprecated calibration slot, kept until 4.0
 fn verified_options_come_first_and_are_ordered_by_net_value_under_the_declared_cost_map() {
     let family = backdoor();
     let cheap = observation("cheap cohort", &[T, Y, Z], 2, 1);

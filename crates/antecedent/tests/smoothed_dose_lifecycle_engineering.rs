@@ -16,7 +16,7 @@ use antecedent::{PreparedSmoothedDose, StudyBuilder};
 use antecedent_core::{ExecutionContext, SmoothedDoseTransportQuery};
 use antecedent_estimate::{SmoothedDoseInput, SmoothedDoseOptions};
 use antecedent_io::IoError;
-use dgp::{diagram, draw, query, Design, Scenario};
+use dgp::{Design, Scenario, diagram, draw, query};
 const GRID: [f64; 3] = [1.0, 2.0, 3.0];
 const H: f64 = 0.5;
 
@@ -55,8 +55,8 @@ fn the_interval_route_reports_the_bootstrap_interval_with_its_calibration() {
         assert!(interval.intervals().iter().all(|band| band.is_some_and(|(lo, hi)| lo <= hi)));
     }
     assert_eq!(interval.point().grid.len(), GRID.len());
-    // The slot annotates; it is never a gate.
-    let _ = interval.calibration().status;
+    // The measurement annotates; it is never a gate.
+    let _ = interval.measurement();
     // The point result records the request; the interval is formed by the interval route.
     let requested = SmoothedDoseOptions { bootstrap: 199, ..options() };
     let result = prepare(query(&GRID, H), rows, requested, 2).unwrap().estimate(&ctx).unwrap();

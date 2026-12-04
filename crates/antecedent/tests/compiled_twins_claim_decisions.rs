@@ -152,9 +152,9 @@ fn assert_same<T: PartialEq + std::fmt::Debug>(compiled: &T, direct: &T) {
 
 /// The compiled run cites its unit's method provenance; the direct evaluator carries none.
 fn assert_same_cited(compiled: &DecisionResult, direct: &DecisionResult, unit: &str) {
-    let provenance = compiled.method_provenance().expect("the compiled run cites its unit");
+    let provenance = compiled.method_records().expect("the compiled run cites its unit");
     assert!(provenance.records.iter().any(|record| record.id == unit));
-    assert!(direct.method_provenance().is_none());
+    assert!(direct.method_records().is_none());
     let mut cited = direct.clone();
     cited.set_method_provenance(provenance.clone());
     assert_same(compiled, &cited);

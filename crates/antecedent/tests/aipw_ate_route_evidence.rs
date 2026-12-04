@@ -485,6 +485,8 @@ fn aipw_result_and_export_cite_the_executed_route() {
     let mut prepared = study.prepare(&ctx).unwrap();
     let result = rebind_estimate(&mut prepared, data, &ctx).unwrap();
 
+    // The method records themselves are what this test pins.
+    #[allow(deprecated)]
     let provenance = result.method_provenance();
     assert!(provenance.unlinked.is_empty(), "{:?}", provenance.unlinked);
     let ids: Vec<&str> = provenance.records.iter().map(|record| record.id.as_str()).collect();

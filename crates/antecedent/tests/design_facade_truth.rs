@@ -612,6 +612,7 @@ fn bet_value(per_cost: f64) -> EvidenceValueRequest {
 /// `1/16 - 0.01` (cheap, 1 usd) and `11/128 - 0.03` (large, 3 usd): large first. At 0.02 the
 /// verified pair reverses; the study that cannot identify is last either way.
 #[test]
+#[allow(deprecated)] // covers the deprecated calibration slot, kept until 4.0
 fn evidence_plan_puts_verified_studies_first_ordered_by_net_value_under_the_cost_map() {
     antecedent::evidence_unit!("capability", "planning.evidence_plan_over_routes");
     let graph = Admg::from_dag(&dag(3, &[(0, 1), (2, 0), (2, 1)])).unwrap();
