@@ -95,7 +95,7 @@ On the survey data, the estimated average effect is a gain of 3.44 kg, with a bo
 
 Read the overlap diagnostics before the number. The smallest estimated propensity (`est.overlap_propensity_min`) is about 0.05 and the effective sample size (`est.overlap_ess`) is about 1,013 of 1,566 rows, so weights are moderate and no row stands in for a large share of the sample. The example asserts that the smallest propensity is above 0.01. That is the contrast with [the NSW comparison](when-overlap-fails.md), where propensities reach the boundary and Antecedent refuses without a declared overlap policy. Here the data cover both groups.
 
-Also read `result.calibration.status`, which the example prints. It says whether a measured coverage record supports this interval construction; the interval is reported whatever the status says. [Reading a result](../start/reading-a-result.md#measurement-status) lists the statuses.
+Also read `result.inspect().calibration.status`, which the example prints. It says whether a measured coverage record supports this interval construction; the interval is reported whatever the status says. [Reading a result](../start/reading-a-result.md#calibration-status) lists the statuses, and `result.measurement` gives what the records of the unit say about each product ([measurement](../start/reading-a-result.md#measurement)).
 
 ## Continued use: the effect among those who quit
 

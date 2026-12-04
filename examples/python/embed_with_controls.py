@@ -72,7 +72,7 @@ def run(execution: ant.Execution, bootstrap: int = 0):
 # %%
 baseline = run(ant.Execution(seed=3, threads=1))
 print(f"baseline effect {baseline.answer.value:.3f} (truth {TRUE_EFFECT})")
-print("calibration:", baseline.calibration.status)
+print("calibration:", baseline.inspect().calibration.status)
 assert abs(baseline.answer.value - TRUE_EFFECT) < TOLERANCE
 
 

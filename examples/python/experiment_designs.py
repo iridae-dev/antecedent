@@ -83,7 +83,7 @@ result = require_success(ant.analyze({"y": y.ravel()}, query=query, refute="none
 fit = result.randomized_effect
 print(f"switchback effect={fit.effect:.3f} se={fit.standard_error:.3f} 95%={fit.interval_95}")
 print("uncertainty:", fit.uncertainty, "| support:", fit.support_status)
-print("calibration:", result.calibration.status)
+print("calibration:", result.inspect().calibration.status)
 assert abs(fit.effect - 2.0) < 4.0 * fit.standard_error, fit.effect
 assert fit.interval_95 is not None and fit.interval_95[0] < 2.0 < fit.interval_95[1]
 

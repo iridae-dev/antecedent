@@ -56,7 +56,7 @@ def main() -> None:
         execution=_ant_api.Execution(seed=12),
     )
     batch_b = require_success(outcome_b)
-    print("Calibration:", batch_b.calibration.status)
+    print("Calibration:", batch_b.inspect().calibration.status)
     assert require_success(_ant_api.estimate(outcome_b.study)).posterior is not None
     assert batch_b.posterior is not None
     assert np.isfinite(batch_b.posterior.effect_mean)

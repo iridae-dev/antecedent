@@ -125,7 +125,7 @@ def main() -> None:
     artifact = bayes.export()
     acceptance = antecedent.load(artifact, expected=artifact.expectation).acceptance
     assert acceptance.recognized
-    print("Calibration:", bayes.calibration.status)
+    print("Calibration:", bayes.inspect().calibration.status)
     assert discovery_calls["n"] == 0, "static estimates must not run discovery"
     assert accepted.version == 1
 

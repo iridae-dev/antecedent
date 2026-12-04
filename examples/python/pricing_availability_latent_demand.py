@@ -183,7 +183,8 @@ else:
 study = demand.study
 report = demand.inspect().to_dict()
 print("Answer:", demand.answer)
-print("Calibration:", demand.calibration.status, demand.calibration.reason)
+calibration = demand.inspect().calibration
+print("Calibration:", calibration.status, calibration.reason)
 print(report)
 
 # %% [markdown]

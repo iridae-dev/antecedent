@@ -558,7 +558,8 @@ print(measured_result)
 study = measured_result.study
 report = measured_result.inspect().to_dict()
 print("Answer:", measured_result.answer)
-print("Calibration:", measured_result.calibration.status, measured_result.calibration.reason)
+calibration = measured_result.inspect().calibration
+print("Calibration:", calibration.status, calibration.reason)
 print(report)
 
 # `prepare` checks identification without estimating, so the estimate can run later; it

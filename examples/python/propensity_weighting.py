@@ -50,7 +50,7 @@ def main() -> None:
         )
     )
     assert result.answer.kind == "point"
-    print("Calibration:", result.calibration.status)
+    print("Calibration:", result.inspect().calibration.status)
     print(
         f"ATE={result.answer.value:.4f} method={result.estimate.method} "
         f"estimator={result.estimate.estimator_id} "
