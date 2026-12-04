@@ -400,32 +400,48 @@ def returning_selectors(root: Path = ROOT) -> list[str]:
     return sorted(found)
 
 
-def returned_tests(root: Path = ROOT) -> tuple[dict[tuple[str, str], dict], list[str]]:
-    """(file, test) -> source data of every test the trace records; and selectors no source holds."""
+def _engineering_target(target: str) -> bool:
+    return target.startswith(ENGINEERING_SUITE) or target.endswith(ENGINEERING_SUFFIX)
+
+
+_RESOLVED: dict[tuple[str, str], tuple[list[Function], int] | None] = {}
+
+
+def resolve_selector(root: Path, selector: str) -> tuple[list[Function], int] | None:
+    """The test function a trace selector `crate::target::path` names, with its crate's functions."""
     from evidence_audit import registered_rust_assertions
 
-    index = _test_index(root)
+    cache_key = (str(root), selector)
+    if cache_key in _RESOLVED:
+        return _RESOLVED[cache_key]
+    crate, _target, *rest = selector.split("::")
+    candidates = _test_index(root).get((crate, rest[-1]), []) if rest else []
+    matched = None
+    for functions, i in candidates:
+        fn = functions[i]
+        if len(candidates) == 1:
+            matched = (functions, i)
+            break
+        try:
+            row, = registered_rust_assertions([(fn.path, fn.name)], root)
+        except (ValueError, KeyError):
+            continue
+        if f"{row['crate']}::{row['cargo_target']}::{row['libtest_name']}" == selector:
+            matched = (functions, i)
+            break
+    _RESOLVED[cache_key] = matched
+    return matched
+
+
+def returned_tests(root: Path = ROOT) -> tuple[dict[tuple[str, str], dict], list[str]]:
+    """(file, test) -> source data of every test the trace records; and selectors no source holds."""
     out, unresolved = {}, []
     for selector in returning_selectors(root):
-        crate, target, *rest = selector.split("::")
-        if target.startswith(ENGINEERING_SUITE) or target.endswith(ENGINEERING_SUFFIX):
+        if _engineering_target(selector.split("::")[1]):
             # An engineering binary never holds a verification test, under whatever name the
             # trace ran it.
             continue
-        candidates = index.get((crate, rest[-1]), [])
-        matched = None
-        for functions, i in candidates:
-            fn = functions[i]
-            if len(candidates) == 1:
-                matched = (functions, i)
-                break
-            try:
-                row, = registered_rust_assertions([(fn.path, fn.name)], root)
-            except (ValueError, KeyError):
-                continue
-            if f"{row['crate']}::{row['cargo_target']}::{row['libtest_name']}" == selector:
-                matched = (functions, i)
-                break
+        matched = resolve_selector(root, selector)
         if matched is None:
             unresolved.append(selector)
             continue
@@ -434,6 +450,25 @@ def returned_tests(root: Path = ROOT) -> tuple[dict[tuple[str, str], dict], list
             continue
         out[(functions[i].path, functions[i].name)] = source_data(root, functions, i)
     return out, unresolved
+
+
+def traced_facts(root: Path = ROOT) -> dict[tuple[str, str], list[dict]]:
+    """(file, test) -> the per-test observations of every `ok` trace receipt that ran it."""
+    path = root / LINKS
+    if not path.is_file():
+        return {}
+    from evidence_links import FACADE
+
+    out: dict[tuple[str, str], list[dict]] = defaultdict(list)
+    for target, receipt in json.loads(path.read_text(encoding="utf-8")).get("receipts", {}).items():
+        if receipt.get("status") != "ok" or _engineering_target(target):
+            continue
+        for name, facts in receipt.get("tests", {}).items():
+            matched = resolve_selector(root, f"{FACADE}::{target}::{name}")
+            if matched is not None:
+                functions, i = matched
+                out[(functions[i].path, functions[i].name)].append(facts)
+    return dict(out)
 
 
 def derive(root: Path = ROOT) -> tuple[list[dict], list[str]]:

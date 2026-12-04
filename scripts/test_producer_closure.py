@@ -376,10 +376,19 @@ class TreeMutationTest(unittest.TestCase):
         opened = categories(mutated) - categories(base)
         self.assertEqual(opened, {("fuzz", sid, "producer_unrunnable") for sid in only})
 
-    def test_every_construction_has_a_construction_check_producer(self):
+    def test_every_construction_has_a_runnable_verification_producer(self):
         base = real_facts()
         for key in (k for k in base.units if k[0] == "construction"):
-            self.assertTrue(any(p.via == "construction_check" for p in base.verification.get(key, [])), key)
+            self.assertTrue(any(not p.unrunnable for p in base.verification.get(key, [])), key)
+
+    def test_only_derived_verification_tests_produce_verification(self):
+        import verification_tests as vt
+
+        rows, _ = vt.derive(pc.ROOT)
+        tests = {f"{r['evidence_test']}::{r['evidence_assertion']}" for r in rows}
+        producers = {p.test for ps in real_facts().verification.values() for p in ps}
+        self.assertTrue(producers)
+        self.assertLessEqual(producers, tests)
 
     def test_every_gap_names_a_known_record_kind(self):
         gaps, _ = pc.closure(real_facts())
