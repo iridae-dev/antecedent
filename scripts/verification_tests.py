@@ -7,9 +7,10 @@ A Rust test is a verification test because it declares a unit or returns a unit'
   `evidence_unit!`. A name resolves to the function of that name in the same file, or,
   when the file defines none, to the functions of that name elsewhere in the crate, which
   count only when every one of them declares.
-* **returns**: the evidence trace (`assurance/evidence_links.json`, projected by
-  `scripts/evidence_links.py` from what the compiled routes wrote while the test ran)
-  records the test returning a unit's result or declaring a unit.
+* **returns**: the evidence trace (the receipts in `assurance/evidence_links.json`, written
+  by `scripts/evidence_links.py` from what the compiled routes wrote while the test ran)
+  records the test returning a unit's result or declaring a unit. The receipts are read
+  directly, never gated on a verification record.
 
 Engineering tests are never verification tests: the two lanes are orthogonal. Where a test
 sits decides which basis can make it one, from the layout `scripts/consolidate_tests.py`
@@ -373,12 +374,30 @@ def _test_index(root: Path) -> dict[tuple[str, str], list[tuple[list[Function], 
 
 
 def returning_selectors(root: Path = ROOT) -> list[str]:
-    """Test selectors the evidence trace records returning or declaring a unit."""
+    """Test selectors the evidence trace records returning or declaring a unit.
+
+    Read from the trace receipts themselves (each target's per-test observations, scoped as
+    `evidence_links.verification_link` scopes a pass), not from `passes`: `passes` holds only
+    tests that already have a verification record, so a test reaching the set through its
+    return could never be selected, earned, and so recorded. Recorded passes are kept as well."""
     path = root / LINKS
     if not path.is_file():
         return []
-    passes = json.loads(path.read_text(encoding="utf-8")).get("passes", {})
-    return sorted(s for s, entry in passes.items() if "returned" in entry or "declared" in entry)
+    from evidence_links import FACADE, verification_link
+
+    links = json.loads(path.read_text(encoding="utf-8"))
+    found = {s for s, entry in links.get("passes", {}).items() if "returned" in entry or "declared" in entry}
+    for target, receipt in links.get("receipts", {}).items():
+        if receipt.get("status") != "ok":
+            continue
+        for name, facts in receipt.get("tests", {}).items():
+            try:
+                entry = verification_link(facts, set())
+            except ValueError:
+                continue
+            if entry.get("returned") or entry.get("declared"):
+                found.add(f"{FACADE}::{target}::{name}")
+    return sorted(found)
 
 
 def returned_tests(root: Path = ROOT) -> tuple[dict[tuple[str, str], dict], list[str]]:
@@ -388,7 +407,11 @@ def returned_tests(root: Path = ROOT) -> tuple[dict[tuple[str, str], dict], list
     index = _test_index(root)
     out, unresolved = {}, []
     for selector in returning_selectors(root):
-        crate, _target, *rest = selector.split("::")
+        crate, target, *rest = selector.split("::")
+        if target.startswith(ENGINEERING_SUITE) or target.endswith(ENGINEERING_SUFFIX):
+            # An engineering binary never holds a verification test, under whatever name the
+            # trace ran it.
+            continue
         candidates = index.get((crate, rest[-1]), [])
         matched = None
         for functions, i in candidates:

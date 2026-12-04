@@ -112,5 +112,3 @@ mod checked_propensity_route_evidence;
 mod checked_static_class_response_route_evidence;
 #[path = "checked_static_dag_response_route_evidence.rs"]
 mod checked_static_dag_response_route_evidence;
-#[path = "checked_static_estimators_route_evidence.rs"]
-mod checked_static_estimators_route_evidence;
