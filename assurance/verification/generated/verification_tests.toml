@@ -4003,6 +4003,20 @@ fixtures = []
 why = "The posterior of the same design at the row's 500 draws: its spread against the analytic AR(1) standard deviation of the jump. The posterior redraws the error model the bootstrap fits, so against the analytic deviation it carries that model's estimation error (16%) and the spread of its own draws (7%), 17% together: a factor of 1.8 is three standard deviations."
 
 [[test]]
+evidence_test = "crates/antecedent/tests/local_polynomial_ratio_graphless_facade_truth.rs"
+evidence_assertion = "the_time_kink_block_bootstrap_publishes_the_planted_slope_ratio_and_its_ar1_spread"
+basis = ["declares"]
+fixtures = []
+why = "The regression kink in time with the prewhitened moving-block bootstrap, on a planted kink whose outcome is a cubic in time plus twice the dose plus an AR(1) error. A local quartic reproduces the cubic exactly, so the published ratio is exactly `2 + (a . e) / (a . dose)` with `a` the independent quartic slope weights and `e` the planted error (asserted at 1e-8, the fit's rounding), and equals the independent weighted quartic fit; the published first stage is `a . dose`. The Student interval is the point plus or minus the Student 97.5% quantile at the published degrees of freedom times the published standard error (1e-9, rounding). The bootstrap standard error is held to the analytic deviation `sqrt(a' G a) / (a . dose)` of the ratio under the generated AR(1) error within a factor of 1.9: the route estimates the error model (at most 16% on the long-run sd, as for the jump, allowed 20% here for the slope weights) and the interquartile range of 199 replicates (8%), together 22%, and 1.9 is three of those standard deviations."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/local_polynomial_ratio_graphless_facade_truth.rs"
+evidence_assertion = "the_time_kink_block_posterior_collapses_on_the_planted_slope_ratio"
+basis = ["declares"]
+fixtures = []
+why = "The block Bayesian bootstrap of the regression kink in time on a noiseless planted kink: the outcome is a cubic in time plus exactly twice the dose, the dose keeps its noise. A local quartic reproduces the cubic, so the slope ratio is the planted 2 exactly and the structural series `Y - 2 T` is an exact cubic on each side: the route models no structural error, every redrawn dose error moves numerator and denominator in the ratio 2, and every posterior draw is the planted 2. Asserted: each draw, the published point, both 95% quantiles and the posterior sd against 2 and 0 at 1e-9 (the fit's rounding), and the published first stage against the independent quartic slope weights' sum `a . dose`."
+
+[[test]]
 evidence_test = "crates/antecedent/tests/longitudinal_joint_sensitivity.rs"
 evidence_assertion = "repeated_studies_cover_the_entire_surface_and_both_decision_extrema_jointly"
 basis = ["returns"]
@@ -5789,6 +5803,13 @@ why = "The independent-factor 2x2 reading on 40 rows in each of the four cells (
 
 [[test]]
 evidence_test = "crates/antecedent/tests/randomized_effect_graphless_facade_truth.rs"
+evidence_assertion = "ipow_pseudo_posterior_matches_the_hand_post_stratified_student_contrast_law"
+basis = ["declares"]
+fixtures = []
+why = "The supported IPW pseudo-posterior of a complete two-arm trial with missing outcomes, on a planted fixture whose pseudo-outcomes are hand-computable. Each arm has 32 units at baseline `z = 0` and 32 at `z = 1`, `Y(a) = 1 + 2a + 5z + (1 + z) e` with balanced `e = +-1`; a unit's outcome is observed for 24 of 32 units in its arm's favoured stratum and 8 in the other. The arm-wise logistic observation model on `(1, z)` is saturated, so its fit is the stratum response share `pi_z` and its score-corrected pseudo-outcome is `ybar_z + R (y - ybar_z) / pi_z` (`ybar_z` the stratum's responder mean): the post-stratified estimating function. The unshrunk arm pseudo-means differ by the structural 2 exactly (the responder contrast is 4.5). Under the declared Normal-Inverse-Gamma prior (mean 0, one pseudo-unit, shape 2, scale 1) each arm mean is Student-t with `2 (2 + 32)` degrees of freedom, location `64 m / 65` and squared scale `(1 + D / 2 + 32 m^2 / 65) / (34 * 65)` (`m`, `D` the arm's pseudo-mean and deviance), written out below. Asserted: the published contrast mean against the closed form `64 / 65 * 2` (1e-5 sd: the route's lattice carries the contrast law to the cell, whose half-cell offsets cancel between the arms), and the published 2.5% and 97.5% quantiles against the quantiles of the difference of the two hand Student laws by quadrature and bisection (5e-3 sd: the lattice's within-cell spread moves a quantile by about `h^2 / 6` times the log-density slope, under 1e-3 sd at 16 cells per arm scale)."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/randomized_effect_graphless_facade_truth.rs"
 evidence_assertion = "switchback_posterior_matches_the_exact_compound_symmetric_student_law"
 basis = ["declares", "returns"]
 fixtures = ["crates/antecedent/tests/oracle_data/switchback_compound_posterior_reference.json"]
@@ -7404,6 +7425,20 @@ evidence_assertion = "two_arm_posterior_follows_the_exact_two_type_dirichlet_law
 basis = ["declares"]
 fixtures = []
 why = "Two-unit-type panel; published posterior mean, spread and 2.5/97.5 endpoints against the exact Beta(n1,n2) mixture law."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/temporal_design_graphless_facade_truth.rs"
+evidence_assertion = "validation_corrected_two_arm_interval_equals_the_hand_delta_method"
+basis = ["declares"]
+fixtures = []
+why = "Two-type binary panel with validation counts; published corrected estimates, standard errors and normal interval against the hand cluster ratio and sandwich of the recorded outcome, inverted through `(theta* - o (1 - sp)) / J` (`J = se + sp - 1`, `o` one for an arm mean and zero for the contrast), with the variance written out as the delta method: `(V_panel + c^2 Var(se) + (o - c)^2 Var(sp)) / J^2`, `Var(se) = se (1 - se) / n_pos` and `Var(sp) = sp (1 - sp) / n_neg` from the independent validation sample."
+
+[[test]]
+evidence_test = "crates/antecedent/tests/temporal_design_graphless_facade_truth.rs"
+evidence_assertion = "validation_corrected_two_arm_posterior_follows_the_exact_beta_validation_law"
+basis = ["declares"]
+fixtures = []
+why = "One hundred identical binary units with validation counts: every Dirichlet weighting leaves the recorded means at 0.6 (treated) and 0.4 (control), so each posterior draw is the inversion at one Beta(91, 11) sensitivity and Beta(86, 16) specificity draw. Published posterior mean and spread against the exact law's moments, and the 2.5/97.5 endpoints against its distribution function, both by quadrature of the two independent Beta laws: mean within five Monte Carlo standard errors, spread within 5% (about six standard errors of a sample standard deviation at 4000 draws), endpoints within five binomial standard errors."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/temporal_discovery_facade_truth.rs"

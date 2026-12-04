@@ -777,3 +777,206 @@ fn the_time_discontinuity_block_posterior_matches_the_analytic_ar1_jump_sd() {
     let [lower, upper] = overall.interval.expect("the row's interval is published");
     assert!(lower < overall.estimate && overall.estimate < upper);
 }
+
+// ------------------------------------------------------------------ regression kink in time
+
+/// The planted ratio of the slope changes in time.
+const TIME_KINK_RATIO: f64 = 2.0;
+
+/// A calendar series of 2,000 periods with a dose that kinks at the cutoff,
+/// `1 + 0.5 s + 3 max(s, 0) + 0.02 noise` with `s` the time from the cutoff in bandwidths, and
+/// an outcome `0.7 + 0.5 s + 0.3 s^2 + 0.1 s^3 + 2 dose + error_scale e`, `e` a stationary
+/// AR(1) error of coefficient 0.7 and innovation sd 0.5 (the coverage harness's design).
+/// Returns `(time, dose, outcome, e)`. The outcome's smooth part is a cubic through the cutoff,
+/// so its slope change is exactly twice the dose's plus the error's.
+fn time_kink_series(error_scale: f64) -> (Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>) {
+    let mut rng = Rng(29);
+    let (mut time, mut dose, mut outcome, mut errors) =
+        (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let mut error = 0.0;
+    for period in 1..=2000_u32 {
+        error = 0.7 * error + 0.5 * rng.normal();
+        let t = f64::from(period);
+        let s = (t - TIME_CUTOFF) / TIME_BANDWIDTH;
+        let d = 1.0 + 0.5 * s + 3.0 * s.max(0.0) + 0.02 * rng.normal();
+        time.push(t);
+        dose.push(d);
+        outcome.push(
+            0.7 + 0.5 * s
+                + 0.3 * s * s
+                + 0.1 * s.powi(3)
+                + TIME_KINK_RATIO * d
+                + error_scale * error,
+        );
+        errors.push(error);
+    }
+    (time, dose, outcome, errors)
+}
+
+/// Signed row weights of the quartic slope change on the window rows, the left side then the
+/// right side in time order: the slope change of a column per unit of time is its weighted
+/// sum. A side's weight on a row is the slope loading `w (G^-1 b)_1 / h` of the
+/// triangular-kernel weighted quartic fit, negative left of the cutoff.
+fn slope_weights(running: &[f64]) -> Vec<f64> {
+    let basis = |d: f64| [1.0, d, d * d, d * d * d, d * d * d * d];
+    let mut weights = Vec::new();
+    for right in [false, true] {
+        let distances: Vec<f64> = running
+            .iter()
+            .map(|r| (r - TIME_CUTOFF) / TIME_BANDWIDTH)
+            .filter(|d| d.abs() < 1.0 && if right { *d >= 0.0 } else { *d < 0.0 })
+            .collect();
+        let mut gram = vec![vec![0.0; 5]; 5];
+        for &d in &distances {
+            let (b, w) = (basis(d), 1.0 - d.abs());
+            for r in 0..5 {
+                for c in 0..5 {
+                    gram[r][c] += w * b[r] * b[c];
+                }
+            }
+        }
+        let slope_row = invert(&gram)[1].clone();
+        let sign = if right { 1.0 } else { -1.0 };
+        weights.extend(distances.iter().map(|&d| {
+            let b = basis(d);
+            sign * (1.0 - d.abs()) * (0..5).map(|a| slope_row[a] * b[a]).sum::<f64>()
+                / TIME_BANDWIDTH
+        }));
+    }
+    weights
+}
+
+/// The window rows `|time - cutoff| < bandwidth` in time order, aligned with the weights.
+fn time_window(time: &[f64]) -> Vec<usize> {
+    (0..time.len()).filter(|&i| (time[i] - TIME_CUTOFF).abs() < TIME_BANDWIDTH).collect()
+}
+
+/// `sqrt(a' G a)` for the generated AR(1) error, `G[i][j] = 0.25 / (1 - 0.49) 0.7^|i - j|`.
+fn ar1_weighted_sd(weights: &[f64]) -> f64 {
+    let marginal = 0.25 / (1.0 - 0.49);
+    let mut variance = 0.0;
+    for (i, a) in weights.iter().enumerate() {
+        for (j, b) in weights.iter().enumerate() {
+            variance += a * b * marginal * 0.7_f64.powf(i.abs_diff(j) as f64);
+        }
+    }
+    variance.sqrt()
+}
+
+/// The regression kink in time with the prewhitened moving-block bootstrap, on a planted kink
+/// whose outcome is a cubic in time plus twice the dose plus an AR(1) error. A local quartic
+/// reproduces the cubic exactly, so the published ratio is exactly
+/// `2 + (a . e) / (a . dose)` with `a` the independent quartic slope weights and `e` the
+/// planted error (asserted at 1e-8, the fit's rounding), and equals the independent weighted
+/// quartic fit; the published first stage is `a . dose`. The Student interval is the point
+/// plus or minus the Student 97.5% quantile at the published degrees of freedom times the
+/// published standard error (1e-9, rounding). The bootstrap standard error is held to the
+/// analytic deviation `sqrt(a' G a) / (a . dose)` of the ratio under the generated AR(1) error
+/// within a factor of 1.9: the route estimates the error model (at most 16% on the long-run
+/// sd, as for the jump, allowed 20% here for the slope weights) and the interquartile range of
+/// 199 replicates (8%), together 22%, and 1.9 is three of those standard deviations.
+#[test]
+fn the_time_kink_block_bootstrap_publishes_the_planted_slope_ratio_and_its_ar1_spread() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "local_polynomial_ratio:temporal_regression_kink:local_quartic_slope_rbc_prewhitened_block_bootstrap:pointwise_95_student_interval"
+    );
+    let (time, dose, outcome, errors) = time_kink_series(1.0);
+    let query = query(
+        TIME_CUTOFF,
+        TIME_BANDWIDTH,
+        true,
+        Some(LocalRatioOptions { temporal_replicates: Some(199), ..LocalRatioOptions::default() }),
+    );
+    let result = run(&data(&time, &dose, &outcome), query, None);
+    assert_eq!(
+        unit_of(&result).as_deref(),
+        Some(
+            "local_polynomial_ratio:temporal_regression_kink:\
+             local_quartic_slope_rbc_prewhitened_block_bootstrap:pointwise_95_student_interval"
+        )
+    );
+    let rollout = result.quasi_rollout().expect("a rollout payload");
+    assert_eq!(rollout.design.as_ref(), "temporal_regression_kink");
+    let overall = rollout.overall().unwrap();
+    let point = overall.estimate;
+
+    let weights = slope_weights(&time);
+    let window = time_window(&time);
+    assert_eq!(window.len(), weights.len());
+    let first: f64 = window.iter().zip(&weights).map(|(&row, a)| a * dose[row]).sum();
+    let loaded_error: f64 = window.iter().zip(&weights).map(|(&row, a)| a * errors[row]).sum();
+    let planted = TIME_KINK_RATIO + loaded_error / first;
+    rel_close(point, planted, 1e-8, "ratio against the planted slope ratio and its loaded error");
+    rel_close(rollout.diagnostic("first_stage").unwrap(), first, 1e-8, "first stage");
+    let want = reference(&time, &outcome, &dose, TIME_CUTOFF, TIME_BANDWIDTH, true);
+    rel_close(point, want.estimate, 1e-8, "ratio against the independent quartic fit");
+
+    let se = overall.standard_error.expect("the bootstrap standard error");
+    let degrees = rollout.diagnostic("interval_degrees_of_freedom").expect("Student reference");
+    let critical = antecedent_stats::special::student_t_ppf(0.975, degrees);
+    let [lower, upper] = overall.interval.expect("the row's interval is published");
+    rel_close(upper, point + critical * se, 1e-9, "Student interval upper");
+    rel_close(lower, point - critical * se, 1e-9, "Student interval lower");
+
+    let serial_sd = ar1_weighted_sd(&weights) / first.abs();
+    assert!(
+        (se / serial_sd).ln().abs() < 1.9_f64.ln(),
+        "block bootstrap SE {se} vs the analytic AR(1) deviation of the ratio {serial_sd}"
+    );
+}
+
+/// The block Bayesian bootstrap of the regression kink in time on a noiseless planted kink:
+/// the outcome is a cubic in time plus exactly twice the dose, the dose keeps its noise. A
+/// local quartic reproduces the cubic, so the slope ratio is the planted 2 exactly and the
+/// structural series `Y - 2 T` is an exact cubic on each side: the route models no structural
+/// error, every redrawn dose error moves numerator and denominator in the ratio 2, and every
+/// posterior draw is the planted 2. Asserted: each draw, the published point, both 95%
+/// quantiles and the posterior sd against 2 and 0 at 1e-9 (the fit's rounding), and the
+/// published first stage against the independent quartic slope weights' sum `a . dose`.
+#[test]
+fn the_time_kink_block_posterior_collapses_on_the_planted_slope_ratio() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "local_polynomial_ratio:temporal_regression_kink:local_quartic_slope_rbc_prewhitened_block_bayesian_bootstrap:pointwise_95_posterior_quantiles"
+    );
+    let (time, dose, outcome, _) = time_kink_series(0.0);
+    let query = query(
+        TIME_CUTOFF,
+        TIME_BANDWIDTH,
+        true,
+        Some(LocalRatioOptions { temporal_replicates: Some(199), ..LocalRatioOptions::default() }),
+    );
+    let config = BayesianConfig::conjugate().n_draws(600);
+    let result = run(&data(&time, &dose, &outcome), query, Some(InferenceMode::Bayesian(config)));
+    assert_eq!(
+        unit_of(&result).as_deref(),
+        Some(
+            "local_polynomial_ratio:temporal_regression_kink:\
+             local_quartic_slope_rbc_prewhitened_block_bayesian_bootstrap:\
+             pointwise_95_posterior_quantiles"
+        )
+    );
+    let rollout = result.quasi_rollout().expect("a rollout payload");
+    assert_eq!(rollout.design.as_ref(), "temporal_regression_kink");
+    assert!(rollout.uncertainty.starts_with("bayesian_"));
+
+    let posterior = result.posterior.as_ref().expect("a posterior");
+    let draws = posterior.draws.column(posterior.effect_column().unwrap()).unwrap();
+    assert!(draws.len() >= 500, "{} finite draws", draws.len());
+    for draw in draws {
+        assert!((draw - TIME_KINK_RATIO).abs() < 1e-9, "draw {draw}");
+    }
+    let overall = rollout.overall().unwrap();
+    assert!((overall.estimate - TIME_KINK_RATIO).abs() < 1e-9, "point {}", overall.estimate);
+    let [lower, upper] = overall.interval.expect("the row's interval is published");
+    assert!((lower - TIME_KINK_RATIO).abs() < 1e-9, "lower {lower}");
+    assert!((upper - TIME_KINK_RATIO).abs() < 1e-9, "upper {upper}");
+    let posterior_sd = rollout.diagnostic("posterior_sd").unwrap();
+    assert!(posterior_sd.abs() < 1e-9, "posterior sd {posterior_sd}");
+
+    let weights = slope_weights(&time);
+    let window = time_window(&time);
+    let first: f64 = window.iter().zip(&weights).map(|(&row, a)| a * dose[row]).sum();
+    rel_close(rollout.diagnostic("first_stage").unwrap(), first, 1e-8, "first stage");
+}
