@@ -216,6 +216,43 @@ pub fn msm_sensitivity_artifact_from_bytes_within(
     Ok(artifact)
 }
 
+/// [`msm_sensitivity_artifact_from_bytes`], admitting only the artifact the consumer retained:
+/// the bytes bind to `retained` ([`antecedent_io_core::bind_retained_artifact`]) before they are
+/// read.
+///
+/// # Errors
+///
+/// As [`msm_sensitivity_artifact_from_bytes`], and `external_binding_mismatch` when the bytes
+/// are not the retained artifact.
+pub fn msm_sensitivity_artifact_from_bytes_expecting(
+    bytes: &[u8],
+    expected: Option<&SensitivityIdentity>,
+    retained: &antecedent_io_core::RetainedArtifactIdentity,
+) -> Result<SensitivityArtifact, IoError> {
+    antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        msm_sensitivity_artifact_from_bytes(bytes, expected)
+    })
+}
+
+/// [`msm_sensitivity_artifact_from_bytes_within`], admitting only the artifact the consumer
+/// retained: the bytes bind to `retained` ([`antecedent_io_core::bind_retained_artifact`])
+/// before they are read.
+///
+/// # Errors
+///
+/// As [`msm_sensitivity_artifact_from_bytes_within`], and `external_binding_mismatch` when the
+/// bytes are not the retained artifact.
+pub fn msm_sensitivity_artifact_from_bytes_within_expecting(
+    bytes: &[u8],
+    expected: Option<&SensitivityIdentity>,
+    limits: &SensitivityLimits,
+    retained: &antecedent_io_core::RetainedArtifactIdentity,
+) -> Result<SensitivityArtifact, IoError> {
+    antecedent_io_core::load_expecting(bytes, retained, |bytes| {
+        msm_sensitivity_artifact_from_bytes_within(bytes, expected, limits)
+    })
+}
+
 fn check_msm_shape(parts: &SensitivityParts) -> Result<(), IoError> {
     if parts.provenance.source_kind != MSM_SOURCE_KIND {
         return Err(wrong_contract(
