@@ -4,22 +4,8 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "repeated_measures_posterior_facade.rs"]
-mod repeated_measures_posterior_facade;
-#[path = "report.rs"]
-mod report;
-#[path = "resampling_accuracy.rs"]
-mod resampling_accuracy;
-#[path = "response_cells_known_truth.rs"]
-mod response_cells_known_truth;
-#[path = "response_curve_posterior_validation_truth_engineering.rs"]
-mod response_curve_posterior_validation_truth_engineering;
-#[path = "response_curve_validation_known_truth_engineering.rs"]
-mod response_curve_validation_known_truth_engineering;
-#[path = "response_curve_validation_routes_known_truth_engineering.rs"]
-mod response_curve_validation_routes_known_truth_engineering;
-#[path = "response_facade_engineering.rs"]
-mod response_facade_engineering;
+#[path = "retained_score_precision_engineering.rs"]
+mod retained_score_precision_engineering;
 #[path = "rollout_artifact_engineering.rs"]
 mod rollout_artifact_engineering;
 #[path = "rollout_design_support_rows.rs"]
@@ -84,14 +70,20 @@ mod scientific_bridge_interval_reference;
 mod selective_discovery_facade;
 #[path = "selective_discovery_facade_engineering.rs"]
 mod selective_discovery_facade_engineering;
+#[path = "sensitivity_capability_measurement_engineering.rs"]
+mod sensitivity_capability_measurement_engineering;
 #[path = "sequential_evaluation_facade.rs"]
 mod sequential_evaluation_facade;
 #[path = "shared_workspace.rs"]
 mod shared_workspace;
+#[path = "smoothed_dose_lifecycle_engineering.rs"]
+mod smoothed_dose_lifecycle_engineering;
 #[path = "smoothed_dose_posterior_facade_engineering.rs"]
 mod smoothed_dose_posterior_facade_engineering;
 #[path = "source_evidence_exact_engineering.rs"]
 mod source_evidence_exact_engineering;
+#[path = "source_projection.rs"]
+mod source_projection;
 #[path = "source_projection_engineering.rs"]
 mod source_projection_engineering;
 #[path = "specification_conformance.rs"]
@@ -106,3 +98,17 @@ mod staged_static_kinds_engineering;
 mod staleness_facade_engineering;
 #[path = "standing_claim_attested.rs"]
 mod standing_claim_attested;
+#[path = "standing_demand.rs"]
+mod standing_demand;
+#[path = "standing_route_measurement.rs"]
+mod standing_route_measurement;
+#[path = "standing_support_transport.rs"]
+mod standing_support_transport;
+#[path = "static_adjustment_known_truth.rs"]
+mod static_adjustment_known_truth;
+#[path = "static_class_bounds.rs"]
+mod static_class_bounds;
+#[path = "static_measurement_engineering.rs"]
+mod static_measurement_engineering;
+#[path = "static_mixture_measurement_engineering.rs"]
+mod static_mixture_measurement_engineering;

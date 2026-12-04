@@ -559,6 +559,8 @@ fn decide_claims(
 #[test]
 fn compiled_supplied_claims_under_maximin_choose_b_with_the_hand_worst_cases() {
     antecedent::evidence_unit!("capability", "propagation_chain.decision_structural_policy");
+    // The readout is the route's own publication: `decide_claims` checks the route and unit.
+    antecedent::evidence_unit!("capability", "propagation_chain.supplied_claim_decision");
     // s1 has (A, B) = (2, 0) and s2 has (-1, 1), with no probabilities.
     let claims = || {
         SuppliedClaimSet::GraphDependent(vec![

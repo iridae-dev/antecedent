@@ -228,7 +228,7 @@ New `unsafe` needs justification in review. Dependency and license policy: ADR 0
 ## Recorded verification tests
 
 The verification assertions (those whose claims carry the `verification` role, plus the tests that declare
-or return a unit, derived into `assurance/verification/generated/verification_tests.toml`; measurement simulations and acceptance measurements are excluded)
+or return a unit outside the engineering files and binaries, derived into `assurance/verification/generated/verification_tests.toml`; measurement simulations and acceptance measurements are excluded)
 are recorded in `assurance/verification/records.toml`: per assertion, its exact selector, roles, the
 commit it passed at, a fingerprint of its dependencies and the time. While the fingerprint still
 matches, the recorded pass carries forward and the assertion does not rerun. What the fingerprint

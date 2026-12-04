@@ -960,6 +960,30 @@ class Classification(unittest.TestCase):
             merged, = audit.verification_rows([claim], audit.registered_verification_tests(root))
             self.assertEqual(merged["fixtures"], ["assurance/verification/conformance/fx", "assurance/verification/conformance/other"])
 
+    def test_a_verification_test_in_the_engineering_lane_fails_the_filter(self):
+        rows = [
+            {"evidence_test": "crates/p/tests/a_engineering.rs", "evidence_assertion": "x",
+             "crate": "p", "cargo_target": "suite_engineering_01", "libtest_name": "a_engineering::x"},
+            {"evidence_test": "crates/p/tests/b.rs", "evidence_assertion": "y",
+             "crate": "p", "cargo_target": "suite_engineering_02", "libtest_name": "b::y"},
+            {"crate": "p", "cargo_target": "c_engineering", "libtest_name": "z"},
+            {"evidence_test": "crates/p/tests/d.rs", "evidence_assertion": "w",
+             "crate": "p", "cargo_target": "suite_01", "libtest_name": "d::w"},
+            {"evidence_test": "crates/p/src/lib.rs", "evidence_assertion": "v",
+             "crate": "p", "cargo_target": "lib", "libtest_name": "tests::v"},
+        ]
+        problems = audit.engineering_lane_verification_problems(rows)
+        self.assertEqual(len(problems), 3)
+        self.assertTrue(all("engineering lane" in p for p in problems))
+        self.assertFalse(any("d.rs" in p or "lib.rs" in p for p in problems))
+        with (
+            patch.object(audit, "calibration_rows", return_value=[{"crate": "p", "cargo_target": "m", "libtest_name": "m"}]),
+            patch.object(audit, "verification_rust_rows", return_value=rows[:1]),
+            patch.object(audit, "recorded_verification_rows", return_value=[]),
+            self.assertRaisesRegex(ValueError, "engineering lane"),
+        ):
+            audit.engineering_filter_lines(Path("."))
+
     def test_binding_assertions_cannot_enter_the_verification_inventory(self):
         import verification_records
 

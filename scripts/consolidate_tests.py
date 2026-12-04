@@ -5,12 +5,22 @@ Every file under `crates/*/tests/*.rs` is either its own test binary or a module
 suite aggregator that includes it in place with `#[path]`, so file paths cited by
 registries do not move. The layout follows from what each file holds:
 
-* A file holding an assurance test (a registered verification assertion or a
+* A file holding an assurance test (a derived or registered verification assertion or a
   measurement test the generated nextest default-filter excludes, or a test ignored as
   measurement, verification or timing work) stays in the binary that compiles it now:
   verification and measurement records pin its tests as `binary::module::name`. An
   assurance file no binary compiles yet becomes its own binary.
+* An assurance file stays one: a file other than `<stem>_engineering.rs` that its own
+  binary or a `suite_NN` binary compiles now keeps that binary, whether or not a record or
+  the evidence trace currently names its tests. The layout is what says a file is an
+  assurance file, and `verification_tests.py` derives no verification test from a file a
+  `suite_engineering_NN` binary compiles, whatever it declares, so a test changes lane by
+  moving between an assurance file and its `<stem>_engineering.rs` sibling.
 * `suite_NN` binaries keep only the assurance files they already hold.
+* A file named `<stem>_engineering.rs` is engineering, whatever its tests declare or the
+  filter excludes: engineering tests are never verification tests
+  (`verification_tests.py`), and `evidence_audit.py rust-engineering-filter` fails when the
+  filter would exclude one.
 * Every other file is engineering. Files a script names with `--test`, binaries with
   `harness = false`, files installing a global allocator and files whose modules name
   `crate::` stay their own binaries; the rest are folded, in name order, into
@@ -33,6 +43,7 @@ of each `Cargo.toml`, and the `cargo_target`/`suite_map_line` of every row of
 
 from __future__ import annotations
 
+import functools
 import re
 import sys
 import tomllib
@@ -51,6 +62,7 @@ ENGINEERING_SUITES = {
     "antecedent-design": 2,
 }
 ENGINEERING_PREFIX = "suite_engineering_"
+ENGINEERING_SUFFIX = "_engineering"
 ASSURANCE_IGNORE = {"measurement", "verification", "timing"}
 REGISTRY = ROOT / "engineering" / "test_registry.toml"
 TEST_ATTR = re.compile(r"#\[\s*(?:tokio\s*::\s*)?test\s*(?:\(|\])")
@@ -149,11 +161,14 @@ def is_test_segment(segment: str) -> bool:
 
 
 def holds_assurance(crate: Crate, path: Path, excluded: dict) -> bool:
-    """True when the file holds a test the default-filter excludes in a binary compiling it
-    now, or a test ignored as measurement, verification or timing work."""
+    """True when the file holds a derived verification test, a test the default-filter
+    excludes in a binary compiling it now, or a test ignored as measurement, verification or
+    timing work."""
     from check_ignored_tests import rule_class
     from test_evidence import libtest_name, rust_items
 
+    if path.resolve().relative_to(ROOT.resolve()).as_posix() in derived_verification_files():
+        return True
     text = path.read_text(encoding="utf-8")
     for reason in IGNORE_REASON.findall(text):
         if rule_class(re.sub(r"\s+", " ", reason)) in ASSURANCE_IGNORE:
@@ -171,6 +186,14 @@ def holds_assurance(crate: Crate, path: Path, excluded: dict) -> bool:
             if any(p.fullmatch(name) for p in patterns):
                 return True
     return False
+
+
+@functools.cache
+def derived_verification_files() -> frozenset[str]:
+    """The files holding a derived verification test (`verification_tests.py`)."""
+    import verification_tests
+
+    return frozenset(row["evidence_test"] for row in verification_tests.load(ROOT))
 
 
 def current_targets(crate: Crate, stem: str) -> list[Target]:
@@ -259,7 +282,11 @@ def plan(crate: Crate, excluded: dict, named: set[str]) -> Layout:
         elif OWN_BINARY.search(text) or names_crate_root(crate, path):
             rel = f"tests/{path.name}"
             standalone.append(own or Target(stem, rel, {"name": stem, "path": rel}))
-        elif holds_assurance(crate, path, excluded):
+        elif not stem.endswith(ENGINEERING_SUFFIX) and (
+            own is not None
+            or (suites and not suites[0][0].startswith(ENGINEERING_PREFIX))
+            or holds_assurance(crate, path, excluded)
+        ):
             if own is not None:
                 standalone.append(own)
             elif suites and not suites[0][0].startswith(ENGINEERING_PREFIX):

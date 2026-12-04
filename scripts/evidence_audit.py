@@ -1045,12 +1045,48 @@ def _recorded_lib_libtest_name(root: Path, crate: str, parts: list[str]) -> str 
     return None
 
 
+ENGINEERING_FILE_SUFFIX = "_engineering"
+ENGINEERING_BINARY_PREFIX = "suite_engineering_"
+
+
+def engineering_lane_verification_problems(rows: list[dict]) -> list[str]:
+    """Verification rows that sit in the engineering lane.
+
+    Engineering tests are never verification tests: a test in an engineering file
+    (`crates/*/tests/<stem>_engineering.rs`) or compiled by a `suite_engineering_NN` binary
+    must not be a derived, cited or recorded verification test."""
+    problems = []
+    for row in rows:
+        target = row.get("cargo_target", "")
+        path = row.get("evidence_test") or ""
+        parts = path.split("/")
+        in_file = (len(parts) >= 4 and parts[0] == "crates" and parts[2] == "tests"
+                   and parts[3].removesuffix(".rs").endswith(ENGINEERING_FILE_SUFFIX))
+        module = row.get("libtest_name", "").split("::")[0]
+        in_binary = (target.startswith(ENGINEERING_BINARY_PREFIX) or target.endswith(ENGINEERING_FILE_SUFFIX)
+                     or (target != "lib" and module.endswith(ENGINEERING_FILE_SUFFIX)))
+        if in_file or in_binary:
+            where = f"{path}::{row.get('evidence_assertion')}" if path else (
+                f"{row.get('crate')}::{target}::{row.get('libtest_name')}")
+            problems.append(
+                f"{where}: a verification test in the engineering lane ({target}); engineering tests are "
+                "never verification tests: declare the unit in an assurance test, or run "
+                "scripts/verification_tests.py --write and scripts/consolidate_tests.py --write"
+            )
+    return sorted(set(problems))
+
+
 def engineering_filter_lines(root: Path) -> list[str]:
     """The nextest default-filter: every Rust test that is neither measurement nor verification.
 
-    Verification covers the cited and registered assertions and every test holding a verification record."""
+    Verification covers the cited and registered assertions and every test holding a verification record.
+    It raises when a verification test sits in the engineering lane."""
     measurement = grouped_selection(calibration_rows(root))
-    verification = grouped_selection(verification_rust_rows(root) + recorded_verification_rows(root))
+    rows = verification_rust_rows(root) + recorded_verification_rows(root)
+    problems = engineering_lane_verification_problems(rows)
+    if problems:
+        raise ValueError("verification tests in the engineering lane:\n" + "\n".join(problems))
+    verification = grouped_selection(rows)
     if not measurement:
         raise ValueError("measurement selection is empty")
 
