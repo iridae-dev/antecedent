@@ -45,9 +45,42 @@ def _output_hash(path: Path) -> str:
     return _OUTPUT_HASHES[key]
 
 
+def _signature(path: Path) -> tuple | None:
+    try:
+        info = path.stat()
+    except FileNotFoundError:
+        return None
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+# Whether a dirty evidence output verifies itself, by (root, path, HEAD, file states it was
+# read in). Each check is a function of the file's bytes and its committed blob; a run checks
+# the checkout before and after every target, and rereading every shard each time made every
+# check cost one `git cat-file` per shard written so far.
+_SELF_VERIFIED: dict[tuple, bool] = {}
+
+
+def _self_verified(root: Path, name: str, head: str) -> bool:
+    if name == PASS_INDEX:
+        # The index check also asks the object store for each repointed pass.
+        from evidence_objects import OBJECTS
+        store = root / OBJECTS
+        states = (_signature(root / name), _signature(store),
+                  tuple(sorted((p.name, _signature(p)) for p in store.glob("*.txt"))))
+    else:
+        states = (_signature(root / name),)
+    key = (str(root), name, head, states)
+    if key not in _SELF_VERIFIED:
+        _SELF_VERIFIED[key] = appended_only(root, name) or (
+            name == PASS_INDEX and index_only_adds_stored(root))
+    return _SELF_VERIFIED[key]
+
+
 def _clean_head(root: Path, allowed_outputs: dict[str, str] | None = None) -> tuple[str, str]:
     """Reject edits except exact, content-verified evidence outputs written by this run."""
     allowed = allowed_outputs or {}
+    # The commit the dirty outputs are compared with; the HEAD returned is read again after.
+    before = _git(root, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()
     for entry in _git(root, "status", "--porcelain=v1", "-z", "--untracked-files=all").split(b"\0"):
         if not entry:
             continue
@@ -57,7 +90,7 @@ def _clean_head(root: Path, allowed_outputs: dict[str, str] | None = None) -> tu
             raise ValueError("source checkout must have no tracked or untracked changes")
         # Evidence outputs verify themselves: an object shard is its committed bytes plus lines
         # that hash to their address, and the pass index only points passes at stored objects.
-        if appended_only(root, name) or (name == PASS_INDEX and index_only_adds_stored(root)):
+        if _self_verified(root, name, before):
             continue
         is_output = name == "assurance/verification/records.toml"
         path = root / name
@@ -68,6 +101,8 @@ def _clean_head(root: Path, allowed_outputs: dict[str, str] | None = None) -> tu
                 or path.resolve() != path or _output_hash(path) != expected):
             raise ValueError("source checkout must have no tracked or untracked changes")
     head = _git(root, "rev-parse", "--verify", "HEAD^{commit}").decode().strip()
+    if head != before:
+        raise ValueError("checkout HEAD changed while checking the checkout")
     algorithm = _git(root, "rev-parse", "--show-object-format").decode().strip()
     if algorithm not in ("sha1", "sha256"):
         raise ValueError("unsupported Git object format")

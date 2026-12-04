@@ -58,6 +58,7 @@ class NixCaptureTest(unittest.TestCase):
              patch.object(nix_capture, "materialize_committed_source", return_value={"commit": "abc"}), \
              patch.object(nix_capture, "import_committed_snapshot", return_value=self.source), \
              patch.object(nix_capture, "verify_committed_snapshot") as verify, \
+             patch.object(nix_capture, "_clean_head", return_value=("abc", "sha1")) as clean, \
              patch.object(nix_capture, "recheck_artifact") as recheck, \
              patch.object(nix_capture, "map_coverage_sources", return_value=mapped) as remap:
             result = nix_capture.capture_built_target(self.root, [self.row], self.built)
@@ -67,7 +68,9 @@ class NixCaptureTest(unittest.TestCase):
         self.assertEqual(result["coverage"][self.info["selector"]], mapped)
         self.assertFalse(result["sandbox_verified"])
         self.assertFalse(result["evidence_authorized"])
-        self.assertEqual(verify.call_count, 2)
+        # The checkout is checked before and after; the snapshot only when the run ends.
+        self.assertEqual(verify.call_count, 0)
+        self.assertEqual(clean.call_count, 2)
         self.assertEqual(recheck.call_count, 2)
         remap.assert_called_once()
 
@@ -80,11 +83,13 @@ class NixCaptureTest(unittest.TestCase):
             patch.object(nix_capture, "materialize_committed_source", return_value={"commit": "abc"}),
             patch.object(nix_capture, "import_committed_snapshot", return_value=self.source),
             patch.object(nix_capture, "verify_committed_snapshot") as verify,
+            patch.object(nix_capture, "_clean_head", return_value=("abc", "sha1")) as clean,
             patch.object(nix_capture, "recheck_artifact") as recheck,
             self.assertRaisesRegex(RuntimeError, "fixture failure"),
         ):
             nix_capture.capture_built_target(self.root, [self.row], self.built)
-        self.assertEqual(verify.call_count, 2)
+        self.assertEqual(verify.call_count, 0)
+        self.assertEqual(clean.call_count, 2)
         self.assertEqual(recheck.call_count, 2)
         record.assert_not_called()
 
@@ -114,6 +119,40 @@ class NixCaptureTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "one Cargo target"):
                 nix_capture.capture_built_target(self.root, [self.row, self.row], self.built)
             execute.assert_not_called()
+
+    def run_targets(self, count: int, heads=None) -> tuple[int, int]:
+        """Capture `count` targets and end the run; full snapshot checks and checkout checks."""
+        clean = {"return_value": ("abc", "sha1")} if heads is None else {"side_effect": heads}
+        with (
+            patch.dict(nix_capture._SNAPSHOTS, clear=True),
+            patch.object(verification_records, "locate", return_value=self.info),
+            patch.object(verification_records, "exact_test_name", return_value="toy"),
+            patch.object(verification_records, "capture_one", return_value={}),
+            patch.object(nix_capture, "materialize_committed_source", return_value={"commit": "abc"}),
+            patch.object(nix_capture, "import_committed_snapshot", return_value=self.source),
+            patch.object(nix_capture, "verify_committed_snapshot") as verify,
+            patch.object(nix_capture, "_clean_head", **clean) as checkout,
+            patch.object(nix_capture, "recheck_artifact"),
+            patch.object(nix_capture, "map_coverage_sources", return_value={}),
+        ):
+            for _ in range(count):
+                nix_capture.capture_built_target(self.root, [self.row], self.built)
+            self.assertEqual(nix_capture.verify_run_snapshots(self.root), 1)
+        return verify.call_count, checkout.call_count
+
+    def test_a_run_checks_its_snapshot_in_full_a_fixed_number_of_times(self):
+        # The snapshot is this run's own copy of one commit: it is walked and hashed once at
+        # the end of the run however many targets ran; each target checks the checkout.
+        one, one_checkouts = self.run_targets(1)
+        many, many_checkouts = self.run_targets(231)
+        self.assertEqual(one, many)
+        self.assertEqual(many, 1)
+        self.assertEqual((one_checkouts, many_checkouts), (2, 462))
+
+    def test_a_checkout_change_during_a_target_is_refused_before_results(self):
+        with self.assertRaisesRegex(ValueError, "checkout HEAD changed"):
+            self.run_targets(1, heads=[("abc", "sha1"), ("def", "sha1")])
+
 
 
 if __name__ == "__main__":

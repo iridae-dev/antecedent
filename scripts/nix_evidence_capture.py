@@ -25,6 +25,7 @@ from pathlib import Path
 import evidence_capture
 from nix_artifact_identity import recheck_artifact, target_binary
 from nix_evidence_source import (
+    _clean_head,
     import_committed_snapshot,
     map_coverage_sources,
     materialize_committed_source,
@@ -56,6 +57,37 @@ CHECKOUT_LOCK = threading.RLock()
 # The verified committed snapshot of each commit, materialized and imported once per
 # process: every target of one run is checked against the same commit.
 _SNAPSHOTS: dict[tuple[str, str], tuple[tempfile.TemporaryDirectory, Path, str]] = {}
+
+
+# Full checks of a materialized snapshot made here: the snapshot is this process's own
+# temporary copy of one commit, checked in full when it is made (materializing and importing
+# it check it too) and once more by `verify_run_snapshots` when the run ends. Each target
+# checks only the checkout (`_checkout_at`).
+SNAPSHOT_VERIFICATIONS = [0]
+
+
+def _verify_snapshot(root: Path, snapshot: Path, commit: str, allowed_outputs: dict[str, str] | None) -> None:
+    SNAPSHOT_VERIFICATIONS[0] += 1
+    verify_committed_snapshot(root, snapshot, commit, allowed_outputs=allowed_outputs)
+
+
+def _checkout_at(root: Path, commit: str, allowed_outputs: dict[str, str] | None) -> None:
+    """The checkout is clean but for this run's verified outputs, at the snapshot's commit:
+    one `git status`, not a walk of the snapshot. Called under `CHECKOUT_LOCK`."""
+    if _clean_head(root, allowed_outputs)[0] != commit:
+        raise ValueError("checkout HEAD changed since source snapshot")
+
+
+def verify_run_snapshots(root: Path, allowed_outputs: dict[str, str] | None = None) -> int:
+    """Check every snapshot this process made for `root` in full against the checkout; the
+    number checked. A run calls it once, after its last target."""
+    key_root = str(root.resolve())
+    with CHECKOUT_LOCK:
+        held = [(snapshot, commit) for (owner, _), (_, snapshot, commit) in _SNAPSHOTS.items()
+                if owner == key_root]
+        for snapshot, commit in held:
+            _verify_snapshot(root.resolve(), snapshot, commit, allowed_outputs)
+    return len(held)
 
 
 def _verified_snapshot(root: Path, source: dict, allowed_outputs: dict[str, str] | None) -> tuple[Path, str]:
@@ -123,8 +155,9 @@ def capture_built_target(root: Path, rows: list[dict], built: dict, run=subproce
     env = os.environ.copy()
     binary = str(target_binary(artifact))
     with CHECKOUT_LOCK:
-        verify_committed_snapshot(root, snapshot, commit, allowed_outputs=allowed_outputs)
-        recheck_artifact(root, artifact)
+        _checkout_at(root, commit, allowed_outputs)
+    # The store artifact is not the checkout: its check holds no checkout lock.
+    recheck_artifact(root, artifact)
     try:
         # Rows are independent test processes, queued behind every earlier submission
         # (`evidence_capture`). The source and artifact are checked before and after.
@@ -135,10 +168,10 @@ def capture_built_target(root: Path, rows: list[dict], built: dict, run=subproce
         captured = [future.result() for future in futures]
     finally:
         # Recheck even on a test or coverage failure; no result is returned if
-        # the source or artifact changed while the batch ran.
+        # the checkout or artifact changed while the batch ran.
+        recheck_artifact(root, artifact)
         with CHECKOUT_LOCK:
-            recheck_artifact(root, artifact)
-            verify_committed_snapshot(root, snapshot, commit, allowed_outputs=allowed_outputs)
+            _checkout_at(root, commit, allowed_outputs)
     for info, coverage in zip(infos, captured, strict=True):
         if coverage is None:
             if continue_on_failure:
