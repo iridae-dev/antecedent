@@ -918,9 +918,19 @@ impl ComposedInterval {
     }
 
     /// The calibration of this interval.
+    #[deprecated(since = "3.1.0", note = "use measurement()")]
     #[must_use]
     pub const fn calibration(&self) -> &antecedent_io::contract_section::CalibrationSlotWire {
         &self.calibration
+    }
+
+    /// What the measurement records say about the products of the unit this ran under
+    /// (ADR 0045).
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::capability_measurement(
+            crate::support::units_generated::PROPAGATION_CHAIN_JOINT_LAW_COMPOSED_INTERVAL_CHECK,
+        )
     }
 
     /// The construction the interval is built with.

@@ -365,6 +365,7 @@ fn a_consumer_that_cannot_afford_the_stored_memory_cap_refuses_with_a_limits_err
 }
 
 #[test]
+#[allow(deprecated)] // covers the deprecated calibration slot, kept until 4.0
 fn counted_laws_report_the_interval_with_its_calibration_annotation() {
     let (catalog, exact) = evidence();
     let data = empirical(&exact, 40_000.0);

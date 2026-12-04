@@ -23,10 +23,12 @@ from .._artifact_protocol import (
 )
 from .._columns import coerce_fields
 from .._data import to_f64
+from .._deprecation import accessor_deprecated
 from .._measured_inference import MeasuredInference, _level
 from .._scientific import ScientificResult
 from ..errors import CausalTypeError, CausalUnsupportedError, CausalValueError
 from ..execution import Execution
+from ..measurement import Measurement
 from ._candidate_data import detached, freeze
 from ._controls import call_native
 from ._impl import TransportIdentification
@@ -155,7 +157,16 @@ class JointTransportPosterior(ScientificResult):
 
     @property
     def calibration(self) -> Literal["not_measured"]:
+        """Deprecated: read :attr:`measurement`."""
+        accessor_deprecated("JointTransportPosterior.calibration", "measurement")
         return "not_measured"
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the joint transport unit say about its products."""
+        return Measurement.of_route(
+            "learned_joint" if self.kind == "learned_gaussian" else "joint_bayesian"
+        )
 
     @property
     def release_status(self) -> Literal["candidate_only"]:

@@ -221,7 +221,8 @@ print(result)
 study = result.study
 report = result.inspect().to_dict()
 print("Answer:", result.answer)
-print("Calibration:", result.calibration.status, result.calibration.reason)
+calibration = result.inspect().calibration
+print("Calibration:", calibration.status, calibration.reason)
 print(report)
 
 # The study retains the graph posterior, so estimating again does not rerun discovery.

@@ -190,6 +190,7 @@ pub(super) fn register_module(m: &Bound<'_, PyModule>) -> PyResult<()> {
     observational_policy_api::register(m)?;
     compact_export_api::register(m)?;
     super::retained_artifact_api::register(m)?;
+    crate::measurement_api::register(m)?;
     crate::method_provenance_api::register(m)?;
     cohort_decision_api::register(m)?;
     nonlinear_mediation_api::register(m)?;

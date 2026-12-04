@@ -86,12 +86,12 @@ fn check(point: &antecedent::analysis::graph_imputation::GraphImputationPoint, t
     );
     assert!(point.unidentified_by_table.iter().all(|mass| mass.abs() < f64::EPSILON));
     // The interval is the 2.5% and 97.5% nearest-rank quantiles of the same pooled draws, so it
-    // brackets both the reported mean and the closed form, and its calibration is read, not
+    // brackets both the reported mean and the closed form, and its measurement is read, not
     // gated.
     let (lower, upper) = point.interval().unwrap();
     assert!(lower < point.mean && point.mean < upper, "[{lower}, {upper}] vs {}", point.mean);
     assert!(lower < truth && truth < upper, "[{lower}, {upper}] vs {truth}");
-    point.calibration().unwrap();
+    let _ = point.measurement();
 }
 
 #[test]

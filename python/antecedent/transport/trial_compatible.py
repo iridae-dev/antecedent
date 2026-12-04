@@ -31,7 +31,7 @@ from __future__ import annotations
 import json
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from .. import _deprecation, _native, _retained
@@ -202,8 +202,9 @@ class TrialConfidenceSet(ScientificResult):
     treatment mean contrast) and ``logical_reason``. Further fields:
 
     * ``outcome_support`` -- the declared ``(support_lower, support_upper)``.
-    * ``calibration`` -- always ``not_bound_to_this_execution``: no whole-procedure coverage
-      record is bound to the set.
+    * ``measurement`` -- what the measurement records of the set's unit say about its products.
+    * ``calibration`` -- deprecated, read ``measurement``: always
+      ``not_bound_to_this_execution``.
     * ``method`` -- versioned identity of the set construction.
     * ``execution_seed`` -- the bootstrap seed, taken from the contract's ``seed``; replay
       needs the same seed and inputs.
@@ -230,6 +231,7 @@ class TrialConfidenceSet(ScientificResult):
     outcome: Outcome | None
     report: RunReport | None
     _receipt: bytes
+    _measurement: Any = field(default=None, repr=False, compare=False)
 
     @artifact_export
     def export(self) -> ExportedArtifact[Any]:
@@ -442,7 +444,10 @@ def verify_trial_compatible_transport_estimate(
     """
     artifact = container_bytes(artifact)
     _retained.admit(
-        artifact, retained_identity, "verify_trial_compatible_transport_estimate", "verify_trial_compatible_transport_estimate"
+        artifact,
+        retained_identity,
+        "verify_trial_compatible_transport_estimate",
+        "verify_trial_compatible_transport_estimate",
     )
     if not isinstance(artifact, (bytes, bytearray)):
         raise CausalTypeError("artifact must be bytes")
@@ -485,6 +490,7 @@ def _set_of(
         outcome=found,
         report=report,
         _receipt=artifact,
+        _measurement=wire.get("measurement"),
     )
 
 
@@ -632,7 +638,10 @@ def verify_trial_compatible_transport_confidence_set_against(
     )
     receipt = container_bytes(receipt)
     _retained.admit(
-        receipt, retained_identity, "verify_trial_compatible_transport_confidence_set_against", "verify_trial_compatible_transport_confidence_set_against"
+        receipt,
+        retained_identity,
+        "verify_trial_compatible_transport_confidence_set_against",
+        "verify_trial_compatible_transport_confidence_set_against",
     )
     if not isinstance(receipt, (bytes, bytearray)):
         raise CausalTypeError("receipt must be bytes")

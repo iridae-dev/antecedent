@@ -37,6 +37,7 @@ pub const ARRAY_FIT_ARTIFACT_FEATURE: &str = "array_fit_replay_v1";
 /// Support state of this product.
 pub const ARRAY_FIT_SUPPORT: &str = "unsupported";
 /// The calibration marker for a fitted nuisance array.
+#[deprecated(since = "3.1.0", note = "use measurement()")]
 #[must_use]
 pub const fn array_fit_calibration(_estimator_id: &str) -> &'static str {
     LEGACY_WIRE_STATUS

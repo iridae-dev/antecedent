@@ -191,14 +191,18 @@ class ProgramPlanView(ResultModel):
 
     @property
     def method_provenance(self) -> Any:
-        """Method records for the operations resolved by this plan."""
+        """Method records for the operations resolved by this plan. Deprecated: use :meth:`citations`."""
+        from .._deprecation import accessor_deprecated
         from ..citations import provenance_of
 
+        accessor_deprecated("method_provenance", "citations()")
         return provenance_of(self)
 
     def citations(self) -> tuple[Any, ...]:
         """Published sources behind the lowered plan."""
-        return self.method_provenance.citations()
+        from ..citations import provenance_of
+
+        return provenance_of(self).citations()
 
     @model_validator(mode="after")
     def _validate_identity_scope(self) -> Self:

@@ -508,6 +508,7 @@ fn body_to_result(body: ResultBody) -> Result<DecisionResult, IoError> {
     let criterion_label = criterion_label_of(criterion, &body.assumptions);
     Ok(DecisionResult {
         method_provenance: None,
+        measurement_unit: None,
         contract_identity: body.contract_identity,
         criterion,
         criterion_label,

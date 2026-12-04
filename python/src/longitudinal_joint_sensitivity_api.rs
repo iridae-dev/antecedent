@@ -103,13 +103,20 @@ impl PyLongitudinalJointSensitivityResult {
         self.result.program_identity()
     }
 
+    // Serve the deprecated Python `calibration_status` and `calibration` until 4.0.
     #[getter]
+    #[allow(deprecated)]
     fn calibration_status(&self) -> &'static str {
         self.result.calibration_status()
     }
 
+    #[allow(deprecated)]
     fn calibration_json(&self) -> PyResult<String> {
         serde_json::to_string(&self.result.calibration()).map_err(crate::value_err_display)
+    }
+
+    fn measurement_json(&self) -> String {
+        crate::measurement_api::measurement_json(&self.result.measurement())
     }
 
     fn report_json(&self) -> PyResult<String> {

@@ -115,8 +115,8 @@ A response result deliberately keeps four judgments separate:
    `Frequentist` record a confidence interval's.
 4. `assumptions` and `provenance` record the claims and algorithm used. Do not
    infer an observation assumption merely from an observation-mechanism column.
-   To cite the published methods behind the route, read `result.method_provenance`
-   and `result.citations()` (see [citing a study](guides/citing-a-study.md)).
+   To cite the published methods behind the route, read `result.citations()`
+   (see [citing a study](guides/citing-a-study.md)).
 
 Inspect warnings and diagnostics even when a numerical estimate is present:
 

@@ -62,6 +62,7 @@ pub const LATENT_CLASS_ARTIFACT_VERSION: u16 = 1;
 /// The feature marker of the accepted format.
 pub const LATENT_CLASS_ARTIFACT_FEATURE: &str = "latent_class_effects_v1";
 /// The calibration state of the latent-class effects unit, for its bootstrap standard errors.
+#[deprecated(since = "3.1.0", note = "use measurement()")]
 #[must_use]
 pub fn latent_class_artifact_calibration() -> &'static str {
     antecedent_io_core::unit_calibration::capability("design_based.latent_class_effects")

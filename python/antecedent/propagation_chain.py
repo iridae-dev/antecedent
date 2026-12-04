@@ -1516,6 +1516,8 @@ class ChainDecision(ScientificResult):
     replayed: bool = False
     _handle: Any = field(repr=False, compare=False, default=None)
     _method_provenance_json: str | None = field(repr=False, compare=False, default=None)
+    #: What the native decision says about the measurement of its unit; read ``measurement``.
+    _measurement: Any = field(repr=False, compare=False, default=None)
 
     @property
     def selected(self) -> tuple[str, ...]:
@@ -1555,6 +1557,7 @@ def _decision_of(run: Any, *, replayed: bool) -> ChainDecision:
         replayed=replayed,
         _handle=None if replayed else run,
         _method_provenance_json=None if methods is None else json.dumps(methods),
+        _measurement=body.get("measurement"),
     )
 
 

@@ -61,7 +61,7 @@ result = require_success(
 assert result.response is not None
 curve_result = result
 study = result.study
-print("Calibration:", result.calibration.status)
+print("Calibration:", result.inspect().calibration.status)
 artifact = result.export()
 loaded = load(artifact, expected=artifact.expectation)
 assert loaded.acceptance.recognized

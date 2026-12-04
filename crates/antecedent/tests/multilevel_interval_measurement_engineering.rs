@@ -11,10 +11,11 @@
 
 mod common;
 
+#[allow(deprecated)]
+use antecedent::analysis::multi_level_treatment::multi_level_treatment_calibration;
 use antecedent::analysis::multi_level_treatment::{
     AdjustmentColumn, MULTI_LEVEL_INTERVAL_NOT_MEASURED, MultiLevelSpecWire, MultiLevelTargetWire,
     MultiLevelTreatment, MultiLevelTreatmentRequest, multi_level_interval_basis,
-    multi_level_treatment_calibration,
 };
 use antecedent::result::REPORTED_SE_INTERVAL_LEVEL;
 use antecedent_core::{ExecutionContext, StreamDomain};
@@ -123,5 +124,7 @@ fn the_pairwise_target_reports_its_interval_as_not_measured() {
     assert_eq!(report.adjustment_basis, "declared");
     assert!(report.interval.is_some());
     assert_eq!(report.interval_status, MULTI_LEVEL_INTERVAL_NOT_MEASURED);
-    assert_eq!(report.calibration, multi_level_treatment_calibration());
+    #[allow(deprecated)]
+    let calibration = multi_level_treatment_calibration();
+    assert_eq!(report.calibration, calibration);
 }

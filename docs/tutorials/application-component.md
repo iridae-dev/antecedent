@@ -203,7 +203,7 @@ def consume(encoded, retained_identity):
     raise AssertionError(f"not intact for the expected identity: {loaded.acceptance}")
 ```
 
-The loaded value equals the producer's. Loading checks that the artifact is intact and restores a recorded claim; it recomputes nothing. It does not recreate the study: `loaded.study` is `None`, so the consumer cannot refresh, explore or re-execute anything, and the artifact itself stays what it recorded. A consumer that wants a new answer prepares a new study on its own data. To cite the methods behind the result in a handoff note or report, the producer reads `outcome.method_provenance` before export; see [cite the methods behind a study](../guides/citing-a-study.md).
+The loaded value equals the producer's. Loading checks that the artifact is intact and restores a recorded claim; it recomputes nothing. It does not recreate the study: `loaded.study` is `None`, so the consumer cannot refresh, explore or re-execute anything, and the artifact itself stays what it recorded. A consumer that wants a new answer prepares a new study on its own data. To cite the methods behind the result in a handoff note or report, the producer reads `outcome.citations()` before export; see [cite the methods behind a study](../guides/citing-a-study.md).
 
 The consumer rejects altered bytes and an artifact that belongs to a different request. Store the expected identity somewhere the sender of the bytes cannot overwrite. [Save, hand off and accept results](../guides/build/artifacts-and-handoff.md) shows the two services running in separate processes.
 

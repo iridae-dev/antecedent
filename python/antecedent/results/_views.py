@@ -1070,7 +1070,8 @@ class AnalysisResult(ResultModel, ResultAPI):
        (:class:`ValidationView`) -- the sections of the run.
     4. ``interval_bindings`` -- every interval reported, primary first, with its method and
        level; ``missing_data`` -- the missing-data policy and row accounting.
-    5. ``performance_evidence`` -- currency of the declared performance assay.
+    5. ``measurement`` -- what the measurement records of the unit the result ran under say
+       about each published product, or why nothing is measured.
     6. ``performance`` (:class:`PerformanceView`) and ``plan`` -- cost and plan.
 
     ``effect`` and ``ate`` return the primary scalar but warn when a point would misrepresent
@@ -1221,12 +1222,14 @@ class AnalysisResult(ResultModel, ResultAPI):
     #: record with ``route``, ``outcome``, ``failed`` and ``unevaluable_mass`` (``None`` when
     #: the route did not report a mass). The same shape as ``CausalError.route_diagnostics``.
     route_diagnostics: Sequence[Mapping[str, Any]] = ()
-    #: Current standing of the declared performance assay, independent of interval calibration.
-    performance_evidence: Literal["current", "flagged", "owed", "not_applicable", "assay_specific"] = Field(
-        default="not_applicable", exclude=True
-    )
+    #: Current standing of the declared performance assay. Deprecated until 4.0: read
+    #: ``measurement``, which names each product, its record and whether that record is current.
+    performance_evidence: Literal[
+        "current", "flagged", "owed", "not_applicable", "assay_specific"
+    ] = Field(default="not_applicable", exclude=True)
 
-    #: Live currency of each named Rust performance record for the returning unit.
+    #: Live currency of each named Rust performance record for the returning unit. Deprecated
+    #: until 4.0: read ``measurement``.
     performance_assays: Mapping[str, Literal["current", "flagged", "owed"]] = Field(
         default_factory=dict, exclude=True
     )

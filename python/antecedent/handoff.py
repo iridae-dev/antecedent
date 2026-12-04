@@ -28,6 +28,7 @@ from ._artifact_protocol import (
     artifact_from_receipt,
     container_bytes,
 )
+from ._deprecation import accessor_deprecated
 from ._digest import canonical_digest
 from .errors import CausalError, CausalTypeError
 from .estimation import IdentifyResult
@@ -35,6 +36,7 @@ from .extensibility import FoldPolicy, ProviderRefusal, ProviderValueRefusal
 from .extensibility import _refuse as _provider_refuse
 from .identify import Identification
 from .ids import Identifier
+from .measurement import Measurement
 from .results import AnalysisResult, CausalResponseView, IdentificationView
 
 if TYPE_CHECKING:
@@ -816,16 +818,26 @@ class ExternalEstimate:
 
     @property
     def calibration(self):
+        """Deprecated: read :attr:`measurement`."""
+        accessor_deprecated("ExternalEstimate.calibration", "measurement")
+        return self._calibration_slot()
+
+    def _calibration_slot(self):
         from .results._execution import CalibrationInfo
 
         return CalibrationInfo.from_contract(self._contract)
+
+    @property
+    def measurement(self) -> Measurement:
+        """An attested external estimate was computed outside any evidence unit."""
+        return Measurement.without_unit()
 
     def inspect(self):
         from .results._report import as_inspection
         from .results._slots import ReasoningSlots
 
         return as_inspection(
-            ReasoningSlots.from_result_section(self._contract, calibration=self.calibration)
+            ReasoningSlots.from_result_section(self._contract, calibration=self._calibration_slot())
         )
 
     @artifact_export
@@ -849,7 +861,7 @@ class ExternalEstimate:
         return artifact_from_receipt(self, self._bytes)
 
     def __repr__(self) -> str:
-        return f"<ExternalEstimate claim_id={self.claim_id[:12]} calibration={self.calibration.status}>"
+        return f"<ExternalEstimate claim_id={self.claim_id[:12]} calibration={self._calibration_slot().status}>"
 
 
 def adjustment(

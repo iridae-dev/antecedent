@@ -39,6 +39,7 @@ pub const EFFECT_CONSTANCY_ARTIFACT_VERSION: u16 = 1;
 /// The feature marker of the accepted format.
 pub const EFFECT_CONSTANCY_ARTIFACT_FEATURE: &str = "effect_constancy_v1";
 /// The calibration state of the effect-constancy unit: Type I error and power.
+#[deprecated(since = "3.1.0", note = "use measurement()")]
 #[must_use]
 pub fn effect_constancy_calibration() -> &'static str {
     antecedent_io_core::unit_calibration::capability("temporal.effect_constancy_test")

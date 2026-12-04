@@ -94,11 +94,13 @@ fn evaluate_compiled_contract(
     }
 }
 
-/// A decision reply with the result's standing and statement added at the top level.
-fn with_outcome(json: &str, outcome: &impl DecisionOutcome) -> PyResult<String> {
+/// A decision reply with the result's standing, statement and measurement added at the top
+/// level.
+fn with_outcome(json: &str, outcome: &DecisionResult) -> PyResult<String> {
     let mut value: serde_json::Value = serde_json::from_str(json).map_err(serialization)?;
     value["standing"] = outcome.standing().as_str().into();
     value["statement"] = outcome.statement().into();
+    value["measurement"] = crate::measurement_api::measurement_value(&outcome.measurement());
     Ok(value.to_string())
 }
 
@@ -222,7 +224,7 @@ fn evaluate_decision_means(
             {
                 return Err(crate::value_err("mean source differs from its retained response"));
             }
-            Some(response.authority.result.method_provenance())
+            Some(response.authority.result.method_records())
         } else {
             None
         };
@@ -639,7 +641,7 @@ fn evaluate_robust_decision(
                 "kind": kind,
                 "structural": structural_json(&decision.structural),
                 "robust": robust_value(&artifact)?,
-                "method_provenance": artifact.method_provenance(),
+                "method_provenance": artifact.method_records(),
                 "completion_counts": decision.completion_counts,
                 "standing": decision.robust.standing().as_str(),
                 "statement": decision.robust.statement(),
@@ -710,7 +712,7 @@ fn replay_robust_decision(
                 .map_err(|e| io_refusal(&e, "replay"))?;
             Ok(serde_json::json!({
                 "robust": robust_value(&artifact)?,
-                "method_provenance": artifact.method_provenance(),
+                "method_provenance": artifact.method_records(),
                 "standing": artifact.result().standing().as_str(),
                 "statement": artifact.result().statement(),
                 "replay": {

@@ -41,7 +41,7 @@ def main() -> None:
 
     result = analyze(data, query=query)
     fit = result.value.randomized_effect
-    print("Calibration:", result.value.calibration.status)
+    print("Calibration:", result.inspect().calibration.status)
     print(f"ITT effect={fit.effect:.4f} 95% interval={fit.interval_95}")
     print("uncertainty:", fit.uncertainty, "support:", fit.support_status)
     # The simulated assignment lifts revenue by 2.0.

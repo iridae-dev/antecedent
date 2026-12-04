@@ -836,6 +836,20 @@ path = "crates/antecedent-io-core/src/release_standing.rs"
 gates = ["inventory", "named"]
 
 [[test]]
+id = "unit-measurement"
+crate = "antecedent-io-core"
+cargo_target = "lib"
+path = "crates/antecedent-io-core/src/unit_measurement.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "measurement-unit-section"
+crate = "antecedent-io-core"
+cargo_target = "lib"
+path = "crates/antecedent-io-core/src/measurement_unit_section.rs"
+gates = ["inventory", "named"]
+
+[[test]]
 id = "staleness-facade"
 crate = "antecedent"
 cargo_target = "staleness_facade"
@@ -23828,6 +23842,13 @@ id = "python-test-citations"
 crate = "python"
 cargo_target = "script"
 path = "python/tests/test_citations.py"
+gates = ["inventory"]
+
+[[test]]
+id = "python-test-result-measurement"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_result_measurement.py"
 gates = ["inventory"]
 
 [[test]]

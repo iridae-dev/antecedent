@@ -18,6 +18,7 @@ import pytest
 from antecedent import Admg, Dag, design, repair
 from antecedent import _reason_details as reason_details
 from antecedent import sensitivity_decision as sd
+from antecedent._deprecation import AntecedentDeprecationWarning
 from antecedent.errors import (
     CausalSerializationError,
     CausalTypeError,
@@ -128,7 +129,10 @@ def test_a_back_door_study_is_verified_and_its_unlocks_are_derived():
     assert best.resolves and best.unresolved == ()
     assert plan.options[-1].gate == "insufficient"
     assert plan.inference_claim == "none"
-    assert (plan.ranking_guarantee, plan.calibration) == ("point_only", "not_measured")
+    assert plan.ranking_guarantee == "point_only"
+    assert plan.measurement.unit is not None
+    with pytest.warns(AntecedentDeprecationWarning, match="measurement"):
+        assert plan.calibration == "not_measured"
     # The ranker's unlock list comes from the verified study, not from a hand-written list.
     assert plan.unlocks.variables == ("z",) and plan.unlocks.verified == ("cohort",)
     assert plan.unlocks.unverified == ("blind registry",)

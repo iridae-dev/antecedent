@@ -47,6 +47,7 @@ pub const CHOICE_INFERENCE_RESULT_ARTIFACT_VERSION: u16 = 1;
 /// The feature marker of the accepted format.
 pub const CHOICE_INFERENCE_RESULT_ARTIFACT_FEATURE: &str = "choice_inference_result_v1";
 /// The calibration state of the choice-inference unit.
+#[deprecated(since = "3.1.0", note = "use measurement()")]
 #[must_use]
 pub fn choice_inference_calibration() -> &'static str {
     antecedent_io_core::unit_calibration::capability("design_based.choice_result_interval")

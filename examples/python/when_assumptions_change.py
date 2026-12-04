@@ -131,7 +131,7 @@ GRAPH = [
 study = ant.prepare(january, graph=accepted, **ESTIMATE)
 first = require_success(ant.estimate(study))
 print(f"January effect {first.answer.value:.3f} (simulated truth {TRUE_EFFECT})")
-print("calibration:", first.calibration.status)
+print("calibration:", first.inspect().calibration.status)
 assert abs(first.answer.value - TRUE_EFFECT) < 0.1
 record.append(("January", "estimate under the reviewed graph", f"{first.answer.value:.2f}"))
 
@@ -342,7 +342,7 @@ assert plan.outcome == "closing" and plan.best is not None
 assert plan.best.labels == ("engagement experiment",)
 assert plan.best.gate == "verified_sufficient"
 assert plan.unlocks.unverified == ("ten thousand more rows",)
-assert (plan.ranking_guarantee, plan.calibration) == ("point_only", "not_measured")
+assert plan.ranking_guarantee == "point_only"
 assert described.associational.answer.kind == "associational"
 record.append(("May", "evidence plan", f"certified: {plan.best.labels[0]}"))
 

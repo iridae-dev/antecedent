@@ -31,6 +31,7 @@ pub const FEATURE: &str = "binary_verma_continuous_beta_slice_posterior_internal
 /// Exact declared sampling model.
 pub const SAMPLING: &str = "iid_multinomial_integer_counts_correctly_specified_verma_nested_markov";
 /// The calibration state of the binary nested-Markov unit this posterior candidate belongs to.
+#[deprecated(since = "3.1.0", note = "use measurement()")]
 #[must_use]
 pub fn calibration() -> &'static str {
     antecedent_io_core::unit_calibration::capability("structural.nested_markov_posterior")

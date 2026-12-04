@@ -50,9 +50,11 @@ from .._artifact_protocol import (
     container_bytes,
 )
 from .._columns import coerce_fields
+from .._deprecation import accessor_deprecated
 from .._refusal import raise_refusal
 from ..errors import CausalTypeError, CausalValueError
 from ..execution import Execution, native_controls
+from ..measurement import Measurement, measurement_of
 from ..repair import (
     CandidateGeneration,
     Derivation,
@@ -402,13 +404,14 @@ class EvidencePlan:
     declared was certified; never an impossibility claim) or ``budget_exhausted`` (a budget
     stopped a search with nothing certified; never a verdict). :attr:`options` are ordered by
     the identification gate and then by value net of the declared cost map;
-    :attr:`ranking_guarantee` is ``point_only`` and :attr:`calibration` ``not_measured``.
+    :attr:`ranking_guarantee` is ``point_only``; :attr:`measurement` is what the records of the
+    planning unit say about its products (``calibration`` is deprecated until 4.0).
     """
 
     __slots__ = (
+        "_calibration",
         "_report",
         "_stage",
-        "calibration",
         "generation",
         "inference_claim",
         "options",
@@ -465,7 +468,18 @@ class EvidencePlan:
         )
         self.inference_claim: str = str(report["inference_claim"])
         self.ranking_guarantee: str = str(report["ranking_guarantee"])
-        self.calibration: str = str(report["calibration"])
+        self._calibration: str = str(report["calibration"])
+
+    @property
+    def calibration(self) -> str:
+        """Deprecated: read :attr:`measurement`."""
+        accessor_deprecated("EvidencePlan.calibration", "measurement")
+        return self._calibration
+
+    @property
+    def measurement(self) -> Measurement:
+        """What the measurement records of the planning unit say about its products."""
+        return measurement_of(self._report.get("measurement"))
 
     @property
     def outcome(self) -> PlanOutcome:
@@ -579,7 +593,7 @@ class EvidencePlan:
         return (
             text + " A plan is hypothetical identification, not an estimate: inference claim is "
             f"{self.inference_claim!r}, the ordering is {self.ranking_guarantee} and its "
-            f"calibration {self.calibration}."
+            f"calibration {self._calibration}."
         )
 
     def to_dict(self) -> dict[str, Any]:

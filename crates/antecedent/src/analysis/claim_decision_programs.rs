@@ -553,7 +553,9 @@ impl CompiledContractDecision {
                 if evidence.is_none() {
                     provenance.note_unlinked_source(result.source.provider_id.clone());
                 }
-                result.with_method_provenance(provenance)
+                let mut result = result.with_method_provenance(provenance);
+                self.stamp_decision_unit(&mut result);
+                result
             })
             .map_err(TerminalError::Kernel),
         )

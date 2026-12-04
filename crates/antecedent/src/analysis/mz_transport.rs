@@ -169,9 +169,17 @@ impl MzTransportResult {
     /// Calibration of the reported interval: `calibrated` inside a current coverage
     /// record's measured scope, otherwise the status that names why not
     /// (`not_measured` when no interval is reported).
+    #[deprecated(since = "3.1.0", note = "use measurement()")]
     #[must_use]
     pub const fn calibration(&self) -> &CalibrationSlotWire {
         &self.calibration
+    }
+
+    /// What the measurement records say about the products of the unit this ran under
+    /// (ADR 0045); a replayed artifact has no publisher and states so.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::publication_measurement(self.publication_unit)
     }
 
     /// Export this result with its checked proof, bindings, laws and bookkeeping.

@@ -4,7 +4,8 @@
 //! A result carries the identification, the estimand, the primary estimate and its
 //! uncertainty, the family-specific payload ([`ResultPayload`]), refutation and predictive-check
 //! reports, diagnostics, the support status of the cell that ran, and the provenance of the
-//! method. Read the support status and the interval's calibration status before using a
+//! method. A result a release build returns is verified; read its [`StudyResult::measurement`]
+//! for what the measurement records say about its products before using a
 //! number.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -1412,15 +1413,31 @@ impl StudyResult {
         &self.extras.statement_units
     }
 
+    /// What the measurement records say about the products of [`Self::unit`]: for each
+    /// product, the kind of measurement, its target, what was measured, over which grid and
+    /// replicates, under which record, and whether that record is current; or, when nothing
+    /// is measured, why (ADR 0045). Read from the unit's records, never computed per family.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::measurement_of(self.unit())
+    }
+
     /// The calibration state of [`Self::unit`]: what the coverage records whose tests executed
     /// it measured. [`crate::support::NOT_MEASURED`] for a result with no unit.
+    #[deprecated(since = "3.1.0", note = "use measurement()")]
     #[must_use]
     pub fn calibration_state(&self) -> &'static str {
+        self.unit_calibration_state()
+    }
+
+    /// The interval calibration state of [`Self::unit`], as the evidence identity and the
+    /// report record it.
+    pub(crate) fn unit_calibration_state(&self) -> &'static str {
         self.unit().map_or(crate::support::NOT_MEASURED, crate::support::unit_calibration)
     }
 
     /// Unqualified standing for this result when no particular performance assay is selected.
-    /// Product-specific records are available through [`Self::performance_assays`].
+    #[deprecated(since = "3.1.0", note = "use measurement()")]
     #[must_use]
     pub fn performance_evidence(&self) -> crate::support::PerformanceEvidence {
         self.unit().map_or(
@@ -1430,6 +1447,7 @@ impl StudyResult {
     }
 
     /// Each performance record of the actual returning unit, keyed by exact assay identity.
+    #[deprecated(since = "3.1.0", note = "use measurement()")]
     #[must_use]
     pub fn performance_assays(
         &self,
@@ -1544,8 +1562,18 @@ impl StudyResult {
     }
 
     /// Method records resolved by the route this result executed, with their sources and caveats.
+    #[deprecated(since = "3.1.0", note = "use citations()")]
     #[must_use]
     pub fn method_provenance(&self) -> antecedent_io::method_provenance::MethodProvenanceWire {
+        self.method_records()
+    }
+
+    /// The method records the route this result executed resolved: the data behind
+    /// [`Self::citations`] and the provenance section an export carries. Hidden: the Python
+    /// package reads it to build its own citations and artifact sections.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn method_records(&self) -> antecedent_io::method_provenance::MethodProvenanceWire {
         self.compiled_method_provenance.as_deref().cloned().unwrap_or_else(|| {
             antecedent_io::method_provenance::method_provenance(
                 self.logical_plan.identifier.as_deref(),
@@ -1555,10 +1583,10 @@ impl StudyResult {
     }
 
     /// The sources to cite for this result, de-duplicated, each with the caveats of the
-    /// records citing it (see [`Self::method_provenance`]).
+    /// method records of the route it executed.
     #[must_use = "the citations are computed on each call"]
     pub fn citations(&self) -> Vec<antecedent_io::method_provenance::CitationWire> {
-        self.method_provenance().citations()
+        self.method_records().citations()
     }
 
     pub(crate) fn stamp_lowered_program(

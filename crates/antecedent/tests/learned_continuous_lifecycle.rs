@@ -1039,8 +1039,8 @@ fn the_analytic_interval_replays_and_the_legacy_bootstrap_refuses() {
     assert!(lower <= bootstrap.point().estimate && bootstrap.point().estimate <= upper);
     assert_eq!(bootstrap.replicates().len(), 199);
     assert!(bootstrap.uncertainty_reason().is_none());
-    // The slot annotates; it is never a gate.
-    let _ = bootstrap.calibration().status;
+    // The measurement annotates; it is never a gate.
+    let _ = bootstrap.measurement();
 }
 
 #[test]

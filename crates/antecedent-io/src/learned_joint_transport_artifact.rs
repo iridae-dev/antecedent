@@ -64,6 +64,7 @@ pub const LEARNED_JOINT_ARTIFACT_VERSION: u32 = 1;
 /// The feature marker of the accepted format.
 pub const LEARNED_JOINT_ARTIFACT_FEATURE: &str = "learned_joint_transport_conjugate_v1";
 /// The calibration state of the learned joint transport unit.
+#[deprecated(since = "3.1.0", note = "use measurement()")]
 #[must_use]
 pub fn learned_joint_calibration() -> &'static str {
     antecedent_io_core::unit_calibration::capability("structural.learned_joint_transport")

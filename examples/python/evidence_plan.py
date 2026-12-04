@@ -171,8 +171,8 @@ rows_only = [o for o in plan.options if o.labels == ("more registry rows",)]
 assert rows_only and all(o.gate != "verified_sufficient" for o in rows_only)
 print("unlocks (verified):", plan.unlocks.variables, plan.unlocks.verified)
 assert plan.unlocks.variables == ("z",)
-print("ranking guarantee:", plan.ranking_guarantee, "| calibration:", plan.calibration)
-assert (plan.ranking_guarantee, plan.calibration) == ("point_only", "not_measured")
+print("ranking guarantee:", plan.ranking_guarantee, "| measurement:", plan.measurement)
+assert plan.ranking_guarantee == "point_only"
 
 replayed = design.consume_plan(bytes(plan.export()))
 assert replayed.identity == plan.identity
@@ -256,7 +256,7 @@ result = require_success(
     )
 )
 print(f"adjusted effect {result.answer.value:.3f} (truth {TRUE_EFFECT})")
-print("calibration:", result.calibration.status)
+print("calibration:", result.inspect().calibration.status)
 assert abs(result.answer.value - TRUE_EFFECT) < TOLERANCE
 
 

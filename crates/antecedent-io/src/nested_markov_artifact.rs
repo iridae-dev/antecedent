@@ -49,6 +49,7 @@ pub const NESTED_MARKOV_GRAPH_ID: &str = "binary_admg.verma.x1_x2_x3_x4.v1";
 /// Id of the district (c-factor) Mobius parameterization.
 pub const NESTED_MARKOV_PARAMETERIZATION: &str = "district_mobius_c_factor.v1";
 /// The calibration state of the binary nested-Markov unit.
+#[deprecated(since = "3.1.0", note = "use measurement()")]
 #[must_use]
 pub fn nested_markov_calibration() -> &'static str {
     antecedent_io_core::unit_calibration::capability("discovery.binary_nested_markov_pilot")

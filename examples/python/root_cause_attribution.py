@@ -141,7 +141,7 @@ query = ant.ChangeAttribution(
 )
 result = require_success(ant.analyze(table, graph=dag, query=query))
 print("query total:", round(result.change_attribution.total_change, 3))
-print("calibration status:", result.calibration.status)
+print("calibration status:", result.inspect().calibration.status)
 assert abs(result.change_attribution.total_change - change.total_change) < 0.1
 top = max(result.change_attribution.contributions, key=lambda c: c[1])
 assert top[0] == "m"
@@ -186,7 +186,7 @@ found = require_success(
     ant.analyze(dict(zip(NAMES, anomalous, strict=True)), graph=dag, query=query_a)
 )
 assert [s.top_row for s in found.anomaly if s.outcome in {"m", "y"}] == [ROW, ROW]
-print("AnomalyAttribution query agrees; calibration:", found.calibration.status)
+print("AnomalyAttribution query agrees; calibration:", found.inspect().calibration.status)
 
 # %% [markdown]
 # ## A refusal

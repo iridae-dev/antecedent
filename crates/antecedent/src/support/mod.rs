@@ -52,9 +52,14 @@ pub(crate) mod unit;
 pub(crate) mod units_generated;
 
 pub use calibration::{
-    NOT_MEASURED, PerformanceEvidence, unit_calibration, unit_performance_evidence,
+    MeasuredGridPoint, Measurement, MeasurementCurrency, MeasurementKind, NOT_MEASURED,
+    NotMeasuredReason, PerformanceEvidence, ProductMeasurement, unit_calibration, unit_measurement,
+    unit_performance_evidence,
 };
-pub(crate) use calibration::{capability_calibration, route_calibration};
+pub(crate) use calibration::{
+    capability_calibration, capability_measurement, measurement_of, publication_measurement,
+    route_calibration, route_measurement,
+};
 #[doc(hidden)]
 pub use construction::{AxisScope, CellScope, Construction, ConstructionCheck};
 pub(crate) use gate::construction_status;

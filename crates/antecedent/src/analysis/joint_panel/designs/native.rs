@@ -435,14 +435,26 @@ impl PreparedNativeJointDesign {
 }
 impl NativeJointDesignResult {
     /// No native design composition inherits a release support from its inputs.
+    #[deprecated(
+        since = "3.1.0",
+        note = "a hand-written verdict; use prepared().plan_view().unit_support(), which the support model decides"
+    )]
     #[must_use]
     pub const fn support(&self) -> &'static str {
         "unsupported"
     }
     /// Calibration of this composed native law is not established by execution alone.
+    #[deprecated(since = "3.1.0", note = "use measurement()")]
     #[must_use]
     pub const fn calibration(&self) -> &'static str {
         "not_measured"
+    }
+
+    /// What the measurement records say about the products of the unit this ran under
+    /// (ADR 0045): the unit its lowered program's route is bound to.
+    #[must_use = "the measurement is assembled on each call"]
+    pub fn measurement(&self) -> crate::support::Measurement {
+        crate::support::route_measurement(self.prepared.program.route())
     }
     /// Exact retained statistical inference recipe, including resampling controls.
     #[must_use]
@@ -893,10 +905,8 @@ impl NativeJointDesignResult {
     ) -> Result<super::super::JointResponseReading<[f64; 2]>, JointPanelError> {
         let bounds = self.contrast_interval(coefficients, level)?;
         let basis = self.contrast_interval_basis(level)?;
-        let calibration = crate::analysis::joint_law_composed_basis::slot_for(
-            "joint_panel.joint_design",
-            &basis,
-        );
+        let calibration =
+            crate::analysis::joint_law_composed_basis::slot_for("joint_panel.joint_design", &basis);
         Ok(super::super::JointResponseReading { bounds, basis, calibration })
     }
 }

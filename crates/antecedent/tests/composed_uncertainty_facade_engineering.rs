@@ -107,6 +107,7 @@ fn contrast_claim() -> antecedent::analysis::joint_law_propagation::PropagationC
 /// The calibration annotation of a composed interval: its label, the record resolved under
 /// the composed coordinate and the status below the measured size.
 #[test]
+#[allow(deprecated)] // covers the deprecated calibration slot, kept until 4.0
 fn a_composed_interval_carries_its_calibration_annotation() {
     let claim = contrast_claim();
     let support = claim.check_composed_interval("normal_approximation", 200).expect("interval");

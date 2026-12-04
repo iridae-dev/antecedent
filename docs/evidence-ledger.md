@@ -200,7 +200,7 @@ a point, or a pooled interval without support, cannot become a mean or a law.
 
 The ledger records which evidence a result used, not which methods produced it. Each
 analysis result that enters the ledger carries the provenance of its own route
-(`outcome.method_provenance`: the published sources and the documented deviations from
+(`outcome.citations()`: the published sources and the documented deviations from
 them), and `antecedent.citations.bibliography(*results)` lists the sources of a whole
 study once. See [cite the methods behind a study](guides/citing-a-study.md).
 

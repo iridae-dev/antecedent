@@ -146,7 +146,7 @@ pub fn apply_decision(
     };
     let compiled = compile_contract_decision(contract.clone(), source, execution)
         .map_err(DecisionProjectionError::Compiler)?;
-    let provenance = result.method_provenance();
+    let provenance = result.method_records();
     let decided = compiled.execute_with_evidence(execution, Some(&provenance)).map_err(
         |error| match error {
             TerminalError::Refused(error) => DecisionProjectionError::Compiler(error),

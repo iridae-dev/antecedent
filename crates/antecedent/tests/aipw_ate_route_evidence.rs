@@ -485,6 +485,8 @@ fn aipw_result_and_export_cite_the_executed_route() {
     let mut prepared = study.prepare(&ctx).unwrap();
     let result = rebind_estimate(&mut prepared, data, &ctx).unwrap();
 
+    // The method records themselves are what this test pins.
+    #[allow(deprecated)]
     let provenance = result.method_provenance();
     assert!(provenance.unlinked.is_empty(), "{:?}", provenance.unlinked);
     let ids: Vec<&str> = provenance.records.iter().map(|record| record.id.as_str()).collect();
@@ -527,4 +529,11 @@ fn aipw_result_and_export_cite_the_executed_route() {
     assert_eq!(contract.estimator.as_deref(), Some("aipw"));
     assert!(decode_method_provenance_section(&artifact, Some("frontdoor"), Some("aipw")).is_err());
     assert!(decode_method_provenance_section(&artifact, None, Some("iv.wald")).is_err());
+    // The export records the unit the result ran under, so the loaded measurement is the live one.
+    let measurement = result.measurement();
+    assert!(measurement.unit().is_some());
+    assert_eq!(
+        antecedent::io::measurement_unit_section::carried_measurement(&artifact),
+        measurement
+    );
 }

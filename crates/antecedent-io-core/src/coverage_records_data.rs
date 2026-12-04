@@ -180,6 +180,22 @@ pub(crate) static FUNCTIONAL_IDENTITY_ALIASES: StaticTable<FunctionalIdentityAli
 /// listed.
 pub static ATTESTING_RECORD_IDS: StaticTable<&str> = table(attesting_record_ids);
 
+/// What a record scored, beside its measured numbers: its role (`gated`, `named_boundary`,
+/// `exact_fixture`, `one_sided`, ...) and, for a one-sided rate, the side and target the
+/// rate was held to. Read by [`crate::unit_measurement`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct RecordScoring {
+    pub(crate) role: &'static str,
+    pub(crate) one_sided: Option<(&'static str, f64)>,
+}
+
+/// The record `id` and what it scored, when the snapshot holds it.
+pub(crate) fn record_with_scoring(id: &str) -> Option<(&'static CoverageRecord, RecordScoring)> {
+    let registry = registry();
+    let index = *registry.by_id.get(id)?;
+    Some((&registry.records[index], registry.scoring[index]))
+}
+
 pub(crate) fn publication_records(kind: &str, id: &str) -> Option<&'static [String]> {
     registry().owners.get(&format!("{kind}:{id}")).map(Vec::as_slice)
 }
@@ -205,6 +221,8 @@ fn interval_method_reasons() -> &'static [(IntervalMethod, Option<&'static str>)
 
 struct Registry {
     records: &'static [CoverageRecord],
+    scoring: Vec<RecordScoring>,
+    by_id: std::collections::HashMap<&'static str, usize>,
     aliases: &'static [FunctionalIdentityAlias],
     attesting: &'static [&'static str],
     owners: std::collections::BTreeMap<String, Vec<String>>,
@@ -215,8 +233,13 @@ fn registry() -> &'static Registry {
     static CELL: OnceLock<Registry> = OnceLock::new();
     CELL.get_or_init(|| {
         let raw: RawRegistry = serde_json::from_str(SNAPSHOT).expect("coverage records snapshot");
+        let scoring = raw.records.iter().map(RecordScoring::from_raw).collect();
+        let records = leak_slice(raw.records.into_iter().map(CoverageRecord::from_raw).collect());
+        let by_id = records.iter().enumerate().map(|(index, record)| (record.id, index)).collect();
         Registry {
-            records: leak_slice(raw.records.into_iter().map(CoverageRecord::from_raw).collect()),
+            records,
+            scoring,
+            by_id,
             aliases: leak_slice(
                 raw.functional_identity_aliases
                     .into_iter()
@@ -277,6 +300,16 @@ struct RawRecord {
     dgp: String,
     test: String,
     measurement_sha: String,
+    #[serde(default)]
+    role: String,
+    #[serde(default)]
+    one_sided: Option<RawOneSided>,
+}
+
+#[derive(Deserialize)]
+struct RawOneSided {
+    side: String,
+    target: String,
 }
 
 #[derive(Deserialize)]
@@ -345,6 +378,20 @@ impl CoverageRecord {
             dgp: leak_str(raw.dgp),
             test: leak_str(raw.test),
             calibration_sha: leak_str(raw.measurement_sha),
+        }
+    }
+}
+
+impl RecordScoring {
+    fn from_raw(raw: &RawRecord) -> Self {
+        Self {
+            role: leak_str(raw.role.clone()),
+            one_sided: raw.one_sided.as_ref().map(|one_sided| {
+                (
+                    leak_str(one_sided.side.clone()),
+                    parse_f64(&one_sided.target, &raw.id, "one_sided.target"),
+                )
+            }),
         }
     }
 }

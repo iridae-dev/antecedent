@@ -351,12 +351,13 @@ impl CompiledMarTransportDecision {
         {
             return Err(MarTransportError::Invalid("native execution changed source or program"));
         }
-        let decision = compile_chain_decision(
+        let mut decision = compile_chain_decision(
             effect_chain(&reading, &self.quantity),
             self.decision.clone(),
             ctx,
         )?
         .execute(ctx)?;
+        self.stamp_decision_unit(&mut decision.decision);
         publication.finish(Ok(MarTransportResult {
             producer: reading,
             decision,
