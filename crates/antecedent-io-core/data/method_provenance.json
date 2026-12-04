@@ -7237,7 +7237,7 @@
    ],
    "digest": "b75b085c06f72eac3ec8cbf2d417c2deb0cb7d2f152280f7f3e37b44a8851645",
    "id": "discovery.exact_marginals",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the samplers, tiers, lagged links, or other score families"
    ],
