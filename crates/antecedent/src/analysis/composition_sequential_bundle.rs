@@ -530,7 +530,7 @@ impl CompiledSequentialReliabilityBundle {
                 "producer, draw carrier and live diagnostic differ",
             ));
         }
-        super::composition::bundle_receipt(
+        super::bundle_receipt(
             ProgramCell::SequentialPolicyReliabilityNodeBundleRecomputation,
             Ok(SequentialReliabilityBundleReceipt {
                 bundle_identity: consumed.identity().into(),
