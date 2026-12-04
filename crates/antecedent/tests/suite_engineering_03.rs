@@ -4,6 +4,8 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "checked_static_mediation_route_evidence.rs"]
+mod checked_static_mediation_route_evidence;
 #[path = "checked_temporal_class_effect_route_evidence_engineering.rs"]
 mod checked_temporal_class_effect_route_evidence_engineering;
 #[path = "checked_temporal_class_mediation_route_evidence_engineering.rs"]

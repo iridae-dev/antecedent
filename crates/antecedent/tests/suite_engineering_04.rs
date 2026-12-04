@@ -108,3 +108,7 @@ mod continuous_dose_policy_route;
 mod continuous_dose_route;
 #[path = "continuous_measurement_facade_engineering.rs"]
 mod continuous_measurement_facade_engineering;
+#[path = "continuous_program_search_reliability.rs"]
+mod continuous_program_search_reliability;
+#[path = "continuous_treatment_routing.rs"]
+mod continuous_treatment_routing;

@@ -4,6 +4,8 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "identity_properties_decision_contract.rs"]
+mod identity_properties_decision_contract;
 #[path = "inverse_forward_source_engineering.rs"]
 mod inverse_forward_source_engineering;
 #[path = "inverse_observational_scenarios.rs"]

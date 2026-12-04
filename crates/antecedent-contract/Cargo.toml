@@ -41,9 +41,5 @@ name = "callback_consumers_exact"
 path = "tests/callback_consumers_exact.rs"
 
 [[test]]
-name = "ledger_dependence_exact"
-path = "tests/ledger_dependence_exact.rs"
-
-[[test]]
 name = "suite_engineering_01"
 path = "tests/suite_engineering_01.rs"
