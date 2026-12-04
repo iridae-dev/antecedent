@@ -31,8 +31,12 @@ def audit_logs(
     *,
     expected_config: dict | None = None,
     roster: list[dict] | None = None,
+    texts=None,
 ) -> dict[str, list[dict]]:
-    texts = {log: log.read_text(errors="strict", encoding="utf-8") for log in logs}
+    """`texts`: the collection's logs already read (`collect_coverage_records.LogTexts`),
+    each given here strictly decoded."""
+    texts = {log: (texts.strict(log) if texts is not None
+                   else log.read_text(errors="strict", encoding="utf-8")) for log in logs}
     if not any(
         "measurement-decision-context " in text
         or "measurement-decision " in text

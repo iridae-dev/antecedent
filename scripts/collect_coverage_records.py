@@ -311,11 +311,60 @@ GRID_ENTRY_FIELDS = (
 RECHECKED_TEST = re.compile(r"^measurement-rechecked-test (\S+)$", re.M)
 
 
-def rechecked_tests(recheck_log: Path) -> set[str] | None:
+# Reads of a log file's bytes by this module, for tests that bound them to one per log.
+LOG_READS = [0]
+
+
+class LogTexts(dict):
+    """`{log: text}`: each log of a collection read once and passed to every check.
+
+    A log that is not valid UTF-8 is held decoded leniently, as the lenient readers read
+    it, and a strict reader (`strict`) reads it again to raise the decoding error."""
+
+    def __init__(self, logs=()):
+        super().__init__()
+        self.undecodable: set[Path] = set()
+        for log in logs:
+            self.add(log)
+
+    def add(self, log: Path) -> str:
+        LOG_READS[0] += 1
+        data = log.read_bytes()
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError:
+            text = data.decode("utf-8", errors="ignore")
+            self.undecodable.add(log)
+        self[log] = text
+        return text
+
+    def strict(self, log: Path) -> str:
+        if log in self.undecodable:
+            return read_text(log, errors="strict")
+        return self[log] if log in self else self.add(log)
+
+    def lenient(self, log: Path) -> str:
+        return self[log] if log in self else self.add(log)
+
+
+def log_texts(logs: list[Path]) -> LogTexts:
+    """Every log of a collection, read once."""
+    return LogTexts(logs)
+
+
+def _log_text(log: Path, texts: LogTexts | None, *, strict: bool = False) -> str:
+    """A log's text from the collection's `texts`, or read here when there is none."""
+    if texts is None:
+        LOG_READS[0] += 1
+        return read_text(log, errors="strict" if strict else "ignore")
+    return texts.strict(log) if strict else texts.lenient(log)
+
+
+def rechecked_tests(recheck_log: Path, texts: LogTexts | None = None) -> set[str] | None:
     """The test functions a recheck log re-ran, when the gate re-ran only some
     of a group's tests (`measurement-rechecked-test` lines, written by
     assurance/measurement/measurement_runner.py); `None` when it re-ran the whole group."""
-    found = RECHECKED_TEST.findall(read_text(recheck_log, errors="ignore"))
+    found = RECHECKED_TEST.findall(_log_text(recheck_log, texts))
     return {name.rpartition("::")[2] for name in found} or None
 
 
@@ -454,6 +503,7 @@ def record_lines(
     required_records: dict[str, list[str]] | None = None,
     assays: dict[str, dict] | None = None,
     rejected: dict[str, dict] | None = None,
+    texts: LogTexts | None = None,
 ) -> dict[str, dict[int, dict]]:
     """`measurement-record` payloads by record id and grid point.
 
@@ -496,10 +546,10 @@ def record_lines(
         if not recheck:
             partner = by_name.get(log.name.removesuffix(".log") + ".recheck.log")
             if partner is not None:
-                superseded = rechecked_tests(partner)
+                superseded = rechecked_tests(partner, texts)
                 if superseded is None:
                     continue  # the whole group was re-run
-        for payload in study_record_lines(read_text(log, errors="ignore")):
+        for payload in study_record_lines(_log_text(log, texts)):
             rid = str(payload["id"])
             group_of.setdefault(rid, group)
             if measurement_owner(payload) is not None and (problem := owned_attempts_problem(payload)):
@@ -938,6 +988,7 @@ def merged_records(
     required_records: dict[str, list[str]] | None = None,
     assays: dict[str, dict] | None = None,
     rejected: dict[str, dict] | None = None,
+    texts: LogTexts | None = None,
 ) -> dict[str, dict]:
     """Every record the logs measured, merged over its grid points, with the
     independent confirmation of each boundary record that has one.
@@ -948,6 +999,7 @@ def merged_records(
     assays = assays or {}
     points_by_record = record_lines(
         measured, smoke, sha, required_records=required_records, assays=assays, rejected=rejected,
+        texts=texts,
     )
     rejected_ids = {rid for rejection in (rejected or {}).values() for rid in rejection["ids"]}
     records = {
@@ -955,7 +1007,7 @@ def merged_records(
         for rid, points in points_by_record.items()
     }
     confirmations = record_lines(
-        [log for log in logs if is_confirmation_log(log)], smoke, sha, confirmation=True
+        [log for log in logs if is_confirmation_log(log)], smoke, sha, confirmation=True, texts=texts,
     )
     for rid, points in confirmations.items():
         if rid in rejected_ids:
@@ -969,7 +1021,7 @@ def merged_records(
     return records
 
 
-def drop_failed_confirmations(logs: list[Path]) -> list[Path]:
+def drop_failed_confirmations(logs: list[Path], texts: LogTexts | None = None) -> list[Path]:
     """`logs` without the confirmation runs that failed.
 
     A confirmation point that failed its band measured nothing a record can
@@ -979,7 +1031,7 @@ def drop_failed_confirmations(logs: list[Path]) -> list[Path]:
     failed = {
         log.name.replace(".recheck.log", ".log")
         for log in logs
-        if is_confirmation_log(log) and log_problems(log)[0]
+        if is_confirmation_log(log) and log_problems(log, texts)[0]
     }
     for name in sorted(failed):
         print(f"confirmation did not pass, point left unconfirmed: {name}")
@@ -990,13 +1042,13 @@ CARGO_RESULT = re.compile(r"^test result: (ok|FAILED)\. (\d+) passed; (\d+) fail
 MEASURED_AT = re.compile(r"^measurement-measured-at ([0-9a-f]{40})$", re.M)
 
 
-def log_problems(log: Path) -> tuple[list[str], set[str]]:
+def log_problems(log: Path, texts: LogTexts | None = None) -> tuple[list[str], set[str]]:
     """Why a group log cannot back a registry, and the shas it says it was measured at.
 
     The record-less groups (CI Type I, uniformity, discovery FPR, SBC) leave no
     artifact but their log, so a group that failed or matched no test would
     otherwise vanish from the registry without a trace."""
-    text = read_text(log, errors="ignore")
+    text = _log_text(log, texts)
     results = CARGO_RESULT.findall(text)
     problems = []
     if re.search(r"^(?:test \S+ \.\.\. )?measurement-smoke ", text, re.M):
@@ -1017,21 +1069,21 @@ def log_problems(log: Path) -> tuple[list[str], set[str]]:
     return problems, set(MEASURED_AT.findall(text))
 
 
-def check_logs(logs: list[Path], sha: str) -> None:
+def check_logs(logs: list[Path], sha: str, texts: LogTexts | None = None) -> None:
     """Refuse logs of a failed or empty group, or measured at another commit than `sha`."""
     problems: list[str] = []
     selected = set(logs)
     for log in logs:
-        found, measured = log_problems(log)
+        found, measured = log_problems(log, texts)
         problems += found
         if not log.name.endswith(".recheck.log"):
-            output = read_text(log, errors="ignore")
+            output = _log_text(log, texts)
             if re.search(r"^(?:test \S+ \.\.\. )?measurement-recheck ", output, re.M):
                 partner = log.with_suffix(".recheck.log")
                 if partner not in selected:
                     problems.append(f"{log.name}: requested recheck is missing from the collection")
                 else:
-                    reran = rechecked_tests(partner)
+                    reran = rechecked_tests(partner, texts)
                     requested = set(re.findall(r"^measurement-recheck-test (\S+)", output, re.M))
                     if reran is not None and requested - reran:
                         problems.append(f"{log.name}: requested tests are missing from the recheck")
@@ -1044,7 +1096,7 @@ def check_logs(logs: list[Path], sha: str) -> None:
     if problems:
         raise SystemExit("cannot collect these logs:\n  " + "\n  ".join(problems))
     try:
-        coverage_decision_logs.audit_logs(logs, sha)
+        coverage_decision_logs.audit_logs(logs, sha, texts=texts)
     except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as error:
         raise SystemExit(f"invalid frozen-family decision log: {error}") from error
 
@@ -1059,16 +1111,16 @@ GATES_HEADER = """# Pass/fail measurement groups that emit no coverage record (C
 """
 
 
-def gate_ledger(logs: list[Path], sha: str) -> dict[str, dict]:
+def gate_ledger(logs: list[Path], sha: str, texts: LogTexts | None = None) -> dict[str, dict]:
     """A row per record-less group log: which group, how many tests passed, at which commit."""
     rows: dict[str, dict] = {}
     try:
-        decisions = coverage_decision_logs.audit_logs(logs, sha)
+        decisions = coverage_decision_logs.audit_logs(logs, sha, texts=texts)
     except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as error:
         raise SystemExit(f"invalid frozen-family decision ledger: {error}") from error
     decision_order = {name: index for index, name in enumerate(decisions)}
     for log in logs:
-        text = read_text(log, errors="ignore")
+        text = _log_text(log, texts)
         if (
             is_confirmation_log(log)
             or log.name.endswith(".recheck.log")
@@ -1169,10 +1221,13 @@ def completed_owed_logs(log_dir: Path, sha: str, offset: int) -> list[Path]:
     return sorted(logs)
 
 
-def passing_group_logs(logs: list[Path], sha: str) -> list[Path]:
-    """Harvest only complete passing groups; never recover selected grid points."""
-    required_records = required_records_at(sha)
-    assays = source_assays(ROOT, sha)
+def passing_group_logs(logs: list[Path], sha: str, texts: LogTexts | None = None, *,
+                       assays: dict[str, dict] | None = None,
+                       required_records: dict[str, list[str]] | None = None) -> list[Path]:
+    """Harvest only complete passing groups; never recover selected grid points. `texts`,
+    `assays` and `required_records` are the run's, read once."""
+    required_records = required_records_at(sha) if required_records is None else required_records
+    assays = source_assays(ROOT, sha) if assays is None else assays
     by_group: dict[str, list[Path]] = {}
     for log in logs:
         by_group.setdefault(measurement_log_group(log), []).append(log)
@@ -1187,8 +1242,8 @@ def passing_group_logs(logs: list[Path], sha: str) -> list[Path]:
         if not any(not log.name.endswith((".recheck.log", ".confirm.log")) for log in members):
             reasons.append("no first-pass log")
         try:
-            check_logs(members, sha)
-            merged_records(members, sha=sha, required_records=required_records, assays=assays)
+            check_logs(members, sha, texts)
+            merged_records(members, sha=sha, required_records=required_records, assays=assays, texts=texts)
         except (SystemExit, ValueError, KeyError) as error:
             reasons.append(str(error))
         if reasons:
@@ -1198,7 +1253,7 @@ def passing_group_logs(logs: list[Path], sha: str) -> list[Path]:
     return sorted(accepted)
 
 
-def require_frozen_collection_decisions(logs: list[Path]) -> None:
+def require_frozen_collection_decisions(logs: list[Path], texts: LogTexts | None = None) -> None:
     """New collection needs frozen decision evidence, never inferred from legacy logs.
 
     Named boundary records are diagnostic and cannot establish a passing range.
@@ -1215,7 +1270,7 @@ def require_frozen_collection_decisions(logs: list[Path]) -> None:
     for log in logs:
         if is_confirmation_log(log):
             raise SystemExit(f"{log.name}: confirmation has no allocated decision protocol")
-        text = read_text(log, errors="strict")
+        text = _log_text(log, texts, strict=True)
         contexts = [line for line in text.splitlines() if line.startswith("measurement-decision-context ")]
         decisions = [line for line in text.splitlines() if line.startswith("measurement-decision ")]
         records = [json.loads(line.partition(" ")[2]) for line in text.splitlines()
@@ -1246,36 +1301,46 @@ def load_records(
     selected_logs: list[Path] | None = None,
     allow_empty: bool = False,
     rejected: dict[str, dict] | None = None,
+    texts: LogTexts | None = None,
+    assays: dict[str, dict] | None = None,
+    required_records: dict[str, list[str]] | None = None,
 ) -> dict[str, dict]:
+    """The records the logs measured. `texts`, `assays` (at `sha`) and `required_records`
+    are the run's, read once; each is read here when not given."""
     if not log_dir.is_dir():
         raise SystemExit(f"missing {log_dir}: run assurance/measurement.sh first")
     logs = sorted(log_dir.glob("*.log")) if selected_logs is None else selected_logs
     if not logs and allow_empty:
         return {}
+    if texts is None:
+        texts = log_texts(logs)
     if not smoke:
-        require_frozen_collection_decisions(logs)
+        require_frozen_collection_decisions(logs, texts)
     if verify_logs and not smoke:
-        logs = drop_failed_confirmations(logs)
-        check_logs(logs, sha)
+        logs = drop_failed_confirmations(logs, texts)
+        check_logs(logs, sha, texts)
     if not verify_logs and not smoke:
         try:
-            coverage_decision_logs.audit_logs(logs, sha)
+            coverage_decision_logs.audit_logs(logs, sha, texts=texts)
         except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as error:
             raise SystemExit(f"invalid frozen-family decision log: {error}") from error
     records = merged_records(
         logs,
         smoke,
         None if smoke or not verify_logs else sha,
-        required_records=None if smoke else required_records_at(sha),
-        assays=source_assays(ROOT, None if smoke else sha),
+        required_records=None if smoke else (
+            required_records_at(sha) if required_records is None else required_records),
+        assays=source_assays(ROOT, None) if smoke else (
+            source_assays(ROOT, sha) if assays is None else assays),
         rejected=rejected,
+        texts=texts,
     )
     for group, rejection in sorted((rejected or {}).items()):
         print(f"rejected group {group} ({len(rejection['ids'])} record(s) left out): "
               + "; ".join(rejection["reasons"]))
     # A pass/fail-only re-run (the record-less groups) measures no record but still
     # refreshes the group ledger; --keep-not_measured keeps every existing record.
-    if not records and allow_gate_only and gate_ledger(logs, sha):
+    if not records and allow_gate_only and gate_ledger(logs, sha, texts):
         return records
     if not records:
         raise SystemExit(
@@ -1307,21 +1372,17 @@ def toml_value(key: str, value) -> str:
 FINGERPRINT_INPUTS = ("crates", "python", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "rust-toolchain")
 
 
-_BIND = None
-
-
-def _bind_forked(rid: str):
-    """Pool entry point: the binder `stamp_fingerprints` set before forking."""
-    return _BIND(rid)
-
-
 def stamp_fingerprints(records: dict[str, dict], sha: str, log_dir: Path = LOG_DIR,
-                       *, selected_logs: list[Path] | None = None) -> None:
+                       *, selected_logs: list[Path] | None = None, texts: dict[Path, str] | None = None,
+                       definitions: dict[str, dict] | None = None, groups=None) -> None:
     """Stamp each record with the fingerprint of its test target in the tree.
 
     Only a tree equal to HEAD in everything a fingerprint reads, measured at HEAD,
     can say what the measurement depended on; logs stamped with another `--sha`
-    carry no fingerprint and stay owed to a probe or a re-measurement."""
+    carry no fingerprint and stay owed to a probe or a re-measurement.
+
+    `texts` are the logs' texts (`log_texts`), `definitions` the source assays at `sha`
+    and `groups` the measurement groups, each read once per run by the caller."""
     head = strict_git_head(ROOT)
     if sha != head or not records:
         return
@@ -1334,100 +1395,69 @@ def stamp_fingerprints(records: dict[str, dict], sha: str, log_dir: Path = LOG_D
             "the sources a record's fingerprint reads differ from HEAD, so these logs do not "
             "describe a commit; commit first (or pass --sha):\n  " + "\n  ".join(dirty)
         )
-    from measurement_runner import record_runs, run_evidence
-    from evidence_earning import Snapshot, measurement_binding, publish_executed
-    from evidence_fingerprint import coverage_row
+    from evidence_earning import measurement_binding
+    from measurement_runner import RunEvidence, bind_records, record_runs
+    from nix_evidence_build import Progress
 
-    fp = measurement_status.tree_fingerprinter()
-    fingerprints = measurement_status.identity_fingerprints(list(records.values()), fp)
+    with Progress(f"collector: fingerprint {len(records)} record(s)"):
+        fp = measurement_status.tree_fingerprinter()
+        fingerprints = measurement_status.identity_fingerprints(list(records.values()), fp)
     if selected_logs is None:
         runs = record_runs(log_dir)
     else:
         runs = {}
         for log in selected_logs:
             stem = log.name.removesuffix(".log").removesuffix(".recheck")
-            for line in read_text(log).splitlines():
+            for line in _log_text(log, texts, strict=True).splitlines():
                 if line.startswith("measurement-record "):
                     rid = json.loads(line.partition(" ")[2])["id"]
                     runs.setdefault(rid, set()).add(stem)
-    definitions = source_assays(ROOT, sha)
-    import claim_passes
-    import evidence_objects
-    # Each record's manifest is independent and content-addressed, so records are bound in
-    # parallel: workers forked after the first record share its warm source scans, build
-    # their manifests without writing (every record checks the checkout is clean), and the
-    # stores are written once all are built.
-    stored_writes: dict[str, bytes] = {}
-    pass_updates: dict[str, str] = {}
-    real_write = evidence_objects.write
-    real_index_write = claim_passes.write_index
-
-    def recording_write(root: Path, objects: dict[str, bytes]) -> list[str]:
-        stored_writes.update(objects)
-        return []
-
-    def recording_index_write(root: Path, change) -> None:
-        change(pass_updates)
-
-    def bind(rid: str) -> tuple[str, str, str, dict[str, bytes]]:
-        stored_writes.clear()
-        pass_updates.clear()
-        rec = records[rid]
-        built, coverage = run_evidence(ROOT, log_dir, runs.get(rid, set()))
-        snapshot = Snapshot(ROOT, coverage_row(rec['test'], rec.get('dgp', '')),
-                            measurement_binding(rec), fp, nix_build=built, allowed_outputs={})
-        snapshot.verify_commit(sha)
-        if assay := definitions.get(rid):
-            if (rec.get("result_unit") != assay["unit"] or measurement_product(rec) != assay["product"]
-                    or rec["test"] != assay["test"] or measurement_points(rec) != assay["points"]):
-                raise ValueError(f"{rid}: measurement differs from its defining Rust assay")
-            release = built.get("release")
-            if release is None:
-                raise ValueError(f"{rid}: source-owned measurement requires the exact release measurement")
-            binary = str(Path(release["output"]) / release["binary"])
-            for stem in runs[rid]:
-                witness = json.loads((log_dir / f"{stem}.publication.json").read_text(encoding="utf-8"))
-                if (witness["sha"] != sha or witness["binary"] != binary
-                        or witness["test"] != assay["test"].rsplit("::", 1)[1]
-                        or [":".join(assay["unit"]), assay["product"], rid] not in witness["assays"]):
-                    raise ValueError(f"{rid}: measurement publication witness differs from its exact run")
-            snapshot.manifest["measurement_publication"] = {
-                key: assay[key] for key in ("unit", "product", "test", "target", "points")
-            }
-        address = publish_executed(snapshot, built, coverage)
-        ref = claim_passes.pass_ref("measurement", rid)
-        if pass_updates != {ref: address} or address not in stored_writes:
-            raise ValueError(f"{rid}: collection did not stage its exact Nix receipt")
-        return rid, ref, address, stored_writes.copy()
-
+    if definitions is None:
+        definitions = source_assays(ROOT, sha)
     if missing := sorted(rid for rid in definitions.keys() & records.keys() if not fingerprints.get(rid)):
         raise ValueError(f"source-owned measurement has unresolved dependencies: {missing}")
     todo = [rid for rid in records if fingerprints.get(rid)]
     for rid in todo:
         records[rid]["fingerprint"] = fingerprints[rid]
-    evidence_objects.write = recording_write
-    claim_passes.write_index = recording_index_write
-    try:
-        results = [bind(todo[0])] if todo else []
-        if len(todo) > 1:
-            import multiprocessing
-            global _BIND
-            _BIND = bind
-            with multiprocessing.get_context("fork").Pool(min(len(todo), os.cpu_count() or 4)) as pool:
-                results += pool.map(_bind_forked, todo[1:], chunksize=4)
-    finally:
-        evidence_objects.write = real_write
-        claim_passes.write_index = real_index_write
-    if results:
-        objects = {}
-        for _, _, _, writes in results:
-            objects.update(writes)
-        real_write(ROOT, objects)
-        real_index_write(ROOT, lambda index: index.update(
-            {ref: address for _, ref, address, _ in results},
-        ))
-        for rid, ref, _, _ in results:
-            records[rid]["dependency_manifest"] = ref
+    if not todo:
+        return
+    evidence = RunEvidence(ROOT, log_dir, groups)
+    witnesses: dict[str, dict] = {}
+
+    def witness(stem: str) -> dict:
+        if stem not in witnesses:
+            witnesses[stem] = json.loads((log_dir / f"{stem}.publication.json").read_text(encoding="utf-8"))
+        return witnesses[stem]
+
+    def item(rid: str) -> dict:
+        rec = records[rid]
+        entry = {"id": rid, "kind": "measurement", "binding": measurement_binding(rec), "test": rec["test"],
+                 "dgp": rec.get("dgp", ""), "stems": frozenset(runs.get(rid, set()))}
+        if assay := definitions.get(rid):
+            if (rec.get("result_unit") != assay["unit"] or measurement_product(rec) != assay["product"]
+                    or rec["test"] != assay["test"] or measurement_points(rec) != assay["points"]):
+                raise ValueError(f"{rid}: measurement differs from its defining Rust assay")
+
+            def check(built: dict, rid=rid, assay=assay) -> None:
+                release = built.get("release")
+                if release is None:
+                    raise ValueError(f"{rid}: source-owned measurement requires the exact release measurement")
+                binary = str(Path(release["output"]) / release["binary"])
+                for stem in runs[rid]:
+                    seen = witness(stem)
+                    if (seen["sha"] != sha or seen["binary"] != binary
+                            or seen["test"] != assay["test"].rsplit("::", 1)[1]
+                            or [":".join(assay["unit"]), assay["product"], rid] not in seen["assays"]):
+                        raise ValueError(f"{rid}: measurement publication witness differs from its exact run")
+
+            entry["check"] = check
+            entry["fields"] = {"measurement_publication": {
+                key: assay[key] for key in ("unit", "product", "test", "target", "points")}}
+        return entry
+
+    published = bind_records(ROOT, sha, [item(rid) for rid in todo], evidence, fp, label="collector")
+    for rid, (ref, _) in published.items():
+        records[rid]["dependency_manifest"] = ref
 
 
 def existing_records() -> dict[str, dict]:
@@ -1857,8 +1887,17 @@ def main() -> int:
             print("no complete passing owed groups from this run")
             return 0
     completed_count = len(collection_logs)
+    # Read once for the run: every log's text, the source assays and the obligations at
+    # `sha`, each passed to every check that reads them.
+    from nix_evidence_build import Progress
+    with Progress(f"collector: read {len(collection_logs)} log(s), the source assays and obligations"):
+        texts = log_texts(collection_logs)
+        assays = source_assays(ROOT, sha)
+        required = required_records_at(sha)
     if args.passing_only:
-        collection_logs = passing_group_logs(collection_logs, sha)
+        with Progress(f"collector: check {len(collection_logs)} log(s) by group"):
+            collection_logs = passing_group_logs(collection_logs, sha, texts, assays=assays,
+                                                 required_records=required)
     incomplete_harvest = args.owed_completions_from is not None and len(collection_logs) < completed_count
     if incomplete_harvest and not collection_logs:
         raise SystemExit("none of the completed groups passed collection checks")
@@ -1870,10 +1909,14 @@ def main() -> int:
         selected_logs=collection_logs,
         allow_empty=args.passing_only,
         rejected=rejected,
+        texts=texts,
+        assays=assays,
+        required_records=required,
     )
     with registry_lock(OUT):
         status = publish_collection(
             args, records, sha, only_cells, collection_logs, incomplete_harvest, rejected,
+            texts=texts, assays=assays,
         )
     if rejected:
         print(f"collected the other groups; rejected {len(rejected)} group(s) whose records "
@@ -1883,11 +1926,13 @@ def main() -> int:
 
 
 def publish_collection(
-    args, records, sha, only_cells, collection_logs, incomplete_harvest, rejected=None,
+    args, records, sha, only_cells, collection_logs, incomplete_harvest, rejected=None, *,
+    texts: LogTexts | None = None, assays: dict[str, dict] | None = None,
 ) -> int:
     if args.owed_completions_from is not None:
         records, args.replace_record = owed_updates(existing_records(), records, args.replace_record)
-    stamp_fingerprints(records, sha, args.log_dir, selected_logs=collection_logs)
+    stamp_fingerprints(records, sha, args.log_dir, selected_logs=collection_logs, texts=texts,
+                       definitions=assays)
     if args.append_attested:
         existing = existing_records()
         records = append_attested_records(existing, records)
@@ -1944,7 +1989,7 @@ def publish_collection(
         else None
     )
     write_gate_ledger(
-        gate_ledger(collection_logs, sha),
+        gate_ledger(collection_logs, sha, texts),
         previous,
     )
     print(f"wrote the record-less group ledger to {GATES.relative_to(ROOT)}")

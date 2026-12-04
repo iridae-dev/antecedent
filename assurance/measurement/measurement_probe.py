@@ -501,7 +501,8 @@ def worktree_dirty() -> bool:
     return _repo.strict_git_dirty(ROOT)
 
 
-def run_tasks(tasks: list[Task], total: int, jobs: int, decision_json: str) -> dict[str, dict]:
+def run_tasks(tasks: list[Task], total: int, jobs: int, decision_json: str,
+              specs: list | None = None) -> dict[str, dict]:
     """Run each task as a measurement does (`measurement_runner.execute`) at its `k`
     replicates in smoke mode: the same frozen decision context and seeds, never gated.
     `stem -> {status, observed, measured_at}`."""
@@ -531,7 +532,7 @@ def run_tasks(tasks: list[Task], total: int, jobs: int, decision_json: str) -> d
             env=measurement_groups._measurement_env(strip_prefix=True), log_dir=PROBE_LOG_DIR,
             jobs=max(jobs, 1), first_nsim=measurement_groups.FIRST_NSIM,
             recheck_nsim=measurement_groups.RECHECK_NSIM, smoke=True, decision_context=decision_json,
-            on_done=done)
+            on_done=done, groups=specs)
     return results
 
 
@@ -659,13 +660,14 @@ def main(argv: list[str] | None = None) -> int:
     decision_json = decision.canonical_json(family.current_config(ROOT))
     sha = head_sha()
     import measurement_status as status
-    from evidence_earning import Snapshot, measurement_digest, probe_binding
+    from evidence_earning import measurement_digest, probe_binding
     from evidence_fingerprint import coverage_row
     fp = status.tree_fingerprinter()
     fingerprints = status.identity_fingerprints(records, fp)
     probed = {planned.record['id']: planned.record for planned in probes}
     print(f"== probing {len(probes)} record(s) at {sha} ({len(tasks)} gate job(s)) ==")
-    results = run_tasks(tasks, len(groups), args.jobs, decision_json)
+    specs = [group.spec for group in groups if group.spec is not None]
+    results = run_tasks(tasks, len(groups), args.jobs, decision_json, specs)
     if head_sha() != sha or worktree_dirty():
         print("FAIL: HEAD or the working tree changed during the probe; nothing was written.")
         return 2
@@ -673,24 +675,24 @@ def main(argv: list[str] | None = None) -> int:
 
     rows, verdicts = judge(probes, tasks, results, sha, fingerprints)
     # A passing probe is bound, like a measurement, to the Nix-built binary it ran and
-    # the items its runs executed (`publish_executed`).
-    from measurement_runner import record_runs, run_evidence
-    from evidence_earning import publish_executed
-    from verification_records import _remember_nix_output
-    runs = record_runs(PROBE_LOG_DIR)
-    allowed: dict[str, str] = {}
-    for row in rows:
-        if row['result'] == 'pass':
+    # the items its runs executed (`publish_executed`): the groups and builds read once, the
+    # checkout pinned and every build checked once, the passes staged in a pool and written
+    # once, with the pass index (`measurement_runner.bind_records`).
+    from measurement_runner import RunEvidence, bind_records, record_runs
+    passing = [row for row in rows if row['result'] == 'pass']
+    if passing:
+        runs = record_runs(PROBE_LOG_DIR)
+        items = []
+        for row in passing:
             rec = probed[row['record_id']]
             row['measurement_digest'] = measurement_digest(rec)
-            built, coverage = run_evidence(ROOT, PROBE_LOG_DIR, runs.get(row['record_id'], set()))
-            snapshot = Snapshot(ROOT, coverage_row(rec['test'], rec.get('dgp', '')), probe_binding(row), fp,
-                                nix_build=built, allowed_outputs=allowed)
-            from claim_passes import pass_ref
-            publish_executed(snapshot, built, coverage)
-            row['dependency_manifest'] = pass_ref("probe", row["record_id"])
-            for output in snapshot.outputs:
-                _remember_nix_output(ROOT, allowed, output)
+            items.append({"id": row['record_id'], "kind": "probe", "binding": probe_binding(row),
+                          "test": rec['test'], "dgp": rec.get('dgp', ''),
+                          "stems": frozenset(runs.get(row['record_id'], set()))})
+        evidence = RunEvidence(ROOT, PROBE_LOG_DIR, specs)
+        published = bind_records(ROOT, sha, items, evidence, fp, label="probe")
+        for row in passing:
+            row['dependency_manifest'] = published[row['record_id']][0]
     existing = (
         load_toml(ATTESTATIONS).get("attestation", [])
         if ATTESTATIONS.is_file()

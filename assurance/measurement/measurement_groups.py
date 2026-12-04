@@ -131,19 +131,26 @@ class SimulationBudget:
         self.available = workers
         self.condition = threading.Condition()
 
-    @contextmanager
-    def claim(self, workers: int):
+    def acquire(self, workers: int) -> None:
+        """Wait until `workers` are free and take them."""
         if not 1 <= workers <= self.workers:
             raise ValueError("job workers must fit the simulation budget")
         with self.condition:
             self.condition.wait_for(lambda: workers <= self.available)
             self.available -= workers
+
+    def release(self, workers: int) -> None:
+        with self.condition:
+            self.available += workers
+            self.condition.notify_all()
+
+    @contextmanager
+    def claim(self, workers: int):
+        self.acquire(workers)
         try:
             yield
         finally:
-            with self.condition:
-                self.available += workers
-                self.condition.notify_all()
+            self.release(workers)
 
 
 @dataclass
@@ -1131,7 +1138,8 @@ def _measurement_env(strip_prefix: bool = False) -> dict[str, str]:
     }
 
 
-def run(selection: Selection, total: int, jobs: int, shard: bool = False) -> int:
+def run(selection: Selection, total: int, jobs: int, shard: bool = False,
+        specs: list | None = None) -> int:
     """Measure the selected groups: one Nix build of their test binaries, then every
     (group, grid point) task longest first, `jobs` at a time (assurance/measurement/measurement_runner.py)."""
     import measurement_decision as decision
@@ -1157,8 +1165,10 @@ def run(selection: Selection, total: int, jobs: int, shard: bool = False) -> int
                   shards=sharded.get(task_label(group, point), 1))
              for group, point in ordered]
 
+    by_index = {group.index: group for group in groups}
+
     def finished(task: Task, result: dict) -> None:
-        label = task_label(next(g for g in groups if g.index == task.group.index), task.point)
+        label = task_label(by_index[task.group.index], task.point)
         with lock:
             done.append(task.group.index)
             if result["status"] != 0:
@@ -1174,8 +1184,10 @@ def run(selection: Selection, total: int, jobs: int, shard: bool = False) -> int
 
     print(f"building and running {len(tasks)} grid job(s), {jobs} at a time with {threads} thread(s) each; "
           f"first-pass replicates={FIRST_NSIM}", flush=True)
+    # A task starts only when its threads or shards fit the cores the running ones leave.
     execute(ROOT, tasks, env=_measurement_env(), log_dir=LOG_DIR, jobs=jobs, first_nsim=FIRST_NSIM,
-            recheck_nsim=RECHECK_NSIM, decision_context=decision_env.get(decision.ENV), on_done=finished)
+            recheck_nsim=RECHECK_NSIM, decision_context=decision_env.get(decision.ENV), on_done=finished,
+            budget=SimulationBudget(CORES), groups=specs)
     print(f"measured {len(groups)} group(s) as {len(tasks)} grid job(s) in {_clock(time.monotonic() - started)}")
     if failed:
         print(f"FAIL: {len(failed)} grid job(s) failed the measurement gate:")
@@ -1270,7 +1282,9 @@ def main() -> int:
         return 0
     if args.command == "pilot":
         return pilot(selection, len(groups), args.jobs)
-    return run(selection, len(groups), args.jobs, shard=args.shards)
+    # The group table is read once (`gate_groups`); the runner reuses it.
+    return run(selection, len(groups), args.jobs, shard=args.shards,
+               specs=[group.spec for group in groups if group.spec is not None])
 
 
 if __name__ == "__main__":

@@ -363,6 +363,8 @@ class AppendAttestedRecordsTest(unittest.TestCase):
                 patch.object(collector, "OUT", Path(directory) / "records.toml"),
                 patch.object(collector, "GATES", ledger),
                 patch.object(collector, "load_records", return_value={"new": new}),
+                patch.object(collector, "source_assays", return_value={}),
+                patch.object(collector, "required_records_at", return_value={}),
                 patch.object(collector, "existing_records", return_value={"old": old}),
                 patch.object(collector, "stamp_fingerprints"),
                 patch.object(collector, "write_registry") as write,
@@ -642,32 +644,45 @@ def _point(k: int, observed: float, role: str, **extra) -> dict:
 UPPER = {"side": "upper", "target": "true upper extremal bound U"}
 
 
+class LogTextsTest(unittest.TestCase):
+    def test_a_collection_reads_each_log_once(self):
+        sha = "a" * 40
+        with tempfile.TemporaryDirectory() as directory:
+            logs = []
+            for name in ("g1.log", "g2.p0.log", "g2.p0.recheck.log"):
+                log = Path(directory) / name
+                log.write_text("running 1 test\ntest result: ok. 1 passed; 0 failed; 0 ignored\n"
+                               f"measurement-measured-at {sha}\n", encoding="utf-8")
+                logs.append(log)
+            before = collector.LOG_READS[0]
+            texts = collector.log_texts(logs)
+            collector.check_logs(logs, sha, texts)
+            collector.gate_ledger(logs, sha, texts)
+            collector.record_lines(logs, texts=texts)
+            collector.drop_failed_confirmations(logs, texts)
+            self.assertEqual(collector.LOG_READS[0] - before, len(logs))
+
+    def test_a_strict_reader_still_refuses_invalid_utf8(self):
+        with tempfile.TemporaryDirectory() as directory:
+            log = Path(directory) / "g.log"
+            log.write_bytes(b"ok \xff\n")
+            texts = collector.log_texts([log])
+            self.assertEqual(texts.lenient(log), "ok \n")
+            with self.assertRaises(UnicodeDecodeError):
+                texts.strict(log)
+
+
 class FingerprintStampTest(unittest.TestCase):
     def test_records_measured_at_head_carry_the_fingerprint_of_their_test(self):
         records = {"a": {"id": "a", "test": "t::a"}, "b": {"id": "b", "test": "t::b"}}
-        address = "d" * 64
-        from claim_passes import pass_ref
-
-        def stage(*args):
-            import claim_passes
-            import evidence_objects
-
-            evidence_objects.write(collector.ROOT, {address: b"stored manifest"})
-            claim_passes.write_index(collector.ROOT, lambda index: index.update({
-                pass_ref("measurement", "a"): address,
-            }))
-            return address
-
         with (
             patch.object(collector.subprocess, "check_output", return_value="a" * 40 + "\n"),
             patch.object(collector.subprocess, "run") as status,
-            patch('evidence_earning.Snapshot') as snapshot,
-            patch("evidence_earning.publish_executed", side_effect=stage) as publish,
-            patch("evidence_objects.write") as write,
-            patch("claim_passes.write_index") as publish_index,
             patch('measurement_runner.record_runs', return_value={"a": {"g.p0"}}),
-            patch.object(collector, "source_assays", return_value={}),
-            patch('measurement_runner.run_evidence', return_value=({"artifact": {}}, {"src": {(1, 1)}})) as runs,
+            patch.object(collector, "source_assays", return_value={}) as assays,
+            patch('measurement_runner.RunEvidence') as evidence,
+            patch('measurement_runner.bind_records',
+                  return_value={"a": ("pass:measurement:a", "d" * 64)}) as bind,
             patch.object(collector.measurement_status, "tree_fingerprinter"),
             patch.object(
                 collector.measurement_status,
@@ -676,20 +691,37 @@ class FingerprintStampTest(unittest.TestCase):
             ),
         ):
             status.return_value.stdout = ""
-            snapshot.return_value.outputs = []
             collector.stamp_fingerprints(records, "a" * 40)
-        write.assert_called_once_with(collector.ROOT, {address: b"stored manifest"})
-        publish_index.assert_called_once()
-        index = {}
-        publish_index.call_args.args[1](index)
-        self.assertEqual(index, {pass_ref("measurement", "a"): address})
         self.assertEqual(records["a"]["fingerprint"], "f" * 64)
         self.assertEqual(records['a']['dependency_manifest'], 'pass:measurement:a')
         self.assertNotIn("fingerprint", records["b"])
-        # The record is bound to the binary and the regions of the runs that emitted it.
-        self.assertEqual(runs.call_args.args[2], {"g.p0"})
-        self.assertEqual(snapshot.call_args.kwargs["nix_build"], {"artifact": {}})
-        self.assertEqual(publish.call_args.args[2], {"src": {(1, 1)}})
+        # One collection reads the groups and builds once and binds every record in one call.
+        evidence.assert_called_once()
+        assays.assert_called_once()
+        bind.assert_called_once()
+        root, sha, items = bind.call_args.args[:3]
+        self.assertEqual(sha, "a" * 40)
+        self.assertIs(bind.call_args.args[3], evidence.return_value)
+        # The record is bound to the runs that emitted it.
+        self.assertEqual([(i["id"], i["kind"], i["stems"], i["test"]) for i in items],
+                         [("a", "measurement", frozenset({"g.p0"}), "t::a")])
+        self.assertEqual(items[0]["binding"]["fingerprint"], "f" * 64)
+
+    def test_given_assays_are_not_read_again(self):
+        records = {"a": {"id": "a", "test": "t::a"}}
+        with (
+            patch.object(collector.subprocess, "check_output", return_value="a" * 40 + "\n"),
+            patch.object(collector.subprocess, "run") as status,
+            patch('measurement_runner.record_runs', return_value={"a": {"g.p0"}}),
+            patch.object(collector, "source_assays") as assays,
+            patch('measurement_runner.RunEvidence'),
+            patch('measurement_runner.bind_records', return_value={}),
+            patch.object(collector.measurement_status, "tree_fingerprinter"),
+            patch.object(collector.measurement_status, "identity_fingerprints", return_value={"a": "f" * 64}),
+        ):
+            status.return_value.stdout = ""
+            collector.stamp_fingerprints(records, "a" * 40, definitions={})
+        assays.assert_not_called()
 
     def test_logs_stamped_at_another_commit_carry_no_fingerprint(self):
         records = {"a": {"id": "a"}}

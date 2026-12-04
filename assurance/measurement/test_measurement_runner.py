@@ -287,5 +287,230 @@ class RecordBindingTests(unittest.TestCase):
             self.assertEqual(built["source"]["store_path"], str(store))
 
 
+class EvidenceOnceTests(unittest.TestCase):
+    """What binding many records reads, it reads once per run."""
+
+    def fixture(self, tmp: Path, groups: int = 3):
+        d, root, store = tmp / "logs", tmp.resolve() / "root", tmp.resolve() / "store"
+        for base in (root, store):
+            (base / "crates/a/src").mkdir(parents=True)
+            (base / "crates/a/src/lib.rs").write_text("fn f() {}\n", encoding="utf-8")
+        d.mkdir()
+        specs = [cr.GroupSpec(index=i, label=f"t: g{i}", package="a", target="t", features=(),
+                              tests=(f"g{i}",), ignored=True, grid=False) for i in range(1, groups + 1)]
+        for spec in specs:
+            (d / f"{spec.safe}.coverage.json").write_text(
+                '{"/antecedent-source/crates/a/src/lib.rs": [[1, 1]]}', encoding="utf-8")
+        graph = {"units": [], "roots": []}
+        (d / cr.BUILDS).write_text(json.dumps({"a|test|t": {"source": {"store_path": str(store)},
+                                                            "compiler_graph": graph}}), encoding="utf-8")
+        return d, root, specs
+
+    def test_groups_and_builds_are_read_once_and_one_target_shares_one_build(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d, root, specs = self.fixture(Path(tmp))
+            loads, parses = cr.LOAD_GROUPS_CALLS[0], cr.BUILD_PARSES[0]
+            with patch.object(cr, "load_groups", wraps=lambda root: specs) as load:
+                evidence = cr.RunEvidence(root, d)
+                built = [cr.run_evidence(root, d, {spec.safe}, evidence)[0] for spec in specs]
+            load.assert_called_once()
+            self.assertEqual(cr.BUILD_PARSES[0] - parses, 1)
+            self.assertEqual(cr.LOAD_GROUPS_CALLS[0], loads)  # the wrapped table was not re-read
+            # One object per target: what is cached by its identity is computed once.
+            self.assertTrue(all(b is built[0] for b in built))
+            self.assertIs(built[0]["compiler_graph"], built[1]["compiler_graph"])
+            with patch.object(cr, "load_groups") as reload:
+                cr.RunEvidence(root, d, specs)
+            reload.assert_not_called()
+
+    def test_each_stems_coverage_is_mapped_once(self):
+        import nix_evidence_source
+        with tempfile.TemporaryDirectory() as tmp:
+            d, root, specs = self.fixture(Path(tmp), groups=1)
+            evidence = cr.RunEvidence(root, d, specs)
+            with patch.object(nix_evidence_source, "map_coverage_sources",
+                              wraps=nix_evidence_source.map_coverage_sources) as mapped:
+                for _ in range(5):
+                    _, regions = evidence({specs[0].safe})
+            self.assertEqual(mapped.call_count, 1)
+            self.assertEqual(regions, {str(root / "crates/a/src/lib.rs"): {(1, 1)}})
+
+
+class BindRecordsTests(unittest.TestCase):
+    """`bind_records`: one preparation of every target, one staged snapshot per shared input
+    set, one checkout check right before one write of objects and of the pass index."""
+
+    def run_bind(self, items, builds):
+        import claim_passes
+        import evidence_earning
+        import evidence_items
+        import evidence_manifests
+        import evidence_objects
+        import nix_evidence_capture
+        events = []
+
+        class Evidence:
+            def __init__(self):
+                self.builds = builds
+
+            def target(self, stems):
+                return sorted(stems)[0].split(".")[0]
+
+            def __call__(self, stems):
+                return self.builds[self.target(stems)], {"/c.rs": {(1, 1)}}
+
+        class Snap:
+            made = 0
+
+            def __init__(self, root, row, binding, fp, **kwargs):
+                Snap.made += 1
+                self.manifest = {"record": binding}
+                self.prepared = kwargs["prepared"]
+                events.append(("snapshot", row["evidence_test"] if "evidence_test" in row else None))
+
+            def verify_commit(self, sha):
+                events.append(("verify", sha))
+
+        class Prep:
+            def __init__(self, root, allowed):
+                self.allowed_outputs = allowed
+
+            def targets(self, opened):
+                events.append(("targets", len(opened)))
+                import contextlib
+                return contextlib.nullcontext()
+
+            @property
+            def checker(self):
+                return None
+
+        def staged(snapshot, built, coverage, **kwargs):
+            self.assertEqual(kwargs, {"checkout_checked": True, "stage": True})
+            events.append(("publish", None))
+
+        def restaged(snapshot, fields):
+            return "addr-" + fields["record"]["key"], {"obj-" + fields["record"]["key"]: b"x"}, {}
+
+        @__import__("contextlib").contextmanager
+        def pinned(root, commit):
+            events.append(("pin", commit))
+            yield
+
+        with (patch.object(evidence_earning, "Snapshot", Snap), patch.object(evidence_earning, "Preparation", Prep),
+              patch.object(evidence_earning, "publish_executed", staged),
+              patch.object(evidence_earning, "restage", restaged),
+              patch.object(evidence_manifests, "pinned_checkout", pinned),
+              patch.object(evidence_items, "load_inventory"),
+              patch.object(nix_evidence_capture, "_checkout_at",
+                           side_effect=lambda *a: events.append(("checkout", a[1]))) as checkout,
+              patch.object(evidence_objects, "write", side_effect=lambda root, o: events.append(("write", len(o)))),
+              patch.object(claim_passes, "write_index",
+                           side_effect=lambda root, change: events.append(("index", None)))):
+            result = cr.bind_records(Path("/repo"), "c" * 40, items, Evidence(), None, label="test", workers=1)
+        return result, events, Snap.made, checkout
+
+    def test_one_snapshot_per_shared_inputs_and_one_checkout_check_before_one_write(self):
+        builds = {"a": {"artifact": {"output": "/nix/store/x"}}, "b": {"artifact": {"output": "/nix/store/x"}}}
+
+        def item(rid, stems, test="crates/a/tests/t.rs::f", dgp=""):
+            return {"id": rid, "kind": "measurement", "binding": {"key": rid}, "test": test, "dgp": dgp,
+                    "stems": frozenset(stems)}
+        items = [item("r1", {"a.p0"}), item("r2", {"a.p0"}), item("r3", {"a.p0"}),
+                 item("r4", {"a.p1"}), item("r5", {"b"}), item("r6", {"b"}, dgp="other")]
+        result, events, made, checkout = self.run_bind(items, builds)
+        self.assertEqual(sorted(result), ["r1", "r2", "r3", "r4", "r5", "r6"])
+        self.assertEqual(result["r2"], ("pass:measurement:r2", "addr-r2"))
+        # (a.p0), (a.p1), (b, ""), (b, "other"): four shared input sets, four snapshots.
+        self.assertEqual(made, 4)
+        kinds = [kind for kind, _ in events]
+        self.assertEqual(kinds.count("targets"), 1)
+        self.assertEqual(kinds.count("pin"), 1)
+        checkout.assert_called_once()
+        self.assertEqual(kinds[-3:], ["checkout", "write", "index"])
+        self.assertEqual(kinds.count("write"), 1)
+        self.assertEqual(kinds.count("index"), 1)
+
+    def test_a_refused_record_writes_nothing(self):
+        builds = {"a": {"artifact": {"output": "/nix/store/x"}}}
+
+        def refuse(built):
+            raise ValueError("witness differs")
+        items = [{"id": "r1", "kind": "measurement", "binding": {"key": "r1"}, "test": "t", "dgp": "",
+                  "stems": frozenset({"a"}), "check": refuse}]
+        with self.assertRaisesRegex(ValueError, "witness"):
+            self.run_bind(items, builds)
+
+    def test_workers_are_bounded_whatever_the_cores(self):
+        with patch.object(cr.os, "cpu_count", return_value=64), patch.dict(cr.os.environ, {}, clear=False):
+            cr.os.environ.pop("ANTECEDENT_BIND_WORKERS", None)
+            self.assertEqual(cr.bind_workers(100), cr.BIND_WORKERS)
+            self.assertEqual(cr.bind_workers(2), 2)
+            with patch.dict(cr.os.environ, {"ANTECEDENT_BIND_WORKERS": "2"}):
+                self.assertEqual(cr.bind_workers(100), 2)
+
+
+class BuildKeyingTests(unittest.TestCase):
+    def test_a_run_shares_the_dependency_build_and_reuses_a_superset_build(self):
+        import nix_evidence_build
+        import nix_evidence_source
+
+        class Stop(Exception):
+            pass
+        seen = {}
+
+        def built(root, targets, **kwargs):
+            seen.update(kwargs, targets=targets)
+            raise Stop
+        spec = group()
+        with (
+            patch.object(nix_evidence_source, "_clean_head", return_value=("c" * 40, "sha1")),
+            patch.object(nix_evidence_build, "evidence_deps_targets",
+                         return_value=([("antecedent", "test", "suite"), ("v", "lib", "")], {"x": ["f"]})) as deps,
+            patch.object(nix_evidence_build, "build_committed_targets", side_effect=built),
+            patch.object(cr, "build_features", return_value={}),
+            patch.object(cr, "load_groups") as load,
+            self.assertRaises(Stop),
+        ):
+            cr.execute(Path("/repo"), [cr.Task(spec, None)], env={}, log_dir=Path("/unused"), jobs=1,
+                       first_nsim=1, recheck_nsim=2, smoke=True, groups=[spec])
+        load.assert_not_called()
+        self.assertIs(deps.call_args.args[1][0], spec)
+        self.assertTrue(seen["reuse_built_targets"])
+        self.assertEqual(seen["deps_targets"], [("antecedent", "test", "suite"), ("v", "lib", "")])
+        self.assertEqual(seen["deps_features"], {"x": ["f"]})
+        self.assertEqual(seen["targets"], [("antecedent", "test", "suite")])
+
+
+class BudgetTests(unittest.TestCase):
+    def test_a_task_is_submitted_only_when_its_workers_fit_the_budget(self):
+        import threading
+        from concurrent.futures import ThreadPoolExecutor
+
+        import evidence_capture
+        import measurement_groups
+
+        running, peak, lock = [0], [0], threading.Lock()
+
+        def measure(spec):
+            with lock:
+                running[0] += spec["workers"]
+                peak[0] = max(peak[0], running[0])
+            threading.Event().wait(0.02)
+            with lock:
+                running[0] -= spec["workers"]
+            return {"status": 0}
+
+        pool = ThreadPoolExecutor(max_workers=8)
+        tasks = [cr.Task(group(), None, threads=t, shards=s) for t, s in ((3, 1), (1, 3), (2, 1), (1, 1), (4, 1), (1, 2))]
+        specs = [(task, {"workers": cr.task_workers(task)}) for task in tasks]
+        budget = measurement_groups.SimulationBudget(4)
+        with (patch.object(evidence_capture, "submit", side_effect=lambda f, spec: pool.submit(measure, spec)),):
+            done = list(cr._dispatch(specs, budget))
+        pool.shutdown()
+        self.assertEqual(len(done), len(tasks))
+        self.assertLessEqual(peak[0], 4)
+        self.assertEqual(budget.available, 4)
+
+
 if __name__ == "__main__":
     unittest.main()
