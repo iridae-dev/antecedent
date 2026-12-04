@@ -347,26 +347,39 @@ def lane_bases(rel: str, root: Path = ROOT) -> frozenset[str]:
 
 def declared_tests(root: Path = ROOT) -> dict[tuple[str, str], dict]:
     """(file, test) -> source data of every test that reaches `evidence_unit!`."""
-    out = {}
+    out, resolved = {}, {}
     for crate, functions in crate_functions(root).items():
         marked = declaring(functions)
         for i in sorted(marked):
             fn = functions[i]
             if fn.is_test and not fn.measurement:
-                out[(fn.path, fn.name)] = source_data(root, functions, i)
+                out[(fn.path, fn.name)] = source_data(root, functions, i, resolved)
     return out
 
 
-def source_data(root: Path, functions: list[Function], index: int) -> dict:
+def source_data(root: Path, functions: list[Function], index: int,
+                resolved: dict[tuple[Path, str], str | None] | None = None) -> dict:
+    """The test's doc comment and the fixtures the literals of the functions it reaches name.
+    `resolved` memoizes `_fixture` across the calls of one pass: tests share most literals."""
     fn = functions[index]
     crate_dir = root / "crates" / _crate_of(fn.path)
-    fixtures = {f for j in _closure(functions, index) for lit in functions[j].literals
-                if (f := _fixture(root, crate_dir, lit))}
+    resolved = {} if resolved is None else resolved
+    fixtures = set()
+    for lit in {lit for j in _closure(functions, index) for lit in functions[j].literals}:
+        key = (crate_dir, lit)
+        if key not in resolved:
+            resolved[key] = _fixture(root, crate_dir, lit)
+        if resolved[key]:
+            fixtures.add(resolved[key])
     return {"why": " ".join(fn.docs).strip(), "fixtures": sorted(fixtures)}
 
 
+@functools.cache
 def _test_index(root: Path) -> dict[tuple[str, str], list[tuple[list[Function], int]]]:
-    """(crate, test name) -> the test functions of that name with their crate's functions."""
+    """(crate, test name) -> the test functions of that name with their crate's functions.
+
+    Built once per root from `crate_functions`, which is cached the same way: rebuilding it
+    for every trace selector resolved was most of `verification-coverage`'s run time."""
     index = defaultdict(list)
     for crate, functions in crate_functions(root).items():
         for i, fn in enumerate(functions):
@@ -437,7 +450,7 @@ def resolve_selector(root: Path, selector: str) -> tuple[list[Function], int] | 
 
 def returned_tests(root: Path = ROOT) -> tuple[dict[tuple[str, str], dict], list[str]]:
     """(file, test) -> source data of every test the trace records; and selectors no source holds."""
-    out, unresolved = {}, []
+    out, unresolved, resolved = {}, [], {}
     for selector in returning_selectors(root):
         if _engineering_target(selector.split("::")[1]):
             # An engineering binary never holds a verification test, under whatever name the
@@ -450,7 +463,7 @@ def returned_tests(root: Path = ROOT) -> tuple[dict[tuple[str, str], dict], list
         functions, i = matched
         if functions[i].measurement:
             continue
-        out[(functions[i].path, functions[i].name)] = source_data(root, functions, i)
+        out[(functions[i].path, functions[i].name)] = source_data(root, functions, i, resolved)
     return out, unresolved
 
 
