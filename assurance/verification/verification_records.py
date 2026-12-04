@@ -493,7 +493,7 @@ def earn_rust_nix(root: Path, items: list[dict], run=subprocess.run, *,
     """Build every owed target in one audited Nix derivation, then capture and record each."""
     from concurrent.futures import ThreadPoolExecutor, as_completed
 
-    from evidence_earning import Snapshot, binding, publish_executed, require_compile_environment
+    from evidence_earning import Preparation, Snapshot, binding, publish_executed, require_compile_environment
     from evidence_platforms import earning_platform, validate_build
     from nix_artifact_identity import target_binary
     from nix_evidence_build import build_committed_targets
@@ -552,17 +552,24 @@ def earn_rust_nix(root: Path, items: list[dict], run=subprocess.run, *,
                                      allowed_outputs=allowed, reuse_built_targets=True)
     ledger = "assurance/verification/records.toml"
     prepared = []
+    # The build, artifact and checkout checks every snapshot of a target would repeat run
+    # once before the target's snapshots and once after; its rows share one checker of
+    # the checkout state those checks hold fixed.
+    preparation = Preparation(root, allowed)
     for (crate, target), todo in sorted(groups.items()):
         _clean_head(root, allowed)
         built = builds[cargo_target(crate, target)]
         # Audit and builder policy must be checked before withdrawing or running.
         validate_build(root, built)
-        snapshots = {
-            info["selector"]: Snapshot(root, row, binding("verification", info["selector"], None), fp,
-                                       nix_build=built, allowed_outputs=allowed)
-            for row, info in todo
-        }
+        with preparation.target(built):
+            snapshots = {
+                info["selector"]: Snapshot(root, row, binding("verification", info["selector"], None), fp,
+                                           nix_build=built, allowed_outputs=allowed, prepared=preparation)
+                for row, info in todo
+            }
         prepared.append((crate, target, todo, built, snapshots))
+        if len(prepared) % 10 == 0 or len(prepared) == len(groups):
+            print(f"verification records: prepared {len(prepared)}/{len(groups)} targets", flush=True)
     # Every build is validated and every snapshot taken before any pass is withdrawn,
     # and the ledger is rewritten once rather than once per target.
     _clean_head(root, allowed)

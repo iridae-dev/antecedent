@@ -5,8 +5,11 @@ One run executes a Nix-built test binary with its own LLVM profile and returns i
 status, its output and the code regions it executed. Runs go through one process-wide
 queue: first come, first served, at most `CAPTURE_WORKERS` at once, so the units of
 work submitted first finish (and are recorded) first. A real run executes in a spawned
-worker process, because decoding a coverage export is Python work that would otherwise
-hold the interpreter lock the recording thread needs.
+worker process, because decoding coverage is Python work that would otherwise hold the
+interpreter lock the recording thread needs. Coverage is decoded from the binary's own
+mapping for just the functions the run executed (`coverage_mapping`, indexed once per
+worker and binary), and falls back to a full `llvm-cov export` where that reader
+does not apply.
 """
 from __future__ import annotations
 
@@ -21,9 +24,11 @@ from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor
 from multiprocessing import get_context
 from pathlib import Path
 
-# Half the cores: tests may use threads internally, and the earning process records
-# results alongside.
-CAPTURE_WORKERS = max(1, (os.cpu_count() or 2) // 2)
+# All cores but one, which the earning process keeps for recording results. A run is
+# one single-threaded test (`--test-threads 1`) and then its profile decoding, in
+# sequence, with a few hundred megabytes of mapping index per worker; memory no longer
+# bounds the count the way a whole-binary `llvm-cov export` (about 5 GB) did.
+CAPTURE_WORKERS = max(1, (os.cpu_count() or 2) - 1)
 
 _LOCK = threading.Lock()
 _NO_TESTS = re.compile(r"^running 0 tests$", re.M)
@@ -84,6 +89,11 @@ def instrumented_run(binary: str, args: list[str], *, cwd: Path, env: dict[str, 
             return 0, output, None, None
         if _NO_TESTS.search(output):
             return 0, output, None, "the test binary ran no test"
+        functions = _mapped_functions(binary, raw, Path(tmp) / "run.proftext", tools, run)
+        if isinstance(functions, str):
+            return 0, output, None, functions
+        if functions is not None:
+            return done.returncode, output, region_coverage({"data": [{"functions": functions}]}), None
         merged = run([tools["llvm-profdata"], "merge", "-sparse", str(raw), "-o", str(data)],
                      text=True, capture_output=True)
         if merged.returncode != 0:
@@ -96,6 +106,25 @@ def instrumented_run(binary: str, args: list[str], *, cwd: Path, env: dict[str, 
         if export.returncode != 0:
             return 0, output, None, f"llvm-cov export failed\n{export.stderr[-400:]}"
         return done.returncode, output, region_coverage(json.loads(export.stdout)), None
+
+
+def _mapped_functions(binary: str, raw: Path, text: Path, tools: dict[str, str], run):
+    """The run's executed functions, decoded from the binary's coverage mapping
+    (`coverage_mapping`): the `llvm-cov export` function entries that can contribute a
+    region, without exporting every function in the binary. A problem string when the
+    profile cannot be merged; `None` when the binary or profile needs `llvm-cov export`."""
+    import coverage_mapping
+    index = coverage_mapping.index_for(binary)
+    if index is None:
+        return None
+    merged = run([tools["llvm-profdata"], "merge", "-sparse", "--text", str(raw), "-o", str(text)],
+                 text=True, capture_output=True)
+    if merged.returncode != 0:
+        return f"profile merge failed\n{merged.stderr[-400:]}"
+    try:
+        return index.functions(coverage_mapping.read_text_profile(text.read_text(encoding="utf-8")))
+    except (coverage_mapping.Unsupported, ValueError, UnicodeDecodeError):
+        return None
 
 
 def configure(workers: int) -> None:

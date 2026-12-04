@@ -273,5 +273,149 @@ why="reader macro reads the consumer inputs"
 
 
 
+class PreparedSnapshotTests(Fixture):
+    """Nix snapshots taken target by target under one `Preparation` match per-row ones."""
+
+    HOST = 'aarch64-apple-darwin'
+
+    def setUp(self):
+        super().setUp()
+        ambient = patch('evidence_earning.noncanonical_compile_environment', return_value=[])
+        ambient.start()
+        self.addCleanup(ambient.stop)
+        self.write('tools/evidence-analyzer/pin.toml', 'release="1.85.1"\ncommit="abc"\nanalyzer="diagnostic"\n')
+        self.write('assurance/nix/evidence-target.nix', '{ src }: { inherit src; }\n')
+        self.write('scripts/nix_evidence_policy.py', 'POLICY = 1\n')
+        self.write('.gitignore', '.cache/\n')
+        self.git('init', '-q')
+        self.commit()
+        # The audited policy and the artifact identity stand in for a real Nix build.
+        patcher = patch('evidence_earning._validated_build', return_value={'source_projection_allowed': True})
+        self.validated = patcher.start()
+        self.addCleanup(patcher.stop)
+        patcher = patch('nix_artifact_identity.recheck_artifact')
+        self.recheck = patcher.start()
+        self.addCleanup(patcher.stop)
+        self.fp = Fingerprinter(self.root, self.metadata, '', platform=False, environ={})
+
+    def git(self, *args):
+        return subprocess.run(['git', *args], cwd=self.root, check=True, capture_output=True, text=True).stdout
+
+    def commit(self):
+        self.git('add', '-A')
+        self.git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'state')
+
+    def build(self, crate):
+        return {'source': {'commit': self.git('rev-parse', 'HEAD').strip()},
+                'artifact': {'crate': crate, 'target_kind': 'test', 'target_name': 't'},
+                'tools': {'rustc': '1.85.1', 'rustc_commit': 'abc', 'host': self.HOST},
+                'compiler_graph': {'crate': crate}}
+
+    def snapshot_of(self, crate, built, allowed, prepared=None):
+        return Snapshot(self.root, self.row(crate), binding('verification', crate, None), self.fp,
+                        nix_build=built, allowed_outputs=allowed, prepared=prepared)
+
+    @staticmethod
+    def taken(snapshot):
+        return {name: getattr(snapshot, name) for name in (
+            'manifest', 'source_consumers', 'data_sites', 'unread_members', 'fixed_files',
+            'required_inputs', 'crate_dirs', 'scope_dir', 'opaque', 'source_trees', 'nix_policy')}
+
+    def test_prepared_snapshots_match_per_row_snapshots(self):
+        from evidence_earning import Preparation
+        allowed = {}
+        preparation = Preparation(self.root, allowed)
+        for crate in ('top', 'leaf', 'top'):
+            built = self.build(crate)
+            alone = self.snapshot_of(crate, built, allowed)
+            with preparation.target(built):
+                shared = [self.snapshot_of(crate, built, allowed, preparation) for _ in range(2)]
+            for snapshot in shared:
+                self.assertEqual(self.taken(snapshot), self.taken(alone))
+            self.assertTrue(any(i['kind'] == 'build_recipe' for i in alone.manifest['inputs']))
+        # One checker served every target of the one checkout state.
+        self.assertIsNotNone(preparation._checker)
+
+    def test_prepared_snapshots_need_their_own_targets_checks(self):
+        from evidence_earning import Preparation
+        allowed = {}
+        preparation = Preparation(self.root, allowed)
+        built = self.build('top')
+        with self.assertRaisesRegex(RuntimeError, "only inside a target's checks"):
+            self.snapshot_of('top', built, allowed, preparation)
+        with preparation.target(built), self.assertRaisesRegex(RuntimeError, "inside their target"):
+            self.snapshot_of('top', self.build('top'), allowed, preparation)  # an unchecked build
+        with self.assertRaisesRegex(RuntimeError, 'its own run'):
+            self.snapshot_of('top', built, {}, preparation)  # another run's outputs
+
+    def test_a_change_before_during_or_after_a_target_is_refused(self):
+        from evidence_earning import Preparation
+        allowed = {}
+        preparation = Preparation(self.root, allowed)
+        built = self.build('top')
+        with preparation.target(built):
+            self.snapshot_of('top', built, allowed, preparation)
+        # A tracked edit before the next target: its checks refuse it.
+        self.write('crates/top/src/lib.rs', 'pub fn top() -> u8 { 2 }\n')
+        with self.assertRaisesRegex(ValueError, 'no tracked or untracked changes'):
+            with preparation.target(built):
+                self.fail('snapshots were taken from a changed checkout')
+        self.git('checkout', '--', 'crates/top/src/lib.rs')
+        # An edit while the target's snapshots are taken: the checks after them refuse it.
+        with self.assertRaisesRegex(ValueError, 'no tracked or untracked changes'):
+            with preparation.target(built):
+                self.snapshot_of('top', built, allowed, preparation)
+                self.write('crates/top/src/new.rs', 'pub const V: u8 = 1;\n')
+        (self.root / 'crates/top/src/new.rs').unlink()
+        # The artifact or the audited policy changing during the target is refused too.
+        self.recheck.side_effect = [None, RuntimeError('Nix artifact identity changed')]
+        with self.assertRaisesRegex(RuntimeError, 'artifact identity changed'):
+            with preparation.target(built):
+                self.snapshot_of('top', built, allowed, preparation)
+        self.recheck.side_effect = None
+        self.validated.side_effect = [{'source_projection_allowed': True}, {'source_projection_allowed': False}]
+        with self.assertRaisesRegex(RuntimeError, 'changed while its snapshots were taken'):
+            with preparation.target(built):
+                self.snapshot_of('top', built, allowed, preparation)
+        self.validated.side_effect = None
+
+    def test_a_new_checkout_state_is_read_afresh(self):
+        from evidence_earning import Preparation
+        allowed = {}
+        preparation = Preparation(self.root, allowed)
+        built = self.build('top')
+        with preparation.target(built):
+            before = self.snapshot_of('top', built, allowed, preparation)
+        self.write('crates/top/src/lib.rs', 'pub fn top() -> u8 { 2 }\n')
+        self.write('crates/top/src/extra.rs', 'pub const EXTRA: u8 = 1;\n')
+        self.commit()
+        built = self.build('top')
+        alone = self.snapshot_of('top', built, allowed)
+        with preparation.target(built):
+            after = self.snapshot_of('top', built, allowed, preparation)
+        self.assertEqual(self.taken(after), self.taken(alone))
+        self.assertNotEqual(after.manifest['inputs'], before.manifest['inputs'])
+
+    def test_untracked_reads_each_checkout_state_like_a_pathspec(self):
+        from evidence_earning import untracked
+
+        def by_git(paths):
+            listed = self.git('ls-files', '-z', '--others', '--exclude-standard', '--', *paths)
+            return sorted({p for p in listed.split('\0') if p})
+        paths = ['crates/top/src', 'crates/leaf', 'crates/leaf/src/lib.rs', 'crates/to', 'Cargo.toml']
+        self.assertEqual(untracked(self.root, paths), [])
+        for rel in ('crates/top/src/stray.rs', 'crates/leaf/tests/new/data.json', 'crates/top2/x.rs',
+                    'crates/top/src/native.so'):
+            self.write(rel, 'new')
+        self.write('.gitignore', '.cache/\n*.so\n')
+        self.assertEqual(untracked(self.root, paths), by_git(paths))
+        self.assertEqual(untracked(self.root, paths), ['crates/leaf/tests/new/data.json', 'crates/top/src/stray.rs'])
+        # A file that appears later is a new checkout state, listed afresh.
+        self.write('crates/top/src/later.rs', 'new')
+        self.assertEqual(untracked(self.root, paths), by_git(paths))
+        self.assertIn('crates/top/src/later.rs', untracked(self.root, paths))
+        self.assertEqual(untracked(self.root, ['crates/*/src']), by_git(['crates/*/src']))
+
+
 if __name__ == '__main__':
     unittest.main()
