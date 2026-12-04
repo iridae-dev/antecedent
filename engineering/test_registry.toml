@@ -292,6 +292,13 @@ path = "crates/antecedent-estimate/src/cyclic_likelihood.rs"
 gates = ["inventory", "named"]
 
 [[test]]
+id = "cyclic-cyclic-conjugate"
+crate = "antecedent-estimate"
+cargo_target = "lib"
+path = "crates/antecedent-estimate/src/cyclic_conjugate.rs"
+gates = ["inventory", "named"]
+
+[[test]]
 id = "cyclic-cyclic-id"
 crate = "antecedent-identify"
 cargo_target = "lib"

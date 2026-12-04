@@ -196,6 +196,174 @@ where
     Ok(MetropolisDraws { samples, accepted })
 }
 
+/// A block of coordinates whose conditional law given every other coordinate is an exact
+/// normal that the caller can draw.
+pub struct ConjugateBlock<G> {
+    /// Ascending coordinates of the block, fewer than all of them or all of them.
+    pub indices: Vec<usize>,
+    /// From the current full vector and one standard normal per block coordinate, the new
+    /// values of the block drawn from its exact conditional, or `None` when it is undefined.
+    pub conditional: G,
+}
+
+/// [`sample_metropolis_tuned`] with a conditionally conjugate block.
+///
+/// Each iteration moves the coordinates outside the block by one tuned random-walk Metropolis
+/// step (the step and the proposal shape are tuned over those coordinates alone, with the
+/// block held at its current value, then frozen before the first retained draw exactly as in
+/// [`sample_metropolis_tuned`]), then redraws the block from its exact conditional given
+/// them. Both moves leave the target invariant, and the retained chain is time-homogeneous.
+/// With every coordinate in the block the chain is a Gibbs sampler of independent draws and
+/// every iteration counts as accepted.
+///
+/// # Errors
+/// Invalid shape, limits, start spread, block or density; an undefined conditional;
+/// admission refusal or cancellation.
+pub fn sample_metropolis_tuned_blocked<F, G>(
+    center: &[f64],
+    spread: f64,
+    options: MetropolisOptions,
+    ctx: &ExecutionContext,
+    log_density: F,
+    block: &ConjugateBlock<G>,
+) -> Result<MetropolisDraws, MetropolisError>
+where
+    F: Fn(&[f64]) -> f64,
+    G: Fn(&[f64], &[f64]) -> Option<Vec<f64>>,
+{
+    let p = center.len();
+    if block.indices.is_empty()
+        || block.indices.windows(2).any(|w| w[0] >= w[1])
+        || block.indices.last().is_some_and(|&last| last >= p)
+    {
+        return Err(MetropolisError::Invalid("conjugate block"));
+    }
+    let bytes = validate_and_admit_bytes(center, options)?;
+    if !spread.is_finite() || spread <= 0.0 {
+        return Err(MetropolisError::Invalid("start spread"));
+    }
+    let _lease = admit_draws(
+        ctx,
+        bytes.saturating_add(u64::try_from(8 * (p * p * 3 + 6 * p)).unwrap_or(u64::MAX)),
+    )?;
+    if !log_density(center).is_finite() {
+        return Err(MetropolisError::Invalid("initial density"));
+    }
+    let moved: Vec<usize> = (0..p).filter(|i| block.indices.binary_search(i).is_err()).collect();
+    let windows = if moved.is_empty() { Vec::new() } else { metric_windows(options.warmup) };
+    let mut samples = Vec::with_capacity(p * options.chains * options.draws);
+    let mut accepted = Vec::with_capacity(options.chains);
+    for chain in 0..options.chains {
+        let (chain_samples, count) = run_blocked_chain(
+            chain,
+            center,
+            spread,
+            options,
+            &windows,
+            &moved,
+            ctx,
+            &log_density,
+            block,
+        )?;
+        samples.extend_from_slice(&chain_samples);
+        accepted.push(count);
+    }
+    Ok(MetropolisDraws { samples, accepted })
+}
+
+/// One chain of [`sample_metropolis_tuned_blocked`]. Its streams depend only on `chain`.
+#[allow(clippy::too_many_arguments, reason = "one chain of the blocked sampler")]
+fn run_blocked_chain<F, G>(
+    chain: usize,
+    center: &[f64],
+    spread: f64,
+    options: MetropolisOptions,
+    windows: &[(usize, usize)],
+    moved: &[usize],
+    ctx: &ExecutionContext,
+    log_density: &F,
+    block: &ConjugateBlock<G>,
+) -> Result<(Vec<f64>, usize), MetropolisError>
+where
+    F: Fn(&[f64]) -> f64,
+    G: Fn(&[f64], &[f64]) -> Option<Vec<f64>>,
+{
+    let p = center.len();
+    let pm = moved.len();
+    let mut samples = Vec::with_capacity(p * options.draws);
+    let mut acceptance = 0_usize;
+    let mut rng = ctx.rng.stream(antecedent_core::derive_stream(PROPOSAL_STREAM, chain as u64));
+    let (mut current, mut logp) = chain_start(chain, center, spread, ctx, log_density)?;
+    let mut tuner = ProposalTuner::new(pm.max(1), options.proposal_scale, windows);
+    let mut step = options.proposal_scale;
+    let mut z = vec![0.0; pm];
+    let mut current_moved = vec![0.0; pm];
+    let mut proposal_moved = vec![0.0; pm];
+    let mut proposal = current.clone();
+    let mut block_z = vec![0.0; block.indices.len()];
+    for iteration in 0..options.warmup + options.draws {
+        if ctx.cancellation.is_cancelled() {
+            return Err(MetropolisError::Cancelled);
+        }
+        if pm > 0 {
+            if iteration == options.warmup && tuner.tuning() {
+                step = tuner.frozen_step();
+            }
+            for value in &mut z {
+                *value = standard_normal(&mut rng);
+            }
+            for (slot, &i) in current_moved.iter_mut().zip(moved) {
+                *slot = current[i];
+            }
+            tuner.propose(&current_moved, step, &z, &mut proposal_moved);
+            proposal.copy_from_slice(&current);
+            for (&value, &i) in proposal_moved.iter().zip(moved) {
+                proposal[i] = value;
+            }
+            let candidate_logp = log_density(&proposal);
+            if candidate_logp.is_nan() || candidate_logp == f64::INFINITY {
+                return Err(MetropolisError::Invalid("nonfinite target"));
+            }
+            let log_ratio = candidate_logp - logp;
+            if rng.next_f64().ln() < log_ratio {
+                current.copy_from_slice(&proposal);
+                logp = candidate_logp;
+                if iteration >= options.warmup {
+                    acceptance += 1;
+                }
+            }
+            if iteration < options.warmup && tuner.tuning() {
+                for (slot, &i) in current_moved.iter_mut().zip(moved) {
+                    *slot = current[i];
+                }
+                tuner.observe(iteration, log_ratio.min(0.0).exp(), &current_moved);
+                step = tuner.step();
+            }
+        } else if iteration >= options.warmup {
+            acceptance += 1;
+        }
+        for value in &mut block_z {
+            *value = standard_normal(&mut rng);
+        }
+        let drawn = (block.conditional)(&current, &block_z)
+            .filter(|v| v.len() == block.indices.len() && v.iter().all(|x| x.is_finite()))
+            .ok_or(MetropolisError::Invalid("conjugate conditional"))?;
+        for (&value, &i) in drawn.iter().zip(&block.indices) {
+            current[i] = value;
+        }
+        if pm > 0 {
+            logp = log_density(&current);
+            if logp.is_nan() || logp == f64::INFINITY {
+                return Err(MetropolisError::Invalid("nonfinite target"));
+            }
+        }
+        if iteration >= options.warmup {
+            samples.extend_from_slice(&current);
+        }
+    }
+    Ok((samples, acceptance))
+}
+
 /// Asymptotically optimal random-walk acceptance rate for a `dim`-dimensional Gaussian target,
 /// 0.44 in one dimension falling to 0.234 (Gelman, Roberts and Gilks 1996).
 fn optimal_acceptance(dim: usize) -> f64 {
