@@ -7770,6 +7770,7 @@
     "capability:propagation_chain.binary_misclassification": "owed",
     "capability:propagation_chain.bounded_component_posterior_decision": "owed",
     "capability:propagation_chain.bridge_interval_threshold": "owed",
+    "capability:propagation_chain.bundle_recomputation": "owed",
     "capability:propagation_chain.certified_preference_attached_decision": "owed",
     "capability:propagation_chain.chain_decision": "owed",
     "capability:propagation_chain.chain_robust_decision": "owed",
