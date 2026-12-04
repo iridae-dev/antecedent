@@ -172,3 +172,23 @@ source = "crates/antecedent/tests/workspace_invariants.rs"
 inputs = ["Cargo.toml", "crates/*/Cargo.toml"]
 env = []
 why = "scans the workspace and every crate manifest for a direct rayon dependency"
+
+[[input]]
+source = "crates/antecedent/tests/compiled_units.rs"
+inputs = [
+  "assurance/support/generated/capability_units.toml",
+  "crates/antecedent/src/support/units_generated.rs",
+  "crates/antecedent/src/analysis/observational_policy.rs",
+  "crates/antecedent/src/analysis/composition.rs",
+  "crates/antecedent/src/analysis/composition_decision_terminal.rs",
+  "crates/antecedent/src/analysis/composition_sequential_bundle.rs",
+  "crates/antecedent/src/analysis/joint_panel/compiled.rs",
+  "crates/antecedent/src/analysis/events/mod.rs",
+  "crates/antecedent/src/analysis/observation_query.rs",
+  "crates/antecedent/src/analysis/sequential_policy_reliability.rs",
+  "crates/antecedent/src/analysis/graph_imputation.rs",
+  "crates/antecedent/src/analysis/categorical_posterior_candidate.rs",
+  "crates/antecedent/src/analysis/cyclic.rs",
+]
+env = []
+why = "reads the derived capability units, the generated unit constants and the bound modules as text"
