@@ -69,6 +69,34 @@ fn truth_mean(x2: usize) -> f64 {
     mean
 }
 
+/// The pilot fitted to the exact observational law of a binary SCM with a latent confounder of
+/// `x2` and `x4` (counts `law x 10^6`) returns that law cell for cell, the root margin `0.6`,
+/// and model and plug-in contrasts equal to the latent sum `E[x4 | do(x2 = 1)] - E[x4 | do(x2 =
+/// 0)]` written out over `x3` and the latent.
+#[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
+fn the_pilot_fit_of_an_exact_law_is_the_latent_sum() {
+    antecedent::evidence_unit!("capability", "discovery.binary_nested_markov_pilot");
+    let ctx = ExecutionContext::for_tests(1);
+    let law = scm_law();
+    let input = NestedMarkovInput {
+        graph: AdmgDeclaration::selected(),
+        regimes: vec![RegimeCounts {
+            regime: Regime::Observational,
+            levels: vec![2, 2, 2, 2],
+            cells: law.iter().map(|probability| probability * 1.0e6).collect(),
+        }],
+    };
+    let report = published_nested_markov_pilot(&input, &FitOptions::default(), &ctx).unwrap();
+    for (cell, (got, want)) in report.fit.cells.iter().zip(law).enumerate() {
+        assert!((got - want).abs() <= 1e-9, "cell {cell}: {got} vs {want}");
+    }
+    assert!((report.fit.parameters.a - 0.6).abs() <= 1e-9, "{}", report.fit.parameters.a);
+    let contrast = truth_mean(1) - truth_mean(0);
+    assert!((report.comparison.model_contrast - contrast).abs() <= 1e-9);
+    assert!((report.comparison.plugin_contrast - contrast).abs() <= 1e-9);
+}
+
 #[doc = "antecedent-measurement-group 2152 once"]
 #[doc = "antecedent-measurement-assay capability:discovery.binary_nested_markov_pilot binary_nested_markov_pilot.1 cov.nested_markov_pilot.not_applicable.frequentist.none.l95.fitted_law_matches_the_latent_sum.v2_validation_not_applicable.hand_value"]
 #[test]

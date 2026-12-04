@@ -1728,6 +1728,33 @@ fn linear_scenario(id: &str, snapshot: &str, terms: Vec<ScoreTermWire>) -> Covar
     }
 }
 
+/// Two linear scores over the six shared rows of `COVARIANCE_ROWS`, exactly enumerated.
+fn shared_row_spec() -> CovarianceSpec {
+    CovarianceSpec {
+        table: RowTableWire {
+            columns: vec!["z".into(), "x".into(), "y".into()],
+            unit_ids: (0..COVARIANCE_ROWS.len()).map(|i| format!("u{i}")).collect(),
+            rows: COVARIANCE_ROWS.iter().map(|&(z, x, y)| vec![z, x, y]).collect(),
+        },
+        scenarios: vec![
+            linear_scenario(
+                "a",
+                "snapshot:rows-v1",
+                vec![term(1.0, &[("x", 1), ("y", 1)]), term(-1.0, &[("x", 0), ("y", 1)])],
+            ),
+            linear_scenario(
+                "b",
+                "snapshot:rows-v1",
+                vec![term(1.0, &[("x", 1), ("y", 1)]), term(-1.0, &[("x", 1), ("y", 0)])],
+            ),
+        ],
+        method: CovarianceMethodWire::ExactEnumeration {
+            max_compositions: 10_000,
+            max_failure_mass: 0.0,
+        },
+    }
+}
+
 #[test]
 #[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_published_shared_row_covariance_is_the_closed_form() {
@@ -1774,6 +1801,34 @@ fn the_published_shared_row_covariance_is_the_closed_form() {
     near(out.entry(0, 0), 17.0 / 216.0, 1e-12);
     near(out.entry(1, 1), 17.0 / 216.0, 1e-12);
     near(out.entry(0, 1), 11.0 / 216.0, 1e-12);
+    near(out.means[0], 1.0 / 6.0, 1e-12);
+    near(out.means[1], 1.0 / 6.0, 1e-12);
+}
+/// The declared-scenario route (`StudyBuilder::scenario_shared_covariance`) on the same six
+/// shared rows: every entry is the multinomial covariance of the two scores, written out as
+/// `17/216` on the diagonal and `11/216` off it, and both means are `1/6`.
+#[test]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
+fn the_declared_scenario_covariance_is_the_multinomial_closed_form() {
+    antecedent::evidence_unit!("capability", "structural.declared_scenario_covariance");
+    const UNIT: &str = "structural.declared_scenario_covariance";
+    let Some(out) =
+        published(UNIT, StudyBuilder::scenario_shared_covariance(&shared_row_spec(), &ctx()))
+    else {
+        return;
+    };
+    assert_eq!(out.replicates_total, 462, "C(11, 6) count vectors of six rows");
+    assert_eq!(out.failed_replicates, 0);
+    let scores: [fn(Row) -> f64; 2] = [score_a, score_b];
+    for (i, si) in scores.iter().enumerate() {
+        for (j, sj) in scores.iter().enumerate() {
+            near(out.entry(i, j), closed_form(*si, *sj), 1e-12);
+        }
+    }
+    near(out.entry(0, 0), 17.0 / 216.0, 1e-12);
+    near(out.entry(1, 1), 17.0 / 216.0, 1e-12);
+    near(out.entry(0, 1), 11.0 / 216.0, 1e-12);
+    near(out.entry(1, 0), 11.0 / 216.0, 1e-12);
     near(out.means[0], 1.0 / 6.0, 1e-12);
     near(out.means[1], 1.0 / 6.0, 1e-12);
 }
