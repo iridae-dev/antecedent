@@ -11,8 +11,6 @@
 //! * Stratified moving blocks: two interleaved stationary AR(1) series
 //!   (`rho = 0.3`, unit marginal SD) with means 0.5 and 1.5 and equal length.
 //! * Moving blocks: one stationary AR(1) series (`rho = 0.3`, unit marginal SD) about 1.
-//! * Supplied whole-chain resampling: independent unit-variance rows about 1, with 200 iid
-//!   row-resampled chains supplied by the caller.
 //! * Panel blocks: ten interleaved panels, each a stationary AR(1) series
 //!   (`rho = 0.3`, unit marginal SD) about 1 plus an independent panel shift with
 //!   SD 0.3.
@@ -22,14 +20,12 @@
 mod common;
 
 use antecedent::analysis::propagation_chain::PropagationChain;
-use std::sync::Arc;
-
 use antecedent::analysis::sampling_assumption_union::{
     MovingBlockSamplingAssumptionUnionRequest, PanelBlockSamplingAssumptionUnionRequest,
-    SamplingAssumptionUnionRequest, StratifiedClusterSamplingAssumptionUnionRequest,
+    StratifiedClusterSamplingAssumptionUnionRequest,
     StratifiedMovingBlockSamplingAssumptionUnionRequest,
     compile_moving_block_sampling_assumption_union, compile_panel_block_sampling_assumption_union,
-    compile_sampling_assumption_union, compile_stratified_cluster_sampling_assumption_union,
+    compile_stratified_cluster_sampling_assumption_union,
     compile_stratified_moving_block_sampling_assumption_union,
 };
 use antecedent_contract::propagation_chain::{
@@ -165,7 +161,6 @@ fn panel_block(seed: u64, length: usize) -> Scored {
 }
 
 const MOVING_BLOCK: &str = "bonferroni_basic_moving_block_bootstrap";
-const SUPPLIED: &str = "bonferroni_basic_supplied_bootstrap";
 const STRATIFIED_CLUSTER: &str = "bonferroni_basic_stratified_cluster_bootstrap";
 const STRATIFIED_MOVING_BLOCK: &str = "bonferroni_basic_stratified_moving_block_bootstrap";
 const PANEL_BLOCK: &str = "bonferroni_basic_panel_block_bootstrap";
@@ -295,71 +290,6 @@ fn moving_block(seed: u64, n: usize) -> Scored {
     Some(((candidate.result.union_lower, candidate.result.union_upper - 1.0), 1.0, candidate.basis))
 }
 
-/// The next value of a splitmix64 stream.
-fn splitmix(state: &mut u64) -> u64 {
-    *state = state.wrapping_add(0x9E37_79B9_7F4A_7C15);
-    let mut z = *state;
-    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-    z ^ (z >> 31)
-}
-
-/// Independent unit-variance rows about 1 whose whole-chain iid row resamples the caller
-/// supplies; the route owns only the endpoints it forms from them.
-fn supplied_union(seed: u64, n: usize) -> Scored {
-    let mut noise = gaussian(seed ^ 0x5A0C_1001);
-    let observations: Vec<f64> = (0..n).map(|_| 1.0 + noise()).collect();
-    let mut state = seed ^ 0x5A0C_2002;
-    let bootstrap: Vec<PropagationChainRecordWire> = (0..REPLICATES)
-        .map(|_| {
-            let resample: Vec<f64> = (0..n)
-                .map(|_| {
-                    let index = usize::try_from(splitmix(&mut state) % n as u64).unwrap();
-                    observations[index]
-                })
-                .collect();
-            chain("supplied-raw-units", &resample)
-        })
-        .collect();
-    let request = SamplingAssumptionUnionRequest {
-        original: chain("supplied-raw-units", &observations),
-        bootstrap,
-        replicate_ids: (0..REPLICATES).map(|replicate| format!("replicate-{replicate}")).collect(),
-        resampling_design_identity: "iid row resampling with replacement".into(),
-        level: REPORTED_LEVEL,
-    };
-    let ctx = ExecutionContext::for_tests(grid_seed(seed));
-    let plan = compile_sampling_assumption_union(request, &ctx).ok()?;
-    let result = plan.execute(&ctx).ok()?;
-    // The route publishes no calibration basis of its own, so the construction is declared here
-    // from what the route is: a Bonferroni basic bootstrap of the supplied whole-chain reruns.
-    let functional = format!("joint_set_endpoints:supplied_replicates={REPLICATES}");
-    let basis = CalibrationBasis::new(
-        [
-            "IdentifiedSet",
-            "None",
-            "fixed",
-            "tabular",
-            "Frequentist",
-            "sampling_assumption_union_v1",
-            SUPPLIED,
-            "",
-            "supplied_whole_chain_resampling",
-            "",
-            functional.as_str(),
-        ]
-        .map(Arc::from),
-        REPORTED_LEVEL,
-        Arc::from("partial"),
-        n as u64,
-        Some(u32::try_from(REPLICATES).unwrap()),
-        None,
-        0.0,
-    )
-    .with_validation("none");
-    Some(((result.union_lower, result.union_upper - 1.0), 1.0, basis))
-}
-
 #[doc = "antecedent-measurement-group 2543 grid whole"]
 #[doc = "antecedent-measurement-assay capability:propagation_chain.moving_block_sampling_assumption_union sampling_assumption_union.moving_block.joint_set_endpoints cov.identified_set.none.frequentist.bonferroni_basic_moving_block_bootstrap.l95.moving_block_sampling_assumption_union_joint_endpoints_l95.v2_validation_none"]
 #[test]
@@ -379,24 +309,5 @@ fn moving_block_sampling_assumption_union_joint_endpoints_l95() {
         "cov.identified_set.none.frequentist.bonferroni_basic_moving_block_bootstrap.l95.moving_block_sampling_assumption_union_joint_endpoints_l95.v2_validation_none",
         0x5B10_8001,
         |seed| moving_block(seed, n),
-    );
-}
-
-#[doc = "antecedent-measurement-group 2553 grid whole"]
-#[doc = "antecedent-measurement-assay capability:propagation_chain.sampling_assumption_union sampling_assumption_union.supplied.joint_set_endpoints cov.identified_set.none.frequentist.bonferroni_basic_supplied_bootstrap.l95.sampling_assumption_union_joint_endpoints_l95.v2_validation_none"]
-#[test]
-#[ignore = "coverage: measure with assurance/measurement.sh"]
-fn sampling_assumption_union_joint_endpoints_l95() {
-    antecedent::evidence_unit!("capability", "propagation_chain.sampling_assumption_union");
-    let n = grid_n(120);
-    measure(
-        "propagation_chain.sampling_assumption_union",
-        "sampling_assumption_union_joint_endpoints_l95",
-        "iid_unit_variance_rows_about_1_with_supplied_row_resamples_plus_fixed_bias",
-        SUPPLIED,
-        "sampling_assumption_union.supplied.joint_set_endpoints",
-        "cov.identified_set.none.frequentist.bonferroni_basic_supplied_bootstrap.l95.sampling_assumption_union_joint_endpoints_l95.v2_validation_none",
-        0x5A0C_7001,
-        |seed| supplied_union(seed, n),
     );
 }

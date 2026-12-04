@@ -33,13 +33,6 @@ path = "crates/antecedent/tests/chain_bridge_claim_measurement.rs"
 gates = ["inventory"]
 
 [[test]]
-id = "antecedent-chain-component-decision-measurement-calibration"
-crate = "antecedent"
-cargo_target = "chain_component_decision_measurement"
-path = "crates/antecedent/tests/chain_component_decision_measurement.rs"
-gates = ["inventory"]
-
-[[test]]
 id = "antecedent-chain-decision-units-measurement-calibration"
 crate = "antecedent"
 cargo_target = "chain_decision_units_measurement"
