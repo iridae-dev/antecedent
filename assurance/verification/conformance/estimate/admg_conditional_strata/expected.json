@@ -97,19 +97,18 @@
     },
     "Bayesian": {
       "cheap": [
-        "target.placebo_treatment",
-        "target.prior_sensitivity"
+        "target.placebo_treatment"
       ],
       "full": [
         "target.placebo_treatment",
         "target.placebo_outcome",
-        "target.prior_sensitivity"
+        "target.posterior_predictive"
       ]
     }
   },
   "oracle": {
     "kind": "closed_form",
-    "method": "Closed form by counting: the modifier z blocks every back-door path of x -> y, so the modifier-conditioned contrast is the stratified difference sum_z P(z) (E[y | x=1, z] - E[y | x=0, z]) over the eight-cell table, evaluated in exact rationals (7/27). The two strata have different effects, so a pooled difference or a one-stratum answer is a different number. The refuter contract lists the refuters a functional-effect study runs at each depth and inference mode (validation-suite design, not derivable); the placebo refuters have the exact null 0 and the stability refuters the original value as expectation.",
+    "method": "Closed form by counting: the modifier z blocks every back-door path of x -> y, so the modifier-conditioned contrast is the stratified difference sum_z P(z) (E[y | x=1, z] - E[y | x=0, z]) over the eight-cell table, evaluated in exact rationals (7/27). The two strata have different effects, so a pooled difference or a one-stratum answer is a different number. The refuter contract lists the refuters a functional-effect study runs at each depth and inference mode (validation-suite design, not derivable); the Bayesian posterior is a Dirichlet row-weight bootstrap that reads no prior, so its prior sensitivity is reported not applicable rather than run; its posterior-predictive check replicates the binary outcome from its empirical conditional law; the placebo refuters have the exact null 0 and the stability refuters the original value as expectation.",
     "formula": "sum over z of P(z) * (P(y=1 | x=1, z) - P(y=1 | x=0, z))",
     "generator": "assurance/verification/conformance/estimate/admg_conditional_strata/reference.py",
     "command": "uv run --frozen --script assurance/verification/conformance/estimate/admg_conditional_strata/reference.py --check",

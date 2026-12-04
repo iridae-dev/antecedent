@@ -198,6 +198,15 @@ fn assert_cell(result: &StudyResult, inference: &InferenceMode, suite: RefuteSui
     let mut wanted = expected.clone();
     wanted.sort_unstable();
     assert_eq!(names, wanted, "{label}: the refuters that ran");
+    // The Bayesian posterior is a Dirichlet row-weight bootstrap that reads no prior: its prior
+    // sensitivity is reported not applicable, with its reason, instead of a refit.
+    let not_applicable = result.diagnostics.iter().any(|d| {
+        d.code.as_ref() == "refute.validator.not_applicable"
+            && d.fields
+                .iter()
+                .any(|(k, v)| k.as_ref() == "reason" && v.as_ref() == "estimator_reads_no_prior")
+    });
+    assert_eq!(not_applicable, !matches!(inference, InferenceMode::Frequentist), "{label}");
     for report in &result.refutations {
         assert!(report.passed, "{label}: {} flags the exact table", report.refuter);
         match report.refuter.as_ref() {
