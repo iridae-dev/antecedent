@@ -301,12 +301,14 @@ def measure(spec: dict) -> dict:
 
         with tempfile.TemporaryDirectory(prefix="antecedent-calibration-trace-") as scratch:
             trace = Path(scratch) / "returned.tsv"
-            if group.assays and not spec["smoke"]:
+            # A formal run, and a preflight's smoke run, check the publication trace.
+            traced = bool(group.assays) and (not spec["smoke"] or spec.get("preflight", False))
+            if traced:
                 env = {**env, "ANTECEDENT_EVIDENCE_TRACE": str(trace)}
             done = subprocess.run([release, *args], cwd=spec["cwd"], env=env, text=True,
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             output = done.stdout or ""
-            if done.returncode == 0 and group.assays and not spec["smoke"]:
+            if done.returncode == 0 and traced:
                 if problem := source_publication_problem(group, trace, Path(release), output):
                     return 1, _without_assay_records(log_lines(output)), {}, problem
             return done.returncode, output, {}, None
@@ -423,6 +425,15 @@ def measure(spec: dict) -> dict:
             "coverage": merge_coverage(*coverage)}
 
 
+def _shard_identity(args: list[str], env: dict[str, str], bounds: tuple[int, int]) -> str:
+    """What a shard's tallies depend on: its command, environment (source commit, decision
+    context, grid point, replicate counts) and range. A kept shard is reused only under it."""
+    import hashlib
+
+    text = json.dumps({"args": args, "env": sorted(env.items()), "bounds": list(bounds)}, sort_keys=True)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
 def sharded_extension(run, args: list[str], env: dict[str, str], *, start: int, end: int, shards: int,
                       prior: Path | None, tally_out: Path, work_dir: Path):
     """Replicates `start..end` of a job as parallel shards plus an asserting tail extension.
@@ -432,9 +443,13 @@ def sharded_extension(run, args: list[str], env: dict[str, str], *, start: int, 
     `0..start` (`None` at 0). The shards run concurrently on empty tallies
     (measurement_shards.py), their states merge onto `prior`, and the tail extension runs
     from the merge, writing `tally_out` and printing the lines of one run over the range.
-    Returns `(status, output, regions, problem, equivalent_seconds)`, or `None` when the range is
-    too small to split or the shards could not be merged: the caller then runs it whole."""
-    import shutil
+
+    A shard that passed keeps its tallies under `work_dir` with a marker of its identity
+    (`_shard_identity`), so a failed shard, or a killed job, reruns only the ranges that did
+    not finish. A failed shard is rerun once; if it fails again, or the states cannot merge,
+    the job fails naming the shard and the error, and the passed shards' tallies stay for the
+    next run. Returns `(status, output, regions, problem, equivalent_seconds)`, or `None` only
+    when the range is too small to split (the caller then runs it whole)."""
     import time
     from concurrent.futures import ThreadPoolExecutor
 
@@ -445,30 +460,69 @@ def sharded_extension(run, args: list[str], env: dict[str, str], *, start: int, 
     if plan is None:
         return None
     ranges, (tail_start, _) = plan
-    shutil.rmtree(work_dir, ignore_errors=True)
-    work_dir.mkdir(parents=True)
+    work_dir.mkdir(parents=True, exist_ok=True)
     base = {k: v for k, v in env.items()
             if k not in (shard.PRIOR_ENV, shard.START_ENV, shard.END_ENV, shard.TALLY_ENV)}
     # A shard is one worker; the tail runs on the cores the shards used.
     shard_env = {**base, "ANTECEDENT_MEASUREMENT_THREADS": "1"}
     tail_env = {**base, "ANTECEDENT_MEASUREMENT_THREADS": str(max(1, min(shards, os.cpu_count() or 1)))}
 
+    def paths(bounds: tuple[int, int]) -> tuple[Path, Path]:
+        stem = work_dir / f"{bounds[0]}-{bounds[1]}"
+        return stem.with_name(stem.name + ".tallies.jsonl"), stem.with_name(stem.name + ".done.json")
+
+    def kept(bounds: tuple[int, int]):
+        out, marker = paths(bounds)
+        try:
+            done = json.loads(marker.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        if done.get("identity") != _shard_identity(args, shard_env, bounds) or not out.is_file():
+            return None
+        regions = {path: {tuple(p) for p in points} for path, points in done.get("regions", {}).items()}
+        return bounds, out, 0, done.get("output", ""), regions, float(done.get("seconds", 0.0))
+
     def one(bounds: tuple[int, int]):
-        out = work_dir / f"{bounds[0]}-{bounds[1]}.tallies.jsonl"
+        out, marker = paths(bounds)
+        marker.unlink(missing_ok=True)
         begun = time.monotonic()
         status, output, regions, problem = run(args, {**shard_env, shard.START_ENV: str(bounds[0]),
                                                       shard.END_ENV: str(bounds[1]), shard.TALLY_ENV: str(out)})
-        return bounds, out, status, output, regions, time.monotonic() - begun
+        seconds = time.monotonic() - begun
+        if status == 0 and passed_tests(output) >= 1:
+            marker.write_text(json.dumps({
+                "identity": _shard_identity(args, shard_env, bounds), "output": output, "seconds": seconds,
+                "regions": {path: sorted(points) for path, points in (regions or {}).items()},
+            }), encoding="utf-8")
+        return bounds, out, status, output, regions, seconds, problem
 
-    with ThreadPoolExecutor(max_workers=len(ranges)) as pool:
-        done = list(pool.map(one, ranges))
-    if any(status != 0 or passed_tests(output) < 1 for _, _, status, output, _, _ in done):
-        return None
+    def failed(item) -> bool:
+        return item[2] != 0 or passed_tests(item[3]) < 1
+
+    outcomes: dict[tuple[int, int], tuple] = {}
+    for bounds in ranges:
+        if (reused := kept(bounds)) is not None:
+            outcomes[bounds] = (*reused, None)
+    for attempt in range(2):
+        todo = [bounds for bounds in ranges if bounds not in outcomes or failed(outcomes[bounds])]
+        if not todo:
+            break
+        with ThreadPoolExecutor(max_workers=len(todo)) as pool:
+            for item in pool.map(one, todo):
+                outcomes[item[0]] = item
+    done = [outcomes[bounds] for bounds in ranges]
+    spent = sum(item[5] for item in done)
+    if bad := [item for item in done if failed(item)]:
+        problem = "; ".join(
+            f"replicate shard {a}..{b} failed twice (exit {status}): "
+            + (shard_problem or _last_line(output) or "no test passed")
+            for (a, b), _, status, output, _, _, shard_problem in bad)
+        return 1, "".join(item[3] for item in bad), None, problem, spent
     try:
         merged = shard.merge(shard.load_states(prior) if prior is not None else None,
                              [(a, b, shard.load_states(out)) for (a, b), out, *_ in done])
-    except (shard.ShardError, KeyError, ValueError):
-        return None
+    except (shard.ShardError, KeyError, ValueError) as error:
+        return 1, "", None, f"replicate shards {start}..{tail_start} could not merge: {error}", spent
     merged_path = work_dir / "merged.tallies.jsonl"
     shard.write_states(merged_path, merged)
     begun = time.monotonic()
@@ -476,9 +530,14 @@ def sharded_extension(run, args: list[str], env: dict[str, str], *, start: int, 
                                                   shard.PRIOR_ENV: str(merged_path), shard.TALLY_ENV: str(tally_out)})
     tail_seconds = time.monotonic() - begun
     # What one unsharded run of the range would have taken on the shard's threads.
-    seconds = sum(item[5] for item in done) + tail_seconds
-    covered = [r for _, _, _, _, r, _ in done if r] + ([regions] if regions else [])
+    seconds = spent + tail_seconds
+    covered = [r for _, _, _, _, r, _, _ in done if r] + ([regions] if regions else [])
     return status, output, merge_regions(*covered) if covered else regions, problem, seconds
+
+
+def _last_line(output: str) -> str:
+    lines = [line.strip() for line in output.splitlines() if line.strip()]
+    return lines[-1][:300] if lines else ""
 
 
 # ---------------------------------------------------------------------- running tasks
@@ -527,7 +586,8 @@ def build_target_selection(
 def execute(root: Path, tasks: list[Task], *, env: dict[str, str], log_dir: Path, jobs: int,
             first_nsim: int, recheck_nsim: int, acceptance_nsim: int = 2000, smoke: bool = False,
             confirm: bool = False, decision_context: str | None = None, on_done=None,
-            release: bool = True, budget=None, groups: list[GroupSpec] | None = None) -> dict:
+            release: bool = True, budget=None, groups: list[GroupSpec] | None = None,
+            preflight: bool = False) -> dict:
     """Build every task's test binary in one Nix derivation from clean HEAD, then measure
     the tasks in the order given, `jobs` at a time, through the shared runner. `groups` is
     every group (`load_groups`), read here when the caller has not.
@@ -539,7 +599,9 @@ def execute(root: Path, tasks: list[Task], *, env: dict[str, str], log_dir: Path
     With `release` (the default) the replicates run on the uninstrumented release build of
     the same source and the instrumented binary runs a coverage slice (module docstring).
     With a `budget` (`measurement_groups.SimulationBudget` of the cores), a task is submitted
-    only when its worker threads, or its shards, fit what the running tasks leave free."""
+    only when its worker threads, or its shards, fit what the running tasks leave free.
+    `preflight` makes a smoke run check the publication trace a formal run checks. The build
+    records already in `log_dir` (a resumed run's) are kept beside this run's."""
     import json
     from dataclasses import asdict
 
@@ -579,8 +641,11 @@ def execute(root: Path, tasks: list[Task], *, env: dict[str, str], log_dir: Path
         from nix_evidence_build import attach_release_builds
         attach_release_builds(root, built)
     log_dir.mkdir(parents=True, exist_ok=True)
-    (log_dir / BUILDS).write_text(json.dumps({"|".join(k): v for k, v in built.items()}, sort_keys=True),
-                                  encoding="utf-8")
+    # A resumed run keeps the build records of the tasks it reuses (the same source).
+    builds_path = log_dir / BUILDS
+    kept = json.loads(builds_path.read_text(encoding="utf-8")) if builds_path.is_file() else {}
+    builds_path.write_text(json.dumps({**kept, **{"|".join(k): v for k, v in built.items()}}, sort_keys=True),
+                           encoding="utf-8")
     acceptance = Acceptance.load(root)
     parent_protocol = env.get("ANTECEDENT_PARENT_PROTOCOL_VERSION", "2")
     # `env` is the caller's whole environment for the tests; the runner sets the profile.
@@ -610,7 +675,7 @@ def execute(root: Path, tasks: list[Task], *, env: dict[str, str], log_dir: Path
             "env": {**base, "ANTECEDENT_MEASUREMENT_THREADS": str(task.threads)},
             "tools": {name: str(output / "bin" / name) for name in ("llvm-profdata", "llvm-cov")},
             "first_nsim": nsim, "recheck_nsim": recheck_nsim, "smoke": smoke, "sha": sha,
-            "decision_context": decision_context, "shards": task.shards,
+            "decision_context": decision_context, "shards": task.shards, "preflight": preflight,
         }
         specs.append((task, spec))
     results = {}

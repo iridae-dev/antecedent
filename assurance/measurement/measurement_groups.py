@@ -15,6 +15,7 @@ Which records are not current is decided by `assurance/measurement/measurement_s
     python3 assurance/measurement/measurement_groups.py plan --owed           # exactly the owed list, nothing alongside
     python3 assurance/measurement/measurement_groups.py pilot [--all] [--jobs N]
     python3 assurance/measurement/measurement_groups.py plan [--all]          # pilot-based projection
+    python3 assurance/measurement/measurement_groups.py preflight [--owed] [--jobs N]  # smoke, end to end
     python3 assurance/measurement/measurement_groups.py run [--all] [--jobs N]
 
 A coverage group that emits records is measured at every point of the
@@ -37,6 +38,16 @@ calibration status.
 
 The default selection and --owed consume the same status items. Missing-only
 checks for the expected type of evidence without considering input drift.
+
+Before anything builds, the owed selection must close every owed item (`owed_closure`):
+each study, record, interval route, allocated slot and ledger row names a selected group
+and, where it is known, the record id that group must emit. `plan` and `run` exit 1 listing
+any item no selected group can be shown to close. `preflight` (also `pilot`) smoke-runs the
+selected groups at every point they run at through the real runner, with the publication
+trace on, and checks each group end to end (`preflight_problems`); `run` refuses a group that
+has not passed it at HEAD. A run that stops part way resumes: a run of the same commit,
+decision context and replicate counts keeps the jobs that finished and passed
+(`completed_tasks`) and schedules only the rest; any other run's logs are archived first.
 """
 
 from __future__ import annotations
@@ -64,7 +75,7 @@ import time
 import uuid
 from collections import defaultdict
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
 
@@ -526,6 +537,13 @@ class Selection:
     groups: list[Group]
     owed_records: int
     reasons: dict[int, str]  # group index -> why it runs
+    # Owed item id -> the (selected group label, record id it must emit) pairs that close it;
+    # a record id of None: any record of that group closes it (`owed_closure`).
+    closure: dict[str, list[tuple[str, str | None]]] = field(default_factory=dict)
+    # Owed items no selected group can be shown to close, each with why.
+    unclosed: list[str] = field(default_factory=list)
+    # Whether the selection is the whole owed list (no --only or --group narrowing it).
+    complete: bool = False
 
 
 def group_items(groups: list[Group], records: list[dict], *, missing_only: bool = False) -> list[dict]:
@@ -633,7 +651,6 @@ def select_owed(groups: list[Group], only: list[str] | None = None) -> Selection
             owed_by_target[selector[:2]].append(rid)
     routed_items = [item for item in items if item["kind"] in GROUPED_KINDS]
     reasons: dict[int, str] = {}
-    matched: set[str] = set()
     for group in groups:
         item = direct.get(group.label)
         why = [item["detail"]] if item else []
@@ -642,7 +659,6 @@ def select_owed(groups: list[Group], only: list[str] | None = None) -> Selection
         owing = [rid for rid in candidates
                  if rid in records and measures_current_protocol(group, records[rid])]
         if owing:
-            matched.update(owing)
             why.append(f"{len(owing)} record(s) owed")
         routed = [
             i
@@ -671,18 +687,94 @@ def select_owed(groups: list[Group], only: list[str] | None = None) -> Selection
             reasons[group.index] = "; ".join(why)
     if only and not reasons:
         raise SystemExit(f"--only {only!r} matches no owed measurement group, record or route")
-    for rid in sorted(owed_ids - matched):
-        print(f"warning: no gate group measures owed record {rid}", file=sys.stderr)
-    for item in items:
-        if item["kind"] in GROUPED_KINDS:
-            for spec in item["groups"]:
-                parsed = status.split_group(spec)
-                if not any(route_group_matches(g, parsed) for g in groups):
-                    print(f"warning: no gate group {spec!r} for {item['id']}", file=sys.stderr)
-        if item["kind"] != "record" and not item["groups"]:
-            print(f"warning: owed {item['id']} names no gate group", file=sys.stderr)
     chosen = [g for g in groups if g.index in reasons]
-    return Selection(chosen, len(items), reasons)
+    closure, unclosed = owed_closure(items, chosen, records)
+    return Selection(chosen, len(items), reasons, closure, unclosed, complete=not only)
+
+
+def owed_closure(items: list[dict], chosen: list[Group], records: dict[str, dict]
+                 ) -> tuple[dict[str, list[tuple[str, str | None]]], list[str]]:
+    """Each owed item with the selected producers that close it, and the items none can.
+
+    * a study (`coverage`, `gate`): its own group, owing its required records;
+    * a record not current: the selected groups that measure its test under the current protocol;
+    * an interval route with no linked record (`unwired`): the selected groups declaring an assay
+      owned by the route's capability unit, each owing that assay (a route can close through a
+      record another file's group emits for its unit);
+    * an allocated slot: the selected groups whose required records name it;
+    * a ledger row: the selected groups it names, any record of which closes it.
+
+    A route closes only through an interval record; the preflight checks that from the smoke
+    run's output (`preflight_problems`)."""
+    import measurement_status as status
+
+    closure: dict[str, list[tuple[str, str | None]]] = {}
+    unclosed: list[str] = []
+    by_label = {g.label: g for g in chosen}
+    owners: dict[str, list[tuple[str, str]]] = defaultdict(list)
+    slots: dict[str, list[str]] = defaultdict(list)
+    for group in chosen:
+        for record in group.required_records:
+            slots[record].append(group.label)
+        if group.spec is not None:
+            for owner, _, assay in group.spec.assays:
+                owners[owner].append((group.label, assay))
+    for item in items:
+        kind, ident = item["kind"], item["id"]
+        expected: list[tuple[str, str | None]] = []
+        why = "no selected group produces it"
+        if kind in ("coverage", "gate"):
+            label = item["groups"][0]
+            if label in by_label:
+                required = by_label[label].required_records if kind == "coverage" else ()
+                expected = [(label, rid) for rid in required] or [(label, None)]
+            else:
+                why = f"its study {label!r} is not selected"
+        elif kind == "record":
+            record = records.get(ident)
+            if record is None:
+                why = "its record is not in the registry"
+            else:
+                expected = [(g.label, ident) for g in chosen if measures_current_protocol(g, record)
+                            and (g.spec is None or (selector := measurement_selector(record["test"]))
+                                 and selector[:2] == (g.spec.package, g.spec.target))]
+        elif kind == "route":
+            unit = ident.removeprefix("route:").partition("/")[0]
+            expected = [(label, assay) for label, assay in owners.get(f"capability:{unit}", ())]
+            expected += [(g.label, None) for g in chosen
+                         if any(route_group_matches(g, status.split_group(spec)) for spec in item["groups"])]
+            why = (f"no selected group declares an assay owned by capability:{unit}"
+                   + (f" or is one of its groups {item['groups']}" if item["groups"] else ""))
+        elif kind == "slot":
+            expected = [(label, ident) for label in slots.get(ident, ())]
+            why = "no selected group's required records name this allocated slot"
+        elif kind in GROUPED_KINDS:
+            if not item["groups"]:
+                why = "it names no gate group"
+            else:
+                expected = [(g.label, None) for g in chosen
+                            if any(route_group_matches(g, status.split_group(spec)) for spec in item["groups"])]
+                why = f"none of its groups {item['groups']} is a selected gate group"
+        if expected:
+            closure[ident] = expected
+        else:
+            unclosed.append(f"{ident}: {why}")
+    return closure, unclosed
+
+
+def require_closure(selection: Selection) -> bool:
+    """Print every owed item the selection cannot close; True when the run may proceed.
+
+    Only the complete owed selection is held to it: a narrowed run measures part of the
+    list on purpose, and then the unclosed items are reported, not refused."""
+    if not selection.unclosed:
+        return True
+    head = "FAIL" if selection.complete else "note"
+    print(f"{head}: {len(selection.unclosed)} owed item(s) no selected producer can be shown to close:",
+          file=sys.stderr)
+    for line in selection.unclosed:
+        print(f"  {line}", file=sys.stderr)
+    return not selection.complete
 
 
 def filter_selection(selection: Selection, patterns: list[str]) -> Selection:
@@ -697,8 +789,12 @@ def filter_selection(selection: Selection, patterns: list[str]) -> Selection:
         for group in selection.groups
         if any(fnmatch.fnmatchcase(group.label, pattern) for pattern in patterns)
     ]
+    labels = {g.label for g in chosen}
+    closure = {ident: [pair for pair in pairs if pair[0] in labels]
+               for ident, pairs in selection.closure.items()}
     return Selection(
-        chosen, selection.owed_records, {g.index: selection.reasons[g.index] for g in chosen}
+        chosen, selection.owed_records, {g.index: selection.reasons[g.index] for g in chosen},
+        {ident: pairs for ident, pairs in closure.items() if pairs}, selection.unclosed, complete=False,
     )
 
 
@@ -861,8 +957,140 @@ def print_plan(selection: Selection, groups: list[Group], jobs: int) -> None:
 # --------------------------------------------------------------------------
 
 
+# Groups whose smoke run passed every end-to-end check, by the commit they ran at
+# (`preflight_problems`). A formal run starts only when every selected group passed at HEAD.
+PREFLIGHT = ROOT / "target" / "measurement-preflight.json"
+
+
+def preflight_passed(sha: str) -> set[str]:
+    """Labels of the groups whose preflight passed at `sha`; none from another commit."""
+    import json
+
+    try:
+        receipt = json.loads(PREFLIGHT.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return set()
+    if not isinstance(receipt, dict) or receipt.get("sha") != sha or not isinstance(receipt.get("passed"), list):
+        return set()
+    return {label for label in receipt["passed"] if isinstance(label, str)}
+
+
+def record_preflight(sha: str, passed: set[str], failed: set[str]) -> None:
+    import json
+
+    keep = preflight_passed(sha) - failed
+    PREFLIGHT.parent.mkdir(parents=True, exist_ok=True)
+    PREFLIGHT.write_text(json.dumps({"sha": sha, "passed": sorted(keep | passed)}, indent=1) + "\n",
+                         encoding="utf-8")
+
+
+def require_preflight(selection: Selection, sha: str) -> None:
+    """Refuse a formal run with a selected group that has not passed its preflight at `sha`."""
+    passed = preflight_passed(sha)
+    missing = [g.label for g in selection.groups if g.label not in passed]
+    if missing:
+        shown = "\n  ".join(missing[:20]) + (f"\n  ... and {len(missing) - 20} more" if len(missing) > 20 else "")
+        raise SystemExit(
+            f"FAIL: {len(missing)} selected group(s) have not passed the preflight at {sha[:12]}; run "
+            f"`bash assurance/measurement.sh --preflight` with the same selection first:\n  {shown}")
+
+
+def _expected_point(point: int | None) -> int:
+    # A one-run group leaves the grid point unset; the harness then measures BASE_GRID_POINT (1).
+    return 1 if point is None else point
+
+
+def preflight_problems(selection: Selection, log_dir: Path, results: dict, sha: str
+                       ) -> dict[str, list[str]]:
+    """Group label -> why its smoke run would fail the formal run or its collection.
+
+    Read from the smoke logs the runner wrote at every point of each group (`None`, the unset
+    base case, for a one-run group), with the checks the formal run and the collector apply,
+    through their own functions:
+
+    * the runner's verdict, including its source-assay and publication-trace checks;
+    * each log's collector problems (a failed or empty test, a missing stamp);
+    * every emitted record names the grid point its task ran at;
+    * every record the selection's closure expects from the group is emitted at every point;
+    * the collector accepts the group's lines (`record_lines` and `merge_grid` in smoke mode,
+      with the required records and source assays at `sha`);
+    * an owed interval route gets an interval record from one of its producers."""
+    import collect_coverage_records as collect
+    from measurement_runner import stem_of
+
+    problems: dict[str, list[str]] = defaultdict(list)
+    required = collect.required_records_at(sha)
+    assays = collect.source_assays(ROOT, sha)
+    expected: dict[str, set[str]] = defaultdict(set)
+    for pairs in selection.closure.values():
+        for label, rid in pairs:
+            if rid is not None:
+                expected[label].add(rid)
+    emitted: dict[str, dict[str, dict]] = defaultdict(dict)
+    for group in selection.groups:
+        if group.spec is None:
+            problems[group.label].append("no runnable definition")
+            continue
+        logs = []
+        for point in group.points:
+            where = task_label(group, point)
+            result = results.get((group.index, point))
+            if result is None:
+                problems[group.label].append(f"{where}: did not run")
+                continue
+            if result["status"] != 0:
+                problems[group.label].append(f"{where}: " + "; ".join(result["problems"] or ["failed; see its log"]))
+            log = log_dir / f"{stem_of(log_dir, group.spec, point, False).name}.log"
+            if not log.is_file():
+                problems[group.label].append(f"{where}: no log")
+                continue
+            logs.append(log)
+            found, _ = collect.log_problems(log)
+            problems[group.label].extend(f"{where}: {p}" for p in found if "smoke slice" not in p)
+            text = log.read_text(encoding="utf-8", errors="replace")
+            seen = set()
+            try:
+                lines = collect.study_record_lines(text)
+            except (KeyError, TypeError, ValueError) as error:
+                problems[group.label].append(f"{where}: unreadable record line: {error}")
+                continue
+            for record in lines:
+                rid = str(record.get("id"))
+                seen.add(rid)
+                emitted[group.label][rid] = record
+                if record.get("grid_point") != _expected_point(point):
+                    problems[group.label].append(
+                        f"{where}: {rid} reports grid point {record.get('grid_point')}, "
+                        f"not {_expected_point(point)}")
+            if missing := expected[group.label] - seen:
+                problems[group.label].append(f"{where}: expected record(s) not emitted: {sorted(missing)}")
+        if logs:
+            rejected: dict[str, dict] = {}
+            try:
+                collect.merged_records(logs, smoke=True, required_records=required, assays=assays,
+                                       rejected=rejected)
+            except (SystemExit, ValueError, KeyError, TypeError) as error:
+                problems[group.label].append(f"collector refuses its lines: {error}")
+            for rejection in rejected.values():
+                problems[group.label].append("collector rejects the group: " + "; ".join(rejection["reasons"]))
+    for ident, pairs in selection.closure.items():
+        if not ident.startswith("route:"):
+            continue
+        records = [record for label, rid in pairs
+                   for record in ([emitted[label].get(rid)] if rid is not None else emitted[label].values())]
+        if not any(r and r.get("interval_method") not in (None, "", "none") for r in records):
+            for label in {label for label, _ in pairs}:
+                problems[label].append(f"{ident}: none of its expected records carries an interval")
+    return {label: found for label, found in problems.items() if found}
+
+
 def pilot(selection: Selection, total: int, jobs: int) -> int:
-    """Time selected groups with smoke replicates, isolated from coverage logs."""
+    """Smoke-run the selected groups at every grid point: their timings, and the preflight.
+
+    A smoke run measures nothing; its logs stay apart from coverage logs. Each finished group
+    is checked end to end (`preflight_problems`) and the groups that pass are recorded for
+    this commit (`PREFLIGHT`), so a later preflight of the same commit runs only the rest and
+    a formal run starts only when every selected group passed."""
     from measurement_runner import Task, execute
 
     groups = selection.groups
@@ -870,11 +1098,18 @@ def pilot(selection: Selection, total: int, jobs: int) -> int:
         print("nothing to pilot")
         return 0
     sha = strict_git_head(ROOT)
+    passed = preflight_passed(sha)
+    todo = [group for group in groups if group.label not in passed]
+    if len(todo) < len(groups):
+        print(f"preflight: {len(groups) - len(todo)} group(s) already passed at {sha[:12]}; "
+              f"smoke-running the other {len(todo)}")
+    if not todo:
+        return 0 if require_closure(selection) else 1
     shutil.rmtree(PILOT_LOG_DIR, ignore_errors=True)
     PILOT_LOG_DIR.mkdir(parents=True)
     PILOT_TIMINGS.parent.mkdir(parents=True, exist_ok=True)
-    by_index = {g.index: g for g in groups}
-    tasks = [Task(group.spec, point, 1, PILOT_NSIM) for group in groups for point in group.points]
+    by_index = {g.index: g for g in todo}
+    tasks = [Task(group.spec, point, 1, PILOT_NSIM) for group in todo for point in group.points]
     lock = threading.Lock()
     failed: list[str] = []
     finished = 0
@@ -912,21 +1147,34 @@ def pilot(selection: Selection, total: int, jobs: int) -> int:
                 flush=True,
             )
 
-    PILOT_TIMINGS.write_text("", encoding="utf-8", newline="\n")
+    if not passed:
+        PILOT_TIMINGS.write_text("", encoding="utf-8", newline="\n")
     print(
         f"piloting {len(tasks)} grid job(s) with {PILOT_NSIM} smoke replicates; no coverage records"
     )
-    execute(ROOT, tasks, env=_measurement_env(strip_prefix=True), log_dir=PILOT_LOG_DIR, jobs=jobs,
-            first_nsim=PILOT_NSIM, recheck_nsim=PILOT_NSIM + 1, smoke=True, on_done=done)
+    results = execute(ROOT, tasks, env=_measurement_env(strip_prefix=True), log_dir=PILOT_LOG_DIR,
+                      jobs=jobs, first_nsim=PILOT_NSIM, recheck_nsim=PILOT_NSIM + 1, smoke=True,
+                      on_done=done, preflight=True)
     if strict_git_head(ROOT) != sha or strict_git_dirty(ROOT):
         PILOT_TIMINGS.unlink(missing_ok=True)
         print("FAIL: HEAD or the working tree changed during the pilot")
+        return 1
+    checked = Selection(todo, selection.owed_records, selection.reasons, selection.closure)
+    problems = preflight_problems(checked, PILOT_LOG_DIR, results or {}, sha)
+    record_preflight(sha, {g.label for g in todo} - problems.keys(), set(problems))
+    closed = require_closure(selection)
+    if problems:
+        print(f"FAIL: {len(problems)} group(s) failed the preflight; see {PILOT_LOG_DIR.relative_to(ROOT)}")
+        for label, found in sorted(problems.items()):
+            print(f"  {label}")
+            for line in found[:10]:
+                print(f"    {line}")
         return 1
     if failed:
         print(f"FAIL: {len(failed)} pilot job(s) failed; see {PILOT_LOG_DIR.relative_to(ROOT)}")
         return 1
     print_plan(selection, gate_groups(), jobs)
-    return 0
+    return 0 if closed else 1
 
 
 def estimated_durations() -> dict[str, float]:
@@ -1138,6 +1386,75 @@ def _measurement_env(strip_prefix: bool = False) -> dict[str, str]:
     }
 
 
+# The run whose logs `LOG_DIR` holds: its source commit, decision context, replicate counts
+# and the size of `TIMINGS` when it began. A run of the same commit and context resumes it.
+RUN_STATE = "run.json"
+
+
+def start_run_state(sha: str, context: str | None) -> None:
+    import json
+
+    offset = TIMINGS.stat().st_size if TIMINGS.is_file() else 0
+    (LOG_DIR / RUN_STATE).write_text(json.dumps({
+        "sha": sha, "decision_context": context, "first_nsim": FIRST_NSIM, "recheck_nsim": RECHECK_NSIM,
+        "timings_offset": offset,
+    }, sort_keys=True), encoding="utf-8")
+
+
+def resumable_run(sha: str, context: str | None) -> dict | None:
+    """The interrupted or partial run in `LOG_DIR` this run continues, if it ran this very
+    commit under this decision context and replicate counts; else None (its logs are archived)."""
+    import json
+
+    try:
+        state = json.loads((LOG_DIR / RUN_STATE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if (not isinstance(state, dict) or state.get("sha") != sha or state.get("decision_context") != context
+            or state.get("first_nsim") != FIRST_NSIM or state.get("recheck_nsim") != RECHECK_NSIM
+            or type(state.get("timings_offset")) is not int):
+        return None
+    return state
+
+
+def completed_tasks(groups: list[Group], state: dict) -> set[tuple[int, int | None]]:
+    """The (group, point) jobs of the run `state` describes that finished and passed: the runner
+    appended a passing verdict at its commit, and the job's logs are stamped with that commit
+    and decision context, with their coverage beside them and any requested recheck done."""
+    from measurement_runner import coverage_path, stem_of
+
+    if not TIMINGS.is_file():
+        return set()
+    with TIMINGS.open("rb") as timings:
+        timings.seek(state["timings_offset"])
+        rows = [line.decode("utf-8", "replace").rstrip("\n").split("\t") for line in timings]
+    verdict = {row[0]: row[2] == "0" for row in rows if len(row) >= 4 and row[3] == state["sha"]}
+    stamp = f"measurement-measured-at {state['sha']}"
+    context = state.get("decision_context")
+    out = set()
+    for group in groups:
+        if group.spec is None:
+            continue
+        for point in group.points:
+            if not verdict.get(task_label(group, point)):
+                continue
+            stem = stem_of(LOG_DIR, group.spec, point, False)
+            logs = [stem.with_name(stem.name + ".log")]
+            try:
+                text = logs[0].read_text(encoding="utf-8")
+                if re.search(r"^measurement-recheck ", text, re.M):
+                    logs.append(stem.with_name(stem.name + ".recheck.log"))
+                texts = [log.read_text(encoding="utf-8") for log in logs]
+            except OSError:
+                continue
+            lines = [set(t.splitlines()) for t in texts]
+            if (all(stamp in found for found in lines)
+                    and (context is None or all(f"measurement-decision-context {context}" in found for found in lines))
+                    and coverage_path(stem).is_file()):
+                out.add((group.index, point))
+    return out
+
+
 def run(selection: Selection, total: int, jobs: int, shard: bool = False,
         specs: list | None = None) -> int:
     """Measure the selected groups: one Nix build of their test binaries, then every
@@ -1151,14 +1468,27 @@ def run(selection: Selection, total: int, jobs: int, shard: bool = False,
         return 0
     sha = measurement_source_sha()
     decision_env = formal_decision_environment(groups)
-    archive_logs()
-    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    context = decision_env.get(decision.ENV)
+    state = resumable_run(sha, context)
+    if state is None:
+        archive_logs()
+        LOG_DIR.mkdir(parents=True, exist_ok=True)
+        start_run_state(sha, context)
+        reused: set[tuple[int, int | None]] = set()
+    else:
+        reused = completed_tasks(groups, state)
+        print(f"resuming the run at {sha[:12]}: {len(reused)} completed grid job(s) are kept and "
+              "collected; only the rest are scheduled", flush=True)
     threads = threads_per_job(jobs)
     started = time.monotonic()
     lock = threading.Lock()
     done: list[int] = []
     failed: list[str] = []
-    ordered = longest_first([(group, point) for group in groups for point in group.points])
+    ordered = longest_first([(group, point) for group in groups for point in group.points
+                             if (group.index, point) not in reused])
+    if not ordered:
+        print("every selected grid job already completed at this commit; nothing to run")
+        return 0
     sharded = shard_counts(ordered, jobs) if shard else {}
     widened = tail_threads([t for t in ordered if task_label(*t) not in sharded], jobs, threads)
     tasks = [Task(group.spec, point, widened.get(task_label(group, point), threads),
@@ -1205,8 +1535,9 @@ def main() -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     for name, text in (
         ("plan", "list the groups that would run"),
-        ("pilot", "time smoke runs"),
-        ("run", "run them"),
+        ("pilot", "smoke-run them at every grid point: timings and the end-to-end preflight"),
+        ("preflight", "the same smoke run as pilot: check every selected group end to end"),
+        ("run", "run them (each selected group must have passed its preflight at HEAD)"),
     ):
         p = sub.add_parser(name, help=text)
         mode = p.add_mutually_exclusive_group()
@@ -1279,9 +1610,12 @@ def main() -> int:
     selection = filter_selection(chosen, args.group)
     print_plan(selection, groups, args.jobs)
     if args.command == "plan":
-        return 0
-    if args.command == "pilot":
+        return 0 if require_closure(selection) else 1
+    if args.command in ("pilot", "preflight"):
         return pilot(selection, len(groups), args.jobs)
+    if not require_closure(selection):
+        return 1
+    require_preflight(selection, strict_git_head(ROOT))
     # The group table is read once (`gate_groups`); the runner reuses it.
     return run(selection, len(groups), args.jobs, shard=args.shards,
                specs=[group.spec for group in groups if group.spec is not None])

@@ -143,14 +143,44 @@ class OwedSelectionTest(unittest.TestCase):
         import contextlib
         import io
 
+        selection = self.select(items)
+        self.assertEqual(selection.groups, [])
+        # Every item no selected group can close is listed, and the complete owed run refuses.
+        unclosed = "\n".join(selection.unclosed)
+        self.assertIn("ghost: its record is not in the registry", unclosed)
+        self.assertIn("route:cap/lost: no selected group declares an assay owned by capability:cap", unclosed)
+        self.assertIn("route:cap/typo: no selected group declares an assay owned by capability:cap or is one "
+                      "of its groups ['nobody: x']", unclosed)
         err = io.StringIO()
         with contextlib.redirect_stderr(err):
-            selection = self.select(items)
-        self.assertEqual(selection.groups, [])
-        text = err.getvalue()
-        self.assertIn("no gate group measures owed record ghost", text)
-        self.assertIn("route:cap/lost names no gate group", text)
-        self.assertIn("no gate group 'nobody: x' for route:cap/typo", text)
+            self.assertFalse(groups.require_closure(selection))
+        self.assertIn("FAIL: 3 owed item(s)", err.getvalue())
+        # A narrowed run reports them and proceeds.
+        narrowed = groups.Selection([], 3, {}, unclosed=selection.unclosed, complete=False)
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertTrue(groups.require_closure(narrowed))
+
+    def test_closure_names_each_items_producer_and_expected_record(self):
+        assay = groups.Group(6, "other_file: assay_test", False, True, SimpleNamespace(
+            package="antecedent", target="other_file", tests=("assay_test",), assays=(
+                ("capability:cap", "product", "cov.cap.first"),)),
+            required_records=("cov.cap.first",))
+        slot = groups.Group(7, "weighted: slot_test", False, True, required_records=("cov.slot",))
+        items = [
+            {"kind": "route", "id": "route:cap/r", "reason": "no_record", "groups": []},
+            {"kind": "slot", "id": "cov.slot", "reason": "no_record", "groups": []},
+            {"kind": "coverage", "id": "coverage:weighted: slot_test", "groups": ["weighted: slot_test"]},
+            {"kind": "ledger", "id": "pending:x", "reason": "no_record", "groups": ["other_file: assay_test"]},
+            {"kind": "slot", "id": "cov.orphan", "reason": "no_record", "groups": []},
+        ]
+        with patch.dict(sys.modules, {"measurement_status": self.facets(items)}):
+            closure, unclosed = groups.owed_closure(items, [assay, slot], {})
+        # The route closes through a record another file's group declares for its unit.
+        self.assertEqual(closure["route:cap/r"], [("other_file: assay_test", "cov.cap.first")])
+        self.assertEqual(closure["cov.slot"], [("weighted: slot_test", "cov.slot")])
+        self.assertEqual(closure["coverage:weighted: slot_test"], [("weighted: slot_test", "cov.slot")])
+        self.assertEqual(closure["pending:x"], [("other_file: assay_test", None)])
+        self.assertEqual(unclosed, ["cov.orphan: no selected group's required records name this allocated slot"])
 
     def test_graphless_claim_keys_resolve_to_published_design_methods(self):
         import derived_units
@@ -743,6 +773,188 @@ class EvidenceArchiveTest(unittest.TestCase):
                 self.assertEqual(groups.run(selection, 2, 2), 0)
                 scheduled = [(t.group.index, t.point) for t in execute.call_args.args[1]]
                 self.assertEqual(scheduled, [(2, None), (1, None)])
+
+
+def _record_line(rid: str, point: int, **extra) -> str:
+    import json
+
+    return "measurement-record " + json.dumps({"id": rid, "grid_point": point, "smoke": True,
+                                               "interval_method": "wald", **extra}) + "\n"
+
+
+class PreflightTest(unittest.TestCase):
+    """The smoke run of each selected group is checked end to end before a formal run."""
+
+    def setUp(self):
+        from dataclasses import replace
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.logs = Path(directory.name)
+        self.grid = groups.Group(1, "suite: grid_test", False, True, replace(_spec(1, "suite: grid_test"), grid=True))
+        self.once = groups.Group(2, "suite: once_test", False, False, _spec(2, "suite: once_test"))
+        closure = {"cov.grid": [(self.grid.label, "cov.grid")],
+                   "route:cap/r": [(self.once.label, "cov.once")]}
+        self.selection = groups.Selection([self.grid, self.once], 2, {1: "x", 2: "y"}, closure)
+        self.results = {(1, p): {"status": 0, "problems": []} for p in (0, 1, 2)}
+        self.results[2, None] = {"status": 0, "problems": []}
+
+    def write(self, group, point, lines):
+        suffix = "" if point is None else f".p{point}"
+        (self.logs / f"{group.safe}{suffix}.log").write_text(
+            "".join(lines) + "test result: ok. 1 passed; 0 failed; 0 ignored\n"
+            + "measurement-measured-at " + "a" * 40 + "\n", encoding="utf-8")
+
+    def problems(self, merged=None):
+        import collect_coverage_records as collect
+
+        with (
+            patch.object(collect, "required_records_at", return_value={}),
+            patch.object(collect, "source_assays", return_value={}),
+            patch.object(collect, "merged_records", side_effect=merged or (lambda *a, **k: {})) as call,
+        ):
+            found = groups.preflight_problems(self.selection, self.logs, self.results, "a" * 40)
+        self.calls = call.call_args_list
+        return found
+
+    def write_clean(self):
+        for point in (0, 1, 2):
+            self.write(self.grid, point, [_record_line("cov.grid", point)])
+        # A one-run group leaves the grid point unset: the harness measures base point 1.
+        self.write(self.once, None, [_record_line("cov.once", 1)])
+
+    def test_a_clean_smoke_run_passes_and_the_collector_sees_each_groups_logs(self):
+        self.write_clean()
+        self.assertEqual(self.problems(), {})
+        self.assertEqual([len(c.args[0]) for c in self.calls], [3, 1])
+        self.assertTrue(all(c.kwargs["smoke"] for c in self.calls))
+
+    def test_each_point_is_validated(self):
+        self.write_clean()
+        self.write(self.grid, 2, [_record_line("cov.grid", 1)])
+        self.write(self.once, None, [_record_line("cov.once", 0)])
+        found = self.problems()
+        self.assertIn("suite: grid_test [grid point 2]: cov.grid reports grid point 1, not 2", found[self.grid.label])
+        self.assertIn("suite: once_test: cov.once reports grid point 0, not 1", found[self.once.label])
+
+    def test_an_expected_record_missing_at_one_point_fails(self):
+        self.write_clean()
+        self.write(self.grid, 1, [])
+        found = self.problems()
+        self.assertEqual(found[self.grid.label],
+                         ["suite: grid_test [grid point 1]: expected record(s) not emitted: ['cov.grid']"])
+
+    def test_runner_verdicts_collector_refusals_and_point_records_route_intervals(self):
+        self.write_clean()
+        self.results[1, 0] = {"status": 1, "problems": ["cov.grid: scored tally has no matching publication receipt"]}
+        self.write(self.once, None, [_record_line("cov.once", 1, interval_method="none")])
+
+        def merged(logs, **kwargs):
+            if "grid_test" in logs[0].name:
+                raise SystemExit("record cov.grid was not measured at grid point(s) [2]")
+            kwargs["rejected"]["suite__once_test"] = {"reasons": ["differs from its defining Rust assay"], "ids": set()}
+            return {}
+
+        found = self.problems(merged)
+        grid = "\n".join(found[self.grid.label])
+        self.assertIn("[grid point 0]: cov.grid: scored tally has no matching publication receipt", grid)
+        self.assertIn("collector refuses its lines: record cov.grid was not measured", grid)
+        once = "\n".join(found[self.once.label])
+        self.assertIn("collector rejects the group: differs from its defining Rust assay", once)
+        self.assertIn("route:cap/r: none of its expected records carries an interval", once)
+
+    def test_a_job_that_did_not_run_or_left_no_log_fails(self):
+        self.write_clean()
+        del self.results[2, None]
+        (self.logs / f"{self.grid.safe}.p1.log").unlink()
+        found = self.problems()
+        self.assertIn("suite: once_test: did not run", found[self.once.label])
+        self.assertIn("suite: grid_test [grid point 1]: no log", found[self.grid.label])
+
+    def test_the_receipt_is_bound_to_its_commit_and_gates_the_run(self):
+        receipt = self.logs / "preflight.json"
+        with patch.object(groups, "PREFLIGHT", receipt):
+            groups.record_preflight("a" * 40, {self.grid.label}, set())
+            groups.record_preflight("a" * 40, {self.once.label}, set())
+            self.assertEqual(groups.preflight_passed("a" * 40), {self.grid.label, self.once.label})
+            groups.require_preflight(self.selection, "a" * 40)
+            # A failing group loses its earlier pass; another commit has passed nothing.
+            groups.record_preflight("a" * 40, set(), {self.once.label})
+            with self.assertRaisesRegex(SystemExit, "1 selected group"):
+                groups.require_preflight(self.selection, "a" * 40)
+            self.assertEqual(groups.preflight_passed("b" * 40), set())
+            with self.assertRaisesRegex(SystemExit, "2 selected group"):
+                groups.require_preflight(self.selection, "b" * 40)
+
+
+class ResumeTest(unittest.TestCase):
+    """A killed run is resumed at its own commit and decision context, never another's."""
+
+    def setUp(self):
+        from dataclasses import replace
+
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.grid = groups.Group(1, "suite: grid_test", False, True, replace(_spec(1, "suite: grid_test"), grid=True))
+        self.once = groups.Group(2, "suite: once_test", False, False, _spec(2, "suite: once_test"))
+        self.patches = [patch.object(groups, "LOG_DIR", self.root / "records"),
+                        patch.object(groups, "TIMINGS", self.root / "timings.tsv")]
+        for item in self.patches:
+            item.start()
+            self.addCleanup(item.stop)
+        groups.LOG_DIR.mkdir()
+        groups.TIMINGS.write_text("earlier\t1.0\t0\t" + "c" * 40 + "\t1\t400\n", encoding="utf-8")
+
+    def finish(self, group, point, sha="a" * 40, context="ctx", status=0, recheck=False):
+        from measurement_runner import coverage_path, stem_of
+
+        stem = stem_of(groups.LOG_DIR, group.spec, point, False)
+        lines = ("measurement-recheck x\n" if recheck else "") + f"measurement-measured-at {sha}\n" \
+            + f"measurement-decision-context {context}\n"
+        stem.with_name(stem.name + ".log").write_text(lines, encoding="utf-8")
+        coverage_path(stem).write_text("{}", encoding="utf-8")
+        with groups.TIMINGS.open("a", encoding="utf-8") as timings:
+            timings.write(f"{groups.task_label(group, point)}\t2.0\t{status}\t{sha}\t1\t400\n")
+
+    def test_only_completed_jobs_of_the_same_commit_and_context_are_kept(self):
+        groups.start_run_state("a" * 40, "ctx")
+        state = groups.resumable_run("a" * 40, "ctx")
+        self.assertIsNotNone(state)
+        self.finish(self.grid, 0)
+        self.finish(self.grid, 1, status=1)  # failed: rescheduled
+        self.finish(self.grid, 2, recheck=True)  # asked for a recheck that never ran
+        self.finish(self.once, None)
+        self.assertEqual(groups.completed_tasks([self.grid, self.once], state), {(1, 0), (2, None)})
+        # Another commit, context or replicate count is a new run: its logs are archived.
+        self.assertIsNone(groups.resumable_run("b" * 40, "ctx"))
+        self.assertIsNone(groups.resumable_run("a" * 40, "other"))
+        with patch.object(groups, "FIRST_NSIM", 2000):
+            self.assertIsNone(groups.resumable_run("a" * 40, "ctx"))
+
+    def test_a_log_stamped_with_another_commit_is_not_reused(self):
+        groups.start_run_state("a" * 40, "ctx")
+        state = groups.resumable_run("a" * 40, "ctx")
+        self.finish(self.once, None, sha="b" * 40)
+        with groups.TIMINGS.open("a", encoding="utf-8") as timings:
+            timings.write(f"{self.once.label}\t2.0\t0\t{'a' * 40}\t1\t400\n")
+        self.assertEqual(groups.completed_tasks([self.once], state), set())
+
+    def test_run_schedules_only_the_unfinished_jobs(self):
+        groups.start_run_state("a" * 40, None)
+        self.finish(self.grid, 0, context="")
+        selection = groups.Selection([self.grid, self.once], 0, {1: "x", 2: "y"})
+        with (
+            patch.object(groups, "measurement_source_sha", return_value="a" * 40),
+            patch.object(groups, "formal_decision_environment", return_value={}),
+            patch.object(groups, "last_durations", return_value={}),
+            patch.object(groups, "archive_logs") as archive,
+            patch("measurement_runner.execute", return_value={}) as execute,
+        ):
+            self.assertEqual(groups.run(selection, 2, 1), 0)
+        archive.assert_not_called()
+        scheduled = sorted((t.group.index, -1 if t.point is None else t.point) for t in execute.call_args.args[1])
+        self.assertEqual(scheduled, [(1, 1), (1, 2), (2, -1)])
 
 
 class FormalDecisionEnvironmentTest(unittest.TestCase):

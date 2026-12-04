@@ -269,17 +269,101 @@ class ShardedExtensionTest(unittest.TestCase):
             self.assertEqual(again[0], 0)
             self.assertEqual(comparable(shards.load_states(tmp / "r.jsonl")[KEY]), comparable(single_run(0, 2000)))
 
-    def test_a_failed_shard_falls_back_to_the_whole_run(self):
+    def fake(self, calls, fail=lambda start, attempt: False):
+        """A test binary following the harness's env contract; `fail(start, attempt)` fails a shard."""
+        attempts = {}
+
+        def run(args, env):
+            start = int(env.get(shards.START_ENV, "0"))
+            end = int(env[shards.END_ENV]) if shards.END_ENV in env else int(env["ANTECEDENT_MEASUREMENT_NSIM"])
+            sharding = shards.END_ENV in env
+            calls.append((start, end, sharding))
+            if sharding:
+                attempts[start] = attempts.get(start, 0) + 1
+                if fail(start, attempts[start]):
+                    return 101, "test result: FAILED. 0 passed; 1 failed\nthread panicked at shard\n", None, None
+                content = shard_run(start, end)
+            else:
+                prior = shards.load_states(Path(env[shards.PRIOR_ENV]))[KEY] if shards.PRIOR_ENV in env else None
+                content = {KEY: single_run(start, end, prior)}
+            Path(env[shards.TALLY_ENV]).write_text("".join(json.dumps(v) + "\n" for v in content.values()),
+                                                   encoding="utf-8")
+            return 0, "test result: ok. 1 passed; 0 failed\n", {}, None
+
+        return run
+
+    def extend(self, run, tmp: Path):
         import measurement_runner as runner
 
-        def failing(args, env):
-            return 101, "test result: FAILED. 0 passed; 1 failed\n", None, "the test binary failed"
+        return runner.sharded_extension(run, [], {"ANTECEDENT_MEASUREMENT_NSIM": "400"}, start=0, end=400,
+                                        shards=4, prior=None, tally_out=tmp / "t.jsonl", work_dir=tmp / "s")
 
+    def test_a_failed_shard_reruns_alone_and_never_the_whole_range(self):
+        calls = []
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
-            self.assertIsNone(runner.sharded_extension(
-                failing, [], {"ANTECEDENT_MEASUREMENT_NSIM": "400"}, start=0, end=400, shards=4,
-                prior=None, tally_out=tmp / "t.jsonl", work_dir=tmp / "s"))
+            result = self.extend(self.fake(calls, fail=lambda start, attempt: start > 0 and attempt == 1), tmp)
+            self.assertEqual(result[0], 0)
+            self.assertEqual(comparable(shards.load_states(tmp / "t.jsonl")[KEY]), comparable(single_run(0, 400)))
+        sharded = [c for c in calls if c[2]]
+        failed_starts = {c[0] for c in sharded if c[0] > 0}
+        # Each failed range ran twice; the passed one once; no unsharded run covered 0..400.
+        self.assertEqual(sorted(c[0] for c in sharded), sorted([0, *failed_starts, *failed_starts]))
+        self.assertNotIn((0, 400, False), calls)
+
+    def test_a_shard_that_fails_twice_fails_the_job_naming_it_and_keeps_the_rest(self):
+        calls = []
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            ranges, _ = shards.plan_ranges(0, 400, 4)
+            bad = ranges[1][0]
+            status, _, regions, problem, _ = self.extend(self.fake(calls, fail=lambda start, attempt: start == bad), tmp)
+            self.assertEqual((status, regions), (1, None))
+            self.assertIn(f"replicate shard {ranges[1][0]}..{ranges[1][1]} failed twice", problem)
+            self.assertIn("panicked at shard", problem)
+            self.assertFalse(any(not c[2] for c in calls))  # no tail, no whole-range fallback
+            kept = sorted(p.name for p in (tmp / "s").glob("*.done.json"))
+            self.assertEqual(len(kept), len(ranges) - 1)
+            # The next run of the job reruns only the failed range and reuses the kept tallies.
+            calls.clear()
+            result = self.extend(self.fake(calls), tmp)
+            self.assertEqual(result[0], 0)
+            self.assertEqual([c[:2] for c in calls if c[2]], [ranges[1]])
+            self.assertEqual(comparable(shards.load_states(tmp / "t.jsonl")[KEY]), comparable(single_run(0, 400)))
+
+    def test_a_kept_shard_from_another_commit_is_not_reused(self):
+        import measurement_runner as runner
+
+        calls = []
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            env = {"ANTECEDENT_MEASUREMENT_NSIM": "400", "ANTECEDENT_MEASUREMENT_SHA": "a" * 40}
+            run = self.fake(calls)
+            runner.sharded_extension(run, [], env, start=0, end=400, shards=4, prior=None,
+                                     tally_out=tmp / "t.jsonl", work_dir=tmp / "s")
+            calls.clear()
+            runner.sharded_extension(run, [], {**env, "ANTECEDENT_MEASUREMENT_SHA": "b" * 40}, start=0, end=400,
+                                     shards=4, prior=None, tally_out=tmp / "t.jsonl", work_dir=tmp / "s")
+            self.assertEqual(len([c for c in calls if c[2]]), 4)
+
+    def test_unmergeable_shards_fail_with_the_merge_error(self):
+        calls = []
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            run = self.fake(calls)
+
+            def mislabelled(args, env):
+                result = run(args, env)
+                out = Path(env[shards.TALLY_ENV])
+                if shards.END_ENV in env and env[shards.START_ENV] != "0":
+                    state = json.loads(out.read_text(encoding="utf-8"))
+                    out.write_text(json.dumps({**state, "level": 0.9}) + "\n", encoding="utf-8")
+                return result
+
+            status, _, _, problem, _ = self.extend(mislabelled, tmp)
+            self.assertEqual(status, 1)
+            self.assertIn("could not merge: ", problem)
+            self.assertIn("levels differ", problem)
 
 
 def task_group(index: int, label: str, grid: bool = False):

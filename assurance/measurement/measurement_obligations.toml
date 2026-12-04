@@ -460,3 +460,71 @@ prospective = [
 "delayed_entry_incidence_measurement: jointly_conditional_entry_and_censoring_survival_band_coverage" = [
   "cov.survival.randomized_trial.frequentist.simultaneous_band.l95.jointly_conditional_entry_and_censoring_survival_band_coverage.v2_validation_not_applicable",
 ]
+# Interval slots a capability record allocates, each last emitted by this exact test
+# (its record at 33a6e80c29^); the closure preflight reads the producer from here.
+"missing_outcome_measurement: responder_complete_case_mcar_interval" = [
+  "cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.responder_complete_case_mcar_interval.v2_validation_not_applicable",
+]
+"missing_outcome_measurement: responder_weighted_mar_interval" = [
+  "cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.responder_weighted_mar_interval.v2_validation_not_applicable",
+]
+"weighted_interval_measurement: weighted_aipw_atc_interval" = [
+  "cov.average_effect.dag.frequentist.population_linear_atc_hc3.l95.weighted_aipw_atc_interval.v2_validation_not_applicable",
+]
+"weighted_interval_measurement: weighted_aipw_att_interval" = [
+  "cov.average_effect.dag.frequentist.analytic_se.l95.weighted_aipw_att_interval.v2_validation_not_applicable",
+]
+"weighted_interval_measurement: weighted_aipw_cluster_dml_interval" = [
+  "cov.average_effect.dag.frequentist.student_analytic.l95.weighted_aipw_cluster_dml_interval.v2_validation_not_applicable",
+]
+"weighted_interval_measurement: weighted_aipw_population_linear_interval" = [
+  "cov.average_effect.dag.frequentist.population_linear_aipw_score.l95.weighted_aipw_population_linear_interval.v2_validation_not_applicable",
+]
+"weighted_interval_measurement: weighted_aipw_trimmed_interval" = [
+  "cov.average_effect.dag.frequentist.analytic_se.l95.weighted_aipw_trimmed_interval.v2_validation_not_applicable",
+]
+"weighted_interval_measurement: weighted_distance_matching_interval" = [
+  "cov.average_effect.dag.frequentist.analytic_se.l95.weighted_distance_matching_interval.v2_validation_not_applicable.population_linear",
+]
+"weighted_interval_measurement: weighted_dml_aipw_population_linear_interval" = [
+  "cov.average_effect.dag.frequentist.population_linear_aipw_score.l95.weighted_dml_aipw_population_linear_interval.v2_validation_not_applicable",
+]
+"weighted_interval_measurement: weighted_dml_cluster_interval" = [
+  "cov.average_effect.dag.frequentist.student_analytic.l95.weighted_dml_cluster_interval.v2_validation_not_applicable",
+]
+"weighted_interval_measurement: weighted_dml_partially_linear_interval" = [
+  "cov.average_effect.dag.frequentist.analytic_se.l95.weighted_dml_partially_linear_interval.v2_validation_not_applicable",
+]
+"weighted_interval_measurement: weighted_dr_learner_cluster_interval" = [
+  "cov.average_effect.dag.frequentist.student_analytic.l95.weighted_dr_learner_cluster_interval.v2_validation_not_applicable",
+]
+"weighted_interval_measurement: weighted_dr_learner_population_linear_interval" = [
+  "cov.average_effect.dag.frequentist.population_linear_aipw_score.l95.weighted_dr_learner_population_linear_interval.v2_validation_not_applicable",
+]
+"weighted_interval_measurement: weighted_glm_gaussian_interval" = [
+  "cov.average_effect.dag.frequentist.analytic_se.l95.weighted_glm_gaussian_interval.v2_validation_not_applicable",
+]
+"weighted_interval_measurement: weighted_glm_logit_interval" = [
+  "cov.average_effect.dag.frequentist.analytic_se.l95.weighted_glm_logit_interval.v2_validation_not_applicable",
+]
+"weighted_interval_measurement: weighted_glm_negative_binomial_interval" = [
+  "cov.average_effect.dag.frequentist.analytic_se.l95.weighted_glm_negative_binomial_interval.v2_validation_not_applicable",
+]
+"weighted_interval_measurement: weighted_ipw_hajek_cluster_interval" = [
+  "cov.average_effect.dag.frequentist.balanced_population_score.l95.weighted_ipw_hajek_cluster_interval.v2_validation_not_applicable",
+]
+"weighted_interval_measurement: weighted_ipw_hajek_interval" = [
+  "cov.average_effect.dag.frequentist.balanced_population_linear_score.l95.weighted_ipw_hajek_interval.v2_validation_not_applicable",
+]
+"weighted_interval_measurement: weighted_linear_adjustment_cluster_interval" = [
+  "cov.average_effect.dag.frequentist.analytic_se.l95.weighted_linear_adjustment_cluster_interval.v2_validation_not_applicable",
+]
+"weighted_interval_measurement: weighted_linear_adjustment_hc1_interval" = [
+  "cov.average_effect.dag.frequentist.analytic_se.l95.weighted_linear_adjustment_hc1_interval.v2_validation_not_applicable",
+]
+"weighted_interval_measurement: weighted_matching_interval" = [
+  "cov.average_effect.dag.frequentist.analytic_se.l95.weighted_matching_interval.v2_validation_not_applicable.population_linear",
+]
+"weighted_interval_measurement: weighted_randomized_itt_interval" = [
+  "cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.weighted_randomized_itt_interval.v2_validation_not_applicable",
+]

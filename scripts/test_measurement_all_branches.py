@@ -24,6 +24,7 @@ class StubbedDriverBranches(unittest.TestCase):
             env = dict(os.environ, PATH=str(root) + os.pathsep + os.environ.get("PATH", ""), CAPTURE=str(capture))
             for options, expected in [
                 (["--pilot", "--group", "two words", "--replicates", "17"], ["<pilot>", "<two words>", "<17>"]),
+                (["--owed", "--preflight"], ["<preflight>", "<--owed>"]),
                 (["--group", "two words", "--replace-record", "r one"], ["<run>", "<two words>", "<--keep-existing>", "<r one>"]),
                 ([], ["<run>", "<--keep-not_measured>"]),
                 (["--owed"], ["<run>", "<--keep-existing>", "<--passing-only>", "<--owed-completions-from>"]),
@@ -44,3 +45,21 @@ class StubbedDriverBranches(unittest.TestCase):
             )
             self.assertEqual(result.returncode, 3)
             self.assertIn("<--owed-completions-from>", capture.read_text(encoding="utf-8"))
+            # A harvest collects an earlier run of HEAD without running anything; with no such
+            # run (the stub prints no offset) it refuses.
+            capture.write_text("", encoding="utf-8")
+            result = subprocess.run(["/bin/bash", str(SCRIPT), "--jobs", "1", "--owed", "--harvest"],
+                                    env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("no run of", result.stderr)
+            self.assertNotIn("<run>", capture.read_text(encoding="utf-8"))
+            (root / "python3").write_text(
+                fake["python3"].replace("if [ \"$2\" = run ]", "if [ \"$1\" = - ]; then echo 123; exit 0; fi\nif [ \"$2\" = run ]"),
+                encoding="utf-8")
+            capture.write_text("", encoding="utf-8")
+            result = subprocess.run(["/bin/bash", str(SCRIPT), "--jobs", "1", "--owed", "--harvest"],
+                                    env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            calls = capture.read_text(encoding="utf-8")
+            self.assertNotIn("<run>", calls)
+            self.assertIn("<--owed-completions-from> <123>", calls)

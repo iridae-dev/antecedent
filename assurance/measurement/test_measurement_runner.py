@@ -254,6 +254,59 @@ class ReleaseMeasureTests(MeasureFixture):
         self.assertEqual((result["status"], result["problems"]), (0, []))
         self.assertEqual(result["coverage"], {"src.rs": {(3, 1)}})
 
+    def test_a_preflight_smoke_run_checks_the_publication_trace(self):
+        assayed = replace(group(), assays=(("capability:x", "p", "cov.x"),), source="crates/a/tests/suite.rs")
+        seen = []
+
+        class Done:
+            returncode, stdout = 0, "test result: ok. 1 passed; 0 failed\n"
+
+        def plain(argv, **kw):
+            seen.append(kw["env"].get("ANTECEDENT_EVIDENCE_TRACE"))
+            return Done()
+
+        sliced = (0, "test result: ok. 1 passed; 0 failed\n", {"src.rs": {(1, 1)}}, None)
+        for preflight, traced in ((False, False), (True, True)):
+            seen.clear()
+            with (patch("subprocess.run", plain), patch("evidence_capture.instrumented_run", return_value=sliced),
+                  patch.object(cr, "source_assay_problem", return_value=None),
+                  patch.object(cr, "source_publication_problem", return_value="cov.x: the exact scoring test "
+                               "did not return capability:x") as check):
+                result = cr.measure(self.spec(assayed, release_binary="/bin/release", smoke=True,
+                                              preflight=preflight))
+            self.assertEqual(seen[0] is not None, traced)
+            self.assertEqual(check.called, traced)
+            self.assertEqual(result["status"], 1 if traced else 0)
+            if traced:
+                self.assertIn("did not return capability:x", result["problems"][0])
+
+
+class ResumedBuildRecordTests(unittest.TestCase):
+    def test_a_resumed_run_keeps_the_build_records_of_the_jobs_it_reuses(self):
+        import contextlib
+        import json
+
+        spec = group()
+        record = {"artifact": {"output": "/nix/store/x", "binary": "bin/suite"}}
+        with tempfile.TemporaryDirectory() as tmp:
+            logs = Path(tmp)
+            (logs / cr.BUILDS).write_text(json.dumps({"antecedent|test|earlier": {"kept": True}}), encoding="utf-8")
+            with (
+                patch("nix_evidence_source._clean_head", return_value=("a" * 40, None)),
+                patch.object(cr, "build_features", return_value={}),
+                patch("nix_evidence_build.evidence_deps_targets", return_value=([], {})),
+                patch("nix_evidence_build.build_committed_targets", return_value={spec.build_target: record}),
+                patch("nix_evidence_build.Progress", lambda *a: contextlib.nullcontext()),
+                patch("evidence_earning._validated_build"),
+                patch.object(cr.Acceptance, "load", return_value=cr.Acceptance(frozenset(), frozenset(), frozenset())),
+                patch("evidence_capture.configure"),
+                patch.object(cr, "_dispatch", return_value=iter(())),
+            ):
+                cr.execute(logs, [cr.Task(spec, 0)], env={}, log_dir=logs, jobs=1, first_nsim=8, recheck_nsim=9,
+                           smoke=True, release=False, groups=[spec])
+            builds = json.loads((logs / cr.BUILDS).read_text(encoding="utf-8"))
+        self.assertEqual(builds, {"antecedent|test|earlier": {"kept": True}, "antecedent|test|suite": record})
+
 
 class LogLineTests(unittest.TestCase):
     def test_a_measurement_line_joined_to_the_progress_prefix_starts_its_own_line(self):

@@ -40,12 +40,24 @@
 #                                                      # no timings yet: order longest first by the estimates, and split
 #                                                      # tasks longer than total work / jobs into parallel replicate shards
 #   bash assurance/measurement.sh --pilot        # smoke-time selected jobs; no coverage evidence
+#   bash assurance/measurement.sh --owed --preflight
+#                                                      # the same smoke run, checked end to end: emitted record ids,
+#                                                      # owners, products and grid points, publication traces and
+#                                                      # collector acceptance; a real run refuses any selected
+#                                                      # group that has not passed it at HEAD
+#   bash assurance/measurement.sh --owed --harvest
+#                                                      # collect the completed jobs of an interrupted run at HEAD
+#                                                      # without running anything; rerunning the same command
+#                                                      # resumes it, scheduling only the jobs that did not finish
+#
+# Before any build, the selection must close every owed item: each route, slot, record and
+# study names a selected group and the record it emits (`measurement_groups.owed_closure`).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 usage() {
-  sed -n '2,43p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,55p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 ALL=""
@@ -60,6 +72,8 @@ REPLICATES=()
 SCHEDULE=()
 DRY_RUN=0
 PILOT=0
+PREFLIGHT=0
+HARVEST=0
 JOBS=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -94,6 +108,8 @@ while [[ $# -gt 0 ]]; do
     --replicates=*) REPLICATES=(--replicates "${1#--replicates=}") ;;
     --dry-run) DRY_RUN=1 ;;
     --pilot) PILOT=1 ;;
+    --preflight) PREFLIGHT=1 ;;
+    --harvest) HARVEST=1 ;;
     --shards) SCHEDULE+=(--shards) ;;
     --estimates)
       [[ $# -ge 2 ]] || { echo "--estimates needs a file" >&2; exit 2; }
@@ -153,16 +169,19 @@ if [[ "$DRY_RUN" == "1" ]]; then
   if [[ -n "$DIRTY" ]]; then
     echo "note: the working tree is dirty; a real measurement will refuse to run until it is clean."
   fi
+  # Exits 1 when the selection cannot close every owed item.
   python3 assurance/measurement/measurement_groups.py plan ${MODE[@]+"${MODE[@]}"} ${FILTERS[@]+"${FILTERS[@]}"} ${ONLY[@]+"${ONLY[@]}"} ${REPLICATES[@]+"${REPLICATES[@]}"} --jobs "$JOBS"
-  exit 0
+  exit $?
 fi
 
-if [[ "$PILOT" == "1" ]]; then
+if [[ "$PILOT" == "1" || "$PREFLIGHT" == "1" ]]; then
   if [[ -n "$DIRTY" ]]; then
-    echo "FAIL: commit the measurement implementation before timing its pilot." >&2
+    echo "FAIL: commit the measurement implementation before its pilot or preflight." >&2
     exit 1
   fi
-  python3 assurance/measurement/measurement_groups.py pilot ${MODE[@]+"${MODE[@]}"} ${FILTERS[@]+"${FILTERS[@]}"} ${ONLY[@]+"${ONLY[@]}"} ${REPLICATES[@]+"${REPLICATES[@]}"} --jobs "$JOBS"
+  SMOKE_COMMAND=pilot
+  if [[ "$PREFLIGHT" == "1" ]]; then SMOKE_COMMAND=preflight; fi
+  python3 assurance/measurement/measurement_groups.py "$SMOKE_COMMAND" ${MODE[@]+"${MODE[@]}"} ${FILTERS[@]+"${FILTERS[@]}"} ${ONLY[@]+"${ONLY[@]}"} ${REPLICATES[@]+"${REPLICATES[@]}"} --jobs "$JOBS"
   exit $?
 fi
 
@@ -186,6 +205,29 @@ except RuntimeError as exc:
     raise SystemExit(str(exc)) from exc
 PREFLIGHT
 HEAD_SHA="$(git rev-parse HEAD)"
+# The run in target/measurement-records, if it measured HEAD: its timings offset bounds an
+# owed harvest to its completions, including those of an interrupted earlier invocation.
+run_offset() {
+  python3 - "$HEAD_SHA" <<'STATE'
+import json, sys
+try:
+    state = json.load(open("target/measurement-records/run.json", encoding="utf-8"))
+except (OSError, ValueError):
+    raise SystemExit(1)
+if state.get("sha") != sys.argv[1] or type(state.get("timings_offset")) is not int:
+    raise SystemExit(1)
+print(state["timings_offset"])
+STATE
+}
+if [[ "$HARVEST" == "1" ]]; then
+  if ! offset="$(run_offset)" || [[ ! "$offset" =~ ^[0-9]+$ ]]; then
+    echo "FAIL: no run of ${HEAD_SHA} in target/measurement-records to harvest" >&2
+    exit 1
+  fi
+  echo "== harvesting the completed jobs of the run at ${HEAD_SHA} =="
+  python3 scripts/collect_coverage_records.py --keep-existing --passing-only --owed-completions-from "$offset" ${REPLACEMENTS[@]+"${REPLACEMENTS[@]}"}
+  exit $?
+fi
 echo "== measuring measurement at ${HEAD_SHA} with ${JOBS} parallel job(s) =="
 # The group driver validates the frozen family and selected allocation before
 # archiving logs, building or starting any measurement; it supplies the decision
@@ -202,6 +244,10 @@ if [[ "$OWED" == 1 ]]; then
   OWED_COLLECTION=(--owed-completions-from "$offset")
 fi
 python3 assurance/measurement/measurement_groups.py run ${MODE[@]+"${MODE[@]}"} ${FILTERS[@]+"${FILTERS[@]}"} ${ONLY[@]+"${ONLY[@]}"} ${REPLICATES[@]+"${REPLICATES[@]}"} ${SCHEDULE[@]+"${SCHEDULE[@]}"} --jobs "$JOBS" || RUN_STATUS=$?
+if [[ "$OWED" == 1 ]] && offset="$(run_offset)" && [[ "$offset" =~ ^[0-9]+$ ]]; then
+  # A resumed run harvests its earlier invocation's completions too (never another commit's).
+  OWED_COLLECTION=(--owed-completions-from "$offset")
+fi
 if [[ "$RUN_STATUS" != "0" && "$OWED" != 1 && "$MISSING_ONLY" != "1" && "$HAVE_FILTERS" == 0 ]]; then
   exit "$RUN_STATUS"
 fi
